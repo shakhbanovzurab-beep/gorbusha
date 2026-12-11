@@ -2,7 +2,7 @@
 
 A pass takes the oldest partition of a month that ended 12 months ago or earlier. The sweep
 role lists a batch of its meetings still without an archive; each meeting's lines are read
-in its own scope, put in the home's bucket, read back and compared by digest, and only then
+in its own scope, put in the bucket, read back and compared by digest, and only then
 does the meeting get its pointer — in a transaction that locks it and counts its lines again,
 so a line that arrived meanwhile sends it to the next pass; a meeting deleted meanwhile has
 its object removed. No line arrives after that: the drain takes none for a meeting started
@@ -22,8 +22,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import Select, func, select, text
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.domain.transcript_archive import (
     archive_key,
@@ -87,7 +86,7 @@ class TranscriptArchiver:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[TranscriptArchive, ArchiveMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -95,36 +94,32 @@ class TranscriptArchiver:
         self._archive, self._metrics = collaborators
         self._clock = clock
 
-    async def run(self, home: Home) -> int:
+    async def run(self) -> int:
         """One pass over the oldest due month; how many meetings were archived."""
-        month = await self._oldest_due(home)
+        month = await self._oldest_due()
         if month is None:
             return 0
         following = next_month(month)
         start = datetime(month.year, month.month, 1, tzinfo=UTC)
         end = datetime(following.year, following.month, 1, tzinfo=UTC)
-        meetings = await self._listed(home, unarchived(start, end))
+        meetings = await self._listed(unarchived(start, end))
         archived = 0
         for due in meetings:
-            scope = TenancyScope(home, due.user_id, due.org_id)
+            scope = TenancyScope(due.user_id, due.org_id)
             archived += await self._archived(scope, due.meeting_id)
         # Последняя порция месяца: партицию проверит и удалит функция владельца.
         if len(meetings) < BATCH:
-            await self._dropped(home, month)
+            await self._dropped(month)
         return archived
 
-    async def _listed(self, home: Home, query: Select[UUID, UUID, UUID | None]) -> list[Due]:
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+    async def _listed(self, query: Select[UUID, UUID, UUID | None]) -> list[Due]:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = (await session.execute(query.limit(BATCH))).all()
         return [Due(meeting_id, user_id, org_id) for meeting_id, user_id, org_id in rows]
 
-    async def _oldest_due(self, home: Home) -> date | None:
+    async def _oldest_due(self) -> date | None:
         last = last_month_due(self._clock())
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             names = (await session.scalars(PARTITIONS)).all()
         months = sorted(
             date(int(found[1]), int(found[2]), 1)
@@ -138,9 +133,9 @@ class TranscriptArchiver:
         lines = await stored_lines(self._transactions, scope, meeting_id)
         data = encode_lines(lines)
         key = archive_key(meeting_id)
-        await self._archive.put(scope.home, key, data)
-        if lines_digest(await self._archive.raw(scope.home, key)) != lines_digest(data):
-            return self._refused(scope.home, meeting_id, "архив не совпал со строками")
+        await self._archive.put(key, data)
+        if lines_digest(await self._archive.raw(key)) != lines_digest(data):
+            return self._refused(meeting_id, "архив не совпал со строками")
         count: int | None = None
         async with self._transactions.begin(scope) as session:
             meeting = await session.get(MeetingRecord, meeting_id, with_for_update=True)
@@ -156,23 +151,21 @@ class TranscriptArchiver:
                     meeting.transcript_archive_lines = len(lines)
         if meeting is None:
             # Встречу стёрли, пока шёл архив: её объект никому не нужен.
-            await self._archive.delete(scope.home, key)
+            await self._archive.delete(key)
             return 0
         if count != len(lines):
-            return self._refused(scope.home, meeting_id, "пока шёл архив, пришли строки")
-        self._metrics.archived(scope.home, ArchiveOutcome.ARCHIVED)
+            return self._refused(meeting_id, "пока шёл архив, пришли строки")
+        self._metrics.archived(ArchiveOutcome.ARCHIVED)
         return 1
 
-    def _refused(self, home: Home, meeting_id: UUID, reason: str) -> int:
-        self._metrics.archived(home, ArchiveOutcome.MISMATCH)
+    def _refused(self, meeting_id: UUID, reason: str) -> int:
+        self._metrics.archived(ArchiveOutcome.MISMATCH)
         log.warning("Расшифровка не ушла в архив", meeting_id=str(meeting_id), reason=reason)
         return 0
 
-    async def _dropped(self, home: Home, month: date) -> None:
-        async with self._transactions.begin(TenancyScope(home), sweep=True) as session:
+    async def _dropped(self, month: date) -> None:
+        async with self._transactions.begin(TenancyScope(), sweep=True) as session:
             outcome = await drop_archived_month(session, month)
         if outcome is PartitionDrop.DROPPED:
-            self._metrics.dropped(home)
-            log.info(
-                "Партиция расшифровок удалена после архива", home=home.value, month=f"{month:%Y-%m}"
-            )
+            self._metrics.dropped()
+            log.info("Партиция расшифровок удалена после архива", month=f"{month:%Y-%m}")

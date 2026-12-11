@@ -8,9 +8,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.calendar.application.links import LINK_TYPES
@@ -42,13 +41,12 @@ class LinkChoice:
 class CalendarLinkOptions:
     """Lists what an event's link may point at, under the viewer's access."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 
     async def list(
         self,
-        home: Home,
         viewer: Viewer,
         account_id: UUID,
         account_kind: AccountKind,
@@ -60,11 +58,11 @@ class CalendarLinkOptions:
         if linked_type == "room":
             return ()
         if linked_type == "order":
-            return await self._orders(home, account_id, account_kind)
+            return await self._orders(account_id, account_kind)
         if linked_type == "supplier":
-            return await self._suppliers(home)
+            return await self._suppliers()
         async with self._transactions.begin(
-            TenancyScope(home, viewer.user_id, account_id), read_only=True
+            TenancyScope(viewer.user_id, account_id), read_only=True
         ) as session:
             handlers = {
                 "event": self._events,
@@ -77,18 +75,16 @@ class CalendarLinkOptions:
             handler = handlers.get(linked_type)
             return () if handler is None else await handler(session, viewer, account_id)
 
-    async def _orders(
-        self, home: Home, account_id: UUID, account_kind: AccountKind
-    ) -> tuple[LinkChoice, ...]:
+    async def _orders(self, account_id: UUID, account_kind: AccountKind) -> tuple[LinkChoice, ...]:
         page = await self._ports.get(OPEN_ORDERS).list(
-            home, account_id, account_kind.value, OpenOrderFilter(limit=LIMIT)
+            account_id, account_kind.value, OpenOrderFilter(limit=LIMIT)
         )
         return tuple(
             LinkChoice(order.id, f"Заказ №{order.number}", order.status) for order in page.items
         )
 
-    async def _suppliers(self, home: Home) -> tuple[LinkChoice, ...]:
-        suppliers, _ = await self._ports.get(OPEN_CATALOG).suppliers(home, limit=LIMIT)
+    async def _suppliers(self) -> tuple[LinkChoice, ...]:
+        suppliers, _ = await self._ports.get(OPEN_CATALOG).suppliers(limit=LIMIT)
         return tuple(
             LinkChoice(supplier.id, supplier.name, supplier.city) for supplier in suppliers
         )

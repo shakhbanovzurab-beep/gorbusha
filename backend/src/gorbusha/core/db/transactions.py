@@ -1,6 +1,6 @@
-"""Short transactions in the home of a tenancy scope (target architecture §4.1, §7, §14 rule 1).
+"""Short transactions of a tenancy scope (target architecture §7, §14 rule 1).
 
-`begin(scope)` opens a session on the scope's home and starts a transaction whose first
+`begin(scope)` opens a session on the database and starts a transaction whose first
 statement sets, for this transaction only, the statement timeout of the process role,
 read-only mode, JIT compilation off (it cost short reads more than they took) and the
 `app.user_id` and `app.org_id` that row-level security reads.
@@ -9,7 +9,7 @@ server connection behind PgBouncer. The block commits on exit and rolls back on 
 
 There is no request-wide session: a handler commits before it answers and calls external
 services between transactions, never inside one. Round trips per transaction: `BEGIN`,
-the scope, one per statement, `COMMIT`: four of 45 ms for one read in the Russian home (§3).
+the scope, one per statement, `COMMIT`: four for one read (§3).
 
 The session remembers the scope and the mode of its transaction (`transaction_info`), so
 work written into the caller's transaction — an outbox event — takes the transaction's
@@ -19,19 +19,18 @@ own tenancy instead of a second copy the caller could get wrong.
 import time
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Final
 
 import structlog
 from sqlalchemy import exc, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.database_checks import DatabaseGate
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
-from gorbusha.core.db.engines import HomeDatabases
-from gorbusha.core.db.errors import HomeUnavailableError, connection_failure
-from gorbusha.core.db.home_checks import HomeGate
+from gorbusha.core.db.engines import Databases
+from gorbusha.core.db.errors import DatabaseUnavailableError, connection_failure
 from gorbusha.core.db.metrics import DatabaseMetrics, UnavailableReason
-from gorbusha.core.kernel.homes import Home, effective_home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.observability.log_context import id_fields
 
@@ -78,23 +77,23 @@ class SweepNotAllowedError(Exception):
     """A sweep transaction was asked for in a process role whose profile does not allow it."""
 
 
-class NotAHomeTransactionError(Exception):
-    """The session was not opened by `HomeTransactions.begin`: its scope is unknown."""
+class NotAScopedTransactionError(Exception):
+    """The session was not opened by `Transactions.begin`: its scope is unknown."""
 
 
 def transaction_info(session: AsyncSession) -> TransactionInfo:
-    """The scope and mode of the session's transaction, as `HomeTransactions.begin` opened it."""
+    """The scope and mode of the session's transaction, as `Transactions.begin` opened it."""
     info = session.info.get(TRANSACTION_INFO_KEY)
     if not isinstance(info, TransactionInfo):
-        message = "сессия открыта не через HomeTransactions.begin: скоуп транзакции неизвестен"
-        raise NotAHomeTransactionError(message)
+        message = "сессия открыта не через Transactions.begin: скоуп транзакции неизвестен"
+        raise NotAScopedTransactionError(message)
     return info
 
 
-class HomeTransactions:
-    """Opens transactions in the home of a scope; slices receive it by injection."""
+class Transactions:
+    """Opens transactions of a scope; slices receive it by injection."""
 
-    def __init__(self, databases: HomeDatabases, gate: HomeGate, metrics: DatabaseMetrics) -> None:
+    def __init__(self, databases: Databases, gate: DatabaseGate, metrics: DatabaseMetrics) -> None:
         self._databases = databases
         self._gate = gate
         self._metrics = metrics
@@ -111,7 +110,7 @@ class HomeTransactions:
         operator: bool = False,
         repeatable: bool = False,
     ) -> AsyncIterator[AsyncSession]:
-        """A session in a transaction of the scope's home; commit on exit, rollback on error.
+        """A session in a transaction of the scope; commit on exit, rollback on error.
 
         `sweep` runs the transaction as the sweep role, which row-level security lets see
         every tenant's rows (ADR 0053 point 2); only the workers' and the scheduler's profiles
@@ -121,9 +120,6 @@ class HomeTransactions:
         reads every statement of the transaction from one snapshot; it costs nothing when the
         transaction runs one statement, so only multi-statement reads ask for it.
         """
-        home = effective_home(scope.home)
-        if home is not scope.home:
-            scope = replace(scope, home=home)
         profile = self._databases.profile
         if sweep and not profile.sweeps:
             message = "обход по всем тенантам разрешён только воркерам и планировщику"
@@ -131,11 +127,11 @@ class HomeTransactions:
         if sweep and profile.sweeps_read_only and not read_only:
             message = "обход этой роли — только на чтение"
             raise SweepNotAllowedError(message)
-        await self._gate.ensure_open(scope.home)
-        factory = self._databases.sessions(scope.home)
+        await self._gate.ensure_open()
+        factory = self._databases.sessions()
         started = time.perf_counter()
         async with factory() as session, session.begin():
-            await self._acquire(session, scope.home)
+            await self._acquire(session)
             if repeatable:
                 # До первого запроса транзакции: после SCOPE_STATEMENT PostgreSQL уже откажет.
                 await session.execute(REPEATABLE_STATEMENT)
@@ -149,28 +145,27 @@ class HomeTransactions:
             session.info[TRANSACTION_INFO_KEY] = TransactionInfo(scope, read_only=read_only)
             yield session
         log.debug(
-            "Транзакция зафиксирована", home=scope.home.value, read_only=read_only, sweep=sweep,
+            "Транзакция зафиксирована", read_only=read_only, sweep=sweep,
             duration_ms=round((time.perf_counter() - started) * 1000, 1),
             **id_fields(user_id=scope.user_id, org_id=scope.org_id),
         )  # fmt: skip
 
-    async def _acquire(self, session: AsyncSession, home: Home) -> None:
-        """Take a pooled connection; a home out of reach becomes 503, not a stuck request."""
+    async def _acquire(self, session: AsyncSession) -> None:
+        """Take a pooled connection; a database out of reach becomes 503, not a stuck request."""
         try:
             # Соединение нужно только взять из пула; сам объект сессия хранит у себя.
             _connection = await session.connection()
         except exc.TimeoutError as error:
-            self._refuse(home, "pool_timeout", error)
-            raise HomeUnavailableError(home) from error
+            self._refuse("pool_timeout", error)
+            raise DatabaseUnavailableError() from error
         except exc.OperationalError as error:
-            self._refuse(home, "connect_failed", error)
-            raise HomeUnavailableError(home) from error
+            self._refuse("connect_failed", error)
+            raise DatabaseUnavailableError() from error
 
-    def _refuse(self, home: Home, reason: UnavailableReason, error: exc.SQLAlchemyError) -> None:
-        self._metrics.count_unavailable(home, reason)
+    def _refuse(self, reason: UnavailableReason, error: exc.SQLAlchemyError) -> None:
+        self._metrics.count_unavailable(reason)
         log.warning(
-            "База дома не дала соединение",
-            home=home.value,
+            "База не дала соединение",
             reason=reason,
             failure=connection_failure(error),
         )

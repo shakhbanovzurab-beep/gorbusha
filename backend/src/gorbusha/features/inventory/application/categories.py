@@ -7,15 +7,11 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.inventory.infrastructure.records import (
-    StoreProduct,
-    StoreProductCategory,
-)
+from gorbusha.features.inventory.infrastructure.records import StoreProduct, StoreProductCategory
 
 MAX_NAME = 120
 
@@ -31,14 +27,12 @@ class CategoryFacts:
 class StoreCategories:
     """Reads the union of stored and imported categories; creates a stored one."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def list(self, home: Home, org_id: UUID) -> tuple[CategoryFacts, ...]:
+    async def list(self, org_id: UUID) -> tuple[CategoryFacts, ...]:
         """Every category of the store, with the products filed into it."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             used = dict(
                 (str(name).strip(), int(count))
                 for name, count in (
@@ -61,13 +55,13 @@ class StoreCategories:
             merged.setdefault(name.casefold(), CategoryFacts(name, 0))
         return tuple(sorted(merged.values(), key=lambda item: item.name.casefold()))
 
-    async def create(self, home: Home, org_id: UUID, name: str) -> CategoryFacts:
+    async def create(self, org_id: UUID, name: str) -> CategoryFacts:
         """Add a category the store can file products into; a repeat returns the same name."""
         clean = name.strip()
         if not 1 <= len(clean) <= MAX_NAME:
             raise AppError("store_category_name_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             found = await session.scalar(
                 select(StoreProductCategory).where(
                     StoreProductCategory.org_id == org_id,

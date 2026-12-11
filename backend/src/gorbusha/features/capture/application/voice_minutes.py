@@ -16,7 +16,7 @@ import structlog
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kv.locks import LockLease, LockUnavailableError
@@ -48,9 +48,7 @@ class VoiceMinutesCount:
         return int(total or 0)
 
 
-async def minutes_left(
-    transactions: HomeTransactions, ports: PortDirectory, person: Principal
-) -> None:
+async def minutes_left(transactions: Transactions, ports: PortDirectory, person: Principal) -> None:
     """Refuse a conversation when the month's minutes are used up (402 `minutes_exhausted`)."""
     async with transactions.begin(person.scope()) as session:
         await ports.get(MINUTES_ALLOWANCE).check(session, person.user_id, None)
@@ -61,7 +59,7 @@ class VoiceMeter:
 
     def __init__(
         self,
-        parts: tuple[HomeTransactions, PortDirectory, LockLease],
+        parts: tuple[Transactions, PortDirectory, LockLease],
         person: Principal,
         clock: Callable[[], datetime],
     ) -> None:

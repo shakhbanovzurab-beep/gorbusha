@@ -77,11 +77,9 @@ async def notes_studio(
     guidance = await resolver.feature_prompt(PlatformFeature.MEETING_SUMMARY)
     style = (await resolver.role_prompt(session, user_id, PromptRole.NOTES)).body or ""
     context = await resolver.personal_context(session, user_id, PromptRole.NOTES)
-    plan = await ports.get(ENTITLEMENTS).snapshot(scope.home, user_id)
+    plan = await ports.get(ENTITLEMENTS).snapshot(user_id)
     try:
-        resolved = await routes[0].route(
-            session, RoutePerson(scope.home, user_id, plan), ModelRole.NOTES
-        )
+        resolved = await routes[0].route(session, RoutePerson(user_id, plan), ModelRole.NOTES)
     except ModelRoleUnconfiguredError as error:
         if not legacy:
             raise StageFailedError(MODEL_ROLE_UNCONFIGURED) from error

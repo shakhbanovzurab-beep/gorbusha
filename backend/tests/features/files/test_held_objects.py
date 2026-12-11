@@ -16,9 +16,8 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.features.files.application.held_objects import HeldObjectsService
@@ -35,10 +34,9 @@ from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.files.file_bench import EDGE, FileBench
 from tests.features.files.upload_bench import GuardedTransactions, person
-from tests.harness.database_access import ProcessShape, open_database_access, slot_urls
+from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
 
-HOME = Home.EU
 ATTACHMENT = UploadPurpose.TASK_ATTACHMENT
 
 
@@ -64,7 +62,7 @@ class HeldBench:
     previews: Previews
     sent: Sent
     # Транзакции воркеров: обходы по всем тенантам разрешены только им.
-    workers: HomeTransactions
+    workers: Transactions
 
     async def uploaded(self, who: Principal, body: bytes, content_type: str) -> uuid.UUID:
         """A ready `task_attachment` upload of `body`."""
@@ -81,21 +79,21 @@ class HeldBench:
 
     async def hold(self, who: Principal, upload_id: uuid.UUID) -> HeldObject:
         """The upload held in the person's transaction."""
-        scope = TenancyScope(who.home, who.user_id)
+        scope = TenancyScope(who.user_id)
         async with self.files.uploads.transactions.begin(scope) as session:
             return await self.held.from_upload(session, upload_id, ATTACHMENT)
 
     async def release(self, who: Principal, held_id: uuid.UUID) -> tuple[str, ...]:
         """Release the held object, then discard what it left unnamed."""
-        scope = TenancyScope(who.home, who.user_id)
+        scope = TenancyScope(who.user_id)
         async with self.files.uploads.transactions.begin(scope) as session:
             keys = await self.held.release(session, [held_id])
-        await self.held.discard(who.home, keys)
+        await self.held.discard(keys)
         return keys
 
     async def record(self, who: Principal, held_id: uuid.UUID) -> HeldObjectRecord | None:
         """The held object's row."""
-        scope = TenancyScope(who.home, who.user_id)
+        scope = TenancyScope(who.user_id)
         async with self.files.uploads.transactions.begin(scope, read_only=True) as session:
             return await session.scalar(
                 select(HeldObjectRecord).where(HeldObjectRecord.id == held_id)
@@ -103,7 +101,7 @@ class HeldBench:
 
     async def exists(self, key: str) -> bool:
         """Whether the bucket still has the object."""
-        return await self.files.uploads.objects[HOME].head(key) is not None
+        return await self.files.uploads.objects.head(key) is not None
 
 
 @pytest_asyncio.fixture
@@ -118,9 +116,9 @@ async def held_bench(file_bench: FileBench, run_slot: RunSlot) -> AsyncIterator[
         (sent, uploads.claims),
     )  # fmt: skip
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
-        guarded = cast("HomeTransactions", GuardedTransactions(workers.transactions, uploads.guard))
+        guarded = cast("Transactions", GuardedTransactions(workers.transactions, uploads.guard))
         previews = Previews(guarded, (storage, uploads.deleter), sent, uploads.clock)
         yield HeldBench(file_bench, held, previews, sent, guarded)
 
@@ -135,7 +133,7 @@ def png(width: int = 1600, height: int = 900) -> bytes:
 async def test_an_upload_is_held_once_in_its_owners_prefix_and_counted_once(
     held_bench: HeldBench,
 ) -> None:
-    who = person(HOME, uuid.uuid4())
+    who = person(uuid.uuid4())
     upload_id = await held_bench.uploaded(who, b"contract", "application/pdf")
 
     first = await held_bench.hold(who, upload_id)
@@ -150,7 +148,7 @@ async def test_an_upload_is_held_once_in_its_owners_prefix_and_counted_once(
 
 
 async def test_a_workspace_is_not_included_until_its_storage_opens(held_bench: HeldBench) -> None:
-    who = person(HOME, uuid.uuid4())
+    who = person(uuid.uuid4())
     service = held_bench.files.uploads.service
     workspace = uuid.uuid4()
 
@@ -163,7 +161,7 @@ async def test_a_workspace_is_not_included_until_its_storage_opens(held_bench: H
             who, UploadRequest(UploadPurpose.FILE_MANAGER, "a.pdf", "application/pdf", 9, workspace)
         )
     upload_id = await held_bench.uploaded(who, b"workspace", "application/pdf")
-    scope = TenancyScope(HOME, who.user_id, workspace)
+    scope = TenancyScope(who.user_id, workspace)
     with pytest.raises(AppError) as in_workspace:
         async with held_bench.files.uploads.transactions.begin(scope) as session:
             await held_bench.held.from_upload(session, upload_id, ATTACHMENT)
@@ -177,10 +175,10 @@ async def test_a_copied_files_object_outlives_the_files_purge_until_its_last_hol
     held_bench: HeldBench,
 ) -> None:
     files = held_bench.files
-    who = person(HOME, uuid.uuid4())
+    who = person(uuid.uuid4())
     source = await files.file(who, "Отчёт.pdf", b"quarterly")
-    limit = await held_bench.held.limit(HOME, who.user_id)
-    async with files.uploads.transactions.begin(TenancyScope(HOME, who.user_id)) as session:
+    limit = await held_bench.held.limit(who.user_id)
+    async with files.uploads.transactions.begin(TenancyScope(who.user_id)) as session:
         copy = await held_bench.held.from_file(
             session, Viewer(who.user_id), source.id, (ATTACHMENT, limit)
         )
@@ -191,7 +189,7 @@ async def test_a_copied_files_object_outlives_the_files_purge_until_its_last_hol
     charged = await files.used(who)
     await files.manager.delete(who, source.id)
     files.uploads.clock.now += timedelta(days=8)
-    await HiddenFiles(held_bench.workers, files.uploads.deleter, files.uploads.clock).purge(HOME)
+    await HiddenFiles(held_bench.workers, files.uploads.deleter, files.uploads.clock).purge()
     kept = await held_bench.exists(key)
     released = await held_bench.release(who, copy.id)
 
@@ -206,13 +204,13 @@ async def test_a_copy_past_the_plan_is_refused_and_an_unreadable_file_is_not_fou
     held_bench: HeldBench,
 ) -> None:
     files = held_bench.files
-    who, stranger = person(HOME, uuid.uuid4()), person(HOME, uuid.uuid4())
+    who, stranger = person(uuid.uuid4()), person(uuid.uuid4())
     source = await files.file(who, "a.pdf", b"bytes")
     files.uploads.plan.file_manager_gb = 0
-    limit = await held_bench.held.limit(HOME, who.user_id)
+    limit = await held_bench.held.limit(who.user_id)
 
     async def copy(as_whom: Principal) -> None:
-        scope = TenancyScope(HOME, as_whom.user_id)
+        scope = TenancyScope(as_whom.user_id)
         async with files.uploads.transactions.begin(scope) as session:
             await held_bench.held.from_file(
                 session, Viewer(as_whom.user_id), source.id, (ATTACHMENT, limit)
@@ -230,19 +228,19 @@ async def test_a_copy_past_the_plan_is_refused_and_an_unreadable_file_is_not_fou
 async def test_an_image_gets_its_preview_and_a_broken_one_leaves_none(
     held_bench: HeldBench,
 ) -> None:
-    who = person(HOME, uuid.uuid4())
+    who = person(uuid.uuid4())
     image = await held_bench.hold(who, await held_bench.uploaded(who, png(), "image/png"))
     broken = await held_bench.hold(who, await held_bench.uploaded(who, b"not a png", "image/png"))
 
-    await held_bench.held.prepare(HOME, [image.id, broken.id])
+    await held_bench.held.prepare([image.id, broken.id])
     for payload in held_bench.sent.payloads:
-        await held_bench.previews.make(payload.home, payload.held_id)
-    links = await held_bench.held.previews(TenancyScope(HOME, who.user_id), [image.id, broken.id])
+        await held_bench.previews.make(payload.held_id)
+    links = await held_bench.held.previews(TenancyScope(who.user_id), [image.id, broken.id])
     made = await held_bench.record(who, image.id)
     failed = await held_bench.record(who, broken.id)
     assert made is not None
     assert made.preview_key is not None
-    async with held_bench.files.uploads.objects[HOME].open(made.preview_key) as stream:
+    async with held_bench.files.uploads.objects.open(made.preview_key) as stream:
         preview = Image.open(BytesIO(b"".join([chunk async for chunk in stream.chunks(65536)])))
 
     assert (image.image, broken.image) == (True, True)
@@ -256,12 +254,12 @@ async def test_an_image_gets_its_preview_and_a_broken_one_leaves_none(
 async def test_a_preview_left_waiting_is_queued_again_and_a_released_image_takes_its_preview(
     held_bench: HeldBench,
 ) -> None:
-    who = person(HOME, uuid.uuid4())
+    who = person(uuid.uuid4())
     image = await held_bench.hold(who, await held_bench.uploaded(who, png(), "image/png"))
 
     held_bench.files.uploads.clock.now += timedelta(minutes=11)
-    queued = await held_bench.previews.retry(HOME)
-    await held_bench.previews.make(HOME, image.id)
+    queued = await held_bench.previews.retry()
+    await held_bench.previews.make(image.id)
     record = await held_bench.record(who, image.id)
     assert record is not None
     assert record.preview_key is not None
@@ -275,7 +273,7 @@ async def test_a_preview_left_waiting_is_queued_again_and_a_released_image_takes
 
 async def test_the_reconciliation_counts_held_objects_with_files(held_bench: HeldBench) -> None:
     files = held_bench.files
-    who = person(HOME, uuid.uuid4())
+    who = person(uuid.uuid4())
     await files.file(who, "a.pdf", b"file")
     await held_bench.hold(who, await held_bench.uploaded(who, b"attachment", "application/pdf"))
     reconciliation = QuotaReconciliation(
@@ -284,7 +282,7 @@ async def test_the_reconciliation_counts_held_objects_with_files(held_bench: Hel
         files.uploads.clock,
     )
 
-    drifted, _ = await reconciliation.run(HOME)
+    drifted, _ = await reconciliation.run()
 
     assert await files.used(who) == 14
     assert drifted == 0

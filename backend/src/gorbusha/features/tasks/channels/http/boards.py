@@ -14,7 +14,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Response
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.i18n.locales import parse_accept_language
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
@@ -44,7 +44,7 @@ from gorbusha.features.tasks.channels.http.shapes import invalid
 
 def build_boards_router(
     services: tuple[BoardReads, BoardWrites],
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """The routes of the person's boards."""
@@ -57,7 +57,7 @@ def build_boards_router(
 def _list_routes(
     router: APIRouter,
     services: tuple[BoardReads, BoardWrites],
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> None:
     reads, writes = services
@@ -100,7 +100,7 @@ def _list_routes(
 def _board_routes(
     router: APIRouter,
     services: tuple[BoardReads, BoardWrites],
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> None:
     reads, writes = services

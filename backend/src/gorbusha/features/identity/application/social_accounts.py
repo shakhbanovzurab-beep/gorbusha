@@ -2,8 +2,8 @@
 
 `complete` turns a session ticket into the browser's session. `register` creates the
 account of a person a provider or an emailed code introduced (ADR 0048), after they
-accepted the terms on the consent screen: the same consents, the same directory claim and
-the same home by country as a registration by address, with no password. An address the
+accepted the terms on the consent screen: the same consents and the same directory claim as a
+registration by address, with no password. An address the
 provider did not prove (VK) gives an account whose address is not yet verified.
 """
 
@@ -12,11 +12,10 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.i18n.locales import normalize_language
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.application import native_errors
@@ -25,16 +24,12 @@ from gorbusha.features.identity.application.registration import ClientFacts
 from gorbusha.features.identity.application.sessions import IssuedTokens, Sessions
 from gorbusha.features.identity.contracts import AccountRegistered
 from gorbusha.features.identity.domain.accounts import AccountState, sign_in_refusal
+from gorbusha.features.identity.domain.countries import CountryCode, InvalidCountryError
 from gorbusha.features.identity.domain.directory import email_hmac
 from gorbusha.features.identity.domain.emails import (
     InvalidEmailError,
     is_disposable,
     normalize_email,
-)
-from gorbusha.features.identity.domain.homes import (
-    CountryCode,
-    InvalidCountryError,
-    home_for_country,
 )
 from gorbusha.features.identity.domain.profile import browser_timezone
 from gorbusha.features.identity.domain.registration import (
@@ -73,7 +68,7 @@ class SocialRegistration:
 class SocialAccountServices:
     """What finishing social sign-in works with."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     directory: Directory
     states: SocialStates
     consent: ConsentTickets
@@ -93,7 +88,7 @@ class SocialAccounts:
         found = await self._services.states.take_ticket(ticket)
         if found is None:
             raise AppError("social_state_invalid", HTTPStatus.UNAUTHORIZED)
-        scope = TenancyScope(found.home, found.user_id)
+        scope = TenancyScope(found.user_id)
         async with self._services.transactions.begin(scope) as session:
             user = await session.get(User, found.user_id, with_for_update=True)
             if user is None:
@@ -103,9 +98,7 @@ class SocialAccounts:
                 raise native_errors.refused(refusal)
             user.last_login_at = datetime.now(UTC)
             session.add(_login(user.id, client))
-            tokens = await self._services.sessions.open(
-                session, user, found.home, ClientKind.WEB, client
-            )
+            tokens = await self._services.sessions.open(session, user, ClientKind.WEB, client)
         return tokens, found.next_path
 
     async def register(
@@ -116,7 +109,7 @@ class SocialAccounts:
         claim = services.consent.open(form.ticket)
         if claim is None or claim.email is None:
             raise AppError("social_state_invalid", HTTPStatus.BAD_REQUEST)
-        home, language = _checked(form)
+        language = _checked(form)
         try:
             address = normalize_email(claim.email)
         except InvalidEmailError as error:
@@ -127,9 +120,9 @@ class SocialAccounts:
             raise AppError("social_state_invalid", HTTPStatus.BAD_REQUEST)
         address_hmac = email_hmac(services.directory_key, address)
         user_id = new_id()
-        if await services.directory.claim(address_hmac, user_id, home) is ClaimOutcome.TAKEN:
+        if await services.directory.claim(address_hmac, user_id) is ClaimOutcome.TAKEN:
             raise errors.email_registered()
-        async with services.transactions.begin(TenancyScope(home, user_id)) as session:
+        async with services.transactions.begin(TenancyScope(user_id)) as session:
             user = _new_user(user_id, address.value, claim, form, language)
             session.add(user)
             await session.flush()
@@ -139,23 +132,23 @@ class SocialAccounts:
                 session.add(_identity(user_id, claim.identity))
             session.add(_login(user_id, client))
             await services.outbox.add(session, AccountRegistered(user_id=user_id))
-            tokens = await services.sessions.open(session, user, home, ClientKind.WEB, client)
+            tokens = await services.sessions.open(session, user, ClientKind.WEB, client)
         await services.directory.activate(address_hmac, user_id)
         return tokens, claim.next_path
 
 
-def _checked(form: SocialRegistration) -> tuple[Home, str]:
+def _checked(form: SocialRegistration) -> str:
     try:
-        home = home_for_country(CountryCode(form.country))
+        CountryCode(form.country)
     except InvalidCountryError as error:
         raise errors.invalid("invalid_country") from error
-    problem = form.consents.problem(home)
+    problem = form.consents.problem()
     if problem is not None:
         raise errors.invalid(problem.value)
     language = normalize_language(form.language)
     if language is None:
         raise errors.invalid("unsupported_language")
-    return home, language
+    return language
 
 
 def _new_user(

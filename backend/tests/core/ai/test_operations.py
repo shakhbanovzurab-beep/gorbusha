@@ -18,7 +18,6 @@ from gorbusha.core.ai.requests import (
     TextPart,
     ToolSchema,
 )
-from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import CHAT_MODEL, ROUTE, AiBench, Doubles, ai_bench, context, set_prices
 from tests.doubles.openrouter import (
     chat_answer,
@@ -43,26 +42,24 @@ QUESTION = ChatRequest(
 )
 
 
-async def priced_bench(homes: DatabaseAccess) -> AiBench:
+async def priced_bench(db: DatabaseAccess) -> AiBench:
     """A bench whose probe model has every price."""
     await set_prices(
-        homes.transactions, CHAT_MODEL, input_token="0.000001", output_token="0.000002",
+        db.transactions, CHAT_MODEL, input_token="0.000001", output_token="0.000002",
         request="0.001", image="0.04",
     )  # fmt: skip
-    return ai_bench(homes.transactions)
+    return ai_bench(db.transactions)
 
 
 async def rows(run_slot: RunSlot) -> int:
-    """Cost rows of the EU home."""
-    count = await fetch_value(
-        run_slot.claimed.connections[Home.EU], "SELECT count(*) FROM provider_costs"
-    )
+    """Cost rows of the database."""
+    count = await fetch_value(run_slot.claimed.connection, "SELECT count(*) FROM provider_costs")
     assert isinstance(count, int)
     return count
 
 
-async def test_a_request_carries_images_tools_and_web_search(homes: DatabaseAccess) -> None:
-    bench = await priced_bench(homes)
+async def test_a_request_carries_images_tools_and_web_search(db: DatabaseAccess) -> None:
+    bench = await priced_bench(db)
     bench.openrouter.answer("chat/completions", chat_answer("A chart.", usage(50, 5, cost=0.0002)))
 
     await bench.providers.chat(context(), ROUTE, QUESTION)
@@ -78,8 +75,8 @@ async def test_a_request_carries_images_tools_and_web_search(homes: DatabaseAcce
     assert (body["model"], body["max_tokens"], body["stream"]) == ("probe/chat", 50, False)
 
 
-async def test_a_web_answer_brings_the_pages_it_cites(homes: DatabaseAccess) -> None:
-    bench = await priced_bench(homes)
+async def test_a_web_answer_brings_the_pages_it_cites(db: DatabaseAccess) -> None:
+    bench = await priced_bench(db)
     page = {"url": "https://news.example/launch", "title": "Launch", "content": "In May."}
     bench.openrouter.answer(
         "chat/completions",
@@ -98,9 +95,9 @@ async def test_a_web_answer_brings_the_pages_it_cites(homes: DatabaseAccess) -> 
 
 
 async def test_a_stream_records_its_cost_once_when_the_usage_arrives(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await priced_bench(homes)
+    bench = await priced_bench(db)
     bench.openrouter.answer(
         "chat/completions", stream_answer(["Hel", "lo"], usage(9, 2, cost=0.0003))
     )
@@ -113,9 +110,9 @@ async def test_a_stream_records_its_cost_once_when_the_usage_arrives(
 
 
 async def test_a_stream_closed_before_its_usage_is_counted_as_a_lost_cost(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await priced_bench(homes)
+    bench = await priced_bench(db)
     bench.openrouter.answer(
         "chat/completions", stream_answer(["Hel", "lo"], usage(9, 2, cost=0.0003))
     )
@@ -130,9 +127,9 @@ async def test_a_stream_closed_before_its_usage_is_counted_as_a_lost_cost(
 
 
 async def test_embeddings_come_back_in_the_order_of_the_texts(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await priced_bench(homes)
+    bench = await priced_bench(db)
     bench.openrouter.answer(
         "embeddings", embeddings_answer([[0.1, 0.2], [0.3, 0.4]], usage(8, cost=0.00001))
     )
@@ -144,9 +141,9 @@ async def test_embeddings_come_back_in_the_order_of_the_texts(
 
 
 async def test_an_image_comes_back_as_bytes_of_an_image_type(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await priced_bench(homes)
+    bench = await priced_bench(db)
     bench.openrouter.answer(
         "chat/completions", image_answer(PICTURE, "image/png", usage(20, cost=0.04))
     )
@@ -186,9 +183,9 @@ class Refusal:
     ],
 )
 async def test_a_failed_call_says_why_is_retried_only_before_an_answer_and_writes_no_row(
-    homes: DatabaseAccess, run_slot: RunSlot, refusal: Refusal
+    db: DatabaseAccess, run_slot: RunSlot, refusal: Refusal
 ) -> None:
-    bench = await priced_bench(homes)
+    bench = await priced_bench(db)
     answer = {"error": {"message": refusal.text}}
     for _ in range(2):
         bench.openrouter.answer("chat/completions", httpx.Response(refusal.status, json=answer))
@@ -203,14 +200,14 @@ async def test_a_failed_call_says_why_is_retried_only_before_an_answer_and_write
 
 
 async def test_a_call_past_its_deadline_is_cut_and_writes_no_row(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    await priced_bench(homes)
+    await priced_bench(db)
     slow = httpx.AsyncClient(
         base_url="https://openrouter.ai/api/v1/",
         transport=httpx.MockTransport(SlowAnswers(seconds=1.0).handle),
     )
-    bench = ai_bench(homes.transactions, doubles=Doubles(openrouter=slow))
+    bench = ai_bench(db.transactions, doubles=Doubles(openrouter=slow))
 
     with pytest.raises(AiCallError) as raised:
         await bench.providers.chat(context(deadline=timedelta(milliseconds=50)), ROUTE, QUESTION)

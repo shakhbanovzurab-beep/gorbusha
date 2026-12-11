@@ -75,10 +75,7 @@ export function AdminTeamChats({ workspaceId }: { workspaceId: string }) {
           <ChatList workspaceId={workspaceId} state={connections} empty={null} />
         )}
         {ready ? (
-          <StorageRow
-            settings={ready}
-            control={<RetentionControl workspaceId={workspaceId} current={ready.retention_days} />}
-          />
+          <StorageRow control={<RetentionControl workspaceId={workspaceId} current={ready.retention_days} />} />
         ) : null}
       </SettingsCard>
       {connecting && ready ? (

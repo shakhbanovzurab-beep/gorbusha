@@ -8,13 +8,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.shop_bot.application.orders import (
-    OrderFacts,
-    OrderLineFacts,
-    ShopOrders,
-)
+from gorbusha.features.shop_bot.application.orders import OrderFacts, OrderLineFacts, ShopOrders
 from gorbusha.features.shop_bot.application.screens import status_message
 from gorbusha.features.shop_bot.channels.http.access import ShopAccess, require_shop
 from gorbusha.features.shop_bot.contracts.bot import BOT_SENDER, BotTarget
@@ -82,7 +78,7 @@ def _line(item: OrderLineFacts) -> ShopOrderLineOut:
 
 
 def build_orders_router(
-    orders: ShopOrders, transactions: HomeTransactions, ports: PortDirectory
+    orders: ShopOrders, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     router = APIRouter(prefix="/v1/shop-bot/orders", tags=["shop-bot"])
     dependency = require_shop(transactions, ports, Permission.ORDERS)
@@ -94,13 +90,7 @@ def build_orders_router(
         cursor: Annotated[str | None, Query(max_length=512)] = None,
         limit: Annotated[int, Query(ge=1, le=100)] = 50,
     ) -> ShopOrderPageOut:
-        page = await orders.list(
-            access.home,
-            access.account_id,
-            status=status,
-            cursor=cursor,
-            limit=limit,
-        )
+        page = await orders.list(access.account_id, status=status, cursor=cursor, limit=limit)
         return ShopOrderPageOut(
             items=[shop_order_out(item) for item in page.items],
             next_cursor=page.next_cursor,
@@ -110,7 +100,7 @@ def build_orders_router(
     async def read_order(
         access: Annotated[ShopAccess, Depends(dependency)], order_id: UUID
     ) -> ShopOrderOut:
-        return shop_order_out(await orders.get(access.home, access.account_id, order_id))
+        return shop_order_out(await orders.get(access.account_id, order_id))
 
     @router.patch("/{order_id}")
     async def change_status(
@@ -118,12 +108,12 @@ def build_orders_router(
         order_id: UUID,
         body: ShopStatusIn,
     ) -> ShopOrderOut:
-        before = await orders.get(access.home, access.account_id, order_id)
-        after = await orders.change_status(access.home, access.account_id, order_id, body.status)
+        before = await orders.get(access.account_id, order_id)
+        after = await orders.change_status(access.account_id, order_id, body.status)
         if after.status != before.status:
             sender = ports.get(BOT_SENDER)
             await sender.send(
-                BotTarget(access.home, access.account_id, after.telegram_user_id),
+                BotTarget(access.account_id, after.telegram_user_id),
                 status_message(after),
             )
         return shop_order_out(after)

@@ -95,7 +95,7 @@ class RunTelemetry:
         first = times.first_word(answer)
         overhead = times.overhead(now).total_seconds()
         seconds = None if first is None else first.total_seconds()
-        self.metrics.timed(payload.home, overhead, seconds, tier_of(payload.route))
+        self.metrics.timed(overhead, seconds, tier_of(payload.route))
         if times.sizes:
             self.metrics.context(times.sizes)
         if answer is not None:

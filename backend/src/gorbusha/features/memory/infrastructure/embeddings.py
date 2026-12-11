@@ -1,10 +1,9 @@
 """Vectors of questions and statements through the provider port (MM-D6, plan §1.4).
 
-`google/gemini-embedding-2` takes no task type: the task goes into the text, a question as a
-search query and a statement as a document; both prefixes are model-facing text, registered in
-the English test. Every call is the person's: it needs their cross-border consent in the
-Russian home, and it is paid outside their Leo tokens. A question's call is on a turn's path,
-so its cost row is written later, off the path (as decisions', ADR 0069 DL-D2).
+`google/gemini-embedding-2` takes no task type: the task goes into the text, a question as a search
+query and a statement as a document; both prefixes are model-facing text, registered in the English
+test. Every call is the person's, and it is paid outside their Leo tokens. A question's call is on a
+turn's path, so its cost row is written later, off the path (as decisions', ADR 0069 DL-D2).
 """
 
 from collections.abc import Sequence

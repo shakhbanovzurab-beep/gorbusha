@@ -7,9 +7,8 @@ from uuid import UUID
 import structlog
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -27,18 +26,16 @@ class ExpireReservations:
     """Cancels stale `sent` orders and returns their stock."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, outbox: EventOutbox
+        self, transactions: Transactions, ports: PortDirectory, outbox: EventOutbox
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._outbox = outbox
 
-    async def run(self, home: Home) -> int:
+    async def run(self) -> int:
         """Release every stale order's reservation; how many orders were cancelled."""
         cutoff = datetime.now(UTC) - TTL
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = list(
                 await session.scalars(
                     select(Order)
@@ -50,15 +47,15 @@ class ExpireReservations:
         expired = 0
         for row in rows:
             try:
-                if await self._expire(home, row):
+                if await self._expire(row):
                     expired += 1
             except Exception:
                 log.exception("Срок резерва заказа не истёк", order_id=str(row.id))
         return expired
 
-    async def _expire(self, home: Home, row: Order) -> bool:
+    async def _expire(self, row: Order) -> bool:
         async with self._transactions.begin(
-            TenancyScope(home, org_id=row.org_id), read_only=True
+            TenancyScope(org_id=row.org_id), read_only=True
         ) as session:
             reservations = list(
                 await session.scalars(
@@ -72,9 +69,9 @@ class ExpireReservations:
             return False
         market = self._ports.get(MARKET_STOCK)
         for supplier_id, lines in _lines_by_supplier(reservations).items():
-            await market.release(home, supplier_id, lines)
+            await market.release(supplier_id, lines)
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=row.org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=row.org_id)) as session:
             order = await session.get(Order, row.id, with_for_update=True)
             if order is None or order.status != OrderStatus.SENT:
                 return False

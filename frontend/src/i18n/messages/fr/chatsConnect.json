@@ -18,7 +18,7 @@
       "mentions": "Seulement les messages pour Leo",
       "all": "Chaque message, pour les synthèses"
     },
-    "notice": "{mode, select, all {Gorbusha conserve chaque message de cette conversation} other {Gorbusha conserve les messages adressés à Leo}} {home, select, ru {en Russie} other {dans l’UE}} pendant {days, plural, one {# jour} many {# jours} other {# jours}}, y compris ceux des personnes qui n’utilisent pas Gorbusha. Tout le monde dans la conversation voit que Leo y est.",
+    "notice": "{mode, select, all {Gorbusha conserve chaque message de cette conversation} other {Gorbusha conserve les messages adressés à Leo}} dans l’UE pendant {days, plural, one {# jour} many {# jours} other {# jours}}, y compris ceux des personnes qui n’utilisent pas Gorbusha. Tout le monde dans la conversation voit que Leo y est.",
     "noticeRequired": "Acceptez ceci pour connecter la conversation.",
     "noticeRequiredChange": "Acceptez ceci pour enregistrer la modification."
   },

@@ -17,7 +17,7 @@ from typing import Final
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger, EffectScope, fingerprint_of
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -91,11 +91,11 @@ def message_of(record: StreamChatMessageRecord) -> BroadcastMessage:
 
 
 class BroadcastChat:
-    """The chat of broadcasts in every home."""
+    """The chat of broadcasts."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[EffectLedger, RateLimiter, VideoServer],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -109,7 +109,7 @@ class BroadcastChat:
             text = checked_text(raw)
         except ChatRuleError as error:
             raise AppError(error.code, HTTPStatus.UNPROCESSABLE_ENTITY) from error
-        scope = TenancyScope(holder.home, holder.owner_id, holder.org_id)
+        scope = TenancyScope(holder.owner_id, holder.org_id)
         async with self._transactions.begin(scope) as session:
             stream = await stream_of_room(session, holder.room_id, lock=True)
             role = role_of(await stage_of(session, stream.id), holder.principal)
@@ -161,7 +161,7 @@ class BroadcastChat:
     ) -> tuple[list[BroadcastMessage], int | None]:
         """The messages after a number, oldest first, and the `after` of the next page."""
         size = max(1, min(limit, HISTORY_PAGE_MAX))
-        scope = TenancyScope(holder.home, holder.owner_id, holder.org_id)
+        scope = TenancyScope(holder.owner_id, holder.org_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             stream = await stream_of_room(session, holder.room_id)
             rows = (

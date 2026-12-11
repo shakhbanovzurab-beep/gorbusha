@@ -11,19 +11,16 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     ENABLE_ROW_SECURITY,
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     grant_to_sweeper,
     run_ddl,
-    runs_in,
 )
 
 revision: str = "c2d3e4f5a6b7"
 down_revision: str | None = "c1d2e3f4a5b6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "message_pins"
 POLICY = "conversation_access"
@@ -40,7 +37,6 @@ CREATE_POLICY = (
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the ordered pins and carry the old single pin into it."""
     op.create_table(
@@ -88,7 +84,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_sweeper(TABLE, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the ordered pins; the old single column is still there."""
     del scope

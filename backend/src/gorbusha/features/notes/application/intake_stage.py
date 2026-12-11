@@ -11,15 +11,14 @@ again); its meeting counts the larger of the two lengths, once, and only what th
 recording adds is checked against the minutes left.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Final
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.billing.contracts import MINUTES_ALLOWANCE, UploadExceedsMinutesError
@@ -61,8 +60,8 @@ class IntakeStage:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        collaborators: tuple[PortDirectory, Mapping[Home, ObjectStorage], MediaTools],
+        transactions: Transactions,
+        collaborators: tuple[PortDirectory, ObjectStorage, MediaTools],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
@@ -94,9 +93,7 @@ class IntakeStage:
             raise StageFailedError(UNREADABLE)
         if waiting:
             raise StageFailedError(PENDING)
-        duration_ms = (
-            (await self._measured(work.scope.home, key)).duration_ms if key else channels_ms
-        )
+        duration_ms = (await self._measured(key)).duration_ms if key else channels_ms
         # Импорт ограничен 6 часами встречи (MT-D3): длиннее — отказ до проверки минут и до
         # любого платного вызова. Запись с компьютера ограничена только потолком в 10 часов.
         if work.source is RunSource.IMPORT and not recording_fits(duration_ms / 1000):
@@ -128,10 +125,10 @@ class IntakeStage:
         except UploadExceedsMinutesError:
             raise StageFailedError(EXCEEDS_MINUTES) from None
 
-    async def _measured(self, home: Home, key: str) -> MediaFacts:
+    async def _measured(self, key: str) -> MediaFacts:
         try:
             async with scratch() as directory:
-                facts = await self._tools.probe(await fetched(self._storage, home, key, directory))
+                facts = await self._tools.probe(await fetched(self._storage, key, directory))
         except MediaError as error:
             raise StageFailedError(error.code) from error
         if not readable(facts):

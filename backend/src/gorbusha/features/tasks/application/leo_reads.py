@@ -18,14 +18,10 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.tasks.application.board_access import (
-    incoming_board,
-    shown,
-    visible_boards,
-)
+from gorbusha.features.tasks.application.board_access import incoming_board, shown, visible_boards
 from gorbusha.features.tasks.application.landing import landing_spots
 from gorbusha.features.tasks.application.placements import board_columns
 from gorbusha.features.tasks.application.task_query import OPEN, StatusFilter, TaskQuery, filters_of
@@ -108,7 +104,7 @@ class LeoReads:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

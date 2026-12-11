@@ -9,11 +9,10 @@ from typing import Any, Final
 
 from prometheus_client import CollectorRegistry
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler, TaskKind
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.identity.application.directory_check import DirectoryCheck
 from gorbusha.features.identity.application.sweeps import (
@@ -27,7 +26,7 @@ from gorbusha.features.identity.infrastructure.directory import Directory
 PURGE_PENDING: Final = TaskDeclaration(
     name="identity.purge_pending",
     queue=TaskQueue.BULK,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=2),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -35,7 +34,7 @@ PURGE_PENDING: Final = TaskDeclaration(
 SETTLE_CLAIMS: Final = TaskDeclaration(
     name="identity.settle_claims",
     queue=TaskQueue.DEFAULT,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=2),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -43,7 +42,7 @@ SETTLE_CLAIMS: Final = TaskDeclaration(
 PURGE_SESSIONS: Final = TaskDeclaration(
     name="identity.purge_sessions",
     queue=TaskQueue.BULK,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=5),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -51,36 +50,35 @@ PURGE_SESSIONS: Final = TaskDeclaration(
 CHECK_DIRECTORY: Final = TaskDeclaration(
     name="identity.check_directory",
     queue=TaskQueue.BULK,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=10),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
 )
-# Каталог живёт в доме ЕС: обход заявок идёт оттуда и заглядывает в оба дома.
 PERIODIC_JOBS: Final = (
     PeriodicJob(PURGE_PENDING, every=timedelta(minutes=10)),
-    PeriodicJob(SETTLE_CLAIMS, every=timedelta(minutes=5), homes=(Home.EU,)),
+    PeriodicJob(SETTLE_CLAIMS, every=timedelta(minutes=5)),
     PeriodicJob(PURGE_SESSIONS, every=timedelta(days=1)),
-    PeriodicJob(CHECK_DIRECTORY, every=timedelta(hours=1), homes=(Home.EU,)),
+    PeriodicJob(CHECK_DIRECTORY, every=timedelta(hours=1)),
 )
 
 
 def task_handlers(
-    transactions: HomeTransactions, directory: Directory, registry: CollectorRegistry
+    transactions: Transactions, directory: Directory, registry: CollectorRegistry
 ) -> tuple[TaskHandler[Any], ...]:
     """The sweeps bound to the process, the directory check with its gauge."""
     check = DirectoryCheck(transactions, registry)
 
-    async def purge(payload: HomeTaskPayload) -> None:
-        await purge_pending(transactions, payload.home)
+    async def purge(payload: ScopedTaskPayload) -> None:
+        await purge_pending(transactions)
 
-    async def settle(_payload: HomeTaskPayload) -> None:
+    async def settle(_payload: ScopedTaskPayload) -> None:
         await settle_claims(transactions, directory)
 
-    async def purge_ended(payload: HomeTaskPayload) -> None:
-        await purge_sessions(transactions, payload.home)
+    async def purge_ended(payload: ScopedTaskPayload) -> None:
+        await purge_sessions(transactions)
 
-    async def check_directory(_payload: HomeTaskPayload) -> None:
+    async def check_directory(_payload: ScopedTaskPayload) -> None:
         while await settle_claims(transactions, directory) == CLAIMS_PER_SWEEP:
             continue
         await check.run()

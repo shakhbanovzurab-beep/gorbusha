@@ -22,7 +22,7 @@ from gorbusha.core.agent_tools.results import (
     ToolResult,
 )
 from gorbusha.core.agent_tools.sources import TITLE_MAX, SourceKind, SourceRef
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.memory.application.fact_forgets import FactForgets
 from gorbusha.features.memory.application.fact_search import FactSearch, FoundFact, SearchOutcome
@@ -84,7 +84,7 @@ class MemoryTools:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[FactSearch, FactForgets, ActionItems],
     ) -> None:
         self._transactions = transactions

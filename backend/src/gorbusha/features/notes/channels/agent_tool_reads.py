@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.notes.application.library_cards import cards_of
 from gorbusha.features.notes.application.visibility import visible_meetings
@@ -76,7 +76,7 @@ class MeetingReads:
     """The four read tools over the meetings the person may read."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, archive: TranscriptArchive
+        self, transactions: Transactions, ports: PortDirectory, archive: TranscriptArchive
     ) -> None:
         self._transactions = transactions
         self._ports = ports
@@ -199,7 +199,7 @@ class MeetingReads:
             owner = owner_voice({idx: role for idx, role in roles})
             space = await self._space(session, context, meeting)
         if archived is not None:
-            spoken = spoken_order(await self._archive.lines(context.scope.home, archived))
+            spoken = spoken_order(await self._archive.lines(archived))
             lines = [line for line in spoken if line.start_ms >= arguments.from_ms][
                 : LINES_READ + 1
             ]

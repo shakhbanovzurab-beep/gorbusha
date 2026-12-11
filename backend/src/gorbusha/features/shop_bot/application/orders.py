@@ -14,10 +14,9 @@ import structlog
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -28,10 +27,7 @@ from gorbusha.features.orders.contracts.intake import (
     OrderIntake,
 )
 from gorbusha.features.shop_bot.application.customers import CustomerFacts
-from gorbusha.features.shop_bot.contracts.events import (
-    ShopOrderCreated,
-    ShopOrderStatusChanged,
-)
+from gorbusha.features.shop_bot.contracts.events import ShopOrderCreated, ShopOrderStatusChanged
 from gorbusha.features.shop_bot.domain.shop import (
     PLATFORM_STATUS,
     OrderStatus,
@@ -98,7 +94,7 @@ class ShopOrders:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         outbox: EventOutbox | None = None,
         *,
         ports: PortDirectory | None = None,
@@ -111,7 +107,6 @@ class ShopOrders:
 
     async def place(
         self,
-        home: Home,
         account_id: UUID,
         customer: CustomerFacts,
         checkout: Checkout,
@@ -119,7 +114,7 @@ class ShopOrders:
         shop_name: str = "Магазин",
     ) -> OrderFacts:
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             order, items = await _write_order(session, account_id, customer, checkout, now)
             if self._outbox is not None:
                 await self._outbox.add(
@@ -132,12 +127,11 @@ class ShopOrders:
                     ),
                 )
             facts = await _facts(session, order)
-        await self._mirror(home, account_id, order, items, shop_name)
+        await self._mirror(account_id, order, items, shop_name)
         return facts
 
     async def _mirror(
         self,
-        home: Home,
         account_id: UUID,
         order: ShopOrder,
         items: list[ShopCartItem],
@@ -153,10 +147,8 @@ class ShopOrders:
         if intake is None:
             return
         try:
-            platform_order_id = await intake.record(
-                home, account_id, _incoming(order, items, shop_name)
-            )
-            async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+            platform_order_id = await intake.record(account_id, _incoming(order, items, shop_name))
+            async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
                 row = await session.get(ShopOrder, order.id)
                 if row is not None:
                     row.platform_order_id = platform_order_id
@@ -166,7 +158,6 @@ class ShopOrders:
 
     async def list(
         self,
-        home: Home,
         account_id: UUID,
         *,
         status: str | None = None,
@@ -187,7 +178,7 @@ class ShopOrders:
                 )
             )
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
@@ -203,9 +194,9 @@ class ShopOrders:
             facts = tuple([_order(row, grouped.get(row.id, [])) for row in rows])
         return OrderPage(facts, _encode(rows[-1]) if extra and rows else None)
 
-    async def get(self, home: Home, account_id: UUID, order_id: UUID) -> OrderFacts:
+    async def get(self, account_id: UUID, order_id: UUID) -> OrderFacts:
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             row = await session.get(ShopOrder, order_id)
             if row is None or row.account_id != account_id:
@@ -213,30 +204,25 @@ class ShopOrders:
             return await _facts(session, row)
 
     async def for_customer(
-        self, home: Home, account_id: UUID, customer_id: UUID, limit: int = 5
+        self, account_id: UUID, customer_id: UUID, limit: int = 5
     ) -> tuple[OrderFacts, ...]:
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
                     select(ShopOrder)
-                    .where(
-                        ShopOrder.account_id == account_id,
-                        ShopOrder.customer_id == customer_id,
-                    )
+                    .where(ShopOrder.account_id == account_id, ShopOrder.customer_id == customer_id)
                     .order_by(ShopOrder.created_at.desc())
                     .limit(limit)
                 )
             )
             return tuple([await _facts(session, row) for row in rows])
 
-    async def change_status(
-        self, home: Home, account_id: UUID, order_id: UUID, target: str
-    ) -> OrderFacts:
+    async def change_status(self, account_id: UUID, order_id: UUID, target: str) -> OrderFacts:
         if target not in {item.value for item in OrderStatus}:
             raise AppError("shop_order_status_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.get(ShopOrder, order_id, with_for_update=True)
             if row is None or row.account_id != account_id:
                 raise AppError("shop_order_not_found", HTTPStatus.NOT_FOUND)

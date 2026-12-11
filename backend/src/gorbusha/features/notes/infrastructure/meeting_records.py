@@ -1,4 +1,4 @@
-"""Meetings, their transcript, speakers and participants in each home (revision `a2c7e4f9b318`).
+"""Meetings, their transcript, speakers and participants (revision `a2c7e4f9b318`).
 
 `sessions` is shareable: `user_id`, `org_id` and `access` as workspaces' access policy reads
 them; its children carry `org_id` too, so row-level security's company policy covers every
@@ -138,7 +138,7 @@ class MeetingRecord(ModelBase):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Личная встреча аккаунта в окне удаления не видна никому (ADR 0045, п. 6).
     account_hidden: Mapped[bool] = mapped_column(Boolean, server_default=false())
-    # Расшифровка встречи старше 12 месяцев — в бакете дома; сколько в архиве строк (шаг 20).
+    # Расшифровка встречи старше 12 месяцев — в бакете; сколько в архиве строк (шаг 20).
     transcript_archive_key: Mapped[str | None] = mapped_column(Text)
     transcript_archive_lines: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

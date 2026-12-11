@@ -18,7 +18,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Response
 from pydantic import Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.tasks.application.board_stickers import BoardStickers, NewSticker
@@ -120,7 +120,7 @@ def value_of(body: StateValueBody | NumberValueBody | TextValueBody) -> rules.St
 
 def build_stickers_router(
     services: tuple[Stickers, BoardStickers],
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """The routes of stickers and their places on boards."""
@@ -186,7 +186,7 @@ def build_stickers_router(
 
 
 def build_values_router(
-    values: Values, transactions: HomeTransactions, ports: PortDirectory
+    values: Values, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The routes of tasks' values."""
     router = APIRouter(tags=["stickers"])

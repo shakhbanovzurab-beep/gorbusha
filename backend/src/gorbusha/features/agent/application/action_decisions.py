@@ -22,12 +22,12 @@ from uuid import UUID
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.agent.application.action_rows import (
     ACTION,
@@ -56,7 +56,7 @@ POLL_MOST: Final = timedelta(milliseconds=500)
 log = structlog.stdlib.get_logger(__name__)
 
 
-class ActionPayload(HomeTaskPayload):
+class ActionPayload(ScopedTaskPayload):
     """An approved action for an agent worker to carry out."""
 
     action_id: UUID
@@ -101,7 +101,7 @@ class ActionDecisions:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         parts: tuple[ActionQueue, PausedRuns, ActionMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         wait: timedelta = APPROVAL_WAIT,
@@ -120,8 +120,8 @@ class ActionDecisions:
         record = await self._decide(principal, (action_id, nonce), ActionEvent.APPROVE, via)
         self._metrics.approved((record.updated_at - record.created_at).total_seconds())
         if self._judging is not None:
-            self._judging.ended(principal.home, record.id, record.status, approved=True)
-        payload = ActionPayload(home=principal.home, user_id=principal.user_id, action_id=record.id)
+            self._judging.ended(record.id, record.status, approved=True)
+        payload = ActionPayload(user_id=principal.user_id, action_id=record.id)
         try:
             await self._tasks.send(RUN_ACTION, payload)
         except (*REDIS_FAILURES, TaskQueueUnavailableError) as error:
@@ -162,8 +162,8 @@ class ActionDecisions:
         if ended is not None:
             self._metrics.decided(ended.origin, ended.status)
             if self._judging is not None:
-                self._judging.ended(principal.home, ended.id, ended.status)
-            await self._paused.tell(principal.home, ended, settled)
+                self._judging.ended(ended.id, ended.status)
+            await self._paused.tell(ended, settled)
         if record is None:
             raise (
                 not_found()

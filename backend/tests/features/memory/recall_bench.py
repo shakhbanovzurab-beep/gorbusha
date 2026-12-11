@@ -1,4 +1,4 @@
-"""Recall, the profile core and the embedding pass over the slot's homes, with a provider double
+"""Recall, the profile core and the embedding pass over the slot's database, with a provider double
 that gives each statement a fixed vector (memory step 4)."""
 
 import asyncio
@@ -19,7 +19,6 @@ from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import EmbeddingRequest
 from gorbusha.core.ai.results import Embeddings, Usage
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.contracts.memory import RecallRequest
@@ -40,7 +39,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -109,7 +108,7 @@ class Consents:
 class RecallBench:
     """Recall and the pass over the slot, the doubles behind them."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     valkey: Redis
     model: VectorModel
     consents: Consents
@@ -118,39 +117,39 @@ class RecallBench:
     embedding: EmbeddingPass
 
     async def add(self, person: uuid.UUID, rows: Sequence[Mapping[str, object]]) -> list[uuid.UUID]:
-        """Facts of the person in the Russian home."""
+        """Facts of the person ."""
         ids = [uuid.uuid4() for _ in rows]
         values = [
             {"id": fact_id, "user_id": person, "kind": "fact", "source_kind": "user_statement",
              "status": "active", "confirmed": True} | dict(row)
             for fact_id, row in zip(ids, rows, strict=True)
         ]  # fmt: skip
-        async with self.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             await session.execute(insert(MemoryFactRecord), values)
         return ids
 
     def ask(self, person: uuid.UUID, query: str, *, consent: bool = True) -> RecallRequest:
         """A turn's request to recall."""
         return RecallRequest(
-            home=Home.RU, user_id=person, query=query, cross_border_consent=consent,
+            user_id=person, query=query, cross_border_consent=consent,
             max_tokens=600, deadline=timedelta(milliseconds=350),
         )  # fmt: skip
 
 
 @pytest_asyncio.fixture
 async def recall_bench(
-    homes: DatabaseAccess, valkey: Redis, run_slot: RunSlot
+    db: DatabaseAccess, valkey: Redis, run_slot: RunSlot
 ) -> AsyncIterator[RecallBench]:
     model, consents, spaces = VectorModel(), Consents(), Spaces()
     ports = PortDirectory()
     ports.install([CONSENT_READER.bind(consents), MEMBERSHIP_READER.bind(spaces)])
-    lists = FactLists(homes.transactions, ports)
+    lists = FactLists(db.transactions, ports)
     embedder = Embedder(model, ROUTE)
     metrics = MemoryMetrics(CollectorRegistry())
-    recall = Recall(homes.transactions, (lists, embedder, valkey, metrics))
+    recall = Recall(db.transactions, (lists, embedder, valkey, metrics))
     shape = ProcessShape(role=ProcessRole.WORKERS)
     # Проход эмбеддингов обходит дом ролью обхода: она открыта только воркерам.
-    async with open_database_access(slot_urls(run_slot), shape) as workers:
+    async with open_database_access(slot_url(run_slot), shape) as workers:
         await workers.gate.verify_at_start()
         embedding = EmbeddingPass(workers.transactions, (ports, embedder, valkey, metrics))
-        yield RecallBench(homes, valkey, model, consents, spaces, recall, embedding)
+        yield RecallBench(db, valkey, model, consents, spaces, recall, embedding)

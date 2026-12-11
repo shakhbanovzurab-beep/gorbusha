@@ -22,7 +22,6 @@ from gorbusha.features.workspaces.contracts import (
     ActiveMembership,
     WorkspaceRole,
 )
-from tests.features.agent.turn_bench import HOME
 from tests.harness.database_access import DatabaseAccess
 
 LEAVES = st.one_of(st.text(max_size=300), st.integers(), st.booleans(), st.none())
@@ -76,17 +75,17 @@ class Memberships:
         return {}
 
 
-def pages_of(homes: DatabaseAccess, memberships: Memberships, now: datetime) -> ResultPages:
-    """Kept results over the slot's homes, at a moment."""
+def pages_of(db: DatabaseAccess, memberships: Memberships, now: datetime) -> ResultPages:
+    """Kept results over the slot's database, at a moment."""
     ports = PortDirectory()
     ports.install([MEMBERSHIP_READER.bind(memberships)])
-    return ResultPages(homes.transactions, ports, lambda: now)
+    return ResultPages(db.transactions, ports, lambda: now)
 
 
 def as_person(person: uuid.UUID) -> ToolContext:
     """A call of a person's run."""
     deadline = datetime.now(UTC) + timedelta(minutes=1)
-    return ToolContext(TenancyScope(HOME, person), uuid.uuid4(), deadline)
+    return ToolContext(TenancyScope(person), uuid.uuid4(), deadline)
 
 
 async def read_all(pages: ResultPages, context: ToolContext, ref: str) -> list[ResultPage]:
@@ -102,18 +101,18 @@ async def read_all(pages: ResultPages, context: ToolContext, ref: str) -> list[R
 
 
 async def test_a_kept_result_is_paged_whole_to_its_person_and_to_no_one_else(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     person, stranger, workspace = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     now = datetime.now(UTC)
     memberships = Memberships({person: {workspace}})
-    pages = pages_of(homes, memberships, now)
+    pages = pages_of(db, memberships, now)
     whole = json.dumps({"items": ["встреча о бюджете — решено"] * 400}, ensure_ascii=False)
 
     ref = str(await pages.keep(as_person(person), "notes.search", whole))
     read = await read_all(pages, as_person(person), ref)
     stranger_reads = await pages.page(as_person(stranger), ref, 0)
-    later = await pages_of(homes, memberships, now + timedelta(days=31)).page(
+    later = await pages_of(db, memberships, now + timedelta(days=31)).page(
         as_person(person), ref, 0
     )
     memberships.spaces[person] = set()
@@ -130,11 +129,11 @@ async def test_a_kept_result_is_paged_whole_to_its_person_and_to_no_one_else(
 
 
 async def test_a_result_is_kept_as_from_every_workspace_its_person_is_in(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     person, first, second = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     memberships = Memberships({person: {first, second}})
-    pages = pages_of(homes, memberships, datetime.now(UTC))
+    pages = pages_of(db, memberships, datetime.now(UTC))
 
     ref = str(await pages.keep(as_person(person), "account.get_plan", "{}"))
     readable = await pages.page(as_person(person), ref, 0)

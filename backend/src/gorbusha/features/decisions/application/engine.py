@@ -2,8 +2,8 @@
 
 1. The point's versions in force; none → the rule's outcome (`policy_off`).
 2. Pre-rules: nothing the policy could change → the rule's outcome, counted only; a state
-   over its budget, no consent in the Russian home, the process's calls in flight at their
-   cap, or Jev's endpoint not confirmed zero-retention → the rule's outcome, recorded.
+   over its budget, the process's calls in flight at their cap, or Jev's endpoint not confirmed
+   zero-retention → the rule's outcome, recorded.
 3. Jev through the port, the caller waiting only the policy's deadline; a later answer is
    recorded when it lands.
 4. Verdicts, the policy's outcome, the more careful of it and the rule's — but for a policy
@@ -23,7 +23,6 @@ from typing import Any, Final
 import structlog
 from opentelemetry.trace import Tracer
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.decisions.application.asking import Answered, Asker, Payer
 from gorbusha.features.decisions.application.in_force import InForce, PoliciesInForce
@@ -83,11 +82,9 @@ class DecisionEngine:
         log.error("Исход решения вне границ: оставлено правило", point=point)
         return Outcome(rule, outcome.reason, outcome.source, outcome.policy, outcome.decision_id)
 
-    def observe[F, V, O](
-        self, point: DecisionPoint[F, V, O], home: Home, subject: Subject, seen: O
-    ) -> None:
+    def observe[F, V, O](self, point: DecisionPoint[F, V, O], subject: Subject, seen: O) -> None:
         """Report what followed a decided subject; buffered, never blocking."""
-        self._recorder.observed(point.name, home, subject, seen)
+        self._recorder.observed(point.name, subject, seen)
 
     async def drain(self) -> None:
         """Let the calls in flight land and be recorded, within the port's own deadline."""
@@ -159,8 +156,6 @@ class DecisionEngine:
 
     async def _blocked(self, call: DecisionCall[Any, Any]) -> DecisionReason | None:
         """Why Jev may not be asked now, if anything stops it."""
-        if call.scope.home is Home.RU and not call.cross_border_consent:
-            return DecisionReason.NO_CONSENT
         if len(self._pending) >= self._max_in_flight:
             return DecisionReason.BUSY
         if not await self._recorder.terms.zero_retention():
@@ -187,8 +182,7 @@ class DecisionEngine:
 def asked_for(call: DecisionCall[Any, Any], prepared: Prepared | DecisionReason) -> Asked:
     """A new decision of this call, with the state's hash when the request was made."""
     digest = prepared.hash if isinstance(prepared, Prepared) else None
-    home = call.scope.home
-    return Asked(new_id(), call.subject, home, call.language, call.facts, call.rule, digest)
+    return Asked(new_id(), call.subject, call.language, call.facts, call.rule, digest)
 
 
 def report_failure(task: asyncio.Task[Any]) -> None:

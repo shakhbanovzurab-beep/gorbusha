@@ -10,13 +10,12 @@ The downgrade maps the codes back; Dutch, unknown to the earlier code, becomes E
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "dcbe089810b4"
 down_revision: str | None = "9f7ebc9fb893"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 LANGUAGE_TABLES = ("users", "pending_registrations")
 LANGUAGES = (
@@ -35,7 +34,6 @@ MOVES = (
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Move the stored codes, then accept only the platform's 16."""
     _move_codes(UPGRADE_CODES)
@@ -45,7 +43,6 @@ def upgrade(scope: MigrationScope) -> None:
         )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the constraints and move the codes back."""
     for table in LANGUAGE_TABLES:

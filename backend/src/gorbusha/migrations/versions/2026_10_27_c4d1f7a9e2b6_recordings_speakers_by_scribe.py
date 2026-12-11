@@ -17,15 +17,13 @@ from decimal import Decimal
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 from gorbusha.core.kernel.ids import new_id
 
 revision: str = "c4d1f7a9e2b6"
 down_revision: str | None = "ba9f302663d7"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 RUNS = "meeting_processing_runs"
 EUR_PER_HOUR_TO_USD_PER_SECOND = Decimal("1.1181") / 3600
@@ -56,7 +54,6 @@ def seed_row(provider: str, model: str, unit: str, price: Decimal) -> dict[str, 
     }  # fmt: skip
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Drop the turns, the diarize records and, in the EU home, pyannote's prices."""
     op.execute(
@@ -66,30 +63,24 @@ def upgrade(scope: MigrationScope) -> None:
         )
     )
     op.drop_column(RUNS, "turns_key")
-    if scope.home is Home.EU:
-        op.execute(PRICES.delete().where(PRICES.c.provider == "pyannote"))
-        op.execute(PRICES.insert().values([seed_row(*SCRIBE)]))
+    op.execute(PRICES.delete().where(PRICES.c.provider == "pyannote"))
+    op.execute(PRICES.insert().values([seed_row(*SCRIBE)]))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Bring the column and pyannote's seed prices back; remove Scribe's seed."""
     op.add_column(RUNS, sa.Column("turns_key", sa.Text(), nullable=True))
-    if scope.home is Home.EU:
-        provider, model, unit, _ = SCRIBE
-        op.execute(
-            PRICES.delete().where(
-                PRICES.c.provider == provider,
-                PRICES.c.model == model,
-                PRICES.c.unit == unit,
-                PRICES.c.source == "seed",
-            )
+    provider, model, unit, _ = SCRIBE
+    op.execute(
+        PRICES.delete().where(
+            PRICES.c.provider == provider,
+            PRICES.c.model == model,
+            PRICES.c.unit == unit,
+            PRICES.c.source == "seed",
         )
-        op.execute(
-            PRICES.insert().values(
-                [
-                    seed_row("pyannote", model, "audio_second", price)
-                    for model, price in PYANNOTE_SEEDS
-                ]
-            )
+    )
+    op.execute(
+        PRICES.insert().values(
+            [seed_row("pyannote", model, "audio_second", price) for model, price in PYANNOTE_SEEDS]
         )
+    )

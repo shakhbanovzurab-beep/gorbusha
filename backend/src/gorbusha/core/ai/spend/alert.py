@@ -4,8 +4,8 @@ After a commit writes a user's cost rows and the counters take them, the user's 
 is compared with `AI_USER_DAILY_ALERT_USD`. The first time it passes, an atomic `SET NX`
 marker that lives to the end of the business day (ADR 0058) decides the one alert of that
 user and day, and
-the event `ai.user_spend.exceeded` is written to the outbox in its own small transaction in
-the user's home — not in the cost row's transaction, which makes no external call (§14
+the event `ai.user_spend.exceeded` is written to the outbox in its own small transaction —
+not in the cost row's transaction, which makes no external call (§14
 rule 1). If that write fails, the marker is lifted and the next row tries again. The
 marker holds this attempt's id, so the same holds when the check's answer came too late
 to be read: only the attempt's own marker is lifted, never an earlier alert's.
@@ -25,8 +25,8 @@ from gorbusha.core.ai.calls import CallClass, CallOrigin
 from gorbusha.core.ai.costs.entries import CostEntry
 from gorbusha.core.ai.events import UserSpendExceeded
 from gorbusha.core.ai.spend.counters import Payer, counters_of
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -53,7 +53,7 @@ class SpendAlert:
     def __init__(
         self,
         valkey: Redis,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         outbox: EventOutbox,
         threshold_micro: int,
         calendar: BusinessCalendar,
@@ -99,12 +99,12 @@ class SpendAlert:
             user_id=user_id, day=day, spend_micro_usd=spend,
             threshold_micro_usd=self._threshold,
         )  # fmt: skip
-        scope = TenancyScope(entry.home, user_id, entry.org_id)
+        scope = TenancyScope(user_id, entry.org_id)
         try:
             async with self._transactions.begin(scope) as session:
                 await self._outbox.add(session, event)
-        except HomeUnavailableError:
-            log.warning("Событие о тратах не записано: дом недоступен", home=entry.home.value)
+        except DatabaseUnavailableError:
+            log.warning("Событие о тратах не записано: база недоступна")
             await self._lifted(marker, attempt)
             return
         log.info("Траты пользователя за сутки превысили порог", user_id=str(user_id))

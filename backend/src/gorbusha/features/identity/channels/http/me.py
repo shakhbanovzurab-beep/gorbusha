@@ -71,7 +71,6 @@ class Me(BaseModel):
         description="Whether the zone follows the browser; false once the person fixed one."
     )
     country: str | None
-    home: str
     consents: Consents
     created_at: datetime
     accounts: list[MeAccount] = Field(
@@ -117,7 +116,6 @@ def me_of(view: ProfileView, accounts: tuple[AccountBrief, ...] = ()) -> Me:
         id=user.id, email=user.email, full_name=user.full_name, display_name=user.display_name,
         work_role=user.work_role, avatar_url=view.avatar_url, language=user.language,
         timezone=user.timezone, timezone_auto=user.timezone_auto, country=user.country,
-        home=view.home.value,
         consents=Consents.model_validate(consents), created_at=user.created_at,
         accounts=[
             MeAccount(

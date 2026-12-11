@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.infrastructure.records import MemorySettingsRecord
 
@@ -32,7 +32,7 @@ class MemorySwitch:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions

@@ -16,7 +16,7 @@ from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.whiteboards.application.boards import Whiteboards
@@ -111,7 +111,7 @@ def _text_of(element: dict[str, object]) -> str | None:
 
 
 def whiteboard_tools(
-    boards: Whiteboards, transactions: HomeTransactions, ports: PortDirectory
+    boards: Whiteboards, transactions: Transactions, ports: PortDirectory
 ) -> tuple[ReadTool[ListBoards, BoardsOutput], ReadTool[ReadBoard, BoardRead]]:
     async def list_boards(arguments: ListBoards, context: ToolContext) -> ToolResult[BoardsOutput]:
         del arguments

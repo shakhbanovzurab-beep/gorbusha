@@ -28,8 +28,8 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 def scope_of_workspace(event: WorkspaceDeleted, scope: TenancyScope) -> TenancyScope:
-    """The deleted workspace's own scope in the event's home."""
-    return TenancyScope(scope.home, org_id=event.org_id)
+    """The deleted workspace's own scope in the database."""
+    return TenancyScope(org_id=event.org_id)
 
 
 def subscriptions(outbox: EventOutbox) -> tuple[EventSubscription[Any], ...]:

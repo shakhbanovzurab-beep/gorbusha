@@ -10,13 +10,12 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import ARRAY
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "e0ff4122f875"
 down_revision: str | None = "d7fdb62f4fd0"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 EVENT_TYPES = (
     ("meetings.meeting.ended", "notes.meeting.ended"),
@@ -63,14 +62,12 @@ def _rename(old: int, new: int) -> None:
         )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Rename the stored names to the slice's new one."""
     del scope
     _rename(0, 1)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Rename them back."""
     del scope

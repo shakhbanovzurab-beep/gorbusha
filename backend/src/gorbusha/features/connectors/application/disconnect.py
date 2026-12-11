@@ -11,7 +11,7 @@ from uuid import UUID
 
 from sqlalchemy import delete, select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.contracts import NotConnectedError
@@ -36,7 +36,7 @@ class Disconnector:
     """Disconnects a person's apps."""
 
     def __init__(
-        self, transactions: HomeTransactions, outbox: EventOutbox, registry: ProviderRegistry
+        self, transactions: Transactions, outbox: EventOutbox, registry: ProviderRegistry
     ) -> None:
         self._transactions = transactions
         self._outbox = outbox

@@ -18,7 +18,6 @@ from typing import Final
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.runtime.heap import freeze_startup_heap
 from tests.features.tasks.board_helpers import board, code_of, column_ids, made
 from tests.features.tasks.task_bench import TaskBench, bearer
@@ -76,7 +75,7 @@ async def test_a_board_of_a_thousand_open_cards_answers_within_the_objective(
     me = uuid.uuid4()
     board_id = await made(task_bench, me)
     todo, doing, done = column_ids(await board(task_bench, me, board_id))
-    await seed(run_slot.claimed.connections[Home.EU], me, (board_id, todo, doing, done))
+    await seed(run_slot.claimed.connection, me, (board_id, todo, doing, done))
     headers = bearer(me)
     path = f"/v1/boards/{board_id}"
     for _ in range(3):

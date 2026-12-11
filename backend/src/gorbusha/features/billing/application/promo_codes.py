@@ -1,6 +1,6 @@
 """The admin's promo codes: list, create, change and delete (billing step 2).
 
-Codes live in the EU home beside the catalogue. A code names only plans that exist;
+Codes live in the database beside the catalogue. A code names only plans that exist;
 an archived plan may stay in a code that already had it but is never added. The use
 count belongs to payments: an edit never writes it and never sets the limit below it.
 """
@@ -17,7 +17,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -55,7 +55,7 @@ class PromoCodes:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         *,
         business: BusinessCalendar,

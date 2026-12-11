@@ -1,6 +1,6 @@
 """Metrics of the erasure saga (identity plan §3.10).
 
-Labels come from closed sets: an owner declared in code, two outcomes, two homes. The
+Labels come from closed sets: an owner declared in code, two outcomes. The
 alert "a deletion saga not finished after 1 h" reads the age of the oldest erasure; the
 nfr-13 monitor pages on any leftover the check after erasure finds.
 """
@@ -8,8 +8,6 @@ nfr-13 monitor pages on any leftover the check after erasure finds.
 from typing import Literal
 
 from prometheus_client import CollectorRegistry, Counter, Gauge
-
-from gorbusha.core.kernel.homes import Home
 
 type StepOutcome = Literal["erased", "failed"]
 
@@ -32,8 +30,8 @@ class DeletionMetrics:
         )
         self._oldest = Gauge(
             "gorbusha_identity_erasure_oldest_age_seconds",
-            "Сколько секунд идёт самое старое незаконченное стирание аккаунта в доме",
-            ("home",),
+            "Сколько секунд идёт самое старое незаконченное стирание аккаунта",
+            (),
             registry=registry,
         )
 
@@ -45,6 +43,6 @@ class DeletionMetrics:
         """Tables, prefixes or grants of an erased account the owner still holds (nfr-13)."""
         self._leftovers.labels(handler=owner).inc(places)
 
-    def oldest(self, home: Home, seconds: float) -> None:
-        """The age of the home's oldest erasure; zero when none runs."""
-        self._oldest.labels(home=home.value).set(seconds)
+    def oldest(self, seconds: float) -> None:
+        """The age of the database's oldest erasure; zero when none runs."""
+        self._oldest.set(seconds)

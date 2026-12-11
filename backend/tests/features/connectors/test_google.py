@@ -8,7 +8,6 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.domain.catalogue import App
 from gorbusha.features.connectors.infrastructure.store.records import (
@@ -24,27 +23,25 @@ API = "https://www.googleapis.com/auth/"
 
 
 def someone() -> Person:
-    """A new person in the Russian home."""
-    return Home.RU, uuid.uuid4()
+    """A new person ."""
+    return uuid.uuid4()
 
 
 async def grants(bench: GoogleBench, person: Person) -> dict[str, GrantRecord]:
     """The person's grants by their application."""
-    async with bench.homes.transactions.begin(TenancyScope(*person), read_only=True) as session:
+    async with bench.db.transactions.begin(TenancyScope(person), read_only=True) as session:
         found = (await session.scalars(select(GrantRecord))).all()
     return {grant.client_key: grant for grant in found}
 
 
 async def connections(bench: GoogleBench, person: Person) -> dict[str, ConnectionRecord]:
     """The person's connections by app."""
-    async with bench.homes.transactions.begin(TenancyScope(*person), read_only=True) as session:
+    async with bench.db.transactions.begin(TenancyScope(person), read_only=True) as session:
         found = (await session.scalars(select(ConnectionRecord))).all()
     return {connection.app: connection for connection in found}
 
 
-async def test_calendar_then_drive_share_a_grant_and_gmail_has_its_own(
-    google: GoogleBench,
-) -> None:
+async def test_calendar_then_drive_share_a_grant_and_gmail_has_its_own(google: GoogleBench) -> None:
     person = someone()
 
     await google.connect(person, App.GOOGLE_CALENDAR)
@@ -66,7 +63,7 @@ async def test_calendar_then_drive_share_a_grant_and_gmail_has_its_own(
     apps = await connections(google, person)
     assert apps["google_calendar"].grant_id == apps["google_drive"].grant_id == held["google"].id
     assert apps["gmail"].grant_id == held["google_mail"].id
-    async with google.homes.transactions.begin(TenancyScope(*person), read_only=True) as session:
+    async with google.db.transactions.begin(TenancyScope(person), read_only=True) as session:
         sealed = await session.scalar(
             select(GrantSecretRecord.refresh_token_enc).where(
                 GrantSecretRecord.grant_id == held["google"].id
@@ -93,7 +90,7 @@ async def test_an_unticked_box_leaves_only_its_app_waiting(google: GoogleBench) 
         "needs_reconnect", "scope_missing",
     )  # fmt: skip
     assert apps["google_drive"].status == "active"
-    async with google.homes.transactions.begin(TenancyScope(Home.RU), read_only=True) as session:
+    async with google.db.transactions.begin(TenancyScope(), read_only=True) as session:
         broken = (await session.scalars(
             select(OutboxMessage.payload).where(
                 OutboxMessage.event_type == "connectors.connection.broken"
@@ -108,7 +105,7 @@ async def test_drive_leaves_the_grant_and_gmail_revokes_its_own(google: GoogleBe
     person = someone()
     for app in (App.GOOGLE_CALENDAR, App.GOOGLE_DRIVE, App.GMAIL):
         await google.connect(person, app)
-    scope = TenancyScope(*person)
+    scope = TenancyScope(person)
 
     drive = await google.disconnector.disconnect(scope, App.GOOGLE_DRIVE)
     gmail = await google.disconnector.disconnect(scope, App.GMAIL)
@@ -129,7 +126,7 @@ async def test_a_testing_project_tells_when_to_reconnect(google: GoogleBench) ->
     await google.connect(person, App.GOOGLE_CALENDAR)
     await google.connect(person, App.GMAIL)
 
-    rows = {row.spec.app: row for row in await google.cabinet.rows(TenancyScope(*person))}
+    rows = {row.spec.app: row for row in await google.cabinet.rows(TenancyScope(person))}
 
     gmail, calendar = rows[App.GMAIL], rows[App.GOOGLE_CALENDAR]
     assert calendar.reconnect_by is None

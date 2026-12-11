@@ -11,7 +11,6 @@ from sqlalchemy import select
 
 from gorbusha.core.db.model_base import ModelBase
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.authorize import NotOfferedError
 from gorbusha.features.connectors.domain.catalogue import App, Provider
@@ -26,9 +25,9 @@ from tests.features.connectors.connect_bench import ConnectBench, connect_bench
 __all__ = ["connect_bench"]
 
 
-def someone() -> tuple[Home, uuid.UUID]:
-    """A new person of the Russian home."""
-    return Home.RU, uuid.uuid4()
+def someone() -> uuid.UUID:
+    """A new person ."""
+    return uuid.uuid4()
 
 
 def outcome(location: str) -> dict[str, str]:
@@ -37,18 +36,16 @@ def outcome(location: str) -> dict[str, str]:
     return {key: values[0] for key, values in parse_qs(urlsplit(location).query).items()}
 
 
-async def rows(
-    bench: ConnectBench, person: tuple[Home, uuid.UUID], model: type[ModelBase]
-) -> list[Any]:
+async def rows(bench: ConnectBench, person: uuid.UUID, model: type[ModelBase]) -> list[Any]:
     """The person's rows of a table."""
-    home, user_id = person
-    async with bench.homes.transactions.begin(TenancyScope(home, user_id), read_only=True) as s:
+    user_id = person
+    async with bench.db.transactions.begin(TenancyScope(user_id), read_only=True) as s:
         return list((await s.execute(select(model))).scalars().all())
 
 
-async def events(bench: ConnectBench, home: Home) -> list[str]:
-    """The event types written in the home."""
-    async with bench.homes.transactions.begin(TenancyScope(home), read_only=True) as session:
+async def events(bench: ConnectBench) -> list[str]:
+    """The event types written in the database."""
+    async with bench.db.transactions.begin(TenancyScope(), read_only=True) as session:
         found = await session.execute(select(OutboxMessage.event_type).order_by(OutboxMessage.id))
         return list(found.scalars().all())
 
@@ -79,7 +76,7 @@ async def test_a_flow_connects_an_app_with_pkce_and_encrypted_tokens(
     assert connect_bench.keys.decrypt(secret.refresh_token_enc) == "refresh-anna"
     assert b"anna" not in secret.access_token_enc
     assert secret.expires_at is not None
-    assert await events(connect_bench, Home.RU) == ["connectors.connection.connected"]
+    assert await events(connect_bench) == ["connectors.connection.connected"]
 
 
 async def test_a_state_works_once_and_only_in_its_browser(connect_bench: ConnectBench) -> None:
@@ -156,7 +153,7 @@ async def test_another_account_ends_the_app_s_old_connection(connect_bench: Conn
     }
     assert grants["anna"].status == "revoking"
     assert grants["work"].status == "active"
-    assert await events(connect_bench, Home.RU) == [
+    assert await events(connect_bench, ) == [
         "connectors.connection.connected", "connectors.connection.revoked",
         "connectors.connection.connected",
     ]  # fmt: skip
@@ -173,26 +170,26 @@ async def test_only_offered_apps_and_owners_start(connect_bench: ConnectBench) -
 async def test_an_installation_belongs_to_its_workspace_and_needs_an_admin(
     connect_bench: ConnectBench,
 ) -> None:
-    home, admin = someone()
+    admin = someone()
     org = uuid.uuid4()
     refused = await connect_bench.finish(
-        await connect_bench.start((home, admin), App.SLACK, org), "ok:team-1",
+        await connect_bench.start(admin, App.SLACK, org), "ok:team-1",
         provider=Provider.SLACK,
     )  # fmt: skip
     connect_bench.workspaces.admins[org] = {admin}
 
     location = await connect_bench.finish(
-        await connect_bench.start((home, admin), App.SLACK, org), "ok:team-1",
+        await connect_bench.start(admin, App.SLACK, org), "ok:team-1",
         provider=Provider.SLACK,
     )  # fmt: skip
 
     assert outcome(refused) == {"flow": "chats", "status": "error", "error": "not_offered"}
     installed = outcome(location)
     assert (installed["flow"], installed["status"]) == ("chats", "connected")
-    async with connect_bench.homes.transactions.begin(TenancyScope(home, admin, org)) as session:
+    async with connect_bench.db.transactions.begin(TenancyScope(admin, org)) as session:
         connection = (await session.execute(select(ConnectionRecord))).scalar_one()
     assert str(connection.id) == installed["installation_id"]
     assert connection.org_id == org
     (entry,) = connect_bench.workspaces.audit
     assert (entry.target_kind, entry.value) == ("integration", "slack:installed")
-    assert await rows(connect_bench, (home, admin), ConnectionRecord) == []
+    assert await rows(connect_bench, admin, ConnectionRecord) == []

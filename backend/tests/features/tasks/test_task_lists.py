@@ -6,7 +6,6 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.board_helpers import code_of
@@ -37,9 +36,7 @@ async def test_the_list_shows_each_person_exactly_the_tasks_they_may_read(
     async def path(viewer: Viewer) -> set[uuid.UUID]:
         return {uuid.UUID(str(item["id"])) for item in await listed(task_bench, viewer.user_id)}
 
-    await assert_isolated(
-        run_slot.claimed.connections[Home.EU], TASK_RESOURCE, path, task_columns, PARENTS
-    )
+    await assert_isolated(run_slot.claimed.connection, TASK_RESOURCE, path, task_columns, PARENTS)
 
 
 @pytest.mark.isolation(resource="task")
@@ -60,9 +57,7 @@ async def test_a_task_opens_to_exactly_those_who_may_read_it(
         ids.append(row.id)
         return task_columns(row)
 
-    await assert_isolated(
-        run_slot.claimed.connections[Home.EU], TASK_RESOURCE, path, columns, PARENTS
-    )
+    await assert_isolated(run_slot.claimed.connection, TASK_RESOURCE, path, columns, PARENTS)
 
 
 async def test_today_holds_the_persons_overdue_and_due_tasks_and_those_done_that_day(
@@ -149,7 +144,7 @@ async def test_a_workspace_task_is_made_assigned_and_deleted_by_the_rules(
             MemberRow(uuid.uuid4(), other_org, bob, "owner", "active"),
         ],
     )
-    await write_world(run_slot.claimed.connections[Home.EU], TASK_RESOURCE, world)
+    await write_world(run_slot.claimed.connection, TASK_RESOURCE, world)
     task_bench.profiles.names_by_person[carol] = "Карина"
 
     made = await task_bench.call(

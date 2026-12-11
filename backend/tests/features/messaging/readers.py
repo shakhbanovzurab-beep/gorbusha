@@ -4,7 +4,6 @@ import uuid
 from collections.abc import Collection
 from dataclasses import replace
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.workspaces.contracts import (
     AccountFacts,
     AccountKind,
@@ -84,8 +83,7 @@ class Accounts:
         del session
         return {org_id: self.owner_of[org_id] for org_id in org_ids if org_id in self.owner_of}
 
-    async def urls(self, home: Home, org_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str | None]:
-        del home
+    async def urls(self, org_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str | None]:
         return {org_id: self.avatars.get(org_id) for org_id in org_ids}
 
     async def memberships(
@@ -117,10 +115,7 @@ class Profiles:
         del session
         return {user_id: self.names_by_id.get(user_id, "Собеседник") for user_id in user_ids}
 
-    async def avatar_urls(
-        self, home: Home, user_ids: Collection[uuid.UUID]
-    ) -> dict[uuid.UUID, str | None]:
-        del home
+    async def avatar_urls(self, user_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str | None]:
         return {user_id: self.avatars.get(user_id) for user_id in user_ids}
 
     async def profile(self, session: object, user_id: uuid.UUID) -> None:

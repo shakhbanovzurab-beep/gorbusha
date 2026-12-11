@@ -9,13 +9,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.orders.infrastructure.records import (
-    Order,
-    OrderEvent,
-    OrderItem,
-)
+from gorbusha.features.orders.infrastructure.records import Order, OrderEvent, OrderItem
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,7 +146,6 @@ async def order_facts(session: AsyncSession, order: Order) -> OrderFacts:
 async def live_orders(
     session: AsyncSession,
     facts: Sequence[OrderFacts],
-    home: Home,
     ports: PortDirectory,
 ) -> tuple[OrderFacts, ...]:
     """The orders with the accounts' current names and avatars, snapshots fallback."""
@@ -164,7 +158,7 @@ async def live_orders(
 
     ids = {fact.store_id for fact in facts} | {fact.supplier_id for fact in facts}
     accounts = await ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
-    avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(home, ids)
+    avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(ids)
     return tuple(
         replace(
             fact,

@@ -1,4 +1,4 @@
-"""Writing the export archive into the home's bucket, a ZIP sent part by part (§3.6).
+"""Writing the export archive into the bucket, a ZIP sent part by part (§3.6).
 
 The ZIP is written to a buffer that never holds more than one part and a chunk: every
 full 8 MiB goes to the bucket as a part of a multipart upload, the rest with the last

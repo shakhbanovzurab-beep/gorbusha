@@ -23,9 +23,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.spec import ToolEffect
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.connection import REDIS_FAILURES
@@ -116,7 +115,7 @@ class PausedRuns:
 
     def __init__(
         self,
-        writers: tuple[HomeTransactions, EventOutbox],
+        writers: tuple[Transactions, EventOutbox],
         keys: tuple[RunLog, TurnSaver],
         parts: tuple[ResumeQueue, ActionCards],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -164,7 +163,6 @@ class PausedRuns:
 
     async def tell(
         self,
-        home: Home,
         record: AgentActionRecord,
         settled: Settled | None = None,
         invalidates: tuple[str, ...] = (),
@@ -173,7 +171,7 @@ class PausedRuns:
         hand-over for the epilogue. A log gone with its hour is left gone: the cabinet reloads."""
         if record.run_id is None:
             return
-        scope = TenancyScope(home, record.user_id)
+        scope = TenancyScope(record.user_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             (card,) = await self._cards.cards(session, [record])
         try:
@@ -193,7 +191,7 @@ class PausedRuns:
             await self._closer.ended(record.run_id, CloseReason.DECIDED, settled.note_id)
         if settled.resumes and record.thread_id is not None:
             resume = ResumePayload(
-                home=home, user_id=record.user_id, run_id=record.run_id,
+                user_id=record.user_id, run_id=record.run_id,
                 thread_id=record.thread_id, action_id=record.id,
             )  # fmt: skip
             await self._hand_over(resume)

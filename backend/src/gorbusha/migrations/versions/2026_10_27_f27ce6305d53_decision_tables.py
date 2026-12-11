@@ -16,13 +16,11 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -30,13 +28,11 @@ from gorbusha.core.db.partitions.policy import (
     register_monthly_partitions,
     unregister_monthly_partitions,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "f27ce6305d53"
 down_revision: str | None = "6eef9100b25d"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 DECISIONS = MonthlyPartitions("agent_decisions", ahead_months=2, keep_months=4)
 OUTCOMES = MonthlyPartitions("agent_decision_outcomes", ahead_months=2, keep_months=4)
@@ -72,7 +68,6 @@ def moment(name: str, *, default_now: bool = False) -> sa.Column[Any]:
     return column(name, sa.DateTime(timezone=True), default=default)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the records in every home and the policies and thresholds in the EU home."""
     create_records()
@@ -81,10 +76,9 @@ def upgrade(scope: MigrationScope) -> None:
         # Только дописываются: приложение не читает, не меняет и не удаляет записи.
         grant_to_application(scope, policy.table, ("INSERT",))
         grant_to_sweeper(policy.table, ("SELECT",))
-    if scope.home is Home.EU:
-        create_policies()
-        grant_to_application(scope, "decision_thresholds", ("SELECT", "INSERT"))
-        grant_to_application(scope, "decision_policies", ("SELECT", "INSERT", "UPDATE"))
+    create_policies()
+    grant_to_application(scope, "decision_thresholds", ("SELECT", "INSERT"))
+    grant_to_application(scope, "decision_policies", ("SELECT", "INSERT", "UPDATE"))
 
 
 def create_records() -> None:
@@ -208,13 +202,11 @@ def create_policies() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the policies, the thresholds and the records with their partitions and grants."""
-    if scope.home is Home.EU:
-        for table in ("decision_policies", "decision_thresholds"):
-            revoke_from_application(scope, table)
-            op.drop_table(table)
+    for table in ("decision_policies", "decision_thresholds"):
+        revoke_from_application(scope, table)
+        op.drop_table(table)
     for policy in (OUTCOMES, DECISIONS):
         revoke_from_sweeper(policy.table)
         revoke_from_application(scope, policy.table)

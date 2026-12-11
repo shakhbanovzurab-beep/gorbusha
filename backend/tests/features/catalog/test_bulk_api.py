@@ -9,7 +9,6 @@ from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
 from gorbusha.core.cache.port import Cache, CacheKey
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.locks import DistributedLocks
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.ports.directory import PortDirectory
@@ -45,10 +44,10 @@ class MemoryCache(Cache):
             self.values.pop(key.render(), None)
 
 
-def service(homes: DatabaseAccess, valkey: Redis) -> CatalogSnapshots:
+def service(db: DatabaseAccess, valkey: Redis) -> CatalogSnapshots:
     registry = CollectorRegistry()
     return CatalogSnapshots(
-        homes.transactions,
+        db.transactions,
         MemoryCache(),
         DistributedLocks(valkey, KeyValueMetrics(registry)),
         bulk_http.HttpBulkSerializer(),
@@ -58,7 +57,6 @@ def service(homes: DatabaseAccess, valkey: Redis) -> CatalogSnapshots:
 
 def access(org: uuid.UUID, kind: AccountKind) -> AccountAccess:
     return AccountAccess(
-        home=Home.RU,
         account_id=org,
         user_id=uuid.uuid4(),
         kind=kind,
@@ -79,14 +77,14 @@ def grant(monkeypatch: pytest.MonkeyPatch, name: str, account: AccountAccess) ->
 
 
 async def test_the_bulk_catalogue_is_gzipped_etagged_and_complete(
-    homes: DatabaseAccess, valkey: Redis, monkeypatch: pytest.MonkeyPatch
+    db: DatabaseAccess, valkey: Redis, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    org, _, _ = await seed(homes, 5)
-    snapshots = service(homes, valkey)
+    org, _, _ = await seed(db, 5)
+    snapshots = service(db, valkey)
     grant(monkeypatch, "require_prices", access(org, AccountKind.SUPPLIER))
     grant(monkeypatch, "require_store", access(org, AccountKind.STORE))
     app = build_probe_app(
-        extra=(bulk_http.build_bulk_router(snapshots, homes.transactions, PortDirectory()),)
+        extra=(bulk_http.build_bulk_router(snapshots, db.transactions, PortDirectory()),)
     ).app
 
     async with client_of(app) as client:
@@ -116,14 +114,14 @@ async def test_the_bulk_catalogue_is_gzipped_etagged_and_complete(
 
 
 async def test_the_bulk_market_is_one_complete_body(
-    homes: DatabaseAccess, valkey: Redis, monkeypatch: pytest.MonkeyPatch
+    db: DatabaseAccess, valkey: Redis, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    org, vendor, _ = await seed(homes, 3)
-    await add_list(homes, org, vendor, 2, offset=3)
-    snapshots = service(homes, valkey)
+    org, vendor, _ = await seed(db, 3)
+    await add_list(db, org, vendor, 2, offset=3)
+    snapshots = service(db, valkey)
     grant(monkeypatch, "require_store", access(org, AccountKind.STORE))
     app = build_probe_app(
-        extra=(bulk_http.build_bulk_router(snapshots, homes.transactions, PortDirectory()),)
+        extra=(bulk_http.build_bulk_router(snapshots, db.transactions, PortDirectory()),)
     ).app
 
     async with client_of(app) as client:

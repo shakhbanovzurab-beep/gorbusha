@@ -15,7 +15,6 @@ from websockets.typing import Origin
 
 from gorbusha.core.ai.adapters.gemini_live import GeminiLive, gemini_client
 from gorbusha.core.ai.calls import ModelRef, Provider
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.locks import DistributedLocks
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.ports.directory import PortDirectory
@@ -80,9 +79,9 @@ class VoiceBench:
 
 
 def hello(person: uuid.UUID, **fields: object) -> dict[str, object]:
-    """The cabinet's first frame for a person of the EU home, in Personal."""
+    """The cabinet's first frame for a person of the database, in Personal."""
     frame: dict[str, object] = {
-        "type": "hello", "v": 1, "token": f"person:{person}:{Home.EU.value}",
+        "type": "hello", "v": 1, "token": f"person:{person}",
         "scope": {"kind": "personal"}, "thread_id": None, "path": "/app", "locale": "en",
     }  # fmt: skip
     return frame | fields
@@ -93,7 +92,7 @@ async def voice_bench(
     turn_bench: TurnBench, action_bench: ActionBench
 ) -> AsyncIterator[VoiceBench]:
     """The route over the turn bench, with Gemini playing the budget question."""
-    transactions = turn_bench.homes.transactions
+    transactions = turn_bench.db.transactions
     await set_prices(
         transactions, VOICE, input_token="0.00000075", input_audio_token="0.000003",
         output_token="0.0000045", output_audio_token="0.000012",

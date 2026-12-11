@@ -1,5 +1,5 @@
 """Meetings' tasks: a person's rooms closed with their account (A4c), a finished call's
-handover and the sweep of each home every 300 s (A5).
+handover and the sweep every 300 s (A5).
 
 Identity's events start the first, a call's finish the second and the scheduler the third.
 The handover files the board's last picture in the owner's File Manager (A11b), then ends the
@@ -20,7 +20,7 @@ from gorbusha.core.tasks.declaration import (
     TaskHandler,
     TaskKind,
 )
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.meetings.application.account_rooms import AccountRooms
 from gorbusha.features.meetings.application.board import Boards
@@ -32,7 +32,7 @@ from gorbusha.features.meetings.domain.idle import SWEEP_EVERY
 CLOSE_ACCOUNT_ROOMS: Final = TaskDeclaration(
     name="meetings.close_account_rooms",
     queue=TaskQueue.DEFAULT,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=2),
     retry=RetryPolicy(MAX_DELIVERIES, TRANSIENT_FAILURES),
 )
@@ -41,7 +41,7 @@ CLOSE_ACCOUNT_ROOMS: Final = TaskDeclaration(
 SWEEP_ROOMS: Final = TaskDeclaration(
     name="meetings.sweep_rooms",
     queue=TaskQueue.DEFAULT,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=4),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -51,19 +51,19 @@ PERIODIC_JOBS: Final = (PeriodicJob(SWEEP_ROOMS, every=SWEEP_EVERY),)
 
 def task_handlers(
     rooms: AccountRooms, calls: Calls, sweep: Sweep, boards: Boards
-) -> tuple[TaskHandler[HomeTaskPayload], TaskHandler[CallTask], TaskHandler[HomeTaskPayload]]:
+) -> tuple[TaskHandler[ScopedTaskPayload], TaskHandler[CallTask], TaskHandler[ScopedTaskPayload]]:
     """The slice's task handlers in this process."""
 
-    async def close_account_rooms(payload: HomeTaskPayload) -> None:
+    async def close_account_rooms(payload: ScopedTaskPayload) -> None:
         if payload.user_id is not None:
-            await rooms.close_all(payload.home, payload.user_id)
+            await rooms.close_all(payload.user_id)
 
     async def hand_over_call(task: CallTask) -> None:
         await boards.file_picture(task)
         await calls.ended(task)
 
-    async def sweep_rooms(payload: HomeTaskPayload) -> None:
-        await sweep.run(payload.home)
+    async def sweep_rooms(payload: ScopedTaskPayload) -> None:
+        await sweep.run()
 
     return (
         TaskHandler(CLOSE_ACCOUNT_ROOMS, close_account_rooms),

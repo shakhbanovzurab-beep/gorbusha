@@ -1,6 +1,6 @@
 """The admin's hand on a call: ending a room for everyone and removing a participant (MR-D10).
 
-The admin names a room by its LiveKit name, found in whichever home holds it. Each action is
+The admin names a room by its LiveKit name. Each action is
 written to the admin's EU audit log through identity's port in the same transaction as its
 own row (inv-17), against the room's owner, naming the room: a close marks the room closed by
 `admin` and only then ends it in the SFU; a removal bans the session's principal — by `admin`
@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.account_data.handlers import AccountRef
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -45,7 +45,7 @@ class AdminRoomActions:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[VideoServer, RoomPasses, PortDirectory],
         find: Callable[[str], Awaitable[FoundRoom | None]],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -65,7 +65,7 @@ class AdminRoomActions:
                 record.state, record.closed_at = RoomState.CLOSED.value, now
                 record.closed_by, record.updated_at = ClosedBy.ADMIN.value, now
             await self._ports.get(OPERATOR_AUDIT).acted(
-                session, AccountRef(found.owner_id, found.home), OperatorAction.ROOM_CLOSED,
+                session, AccountRef(found.owner_id, ), OperatorAction.ROOM_CLOSED,
                 found.room_id,
             )  # fmt: skip
         await self._server.delete_room(name)
@@ -83,7 +83,7 @@ class AdminRoomActions:
             record = await self._locked(session, found)
             await session.execute(ban(record, target, BANNED_BY_ADMIN))
             await self._ports.get(OPERATOR_AUDIT).acted(
-                session, AccountRef(found.owner_id, found.home),
+                session, AccountRef(found.owner_id, ),
                 OperatorAction.ROOM_PARTICIPANT_REMOVED, found.room_id,
             )  # fmt: skip
         revoked = await disconnect((self._server, self._passes), record, target)
@@ -106,4 +106,4 @@ class AdminRoomActions:
 
     @staticmethod
     def _scope(found: FoundRoom) -> TenancyScope:
-        return TenancyScope(found.home, found.owner_id, found.org_id)
+        return TenancyScope(found.owner_id, found.org_id)

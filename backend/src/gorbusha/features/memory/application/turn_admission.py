@@ -3,8 +3,8 @@
 After `agent.turn.completed`, off the turn's path, the person's own words of the turn — never
 tool rounds, attachments or what Leo said — are read with the switch and the consent. The
 extraction model finds at most three statements, their vectors are taken in one call, and the
-rules decide and write under the person's lock. Nothing happens for memory off, a Russian-home
-person without cross-border consent, the operator, or a run whose text tried to instruct Leo.
+rules decide and write under the person's lock. Nothing happens for memory off, the
+operator, or a run whose text tried to instruct Leo.
 A redelivered task writes nothing twice: the write is keyed by the run.
 """
 
@@ -17,13 +17,11 @@ from redis.asyncio import Redis
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.ai.errors import AiCallError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger, EffectScope
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.contracts.memory import PERSON_WORDS, TurnWords
-from gorbusha.features.identity.contracts import CONSENT_READER
 from gorbusha.features.memory.application.admission_writer import (
     AdmissionWriter,
     Found,
@@ -51,7 +49,7 @@ class TurnAdmission:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         models: tuple[Extractor, Embedder],
         collaborators: tuple[PortDirectory, EffectLedger, Redis, MemoryMetrics],
     ) -> None:
@@ -61,11 +59,11 @@ class TurnAdmission:
         self._writer = AdmissionWriter(self._embedder.model)
 
     async def admit(
-        self, home: Home, user_id: UUID, run_id: UUID, ended_at: datetime | None = None
+        self, user_id: UUID, run_id: UUID, ended_at: datetime | None = None
     ) -> list[Admission]:
         """What the turn's statements became; nothing when the person's memory takes none.
         `ended_at` is when the turn ended, for the admission's lag."""
-        scope = TenancyScope(home, user_id)
+        scope = TenancyScope(user_id)
         words, consent = await self._read(scope, run_id)
         if words is None:
             return []
@@ -131,10 +129,7 @@ class TurnAdmission:
         async with self._transactions.begin(scope, read_only=True) as session:
             if not await memory_on(session, user_id):
                 return None, False
-            consent = scope.home is not Home.RU or await self._ports.get(
-                CONSENT_READER
-            ).cross_border(session, user_id)
             words = await self._ports.get(PERSON_WORDS).of_turn(session, user_id, run_id)
-        if not consent or words is None or words.taint >= Taint.SUSPICIOUS:
-            return None, consent
-        return words, consent
+        if words is None or words.taint >= Taint.SUSPICIOUS:
+            return None, True
+        return words, True

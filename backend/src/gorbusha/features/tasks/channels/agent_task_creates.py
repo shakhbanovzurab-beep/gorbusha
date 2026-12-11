@@ -26,7 +26,7 @@ from gorbusha.core.agent_tools.results import (
     ToolErrorCode,
     ToolResult,
 )
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.tasks.application.leo_writes import LeoBatch, checked_batch, make_batch
@@ -151,7 +151,7 @@ class TaskCreates:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[TaskWrites, ActionItems, TaskReads],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

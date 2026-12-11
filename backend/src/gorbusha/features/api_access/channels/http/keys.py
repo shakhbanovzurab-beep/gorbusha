@@ -8,14 +8,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.api_access.application.keys import (
-    ApiKeys,
-    KeyDraft,
-    KeyFacts,
-    KeyPatch,
-)
+from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft, KeyFacts, KeyPatch
 from gorbusha.features.api_access.channels.http.access import ApiAccess, require_team
 from gorbusha.features.api_access.domain.keys import ApiEnvironment, ApiScope
 
@@ -77,9 +72,7 @@ def key_out(facts: KeyFacts) -> KeyOut:
     )
 
 
-def build_keys_router(
-    keys: ApiKeys, transactions: HomeTransactions, ports: PortDirectory
-) -> APIRouter:
+def build_keys_router(keys: ApiKeys, transactions: Transactions, ports: PortDirectory) -> APIRouter:
     """Create, list, update, revoke and delete the account's keys."""
     router = APIRouter(prefix="/v1/api-access/{account}/keys", tags=["api-access"])
     dependency = require_team(transactions, ports)

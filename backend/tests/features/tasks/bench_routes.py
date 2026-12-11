@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.ports.directory import PortDirectory
@@ -54,12 +54,12 @@ class TestClock:
 
 
 def task_routers(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
     events: tuple[EventOutbox, EffectLedger],
     clock: TestClock,
 ) -> tuple[APIRouter, ...]:
-    """Every route of tasks over the slot's homes, its services on the test's clock."""
+    """Every route of tasks over the slot's database, its services on the test's clock."""
     outbox, effects = events
     edits = TaskEdits(transactions, ports, outbox, clock)
     services = (

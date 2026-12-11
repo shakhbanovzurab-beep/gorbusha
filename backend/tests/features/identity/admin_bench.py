@@ -1,4 +1,4 @@
-"""The admin's routes over the identity bench: the session, accounts, and transfers kept closed."""
+"""The admin's routes over the identity bench: the session and accounts."""
 
 import httpx
 from fastapi import APIRouter
@@ -6,7 +6,7 @@ from pydantic import SecretStr
 from redis.asyncio import Redis
 
 from gorbusha.core.ai.spend.reports import SpendReports
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
@@ -14,10 +14,8 @@ from gorbusha.features.identity.application.account_states import AccountStates
 from gorbusha.features.identity.application.admin_access import AdminAccess, AdminCredentials
 from gorbusha.features.identity.application.admin_suppliers import AdminSuppliers
 from gorbusha.features.identity.application.admin_users import AdminUsers
-from gorbusha.features.identity.application.transfers import Transfers
 from gorbusha.features.identity.channels.http.admin_session import build_admin_session_router
 from gorbusha.features.identity.channels.http.admin_suppliers import build_admin_suppliers_router
-from gorbusha.features.identity.channels.http.admin_transfers import build_admin_transfers_router
 from gorbusha.features.identity.channels.http.admin_users import build_admin_users_router
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
 from gorbusha.features.identity.infrastructure.admin_sessions import AdminSessions
@@ -38,23 +36,21 @@ async def admin_access(valkey: Redis, hasher: PasswordHasher, limiter: RateLimit
 
 
 def admin_routers(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     directory: tuple[Directory, bytes],
     events: tuple[AccountMarkers, EventOutbox],
     access: tuple[AdminAccess, RateLimiter, PortDirectory, PasswordHasher],
 ) -> tuple[APIRouter, ...]:
-    """`/v1/admin/session`, `/v1/admin/users*`, suppliers and transfers over the slot's homes."""
+    """`/v1/admin/session`, `/v1/admin/users*` and suppliers over the slot's database."""
     markers, outbox = events
     admin, limiter, ports, hasher = access
     users = AdminUsers(transactions, directory, SpendReports(transactions, MOSCOW), ports)
     states = AccountStates(transactions, directory[0], markers, outbox)
-    transfers = Transfers(transactions, directory[0], outbox, ports, allowed=False)
     suppliers = AdminSuppliers(transactions, directory[0], hasher, directory[1], outbox, ports)
     return (
         build_admin_session_router(admin, ports, (limiter, COOKIES), MOSCOW.zone_name),
         build_admin_users_router(users, states, ports),
         build_admin_suppliers_router(suppliers, ports),
-        build_admin_transfers_router(transfers, ports),
     )
 
 

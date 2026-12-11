@@ -15,7 +15,7 @@ import structlog
 from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.sources import SourceRef
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.run_work import RunWork
 from gorbusha.features.agent.application.turn_task import TurnPayload
@@ -37,7 +37,7 @@ def cite(number: int, ref: SourceRef) -> dict[str, JsonValue]:
 class RunSources:
     """Numbers a run's sources and names their spaces."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 

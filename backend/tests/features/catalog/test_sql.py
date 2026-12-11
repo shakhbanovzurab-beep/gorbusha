@@ -6,23 +6,19 @@ from decimal import Decimal
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.sql_query import SqlRunner, StoreSqlRunner
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
-from gorbusha.features.catalog.infrastructure.records import (
-    PriceList,
-    PriceListImport,
-    Vendor,
-)
+from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport, Vendor
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 def row(name: str, brand: str, price: str, sku: str, stock: int) -> ParsedRow:
@@ -39,9 +35,9 @@ def row(name: str, brand: str, price: str, sku: str, stock: int) -> ParsedRow:
     )
 
 
-async def seed(homes: DatabaseAccess) -> uuid.UUID:
+async def seed(db: DatabaseAccess) -> uuid.UUID:
     org, user, vendor, price_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -82,9 +78,8 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
             )
         )
     await PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )._write(
-        Home.RU,
         org,
         price_id,
         ParseResult(
@@ -98,21 +93,20 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
     return org
 
 
-async def test_a_query_reads_only_the_account(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_query_reads_only_the_account(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed(homes)
-    other = await seed(homes)
-    runner = SqlRunner(homes.transactions)
+    org = await seed(db)
+    other = await seed(db)
+    runner = SqlRunner(db.transactions)
 
     mine = await runner.run(
-        Home.RU,
         org,
         "SELECT name, sale_price, stock FROM products "
         "WHERE category = 'phones' ORDER BY sale_price DESC LIMIT 1",
     )
-    theirs = await runner.run(Home.RU, other, "SELECT name FROM products ORDER BY name")
-    mine_offers = await runner.run(Home.RU, org, "SELECT count(*) FROM product_offers")
-    theirs_offers = await runner.run(Home.RU, other, "SELECT count(*) FROM product_offers")
+    theirs = await runner.run(other, "SELECT name FROM products ORDER BY name")
+    mine_offers = await runner.run(org, "SELECT count(*) FROM product_offers")
+    theirs_offers = await runner.run(other, "SELECT count(*) FROM product_offers")
 
     assert mine.error is None
     assert mine.rows == [["iPhone 15", 1000.0, 5]]
@@ -122,22 +116,21 @@ async def test_a_query_reads_only_the_account(homes: DatabaseAccess, run_slot: R
     assert theirs_offers.rows == [[2]]
 
 
-async def test_every_catalogue_table_is_queryable(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_every_catalogue_table_is_queryable(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed(homes)
-    runner = SqlRunner(homes.transactions)
+    org = await seed(db)
+    runner = SqlRunner(db.transactions)
 
     offers = await runner.run(
-        Home.RU,
         org,
         "SELECT v.name, count(*) AS offers FROM vendors v "
         "JOIN product_offers o ON o.vendor_id = v.id GROUP BY v.name",
     )
-    lists = await runner.run(Home.RU, org, "SELECT count(*) FROM price_lists")
-    aliases = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_product_aliases")
-    views = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_views")
-    exports = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_exports")
-    runs = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_runs")
+    lists = await runner.run(org, "SELECT count(*) FROM price_lists")
+    aliases = await runner.run(org, "SELECT count(*) FROM catalog_product_aliases")
+    views = await runner.run(org, "SELECT count(*) FROM catalog_views")
+    exports = await runner.run(org, "SELECT count(*) FROM catalog_exports")
+    runs = await runner.run(org, "SELECT count(*) FROM catalog_runs")
 
     assert offers.error is None
     assert offers.rows == [["Vendor", 2]]
@@ -149,13 +142,12 @@ async def test_every_catalogue_table_is_queryable(homes: DatabaseAccess, run_slo
 
 
 async def test_a_cte_and_duplicate_labels_stay_readable(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
+    org = await seed(db)
 
-    answer = await SqlRunner(homes.transactions).run(
-        Home.RU,
+    answer = await SqlRunner(db.transactions).run(
         org,
         "WITH cheap AS (SELECT * FROM product_offers WHERE price < 500) "
         "SELECT 'same' AS label, 'same' AS label, count(*) FROM cheap",
@@ -166,48 +158,40 @@ async def test_a_cte_and_duplicate_labels_stay_readable(
     assert answer.rows == [["same", "same", 1]]
 
 
-async def test_only_catalogue_tables_pass_the_plan(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_only_catalogue_tables_pass_the_plan(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed(homes)
+    org = await seed(db)
 
-    answer = await SqlRunner(homes.transactions).run(
-        Home.RU, org, "SELECT count(*) FROM memberships"
-    )
+    answer = await SqlRunner(db.transactions).run(org, "SELECT count(*) FROM memberships")
 
     assert answer.error == "table_not_allowed"
 
 
 async def test_writes_are_allowed_but_schema_changes_are_refused(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
-    runner = SqlRunner(homes.transactions)
+    org = await seed(db)
+    runner = SqlRunner(db.transactions)
     vendor = uuid.uuid4()
 
     inserted = await runner.run(
-        Home.RU,
         org,
         f"INSERT INTO vendors (id, org_id, name, normalized_name) "  # noqa: S608  # nosec B608
         f"VALUES ('{vendor}', '{org}', 'Writable', 'writable')",
     )
     updated = await runner.run(
-        Home.RU,
         org,
         f"UPDATE vendors SET name = 'Writable 2', normalized_name = 'writable 2' "  # noqa: S608  # nosec B608
         f"WHERE id = '{vendor}'",
     )
     deleted = await runner.run(
-        Home.RU,
         org,
         f"DELETE FROM vendors WHERE id = '{vendor}'",  # noqa: S608  # nosec B608 — the fixture's own UUID
     )
-    forbidden = await runner.run(Home.RU, org, "DELETE FROM memberships")
-    split = await runner.run(Home.RU, org, "SELECT 1; DROP TABLE vendors")
+    forbidden = await runner.run(org, "DELETE FROM memberships")
+    split = await runner.run(org, "SELECT 1; DROP TABLE vendors")
     scope = await runner.run(
-        Home.RU,
         org,
         "SELECT set_config('app.org_id', '00000000-0000-0000-0000-000000000000', true)",
     )
@@ -228,21 +212,19 @@ async def test_writes_are_allowed_but_schema_changes_are_refused(
         "ALTER TABLE vendors RENAME TO shops",
         "DROP TABLE vendors",
     ):
-        answer = await runner.run(Home.RU, org, ddl)
+        answer = await runner.run(org, ddl)
         assert answer.error is not None
 
 
-async def test_truncate_clears_only_the_account_rows(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_truncate_clears_only_the_account_rows(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed(homes)
-    other = await seed(homes)
-    runner = SqlRunner(homes.transactions)
+    org = await seed(db)
+    other = await seed(db)
+    runner = SqlRunner(db.transactions)
 
-    truncated = await runner.run(Home.RU, org, "TRUNCATE TABLE catalog_product_aliases")
-    mine = await runner.run(Home.RU, org, "SELECT count(*) FROM catalog_product_aliases")
-    theirs = await runner.run(Home.RU, other, "SELECT count(*) FROM catalog_product_aliases")
+    truncated = await runner.run(org, "TRUNCATE TABLE catalog_product_aliases")
+    mine = await runner.run(org, "SELECT count(*) FROM catalog_product_aliases")
+    theirs = await runner.run(other, "SELECT count(*) FROM catalog_product_aliases")
 
     assert truncated.error is None
     assert truncated.columns == ["affected"]
@@ -251,10 +233,10 @@ async def test_truncate_clears_only_the_account_rows(
     assert theirs.rows == [[2]]
 
 
-async def test_star_returns_the_view_columns(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_star_returns_the_view_columns(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed(homes)
-    answer = await SqlRunner(homes.transactions).run(Home.RU, org, "SELECT * FROM products LIMIT 1")
+    org = await seed(db)
+    answer = await SqlRunner(db.transactions).run(org, "SELECT * FROM products LIMIT 1")
 
     assert answer.error is None
     assert "sale_price" in answer.columns
@@ -263,15 +245,15 @@ async def test_star_returns_the_view_columns(homes: DatabaseAccess, run_slot: Ru
 
 
 async def test_the_store_runner_reads_the_market_and_refuses_writes(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
-    runner = StoreSqlRunner(homes.transactions)
+    org = await seed(db)
+    runner = StoreSqlRunner(db.transactions)
 
-    market = await runner.run(Home.RU, org, "SELECT count(*) FROM market_catalog")
-    write = await runner.run(Home.RU, org, "DELETE FROM market_listings")
-    internal = await runner.run(Home.RU, org, "SELECT count(*) FROM memberships")
+    market = await runner.run(org, "SELECT count(*) FROM market_catalog")
+    write = await runner.run(org, "DELETE FROM market_listings")
+    internal = await runner.run(org, "SELECT count(*) FROM memberships")
 
     assert market.error is None
     assert market.rows == [[2]]

@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "Conserver les messages",
-    "hint": "Les messages des conversations connectées sont stockés {home, select, ru {en Russie} other {dans l’UE}}, avec les autres données de cet espace de travail. Les plus anciens sont effacés.",
+    "hint": "Les messages des conversations connectées sont stockés dans l’UE, avec les autres données de cet espace de travail. Les plus anciens sont effacés.",
     "days": "{count, plural, one {# jour} many {# jours} other {# jours}}",
     "shorterTitle": "Conserver les messages {days} ?",
     "shorterBody": "Les messages de plus de {days} sont effacés de toutes les conversations connectées. Cette action est irréversible.",

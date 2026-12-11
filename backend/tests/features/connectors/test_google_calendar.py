@@ -7,7 +7,6 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.contracts.calendar_errors import (
     CalendarConflictError,
@@ -39,8 +38,8 @@ async def connection(
     bench: CalendarBench, app: App = App.GOOGLE_CALENDAR
 ) -> tuple[TenancyScope, uuid.UUID]:
     """A new person with the app connected, and the connection's id."""
-    scope = await bench.connected((Home.RU, uuid.uuid4()), app)
-    async with bench.google.homes.transactions.begin(scope, read_only=True) as session:
+    scope = await bench.connected(uuid.uuid4(), app)
+    async with bench.google.db.transactions.begin(scope, read_only=True) as session:
         found: uuid.UUID | None = await session.scalar(
             select(ConnectionRecord.id).where(ConnectionRecord.app == app.value)
         )

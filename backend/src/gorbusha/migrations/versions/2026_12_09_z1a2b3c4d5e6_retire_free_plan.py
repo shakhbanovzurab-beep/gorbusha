@@ -8,19 +8,16 @@ changes; the fallback id remains stable for entitlements.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "z1a2b3c4d5e6"
 down_revision: str | None = "x8a9b0c1d2e3"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 FREE_PLAN_ID = "0199f2a0-0000-7000-8000-000000000001"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Take the fallback plan off sale without deleting the row entitlements fall back to."""
     del scope
@@ -32,7 +29,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Offer the fallback plan again, as the seed left it."""
     del scope

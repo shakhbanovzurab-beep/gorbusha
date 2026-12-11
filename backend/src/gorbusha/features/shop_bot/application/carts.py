@@ -8,9 +8,8 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
@@ -22,11 +21,11 @@ from gorbusha.features.shop_bot.infrastructure.records import ShopCart, ShopCart
 class Carts:
     """One open cart per customer; additions merge by the product reference."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def open_cart(self, home: Home, account_id: UUID, customer_id: UUID) -> UUID:
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+    async def open_cart(self, account_id: UUID, customer_id: UUID) -> UUID:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             cart = await session.scalar(
                 select(ShopCart).where(
                     ShopCart.account_id == account_id,
@@ -48,7 +47,6 @@ class Carts:
 
     async def add(
         self,
-        home: Home,
         account_id: UUID,
         customer_id: UUID,
         product: ShopProduct,
@@ -56,7 +54,7 @@ class Carts:
     ) -> None:
         if product.stock <= 0:
             raise AppError("shop_out_of_stock", HTTPStatus.CONFLICT)
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             cart = await self._open(session, account_id, customer_id)
             item = await session.scalar(
                 select(ShopCartItem).where(
@@ -85,9 +83,9 @@ class Carts:
                 item.updated_at = datetime.now(UTC)
             cart.updated_at = datetime.now(UTC)
 
-    async def lines(self, home: Home, account_id: UUID, customer_id: UUID) -> tuple[CartLine, ...]:
+    async def lines(self, account_id: UUID, customer_id: UUID) -> tuple[CartLine, ...]:
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             cart = await session.scalar(
                 select(ShopCart).where(
@@ -107,10 +105,8 @@ class Carts:
             )
         return tuple(_line(row) for row in rows)
 
-    async def change(
-        self, home: Home, account_id: UUID, customer_id: UUID, item_id: UUID, delta: int
-    ) -> None:
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+    async def change(self, account_id: UUID, customer_id: UUID, item_id: UUID, delta: int) -> None:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             cart = await self._open(session, account_id, customer_id)
             item = await session.get(ShopCartItem, item_id, with_for_update=True)
             if item is None or item.cart_id != cart.id:
@@ -123,8 +119,8 @@ class Carts:
                 item.updated_at = datetime.now(UTC)
             cart.updated_at = datetime.now(UTC)
 
-    async def clear(self, home: Home, account_id: UUID, customer_id: UUID) -> None:
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+    async def clear(self, account_id: UUID, customer_id: UUID) -> None:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             cart = await session.scalar(
                 select(ShopCart).where(
                     ShopCart.account_id == account_id,

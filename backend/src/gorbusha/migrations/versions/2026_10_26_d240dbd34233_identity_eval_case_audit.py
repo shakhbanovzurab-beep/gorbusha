@@ -8,14 +8,12 @@ a row naming the case by its id and never its content.
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "d240dbd34233"
 down_revision: str | None = "3f85ef4b625e"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 TABLE = "operator_audit_events"
 CONSTRAINT = "ck_operator_audit_events_action_known"
@@ -27,7 +25,6 @@ BEFORE = (
 AFTER = BEFORE + ", 'eval_case_read'"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Admit the read of an evaluation case."""
     del scope
@@ -35,7 +32,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.create_check_constraint(op.f(CONSTRAINT), TABLE, f"action IN ({AFTER})")
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Admit the earlier actions only; the case reads' rows must be gone first."""
     del scope

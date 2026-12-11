@@ -12,7 +12,6 @@ from prometheus_client import CollectorRegistry
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.config.values import LogLevel
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.observability.log_context import log_context
 from gorbusha.core.observability.logs import DroppingQueueHandler
 from gorbusha.core.observability.metrics import ObservabilityMetrics
@@ -77,7 +76,7 @@ def test_a_line_inside_a_span_carries_its_trace() -> None:
 
 def test_the_context_of_a_unit_of_work_reaches_its_lines_only() -> None:
     with captured_logs() as captured:
-        with log_context(request_id="req-1", home=Home.RU, user_id=USER_ID):
+        with log_context(request_id="req-1", user_id=USER_ID):
             log.info("Внутри")
             with log_context(request_id="req-2"):
                 log.info("Вложенный")
@@ -85,10 +84,10 @@ def test_the_context_of_a_unit_of_work_reaches_its_lines_only() -> None:
         log.info("Снаружи")
 
     inner, nested, outer_again, outside = captured.lines()
-    assert (inner["request_id"], inner["home"], inner["user_id"]) == ("req-1", "ru", str(USER_ID))
-    assert (nested["request_id"], nested["home"]) == ("req-2", "ru")
+    assert (inner["request_id"], inner["user_id"]) == ("req-1", str(USER_ID))
+    assert nested["request_id"] == "req-2"
     assert outer_again["request_id"] == "req-1"
-    assert not {"request_id", "home", "user_id"} & outside.keys()
+    assert not {"request_id", "user_id"} & outside.keys()
 
 
 async def test_concurrent_tasks_do_not_share_context() -> None:

@@ -5,7 +5,6 @@ import uuid
 from datetime import UTC, datetime
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.domain.invites import new_invite_token
 from gorbusha.features.meetings.domain.rooms import new_livekit_name
@@ -43,9 +42,7 @@ def room_row(owner: UUID, org: UUID | None = None, /, **fields: object) -> RoomR
     return RoomRecord(**(values | fields))
 
 
-async def add_room(
-    homes: DatabaseAccess, room: RoomRecord, *, home: Home = Home.RU, with_kept: bool = True
-) -> RoomRecord:
+async def add_room(db: DatabaseAccess, room: RoomRecord, *, with_kept: bool = True) -> RoomRecord:
     """Write the room as its owner in its space; with a live call, a ban, a message, an active
     recording and a board unless asked otherwise."""
     owned = {"room_id": room.id, "owner_id": room.owner_id, "org_id": room.org_id}
@@ -53,7 +50,7 @@ async def add_room(
         id=uuid.uuid4(), lk_room_sid=f"RM_{uuid.uuid4().hex[:12]}", started_at=STARTED,
         ceiling=4, **owned,
     )  # fmt: skip
-    async with homes.transactions.begin(TenancyScope(home, room.owner_id, room.org_id)) as session:
+    async with db.transactions.begin(TenancyScope(room.owner_id, room.org_id)) as session:
         session.add(room)
         await session.flush()
         if not with_kept:
@@ -79,13 +76,11 @@ async def add_room(
     return room
 
 
-async def add_broadcast(
-    homes: DatabaseAccess, room: RoomRecord, *, home: Home = Home.RU
-) -> StreamRecord:
+async def add_broadcast(db: DatabaseAccess, room: RoomRecord) -> StreamRecord:
     """Make the room a broadcast's, with the owner as its host, a ban and a message."""
     owned = {"owner_id": room.owner_id, "org_id": room.org_id}
     stream = StreamRecord(id=uuid.uuid4(), room_id=room.id, title="Эфир", **owned)
-    async with homes.transactions.begin(TenancyScope(home, room.owner_id, room.org_id)) as session:
+    async with db.transactions.begin(TenancyScope(room.owner_id, room.org_id)) as session:
         session.add(stream)
         await session.flush()
         session.add_all(

@@ -8,16 +8,14 @@ Every earlier run reads as none: the column is added with its default, no row is
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "a1a96ace53e1"
 down_revision: str | None = "f27ce6305d53"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the taint and its levels."""
     del scope
@@ -30,7 +28,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop them."""
     del scope

@@ -1,13 +1,12 @@
-"""Engines of one process: exactly one connection pool per data home (§4.1, §14 rule 2).
+"""The engine of one process: exactly one connection pool to the database (§14 rule 2).
 
-The application reaches each home's PostgreSQL through PgBouncer in transaction mode
+The application reaches the PostgreSQL database through PgBouncer in transaction mode
 (ADR 0001), so nothing may outlive a transaction on a server connection. psycopg runs
 every statement unprepared (`prepare_threshold=None`): Parse, Bind and Execute leave in
 one message, so a statement costs one round trip and no named statement is left on a
 server connection that the next client reuses (ADR 0013).
 """
 
-import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
@@ -26,14 +25,13 @@ from sqlalchemy.ext.asyncio import (
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.db.tracing import trace_statements
-from gorbusha.core.kernel.homes import Home, active_homes
 
 DRIVER: Final = "postgresql+psycopg"
 CONNECT_TIMEOUT_SECONDS: Final = 5
 # Меньше idle-таймаута серверов и пулеров провайдеров: соединение обновляется раньше,
 # чем его закроют на той стороне (урок черновика: pre-ping стоил 45 мс на каждое взятие).
 POOL_RECYCLE_SECONDS: Final = 600
-# Мёртвое соединение через WAN к дому RU обнаруживается за ≈ 60 с, а не после таймаута ОС.
+# Мёртвое соединение по частной сети обнаруживается за ≈ 60 с, а не после таймаута ОС.
 TCP_KEEPALIVES: Final = MappingProxyType(
     {"keepalives": 1, "keepalives_idle": 30, "keepalives_interval": 10, "keepalives_count": 3}
 )
@@ -63,9 +61,9 @@ DATABASE_PROFILES: Final[Mapping[ProcessRole, DatabaseProfile]] = MappingProxyTy
         ProcessRole.SCHEDULER: DatabaseProfile(
             pool_size=2, statement_timeout=timedelta(seconds=10), sweeps=True
         ),
-        # Разовые команды ИИ: пересборка читает суммы месяца по обоим домам.
+        # Разовые команды ИИ: пересборка читает суммы месяца.
         ProcessRole.AI: DatabaseProfile(pool_size=1, statement_timeout=timedelta(seconds=60)),
-        # Разовые команды аккаунтов: несколько коротких запросов к каждому дому.
+        # Разовые команды аккаунтов: несколько коротких запросов.
         ProcessRole.IDENTITY: DatabaseProfile(pool_size=1, statement_timeout=timedelta(seconds=10)),
         # Оценка Leo: ходы идут, как у воркера агента, по нескольку разом; оценочные случаи людей
         # листаются обходом только на чтение (ADR 0053 п. 2, поправка владельца 2026-10-26).
@@ -75,15 +73,15 @@ DATABASE_PROFILES: Final[Mapping[ProcessRole, DatabaseProfile]] = MappingProxyTy
             sweeps=True,
             sweeps_read_only=True,
         ),
-        # Команды слоя решений: ревизии и состояния политик в доме ЕС, счёт теневых решений
-        # обоих домов — обходом только на чтение (в записях нет id человека).
+        # Команды слоя решений: ревизии и состояния политик, счёт теневых решений — обходом
+        # только на чтение (в записях нет id человека).
         ProcessRole.DECISIONS: DatabaseProfile(
             pool_size=2,
             statement_timeout=timedelta(seconds=60),
             sweeps=True,
             sweeps_read_only=True,
         ),
-        # Пересборка витрин: читает оба дома и пишет производные строки обходом.
+        # Пересборка витрин: читает базу и пишет производные строки обходом.
         ProcessRole.ANALYTICS: DatabaseProfile(
             pool_size=2, statement_timeout=timedelta(minutes=5), sweeps=True
         ),
@@ -126,53 +124,38 @@ def build_engine(url: SecretStr, role: ProcessRole, profile: DatabaseProfile) ->
     )
 
 
-class HomeDatabases:
-    """The engines of every home in this process and the sessions opened on them."""
+class Databases:
+    """The engine of the one database in this process and the sessions opened on it."""
 
-    def __init__(self, engines: Mapping[Home, AsyncEngine], profile: DatabaseProfile) -> None:
-        missing = [home.value for home in active_homes() if home not in engines]
-        if missing:
-            message = f"нет движков для домов: {', '.join(missing)}"
-            raise ValueError(message)
+    def __init__(self, engine: AsyncEngine, profile: DatabaseProfile) -> None:
         self.profile = profile
-        self._engines = MappingProxyType(dict(engines))
-        self._sessions = MappingProxyType(
-            {
-                home: async_sessionmaker(engine, expire_on_commit=False)
-                for home, engine in engines.items()
-            }
-        )
+        self._engine = engine
+        self._sessions = async_sessionmaker(engine, expire_on_commit=False)
 
     @classmethod
     def create(
         cls,
-        urls: Mapping[Home, SecretStr],
+        url: SecretStr,
         role: ProcessRole,
         *,
         profile: DatabaseProfile | None = None,
         tracer_provider: TracerProvider | None = None,
     ) -> Self:
-        """One engine per home from the application-role addresses of the settings."""
+        """The engine from the application-role address of the settings."""
         chosen = profile or database_profile(role)
-        engines = {home: build_engine(url, role, chosen) for home, url in urls.items()}
+        engine = build_engine(url, role, chosen)
         if tracer_provider is not None:
-            for home, engine in engines.items():
-                trace_statements(engine, home, tracer_provider)
-        return cls(engines, chosen)
+            trace_statements(engine, tracer_provider)
+        return cls(engine, chosen)
 
-    def engine(self, home: Home) -> AsyncEngine:
-        """The engine of a home."""
-        return self._engines[home]
+    def engine(self) -> AsyncEngine:
+        """The database's engine."""
+        return self._engine
 
-    def sessions(self, home: Home) -> async_sessionmaker[AsyncSession]:
-        """The session factory of a home; `HomeTransactions` is the way to open one."""
-        return self._sessions[home]
+    def sessions(self) -> async_sessionmaker[AsyncSession]:
+        """The session factory; `Transactions` is the way to open one."""
+        return self._sessions
 
     async def dispose(self) -> None:
-        """Close every pooled connection of every home; the first error is raised after all."""
-        results = await asyncio.gather(
-            *(engine.dispose() for engine in self._engines.values()), return_exceptions=True
-        )
-        for result in results:
-            if isinstance(result, BaseException):
-                raise result
+        """Close every pooled connection."""
+        await self._engine.dispose()

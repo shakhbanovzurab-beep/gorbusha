@@ -1,6 +1,6 @@
 """Signing in with an address and a password (§11 flow 4; ADR 0045 points 1, 4).
 
-The directory names the home (cached, the last copy during an EU outage), the account is
+The directory names the database (cached, the last copy during an EU outage), the account is
 read there, the password is checked outside any transaction, and the session is written
 in one transaction with the sign-in log and the last sign-in time. An unknown address
 spends a decoy check and answers like a wrong password. The exact reason a correct
@@ -14,8 +14,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.application import native_errors
@@ -56,7 +55,7 @@ class SignInAttempt:
 class SignInServices:
     """What sign-in works with."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     directory: Directory
     routes: RegistrationRoutes
     hasher: PasswordHasher
@@ -96,21 +95,19 @@ class SignIn:
             raise native_errors.unauthorized("invalid_credentials")
         if not await services.hasher.verify(attempt.password, user.password_hash):
             await services.failures.failed(address, address_hmac)
-            await self._log(record.home, user.id, "wrong_password", attempt)
+            await self._log(user.id, "wrong_password", attempt)
             raise native_errors.unauthorized("invalid_credentials")
         refusal = sign_in_refusal(AccountState(user.state))
         if refusal is not None:
-            await self._log(record.home, user.id, "blocked", attempt)
+            await self._log(user.id, "blocked", attempt)
             raise native_errors.refused(refusal)
-        async with services.transactions.begin(TenancyScope(record.home, user.id)) as session:
+        async with services.transactions.begin(TenancyScope(user.id)) as session:
             account = await session.get(User, user.id, with_for_update=True)
             if account is None:
                 raise native_errors.unauthorized("invalid_credentials")
             account.last_login_at = datetime.now(UTC)
             self._add_log(session, account.id, "success", attempt)
-            tokens = await services.sessions.open(
-                session, account, record.home, attempt.kind, attempt.client
-            )
+            tokens = await services.sessions.open(session, account, attempt.kind, attempt.client)
         await services.failures.succeeded(address_hmac)
         return tokens
 
@@ -118,7 +115,7 @@ class SignIn:
         # Заявка без записанного аккаунта — ещё не аккаунт, стёртый — уже не аккаунт.
         if record is None or record.state in NOT_ACCOUNTS:
             return None
-        scope = TenancyScope(record.home, record.user_id)
+        scope = TenancyScope(record.user_id)
         async with self._services.transactions.begin(scope, read_only=True) as session:
             return await session.get(User, record.user_id)
 
@@ -127,23 +124,23 @@ class SignIn:
         routes = self._services.routes
         try:
             pending = (await routes.pending(address_hmac))[:PENDING_CHECKED]
-            homes = [await routes.route(registration_id) for registration_id in pending]
+            routed = [await routes.route(registration_id) for registration_id in pending]
         except RegistrationRoutesUnavailableError:
             return False
-        for registration_id, route in zip(pending, homes, strict=True):
-            if route is not None and await self._matches(route[0], registration_id, password):
+        for registration_id, route in zip(pending, routed, strict=True):
+            if route is not None and await self._matches(registration_id, password):
                 return True
         return False
 
-    async def _matches(self, home: Home, registration_id: UUID, password: str) -> bool:
-        async with self._services.transactions.begin(TenancyScope(home), read_only=True) as session:
+    async def _matches(self, registration_id: UUID, password: str) -> bool:
+        async with self._services.transactions.begin(TenancyScope(), read_only=True) as session:
             pending = await session.get(PendingRegistration, registration_id)
         if pending is None or pending.expires_at <= datetime.now(UTC):
             return False
         return await self._services.hasher.verify(password, pending.password_hash)
 
-    async def _log(self, home: Home, user_id: UUID, outcome: str, attempt: SignInAttempt) -> None:
-        async with self._services.transactions.begin(TenancyScope(home, user_id)) as session:
+    async def _log(self, user_id: UUID, outcome: str, attempt: SignInAttempt) -> None:
+        async with self._services.transactions.begin(TenancyScope(user_id)) as session:
             self._add_log(session, user_id, outcome, attempt)
 
     @staticmethod

@@ -10,7 +10,6 @@ import pytest
 from prometheus_client import CollectorRegistry
 
 from gorbusha.core.config.values import Environment
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.alerting.channels.tasks import AlertPayload, posted_alert
 from gorbusha.features.alerting.domain.alerts import spend_exceeded
 from gorbusha.features.alerting.infrastructure.alertmanager import (
@@ -29,13 +28,11 @@ KIND = "ai.user_spend.exceeded"
 
 
 def payload() -> AlertPayload:
-    """A spend ticket of a person in the Russian home."""
+    """A spend ticket of a person ."""
     alert = spend_exceeded(
         "https://gorbusha.tech", USER_ID, date(2026, 10, 16), 25_000_000, 20_000_000
     )
-    return AlertPayload(
-        home=Home.RU, user_id=USER_ID, event_id=EVENT_ID, occurred_at=OCCURRED, alert=alert
-    )
+    return AlertPayload(user_id=USER_ID, event_id=EVENT_ID, occurred_at=OCCURRED, alert=alert)
 
 
 def alertmanager(
@@ -72,7 +69,6 @@ async def test_the_alert_names_its_event_so_a_repeat_is_the_same_alert() -> None
         "severity": "ticket",
         "kind": KIND,
         "event_id": str(EVENT_ID),
-        "home": "ru",
         "environment": "staging",
     }
     assert body["annotations"]["admin_card"] == f"https://gorbusha.tech/admin/users/{USER_ID}"

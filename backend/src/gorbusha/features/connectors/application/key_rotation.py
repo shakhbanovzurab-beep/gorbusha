@@ -1,9 +1,9 @@
-"""Re-encrypting a home's secrets under the active Fernet key, and counting the lost ones.
+"""Re-encrypting the database's secrets under the active Fernet key, and counting the lost ones.
 
-While `FERNET_KEYS_PREVIOUS` holds an old key, the weekly job re-encrypts every secret of the
-home under the active key, each in its owner's scope; once a full pass is done the runbook
+While `FERNET_KEYS_PREVIOUS` holds an old key, the weekly job re-encrypts every secret under
+the active key, each in its owner's scope; once a full pass is done the runbook
 removes the old key. Without an old key the job only checks that every secret still opens.
-Either way it sets `gorbusha_connectors_undecryptable_secrets` for the home, which must stay 0.
+Either way it sets `gorbusha_connectors_undecryptable_secrets` for the database, which must stay 0.
 """
 
 from collections.abc import Sequence
@@ -14,8 +14,7 @@ import structlog
 from sqlalchemy import select, update
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing, UndecryptableCiphertextError
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.infrastructure.metrics import ConnectorsMetrics
 from gorbusha.features.connectors.infrastructure.store.records import GrantSecretRecord
@@ -26,11 +25,11 @@ COLUMNS: Final = ("access_token_enc", "refresh_token_enc", "secret_enc")
 
 
 class KeyRotation:
-    """The weekly pass over a home's secrets."""
+    """The weekly pass over the database's secrets."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         keys: FernetKeyRing | None,
         *,
         rotating: bool,
@@ -41,29 +40,27 @@ class KeyRotation:
         self._rotating = rotating
         self._metrics = metrics
 
-    async def run(self, home: Home) -> None:
-        """Re-encrypt or check every secret of the home; set the lost ones' gauge."""
+    async def run(self) -> None:
+        """Re-encrypt or check every secret of the database; set the lost ones' gauge."""
         if self._keys is None:
             return
         lost, last = 0, None
         while True:
-            page = await self._page(home, last)
+            page = await self._page(last)
             for grant_id, user_id, org_id in page:
-                lost += await self._one(TenancyScope(home, user_id, org_id), grant_id)
+                lost += await self._one(TenancyScope(user_id, org_id), grant_id)
             if len(page) < PAGE:
                 break
             last = page[-1][0]
-        self._metrics.undecryptable(home, lost)
-        log.info("Секреты дома проверены", home=home.value, rotated=self._rotating, lost=lost)
+        self._metrics.undecryptable(lost)
+        log.info("Секреты проверены", rotated=self._rotating, lost=lost)
 
-    async def _page(
-        self, home: Home, after: UUID | None
-    ) -> Sequence[tuple[UUID, UUID, UUID | None]]:
+    async def _page(self, after: UUID | None) -> Sequence[tuple[UUID, UUID, UUID | None]]:
         secrets = GrantSecretRecord
         query = select(secrets.grant_id, secrets.user_id, secrets.org_id).order_by(secrets.grant_id)
         if after is not None:
             query = query.where(secrets.grant_id > after)
-        async with self._transactions.begin(TenancyScope(home), read_only=True, sweep=True) as s:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as s:
             rows = (await s.execute(query.limit(PAGE))).all()
         return [(row[0], row[1], row[2]) for row in rows]
 

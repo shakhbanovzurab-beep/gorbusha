@@ -6,13 +6,12 @@ is not a principal of the call, so `banned_by` admits `admin` beside a principal
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "60cb2ba1c6aa"
 down_revision: str | None = "b77d3c18b606"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "room_bans"
 CONSTRAINT = "ck_room_bans_banned_by_shape"
@@ -22,7 +21,6 @@ PRINCIPAL = (
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Admit the admin as a ban's author."""
     del scope
@@ -30,7 +28,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.create_check_constraint(op.f(CONSTRAINT), TABLE, f"banned_by = 'admin' OR {PRINCIPAL}")
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Admit principals only; the admin's bans are taken over by the room's owner first."""
     del scope

@@ -4,7 +4,6 @@ import uuid
 
 import sqlalchemy as sa
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.messaging.infrastructure.records import (
     Conversation,
@@ -32,24 +31,23 @@ TABLES = (
 )
 
 
-async def test_the_messaging_tables_exist_in_both_homes(run_slot: RunSlot) -> None:
-    for home in Home:
-        for table in TABLES:
-            assert await fetch_value(
-                run_slot.claimed.connections[home],
-                "SELECT to_regclass(%s) IS NOT NULL",
-                (f"public.{table}",),
-            )
+async def test_the_messaging_tables_exist(run_slot: RunSlot) -> None:
+    for table in TABLES:
+        assert await fetch_value(
+            run_slot.claimed.connection,
+            "SELECT to_regclass(%s) IS NOT NULL",
+            (f"public.{table}",),
+        )
 
 
 async def test_both_sides_read_a_conversation_and_a_foreign_account_does_not(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     user = uuid.uuid4()
     store, supplier, foreign = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     conversation_id, message_id = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+    async with db.transactions.begin(TenancyScope(user, store)) as session:
         session.add(
             Conversation(
                 id=conversation_id,
@@ -129,9 +127,7 @@ async def test_both_sides_read_a_conversation_and_a_foreign_account_does_not(
         )
 
     for side in (store, supplier):
-        async with homes.transactions.begin(
-            TenancyScope(Home.RU, user, side), read_only=True
-        ) as session:
+        async with db.transactions.begin(TenancyScope(user, side), read_only=True) as session:
             assert [row.store_name for row in await session.scalars(sa.select(Conversation))] == [
                 "Техномир"
             ]
@@ -142,9 +138,7 @@ async def test_both_sides_read_a_conversation_and_a_foreign_account_does_not(
             assert len(list(await session.scalars(sa.select(ConversationPin)))) == 1
             assert len(list(await session.scalars(sa.select(ConversationBlock)))) == 1
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, user, foreign), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(user, foreign), read_only=True) as session:
         assert list(await session.scalars(sa.select(Conversation))) == []
         assert list(await session.scalars(sa.select(Message))) == []
         assert list(await session.scalars(sa.select(MessageAttachment))) == []

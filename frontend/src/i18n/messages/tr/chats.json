@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "Mesajları saklama süresi",
-    "hint": "Bağlı sohbetlerin mesajları bu çalışma alanının diğer verileriyle birlikte {home, select, ru {Rusya’da} other {AB’de}} saklanır. Daha eski olanlar silinir.",
+    "hint": "Bağlı sohbetlerin mesajları bu çalışma alanının diğer verileriyle birlikte AB’de saklanır. Daha eski olanlar silinir.",
     "days": "{count, plural, one {# gün} other {# gün}}",
     "shorterTitle": "Mesajlar {days} saklansın mı?",
     "shorterBody": "{days} süresinden eski mesajlar tüm bağlı sohbetlerden silinir. Bu geri alınamaz.",

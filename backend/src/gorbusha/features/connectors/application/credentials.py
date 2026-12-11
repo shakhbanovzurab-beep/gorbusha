@@ -16,7 +16,7 @@ import structlog
 from pydantic import SecretStr
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -87,7 +87,7 @@ class CredentialTools:
 class Credentials:
     """Connects apps by given secrets."""
 
-    def __init__(self, transactions: HomeTransactions, tools: CredentialTools) -> None:
+    def __init__(self, transactions: Transactions, tools: CredentialTools) -> None:
         self._transactions = transactions
         self._tools = tools
 

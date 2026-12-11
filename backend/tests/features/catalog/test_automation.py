@@ -5,7 +5,6 @@ import uuid
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
@@ -30,9 +29,9 @@ class Tasks:
         return "task-1"
 
 
-async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     user, org = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -56,17 +55,16 @@ async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
 
 
 async def test_settings_default_update_and_auto_update_refusal(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    _, org = await seed(homes)
-    automation = Automation(homes.transactions, Tasks())
+    _, org = await seed(db)
+    automation = Automation(db.transactions, Tasks())
 
-    defaults = await automation.settings(Home.RU, org)
+    defaults = await automation.settings(org)
     assert (defaults.auto_update, defaults.schedule, defaults.threshold) == (False, "off", 0)
 
     changed = await automation.update(
-        Home.RU,
         org,
         AutomationPatch(schedule="daily", notify=True, threshold=20, recalc=False),
     )
@@ -78,23 +76,21 @@ async def test_settings_default_update_and_auto_update_refusal(
     )
 
     with pytest.raises(AppError) as raised:
-        await automation.update(Home.RU, org, AutomationPatch(auto_update=True))
+        await automation.update(org, AutomationPatch(auto_update=True))
     assert raised.value.code == "auto_update_unavailable"
 
 
-async def test_a_manual_run_is_queued_and_recorded(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_a_manual_run_is_queued_and_recorded(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    user, org = await seed(homes)
+    user, org = await seed(db)
     tasks = Tasks()
-    automation = Automation(homes.transactions, tasks)
+    automation = Automation(db.transactions, tasks)
 
-    first = await automation.run(Home.RU, org, user)
-    second = await automation.run(Home.RU, org, user)
+    first = await automation.run(org, user)
+    second = await automation.run(org, user)
 
     assert first.ok
     assert len(tasks.payloads) == 2
     assert tasks.payloads[0].markup_scope == "all"
-    history = await automation.runs(Home.RU, org)
+    history = await automation.runs(org)
     assert [run.id for run in history] == [second.id, first.id]

@@ -49,7 +49,7 @@ class ComplaintSanctionIn(Strict):
 
 
 def build_admin_router(complaints: AdminComplaints, ports: PortDirectory) -> APIRouter:
-    """Every complaint of both homes, behind the admin session."""
+    """Every complaint, behind the admin session."""
     router = APIRouter(
         prefix="/v1/admin/complaints",
         tags=["complaints", "admin"],

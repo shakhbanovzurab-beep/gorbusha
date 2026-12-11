@@ -8,13 +8,12 @@ email code is confirmed and the account is written.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "d9e0f1a2b3c4"
 down_revision: str | None = "c8d9e0f1a2b3"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 COMPANY_FIELDS = ("inn", "kpp", "ogrn")
 PENDING_FIELDS = (
@@ -30,7 +29,6 @@ PENDING_FIELDS = (
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the registry numbers and the pending company fields."""
     del scope
@@ -77,7 +75,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Remove the pending fields, the checks and the registry numbers."""
     del scope

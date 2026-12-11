@@ -17,15 +17,8 @@ from gorbusha.core.ai.calls import (
     Provider,
 )
 from gorbusha.core.ai.errors import AiCallError, AiFailure
-from gorbusha.core.ai.requests import (
-    ChatMessage,
-    ChatRequest,
-    ReasoningEffort,
-    Role,
-    TextPart,
-)
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ReasoningEffort, Role, TextPart
 from gorbusha.core.ai.resilience.breakers import FAILURES_TO_OPEN
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.ai.bench import ORG_ID, USER_ID, AiBench, Doubles, ai_bench, context, set_prices
 from tests.core.ai.test_decisions import SOON, TICKET, delivered, recorded
@@ -42,11 +35,11 @@ BUSY = httpx.Response(502, json={"error": {"message": "Bad gateway"}})
 BROKEN = httpx.Response(500, json={"error": {"message": "Internal error"}})
 
 
-async def routed(homes: DatabaseAccess, valkey: Redis) -> AiBench:
+async def routed(db: DatabaseAccess, valkey: Redis) -> AiBench:
     """A bench over the slot's Valkey with both models of the route priced."""
     for model in (PRIMARY, FALLBACK):
-        await set_prices(homes.transactions, model, input_token="0.000001", output_token="0.000002")
-    return ai_bench(homes.transactions, doubles=Doubles(valkey=valkey))
+        await set_prices(db.transactions, model, input_token="0.000001", output_token="0.000002")
+    return ai_bench(db.transactions, doubles=Doubles(valkey=valkey))
 
 
 def models_asked(bench: AiBench) -> list[str]:
@@ -55,18 +48,18 @@ def models_asked(bench: AiBench) -> list[str]:
 
 
 async def rows(run_slot: RunSlot) -> list[dict[str, object]]:
-    """Cost rows of the EU home."""
+    """Cost rows of the database."""
     found = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT effect_key, model, kind, outcome FROM provider_costs ORDER BY created_at",
     )
     return [dict(row) for row in found]
 
 
 async def test_a_failing_model_hands_the_call_to_the_next_one(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis
 ) -> None:
-    bench = await routed(homes, valkey)
+    bench = await routed(db, valkey)
     for answer in (BUSY, BUSY, chat_answer("Hello.", usage(10, 2, cost=0.0001))):
         bench.openrouter.answer("chat/completions", answer)
 
@@ -81,9 +74,9 @@ async def test_a_failing_model_hands_the_call_to_the_next_one(
 
 
 async def test_the_route_s_reasoning_goes_to_its_primary_model_only(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await routed(homes, valkey)
+    bench = await routed(db, valkey)
     reasoning = ModelRoute(PRIMARY, (FALLBACK,), reasoning=ReasoningEffort.LOW)
     for answer in (BUSY, BUSY, chat_answer("Hello.", usage(10, 2, cost=0.0001))):
         bench.openrouter.answer("chat/completions", answer)
@@ -102,10 +95,8 @@ async def test_the_route_s_reasoning_goes_to_its_primary_model_only(
     ]  # fmt: skip
 
 
-async def test_a_refusal_of_the_input_is_not_handed_on(
-    homes: DatabaseAccess, valkey: Redis
-) -> None:
-    bench = await routed(homes, valkey)
+async def test_a_refusal_of_the_input_is_not_handed_on(db: DatabaseAccess, valkey: Redis) -> None:
+    bench = await routed(db, valkey)
     bench.openrouter.answer(
         "chat/completions",
         httpx.Response(403, json={"error": {"message": "Input was flagged by moderation"}}),
@@ -119,9 +110,9 @@ async def test_a_refusal_of_the_input_is_not_handed_on(
 
 
 async def test_an_open_breaker_skips_its_model_until_it_recovers(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await routed(homes, valkey)
+    bench = await routed(db, valkey)
     for _ in range(FAILURES_TO_OPEN):
         bench.openrouter.answer("chat/completions", BROKEN)
         bench.openrouter.answer("chat/completions", chat_answer("Fine.", usage(1, 1, cost=0.0)))
@@ -141,9 +132,9 @@ async def test_an_open_breaker_skips_its_model_until_it_recovers(
 
 
 async def test_an_exhausted_route_reports_its_last_failure(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await routed(homes, valkey)
+    bench = await routed(db, valkey)
     bench.openrouter.answer("chat/completions", BROKEN)
     bench.openrouter.answer(
         "chat/completions", httpx.Response(404, json={"error": {"message": "No endpoints found"}})
@@ -157,9 +148,9 @@ async def test_an_exhausted_route_reports_its_last_failure(
 
 
 async def test_a_stream_moves_on_only_before_its_first_piece(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis
 ) -> None:
-    bench = await routed(homes, valkey)
+    bench = await routed(db, valkey)
     unavailable = httpx.Response(503, json={"error": {"message": "Overloaded"}})
     for answer in (unavailable, unavailable, stream_answer(["Hel", "lo."], usage(5, 2, cost=0.0))):
         bench.openrouter.answer("chat/completions", answer)
@@ -172,9 +163,9 @@ async def test_a_stream_moves_on_only_before_its_first_piece(
 
 
 async def test_a_stream_broken_after_its_first_piece_ends_without_moving_on(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await routed(homes, valkey)
+    bench = await routed(db, valkey)
     first = {"choices": [{"delta": {"content": "Hel"}, "finish_reason": None}]}
     broken = {"error": {"message": "upstream reset"}}
     body = f"data: {json.dumps(first)}\n\ndata: {json.dumps(broken)}\n\n".encode()
@@ -193,15 +184,15 @@ async def test_a_stream_broken_after_its_first_piece_ends_without_moving_on(
 
 
 async def test_a_paid_failure_is_recorded_apart_and_the_next_model_answers(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis
 ) -> None:
     first, second = (
         ModelRef(Provider.OPENROUTER, "typesafe/jev-1.13"),
         ModelRef(Provider.OPENROUTER, "typesafe/jev-1.12"),
     )
     for model in (first, second):
-        await set_prices(homes.transactions, model, input_token="0.000000042", output_token="0")
-    bench = ai_bench(homes.transactions, doubles=Doubles(valkey=valkey))
+        await set_prices(db.transactions, model, input_token="0.000000042", output_token="0")
+    bench = ai_bench(db.transactions, doubles=Doubles(valkey=valkey))
     broken = recorded()
     broken["answers"]["team"]["choice"] = "legal"
     for answer in (broken, recorded()):
@@ -220,15 +211,15 @@ async def test_a_paid_failure_is_recorded_apart_and_the_next_model_answers(
 
 
 async def test_without_valkey_an_expensive_call_is_refused_and_a_standard_one_goes(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     for model in (PRIMARY, FALLBACK):
-        await set_prices(homes.transactions, model, input_token="0.000001", output_token="0.000002")
-    bench = ai_bench(homes.transactions)
+        await set_prices(db.transactions, model, input_token="0.000001", output_token="0.000002")
+    bench = ai_bench(db.transactions)
     bench.openrouter.answer("chat/completions", chat_answer("Fine.", usage(1, 1, cost=0.0)))
     expensive = CallContext(
         effect_key="premium:1", feature="probe.chat", call_class=CallClass.EXPENSIVE,
-        origin=CallOrigin.INTERACTIVE, scope=TenancyScope(Home.EU, USER_ID, ORG_ID),
+        origin=CallOrigin.INTERACTIVE, scope=TenancyScope(USER_ID, ORG_ID),
     )  # fmt: skip
 
     standard = await bench.providers.chat(context(), ModelRoute(PRIMARY), QUESTION)

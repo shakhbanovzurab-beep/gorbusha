@@ -1,4 +1,4 @@
-"""The transcript archive's storage: gzipped lines in a home's bucket and the guarded drop.
+"""The transcript archive's storage: gzipped lines in the bucket and the guarded drop.
 
 A meeting's lines are a few megabytes at most — six hours of speech — so an archive is put
 and read whole; compressing and inflating run in a worker thread, off the event loop. A
@@ -8,7 +8,6 @@ which checks every meeting in it before the drop (plan step 20).
 
 import asyncio
 import gzip
-from collections.abc import Mapping
 from datetime import date
 from enum import StrEnum
 from typing import Final
@@ -16,7 +15,6 @@ from typing import Final
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.notes.domain.transcript_archive import ArchivedLine, decode_lines
 
@@ -35,29 +33,29 @@ class PartitionDrop(StrEnum):
 
 
 class TranscriptArchive:
-    """Archived lines in each home's bucket."""
+    """Archived lines's bucket."""
 
-    def __init__(self, objects: Mapping[Home, ObjectStorage]) -> None:
+    def __init__(self, objects: ObjectStorage) -> None:
         self._objects = objects
 
-    async def put(self, home: Home, key: str, lines: bytes) -> None:
+    async def put(self, key: str, lines: bytes) -> None:
         """Store a meeting's uncompressed lines under `key`, gzipped."""
         body = await asyncio.to_thread(gzip.compress, lines, mtime=0)
-        await self._objects[home].put(key, body, content_type=ARCHIVE_TYPE)
+        await self._objects.put(key, body, content_type=ARCHIVE_TYPE)
 
-    async def raw(self, home: Home, key: str) -> bytes:
+    async def raw(self, key: str) -> bytes:
         """A meeting's uncompressed lines as they were put."""
-        async with self._objects[home].open(key) as stream:
+        async with self._objects.open(key) as stream:
             parts = [chunk async for chunk in stream.chunks(READ_CHUNK)]
         return await asyncio.to_thread(gzip.decompress, b"".join(parts))
 
-    async def lines(self, home: Home, key: str) -> list[ArchivedLine]:
+    async def lines(self, key: str) -> list[ArchivedLine]:
         """A meeting's archived lines in `seq` order."""
-        return decode_lines(await self.raw(home, key))
+        return decode_lines(await self.raw(key))
 
-    async def delete(self, home: Home, key: str) -> None:
+    async def delete(self, key: str) -> None:
         """Remove an archive no meeting points at."""
-        await self._objects[home].delete(key)
+        await self._objects.delete(key)
 
 
 async def drop_archived_month(session: AsyncSession, month: date) -> PartitionDrop:

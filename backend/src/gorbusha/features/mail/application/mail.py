@@ -1,6 +1,6 @@
 """The account mailbox over IMAP and SMTP: sync, list, read, flags and send (G8.12)."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -14,9 +14,8 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -115,7 +114,6 @@ class FlagChange:
 class FlagTarget:
     """The server folder and UID whose flag changes."""
 
-    home: Home
     org_id: UUID
     folder: str
     uid: int
@@ -135,7 +133,7 @@ class MailParts:
 
     settings: TimewebMailSettings
     keys: FernetKeyRing | None
-    objects: Mapping[Home, ObjectStorage]
+    objects: ObjectStorage
     ports: PortDirectory
     clock: Callable[[], datetime]
 
@@ -143,7 +141,7 @@ class MailParts:
 class Mail:
     """The account's mailbox: its folders, messages and outgoing mail."""
 
-    def __init__(self, transactions: HomeTransactions, parts: MailParts) -> None:
+    def __init__(self, transactions: Transactions, parts: MailParts) -> None:
         self._transactions = transactions
         self._settings = parts.settings
         self._keys = parts.keys
@@ -151,10 +149,8 @@ class Mail:
         self._ports = parts.ports
         self._clock = parts.clock
 
-    async def folders(self, home: Home, org_id: UUID) -> tuple[FolderFacts, ...]:
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+    async def folders(self, org_id: UUID) -> tuple[FolderFacts, ...]:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = list(
                 await session.scalars(
                     select(Folder).where(Folder.org_id == org_id).order_by(Folder.role, Folder.name)
@@ -164,16 +160,13 @@ class Mail:
 
     async def messages(
         self,
-        home: Home,
         org_id: UUID,
         *,
         folder_id: UUID | None,
         query: str | None,
         limit: int,
     ) -> tuple[MessageFacts, ...]:
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             folder = (
                 await self._folder(session, org_id, folder_id, "inbox")
                 if folder_id is not None or not query
@@ -199,8 +192,8 @@ class Mail:
             )
         return tuple(_summary(row) for row in rows)
 
-    async def message(self, home: Home, org_id: UUID, message_id: UUID) -> MessageDetail:
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+    async def message(self, org_id: UUID, message_id: UUID) -> MessageDetail:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.scalar(
                 select(Message).where(Message.id == message_id, Message.org_id == org_id)
             )
@@ -226,12 +219,10 @@ class Mail:
         )
 
     async def insights(
-        self, home: Home, org_id: UUID, folder_id: UUID | None
+        self, org_id: UUID, folder_id: UUID | None
     ) -> tuple[MailInsightSummary, ...]:
         """Leo's triage of the messages in a folder, most urgent first."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             folder = await self._folder(session, org_id, folder_id, "inbox")
             rows = list(
                 await session.scalars(
@@ -257,11 +248,9 @@ class Mail:
             )
         )
 
-    async def insight(self, home: Home, org_id: UUID, message_id: UUID) -> MailInsight:
+    async def insight(self, org_id: UUID, message_id: UUID) -> MailInsight:
         """Leo's reading of one of the account's messages."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             row = await session.scalar(
                 select(Message).where(Message.id == message_id, Message.org_id == org_id)
             )
@@ -269,11 +258,9 @@ class Mail:
             raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
         return insight_of(row)
 
-    async def move(
-        self, home: Home, org_id: UUID, message_id: UUID, folder_id: UUID
-    ) -> MessageFacts:
+    async def move(self, org_id: UUID, message_id: UUID, folder_id: UUID) -> MessageFacts:
         """Move a message to another folder and tell IMAP."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.scalar(
                 select(Message).where(Message.id == message_id, Message.org_id == org_id)
             )
@@ -290,16 +277,12 @@ class Mail:
             facts = _summary(row)
             source_name = None if source is None else source.name
         if source_name is not None:
-            await self._remote_move(home, org_id, source_name, target.name, row.uid)
+            await self._remote_move(org_id, source_name, target.name, row.uid)
         return facts
 
-    async def attachment(
-        self, home: Home, org_id: UUID, attachment_id: UUID
-    ) -> tuple[str, str, str, str]:
+    async def attachment(self, org_id: UUID, attachment_id: UUID) -> tuple[str, str, str, str]:
         """The attachment's object key, filename, content type and download address."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             row = await session.scalar(
                 select(Attachment).where(
                     Attachment.id == attachment_id, Attachment.org_id == org_id
@@ -307,7 +290,7 @@ class Mail:
             )
         if row is None:
             raise AppError("attachment_not_found", HTTPStatus.NOT_FOUND)
-        link = await self._objects[home].presign_get(
+        link = await self._objects.presign_get(
             row.object_key,
             filename=row.filename,
             disposition=Disposition.ATTACHMENT,
@@ -315,10 +298,8 @@ class Mail:
         )
         return link.url, row.filename, row.content_type, row.object_key
 
-    async def set_flags(
-        self, home: Home, org_id: UUID, message_id: UUID, change: FlagChange
-    ) -> MessageFacts:
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+    async def set_flags(self, org_id: UUID, message_id: UUID, change: FlagChange) -> MessageFacts:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.scalar(
                 select(Message).where(Message.id == message_id, Message.org_id == org_id)
             )
@@ -335,21 +316,19 @@ class Mail:
             uid = row.uid
             facts = _summary(row)
         if folder is not None and change.seen is not None:
-            await self._remote_flag(FlagTarget(home, org_id, folder, uid, "\\Seen", change.seen))
+            await self._remote_flag(FlagTarget(org_id, folder, uid, "\\Seen", change.seen))
         if folder is not None and change.starred is not None:
-            await self._remote_flag(
-                FlagTarget(home, org_id, folder, uid, "\\Flagged", change.starred)
-            )
+            await self._remote_flag(FlagTarget(org_id, folder, uid, "\\Flagged", change.starred))
         return facts
 
-    async def sync(self, home: Home, org_id: UUID) -> SyncResult:
+    async def sync(self, org_id: UUID) -> SyncResult:
         """Read the server's folders and the messages after each folder's last UID."""
-        mailbox = await self._mailbox(home, org_id)
+        mailbox = await self._mailbox(org_id)
         client = self._client(mailbox)
         remote = await client.folders()
         if not remote:
             remote = (RemoteFolder("INBOX", "inbox"),)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             stored = {
                 row.name: row
                 for row in await session.scalars(select(Folder).where(Folder.org_id == org_id))
@@ -392,7 +371,7 @@ class Mail:
                     body_text=parsed.body_text,
                     body_html=parsed.body_html,
                 )
-                async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+                async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
                     existing = await session.scalar(
                         select(Message.id).where(
                             Message.folder_id == folder_id, Message.uid == remote_message.uid
@@ -402,19 +381,17 @@ class Mail:
                         continue
                     session.add(message)
                     await session.flush()
-                    await self._store_attachments(
-                        session, home, org_id, message_id, parsed.attachments
-                    )
+                    await self._store_attachments(session, org_id, message_id, parsed.attachments)
                 added += 1
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             for item in remote:
                 folder_id = folders[item.name][0]
                 await self._refresh_folder(session, org_id, folder_id)
         return SyncResult(len(remote), added)
 
-    async def send(self, home: Home, org_id: UUID, user_id: UUID, request: SendRequest) -> None:
+    async def send(self, org_id: UUID, user_id: UUID, request: SendRequest) -> None:
         """Send through SMTP and put the same message into the Sent folder."""
-        mailbox = await self._mailbox(home, org_id)
+        mailbox = await self._mailbox(org_id)
         raw = sent_message(
             OutgoingMessage(
                 subject=request.subject,
@@ -426,7 +403,7 @@ class Mail:
             )
         )
         if request.file_ids:
-            raw = await self._with_attachments(home, org_id, user_id, raw, request.file_ids)
+            raw = await self._with_attachments(org_id, user_id, raw, request.file_ids)
         settings = self._settings
         password = self._password(mailbox)
         try:
@@ -448,7 +425,7 @@ class Mail:
             await self._client(mailbox).append_sent(SENT_FOLDER, raw)
 
     async def _with_attachments(
-        self, home: Home, org_id: UUID, user_id: UUID, raw: bytes, file_ids: Sequence[UUID]
+        self, org_id: UUID, user_id: UUID, raw: bytes, file_ids: Sequence[UUID]
     ) -> bytes:
         readers = self._ports.all(FILE_READER)
         if not readers:
@@ -456,7 +433,7 @@ class Mail:
         message = message_from_bytes(raw, policy=policy.default)
         viewer = Viewer(user_id, account_id=org_id)
         async with self._transactions.begin(
-            TenancyScope(home, user_id, org_id), read_only=True
+            TenancyScope(user_id, org_id), read_only=True
         ) as session:
             facts = await readers[0].facts(session, viewer, list(file_ids))
         total = 0
@@ -465,7 +442,7 @@ class Mail:
             if found is None:
                 raise AppError("file_not_found", HTTPStatus.NOT_FOUND)
             try:
-                async with readers[0].open(home, viewer, file_id) as stream:
+                async with readers[0].open(viewer, file_id) as stream:
                     content_type = found.content_type or "application/octet-stream"
                     data = b""
                     async for chunk in stream.chunks(MAX_ATTACHMENT_BYTES):
@@ -491,14 +468,13 @@ class Mail:
     async def _store_attachments(
         self,
         session: AsyncSession,
-        home: Home,
         org_id: UUID,
         message_id: UUID,
         attachments: Sequence[ParsedAttachment],
     ) -> None:
         for item in attachments:
             key = _attachment_key(org_id, message_id, item.id, item.filename)
-            await self._objects[home].put(key, item.content, content_type=item.content_type)
+            await self._objects.put(key, item.content, content_type=item.content_type)
             session.add(
                 Attachment(
                     id=new_id(),
@@ -550,21 +526,17 @@ class Mail:
             raise AppError("folder_not_found", HTTPStatus.NOT_FOUND)
         return row
 
-    async def _remote_move(
-        self, home: Home, org_id: UUID, source: str, target: str, uid: int
-    ) -> None:
+    async def _remote_move(self, org_id: UUID, source: str, target: str, uid: int) -> None:
         with suppress(Exception):
             async with self._transactions.begin(
-                TenancyScope(home, org_id=org_id), read_only=True
+                TenancyScope(org_id=org_id), read_only=True
             ) as session:
                 mailbox = await session.scalar(select(Mailbox).where(Mailbox.org_id == org_id))
             if mailbox is not None:
                 await self._client(mailbox).move(source, uid, target)
 
-    async def _mailbox(self, home: Home, org_id: UUID) -> Mailbox:
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+    async def _mailbox(self, org_id: UUID) -> Mailbox:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             row = await session.scalar(select(Mailbox).where(Mailbox.org_id == org_id))
         if row is None or row.status != "ready":
             raise AppError("mailbox_unavailable", HTTPStatus.CONFLICT)
@@ -583,7 +555,7 @@ class Mail:
     async def _remote_flag(self, target: FlagTarget) -> None:
         with suppress(Exception):
             async with self._transactions.begin(
-                TenancyScope(target.home, org_id=target.org_id), read_only=True
+                TenancyScope(org_id=target.org_id), read_only=True
             ) as session:
                 mailbox = await session.scalar(
                     select(Mailbox).where(Mailbox.org_id == target.org_id)

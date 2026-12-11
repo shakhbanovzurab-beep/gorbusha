@@ -10,7 +10,6 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.files.infrastructure.upload_records import UploadRecord
 from gorbusha.features.notes.application.run_rows import progress_of
@@ -42,7 +41,7 @@ def heard() -> httpx.Response:
 async def imported(bench: RecordingBench, owner: uuid.UUID, upload_id: uuid.UUID) -> Json:
     """The import's answer, 202 expected."""
     response = await bench.http.post(
-        "/v1/notes/imports", json={"upload_id": str(upload_id)}, headers=bearer((Home.EU, owner))
+        "/v1/notes/imports", json={"upload_id": str(upload_id)}, headers=bearer(owner)
     )
     assert response.status_code == 202, response.text
     body: Json = response.json()
@@ -52,7 +51,7 @@ async def imported(bench: RecordingBench, owner: uuid.UUID, upload_id: uuid.UUID
 async def run_and_meeting(
     bench: RecordingBench, owner: uuid.UUID, started: Json
 ) -> tuple[RunRecord, MeetingRecord]:
-    async with bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with bench.db.transactions.begin(TenancyScope(owner)) as session:
         run = await session.get(RunRecord, uuid.UUID(started["run_id"]))
         meeting = await session.get(MeetingRecord, uuid.UUID(started["meeting_id"]))
     assert run is not None
@@ -79,7 +78,7 @@ async def lines_and_speakers(
     bench: RecordingBench, owner: uuid.UUID, meeting: MeetingRecord
 ) -> tuple[list[tuple[int, str, int | None]], list[tuple[int, str, int]]]:
     """The meeting's lines `(start, text, speaker)` and its speakers `(idx, role, talk)`."""
-    async with bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with bench.db.transactions.begin(TenancyScope(owner)) as session:
         lines = (
             await session.scalars(
                 select(TranscriptLineRecord)
@@ -99,7 +98,7 @@ async def lines_and_speakers(
 
 async def raw_of(bench: RecordingBench, run: RunRecord) -> Json:
     """The run's raw transcript (O4)."""
-    async with bench.storage[Home.EU].open(raw_key(run.id)) as stream:
+    async with bench.storage.open(raw_key(run.id)) as stream:
         raw: Json = json.loads(b"".join([chunk async for chunk in stream.chunks(1 << 20)]))
     return raw
 
@@ -119,7 +118,7 @@ async def test_a_video_becomes_a_meeting_with_its_speakers_and_a_repeat_answers_
     raw = await raw_of(recording_bench, run)
     lines, speakers = await lines_and_speakers(recording_bench, owner, meeting)
     costs = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT feature, kind, outcome, unit FROM provider_costs ORDER BY feature, created_at",
     )
     [body] = recording_bench.ai.openrouter.bodies(TRANSCRIPTIONS)
@@ -182,7 +181,7 @@ async def test_a_recording_longer_than_the_minutes_left_fails_before_any_paid_ca
     recording_bench: RecordingBench, video: Path
 ) -> None:
     owner = uuid.uuid4()
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
         await recording_bench.minutes.meeting_deleted(
             session, owner, (uuid.uuid4(), recording_bench.clock.now), 115 * 60
         )
@@ -217,19 +216,19 @@ async def test_another_person_s_upload_or_one_who_keeps_no_meetings_makes_none(
     owner, stranger, private = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     theirs = await recording_bench.upload(owner, video, "video/mp4")
     kept_none = await recording_bench.upload(private, video, "video/mp4")
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, private)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(private)) as session:
         session.add(SettingsRecord(user_id=private, keep_meetings=False))
 
     taken = await recording_bench.http.post(
-        "/v1/notes/imports", json={"upload_id": str(theirs)}, headers=bearer((Home.EU, stranger))
+        "/v1/notes/imports", json={"upload_id": str(theirs)}, headers=bearer(stranger)
     )
     refused = await recording_bench.http.post(
         "/v1/notes/imports",
         json={"upload_id": str(kept_none)},
-        headers=bearer((Home.EU, private)),
+        headers=bearer(private),
     )
 
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, private)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(private)) as session:
         meetings = (await session.scalars(select(MeetingRecord.id))).all()
         upload = await session.get(UploadRecord, kept_none)
     assert (taken.status_code, taken.json()["error"]["code"]) == (409, "upload_not_claimable")

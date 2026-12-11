@@ -25,7 +25,6 @@ version's sure "deep" raises the turn's reasoning, and a shadow's answer is only
 from typing import Final
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.contracts import (
     CardEnd,
     Friction,
@@ -88,10 +87,10 @@ class AgentFrictionJudge:
         outcome = await self._decisions.decide(ACTION_FRICTION, call)
         return AS_FRICTION[outcome.value] if outcome.value > CardFriction.STANDARD else None
 
-    def ended(self, home: Home, action_id: UUID, end: CardEnd) -> None:
+    def ended(self, action_id: UUID, end: CardEnd) -> None:
         """What followed a card: its approval, rejection or expiry."""
         subject = Subject(SubjectKind.ACTION, action_id)
-        self._decisions.observe(ACTION_FRICTION, home, subject, CardResolution(end.value))
+        self._decisions.observe(ACTION_FRICTION, subject, CardResolution(end.value))
 
 
 class AgentTurnRouter:
@@ -118,10 +117,10 @@ class AgentTurnRouter:
         outcome = await self._decisions.decide(TURN_ROUTE, call)
         return outcome.value or None
 
-    def ended(self, home: Home, run_id: UUID, called: frozenset[str]) -> None:
+    def ended(self, run_id: UUID, called: frozenset[str]) -> None:
         """What a routed run called."""
         subject = Subject(SubjectKind.RUN, run_id)
-        self._decisions.observe(TURN_ROUTE, home, subject, ToolsetsCalled(called))
+        self._decisions.observe(TURN_ROUTE, subject, ToolsetsCalled(called))
 
 
 class AgentInjectionJudge:

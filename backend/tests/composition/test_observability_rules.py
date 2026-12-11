@@ -93,11 +93,11 @@ def exported_names(exposition: str) -> set[str]:
 async def test_every_rule_names_a_metric_some_role_exports(
     run_slot: RunSlot,
     harness_settings: HarnessSettings,
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     valkey: Redis,
     tmp_path: Path,
 ) -> None:
-    # Роли пишут в слот (цены провайдеров, расписание); homes и valkey убирают это после теста.
+    # Роли пишут в слот (цены провайдеров, расписание); db и valkey убирают это после теста.
     async with AsyncExitStack() as stack:
         running = [
             await stack.enter_async_context(

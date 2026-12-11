@@ -9,10 +9,9 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
@@ -23,15 +22,11 @@ from gorbusha.features.catalog.application.tasks import (
     RecomputePayload,
 )
 from gorbusha.features.catalog.domain.markup import MarkupKind, MarkupScope
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
-)
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct
 from gorbusha.features.catalog.infrastructure.records import (
     MarkupOverride as MarkupOverrideRecord,
 )
-from gorbusha.features.catalog.infrastructure.records import (
-    MarkupRule as MarkupRuleRecord,
-)
+from gorbusha.features.catalog.infrastructure.records import MarkupRule as MarkupRuleRecord
 
 MAX_BULK_KEYS = 500
 
@@ -86,7 +81,7 @@ class Markup:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         tasks: CatalogTaskSender,
         outbox: EventOutbox | None = None,
     ) -> None:
@@ -94,11 +89,9 @@ class Markup:
         self._tasks = tasks
         self._outbox = outbox
 
-    async def rules(self, home: Home, org_id: UUID) -> tuple[MarkupRuleFacts, ...]:
+    async def rules(self, org_id: UUID) -> tuple[MarkupRuleFacts, ...]:
         """The account's rules, narrowest scope first and highest priority first."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = await session.scalars(
                 select(MarkupRuleRecord)
                 .where(MarkupRuleRecord.org_id == org_id)
@@ -106,9 +99,7 @@ class Markup:
             )
             return tuple(_facts(row) for row in rows)
 
-    async def create_rule(
-        self, home: Home, org_id: UUID, draft: MarkupRuleDraft
-    ) -> MarkupRuleFacts:
+    async def create_rule(self, org_id: UUID, draft: MarkupRuleDraft) -> MarkupRuleFacts:
         """Create a rule and schedule the listings of its scope."""
         scope, kind = _checked(draft.scope, draft.kind, draft.target, draft.value, draft.priority)
         row = MarkupRuleRecord(
@@ -121,17 +112,17 @@ class Markup:
             active=draft.active,
             priority=draft.priority,
         )
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             session.add(row)
             facts = _facts(row)
-        await self._schedule(home, org_id, scope, draft.target)
+        await self._schedule(org_id, scope, draft.target)
         return facts
 
     async def update_rule(
-        self, home: Home, org_id: UUID, rule_id: UUID, patch: MarkupRulePatch
+        self, org_id: UUID, rule_id: UUID, patch: MarkupRulePatch
     ) -> MarkupRuleFacts:
         """Change a rule; both the old and the new scope are rebuilt."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.get(MarkupRuleRecord, rule_id, with_for_update=True)
             if row is None or row.org_id != org_id:
                 raise AppError("markup_rule_not_found", HTTPStatus.NOT_FOUND)
@@ -147,47 +138,47 @@ class Markup:
             if patch.active is not None:
                 row.active = patch.active
             facts = _facts(row)
-        await self._schedule(home, org_id, old[0], old[1])
+        await self._schedule(org_id, old[0], old[1])
         if (scope, target) != old:
-            await self._schedule(home, org_id, scope, target)
+            await self._schedule(org_id, scope, target)
         return facts
 
-    async def toggle_rule(self, home: Home, org_id: UUID, rule_id: UUID) -> MarkupRuleFacts:
+    async def toggle_rule(self, org_id: UUID, rule_id: UUID) -> MarkupRuleFacts:
         """Flip a rule's active flag and rebuild its scope."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.get(MarkupRuleRecord, rule_id, with_for_update=True)
             if row is None or row.org_id != org_id:
                 raise AppError("markup_rule_not_found", HTTPStatus.NOT_FOUND)
             row.active = not row.active
             facts = _facts(row)
             scope, target = MarkupScope(row.scope), row.target
-        await self._schedule(home, org_id, scope, target)
+        await self._schedule(org_id, scope, target)
         return facts
 
-    async def delete_rule(self, home: Home, org_id: UUID, rule_id: UUID) -> None:
+    async def delete_rule(self, org_id: UUID, rule_id: UUID) -> None:
         """Remove a rule and rebuild its scope."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.get(MarkupRuleRecord, rule_id, with_for_update=True)
             if row is None or row.org_id != org_id:
                 raise AppError("markup_rule_not_found", HTTPStatus.NOT_FOUND)
             scope, target = MarkupScope(row.scope), row.target
             await session.delete(row)
-        await self._schedule(home, org_id, scope, target)
+        await self._schedule(org_id, scope, target)
 
-    async def override(self, home: Home, org_id: UUID, key: str, value: OverrideValue) -> None:
+    async def override(self, org_id: UUID, key: str, value: OverrideValue) -> None:
         """Set one product's markup and rebuild its listing now."""
         kind = _kind(value.kind)
         if value.value < 0:
             raise AppError("markup_value_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             product_id = await _product(session, org_id, key)
             await _upsert_override(session, org_id, product_id, kind, value.value)
             await session.flush()
             await recompute_listings(session, org_id, {product_id}, outbox=self._outbox)
 
-    async def clear_override(self, home: Home, org_id: UUID, key: str) -> None:
+    async def clear_override(self, org_id: UUID, key: str) -> None:
         """Remove a product's override and rebuild its listing now."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             product_id = await _product(session, org_id, key)
             await session.execute(
                 delete(MarkupOverrideRecord).where(
@@ -197,16 +188,14 @@ class Markup:
             )
             await recompute_listings(session, org_id, {product_id}, outbox=self._outbox)
 
-    async def bulk_override(
-        self, home: Home, org_id: UUID, keys: list[str], value: OverrideValue
-    ) -> int:
+    async def bulk_override(self, org_id: UUID, keys: list[str], value: OverrideValue) -> int:
         """Set the same markup on up to 500 products and rebuild their listings."""
         if not 1 <= len(keys) <= MAX_BULK_KEYS:
             raise AppError("markup_keys_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         kind = _kind(value.kind)
         if value.value < 0:
             raise AppError("markup_value_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             found = {
                 key: product_id
                 for key, product_id in (
@@ -223,20 +212,19 @@ class Markup:
             await recompute_listings(session, org_id, set(found.values()), outbox=self._outbox)
             return len(found)
 
-    async def clear_all(self, home: Home, org_id: UUID) -> None:
+    async def clear_all(self, org_id: UUID) -> None:
         """Remove every override and rebuild all listings of the account."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             await session.execute(
                 delete(MarkupOverrideRecord).where(MarkupOverrideRecord.org_id == org_id)
             )
-        await self._schedule(home, org_id, MarkupScope.ALL, "all")
+        await self._schedule(org_id, MarkupScope.ALL, "all")
 
-    async def _schedule(self, home: Home, org_id: UUID, scope: MarkupScope, target: str) -> None:
+    async def _schedule(self, org_id: UUID, scope: MarkupScope, target: str) -> None:
         try:
             await self._tasks.send(
                 RECOMPUTE_LISTINGS,
                 RecomputePayload(
-                    home=home,
                     org_id=org_id,
                     markup_scope=scope.value,
                     target=None if scope is MarkupScope.ALL else target,

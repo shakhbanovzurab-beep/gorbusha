@@ -19,7 +19,6 @@ from collections.abc import Awaitable, Callable
 import sqlalchemy as sa
 import structlog
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.workspaces.probe_resources import NOTES
@@ -31,7 +30,6 @@ from tests.harness.run_slot import RunSlot
 RUNS = 25
 # Перед запросом, собранным SQLAlchemy из констант бенчмарка; ввода извне нет.
 EXPLAIN = "EXPLAIN (ANALYZE, FORMAT JSON) "
-HOME = Home.RU
 SELECTED_ROWS = " FROM generate_series(1, 1000000) n WHERE n % 2 = 1 AND n % 5 IN (2, 3)"
 SEED = (
     # Пространства, участники (1 — владелец, 2–3 — админы, 30 — гость), команды.
@@ -105,10 +103,10 @@ def owner_timer(connection: Connection) -> Callable[[str], Awaitable[float]]:
     return run
 
 
-def app_timer(homes: DatabaseAccess) -> Callable[[str], Awaitable[float]]:
+def app_timer(db: DatabaseAccess) -> Callable[[str], Awaitable[float]]:
     async def run(sql: str) -> float:
-        scope = TenancyScope(HOME, VIEWER)
-        async with homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(VIEWER)
+        async with db.transactions.begin(scope, read_only=True) as session:
             return execution_ms(await session.scalar(sa.text(EXPLAIN + sql)))
 
     return run
@@ -119,9 +117,9 @@ async def median(timer: Callable[[str], Awaitable[float]], sql: str) -> float:
 
 
 async def test_the_policy_overhead_at_the_design_point(
-    homes: DatabaseAccess, probe_resources: None, run_slot: RunSlot
+    db: DatabaseAccess, probe_resources: None, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[HOME]
+    connection = run_slot.claimed.connection
     async with connection.transaction():
         for statement in SEED:
             await connection.execute(statement)
@@ -140,8 +138,8 @@ async def test_the_policy_overhead_at_the_design_point(
         ),
         "every space, 50": (sa.select(row_id).order_by(newest).limit(50), None),
     }
-    owner, app = owner_timer(connection), app_timer(homes)
-    dialect = homes.databases.engine(HOME).dialect
+    owner, app = owner_timer(connection), app_timer(db)
+    dialect = db.databases.engine().dialect
     for name, (bare, within) in reads.items():
         guarded = bare.where(policy().readable(NOTES, Viewer(VIEWER, within)))
         bare_ms = await median(owner, literal(bare, dialect))

@@ -14,7 +14,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.application.file_edits import file_gone
@@ -38,15 +38,13 @@ log = structlog.stdlib.get_logger(__name__)
 class FileTransfers:
     """Hands the person's own files over to the workspaces they shared them in."""
 
-    def __init__(
-        self, transactions: HomeTransactions, services: tuple[PortDirectory, LeoUse]
-    ) -> None:
+    def __init__(self, transactions: Transactions, services: tuple[PortDirectory, LeoUse]) -> None:
         self._transactions = transactions
         self._ports, self._leo = services
 
     async def transfer(self, principal: Principal, file_id: UUID, org_id: UUID) -> None:
         """Make the file the workspace's; 404 for a file not the person's to give."""
-        scope = TenancyScope(principal.home, principal.user_id, org_id)
+        scope = TenancyScope(principal.user_id, org_id)
         async with self._transactions.begin(scope) as session:
             await self._leo.hold(session, principal.user_id)
             await usage_store.lock(session, principal.user_id)

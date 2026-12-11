@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "Berichten bewaren",
-    "hint": "Berichten van gekoppelde chats worden {home, select, ru {in Rusland} other {in de EU}} bewaard, samen met de rest van de gegevens van deze werkruimte. Oudere worden gewist.",
+    "hint": "Berichten van gekoppelde chats worden in de EU bewaard, samen met de rest van de gegevens van deze werkruimte. Oudere worden gewist.",
     "days": "{count, plural, one {# dag} other {# dagen}}",
     "shorterTitle": "Berichten {days} bewaren?",
     "shorterBody": "Berichten ouder dan {days} worden uit alle gekoppelde chats gewist. Dit kan niet ongedaan worden gemaakt.",

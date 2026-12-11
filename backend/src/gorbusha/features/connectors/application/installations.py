@@ -12,7 +12,6 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.connectors.application.authorize import Authorizer, ConnectRequest
 from gorbusha.features.connectors.application.installation_audit import InstallationAudit
 from gorbusha.features.connectors.contracts import Handoff, NotConnectedError
@@ -33,10 +32,10 @@ class WorkspaceInstallations:
         self._audit = audit
         self._outbox = outbox
 
-    async def begin(self, home: Home, org_id: UUID, admin_user_id: UUID, app: App) -> Handoff:
+    async def begin(self, org_id: UUID, admin_user_id: UUID, app: App) -> Handoff:
         """Start an installation; the callback checks the admin's role again."""
         request = ConnectRequest(
-            user_id=admin_user_id, home=home, app=app, target=ReturnTarget(ReturnKind.CHATS),
+            user_id=admin_user_id, app=app, target=ReturnTarget(ReturnKind.CHATS),
             org_id=org_id,
         )  # fmt: skip
         return await self._authorizer.begin(request)

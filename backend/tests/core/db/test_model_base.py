@@ -1,22 +1,13 @@
-"""The model base: constraint names, the homes of a table, the application metadata."""
+"""The model base: constraint names, the seeded tables, the application metadata."""
 
-import pytest
 from sqlalchemy import CheckConstraint, Column, Integer, MetaData, Table, Text, UniqueConstraint
 
 from gorbusha.composition.metadata import application_metadata, application_models
-from gorbusha.core.db.home_identity import HomeIdentity
-from gorbusha.core.db.model_base import (
-    NAMING_CONVENTION,
-    is_seeded_by_migration,
-    metadata_for_home,
-    table_homes,
-    table_info,
-)
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.model_base import NAMING_CONVENTION, is_seeded_by_migration, table_info
 
 
 def sample_metadata() -> MetaData:
-    """A table for every home and one for the EU home only, as the directory is."""
+    """Two tables, one of them filled by its migration."""
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
     Table("notes", metadata, Column("id", Integer, primary_key=True))
     Table(
@@ -26,27 +17,20 @@ def sample_metadata() -> MetaData:
         Column("email_hmac", Text),
         UniqueConstraint("email_hmac"),
         CheckConstraint("id > 0", name="positive"),
-        info=table_info(homes=(Home.EU,)),
+        info=table_info(seeded_by_migration=True),
     )
     return metadata
 
 
-def test_a_table_exists_in_every_home_unless_it_says_otherwise() -> None:
+def test_a_table_is_seeded_by_its_migration_only_when_it_says_so() -> None:
     tables = sample_metadata().tables
 
-    assert table_homes(tables["notes"]) == frozenset(Home)
-    assert table_homes(tables["directory_entries"]) == frozenset({Home.EU})
-
-
-def test_the_metadata_of_a_home_has_only_its_tables() -> None:
-    metadata = sample_metadata()
-
-    assert set(metadata_for_home(metadata, Home.RU).tables) == {"notes"}
-    assert set(metadata_for_home(metadata, Home.EU).tables) == {"notes", "directory_entries"}
+    assert not is_seeded_by_migration(tables["notes"])
+    assert is_seeded_by_migration(tables["directory_entries"])
 
 
 def test_constraint_names_follow_the_convention() -> None:
-    table = metadata_for_home(sample_metadata(), Home.EU).tables["directory_entries"]
+    table = sample_metadata().tables["directory_entries"]
 
     names = {constraint.name for constraint in table.constraints}
 
@@ -57,11 +41,6 @@ def test_constraint_names_follow_the_convention() -> None:
     }
 
 
-def test_a_table_belongs_to_at_least_one_home() -> None:
-    with pytest.raises(ValueError, match="хотя бы в одном доме"):
-        table_info(homes=())
-
-
 def test_the_application_metadata_has_exactly_the_listed_models() -> None:
     metadata = application_metadata()
 
@@ -70,8 +49,5 @@ def test_the_application_metadata_has_exactly_the_listed_models() -> None:
     assert application_metadata() is not metadata
 
 
-def test_the_home_identity_is_seeded_by_its_migration() -> None:
-    table = application_metadata().tables[HomeIdentity.__tablename__]
-
-    assert is_seeded_by_migration(table)
-    assert table_homes(table) == frozenset(Home)
+def test_the_partition_policies_are_seeded_by_their_migration() -> None:
+    assert is_seeded_by_migration(application_metadata().tables["partition_policies"])

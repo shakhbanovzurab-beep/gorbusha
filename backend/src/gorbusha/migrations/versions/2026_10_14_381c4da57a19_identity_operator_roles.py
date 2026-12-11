@@ -4,21 +4,17 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "381c4da57a19"
 down_revision: str | None = "45113d023f40"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the roles; an owner changes them, so the application may delete them too."""
     op.create_table(
@@ -45,7 +41,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, "operator_roles", ("SELECT", "INSERT", "DELETE"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the roles."""
     revoke_from_application(scope, "operator_roles")

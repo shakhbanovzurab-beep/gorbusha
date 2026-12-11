@@ -7,7 +7,6 @@ import pytest
 from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, PlatformAccount
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, RerankRequest, Role, TextPart
-from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import (
     CHAT_MODEL,
     ROUTE,
@@ -33,7 +32,7 @@ CHAT_PRICES = {
 
 
 async def cost_rows(connection: Connection) -> list[dict[str, object]]:
-    """Every cost row of a home."""
+    """Every cost row of the database."""
     rows = await fetch_rows(
         connection,
         "SELECT effect_key, payer, platform_account, user_id, kind, cost_usd, cost_source, "
@@ -44,11 +43,11 @@ async def cost_rows(connection: Connection) -> list[dict[str, object]]:
 
 
 async def test_a_call_writes_one_row_and_a_replay_writes_none_and_settles_once(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    await set_prices(homes.transactions, CHAT_MODEL, **CHAT_PRICES)
-    await set_rate(homes.transactions, "92.5000")
-    bench = ai_bench(homes.transactions)
+    await set_prices(db.transactions, CHAT_MODEL, **CHAT_PRICES)
+    await set_rate(db.transactions, "92.5000")
+    bench = ai_bench(db.transactions)
     for _ in range(2):
         bench.openrouter.answer(
             "chat/completions", chat_answer("Two things.", usage(120, 30, cost=0.0123))
@@ -57,7 +56,7 @@ async def test_a_call_writes_one_row_and_a_replay_writes_none_and_settles_once(
     first = await bench.providers.chat(context("turn:42"), ROUTE, QUESTION)
     second = await bench.providers.chat(context("turn:42"), ROUTE, QUESTION)
 
-    [row] = await cost_rows(run_slot.claimed.connections[Home.EU])
+    [row] = await cost_rows(run_slot.claimed.connection)
     assert (first.text, second.text) == ("Two things.", "Two things.")
     assert (row["effect_key"], row["payer"], row["user_id"], row["kind"]) == (
         "turn:42", "user", USER_ID, "chat",
@@ -70,25 +69,25 @@ async def test_a_call_writes_one_row_and_a_replay_writes_none_and_settles_once(
 
 
 async def test_a_model_without_a_price_is_refused_before_it_is_called(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    await set_prices(homes.transactions, CHAT_MODEL, input_token="0.000001")
-    bench = ai_bench(homes.transactions)
+    await set_prices(db.transactions, CHAT_MODEL, input_token="0.000001")
+    bench = ai_bench(db.transactions)
 
     with pytest.raises(AiCallError) as raised:
         await bench.providers.chat(context(), ROUTE, QUESTION)
 
     assert raised.value.failure is AiFailure.MODEL_UNPRICED
     assert bench.openrouter.requests == []
-    assert await cost_rows(run_slot.claimed.connections[Home.EU]) == []
+    assert await cost_rows(run_slot.claimed.connection) == []
     assert bench.sample("gorbusha_ai_calls_refused_total", kind="chat", code="model_unpriced") == 1
 
 
 async def test_without_a_reported_cost_the_row_is_priced_from_the_units(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    await set_prices(homes.transactions, CHAT_MODEL, **CHAT_PRICES, request="0.002")
-    bench = ai_bench(homes.transactions)
+    await set_prices(db.transactions, CHAT_MODEL, **CHAT_PRICES, request="0.002")
+    bench = ai_bench(db.transactions)
     bench.openrouter.answer("chat/completions", chat_answer("ok", usage(1000, 100, cached=400)))
     bench.openrouter.answer(
         "rerank", rerank_answer([(1, 0.9), (0, 0.2)], search_units=3, cost=None)
@@ -99,7 +98,7 @@ async def test_without_a_reported_cost_the_row_is_priced_from_the_units(
         context("rerank:1"), ROUTE, RerankRequest("budget", ("a", "b"))
     )
 
-    chat, rerank = await cost_rows(run_slot.claimed.connections[Home.EU])
+    chat, rerank = await cost_rows(run_slot.claimed.connection)
     # 600 свежих × 0.000001 + 400 из кэша × 0.00000025 + 100 × 0.000004.
     assert (chat["cost_usd"], chat["cost_source"]) == (Decimal("0.0011000000"), "priced")
     assert (rerank["units"], rerank["unit"], rerank["cost_usd"]) == (
@@ -111,30 +110,13 @@ async def test_without_a_reported_cost_the_row_is_priced_from_the_units(
     assert bench.sample("gorbusha_ai_cost_rows_without_rate_total") == 2
 
 
-async def test_a_russian_home_call_needs_the_cross_border_consent(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
-    await set_prices(homes.transactions, CHAT_MODEL, **CHAT_PRICES)
-    bench = ai_bench(homes.transactions)
-    bench.openrouter.answer("chat/completions", chat_answer("ok", usage(10, 2, cost=0.001)))
-
-    with pytest.raises(AiCallError) as raised:
-        await bench.providers.chat(context(home=Home.RU), ROUTE, QUESTION)
-    await bench.providers.chat(context(home=Home.RU, consent=True), ROUTE, QUESTION)
-
-    assert raised.value.failure is AiFailure.CONSENT_REQUIRED
-    assert len(bench.openrouter.requests) == 1
-    assert len(await cost_rows(run_slot.claimed.connections[Home.RU])) == 1
-    assert await cost_rows(run_slot.claimed.connections[Home.EU]) == []
-
-
 # Каждый счёт платформы — и тот, что появится, — должен записываться: его знает проверка таблицы.
 @pytest.mark.parametrize("account", list(PlatformAccount))
-async def test_a_platform_call_is_charged_to_its_account_in_the_eu_home(
-    account: PlatformAccount, homes: DatabaseAccess, run_slot: RunSlot
+async def test_a_platform_call_is_charged_to_its_account(
+    account: PlatformAccount, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    await set_prices(homes.transactions, CHAT_MODEL, **CHAT_PRICES)
-    bench = ai_bench(homes.transactions)
+    await set_prices(db.transactions, CHAT_MODEL, **CHAT_PRICES)
+    bench = ai_bench(db.transactions)
     bench.openrouter.answer("chat/completions", chat_answer("ok", usage(10, 2, cost=0.001)))
     call = CallContext(
         effect_key=f"platform:{account}:1", feature="site.demo", call_class=CallClass.STANDARD,
@@ -143,14 +125,14 @@ async def test_a_platform_call_is_charged_to_its_account_in_the_eu_home(
 
     await bench.providers.chat(call, ROUTE, QUESTION)
 
-    [row] = await cost_rows(run_slot.claimed.connections[Home.EU])
+    [row] = await cost_rows(run_slot.claimed.connection)
     assert (row["payer"], row["platform_account"], row["user_id"]) == (
         "platform", account.value, None,
     )  # fmt: skip
 
 
-async def test_a_disabled_provider_refuses_every_call(homes: DatabaseAccess) -> None:
-    bench = ai_bench(homes.transactions, enabled=False)
+async def test_a_disabled_provider_refuses_every_call(db: DatabaseAccess) -> None:
+    bench = ai_bench(db.transactions, enabled=False)
 
     with pytest.raises(AiCallError) as raised:
         await bench.providers.chat(context(), ROUTE, QUESTION)

@@ -13,15 +13,11 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import (
-    ACCOUNT_PROFILE_READER,
-    AccountProfile,
-    Principal,
-)
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile, Principal
 from gorbusha.features.workspaces.application.account_profiles import (
     AccountEdit,
     EditRule,
@@ -50,9 +46,7 @@ from gorbusha.features.workspaces.domain.accounts import (
 )
 from gorbusha.features.workspaces.domain.memberships import MembershipState
 from gorbusha.features.workspaces.domain.tools import normalize_tool_modules
-from gorbusha.features.workspaces.infrastructure.organization_records import (
-    Membership,
-)
+from gorbusha.features.workspaces.infrastructure.organization_records import Membership
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,9 +75,7 @@ class TeamFacts:
 class Team:
     """Reads the current account and changes its team under the membership rules."""
 
-    def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, members: Members
-    ) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory, members: Members) -> None:
         self._transactions = transactions
         self._ports = ports
         self._members = members
@@ -100,7 +92,7 @@ class Team:
 
     async def _memberships(self, principal: Principal) -> tuple[AccountMembership, ...]:
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
+            TenancyScope(principal.user_id), read_only=True
         ) as session:
             return await self._ports.get(ACCOUNT_READER).memberships(session, principal.user_id)
 
@@ -108,7 +100,7 @@ class Team:
         """The account's switched-off work tools, shared by every device of its members."""
         membership = await self.current(principal, role_hint)
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id, membership.org_id), read_only=True
+            TenancyScope(principal.user_id, membership.org_id), read_only=True
         ) as session:
             raw = await read_tool_modules(session, membership.org_id)
         return normalize_tool_modules(raw)
@@ -123,7 +115,7 @@ class Team:
         membership = await self.require(principal, role_hint, Permission.CABINET)
         clean = normalize_tool_modules(modules)
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id, membership.org_id)
+            TenancyScope(principal.user_id, membership.org_id)
         ) as session:
             await save_tool_modules(session, membership.org_id, clean)
         return clean
@@ -134,7 +126,7 @@ class Team:
         accounts = self._ports.get(ACCOUNT_READER)
         profiles = self._ports.get(ACCOUNT_PROFILE_READER)
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id, membership.org_id), read_only=True
+            TenancyScope(principal.user_id, membership.org_id), read_only=True
         ) as session:
             account = await accounts.account(session, membership.org_id)
             if account is None:
@@ -235,7 +227,7 @@ class Team:
         if rule.kind is not None and membership.kind is not rule.kind:
             # Коды ошибок прежние: account_not_supplier и account_not_store.
             raise AppError(f"account_not_{rule.kind.value}", HTTPStatus.UNPROCESSABLE_ENTITY)
-        scope = TenancyScope(principal.home, principal.user_id, membership.org_id)
+        scope = TenancyScope(principal.user_id, membership.org_id)
         async with self._transactions.begin(scope) as session:
             await change(session, membership.org_id)
             await session.flush()
@@ -256,7 +248,7 @@ class Team:
         membership = await self.current(principal, role_hint)
         _require(membership, Permission.TEAM)
         await self._members.change_job_title(
-            TenancyScope(principal.home, principal.user_id, membership.org_id),
+            TenancyScope(principal.user_id, membership.org_id),
             target_id,
             job_title,
             permissions,
@@ -266,9 +258,7 @@ class Team:
         """The head removes a member; the owner and themselves stay."""
         membership = await self.current(principal, role_hint)
         _require(membership, Permission.TEAM)
-        await self._members.remove(
-            TenancyScope(principal.home, principal.user_id, membership.org_id), target_id
-        )
+        await self._members.remove(TenancyScope(principal.user_id, membership.org_id), target_id)
 
     async def transfer_ownership(
         self, principal: Principal, role_hint: str | None, target_id: UUID
@@ -279,7 +269,7 @@ class Team:
         if not membership.is_owner:
             raise AppError("forbidden", HTTPStatus.FORBIDDEN)
         await self._members.transfer_ownership(
-            TenancyScope(principal.home, principal.user_id, membership.org_id), target_id
+            TenancyScope(principal.user_id, membership.org_id), target_id
         )
 
 

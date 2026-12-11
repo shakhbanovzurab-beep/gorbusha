@@ -11,7 +11,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -19,14 +18,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "c8d9e0f1a2b3"
 down_revision: str | None = "a6b7c8d9e0f1"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "store_products"
 
@@ -35,7 +32,6 @@ def check(sql: str, name: str) -> sa.CheckConstraint:
     return sa.CheckConstraint(sql, name=op.f(f"ck_{TABLE}_{name}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the store products with company isolation and grants."""
     op.create_table(
@@ -80,7 +76,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_sweeper(TABLE, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the store products and their grants."""
     revoke_from_sweeper(TABLE)

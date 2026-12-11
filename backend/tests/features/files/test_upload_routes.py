@@ -1,14 +1,12 @@
 """`/v1/me/uploads*` and the bucket rules (files step 3)."""
 
 import uuid
-from collections.abc import Mapping
 from typing import Any
 
 import httpx
 import pytest
 from botocore.exceptions import ClientError
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import ENTITLEMENTS
 from gorbusha.features.files.channels.bucket_rules import (
@@ -32,7 +30,7 @@ async def test_an_upload_runs_through_its_routes(upload_bench: UploadBench) -> N
     ports = PortDirectory()
     ports.install([AUTHENTICATOR.bind(BearerOfTheTest()), ENTITLEMENTS.bind(upload_bench.plan)])
     app = build_probe_app(extra=(build_uploads_router(upload_bench.service, ports),)).app
-    headers = {"Authorization": f"Bearer person:{user_id}:{Home.EU.value}"}
+    headers = {"Authorization": f"Bearer person:{user_id}"}
     body = {"purpose": "file_manager", "filename": "Plan.pdf", "content_type": "application/pdf",
             "size_bytes": 300}  # fmt: skip
     async with client_of(app) as http, httpx.AsyncClient() as bucket:
@@ -79,10 +77,7 @@ def test_the_cabinet_s_origin_is_the_public_address_s_and_a_dev_server_joins_it(
     ]
 
 
-async def test_the_rules_land_on_a_bucket_and_a_repeat_changes_nothing(
-    buckets: Mapping[Home, SlotBucket],
-) -> None:
-    bucket = buckets[Home.RU]
+async def test_the_rules_land_on_a_bucket_and_a_repeat_changes_nothing(bucket: SlotBucket) -> None:
     cors_before, lifecycle_before = await _bucket_rules(bucket)
     try:
         await apply_bucket_rules(bucket.client, bucket.bucket, [ORIGIN])
@@ -97,9 +92,7 @@ async def test_the_rules_land_on_a_bucket_and_a_repeat_changes_nothing(
         await _put_bucket_rules(bucket, cors_before, lifecycle_before)
 
 
-async def _bucket_rules(
-    bucket: SlotBucket,
-) -> tuple[list[Any] | None, list[Any] | None]:
+async def _bucket_rules(bucket: SlotBucket) -> tuple[list[Any] | None, list[Any] | None]:
     try:
         cors = (await bucket.client.get_bucket_cors(Bucket=bucket.bucket))["CORSRules"]
     except ClientError as error:

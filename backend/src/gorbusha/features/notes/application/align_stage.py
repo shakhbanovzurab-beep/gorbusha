@@ -1,6 +1,6 @@
 """The align stage of a recording's run (§3.4 flow 5, MT-D3, ADR 0073): lines with speakers.
 
-The raw transcript (O4) is read from the home's bucket; the voices its parts marked are
+The raw transcript (O4) is read from the bucket; the voices its parts marked are
 joined across the cuts and numbered by first appearance (`domain/alignment.py`), and the
 pieces shaped into lines of about 10 seconds. In one transaction under the meeting's lock
 the lines replace those the recording covers — live lines and an earlier recording's, over
@@ -13,7 +13,7 @@ lines (`transcript_archived`, step 20).
 """
 
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 from uuid import UUID
@@ -22,8 +22,7 @@ import structlog
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.notes.application.pipeline import StageFailedError, StageWork
@@ -90,8 +89,8 @@ class AlignStage:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        storage: Mapping[Home, ObjectStorage],
+        transactions: Transactions,
+        storage: ObjectStorage,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
@@ -105,8 +104,7 @@ class AlignStage:
             run = await session.get(RunRecord, work.run_id)
         if run is None or run.raw_transcript_key is None or not run.audio_duration_ms:
             raise StageFailedError(UNREADABLE)
-        home = work.scope.home
-        raw = await self._read(home, run.raw_transcript_key)
+        raw = await self._read(run.raw_transcript_key)
         parts = parts_of(raw)
         channelized = bool(raw.get("channelized"))
         lead = run.audio_lead_ms or 0
@@ -143,8 +141,8 @@ class AlignStage:
             speakers=result.speakers,
         )  # fmt: skip
 
-    async def _read(self, home: Home, key: str) -> Json:
-        async with self._storage[home].open(key) as stream:
+    async def _read(self, key: str) -> Json:
+        async with self._storage.open(key) as stream:
             body = b"".join([chunk async for chunk in stream.chunks(1024 * 1024)])
         try:
             loaded = json.loads(body)

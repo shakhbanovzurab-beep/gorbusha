@@ -2,7 +2,7 @@
 
 It is built from an explicit list of models, never from whatever modules happen to be
 imported (the draft's autogenerate once saw an incomplete schema that way). Alembic and
-the schema test compare it with each home (ADR 0010).
+the schema test compare it with the database (ADR 0010).
 """
 
 from collections.abc import Sequence
@@ -13,7 +13,6 @@ from gorbusha.composition.features import FEATURES
 from gorbusha.core.ai.costs.records import ProviderCost
 from gorbusha.core.ai.keys import ProviderKeyRecord
 from gorbusha.core.ai.pricing.records import ProviderPrice
-from gorbusha.core.db.home_identity import HomeIdentity
 from gorbusha.core.db.model_base import NAMING_CONVENTION, ModelBase
 from gorbusha.core.db.partitions.records import PartitionPolicy
 from gorbusha.core.email.records import EmailMessage, EmailSuppression
@@ -25,7 +24,6 @@ from gorbusha.core.schedule.records import ScheduleRun
 
 # Модели ядра; модели среза перечисляет его FeatureModule (composition/features.py).
 CORE_MODELS: tuple[type[ModelBase], ...] = (
-    HomeIdentity,
     OutboxMessage,
     ProcessedEvent,
     EffectKeyRecord,

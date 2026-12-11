@@ -18,7 +18,7 @@
       "mentions": "Only messages to Leo",
       "all": "Every message, for digests"
     },
-    "notice": "{mode, select, all {Gorbusha stores every message of this chat} other {Gorbusha stores the messages written to Leo}} {home, select, ru {in Russia} other {in the EU}} for {days, plural, one {# day} other {# days}}, including messages of people who don’t use Gorbusha. Everyone in the chat sees that Leo is there.",
+    "notice": "{mode, select, all {Gorbusha stores every message of this chat} other {Gorbusha stores the messages written to Leo}} in the EU for {days, plural, one {# day} other {# days}}, including messages of people who don’t use Gorbusha. Everyone in the chat sees that Leo is there.",
     "noticeRequired": "Accept this to connect the chat.",
     "noticeRequiredChange": "Accept this to save the change."
   },

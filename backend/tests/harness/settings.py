@@ -1,6 +1,6 @@
 """Settings of a test run: only variables prefixed with `TEST_` (ADR 0009, item 1).
 
-Runtime variables (`HOME_RU_DATABASE_URL`, `DATABASE_URL` and the rest) are never read
+Runtime variables (`DATABASE_URL`, `MIGRATION_DATABASE_URL` and the rest) are never read
 here: without `TEST_*` the run fails instead of reaching a working database.
 """
 
@@ -11,7 +11,6 @@ from urllib.parse import quote, unquote, urlsplit
 
 from pydantic import SecretStr
 
-from gorbusha.core.kernel.homes import Home
 from tests.harness.service_settings import ServiceTargets
 
 DATABASE_URL_SCHEME = "postgresql"
@@ -30,14 +29,8 @@ class HarnessConfigurationError(Exception):
     """TEST_* variables are missing or malformed; the message never reveals their values."""
 
 
-def application_variable(home: Home) -> str:
-    """Name of the variable with the home's application-role URL (through PgBouncer)."""
-    return f"TEST_HOME_{home.name}_DATABASE_URL"
-
-
-def migration_variable(home: Home) -> str:
-    """Name of the variable with the home's migration-role URL (directly to PostgreSQL)."""
-    return f"TEST_HOME_{home.name}_MIGRATION_DATABASE_URL"
+APPLICATION_VARIABLE = "TEST_DATABASE_URL"
+MIGRATION_VARIABLE = "TEST_MIGRATION_DATABASE_URL"
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,8 +65,8 @@ class DatabaseTarget:
 
 
 @dataclass(frozen=True, slots=True)
-class HomeTargets:
-    """The two roles of one home: the application through PgBouncer, migrations directly."""
+class DatabaseTargets:
+    """The two roles of the database: the application through PgBouncer, migrations directly."""
 
     application: DatabaseTarget
     migration: DatabaseTarget
@@ -81,9 +74,9 @@ class HomeTargets:
 
 @dataclass(frozen=True, slots=True)
 class HarnessSettings:
-    """Both homes' database URLs, the slot count and the shared services of the test runs."""
+    """The database URLs, the slot count and the shared services of the test runs."""
 
-    homes: Mapping[Home, HomeTargets]
+    database: DatabaseTargets
     database_slots: int
     services: ServiceTargets
 
@@ -91,25 +84,18 @@ class HarnessSettings:
     def from_environ(cls, environ: Mapping[str, str]) -> Self:
         """Read the settings from the environment; on any error list every problem at once."""
         problems: list[str] = []
-        homes: dict[Home, HomeTargets] = {}
-        for home in Home:
-            application = _read_target(environ, application_variable(home), problems)
-            migration = _read_target(environ, migration_variable(home), problems)
-            if application is not None and migration is not None:
-                homes[home] = HomeTargets(application=application, migration=migration)
+        application = _read_target(environ, APPLICATION_VARIABLE, problems)
+        migration = _read_target(environ, MIGRATION_VARIABLE, problems)
         database_slots = _read_slots(environ, problems)
         services = ServiceTargets.read(environ, problems)
-        if problems or services is None:
+        if problems or services is None or application is None or migration is None:
             raise HarnessConfigurationError("\n".join([*problems, SETUP_HINT]))
-        return cls(homes=homes, database_slots=database_slots, services=services)
+        database = DatabaseTargets(application=application, migration=migration)
+        return cls(database=database, database_slots=database_slots, services=services)
 
     def database_variables(self) -> tuple[str, ...]:
         """Names of every database URL variable the harness read."""
-        return tuple(
-            target.variable
-            for targets in self.homes.values()
-            for target in (targets.application, targets.migration)
-        )
+        return (self.database.application.variable, self.database.migration.variable)
 
     def separated_url_variables(self) -> tuple[str, ...]:
         """URL variables that must differ from every runtime URL: databases, Valkey, cache.

@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, case, delete, func, or_, select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -19,16 +19,10 @@ from gorbusha.features.messaging.application.conversation_facts import (
     conversation_facts,
     find_conversation,
 )
-from gorbusha.features.messaging.application.conversation_models import (
-    Actor,
-    ConversationQuery,
-)
+from gorbusha.features.messaging.application.conversation_models import Actor, ConversationQuery
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.application.realtime import MessageTopics
-from gorbusha.features.messaging.contracts.events import (
-    ConversationBlocked,
-    MessageRead,
-)
+from gorbusha.features.messaging.contracts.events import ConversationBlocked, MessageRead
 from gorbusha.features.messaging.domain.messages import ConversationKind
 from gorbusha.features.messaging.infrastructure.records import (
     Conversation,
@@ -50,7 +44,7 @@ class Conversations:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         outbox: EventOutbox,
         presence: PresenceReader,
@@ -66,7 +60,7 @@ class Conversations:
         """The account's visible conversations, pinned first, newest message first."""
         after = _cursor(query.cursor)
         async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+            TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             statement = self._mine(actor).where(~_pin_exists(actor.org_id))
             if term := (query.query or "").strip():
@@ -100,7 +94,7 @@ class Conversations:
     async def get(self, actor: Actor, conversation_id: UUID) -> ConversationFacts:
         """One conversation of the account; a foreign one is 404."""
         async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+            TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             row = await find_conversation(session, actor.org_id, conversation_id)
             [facts] = await conversation_facts(session, [row], actor, self._presence, self._ports)
@@ -109,7 +103,7 @@ class Conversations:
     async def create(self, actor: Actor, counterpart_id: UUID) -> ConversationFacts:
         """The direct conversation with this account; a repeat returns the one that exists."""
         async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+            TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             reader = self._ports.get(PUBLIC_ACCOUNT_READER)
             mine = await reader.public_account(session, actor.org_id)
@@ -119,9 +113,7 @@ class Conversations:
         if mine.kind is other.kind:
             raise AppError("conversation_kind_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         store, supplier = (mine, other) if mine.kind is AccountKind.STORE else (other, mine)
-        async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             existing = await session.scalar(
                 select(Conversation).where(
                     Conversation.store_org_id == store.org_id,
@@ -148,9 +140,7 @@ class Conversations:
         self, actor: Actor, conversation_id: UUID, *, pinned: bool | None, hidden: bool | None
     ) -> ConversationFacts:
         """Pin, hide or restore a conversation in this account's list."""
-        async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id)
             record = await session.get(ConversationPin, (conversation_id, actor.org_id))
             if record is None:
@@ -171,9 +161,7 @@ class Conversations:
         self, actor: Actor, conversation_id: UUID, *, blocked: bool
     ) -> ConversationFacts:
         """Block the counterpart, or lift this account's block."""
-        async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id)
             if blocked:
                 if await session.get(ConversationBlock, (conversation_id, actor.org_id)) is None:
@@ -205,9 +193,7 @@ class Conversations:
 
     async def read(self, actor: Actor, conversation_id: UUID, seq: int) -> None:
         """Mark the conversation read up to `seq`; a receipt goes to the other side."""
-        async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id)
             wanted = max(0, min(seq, row.last_seq))
             record = await session.get(ConversationRead, (conversation_id, actor.user_id))
@@ -241,7 +227,7 @@ class Conversations:
     async def ids(self, actor: Actor) -> tuple[UUID, ...]:
         """The conversations this account is in, for presence frames."""
         async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+            TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             return tuple(
                 await session.scalars(

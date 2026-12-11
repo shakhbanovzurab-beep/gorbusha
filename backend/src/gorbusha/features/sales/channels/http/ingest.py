@@ -7,17 +7,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.sales.application.ingest import SalesIngest
 from gorbusha.features.sales.channels.http.access import SalesAccess, require_store
 from gorbusha.features.sales.channels.http.sales import SaleOut, sale_out
-from gorbusha.features.sales.domain.sales import (
-    SaleChannel,
-    SaleDraft,
-    SaleLine,
-    SaleStatus,
-)
+from gorbusha.features.sales.domain.sales import SaleChannel, SaleDraft, SaleLine, SaleStatus
 
 
 class SaleLineIn(BaseModel):
@@ -78,7 +73,7 @@ def draft_of(body: OpenSaleIn | TelegramSaleIn, channel: SaleChannel) -> SaleDra
 
 
 def build_ingest_router(
-    ingest: SalesIngest, transactions: HomeTransactions, ports: PortDirectory
+    ingest: SalesIngest, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The write side of the store's sales channels."""
     router = APIRouter(prefix="/v1/open", tags=["sales"])
@@ -94,7 +89,6 @@ def build_ingest_router(
     ) -> SaleOut:
         """The account bot's sale command: the same ingest with the bot username."""
         found = await ingest.record(
-            access.home,
             access.account_id,
             draft_of(body, SaleChannel.TELEGRAM),
             idempotency_key,

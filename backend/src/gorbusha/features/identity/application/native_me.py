@@ -12,7 +12,7 @@ from typing import Final
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.application import native_errors
 from gorbusha.features.identity.application.profile import Profiles
@@ -46,7 +46,7 @@ class NativeMe:
     """Builds the fields of `UserMeResponse` for a person."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, profiles: Profiles
+        self, transactions: Transactions, ports: PortDirectory, profiles: Profiles
     ) -> None:
         self._transactions = transactions
         self._ports = ports
@@ -74,7 +74,7 @@ class NativeMe:
             "email": user.email,
             "username": user.display_name or user.full_name,
             "phone": None,
-            "avatar_url": await self._profiles.avatar_url(principal.home, user),
+            "avatar_url": await self._profiles.avatar_url(user),
             # Выпущенные клиенты знают роли «user» и «admin»; админ теперь не аккаунт (ADR 0049).
             "role": "user",
             "status": DRAFT_STATUS.get(state, "active"),

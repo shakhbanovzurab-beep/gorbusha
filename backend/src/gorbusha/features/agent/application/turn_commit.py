@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.rate_limits import RateLimiter
@@ -61,7 +61,7 @@ class TurnQueue(Protocol):
 class TurnParts:
     """What admitting a turn works with in the API."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     effects: EffectLedger
     limiter: RateLimiter
@@ -173,7 +173,7 @@ async def ask(
         )  # fmt: skip
 
 
-async def abandon_turn(transactions: HomeTransactions, terms: TurnPayload, now: datetime) -> None:
+async def abandon_turn(transactions: Transactions, terms: TurnPayload, now: datetime) -> None:
     """End a committed run that never reached a worker."""
     async with transactions.begin(terms.scope()) as session:
         await session.execute(

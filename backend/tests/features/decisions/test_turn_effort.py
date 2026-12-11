@@ -6,7 +6,6 @@ import uuid
 
 from gorbusha.core.ai.decisions import NoulAnswer
 from gorbusha.core.ai.errors import AiFailure
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.contracts.effort import EffortRequest
 from gorbusha.features.decisions.channels.agent_ports import AgentEffortJudge
@@ -23,10 +22,10 @@ SHADOW = stored(POLICY, "shadow", CUTS)
 def asked(
     question: str = "Compare the three offers and draft a plan for next quarter.",
 ) -> EffortRequest:
-    """A turn's question in the EU home with consent."""
+    """A turn's question in the database with consent."""
     return EffortRequest(
         question=question, previous="", section="tasks", files=0, turn=2, language="en",
-        scope=TenancyScope(Home.EU, uuid.uuid4()), cross_border_consent=True,
+        scope=TenancyScope(uuid.uuid4()), cross_border_consent=True,
         run_id=uuid.uuid4(),
     )  # fmt: skip
 
@@ -38,7 +37,7 @@ async def test_an_active_version_s_sure_deep_raises_the_turn() -> None:
     deep = await AgentEffortJudge(test.engine).deep(asked())
 
     assert deep is True
-    [(_, row)] = test.rows.decisions
+    [row] = test.rows.decisions
     assert (row["rule_outcome"], row["outcome"], row["source"]) == ("standard", "deep", "jev")
 
 

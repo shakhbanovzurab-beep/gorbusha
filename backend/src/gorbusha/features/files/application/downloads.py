@@ -5,13 +5,11 @@ link pins the stored type and opens inline only a type the browser cannot run; t
 adds `nosniff` and a sandbox to the bytes. The link lives 15 minutes.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import Disposition, ObjectStorage
 from gorbusha.features.files.application.file_edits import file_gone
@@ -36,8 +34,8 @@ class Downloads:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        storage: tuple[Mapping[Home, ObjectStorage], PortDirectory],
+        transactions: Transactions,
+        storage: tuple[ObjectStorage, PortDirectory],
         base: str | None,
     ) -> None:
         self._transactions = transactions
@@ -56,8 +54,8 @@ class Downloads:
         disposition = (
             Disposition.INLINE if opens_inline(record.content_type) else Disposition.ATTACHMENT
         )
-        signed = await self._objects[principal.home].presign_get(
+        signed = await self._objects.presign_get(
             record.object_key, filename=record.name, disposition=disposition,
             content_type=record.content_type,
         )  # fmt: skip
-        return DownloadLink(edge_link(signed.url, principal.home, self._base), signed.expires_at)
+        return DownloadLink(edge_link(signed.url, self._base), signed.expires_at)

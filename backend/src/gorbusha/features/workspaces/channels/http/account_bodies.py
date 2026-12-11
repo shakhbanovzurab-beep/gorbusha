@@ -9,7 +9,7 @@ from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission
 
 
 class PortalAccessView(BaseModel):
-    """The role the cabinet opens and the home of the first one."""
+    """The role the cabinet opens and the start page of the first one."""
 
     role: str
     roles: list[str]

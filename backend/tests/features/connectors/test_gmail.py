@@ -8,7 +8,6 @@ import pytest
 from redis.asyncio import Redis
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.connectors.application.authorize import (
@@ -44,10 +43,10 @@ __all__ = ["gmail", "google"]
 
 async def mailbox(bench: GmailBench) -> tuple[TenancyScope, uuid.UUID]:
     """A new person with Gmail connected, and the connection's id."""
-    person = (Home.RU, uuid.uuid4())
+    person = uuid.uuid4()
     await bench.google.connect(person, App.GMAIL)
-    scope = TenancyScope(*person)
-    async with bench.google.homes.transactions.begin(scope, read_only=True) as session:
+    scope = TenancyScope(person)
+    async with bench.google.db.transactions.begin(scope, read_only=True) as session:
         found: uuid.UUID | None = await session.scalar(select(ConnectionRecord.id))
     assert found is not None
     return scope, found
@@ -137,13 +136,13 @@ async def test_gmail_is_offered_only_to_testers_while_public_gmail_is_off(
     )
     offers = Offers(ports, registry, GmailAccess(public=False, testers=frozenset({tester})))
     tools = AuthorizeTools(offers, registry, FlowStore(valkey), BASE_URL, sealing=True)
-    authorizer = Authorizer(gmail.google.homes.transactions, tools)
+    authorizer = Authorizer(gmail.google.db.transactions, tools)
     popup = ReturnTarget(ReturnKind.POPUP)
 
     assert App.GMAIL in offers.offered(tester)
     assert App.GMAIL not in offers.offered(stranger)
     assert App.GOOGLE_CALENDAR in offers.offered(stranger)
     with pytest.raises(NotOfferedError):
-        await authorizer.begin(ConnectRequest(stranger, Home.RU, App.GMAIL, popup))
-    started = await authorizer.begin(ConnectRequest(tester, Home.RU, App.GMAIL, popup))
+        await authorizer.begin(ConnectRequest(stranger, App.GMAIL, popup))
+    started = await authorizer.begin(ConnectRequest(tester, App.GMAIL, popup))
     assert "gmail.modify" in started.authorize_url

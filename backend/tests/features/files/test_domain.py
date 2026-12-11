@@ -39,7 +39,7 @@ owners = st.one_of(st.builds(PersonOwner, st.uuids()), st.builds(WorkspaceOwner,
 
 
 @given(owner=owners, file_id=st.uuids(), name=names)
-def test_a_key_carries_the_full_owner_id_and_never_the_home_or_the_name(
+def test_a_key_carries_the_full_owner_id_and_never_the_name(
     owner: PersonOwner | WorkspaceOwner, file_id: uuid.UUID, name: str
 ) -> None:
     key = file_key(owner, file_id)

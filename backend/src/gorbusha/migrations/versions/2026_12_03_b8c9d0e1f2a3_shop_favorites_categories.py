@@ -5,7 +5,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -13,19 +12,16 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "b8c9d0e1f2a3"
 down_revision: str | None = "a7b8c9d0e1f2"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "shop_favorites"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the store's category and the buyer's favorites with company isolation."""
     op.add_column(
@@ -70,7 +66,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_sweeper(TABLE, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the favorites and the store's category."""
     revoke_from_sweeper(TABLE)

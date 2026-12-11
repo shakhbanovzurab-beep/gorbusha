@@ -102,7 +102,7 @@ class RouteRanking:
     def ended(self, payload: TurnPayload, called: Sequence[str]) -> None:
         """Tell the router which toolsets a run it ranked called."""
         for router in self._routers():
-            router.ended(payload.home, payload.run_id, frozenset(called) - {CORE})
+            router.ended(payload.run_id, frozenset(called) - {CORE})
 
     def _routers(self) -> Sequence[TurnRouter]:
         return () if self._ports is None else self._ports.all(TURN_ROUTER)

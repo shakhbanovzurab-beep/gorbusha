@@ -75,7 +75,7 @@ class QuotaExhausted(DomainEvent):
 
 
 class SalesInquiryReceived(DomainEvent):
-    """A person asked sales about a custom-priced plan; the details stay in their home."""
+    """A person asked sales about a custom-priced plan; the details stay."""
 
     event_type: ClassVar[str] = "billing.sales_inquiry.received"
     version: ClassVar[int] = 1

@@ -10,16 +10,14 @@ account in its window (MT-D8).
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "f2b6d1c9a473"
 down_revision: str | None = "e5c2a8d4f017"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the window's mark and the time of its last event."""
     del scope
@@ -33,7 +31,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop both."""
     del scope

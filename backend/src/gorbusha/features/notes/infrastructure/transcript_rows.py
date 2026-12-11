@@ -3,7 +3,7 @@
 The transcript has no person column — five million lines a day would pay an index for it —
 so a person's lines are reached through their meetings, each meeting's lines paged by
 `seq` in their own short transactions: no transaction stays open while an archive goes to
-storage or across both homes, and no meeting sits whole in memory. An archived meeting's
+storage or, and no meeting sits whole in memory. An archived meeting's
 lines come from its object instead, read after no transaction, in the same form (step 20).
 """
 
@@ -13,18 +13,12 @@ from datetime import datetime
 from typing import Any, Final, cast
 from uuid import UUID
 
-from sqlalchemy import Table, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import Table, select
 
 from gorbusha.core.db.person_rows import PAGE_ROWS, json_lines
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.notes.domain.transcript_archive import (
-    ArchivedLine,
-    archive_key,
-    encode_lines,
-)
+from gorbusha.features.notes.domain.transcript_archive import ArchivedLine
 from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     TranscriptLineRecord,
@@ -49,9 +43,9 @@ class PersonMeeting:
 
 
 async def person_meetings(
-    transactions: HomeTransactions, scope: TenancyScope, user_id: UUID
+    transactions: Transactions, scope: TenancyScope, user_id: UUID
 ) -> list[PersonMeeting]:
-    """The person's own meetings in the scope's home, not a workspace's, by id."""
+    """The person's own meetings in the database, not a workspace's, by id."""
     found: list[PersonMeeting] = []
     columns = (
         MeetingRecord.id, MeetingRecord.started_at,
@@ -76,7 +70,7 @@ async def person_meetings(
 
 
 async def _pages(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     scope: TenancyScope,
     meeting_id: UUID,
     columns: Sequence[str],
@@ -105,7 +99,7 @@ ARCHIVED_COLUMNS: Final = (
 
 
 async def stored_lines(
-    transactions: HomeTransactions, scope: TenancyScope, meeting_id: UUID
+    transactions: Transactions, scope: TenancyScope, meeting_id: UUID
 ) -> list[ArchivedLine]:
     """A meeting's lines in the archive's form, read page by page from its partition."""
     return [
@@ -125,7 +119,7 @@ def _exported(meeting_id: UUID, line: ArchivedLine) -> dict[str, Any]:
 
 
 async def transcript_lines(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     archive: TranscriptArchive,
     scope: TenancyScope,
     meetings: Sequence[PersonMeeting],
@@ -136,56 +130,7 @@ async def transcript_lines(
             async for rows in _pages(transactions, scope, meeting.id, EXPORTED):
                 yield json_lines(rows)
             continue
-        lines = await archive.lines(scope.home, meeting.archive[0])
+        lines = await archive.lines(meeting.archive[0])
         for start in range(0, len(lines), PAGE_ROWS):
             page = lines[start : start + PAGE_ROWS]
             yield json_lines([_exported(meeting.id, line) for line in page])
-
-
-async def copy_transcripts(
-    transactions: HomeTransactions,
-    user_id: UUID,
-    meeting_ids: Sequence[UUID],
-    homes: tuple[Home, Home],
-) -> int:
-    """Copy the meetings' lines whole to the other home; how many were read."""
-    source, target = homes
-    table = LINES
-    columns = tuple(table.columns.keys())
-    copied = 0
-    for meeting_id in meeting_ids:
-        async for rows in _pages(transactions, TenancyScope(source, user_id), meeting_id, columns):
-            async with transactions.begin(TenancyScope(target, user_id)) as session:
-                await session.execute(insert(table).values(rows).on_conflict_do_nothing())
-            copied += len(rows)
-    return copied
-
-
-async def copy_archives(
-    transactions: HomeTransactions,
-    archive: TranscriptArchive,
-    meetings: tuple[UUID, Sequence[PersonMeeting]],
-    homes: tuple[Home, Home],
-) -> None:
-    """Archive the meetings' lines in the other home and point its copies at them.
-
-    An archived meeting's lines go as they are; a meeting whose month is due but not yet
-    archived goes from its partition straight to the other home's archive, since that
-    home's partition of the month may be gone. A repeat writes the same objects.
-    """
-    user_id, archived = meetings
-    source, target = homes
-    for meeting in archived:
-        if meeting.archive is None:
-            lines = await stored_lines(transactions, TenancyScope(source, user_id), meeting.id)
-            data, count = encode_lines(lines), len(lines)
-        else:
-            data, count = await archive.raw(source, meeting.archive[0]), meeting.archive[1]
-        key = archive_key(meeting.id)
-        await archive.put(target, key, data)
-        async with transactions.begin(TenancyScope(target, user_id)) as session:
-            await session.execute(
-                update(MeetingRecord)
-                .where(MeetingRecord.id == meeting.id)
-                .values(transcript_archive_key=key, transcript_archive_lines=count)
-            )

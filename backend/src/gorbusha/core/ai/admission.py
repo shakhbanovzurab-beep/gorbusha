@@ -1,9 +1,8 @@
-"""Whether a call may be sent: its provider is enabled, consent given, its model priced.
+"""Whether a call may be sent: its provider is enabled and its model priced.
 
-Every operation of the port is admitted here before any provider is called (F6 plan §3.3):
-the model's provider has a client in this process, a Russian-home call carries the
-cross-border consent (nfr-14), and the model has a price for each unit of at least one way
-its kind is charged (ADR 0035: no price, no call). A refusal is counted by kind and code.
+Every operation of the port is admitted here before any provider is called (F6 plan §3.3): the
+model's provider has a client in this process and the model has a price for each unit of at least
+one way its kind is charged (ADR 0035: no price, no call). A refusal is counted by kind and code.
 """
 
 from dataclasses import dataclass
@@ -21,7 +20,6 @@ from gorbusha.core.ai.metrics import AiMetrics
 from gorbusha.core.ai.pricing.prices import PriceBook
 from gorbusha.core.ai.recording import MeteredCall
 from gorbusha.core.ai.results import Unit
-from gorbusha.core.kernel.homes import Home
 
 TOKENS: Final = frozenset({Unit.INPUT, Unit.OUTPUT})
 SECONDS: Final = frozenset({Unit.AUDIO_SECOND})
@@ -71,9 +69,6 @@ class Admission:
 
     async def admit(self, context: CallContext, route: ModelRoute, kind: str) -> MeteredCall:
         """The call that may be sent, with its prices; `AiCallError` otherwise."""
-        scope = context.scope
-        if scope is not None and scope.home is Home.RU and not context.cross_border_consent:
-            raise self.refuse(kind, AiFailure.CONSENT_REQUIRED)
         prices = await self._prices.prices_of(route.primary)
         if not is_priced(prices, NEEDED_UNITS[kind]):
             raise self.refuse(kind, AiFailure.MODEL_UNPRICED)

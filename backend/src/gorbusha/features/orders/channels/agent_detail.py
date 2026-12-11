@@ -16,10 +16,9 @@ from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.orders.application.orders import ActorContext, OrdersView
@@ -87,16 +86,14 @@ DETAIL: Final = ToolSpec(
 )
 
 
-async def _kind(
-    transactions: HomeTransactions, ports: PortDirectory, home: Home, org: UUID
-) -> AccountKind | None:
-    async with transactions.begin(TenancyScope(home, org_id=org), read_only=True) as session:
+async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
+    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         facts = await ports.get(ACCOUNT_READER).account(session, org)
     return None if facts is None else facts.kind
 
 
 def detail_tool(
-    transactions: HomeTransactions, ports: PortDirectory, outbox: EventOutbox
+    transactions: Transactions, ports: PortDirectory, outbox: EventOutbox
 ) -> ReadTool[OrderDetailArgs, OrderDetail]:
     views = OrdersView(transactions, ports, outbox)
 
@@ -104,10 +101,10 @@ def detail_tool(
         org, user = context.scope.org_id, context.scope.user_id
         if org is None or user is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, context.scope.home, org)
+        kind = await _kind(transactions, ports, org)
         if kind is None:
             return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-        actor = ActorContext(context.scope.home, org, user, kind)
+        actor = ActorContext(org, user, kind)
         try:
             found = await views.get(actor, arguments.order_id)
         except AppError:

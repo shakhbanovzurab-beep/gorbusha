@@ -108,9 +108,6 @@ class IdentitySettings(SettingsSection):
     # Cookie сессии: Secure вне локальной разработки по HTTP; домен — пусто, cookie хоста.
     identity_cookie_secure: bool = True
     identity_cookie_domain: str | None = None
-    # Перенос аккаунта между домами закрыт, пока юридическая проверка (§22) не пройдена;
-    # владелец открывает его, когда юрист ответил.
-    identity_transfers_allowed: bool = False
     # DaData: подсказки по ИНН на регистрации. Ключи только на сервере; без них поиск закрыт.
     dadata_api_key: SecretStr | None = None
     dadata_secret_key: SecretStr | None = None

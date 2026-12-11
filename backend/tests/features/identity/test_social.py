@@ -4,7 +4,6 @@ from urllib.parse import parse_qs, urlsplit
 
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.domain.social import Provider
 from tests.features.identity.registration_bench import (
     BenchOptions,
@@ -55,9 +54,9 @@ def options() -> BenchOptions:
 
 
 async def test_a_new_person_consents_then_signs_in_again_by_the_same_account(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache, options()) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options()) as bench:
         first = await come_back(bench, Provider.GOOGLE, "new")
         registered = await bench.http.post(
             "/v1/auth/social/register",
@@ -76,7 +75,7 @@ async def test_a_new_person_consents_then_signs_in_again_by_the_same_account(
     assert completed.json()["next"] == "/app/notes"
     assert (reused.status_code, reused.json()["error"]["code"]) == (401, "social_state_invalid")
     [user] = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT email, password_hash, email_verified_at IS NOT NULL AS verified, timezone "
         "FROM users",
     )
@@ -84,15 +83,15 @@ async def test_a_new_person_consents_then_signs_in_again_by_the_same_account(
         "new.person@example.com", None, True, "Europe/Berlin",
     )  # fmt: skip
     links = await fetch_rows(
-        run_slot.claimed.connections[Home.EU], "SELECT provider, subject FROM user_identities"
+        run_slot.claimed.connection, "SELECT provider, subject FROM user_identities"
     )
     assert [(row["provider"], row["subject"]) for row in links] == [("google", "g-1")]
 
 
 async def test_a_consent_ticket_opens_one_account_once(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache, options()) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options()) as bench:
         ticket = (await come_back(bench, Provider.GOOGLE, "new"))["social_consent"]
         body = {"ticket": ticket, "country": "DE", "language": "de", "consents": CONSENTS}
         first = await bench.http.post("/v1/auth/social/register", json=body)
@@ -103,9 +102,9 @@ async def test_a_consent_ticket_opens_one_account_once(
 
 
 async def test_a_proven_address_links_to_the_existing_account(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache, options()) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options()) as bench:
         user_id = await account(bench, run_slot)
         back = await come_back(bench, Provider.YANDEX, "existing")
         completed = await bench.http.post(
@@ -116,29 +115,26 @@ async def test_a_proven_address_links_to_the_existing_account(
 
     assert me.json()["id"] == str(user_id)
     links = await fetch_rows(
-        run_slot.claimed.connections[Home.RU], "SELECT provider, user_id FROM user_identities"
+        run_slot.claimed.connection, "SELECT provider, user_id FROM user_identities"
     )
     assert [(row["provider"], row["user_id"]) for row in links] == [("yandex", user_id)]
 
 
 async def test_an_unproven_address_never_links_by_itself(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache, options()) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options()) as bench:
         await account(bench, run_slot)
         back = await come_back(bench, Provider.VK, "existing")
 
     assert back == {"social_error": "social_link_requires_sign_in"}
-    assert (
-        await fetch_rows(run_slot.claimed.connections[Home.RU], "SELECT id FROM user_identities")
-        == []
-    )
+    assert await fetch_rows(run_slot.claimed.connection, "SELECT id FROM user_identities") == []
 
 
 async def test_every_failure_is_a_redirect_with_its_reason(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache, options()) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options()) as bench:
         refused = await come_back(bench, Provider.GOOGLE, "unknown-code")
         crashed = await come_back(bench, Provider.GOOGLE, "explode")
         forged = await bench.http.get(
@@ -160,8 +156,8 @@ async def test_every_failure_is_a_redirect_with_its_reason(
     ]  # fmt: skip
 
 
-async def test_a_state_works_once(homes: DatabaseAccess, valkey: Redis, redis_cache: Redis) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache, options()) as bench:
+async def test_a_state_works_once(db: DatabaseAccess, valkey: Redis, redis_cache: Redis) -> None:
+    async with registration_bench(db.transactions, valkey, redis_cache, options()) as bench:
         started = await bench.http.get("/v1/auth/social/google/start", headers=WORLD)
         state = query_of(started.headers["location"])["state"]
         params = {"code": "new", "state": state}
@@ -173,9 +169,9 @@ async def test_a_state_works_once(homes: DatabaseAccess, valkey: Redis, redis_ca
 
 
 async def test_the_two_sets_of_providers_are_never_shown_together(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache, options()) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options()) as bench:
         world = await bench.http.get("/v1/auth/social/providers", headers=WORLD)
         russia = await bench.http.get("/v1/auth/social/providers", headers=RUSSIA)
         # Страну edge не назвал: решает язык интерфейса, а не «по умолчанию Россия».

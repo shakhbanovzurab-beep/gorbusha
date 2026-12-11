@@ -7,13 +7,12 @@ from uuid import uuid4
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.sockets import Hello, SocketClose, SocketRefusedError
 from gorbusha.features.identity.contracts import AUTHENTICATOR, Principal
 from gorbusha.features.identity.contracts.sockets import socket_principal
 
-PERSON = Principal(uuid4(), Home.EU, token_version=1)
+PERSON = Principal(uuid4(), token_version=1)
 
 
 @dataclass(frozen=True, slots=True)

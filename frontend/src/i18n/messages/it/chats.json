@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "Conserva i messaggi per",
-    "hint": "I messaggi delle chat collegate sono conservati {home, select, ru {in Russia} other {nell’UE}}, insieme agli altri dati di questo spazio di lavoro. I più vecchi vengono eliminati.",
+    "hint": "I messaggi delle chat collegate sono conservati nell’UE, insieme agli altri dati di questo spazio di lavoro. I più vecchi vengono eliminati.",
     "days": "{count, plural, one {# giorno} many {# giorni} other {# giorni}}",
     "shorterTitle": "Conservare i messaggi per {days}?",
     "shorterBody": "I messaggi più vecchi di {days} vengono eliminati da tutte le chat collegate. Non si può annullare.",

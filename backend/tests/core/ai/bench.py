@@ -50,13 +50,12 @@ from gorbusha.core.ai.sessions.minutes import MinuteRows
 from gorbusha.core.ai.spend.guard import Ceilings, SpendGuard, SpendMetrics
 from gorbusha.core.ai.spend.kill_switch import KillSwitch
 from gorbusha.core.ai.telemetry import CallTelemetry
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.exchange_rates.rates import ExchangeRates
 from gorbusha.core.exchange_rates.records import ExchangeRate
 from gorbusha.core.idempotency.batch import EffectBatch
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
@@ -77,7 +76,6 @@ ROUTE = ModelRoute(CHAT_MODEL)
 def context(
     effect_key: str = "probe:1",
     *,
-    home: Home = Home.EU,
     consent: bool = False,
     deadline: timedelta | None = None,
 ) -> CallContext:
@@ -87,7 +85,7 @@ def context(
         feature="probe.chat",
         call_class=CallClass.STANDARD,
         origin=CallOrigin.INTERACTIVE,
-        scope=TenancyScope(home, USER_ID, ORG_ID),
+        scope=TenancyScope(USER_ID, ORG_ID),
         cross_border_consent=consent,
         deadline=deadline,
     )
@@ -200,9 +198,9 @@ def guards(valkey: Redis, registry: CollectorRegistry) -> Resilience:
 
 
 def ai_bench(
-    transactions: HomeTransactions, *, enabled: bool = True, doubles: Doubles = NO_DOUBLES
+    transactions: Transactions, *, enabled: bool = True, doubles: Doubles = NO_DOUBLES
 ) -> AiBench:
-    """The port over the given homes; without a key when `enabled` is False."""
+    """The port over the given database; without a key when `enabled` is False."""
     registry = CollectorRegistry()
     metrics = AiMetrics(registry)
     settlement = RecordingSettlement()
@@ -245,7 +243,7 @@ def ai_bench(
     return AiBench(providers, scripted, minutes, clock, settlement, sender, writer, registry, spans)
 
 
-async def set_prices(transactions: HomeTransactions, model: ModelRef, **prices: str) -> None:
+async def set_prices(transactions: Transactions, model: ModelRef, **prices: str) -> None:
     """Prices in force for a model, by unit value: `input_token="0.000001"`."""
     rows = [
         {"id": uuid.uuid7(), "provider": model.provider.value, "model": model.model,
@@ -253,13 +251,13 @@ async def set_prices(transactions: HomeTransactions, model: ModelRef, **prices: 
          "effective_from": sa.func.now() - timedelta(minutes=1), "source": "operator"}
         for unit, price in prices.items()
     ]  # fmt: skip
-    async with transactions.begin(TenancyScope(Home.EU)) as session:
+    async with transactions.begin(TenancyScope()) as session:
         await session.execute(sa.insert(ProviderPrice).values(rows))
 
 
-async def set_rate(transactions: HomeTransactions, value: str) -> None:
+async def set_rate(transactions: Transactions, value: str) -> None:
     """A USD/RUB rate fetched now."""
-    async with transactions.begin(TenancyScope(Home.EU)) as session:
+    async with transactions.begin(TenancyScope()) as session:
         await session.execute(
             sa.insert(ExchangeRate).values(
                 id=uuid.uuid7(),

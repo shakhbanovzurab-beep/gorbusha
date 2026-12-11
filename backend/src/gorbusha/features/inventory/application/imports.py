@@ -1,6 +1,5 @@
 """Bulk importing a store's price-list upload into manual products (2026-12-08)."""
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -8,9 +7,8 @@ from uuid import UUID
 
 from sqlalchemy import select, text
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -18,11 +16,7 @@ from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.files.contracts import UPLOADS, UploadPurpose
 from gorbusha.features.inventory.domain.import_values import normalize_sku
-from gorbusha.features.inventory.domain.imports import (
-    ImportRow,
-    RowProblem,
-    parse_product_sheets,
-)
+from gorbusha.features.inventory.domain.imports import ImportRow, RowProblem, parse_product_sheets
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.inventory.infrastructure.tables import read_sheets
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
@@ -46,43 +40,40 @@ class StoreProductImports:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
-        objects: Mapping[Home, ObjectStorage],
+        objects: ObjectStorage,
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._objects = objects
 
-    async def from_upload(
-        self, home: Home, org_id: UUID, user_id: UUID, upload_id: UUID
-    ) -> ImportSummary:
+    async def from_upload(self, org_id: UUID, user_id: UUID, upload_id: UUID) -> ImportSummary:
         """The store's own price-list upload, parsed in this request."""
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             claimed = await self._ports.get(UPLOADS).claim(
                 session, upload_id, UploadPurpose.PRICE_LIST
             )
         if claimed.size_bytes > MAX_BYTES:
             raise AppError("store_import_too_large", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         try:
-            data = await _bytes_of(self._objects[home], claimed.object_key)
+            data = await _bytes_of(self._objects, claimed.object_key)
         except ObjectNotFoundError as error:
             raise AppError("store_import_file_missing", HTTPStatus.UNPROCESSABLE_ENTITY) from error
-        return await self.import_bytes(home, org_id, claimed.filename, claimed.content_type, data)
+        return await self.import_bytes(org_id, claimed.filename, claimed.content_type, data)
 
     async def import_bytes(
-        self, home: Home, org_id: UUID, filename: str, content_type: str, data: bytes
+        self, org_id: UUID, filename: str, content_type: str, data: bytes
     ) -> ImportSummary:
         """Parse bytes and apply the rows; useful to both the upload path and tests."""
         sheets = read_sheets(filename, content_type, data)
         outcome = parse_product_sheets(sheets)
         if outcome.fatal is not None:
             raise AppError("store_import_no_header", HTTPStatus.UNPROCESSABLE_ENTITY)
-        return await self._write(home, org_id, outcome.rows, outcome.problems, outcome.skipped)
+        return await self._write(org_id, outcome.rows, outcome.problems, outcome.skipped)
 
     async def _write(
         self,
-        home: Home,
         org_id: UUID,
         rows: tuple[ImportRow, ...],
         parsed_problems: tuple[RowProblem, ...],
@@ -93,7 +84,7 @@ class StoreProductImports:
         created = updated = skipped = parsed_skipped
         unique = _unique_rows(rows, problems)
         skipped += len(rows) - len(unique)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             await session.execute(
                 text("SELECT pg_advisory_xact_lock(hashtext(:org))"), {"org": str(org_id)}
             )

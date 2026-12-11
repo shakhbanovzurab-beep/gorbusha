@@ -18,8 +18,7 @@ import structlog
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.threads import erase_threads
@@ -35,8 +34,8 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 def scope_of_departure(event: MemberRemoved, scope: TenancyScope) -> TenancyScope:
-    """The departed person in the workspace they left, in the event's home."""
-    return TenancyScope(scope.home, event.user_id, event.org_id)
+    """The departed person in the workspace they left, in the database."""
+    return TenancyScope(event.user_id, event.org_id)
 
 
 class Departures:
@@ -44,7 +43,7 @@ class Departures:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -67,7 +66,7 @@ class Departures:
             .values(erase_after=func.greatest(func.coalesce(THREAD.erase_after, due), due))
         )
 
-    async def purge(self, home: Home) -> int:
+    async def purge(self) -> int:
         """Settle the marks that are due: erase or restore; how many threads went."""
         now = self._clock()
         due = (
@@ -76,27 +75,23 @@ class Departures:
             .group_by(THREAD.user_id, THREAD.org_id)
             .limit(BATCH)
         )
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             pairs = (await session.execute(due)).all()
         erased = 0
         for user_id, org_id in pairs:
-            erased += await self._settle(TenancyScope(home, user_id, org_id), now)
+            erased += await self._settle(TenancyScope(user_id, org_id), now)
         if erased:
-            log.info("Треды Leo ушедших из пространств стёрты", home=home.value, threads=erased)
+            log.info("Треды Leo ушедших из пространств стёрты", threads=erased)
         return erased
 
-    async def erase_workspace(self, home: Home, org_id: UUID) -> int:
+    async def erase_workspace(self, org_id: UUID) -> int:
         """Erase every thread of a deleted workspace, person by person; how many went."""
         people = select(THREAD.user_id).where(THREAD.org_id == org_id).distinct()
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             user_ids = list(await session.scalars(people))
         erased = 0
         for user_id in user_ids:
-            async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+            async with self._transactions.begin(TenancyScope(user_id)) as session:
                 ids = await session.scalars(
                     select(THREAD.id).where(THREAD.user_id == user_id, THREAD.org_id == org_id)
                 )

@@ -6,7 +6,6 @@ from decimal import Decimal
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.market_stock import MarketStockService
@@ -25,12 +24,10 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-async def seed(
-    homes: DatabaseAccess,
-) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
+async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
     store_user, store = uuid.uuid4(), uuid.uuid4()
     supplier_user, supplier, product = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, store_user, store)) as session:
+    async with db.transactions.begin(TenancyScope(store_user, store)) as session:
         session.add(
             Organization(
                 id=store,
@@ -50,7 +47,7 @@ async def seed(
                 job_title="head",
             )
         )
-    async with homes.transactions.begin(TenancyScope(Home.RU, supplier_user, supplier)) as session:
+    async with db.transactions.begin(TenancyScope(supplier_user, supplier)) as session:
         session.add(
             Organization(
                 id=supplier,
@@ -99,28 +96,28 @@ async def seed(
     return store, store_user, supplier, supplier_user, product
 
 
-def draft_service(homes: DatabaseAccess) -> Drafts:
+def draft_service(db: DatabaseAccess) -> Drafts:
     directory = PortDirectory()
-    market = MarketStockService(homes.transactions, directory)
+    market = MarketStockService(db.transactions, directory)
     directory.install(
         [
             ACCOUNT_READER.bind(AccountDirectory()),
             MARKET_STOCK.bind(market),
         ]
     )
-    return Drafts(homes.transactions, directory)
+    return Drafts(db.transactions, directory)
 
 
 async def test_a_draft_quotes_the_market_and_merges_the_same_line(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    store, user, supplier, _, product = await seed(homes)
-    drafts = draft_service(homes)
+    store, user, supplier, _, product = await seed(db)
+    drafts = draft_service(db)
 
-    created = await drafts.create(Home.RU, store, user)
-    first = await drafts.add_items(Home.RU, store, created.id, [AddLine(supplier, product, 2)])
-    second = await drafts.add_items(Home.RU, store, created.id, [AddLine(supplier, product, 1)])
+    created = await drafts.create(store, user)
+    first = await drafts.add_items(store, created.id, [AddLine(supplier, product, 2)])
+    second = await drafts.add_items(store, created.id, [AddLine(supplier, product, 1)])
 
     assert len(first.items) == 1
     assert first.items[0].supplier_name == "Поставщик"
@@ -130,19 +127,19 @@ async def test_a_draft_quotes_the_market_and_merges_the_same_line(
 
 
 async def test_a_draft_can_change_quantity_and_comment_and_remove_a_line(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    store, user, supplier, _, product = await seed(homes)
-    drafts = draft_service(homes)
-    created = await drafts.create(Home.RU, store, user)
-    added = await drafts.add_items(Home.RU, store, created.id, [AddLine(supplier, product, 1)])
+    store, user, supplier, _, product = await seed(db)
+    drafts = draft_service(db)
+    created = await drafts.create(store, user)
+    added = await drafts.add_items(store, created.id, [AddLine(supplier, product, 1)])
 
     patched = await drafts.patch(
-        Home.RU, store, created.id, DraftPatch(comment="Позвонить", delivery="pickup")
+        store, created.id, DraftPatch(comment="Позвонить", delivery="pickup")
     )
-    changed = await drafts.set_quantity(Home.RU, store, created.id, added.items[0].id, 7)
-    removed = await drafts.remove_item(Home.RU, store, created.id, added.items[0].id)
+    changed = await drafts.set_quantity(store, created.id, added.items[0].id, 7)
+    removed = await drafts.remove_item(store, created.id, added.items[0].id)
 
     assert (patched.comment, patched.delivery) == ("Позвонить", "pickup")
     assert changed.items[0].quantity == 7
@@ -150,42 +147,42 @@ async def test_a_draft_can_change_quantity_and_comment_and_remove_a_line(
 
 
 async def test_a_foreign_store_does_not_see_the_draft(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    store, user, _, _, _ = await seed(homes)
-    drafts = draft_service(homes)
-    created = await drafts.create(Home.RU, store, user)
+    store, user, _, _, _ = await seed(db)
+    drafts = draft_service(db)
+    created = await drafts.create(store, user)
 
     with pytest.raises(AppError) as raised:
-        await drafts.get(Home.RU, uuid.uuid4(), created.id)
+        await drafts.get(uuid.uuid4(), created.id)
 
     assert raised.value.code == "draft_not_found"
 
 
-async def test_a_missing_listing_is_refused(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_missing_listing_is_refused(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    store, user, supplier, _, _ = await seed(homes)
-    drafts = draft_service(homes)
-    created = await drafts.create(Home.RU, store, user)
+    store, user, supplier, _, _ = await seed(db)
+    drafts = draft_service(db)
+    created = await drafts.create(store, user)
 
     with pytest.raises(AppError) as raised:
-        await drafts.add_items(Home.RU, store, created.id, [AddLine(supplier, uuid.uuid4(), 1)])
+        await drafts.add_items(store, created.id, [AddLine(supplier, uuid.uuid4(), 1)])
 
     assert raised.value.code == "listing_not_found"
 
 
 async def test_a_supplier_is_refused_by_the_draft_gate(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    _, _, _, supplier_user, _ = await seed(homes)
+    _, _, _, supplier_user, _ = await seed(db)
     directory = PortDirectory()
     directory.install([ACCOUNT_READER.bind(AccountDirectory())])
 
     with pytest.raises(AppError) as raised:
-        await require_store(homes.transactions, directory)(
-            person=Principal(user_id=supplier_user, home=Home.RU, token_version=1),
+        await require_store(db.transactions, directory)(
+            person=Principal(user_id=supplier_user, token_version=1),
             portal_role=None,
         )
 

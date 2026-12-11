@@ -1,4 +1,4 @@
-"""Memory's daily upkeep of one home, person by person (memory step 8, plan §3.6).
+"""Memory's daily upkeep of the database, person by person (memory step 8, plan §3.6).
 
 Each person who holds any fact is tended once a day, in their own transaction under their
 admission lock: current facts faded below the expiry level end as `expired` (pinned ones never
@@ -22,8 +22,7 @@ from redis.asyncio import Redis
 from sqlalchemy import func, select, union, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.memory.application.admission_writer import ADMISSION_LOCK_SPACE, person_key
 from gorbusha.features.memory.application.fact_rows import FACT, fact_of
@@ -56,9 +55,9 @@ class Tended:
     purged: int
 
 
-def cursor_key(home: Home, day: str) -> str:
-    """The day's cursor of a home."""
-    return f"{CURSOR_PREFIX}{home.value}:{day}"
+def cursor_key(day: str) -> str:
+    """The day's cursor."""
+    return f"{CURSOR_PREFIX}{day}"
 
 
 class Upkeep:
@@ -66,7 +65,7 @@ class Upkeep:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[Summaries, Redis, MemoryMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         monotonic: Callable[[], float] = time.monotonic,
@@ -76,9 +75,9 @@ class Upkeep:
         self._clock = clock
         self._monotonic = monotonic
 
-    async def run(self, home: Home) -> int:
+    async def run(self) -> int:
         """Tend the day's next people within the tick's time; how many were tended."""
-        key = cursor_key(home, self._clock().date().isoformat())
+        key = cursor_key(self._clock().date().isoformat())
         stored = await self._valkey.get(key)
         cursor = stored.decode() if isinstance(stored, bytes) else stored
         if cursor == DONE:
@@ -87,9 +86,9 @@ class Upkeep:
         after = UUID(cursor) if cursor else None
         keep = int(CURSOR_TTL.total_seconds())
         while self._monotonic() - started < TICK_BUDGET.total_seconds():
-            people = await self._next(home, after)
+            people = await self._next(after)
             for user_id in people:
-                await self.tend(TenancyScope(home, user_id))
+                await self.tend(TenancyScope(user_id))
                 await self._valkey.set(key, str(user_id), ex=keep)
             tended += len(people)
             if len(people) < BATCH:
@@ -152,13 +151,11 @@ class Upkeep:
         waited = list(await session.scalars(expire.where(FACT.user_id == user_id, unanswered)))
         return len(faded_ones), waited
 
-    async def _next(self, home: Home, after: UUID | None) -> list[UUID]:
-        """The next people of the home who hold any fact or trace, through the sweep role."""
+    async def _next(self, after: UUID | None) -> list[UUID]:
+        """The next people of the database who hold any fact or trace, through the sweep role."""
         held = union(select(FACT.user_id), select(TRACE.user_id)).subquery()
         query = select(held.c.user_id).order_by(held.c.user_id).limit(BATCH)
         if after is not None:
             query = query.where(held.c.user_id > after)
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             return list(await session.scalars(query))

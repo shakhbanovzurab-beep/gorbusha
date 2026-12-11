@@ -17,9 +17,8 @@ from gorbusha.core.agent_tools.client import DASHBOARD
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.store import StoreDashboardReads
@@ -134,11 +133,9 @@ DASHBOARD_TOOL: Final = ToolSpec(
 ANALYTICS_TOOLS: Final = (READ_SUMMARY, BREAKDOWN, GUIDE, QUERY, CHART, DASHBOARD_TOOL)
 
 
-async def _kind(
-    transactions: HomeTransactions, ports: PortDirectory, home: Home, org: UUID
-) -> AccountKind | None:
+async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
     """The account's side of the market, or None when it is not an account."""
-    async with transactions.begin(TenancyScope(home, org_id=org), read_only=True) as session:
+    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         facts = await ports.get(ACCOUNT_READER).account(session, org)
     return None if facts is None else facts.kind
 
@@ -146,7 +143,7 @@ async def _kind(
 async def _summary(  # noqa: PLR0913, PLR0917 — the tool's two sides
     arguments: AccountSummary,
     context: ToolContext,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
     supplier: SupplierDashboardReads,
     store: StoreDashboardReads,
@@ -154,7 +151,7 @@ async def _summary(  # noqa: PLR0913, PLR0917 — the tool's two sides
     org = context.scope.org_id
     if org is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    kind = await _kind(transactions, ports, context.scope.home, org)
+    kind = await _kind(transactions, ports, org)
     if kind is AccountKind.SUPPLIER:
         period = {
             "day": SupplierPeriod.DAY,
@@ -163,7 +160,7 @@ async def _summary(  # noqa: PLR0913, PLR0917 — the tool's two sides
             "quarter": SupplierPeriod.MONTH,
             "year": SupplierPeriod.YEAR,
         }[arguments.period]
-        own = await supplier.read(context.scope.home, org, period)
+        own = await supplier.read(org, period)
         return ToolResult(
             SummaryOutput(
                 period=arguments.period,
@@ -188,7 +185,7 @@ async def _summary(  # noqa: PLR0913, PLR0917 — the tool's two sides
             "quarter": StorePeriod.QUARTER,
             "year": StorePeriod.YEAR,
         }[arguments.period]
-        shop = await store.read(context.scope.home, org, window)
+        shop = await store.read(org, window)
         return ToolResult(
             SummaryOutput(
                 period=arguments.period,
@@ -209,7 +206,7 @@ async def _summary(  # noqa: PLR0913, PLR0917 — the tool's two sides
 
 
 def analytics_tools(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
     business: BusinessCalendar,
 ) -> tuple[AgentTool, ...]:

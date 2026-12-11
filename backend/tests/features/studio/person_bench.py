@@ -1,4 +1,4 @@
-"""The person's Studio over HTTP: bearer tokens, agent's skill reader over the slot's homes,
+"""The person's Studio over HTTP: bearer tokens, agent's skill reader over the slot's database,
 each person's plan as the test sets it, and the catalogue bench for the models."""
 
 import uuid
@@ -12,7 +12,6 @@ from prometheus_client import CollectorRegistry
 
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.installed_skills import InstalledSkills
@@ -36,7 +35,7 @@ from tests.features.billing.people_bench import BearerOfTheTest, bearer
 from tests.features.studio.catalogue_bench import CatalogueBench, catalogue_bench
 from tests.harness.database_access import DatabaseAccess
 
-type Person = tuple[Home, UUID]
+type Person = UUID
 
 
 @dataclass
@@ -46,9 +45,8 @@ class Plans:
     frontier: set[UUID] = field(default_factory=set)
     unreadable: bool = False
 
-    async def snapshot(self, home: Home, user_id: UUID) -> EntitlementSnapshot:
+    async def snapshot(self, user_id: UUID) -> EntitlementSnapshot:
         """The person's plan as billing would give it."""
-        del home
         if self.unreadable:
             raise EntitlementsUnavailableError
         capabilities = frozenset({Capability.FRONTIER_MODELS} if user_id in self.frontier else ())
@@ -67,13 +65,13 @@ class PersonBench:
     http: httpx.AsyncClient
     catalogue: CatalogueBench
     plans: Plans
-    homes: DatabaseAccess
+    db: DatabaseAccess
 
     async def install(self, person: Person, name: str, body: str = "Do it well.") -> UUID:
         """A skill the person installed, as agent keeps it."""
-        home, user_id = person
+        user_id = person
         skill_id = uuid.uuid4()
-        async with self.homes.transactions.begin(TenancyScope(home, user_id)) as session:
+        async with self.db.transactions.begin(TenancyScope(user_id)) as session:
             session.add(
                 AgentSkillRecord(
                     id=skill_id, user_id=user_id, source="github", repo=f"acme/{name}",
@@ -90,15 +88,15 @@ class PersonBench:
         return await self.http.post("/v1/studio/prompts", json=body, headers=headers)
 
 
-def someone(home: Home = Home.RU) -> Person:
-    """A new person of the home."""
-    return home, uuid.uuid4()
+def someone() -> Person:
+    """A new person of the database."""
+    return uuid.uuid4()
 
 
 @pytest_asyncio.fixture
-async def person_bench(homes: DatabaseAccess) -> AsyncIterator[PersonBench]:
-    """Studio's person routes over the slot's homes."""
-    catalogue, plans = catalogue_bench(homes), Plans()
+async def person_bench(db: DatabaseAccess) -> AsyncIterator[PersonBench]:
+    """Studio's person routes over the slot's database."""
+    catalogue, plans = catalogue_bench(db), Plans()
     effects = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
     ports = PortDirectory()
     ports.install(
@@ -109,9 +107,9 @@ async def person_bench(homes: DatabaseAccess) -> AsyncIterator[PersonBench]:
         ]
     )
     services = (
-        PersonPrompts(homes.transactions, (effects, ports)),
-        PersonSettings(homes.transactions, (catalogue.snapshot, ports)),
+        PersonPrompts(db.transactions, (effects, ports)),
+        PersonSettings(db.transactions, (catalogue.snapshot, ports)),
     )
     app = build_probe_app(extra=(build_studio_router(services, ports),)).app
     async with client_of(app) as http:
-        yield PersonBench(http, catalogue, plans, homes)
+        yield PersonBench(http, catalogue, plans, db)

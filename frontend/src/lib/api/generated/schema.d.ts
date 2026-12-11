@@ -687,66 +687,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/users/{user_id}/transfers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Request Transfer
-         * @description Queue the account's move to the other home; one open transfer per account.
-         */
-        post: operations["request_transfer_v1_admin_users__user_id__transfers_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/transfers/{transfer_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Transfer
-         * @description The transfer and the step it is at.
-         */
-        get: operations["read_transfer_v1_admin_transfers__transfer_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/transfers/{transfer_id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel Transfer
-         * @description Cancel before the directory switch; 409 `transfer_not_cancellable` after it.
-         */
-        post: operations["cancel_transfer_v1_admin_transfers__transfer_id__cancel_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/access/role": {
         parameters: {
             query?: never;
@@ -824,7 +764,7 @@ export interface paths {
         };
         /**
          * List Stores
-         * @description Every store of the person's data home, for the supplier directory.
+         * @description Every store of the platform, for the supplier directory.
          */
         get: operations["list_stores_v1_stores_get"];
         put?: never;
@@ -3213,7 +3153,7 @@ export interface paths {
         };
         /**
          * Conversations
-         * @description Every ticket of both homes with per-status counts.
+         * @description Every ticket with per-status counts.
          */
         get: operations["conversations_v1_admin_support_conversations_get"];
         put?: never;
@@ -3792,7 +3732,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/files/share/{home}/{token}": {
+    "/v1/files/share/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3803,7 +3743,7 @@ export interface paths {
          * Public Share
          * @description The card a visitor sees before opening a shared file.
          */
-        get: operations["public_share_v1_files_share__home___token__get"];
+        get: operations["public_share_v1_files_share__token__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3812,7 +3752,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/files/share/{home}/{token}/download": {
+    "/v1/files/share/{token}/download": {
         parameters: {
             query?: never;
             header?: never;
@@ -3825,7 +3765,7 @@ export interface paths {
          * Download Shared
          * @description Open a protected share and return its signed download link.
          */
-        post: operations["download_shared_v1_files_share__home___token__download_post"];
+        post: operations["download_shared_v1_files_share__token__download_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7554,10 +7494,10 @@ export interface components {
         };
         /**
          * AccountState
-         * @description Where an account is in its life; the directory mirrors it in the EU home.
+         * @description Where an account is in its life; the directory mirrors it in the database.
          * @enum {string}
          */
-        AccountState: "active" | "frozen" | "banned" | "deletion_scheduled" | "deleting" | "transferring" | "deleted";
+        AccountState: "active" | "frozen" | "banned" | "deletion_scheduled" | "deleting" | "deleted";
         /**
          * AccountStatus
          * @description Where an account is in its life; only `active` may trade.
@@ -8066,7 +8006,7 @@ export interface components {
         };
         /**
          * AdminUser
-         * @description A found account and the home it lives in.
+         * @description A found account.
          */
         AdminUser: {
             /**
@@ -8074,8 +8014,6 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Home */
-            home: string;
             /** Email */
             email: string;
             /** Full Name */
@@ -9485,8 +9423,6 @@ export interface components {
             reference: string;
             /** Number */
             number: number;
-            /** Home */
-            home: string;
             /**
              * Account Id
              * Format: uuid
@@ -10409,7 +10345,7 @@ export interface components {
         };
         /**
          * EcosystemCatalogOut
-         * @description The live catalogue of both homes.
+         * @description The live catalogue.
          */
         EcosystemCatalogOut: {
             /** Products */
@@ -11541,17 +11477,6 @@ export interface components {
          * @enum {string}
          */
         HistoryRole: "user" | "assistant" | "server";
-        /**
-         * Home
-         * @description A data home identifier, kept compatible with historical tokens and migrations.
-         *
-         *     Production has one physical home, the EU (ADR 0090): one PostgreSQL cluster and one
-         *     S3 bucket. The historical `ru` value remains readable so old tokens and task payloads
-         *     become the effective EU home instead of breaking. `active_homes()` is the only list
-         *     runtime code may open; `Home` itself is not an iteration source any more.
-         * @enum {string}
-         */
-        Home: "ru" | "eu";
         /**
          * ImageArtifactOut
          * @description A picture Leo drew for the operator (AG-D10), read from `/v1/admin/agent/images/{ref}`.
@@ -13213,8 +13138,6 @@ export interface components {
             timezone_auto: boolean;
             /** Country */
             country: string | null;
-            /** Home */
-            home: string;
             consents: components["schemas"]["Consents-Output"];
             /**
              * Created At
@@ -13552,13 +13475,6 @@ export interface components {
             participants: components["schemas"]["ParticipantOut"][];
             /** Speakers */
             speakers: components["schemas"]["SpeakerOut"][];
-        };
-        /**
-         * MeetingRestoreIn
-         * @description The person's home, as the account's card shows it.
-         */
-        MeetingRestoreIn: {
-            home: components["schemas"]["Home"];
         };
         /**
          * MeetingSettingsIn
@@ -14942,7 +14858,7 @@ export interface components {
         };
         /**
          * PortalAccessView
-         * @description The role the cabinet opens and the home of the first one.
+         * @description The role the cabinet opens and the start page of the first one.
          */
         PortalAccessView: {
             /** Role */
@@ -15763,13 +15679,6 @@ export interface components {
          * @enum {string}
          */
         ResponseLength: "concise" | "balanced" | "detailed";
-        /**
-         * RestoreBody
-         * @description The person's home, as the account's card shows it.
-         */
-        RestoreBody: {
-            home: components["schemas"]["Home"];
-        };
         /**
          * RewriteAccepted
          * @description The run that rewrites the notes.
@@ -17862,12 +17771,6 @@ export interface components {
             full_name: string;
             /** Company Name */
             company_name: string;
-            /**
-             * Home
-             * @default ru
-             * @enum {string}
-             */
-            home: "ru" | "eu";
         };
         /**
          * SupplierCreatedOut
@@ -19039,47 +18942,6 @@ export interface components {
             /** Text */
             text: string;
         };
-        /**
-         * Transfer
-         * @description A transfer and the step it is at.
-         */
-        Transfer: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            from_home: components["schemas"]["Home"];
-            to_home: components["schemas"]["Home"];
-            step: components["schemas"]["TransferStep"];
-            /**
-             * Requested At
-             * Format: date-time
-             */
-            requested_at: string;
-            /** Finished At */
-            finished_at: string | null;
-            /** Error Code */
-            error_code: string | null;
-        };
-        /**
-         * TransferRequest
-         * @description The home the account moves to.
-         */
-        TransferRequest: {
-            to_home: components["schemas"]["Home"];
-        };
-        /**
-         * TransferStep
-         * @description The next step of a transfer, or how it ended.
-         * @enum {string}
-         */
-        TransferStep: "freeze" | "copy" | "verify" | "switch" | "bump" | "purge" | "cancelling" | "done" | "cancelled";
         /**
          * TransitionIn
          * @description The next canonical status.
@@ -20891,109 +20753,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierCreatedOut"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    request_transfer_v1_admin_users__user_id__transfers_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: {
-                gorbusha_admin?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TransferRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Transfer"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    read_transfer_v1_admin_transfers__transfer_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                transfer_id: string;
-            };
-            cookie?: {
-                gorbusha_admin?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Transfer"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    cancel_transfer_v1_admin_transfers__transfer_id__cancel_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                transfer_id: string;
-            };
-            cookie?: {
-                gorbusha_admin?: string | null;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Transfer"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
@@ -28064,12 +27823,11 @@ export interface operations {
             };
         };
     };
-    public_share_v1_files_share__home___token__get: {
+    public_share_v1_files_share__token__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                home: components["schemas"]["Home"];
                 token: string;
             };
             cookie?: never;
@@ -28096,12 +27854,11 @@ export interface operations {
             };
         };
     };
-    download_shared_v1_files_share__home___token__download_post: {
+    download_shared_v1_files_share__token__download_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                home: components["schemas"]["Home"];
                 token: string;
             };
             cookie?: never;
@@ -28675,9 +28432,7 @@ export interface operations {
     };
     list_hidden_files_v1_admin_users__user_id__files_get: {
         parameters: {
-            query: {
-                home: components["schemas"]["Home"];
-            };
+            query?: never;
             header?: never;
             path: {
                 user_id: string;
@@ -28720,11 +28475,7 @@ export interface operations {
                 gorbusha_admin?: string | null;
             };
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RestoreBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -30177,8 +29928,7 @@ export interface operations {
     };
     list_hidden_meetings_v1_admin_users__user_id__notes_get: {
         parameters: {
-            query: {
-                home: components["schemas"]["Home"];
+            query?: {
                 /** @description Items per page, at most the maximum. */
                 limit?: number;
                 /** @description The next_cursor of the previous page; absent for the first page. */
@@ -30226,11 +29976,7 @@ export interface operations {
                 gorbusha_admin?: string | null;
             };
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MeetingRestoreIn"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

@@ -3,8 +3,8 @@
 #   GORBUSHA_API_UPSTREAM          адрес api, host:port;
 #   GORBUSHA_WS_UPSTREAM           адрес шлюза ws, host:port;
 #   GORBUSHA_TLS_CERTIFICATE       цепочка сертификата; GORBUSHA_TLS_CERTIFICATE_KEY — его ключ;
-#   GORBUSHA_CSP_STORAGE_ORIGINS   origin-ы бакетов домов через пробел (аватары, выгрузки);
-#   GORBUSHA_DOWNLOAD_RU_ORIGIN, GORBUSHA_DOWNLOAD_EU_ORIGIN — бакеты домов для скачивания файлов
+#   GORBUSHA_CSP_STORAGE_ORIGINS   origin бакета (аватары, выгрузки);
+#   GORBUSHA_DOWNLOAD_ORIGIN — бакет для скачивания файлов
 #                                (templates/gorbusha/downloads.conf.template);
 #   GORBUSHA_ROBOTS_TAG            X-Robots-Tag (staging: "noindex, nofollow");
 #   GORBUSHA_RESOLVER              DNS, у которого edge переспрашивает адреса api и ws (Docker: 127.0.0.11);
@@ -159,7 +159,7 @@ server {
         try_files /app/index.html =404;
     }
 
-    # Скачивание файлов из бакетов домов (FL-D9). Шаблон с маской: без бакетов файла нет.
+    # Скачивание файлов из бакета (FL-D9). Шаблон с маской: без бакетов файла нет.
     include /tmp/nginx/gorbusha/downloads*.conf;
 
     # Бакетный S3-эндпоинт за тем же TLS (single-host): include есть только при GORBUSHA_S3_PROXY.

@@ -7,14 +7,13 @@ import pytest
 from sqlalchemy import delete
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.tasks.application.attachment_releases import AttachmentReleases
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.task_bench import PARENTS, TaskBench, task_columns
 from tests.harness.connections import Connection
-from tests.harness.database_access import ProcessShape, open_database_access, slot_urls
+from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
 from tests.support.access_model import ResourceRow
 from tests.support.isolation import assert_isolated
@@ -50,7 +49,7 @@ async def attach_each(
 async def test_an_attachment_downloads_for_exactly_those_who_may_read_its_task(
     task_bench: TaskBench, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     rows: list[ResourceRow] = []
     attached: dict[uuid.UUID, uuid.UUID] = {}
 
@@ -78,17 +77,17 @@ async def test_a_task_deleted_past_tasks_routes_gives_its_attachments_back_by_th
     task = await task_bench.task(me)
     upload = await task_bench.files.uploaded(me, b"cascade", "application/pdf")
     await task_bench.call(me, "POST", f"/v1/tasks/{task}/attachments", {"upload_id": str(upload)})
-    async with task_bench.homes.transactions.begin(TenancyScope(Home.EU, me)) as session:
+    async with task_bench.db.transactions.begin(TenancyScope(me)) as session:
         # Каскад мимо маршрутов tasks: так удаляют доска, аккаунт или пространство.
         await session.execute(delete(TaskRecord).where(TaskRecord.id == task))
     waiting = await task_bench.files.used(me)
 
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
         releases = AttachmentReleases(workers.transactions, task_bench.ports)
-        given = await releases.drain(Home.EU)
-        again = await releases.drain(Home.EU)
+        given = await releases.drain()
+        again = await releases.drain()
 
     assert waiting == 7
     assert (given, again) == (1, 0)

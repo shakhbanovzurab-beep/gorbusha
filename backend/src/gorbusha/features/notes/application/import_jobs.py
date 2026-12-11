@@ -13,7 +13,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, Principal
@@ -40,7 +40,7 @@ class ImportJob:
 class ImportJobs:
     """The person's import jobs."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 

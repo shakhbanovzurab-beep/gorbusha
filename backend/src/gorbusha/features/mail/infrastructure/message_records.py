@@ -118,7 +118,7 @@ class Message(ModelBase):
 
 
 class Attachment(ModelBase):
-    """A file of a message, kept in the home's object storage."""
+    """A file of a message, kept in the database's object storage."""
 
     __tablename__ = "mail_attachments"
     __table_args__ = (

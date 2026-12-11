@@ -2,7 +2,7 @@
 
 Creation needs billing's seats: until billing binds its port no workspace is created
 (ADR 0053 point 7). The slug is taken once from the name, the first candidate free in
-the home; the unique index decides, since row-level security hides other workspaces.
+the database; the unique index decides, since row-level security hides other workspaces.
 Suspension keeps everything and closes the workspace to its members (423) until resumed.
 """
 
@@ -18,7 +18,7 @@ from sqlalchemy import insert, update
 from sqlalchemy.dialects.postgresql import insert as upsert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -68,7 +68,7 @@ class Lifecycle:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         outbox: EventOutbox,
         audit: AuditLog,
         ports: PortDirectory,
@@ -85,7 +85,7 @@ class Lifecycle:
         seats: int,
         kind: AccountKind = AccountKind.SUPPLIER,
     ) -> CreatedWorkspace:
-        """A workspace in the person's home with them as its owner and billing's trial."""
+        """A workspace in the database with them as its owner and billing's trial."""
         if scope.user_id is None or scope.org_id is not None:
             message = "пространство создаёт человек, в скоупе без пространства"
             raise ValueError(message)
@@ -96,7 +96,7 @@ class Lifecycle:
             raise AppError("seats_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
         org_id, membership_id = new_id(), new_id()
         owner = scope.user_id
-        async with self._transactions.begin(TenancyScope(scope.home, owner, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(owner, org_id)) as session:
             slug = await claim_slug(session, org_id, name, owner, kind)
             await session.execute(
                 insert(Membership).values(
@@ -122,7 +122,6 @@ class Lifecycle:
             try:
                 await provisioners[0].provision(
                     MailboxRequest(
-                        home=scope.home,
                         org_id=org_id,
                         user_id=scope.user_id,
                         slug=slug,

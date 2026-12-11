@@ -18,7 +18,7 @@ from gorbusha.features.tasks.application.task_writes import NewTask, TaskWrites
 from gorbusha.features.tasks.contracts import ChatOrigin, Messenger
 from gorbusha.features.tasks.domain.tasks import Assignee
 from tests.features.tasks.board_helpers import board, code_of, column_ids, made
-from tests.features.tasks.task_bench import HOME, OUTBOX, TaskBench
+from tests.features.tasks.task_bench import OUTBOX, TaskBench
 
 SENT = datetime(2026, 10, 20, 13, tzinfo=UTC)
 RELEASE = ChatOrigin(
@@ -36,7 +36,7 @@ async def made_from_chat(
 ) -> uuid.UUID:
     """A workspace's task made on the server's path from a chat's message."""
     writes = TaskWrites(
-        bench.homes.transactions,
+        bench.db.transactions,
         bench.ports,
         (OUTBOX, EffectLedger(EffectKeyMetrics(CollectorRegistry()))),
     )
@@ -44,8 +44,8 @@ async def made_from_chat(
         title="Update the release checklist", workspace_id=org, assignee=Assignee(user_id=who),
         chat=chat,
     )  # fmt: skip
-    async with bench.homes.transactions.begin(TenancyScope(HOME, who, org)) as session:
-        return await writes.make(session, Principal(who, HOME, 0), draft)
+    async with bench.db.transactions.begin(TenancyScope(who, org)) as session:
+        return await writes.make(session, Principal(who, 0), draft)
 
 
 async def test_a_chat_task_shows_its_chat_on_the_card_and_its_message_in_the_panel(
@@ -97,13 +97,13 @@ async def test_a_request_never_names_a_chat_source(task_bench: TaskBench) -> Non
 async def test_only_a_workspaces_task_comes_from_a_chat(task_bench: TaskBench) -> None:
     me = uuid.uuid4()
     writes = TaskWrites(
-        task_bench.homes.transactions, task_bench.ports,
+        task_bench.db.transactions, task_bench.ports,
         (OUTBOX, EffectLedger(EffectKeyMetrics(CollectorRegistry()))),
     )  # fmt: skip
 
-    async with task_bench.homes.transactions.begin(TenancyScope(HOME, me)) as session:
+    async with task_bench.db.transactions.begin(TenancyScope(me)) as session:
         with pytest.raises(AppError) as refused:
-            await writes.make(session, Principal(me, HOME, 0), NewTask(title="Лично", chat=RELEASE))
+            await writes.make(session, Principal(me, 0), NewTask(title="Лично", chat=RELEASE))
 
     assert refused.value.code == "validation_error"
 

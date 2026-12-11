@@ -15,7 +15,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
 
@@ -39,13 +38,13 @@ class WrittenFiles(Protocol):
         """The key the writer puts the person's file at."""
         ...
 
-    async def bytes_left(self, home: Home, user_id: UUID) -> int | None:
+    async def bytes_left(self, user_id: UUID) -> int | None:
         """How much of the person's storage is free; None when it is unlimited."""
         ...
 
     async def adopt(self, session: AsyncSession, written: WrittenFile) -> UUID:
         """The written object as the person's File Manager file, in the caller's transaction
-        of the person's home; the same file on a repeat."""
+        of the database; the same file on a repeat."""
         ...
 
 

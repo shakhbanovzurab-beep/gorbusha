@@ -1,14 +1,14 @@
 """Making export archives: claimed by a sweep, written by a task, purged after 7 days.
 
 The sweep claims queued jobs and counts each attempt; a job claimed again after 3 attempts
-is given up. The task streams every owner's files into one ZIP in the home's bucket — no
+is given up. The task streams every owner's files into one ZIP in the bucket — no
 transaction is open while storage is called — then marks the job ready and mails the
 person in the same transaction. An archive whose job vanished meanwhile, because the
 account was erased, is deleted at once.
 """
 
 import json
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Final
 from uuid import UUID
@@ -17,10 +17,9 @@ import structlog
 from sqlalchemy import delete, select, update
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS, AccountRef
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import EmailKind, OutgoingEmail
 from gorbusha.core.email.port import EmailPort
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.schedule.due_rows import DueRows, claim_due
@@ -60,9 +59,9 @@ class ExportRunner:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
-        storage: tuple[Mapping[Home, ObjectStorage], Mapping[Home, MultipartUploads]],
+        storage: tuple[ObjectStorage, MultipartUploads],
         email: EmailPort,
     ) -> None:
         self._transactions = transactions
@@ -70,10 +69,10 @@ class ExportRunner:
         self._objects, self._uploads = storage
         self._email = email
 
-    async def start_due(self, home: Home) -> list[UUID]:
-        """Claim the home's due jobs; the ones to run now, the rest given up."""
+    async def start_due(self) -> list[UUID]:
+        """Claim the database's due jobs; the ones to run now, the rest given up."""
         ready: list[UUID] = []
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             for row in await claim_due(session, DUE, limit=SWEEP_LIMIT, lease=SWEEP_LEASE):
                 given_up = row.attempts >= MAX_ATTEMPTS
                 values = (
@@ -90,21 +89,21 @@ class ExportRunner:
                     ready.append(row.id)
         return ready
 
-    async def make(self, home: Home, job_id: UUID) -> None:
+    async def make(self, job_id: UUID) -> None:
         """Write the job's archive and mark it ready; nothing for a job no longer open."""
-        user_id = await self._start(home, job_id)
+        user_id = await self._start(job_id)
         if user_id is None:
             return
-        account = AccountRef(user_id, home)
+        account = AccountRef(user_id)
         key = archive_key(user_id, job_id)
-        size = await write_archive(self._uploads[home], key, self._entries(account))
+        size = await write_archive(self._uploads, key, self._entries(account))
         if not await self._finish(account, job_id, key, size):
-            await self._objects[home].delete(key)
+            await self._objects.delete(key)
 
-    async def purge(self, home: Home) -> int:
+    async def purge(self) -> int:
         """Delete the archives kept 7 days and the jobs of failures older than that."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             expired = (
                 await session.execute(
                     select(DataExportJob.id, DataExportJob.object_key)
@@ -117,8 +116,8 @@ class ExportRunner:
             ).all()
         keys = [key for _, key in expired if key is not None]
         if keys:
-            await self._objects[home].delete_many(keys)
-        async with self._transactions.begin(TenancyScope(home)) as session:
+            await self._objects.delete_many(keys)
+        async with self._transactions.begin(TenancyScope()) as session:
             await session.execute(
                 delete(DataExportJob).where(DataExportJob.id.in_([job for job, _ in expired]))
             )
@@ -130,8 +129,8 @@ class ExportRunner:
             )
         return len(expired)
 
-    async def _start(self, home: Home, job_id: UUID) -> UUID | None:
-        async with self._transactions.begin(TenancyScope(home)) as session:
+    async def _start(self, job_id: UUID) -> UUID | None:
+        async with self._transactions.begin(TenancyScope()) as session:
             job = await session.get(DataExportJob, job_id, with_for_update=True)
             if job is None or ExportState(job.state) not in OPEN_STATES:
                 return None
@@ -151,14 +150,14 @@ class ExportRunner:
                 paths.append(path)
                 yield path, file.chunks
         manifest = {
-            "account": str(account.user_id), "home": account.home.value,
-            "created_at": datetime.now(UTC).isoformat(), "files": paths,
+            "account": str(account.user_id), "created_at": datetime.now(UTC).isoformat(),
+            "files": paths,
         }  # fmt: skip
         yield MANIFEST, _once(json.dumps(manifest, indent=2).encode())
 
     async def _finish(self, account: AccountRef, job_id: UUID, key: str, size: int) -> bool:
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(account.home, account.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(account.user_id)) as session:
             job = await session.get(DataExportJob, job_id, with_for_update=True)
             user = await session.get(User, account.user_id)
             if job is None or job.state != ExportState.RUNNING or user is None:

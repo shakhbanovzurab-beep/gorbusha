@@ -1,6 +1,6 @@
 """The recovery of runs from the database (§8.1 "the queue may be lost, the sweep restores", §13.3).
 
-Every minute per home the sweep finds unfinished runs whose stage's task seems lost: a run
+Every minute the sweep finds unfinished runs whose stage's task seems lost: a run
 whose first stage never started (twenty seconds after its creation — a repeated send is
 claimed once), a stage given back for another attempt and not delivered for three minutes
 (longer than the broker's longest back-off), or a stage running longer than a worker may
@@ -19,8 +19,7 @@ from typing import Final
 import structlog
 from sqlalchemy import ColumnElement, and_, or_, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.application.pipeline import PipelineEngine
 from gorbusha.features.notes.application.run_rows import progress_of
@@ -70,7 +69,7 @@ class RunRecovery:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PipelineEngine, PipelineMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -78,8 +77,8 @@ class RunRecovery:
         self._engine, self._metrics = collaborators
         self._clock = clock
 
-    async def run(self, home: Home) -> int:
-        """One pass over the home; how many stages were sent again."""
+    async def run(self) -> int:
+        """One pass over the database; how many stages were sent again."""
         now = self._clock()
         stalled = (
             select(RunRecord)
@@ -97,7 +96,7 @@ class RunRecovery:
             .order_by(RunRecord.created_at)
             .limit(OPEN_LIMIT)
         )
-        async with self._transactions.begin(TenancyScope(home), read_only=True, sweep=True) as s:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as s:
             runs = (await s.scalars(stalled)).all()
             waiting = (await s.execute(open_runs)).all()
         # Прогон, чью стадию этот образ ещё не умеет, ждёт новой версии, а не обхода.
@@ -107,7 +106,7 @@ class RunRecovery:
             if (stage := next_stage(RunSource(source), progress_of(state))) is not None
             and self._engine.handles(stage)
         ]
-        self._metrics.oldest_open(home, (now - workable[0]).total_seconds() if workable else 0.0)
+        self._metrics.oldest_open((now - workable[0]).total_seconds() if workable else 0.0)
         sent = 0
         for run in runs:
             progress = progress_of(run.stage_state)
@@ -123,8 +122,8 @@ class RunRecovery:
             # стадия уже начиналась; не начинавшуюся отправляем после FRESH_AFTER.
             if record.status is not StageStatus.PENDING and now - run.updated_at <= LOST_AFTER:
                 continue
-            await self._engine.kick(TenancyScope(home, run.user_id, run.org_id), run.id, stage)
+            await self._engine.kick(TenancyScope(run.user_id, run.org_id), run.id, stage)
             sent += 1
         if sent:
-            log.info("Стадии прогонов отправлены заново", home=home.value, stages=sent)
+            log.info("Стадии прогонов отправлены заново", stages=sent)
         return sent

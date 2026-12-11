@@ -10,17 +10,12 @@ from sqlalchemy import func, select
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads, CatalogRowFacts
 from gorbusha.features.catalog.application.importer import PriceListImporter
-from gorbusha.features.catalog.application.markup import (
-    Markup,
-    MarkupRuleDraft,
-    OverrideValue,
-)
+from gorbusha.features.catalog.application.markup import Markup, MarkupRuleDraft, OverrideValue
 from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.tasks import RecomputePayload
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
@@ -33,6 +28,7 @@ from gorbusha.features.catalog.infrastructure.records import (
 )
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 class Tasks:
@@ -62,9 +58,9 @@ def row(name: str, brand: str, price: str, sku: str, stock: int = 5) -> ParsedRo
     )
 
 
-async def seed(homes: DatabaseAccess) -> uuid.UUID:
+async def seed(db: DatabaseAccess) -> uuid.UUID:
     org, user, vendor, price_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(Vendor(id=vendor, org_id=org, name="Acme", normalized_name="acme"))
         await session.flush()
         session.add(
@@ -86,10 +82,9 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
             )
         )
     importer = PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )
     await importer._write(
-        Home.RU,
         org,
         price_id,
         ParseResult(
@@ -103,20 +98,19 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
     return org
 
 
-def service(homes: DatabaseAccess, tasks: Tasks) -> Markup:
-    return Markup(homes.transactions, tasks)
+def service(db: DatabaseAccess, tasks: Tasks) -> Markup:
+    return Markup(db.transactions, tasks)
 
 
 async def test_a_rule_is_saved_and_rebuilds_in_its_task(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
+    org = await seed(db)
     tasks = Tasks()
-    markups = service(homes, tasks)
+    markups = service(db, tasks)
 
     rule = await markups.create_rule(
-        Home.RU,
         org,
         MarkupRuleDraft("category", "phones", "percent", Decimal("10")),
     )
@@ -129,85 +123,78 @@ async def test_a_rule_is_saved_and_rebuilds_in_its_task(
     )
     assert tasks.sent[-1].markup_scope == "category"
     assert tasks.sent[-1].target == "phones"
-    await RecomputeListings(homes.transactions).run(tasks.sent[-1])
-    assert (await row_of(homes, org, "Apple|iphone 15")).sale == Decimal("1100")
-    assert (await row_of(homes, org, "Apple|airpods pro")).sale == Decimal("200")
+    await RecomputeListings(db.transactions).run(tasks.sent[-1])
+    assert (await row_of(db, org, "Apple|iphone 15")).sale == Decimal("1100")
+    assert (await row_of(db, org, "Apple|airpods pro")).sale == Decimal("200")
 
-    toggled = await markups.toggle_rule(Home.RU, org, rule.id)
+    toggled = await markups.toggle_rule(org, rule.id)
     assert not toggled.active
-    await RecomputeListings(homes.transactions).run(tasks.sent[-1])
-    assert (await row_of(homes, org, "Apple|iphone 15")).sale == Decimal("1000")
+    await RecomputeListings(db.transactions).run(tasks.sent[-1])
+    assert (await row_of(db, org, "Apple|iphone 15")).sale == Decimal("1000")
 
 
 async def test_an_override_beats_the_rule_and_can_be_cleared(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
+    org = await seed(db)
     tasks = Tasks()
-    markups = service(homes, tasks)
-    await markups.create_rule(
-        Home.RU, org, MarkupRuleDraft("category", "phones", "percent", Decimal("10"))
-    )
-    await RecomputeListings(homes.transactions).run(tasks.sent[-1])
+    markups = service(db, tasks)
+    await markups.create_rule(org, MarkupRuleDraft("category", "phones", "percent", Decimal("10")))
+    await RecomputeListings(db.transactions).run(tasks.sent[-1])
 
-    await markups.override(Home.RU, org, "Apple|iphone 15", OverrideValue("fixed", Decimal("500")))
-    assert (await row_of(homes, org, "Apple|iphone 15")).sale == Decimal("1500")
+    await markups.override(org, "Apple|iphone 15", OverrideValue("fixed", Decimal("500")))
+    assert (await row_of(db, org, "Apple|iphone 15")).sale == Decimal("1500")
 
-    await markups.clear_override(Home.RU, org, "Apple|iphone 15")
-    assert (await row_of(homes, org, "Apple|iphone 15")).sale == Decimal("1100")
+    await markups.clear_override(org, "Apple|iphone 15")
+    assert (await row_of(db, org, "Apple|iphone 15")).sale == Decimal("1100")
 
 
 async def test_a_bulk_override_updates_only_the_found_products(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
-    markups = service(homes, Tasks())
+    org = await seed(db)
+    markups = service(db, Tasks())
 
     updated = await markups.bulk_override(
-        Home.RU,
         org,
         ["Apple|iphone 15", "Apple|airpods pro", "missing|product"],
         OverrideValue("fixed", Decimal("100")),
     )
 
     assert updated == 2
-    assert (await row_of(homes, org, "Apple|iphone 15")).sale == Decimal("1100")
-    assert (await row_of(homes, org, "Apple|airpods pro")).sale == Decimal("300")
+    assert (await row_of(db, org, "Apple|iphone 15")).sale == Decimal("1100")
+    assert (await row_of(db, org, "Apple|airpods pro")).sale == Decimal("300")
 
 
 async def test_clearing_all_overrides_schedules_the_whole_account(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
+    org = await seed(db)
     tasks = Tasks()
-    markups = service(homes, tasks)
-    await markups.bulk_override(
-        Home.RU, org, ["Apple|iphone 15"], OverrideValue("fixed", Decimal("100"))
-    )
+    markups = service(db, tasks)
+    await markups.bulk_override(org, ["Apple|iphone 15"], OverrideValue("fixed", Decimal("100")))
 
-    await markups.clear_all(Home.RU, org)
+    await markups.clear_all(org)
 
     assert tasks.sent[-1].markup_scope == "all"
     assert tasks.sent[-1].target is None
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         overrides = await session.scalar(select(func.count()).select_from(MarkupOverride))
     assert overrides == 0
 
 
-async def test_an_unknown_rule_is_not_found(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_an_unknown_rule_is_not_found(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed(homes)
+    org = await seed(db)
 
     with pytest.raises(AppError) as raised:
-        await service(homes, Tasks()).toggle_rule(Home.RU, org, uuid.uuid4())
+        await service(db, Tasks()).toggle_rule(org, uuid.uuid4())
 
     assert raised.value.code == "markup_rule_not_found"
 
 
-async def row_of(homes: DatabaseAccess, org: uuid.UUID, key: str) -> CatalogRowFacts:
-    return await CatalogReads(homes.transactions).row(Home.RU, org, key)
+async def row_of(db: DatabaseAccess, org: uuid.UUID, key: str) -> CatalogRowFacts:
+    return await CatalogReads(db.transactions).row(org, key)

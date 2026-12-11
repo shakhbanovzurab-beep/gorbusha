@@ -1,6 +1,6 @@
 """Support's view of a person's deleted meetings and their restore (MT-D8, as files' FL-D5).
 
-Support pages a person's meetings deleted within 7 days in the person's home and restores
+Support pages a person's meetings deleted within 7 days in the database and restores
 one: it comes back in its scope, shared nowhere (its link went with the deletion), with
 `notes.meeting.restored`. While the account is in identity's deletion window support
 neither lists nor restores its meetings (409 `account_deletion_scheduled`): only
@@ -20,10 +20,9 @@ from sqlalchemy import Table, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.account_data.handlers import AccountRef
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
@@ -75,7 +74,7 @@ class SupportMeetings:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, EventOutbox],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -83,9 +82,7 @@ class SupportMeetings:
         self._ports, self._outbox = collaborators
         self._clock = clock
 
-    async def of_person(
-        self, home: Home, user_id: UUID, request: PageRequest
-    ) -> Page[HiddenMeeting]:
+    async def of_person(self, user_id: UUID, request: PageRequest) -> Page[HiddenMeeting]:
         """The person's deleted meetings, the latest deletion first; the reading is audited."""
         after = None
         if request.cursor is not None:
@@ -95,11 +92,15 @@ class SupportMeetings:
             MeetingRecord.user_id == user_id,
             MeetingRecord.deleted_at > purge_after(self._clock()),
         )
-        async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id)) as session:
             if await account_hidden(session, user_id):
                 raise in_deletion_window()
             rows = (await session.scalars(HIDDEN_ORDER.page(statement, after, request.limit))).all()
-            await self._audit(session, AccountRef(user_id, home), OperatorAction.MEETINGS_LISTED)
+            await self._audit(
+                session,
+                AccountRef(user_id),
+                OperatorAction.MEETINGS_LISTED,
+            )
         found = [
             HiddenMeeting(r.id, r.title, r.started_at, r.seconds, r.deleted_at)
             for r in rows
@@ -110,15 +111,15 @@ class SupportMeetings:
             lambda m: HiddenPosition(deleted_at=m.deleted_at, meeting_id=m.meeting_id),
         )  # fmt: skip
 
-    async def restore(self, home: Home, user_id: UUID, meeting_id: UUID) -> None:
+    async def restore(self, user_id: UUID, meeting_id: UUID) -> None:
         """Bring a deleted meeting back, shared nowhere; audited."""
-        async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(user_id), read_only=True) as session:
             org_id = await session.scalar(
                 select(MeetingRecord.org_id).where(
                     MeetingRecord.id == meeting_id, MeetingRecord.user_id == user_id
                 )
             )
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             if await account_hidden(session, user_id):
                 raise in_deletion_window()
             meeting = await session.scalar(
@@ -137,7 +138,7 @@ class SupportMeetings:
                 session,
                 MeetingRestored(meeting_id=meeting.id, user_id=user_id, org_id=meeting.org_id),
             )
-            target = AccountRef(user_id, home)
+            target = AccountRef(user_id)
             await self._audit(session, target, OperatorAction.MEETING_RESTORED, meeting.id)
 
     async def _audit(

@@ -16,9 +16,8 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.sql_query import ALLOWED_TABLES
 
@@ -63,17 +62,15 @@ class TableFacts:
 class CatalogSchema:
     """Reads the catalogue's tables, columns and sample rows for Leo's SQL."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     async def read(
-        self, home: Home, org_id: UUID, table: str | None, sample_rows: int
+        self, org_id: UUID, table: str | None, sample_rows: int
     ) -> tuple[TableFacts, ...]:
         """Every allowed table's columns, or one table with its row count and sample rows."""
         wanted = None if table is None else _checked(table)
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             names = sorted(ALLOWED_TABLES) if wanted is None else [wanted]
             columns = await _columns(session, names)
             if wanted is None:

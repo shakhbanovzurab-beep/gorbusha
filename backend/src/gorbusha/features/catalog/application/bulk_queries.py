@@ -18,8 +18,7 @@ from sqlalchemy import Select, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.catalog_reads import (
     BestOfferFacts,
@@ -106,21 +105,19 @@ def supplier_fingerprint_statement(org_id: UUID) -> Select[Any]:
     )
 
 
-async def supplier_fingerprint(transactions: HomeTransactions, home: Home, org_id: UUID) -> str:
+async def supplier_fingerprint(transactions: Transactions, org_id: UUID) -> str:
     """The current fingerprint of the supplier catalogue, without building the rows."""
     async with transactions.begin(
-        TenancyScope(home, org_id=org_id), read_only=True, repeatable=True
+        TenancyScope(org_id=org_id), read_only=True, repeatable=True
     ) as session:
         values = (await session.execute(supplier_fingerprint_statement(org_id))).one()
     return _fingerprint(values[0], values[1], values[2])
 
 
-async def supplier_source(
-    transactions: HomeTransactions, home: Home, org_id: UUID
-) -> SupplierSource:
+async def supplier_source(transactions: Transactions, org_id: UUID) -> SupplierSource:
     """Every supplier row with the fingerprint of the same repeatable-read state."""
     async with transactions.begin(
-        TenancyScope(home, org_id=org_id), read_only=True, repeatable=True
+        TenancyScope(org_id=org_id), read_only=True, repeatable=True
     ) as session:
         # bulk-чтение соединяет тысячи строк: вложенный цикл на них квадратичен, а оценки
         # планировщика после импорта ещё не обновлены, поэтому хеш-соединение задаётся явно.

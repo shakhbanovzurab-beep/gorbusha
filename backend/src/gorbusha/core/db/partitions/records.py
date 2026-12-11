@@ -1,4 +1,4 @@
-"""The partition policy of each partitioned table, in every home (§8.2; F1 audit A8).
+"""The partition policy of each partitioned table, (§8.2; F1 audit A8).
 
 Migrations write it when they create a partitioned parent and remove it before they drop
 one; the application only reads which tables the upkeep tick serves.

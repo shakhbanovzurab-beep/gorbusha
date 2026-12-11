@@ -13,7 +13,6 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
@@ -21,14 +20,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "173ed4677079"
 down_revision: str | None = "fb74f9126b03"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES = ("agent_images", "agent_image_releases")
 RELEASED_FUNCTION = """
@@ -58,7 +55,6 @@ def moment(name: str) -> sa.Column[datetime]:
     return sa.Column(name, sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the pictures, their releases and the trigger between them."""
     op.create_table(
@@ -98,7 +94,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.execute(RELEASED_TRIGGER)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the trigger, the releases and the pictures."""
     op.execute("DROP TRIGGER agent_images_released ON agent_images")

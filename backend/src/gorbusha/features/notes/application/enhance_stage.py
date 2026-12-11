@@ -1,20 +1,18 @@
 """Correcting a recording's transcript before it becomes lines (DeepSeek Flash by default).
 
-The raw transcript is read from the home's bucket, sent in small batches — the model sees
+The raw transcript is read from the bucket, sent in small batches — the model sees
 its speakers and text — and written back with the text corrected but the timing and
 speakers untouched. A batch the model cannot answer keeps its original text; the stage
 never loses speech because of the model.
 """
 
 import json
-from collections.abc import Mapping
 from typing import Any, Final
 
 from pydantic import BaseModel
 
 from gorbusha.core.ai.calls import ModelRoute
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.notes.application.notes_model import NotesModel, Question
@@ -45,8 +43,8 @@ class EnhanceStage:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        collaborators: tuple[PortDirectory, Mapping[Home, ObjectStorage]],
+        transactions: Transactions,
+        collaborators: tuple[PortDirectory, ObjectStorage],
         model: tuple[NotesModel, ModelRoute],
         metrics: NotesMetrics,
     ) -> None:
@@ -62,7 +60,7 @@ class EnhanceStage:
             consent = await cross_border(session, self._ports, meeting.user_id)
         if not consent:
             raise StageFailedError("consent_required")
-        raw = await self._read(work.scope.home, raw_key)
+        raw = await self._read(raw_key)
         # Distinct from the transcribe stage's part numbers so the effect keys never collide.
         chunk_number = 10_000
         for part in raw.get("parts", []):
@@ -99,10 +97,10 @@ class EnhanceStage:
                             chunk[line.index]["text"] = line.text
                 chunk_number += 1
         body = json.dumps(raw, ensure_ascii=False).encode()
-        await self._storage[work.scope.home].put(raw_key, body, content_type="application/json")
+        await self._storage.put(raw_key, body, content_type="application/json")
 
-    async def _read(self, home: Home, key: str) -> dict[str, Any]:
-        async with self._storage[home].open(key) as stream:
+    async def _read(self, key: str) -> dict[str, Any]:
+        async with self._storage.open(key) as stream:
             body = b"".join([chunk async for chunk in stream.chunks(1024 * 1024)])
         try:
             loaded = json.loads(body)

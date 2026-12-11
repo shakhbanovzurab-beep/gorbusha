@@ -6,7 +6,7 @@ from typing import Annotated
 
 from fastapi import Depends, Header
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
@@ -14,7 +14,7 @@ from gorbusha.features.workspaces.contracts import ACCOUNT_READER, Permission, c
 
 
 def whiteboard_principal(
-    transactions: HomeTransactions, ports: PortDirectory
+    transactions: Transactions, ports: PortDirectory
 ) -> Callable[..., Awaitable[Principal]]:
     """The person with the account their panel acts for; personal boards without a panel."""
     person_dependency = bearer_principal(ports)
@@ -26,9 +26,7 @@ def whiteboard_principal(
     ) -> Principal:
         if portal_role is None:
             return person
-        async with transactions.begin(
-            TenancyScope(person.home, person.user_id), read_only=True
-        ) as session:
+        async with transactions.begin(TenancyScope(person.user_id), read_only=True) as session:
             memberships = await ports.get(ACCOUNT_READER).memberships(session, person.user_id)
         membership = choose_account(memberships, portal_role, Permission.CABINET)
         return replace(person, account_id=membership.org_id)

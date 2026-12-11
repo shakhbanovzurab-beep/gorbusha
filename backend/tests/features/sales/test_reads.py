@@ -4,7 +4,6 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.sales.application.reads import SalesQuery, SalesReads
 from gorbusha.features.sales.infrastructure.records import Sale, SaleItem
@@ -14,7 +13,7 @@ from tests.harness.run_slot import RunSlot
 NOW = datetime.now(UTC)
 
 
-async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     user, org = uuid.uuid4(), uuid.uuid4()
     rows = [
         ("ПР-00001", "site", "paid", "Анна", NOW - timedelta(days=1), "1000", "700", "Phone"),
@@ -22,7 +21,7 @@ async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
         ("ПР-00003", "site", "pending", "Пётр", NOW - timedelta(days=3), "200", "100", "Cable"),
         ("ПР-00004", "site", "paid", "Старый", NOW - timedelta(days=40), "900", "800", "Old"),
     ]
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         for number, channel, status, customer, at, total, cost, name in rows:
             sale_id = uuid.uuid4()
             session.add(
@@ -59,10 +58,10 @@ async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     return user, org
 
 
-async def test_totals_count_only_paid_sales(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_totals_count_only_paid_sales(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    _, org = await seed(homes)
-    page = await SalesReads(homes.transactions).page(Home.RU, org, SalesQuery(period=30))
+    _, org = await seed(db)
+    page = await SalesReads(db.transactions).page(org, SalesQuery(period=30))
 
     assert page.totals.paid_count == 2
     assert page.totals.revenue == Decimal("1500")
@@ -75,30 +74,28 @@ async def test_totals_count_only_paid_sales(homes: DatabaseAccess, run_slot: Run
 
 
 async def test_channel_search_and_period_narrow_the_page(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    _, org = await seed(homes)
-    reads = SalesReads(homes.transactions)
+    _, org = await seed(db)
+    reads = SalesReads(db.transactions)
 
-    site = await reads.page(Home.RU, org, SalesQuery(period=30, channel="site"))
-    found = await reads.page(Home.RU, org, SalesQuery(period=30, query="Case"))
-    old = await reads.page(Home.RU, org, SalesQuery(period=7))
+    site = await reads.page(org, SalesQuery(period=30, channel="site"))
+    found = await reads.page(org, SalesQuery(period=30, query="Case"))
+    old = await reads.page(org, SalesQuery(period=7))
 
     assert {sale.number for sale in site.items} == {"ПР-00001", "ПР-00003"}
     assert [sale.number for sale in found.items] == ["ПР-00002"]
     assert {sale.number for sale in old.items} == {"ПР-00001", "ПР-00002", "ПР-00003"}
 
 
-async def test_the_cursor_pages_without_repeating(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_the_cursor_pages_without_repeating(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    _, org = await seed(homes)
-    reads = SalesReads(homes.transactions)
+    _, org = await seed(db)
+    reads = SalesReads(db.transactions)
 
-    first = await reads.page(Home.RU, org, SalesQuery(period=30, limit=2))
-    second = await reads.page(
-        Home.RU, org, SalesQuery(period=30, limit=2, cursor=first.next_cursor)
-    )
+    first = await reads.page(org, SalesQuery(period=30, limit=2))
+    second = await reads.page(org, SalesQuery(period=30, limit=2, cursor=first.next_cursor))
 
     assert len(first.items) == 2
     assert first.next_cursor is not None
@@ -107,9 +104,9 @@ async def test_the_cursor_pages_without_repeating(homes: DatabaseAccess, run_slo
     assert second.next_cursor is None
 
 
-async def test_another_store_sees_nothing(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_another_store_sees_nothing(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    await seed(homes)
-    other = await SalesReads(homes.transactions).page(Home.RU, uuid.uuid4(), SalesQuery())
+    await seed(db)
+    other = await SalesReads(db.transactions).page(uuid.uuid4(), SalesQuery())
     assert other.items == ()
     assert other.totals.revenue == Decimal("0")

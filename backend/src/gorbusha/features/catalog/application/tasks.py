@@ -5,12 +5,12 @@ from typing import Final, Protocol
 from uuid import UUID
 
 from gorbusha.core.tasks.declaration import RETRY_TRANSIENT, TaskDeclaration
-from gorbusha.core.tasks.payloads import HomeTaskPayload, TaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload, TaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 
 
-class ParsePriceListPayload(HomeTaskPayload):
-    """The price list to parse in its account's home."""
+class ParsePriceListPayload(ScopedTaskPayload):
+    """The price list to parse in its account's scope."""
 
     price_list_id: UUID
     file_key: str
@@ -25,7 +25,7 @@ PARSE_PRICE_LIST: Final = TaskDeclaration(
 )
 
 
-class RecomputePayload(HomeTaskPayload):
+class RecomputePayload(ScopedTaskPayload):
     """The markup scope whose listings to rebuild."""
 
     markup_scope: str
@@ -41,7 +41,7 @@ RECOMPUTE_LISTINGS: Final = TaskDeclaration(
 )
 
 
-class BuildExportPayload(HomeTaskPayload):
+class BuildExportPayload(ScopedTaskPayload):
     """The export job to build."""
 
     export_id: UUID

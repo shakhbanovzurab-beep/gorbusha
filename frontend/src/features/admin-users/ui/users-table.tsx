@@ -4,7 +4,7 @@ import { Link } from "@/lib/navigation";
 
 import type { AdminUser } from "../domain/contract";
 import { type DisplayZone, formatDate, formatDateTime } from "../domain/format";
-import { ACCOUNT_STATUS_LABEL, homeLabel } from "../domain/labels";
+import { ACCOUNT_STATUS_LABEL } from "../domain/labels";
 import { AccountKindBadge } from "./account-kind-badge";
 import { StateBadge } from "./state-badge";
 
@@ -19,7 +19,6 @@ export function UsersTable({ users, shown }: { users: AdminUser[]; shown: Displa
             <TableHead>Тип</TableHead>
             <TableHead>Компания</TableHead>
             <TableHead>Состояние</TableHead>
-            <TableHead>Дом данных</TableHead>
             <TableHead>Создан</TableHead>
             <TableHead>Последний вход</TableHead>
           </TableRow>
@@ -47,7 +46,6 @@ export function UsersTable({ users, shown }: { users: AdminUser[]; shown: Displa
                   <StateBadge state={user.state} />
                 )}
               </TableCell>
-              <TableCell>{homeLabel(user.home)}</TableCell>
               <TableCell className="tabular-nums">{formatDate(user.created_at, shown)}</TableCell>
               <TableCell className="whitespace-nowrap tabular-nums">
                 {user.last_login_at ? formatDateTime(user.last_login_at, shown) : "ещё не входил"}

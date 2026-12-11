@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 import httpx
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.declaration import TaskDeclaration
@@ -26,10 +25,9 @@ from gorbusha.features.files.domain.purposes import UploadPurpose
 from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
 from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
 from tests.features.files.upload_bench import UploadBench, person
-from tests.harness.database_access import ProcessShape, open_database_access, slot_urls
+from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
 
-HOME = Home.EU
 EDGE = "https://gorbusha.tech/dl"
 
 
@@ -57,7 +55,7 @@ class Holding:
 
     async def uploaded(self, who: uuid.UUID, body: bytes, content_type: str) -> uuid.UUID:
         """A ready `task_attachment` upload of `body` by the person."""
-        principal = person(HOME, who)
+        principal = person(who)
         request = UploadRequest(UploadPurpose.TASK_ATTACHMENT, "Схема.png", content_type, len(body))
         view = await self.uploads.service.create(principal, request)
         [link] = view.links
@@ -73,8 +71,8 @@ class Holding:
         """A File Manager file of the person, counted in their storage: its id and key."""
         file_id = uuid.uuid4()
         key = file_key(PersonOwner(who), file_id)
-        await self.uploads.objects[HOME].put(key, body, content_type="application/pdf")
-        async with self.uploads.transactions.begin(TenancyScope(HOME, who)) as session:
+        await self.uploads.objects.put(key, body, content_type="application/pdf")
+        async with self.uploads.transactions.begin(TenancyScope(who)) as session:
             session.add(StorageUsageRecord(user_id=who, used_bytes=len(body)))
             session.add(
                 StorageFileRecord(
@@ -86,20 +84,18 @@ class Holding:
 
     async def used(self, who: uuid.UUID) -> int:
         """The person's used bytes."""
-        async with self.uploads.transactions.begin(
-            TenancyScope(HOME, who), read_only=True
-        ) as session:
+        async with self.uploads.transactions.begin(TenancyScope(who), read_only=True) as session:
             row = await session.get(StorageUsageRecord, who)
         return 0 if row is None else row.used_bytes
 
     async def exists(self, key: str) -> bool:
         """Whether the bucket still has the object."""
-        return await self.uploads.objects[HOME].head(key) is not None
+        return await self.uploads.objects.head(key) is not None
 
     async def make_previews(self) -> None:
         """Run every queued preview, as the workers would."""
         for payload in self.queued.payloads:
-            await self.previews.make(payload.home, payload.held_id)
+            await self.previews.make(payload.held_id)
 
 
 @asynccontextmanager
@@ -113,7 +109,7 @@ async def holding(
         (queued, uploads.claims),
     )  # fmt: skip
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
         previews = Previews(workers.transactions, (uploads.objects, uploads.deleter), queued)
         yield Holding(uploads, held, previews, queued)

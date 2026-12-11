@@ -3,7 +3,7 @@
 # Логи: строки контейнеров из json-file Docker. Отправляются только контейнеры, чьи строки несут
 # метки Compose (опция журнала `labels`) и чей проект совпадает с GORBUSHA_LOG_PROJECTS: на одной машине
 # живут и staging, и локальное окружение, и их журналы не смешиваются. Метки Loki — только service,
-# role, level, home (§16.7); идентификаторы — в структурированные метаданные; тело — исходная строка.
+# role, level (§16.7); идентификаторы — в структурированные метаданные; тело — исходная строка.
 #
 # Трейсы: OTLP от процессов; хвостовая выборка держит все трейсы с ошибкой, все медленные HTTP-запросы
 # и 5% остальных.
@@ -72,7 +72,6 @@ processors:
           # Строка процесса бэкенда — JSON (core/observability/logs.py); у остальных служб — текст.
           - merge_maps(log.cache, ParseJSON(log.body), "upsert") where IsMatch(log.body, "^\\{")
           - set(log.attributes["role"], log.cache["role"]) where log.cache["role"] != nil
-          - set(log.attributes["home"], log.cache["home"]) where log.cache["home"] != nil
           - set(log.attributes["level"], log.cache["level"]) where log.cache["level"] != nil
           - set(log.severity_text, log.cache["level"]) where log.cache["level"] != nil
           - set(log.severity_number, SEVERITY_NUMBER_DEBUG) where log.cache["level"] == "debug"
@@ -97,7 +96,7 @@ processors:
           - set(log.attributes["task_id"], log.cache["task_id"]) where log.cache["task_id"] != nil and (log.cache["role"] != nil or log.cache["path_class"] != nil)
           - set(log.attributes["event_id"], log.cache["event_id"]) where log.cache["event_id"] != nil and (log.cache["role"] != nil or log.cache["path_class"] != nil)
           # Закрытый список: метки и идентификаторы; всё прочее остаётся только в теле строки.
-          - keep_keys(log.attributes, ["service", "role", "level", "home", "request_id", "user_id", "org_id", "session_id", "task_id", "event_id"])
+          - keep_keys(log.attributes, ["service", "role", "level", "request_id", "user_id", "org_id", "session_id", "task_id", "event_id"])
 
   # Последний рубеж (§16.8): значения вида адреса почты, JWT, bearer-токена и пароля в адресе
   # маскируются в строках, атрибутах, именах и событиях спанов, какой бы процесс их ни написал.
@@ -131,13 +130,12 @@ processors:
           - 'replace_all_patterns(spanevent.attributes, "value", "(?i)bearer\\s+[A-Za-z0-9._~+/=-]{8,}", "Bearer <token>")'
           - 'replace_all_patterns(spanevent.attributes, "value", "://[^:/@\\s\"]+:[^@\\s/\"]+@", "://<credentials>@")'
 
-  # Метки Loki переезжают в ресурс: строки группируются по service, role, level, home.
+  # Метки Loki переезжают в ресурс: строки группируются по service, role, level.
   groupbyattrs/loki_labels:
     keys:
       - service
       - role
       - level
-      - home
 
   # Атрибуты, в которых бывает ввод пользователя: адрес клиента, его user agent, сырые путь и запрос
   # (§16.8). Бэкенд их не пишет (core/observability/span_privacy.py); edge NGINX пишет по умолчанию.

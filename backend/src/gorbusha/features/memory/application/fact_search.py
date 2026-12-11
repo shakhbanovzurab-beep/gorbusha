@@ -4,8 +4,7 @@ With words, the person's current facts nearest to them: the words are embedded o
 facts' model and the exact nearest are read through the b-tree on the person, above the
 recall floor, the closest first. Without words, the pinned facts and then the most recently
 confirmed. Only current facts in Personal and the workspaces the person is in now; nothing
-while memory is off. A Russian-home person's words reach the embedding model only with their
-cross-border consent, and a person known to hold nothing spares the call.
+while memory is off. A person known to hold nothing spares the call.
 """
 
 from collections.abc import Sequence
@@ -20,11 +19,9 @@ from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.errors import AiCallError
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import CONSENT_READER
 from gorbusha.features.memory.application.fact_list import FactLists
 from gorbusha.features.memory.application.fact_rows import FACT, fact_of, visible
 from gorbusha.features.memory.application.recall import EMPTY
@@ -76,7 +73,7 @@ class FactSearch:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[FactLists, Embedder, Redis, PortDirectory],
     ) -> None:
         self._transactions = transactions
@@ -109,10 +106,7 @@ class FactSearch:
         async with self._transactions.begin(scope, read_only=True) as session:
             if not await memory_on(session, user_id):
                 return SearchOutcome.OFF, False
-            consent = scope.home is not Home.RU or await self._ports.get(
-                CONSENT_READER
-            ).cross_border(session, user_id)
-        return (None if consent else SearchOutcome.NO_CONSENT), consent
+        return None, True
 
     async def _read(
         self, scope: TenancyScope, user_id: UUID, vector: Sequence[float] | None

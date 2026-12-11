@@ -2,15 +2,13 @@
 
 import uuid
 
-import pytest
 import sqlalchemy as sa
 from redis.asyncio import Redis
 
 from gorbusha.core.events.relay import OutboxRelay
 from gorbusha.core.events.system import RELAY_OUTBOX
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.events.bench import (
     Applied,
@@ -39,46 +37,42 @@ DIRECTORY = "directory.note_seen"
 
 
 async def write_note_with_effect(
-    bench: EventBench, homes: DatabaseAccess, table: sa.TableClause, home: Home
+    bench: EventBench,
+    db: DatabaseAccess,
+    table: sa.TableClause,
 ) -> uuid.UUID:
     """The producer's transaction: its own row and the event about it, in a company's scope."""
     record_id = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(home, USER_ID, ORG_ID)) as session:
+    async with db.transactions.begin(TenancyScope(USER_ID, ORG_ID)) as session:
         await session.execute(sa.insert(table).values(id=record_id, org_id=ORG_ID, note="note"))
         return await bench.outbox.add(
             session, NoteWritten(record_id=record_id, state=NoteState.FINAL)
         )
 
 
-@pytest.mark.parametrize("home", list(Home))
 async def test_an_event_committed_with_its_effect_reaches_each_subscriber_once(
     valkey: Redis,
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     probe_table: sa.TableClause,
     run_slot: RunSlot,
-    home: Home,
 ) -> None:
     applied = Applied()
     subscribers = [
         recording(MAIL, applied, queue=TaskQueue.CRITICAL),
         recording(INDEX, applied),
     ]
-    bench = event_bench(valkey, homes, subscribers)
-    event_id = await write_note_with_effect(bench, homes, probe_table, home)
+    bench = event_bench(valkey, db, subscribers)
+    event_id = await write_note_with_effect(bench, db, probe_table)
 
     async with running(bench.tasks.broker(TaskQueue.CRITICAL)), running(bench.tasks.broker()):
-        await bench.tasks.system.sender.send_tick(
-            RELAY_OUTBOX, HomeTaskPayload(home=home), home.value
-        )
+        await bench.tasks.system.sender.send_tick(RELAY_OUTBOX, ScopedTaskPayload())
         await eventually(runs(bench, TaskQueue.CRITICAL, f"events.{MAIL}", "succeeded"))
         await eventually(runs(bench, TaskQueue.DEFAULT, f"events.{INDEX}", "succeeded"))
 
-    connection = run_slot.claimed.connections[home]
+    connection = run_slot.claimed.connection
     assert sorted(applied.consumers()) == [MAIL, INDEX]
     assert {received.event_id for _, received in applied.events} == {event_id}
-    assert {received.scope for _, received in applied.events} == {
-        TenancyScope(home, USER_ID, ORG_ID)
-    }
+    assert {received.scope for _, received in applied.events} == {TenancyScope(USER_ID, ORG_ID)}
     marks = await fetch_rows(connection, "SELECT consumer, event_id FROM processed_events")
     assert sorted((mark["consumer"], mark["event_id"]) for mark in marks) == [
         (MAIL, event_id),
@@ -95,13 +89,13 @@ async def test_an_event_committed_with_its_effect_reaches_each_subscriber_once(
 
 
 async def test_a_redelivered_event_does_not_run_the_handler_again(
-    valkey: Redis, homes: DatabaseAccess, probe_table: sa.TableClause, run_slot: RunSlot
+    valkey: Redis, db: DatabaseAccess, probe_table: sa.TableClause, run_slot: RunSlot
 ) -> None:
     applied = Applied()
-    bench = event_bench(valkey, homes, [recording(INDEX, applied)])
-    await write_note_with_effect(bench, homes, probe_table, Home.RU)
-    captured = RecordingSender(homes.databases)
-    await OutboxRelay(bench.resources, captured).relay(Home.RU)
+    bench = event_bench(valkey, db, [recording(INDEX, applied)])
+    await write_note_with_effect(bench, db, probe_table)
+    captured = RecordingSender(db.databases)
+    await OutboxRelay(bench.resources, captured).relay()
     [(_, payload)] = captured.sent
     [route] = bench.resources.catalog.all_routes()
 
@@ -111,7 +105,7 @@ async def test_a_redelivered_event_does_not_run_the_handler_again(
                 await bench.tasks.system.sender.send(route.task, payload)
             await eventually(runs(bench, TaskQueue.DEFAULT, route.task.name, "succeeded", 2))
 
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     assert applied.consumers() == [INDEX]
     assert await fetch_value(connection, "SELECT count(*) FROM processed_events") == 1
     assert await fetch_value(connection, "SELECT count(*) FROM probe_records") == 2
@@ -120,14 +114,18 @@ async def test_a_redelivered_event_does_not_run_the_handler_again(
     assert (skipped["consumer"], skipped["event_id"]) == (INDEX, str(payload.event_id))
 
 
-async def test_an_event_of_one_home_applies_its_effect_once_in_the_home_its_consumer_names(
-    valkey: Redis, homes: DatabaseAccess, probe_table: sa.TableClause, run_slot: RunSlot
+async def test_a_redelivered_event_applies_its_effect_once(
+    valkey: Redis, db: DatabaseAccess, probe_table: sa.TableClause, run_slot: RunSlot
 ) -> None:
     applied = Applied()
-    bench = event_bench(valkey, homes, [recording(DIRECTORY, applied, home=Home.EU)])
-    event_id = await write_note_with_effect(bench, homes, probe_table, Home.RU)
-    captured = RecordingSender(homes.databases)
-    await OutboxRelay(bench.resources, captured).relay(Home.RU)
+    bench = event_bench(
+        valkey,
+        db,
+        [recording(DIRECTORY, applied)],
+    )
+    event_id = await write_note_with_effect(bench, db, probe_table)
+    captured = RecordingSender(db.databases)
+    await OutboxRelay(bench.resources, captured).relay()
     [(_, payload)] = captured.sent
     [route] = bench.resources.catalog.all_routes()
 
@@ -136,34 +134,33 @@ async def test_an_event_of_one_home_applies_its_effect_once_in_the_home_its_cons
             await bench.tasks.system.sender.send(route.task, payload)
         await eventually(runs(bench, TaskQueue.DEFAULT, route.task.name, "succeeded", 2))
 
-    ru, eu = (run_slot.claimed.connections[home] for home in (Home.RU, Home.EU))
-    assert payload.home is Home.RU
+    connection = run_slot.claimed.connection
     [(_, received)] = applied.events
-    assert received.scope == TenancyScope(Home.RU, USER_ID, ORG_ID)
-    marks = await fetch_rows(eu, "SELECT consumer, event_id FROM processed_events")
+    assert received.scope == TenancyScope(USER_ID, ORG_ID)
+    marks = await fetch_rows(connection, "SELECT consumer, event_id FROM processed_events")
     assert [(mark["consumer"], mark["event_id"]) for mark in marks] == [(DIRECTORY, event_id)]
-    effects = await fetch_rows(eu, "SELECT id, org_id FROM probe_records")
-    assert [(row["id"], row["org_id"]) for row in effects] == [
-        (effect_id(received, DIRECTORY), ORG_ID)
+    effects = await fetch_rows(connection, "SELECT id, org_id FROM probe_records")
+    consumer_effects = [
+        (row["id"], row["org_id"]) for row in effects if row["id"] == effect_id(received, DIRECTORY)
     ]
-    assert await fetch_value(ru, "SELECT count(*) FROM processed_events") == 0
-    assert await fetch_value(ru, "SELECT count(*) FROM probe_records WHERE note <> 'note'") == 0
+    assert consumer_effects == [(effect_id(received, DIRECTORY), ORG_ID)]
+    assert len(effects) == 2
     assert bench.sample("gorbusha_event_duplicate_deliveries_total", consumer=DIRECTORY) == 1
 
 
 async def test_a_failed_handler_applies_nothing_and_its_retry_applies_the_event_once(
-    valkey: Redis, homes: DatabaseAccess, probe_table: sa.TableClause, run_slot: RunSlot
+    valkey: Redis, db: DatabaseAccess, probe_table: sa.TableClause, run_slot: RunSlot
 ) -> None:
     applied = Applied()
     flaky = recording(INDEX, applied, failures=[ConnectionError("сеть оборвалась")])
-    bench = event_bench(valkey, homes, [flaky])
-    await write_note_with_effect(bench, homes, probe_table, Home.EU)
+    bench = event_bench(valkey, db, [flaky])
+    await write_note_with_effect(bench, db, probe_table)
 
     async with running(bench.tasks.broker()):
-        await OutboxRelay(bench.resources, bench.tasks.system.sender).relay(Home.EU)
+        await OutboxRelay(bench.resources, bench.tasks.system.sender).relay()
         await eventually(runs(bench, TaskQueue.DEFAULT, flaky.task_name, "succeeded"))
 
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     assert applied.consumers() == [INDEX, INDEX]
     assert (
         bench.sample(

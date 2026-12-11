@@ -14,15 +14,11 @@ from redis.asyncio import Redis
 from redis.asyncio.client import PubSub
 from redis.exceptions import RedisError
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.core.web.sockets import (
-    GatewaySocket,
-    SocketClose,
-    SocketRefusedError,
-)
+from gorbusha.core.web.sockets import GatewaySocket, SocketClose, SocketRefusedError
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, Principal
 from gorbusha.features.identity.contracts.sockets import socket_principal
 from gorbusha.features.whiteboards.application.boards import Access, Whiteboards
@@ -45,7 +41,7 @@ def presence_key(board_id: UUID) -> str:
 
 @dataclass(frozen=True, slots=True)
 class SessionParts:
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     boards: Whiteboards
     valkey: Redis
@@ -66,7 +62,7 @@ class WhiteboardSessions:
             raise SocketRefusedError(SocketClose.BAD_HELLO, "bad_hello")
         principal = await socket_principal(self._ports, hello)
         account = await self._account(principal, hello.fields.get("account_id"))
-        access = Access(principal.home, principal.user_id, account)
+        access = Access(principal.user_id, account)
         if not await self._boards.can_view(access, board_id):
             raise SocketRefusedError(SocketClose.FORBIDDEN, "whiteboard_not_found")
         name = await self._name(principal)
@@ -139,7 +135,7 @@ class WhiteboardSessions:
         except ValueError as error:
             raise SocketRefusedError(SocketClose.FORBIDDEN, "account_not_found") from error
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
+            TenancyScope(principal.user_id), read_only=True
         ) as session:
             memberships = await self._ports.get(ACCOUNT_READER).memberships(
                 session, principal.user_id
@@ -155,7 +151,7 @@ class WhiteboardSessions:
             return "Участник"
         try:
             async with self._transactions.begin(
-                TenancyScope(principal.home, principal.user_id), read_only=True
+                TenancyScope(principal.user_id), read_only=True
             ) as session:
                 found = await readers[0].profile(session, principal.user_id)
             return "Участник" if found is None else found.display_name

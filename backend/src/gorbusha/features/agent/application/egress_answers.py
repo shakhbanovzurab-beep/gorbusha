@@ -23,7 +23,7 @@ from gorbusha.core.agent_tools.results import ToolResult
 from gorbusha.core.agent_tools.sources import SourceRef
 from gorbusha.core.agent_tools.spec import ToolEffect
 from gorbusha.core.ai.requests import ChatMessage, Role, TextPart
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.features.agent.application.action_rows import items_of
 from gorbusha.features.agent.application.egress_calls import CALL_ID, OUTPUT, SOURCES
 from gorbusha.features.agent.application.run_earlier import source_of
@@ -105,7 +105,7 @@ class EgressAnswers:
 
     def __init__(
         self,
-        parts: tuple[HomeTransactions, ResultReader],
+        parts: tuple[Transactions, ResultReader],
         run: tuple[TurnPayload, RunWork, Emitter],
     ) -> None:
         self._transactions, self._reader = parts

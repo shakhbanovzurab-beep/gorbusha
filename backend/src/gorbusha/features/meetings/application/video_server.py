@@ -132,7 +132,7 @@ class SessionPass:
 
 @dataclass(frozen=True, slots=True)
 class BucketTarget:
-    """Where an egress writes: the home's bucket as the egress reaches it, and the key."""
+    """Where an egress writes: the bucket as the egress reaches it, and the key."""
 
     endpoint: str
     region: str

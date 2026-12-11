@@ -2,7 +2,7 @@
 
 The answer never tells whether an address is taken: a taken address gets the same 202, a
 decoy id and the same time spent hashing, and its owner gets a warning by mail instead
-of a code. A new registration is a row in the home of the country the person chose, with
+of a code. A new registration is a row in the database of the country the person chose, with
 its code mailed in the same transaction; Valkey learns only the route to that row.
 """
 
@@ -12,11 +12,10 @@ from ipaddress import ip_address
 from typing import Final, Protocol
 from uuid import UUID
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import EmailKind, OutgoingEmail
 from gorbusha.core.email.port import EmailPort
 from gorbusha.core.i18n.locales import normalize_language
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
@@ -30,17 +29,13 @@ from gorbusha.features.identity.domain.company import (
     check_company,
     normalize_inn,
 )
+from gorbusha.features.identity.domain.countries import CountryCode, InvalidCountryError
 from gorbusha.features.identity.domain.directory import email_hmac
 from gorbusha.features.identity.domain.emails import (
     InvalidEmailError,
     NormalizedEmail,
     is_disposable,
     normalize_email,
-)
-from gorbusha.features.identity.domain.homes import (
-    CountryCode,
-    InvalidCountryError,
-    home_for_country,
 )
 from gorbusha.features.identity.domain.passwords import new_password_problem
 from gorbusha.features.identity.domain.phone import PhoneError, normalize_phone
@@ -127,7 +122,7 @@ class RegistrationStarted:
 class RegistrationServices:
     """What registration works with, built once per process."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     directory: Directory
     routes: RegistrationRoutes
     hasher: PasswordHasher
@@ -150,7 +145,7 @@ class Registration:
         services = self._services
         if not await services.captcha.passed(form.captcha_token, client.address):
             raise errors.captcha_failed()
-        email, home, language = _checked(form)
+        email, language = _checked(form)
         phone = _phone(form.phone)
         company = await self.company(form.inn)
         address_hmac = email_hmac(services.directory_key, email)
@@ -163,14 +158,14 @@ class Registration:
         # Адрес стёртого аккаунта свободен: заявка заменит его строку каталога.
         if holder is not None and holder.state is not DirectoryState.DELETED:
             if holder.state not in SILENT_STATES:
-                await self._warn_owner(email.value, holder.home, holder.user_id, language)
+                await self._warn_owner(email.value, holder.user_id, language)
             raise errors.email_registered()
         password_hash = await services.hasher.hash(form.password)
         registration_id = new_id()
         code = new_code()
-        await route_registration(services.routes, registration_id, address_hmac, home)
+        await route_registration(services.routes, registration_id, address_hmac)
         now = datetime.now(UTC)
-        async with services.transactions.begin(TenancyScope(home)) as session:
+        async with services.transactions.begin(TenancyScope()) as session:
             session.add(
                 PendingRegistration(
                     id=registration_id, email=email.value, email_hmac=address_hmac,
@@ -197,9 +192,9 @@ class Registration:
         route = await route_of(services.routes, registration_id)
         if route is None:
             raise errors.invalid_code()
-        home, address_hmac = route
+        address_hmac = route
         now = datetime.now(UTC)
-        async with services.transactions.begin(TenancyScope(home)) as session:
+        async with services.transactions.begin(TenancyScope()) as session:
             pending = await session.get(PendingRegistration, registration_id, with_for_update=True)
             if pending is None or pending.expires_at <= now:
                 raise errors.invalid_code()
@@ -218,7 +213,7 @@ class Registration:
             await services.email.enqueue(
                 session, _code_email(pending.email, pending.language, code)
             )
-        await route_registration(services.routes, registration_id, address_hmac, home)
+        await route_registration(services.routes, registration_id, address_hmac)
         return RegistrationStarted(registration_id, RESEND_INTERVAL)
 
     async def company(self, inn: str) -> CompanyFacts:
@@ -234,9 +229,9 @@ class Registration:
             raise errors.inn_registered()
         return company
 
-    async def _warn_owner(self, address: str, home: Home, user_id: UUID, language: str) -> None:
-        # Письмо пишется в доме аккаунта: адрес и так там, через границу ничего не идёт.
-        async with self._services.transactions.begin(TenancyScope(home, user_id)) as session:
+    async def _warn_owner(self, address: str, user_id: UUID, language: str) -> None:
+        # Письмо пишется в базе, рядом с адресом.
+        async with self._services.transactions.begin(TenancyScope(user_id)) as session:
             await self._services.email.enqueue(
                 session,
                 OutgoingEmail(
@@ -266,10 +261,10 @@ def _phone(value: str) -> str:
         raise errors.invalid(error.problem.value) from error
 
 
-def _checked(form: RegistrationForm) -> tuple[NormalizedEmail, Home, str]:
+def _checked(form: RegistrationForm) -> tuple[NormalizedEmail, str]:
     try:
         email = normalize_email(form.email)
-        country = CountryCode(form.country)
+        CountryCode(form.country)
     except InvalidEmailError as error:
         raise errors.invalid("invalid_email") from error
     except InvalidCountryError as error:
@@ -283,14 +278,13 @@ def _checked(form: RegistrationForm) -> tuple[NormalizedEmail, Home, str]:
     problem = new_password_problem(form.password)
     if problem is not None:
         raise errors.invalid(problem.value)
-    home = home_for_country(country)
-    consent_problem = form.consents.problem(home)
+    consent_problem = form.consents.problem()
     if consent_problem is not None:
         raise errors.invalid(consent_problem.value)
     language = normalize_language(form.language)
     if language is None:
         raise errors.invalid("unsupported_language")
-    return email, home, language
+    return email, language
 
 
 def _code_email(address: str, language: str, code: str) -> OutgoingEmail:

@@ -6,7 +6,7 @@ effect that may roll back (draft lessons: lost calendar updates, welcome emails 
 registrations that failed). The event is therefore a row in the effect's transaction —
 both exist or neither does — and the relay passes it on later.
 
-The writer commits nothing. It takes the home and tenancy from the transaction itself,
+The writer commits nothing. It takes the database and tenancy from the transaction itself,
 and keeps the trace context and the request id of the unit of work, so the deliveries
 continue the producer's trace and log lines (§16.2).
 """

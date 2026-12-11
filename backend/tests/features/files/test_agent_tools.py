@@ -14,7 +14,6 @@ from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
 from gorbusha.core.agent_tools.sources import SourceKind
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.files.application.file_edits import FileChanges
 from gorbusha.features.files.channels.agent_tools import (
     DeleteFile,
@@ -53,9 +52,9 @@ async def audited(bench: FileBench, who: Principal) -> int:
 async def test_the_search_finds_only_readable_files_by_part_of_their_name(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    owner, member = person(Home.RU, uuid.uuid4()), person(Home.RU, uuid.uuid4())
+    owner, member = person(uuid.uuid4()), person(uuid.uuid4())
     shared = await shared_file(file_bench, run_slot, owner, member)
-    stranger = person(Home.RU, uuid.uuid4())
+    stranger = person(uuid.uuid4())
     budget = await file_bench.file(owner, "Budget 2026.txt", b"q1 " * 10)
     await file_bench.file(owner, "Отчёт 100%.md", b"text")
     await file_bench.file(stranger, "Budget secret.txt", b"no")
@@ -83,7 +82,7 @@ async def test_the_search_finds_only_readable_files_by_part_of_their_name(
 async def test_the_digest_quotes_plain_text_only_and_never_a_stranger_s_file(
     file_bench: FileBench,
 ) -> None:
-    who, stranger = person(Home.EU, uuid.uuid4()), person(Home.EU, uuid.uuid4())
+    who, stranger = person(uuid.uuid4()), person(uuid.uuid4())
     notes = await file_bench.file(who, "Notes.md", "Привет, Leo\n".encode() * 3)
     long = await file_bench.file(who, "Long.txt", b"x" * 20_000)
     report = await file_bench.file(who, "Report.pdf", b"%PDF-1.7")
@@ -107,7 +106,7 @@ async def test_the_digest_quotes_plain_text_only_and_never_a_stranger_s_file(
 async def test_a_move_executes_on_its_planned_file_alone_and_once_per_key(
     file_bench: FileBench,
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     planned_file = await file_bench.file(who, "A.txt", b"a")
     other = await file_bench.file(who, "B.txt", b"b")
     folder = await file_bench.folders.create(who, "Archive")
@@ -133,7 +132,7 @@ async def test_a_move_executes_on_its_planned_file_alone_and_once_per_key(
 async def test_leo_s_switch_and_a_deletion_go_through_plan_and_refusals_are_typed(
     file_bench: FileBench,
 ) -> None:
-    who, stranger = person(Home.EU, uuid.uuid4()), person(Home.EU, uuid.uuid4())
+    who, stranger = person(uuid.uuid4()), person(uuid.uuid4())
     notes = await file_bench.file(who, "Notes.txt", b"n" * 100)
     picture = await file_bench.file(who, "Photo.png", b"p")
     writes = file_bench.writes
@@ -167,7 +166,7 @@ async def test_leo_s_switch_and_a_deletion_go_through_plan_and_refusals_are_type
 
 
 async def test_a_folder_switch_by_leo_makes_its_files_used(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     folder = await file_bench.folders.create(who, "Research")
     notes = await file_bench.file(who, "Notes.md", b"r")
     await file_bench.manager.update(who, notes.id, FileChanges(move=True, folder_id=folder.id))
@@ -189,7 +188,7 @@ async def test_a_folder_switch_by_leo_makes_its_files_used(file_bench: FileBench
 async def test_a_read_names_its_file_in_its_space_and_labels_whose_text_it_is(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    owner, member = person(Home.RU, uuid.uuid4()), person(Home.RU, uuid.uuid4())
+    owner, member = person(uuid.uuid4()), person(uuid.uuid4())
     shared = await shared_file(file_bench, run_slot, owner, member)
     own = await file_bench.file(member, "Mine.txt", b"my words")
     reads = file_bench.reads
@@ -211,7 +210,7 @@ async def test_a_read_names_its_file_in_its_space_and_labels_whose_text_it_is(
 
 
 async def test_the_digest_reads_an_office_document_as_text(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     book = Workbook()
     sheet = book.active
     assert sheet is not None
@@ -235,7 +234,7 @@ async def test_the_digest_reads_an_office_document_as_text(file_bench: FileBench
 
 
 async def test_folders_are_listed_by_name_for_moves(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     research = await file_bench.folders.create(who, "Research")
     await file_bench.folders.create(who, "Archive")
 
@@ -249,7 +248,7 @@ async def test_folders_are_listed_by_name_for_moves(file_bench: FileBench) -> No
 
 
 async def test_a_spreadsheet_digest_carries_typed_rows_for_a_chart(file_bench: FileBench) -> None:
-    who, stranger = person(Home.RU, uuid.uuid4()), person(Home.RU, uuid.uuid4())
+    who, stranger = person(uuid.uuid4()), person(uuid.uuid4())
     book = Workbook()
     sheet = book.active
     assert sheet is not None

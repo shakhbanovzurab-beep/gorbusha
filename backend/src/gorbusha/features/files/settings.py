@@ -1,6 +1,6 @@
 """Files' settings (`FILES_*`) and their production check (files plan FL-D9).
 
-`FILES_DOWNLOAD_BASE_URL` is the edge's address that streams downloads from the homes'
+`FILES_DOWNLOAD_BASE_URL` is the edge's address that streams downloads from the database'
 buckets with `nosniff` and a sandbox (ADR 0055 point 8), for example
 `https://gorbusha.tech/dl`. Locally, without an edge, it may stay empty: links then point
 straight at the bucket. Outside development it is required.
@@ -18,7 +18,7 @@ from gorbusha.core.config.sections import SettingsSection
 class FilesSettings(SettingsSection):
     """Where downloads are served from."""
 
-    # Адрес edge для скачивания: {база}/{дом}/{путь подписанной ссылки бакета}.
+    # Адрес edge для скачивания: {база}/dl/{путь подписанной ссылки бакета}.
     files_download_base_url: HttpUrl | None = None
 
 

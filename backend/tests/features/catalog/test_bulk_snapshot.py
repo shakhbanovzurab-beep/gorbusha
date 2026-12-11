@@ -16,7 +16,6 @@ from gorbusha.core.cache.port import Cache, CacheKey
 from gorbusha.core.cache.redis_cache import RedisCache
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.locks import DistributedLocks
 from gorbusha.core.kv.metrics import KeyValueMetrics
@@ -43,6 +42,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     Organization,
 )
 from tests.harness.database_access import DatabaseAccess
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 def parsed(index: int) -> ParsedRow:
@@ -60,7 +60,7 @@ def parsed(index: int) -> ParsedRow:
 
 
 async def add_list(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     org: uuid.UUID,
     vendor: uuid.UUID,
     amount: int,
@@ -68,7 +68,7 @@ async def add_list(
 ) -> uuid.UUID:
     """A price list with `amount` products; the import writes them into the catalogue."""
     price_id = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=org)) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org)) as session:
         session.add(
             PriceList(
                 id=price_id,
@@ -88,10 +88,9 @@ async def add_list(
             )
         )
     importer = PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )
     await importer._write(
-        Home.RU,
         org,
         price_id,
         ParseResult(tuple(parsed(offset + index) for index in range(amount)), ()),
@@ -99,9 +98,9 @@ async def add_list(
     return price_id
 
 
-async def seed(homes: DatabaseAccess, amount: int) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
+async def seed(db: DatabaseAccess, amount: int) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
     org, user, vendor = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -116,14 +115,14 @@ async def seed(homes: DatabaseAccess, amount: int) -> tuple[uuid.UUID, uuid.UUID
             Membership(id=uuid.uuid4(), org_id=org, user_id=user, role="owner", job_title="head")
         )
         session.add(Vendor(id=vendor, org_id=org, name="Фирма", normalized_name="фирма"))
-    price_id = await add_list(homes, org, vendor, amount, offset=0)
+    price_id = await add_list(db, org, vendor, amount, offset=0)
     return org, vendor, price_id
 
 
-def snapshots(homes: DatabaseAccess, cache_client: Redis, valkey_client: Redis) -> CatalogSnapshots:
+def snapshots(db: DatabaseAccess, cache_client: Redis, valkey_client: Redis) -> CatalogSnapshots:
     registry = CollectorRegistry()
     return CatalogSnapshots(
-        homes.transactions,
+        db.transactions,
         RedisCache(cache_client, CacheMetrics(registry)),
         DistributedLocks(valkey_client, KeyValueMetrics(registry)),
         HttpBulkSerializer(),
@@ -137,44 +136,44 @@ def body(snapshot: Snapshot) -> dict[str, object]:
 
 
 async def test_the_supplier_snapshot_is_complete_and_switches_atomically(
-    homes: DatabaseAccess, redis_cache: Redis, valkey: Redis
+    db: DatabaseAccess, redis_cache: Redis, valkey: Redis
 ) -> None:
-    org, vendor, _ = await seed(homes, 3)
-    service = snapshots(homes, redis_cache, valkey)
+    org, vendor, _ = await seed(db, 3)
+    service = snapshots(db, redis_cache, valkey)
 
-    first = await service.supplier(Home.RU, org)
+    first = await service.supplier(org)
     first_body = body(first)
     assert first.source == "database"
     assert len(cast("list[object]", first_body["items"])) == 3
     assert cast("dict[str, object]", first_body["totals"])["products"] == 3
 
-    cached = await service.supplier(Home.RU, org)
+    cached = await service.supplier(org)
     assert (cached.source, cached.version) == ("cache", first.version)
 
-    await add_list(homes, org, vendor, 2, offset=3)
-    await service.after_import(Home.RU, org)
-    fresh = await service.supplier(Home.RU, org)
+    await add_list(db, org, vendor, 2, offset=3)
+    await service.after_import(org)
+    fresh = await service.supplier(org)
     assert fresh.version != first.version
     assert len(cast("list[object]", body(fresh)["items"])) == 5
 
 
 async def test_the_market_snapshot_has_every_supplier_row(
-    homes: DatabaseAccess, redis_cache: Redis, valkey: Redis
+    db: DatabaseAccess, redis_cache: Redis, valkey: Redis
 ) -> None:
-    org, vendor, _ = await seed(homes, 4)
-    service = snapshots(homes, redis_cache, valkey)
+    org, vendor, _ = await seed(db, 4)
+    service = snapshots(db, redis_cache, valkey)
 
-    first = await service.market(Home.RU)
+    first = await service.market()
     data = body(first)
     assert first.source == "database"
     assert len(cast("list[object]", data["items"])) == 4
     assert cast("dict[str, object]", data["totals"])["suppliers"] == 1
 
-    cached = await service.market(Home.RU)
+    cached = await service.market()
     assert (cached.source, cached.version) == ("cache", first.version)
 
-    await add_list(homes, org, vendor, 1, offset=9)
-    changed = await service.market(Home.RU)
+    await add_list(db, org, vendor, 1, offset=9)
+    changed = await service.market()
     assert changed.source == "database"
     assert changed.version != first.version
     assert len(cast("list[object]", body(changed)["items"])) == 5
@@ -197,18 +196,18 @@ class BrokenCache(Cache):
         del keys
 
 
-async def test_a_cache_outage_reads_postgresql(homes: DatabaseAccess, valkey: Redis) -> None:
-    org, _, _ = await seed(homes, 2)
+async def test_a_cache_outage_reads_postgresql(db: DatabaseAccess, valkey: Redis) -> None:
+    org, _, _ = await seed(db, 2)
     registry = CollectorRegistry()
     service = CatalogSnapshots(
-        homes.transactions,
+        db.transactions,
         BrokenCache(),
         DistributedLocks(valkey, KeyValueMetrics(registry)),
         HttpBulkSerializer(),
         SnapshotMetrics(registry),
     )
 
-    snapshot = await service.supplier(Home.RU, org)
+    snapshot = await service.supplier(org)
     assert snapshot.source == "database"
     assert len(cast("list[object]", body(snapshot)["items"])) == 2
 
@@ -217,23 +216,21 @@ class ImportRecorder:
     """Stands in for the importer: remembers the committed run."""
 
     def __init__(self) -> None:
-        self.runs: list[tuple[Home, uuid.UUID]] = []
+        self.runs: list[uuid.UUID] = []
 
-    async def run(
-        self, home: Home, org_id: uuid.UUID, price_list_id: uuid.UUID, file_key: str
-    ) -> None:
+    async def run(self, org_id: uuid.UUID, price_list_id: uuid.UUID, file_key: str) -> None:
         del price_list_id, file_key
-        self.runs.append((home, org_id))
+        self.runs.append(org_id)
 
 
 class RefreshRecorder:
     """Stands in for the snapshot service: remembers the post-import rebuild."""
 
     def __init__(self) -> None:
-        self.refreshed: list[tuple[Home, uuid.UUID]] = []
+        self.refreshed: list[uuid.UUID] = []
 
-    async def after_import(self, home: Home, org_id: uuid.UUID) -> None:
-        self.refreshed.append((home, org_id))
+    async def after_import(self, org_id: uuid.UUID) -> None:
+        self.refreshed.append(org_id)
 
 
 async def test_the_parse_task_refreshes_after_a_committed_import() -> None:
@@ -246,34 +243,30 @@ async def test_the_parse_task_refreshes_after_a_committed_import() -> None:
         cast("CatalogSnapshots", refresh),
     )
     parse = next(handler for handler in handlers if handler.task == PARSE_PRICE_LIST)
-    await parse.handle(
-        ParsePriceListPayload(home=Home.RU, org_id=org, price_list_id=price_id, file_key="key")
-    )
-    assert importer.runs == [(Home.RU, org)]
-    assert refresh.refreshed == [(Home.RU, org)]
+    await parse.handle(ParsePriceListPayload(org_id=org, price_list_id=price_id, file_key="key"))
+    assert importer.runs == [org]
+    assert refresh.refreshed == [org]
 
 
 async def test_the_bulk_bodies_match_the_page_endpoints(
-    homes: DatabaseAccess, redis_cache: Redis, valkey: Redis
+    db: DatabaseAccess, redis_cache: Redis, valkey: Redis
 ) -> None:
-    org, vendor, _ = await seed(homes, 5)
-    await add_list(homes, org, vendor, 2, offset=5)
-    service = snapshots(homes, redis_cache, valkey)
-    await service.after_import(Home.RU, org)
+    org, vendor, _ = await seed(db, 5)
+    await add_list(db, org, vendor, 2, offset=5)
+    service = snapshots(db, redis_cache, valkey)
+    await service.after_import(org)
 
-    supplier = body(await service.supplier(Home.RU, org))
+    supplier = body(await service.supplier(org))
     page = catalog_page_out(
-        await CatalogReads(homes.transactions).products(
-            Home.RU, org, CatalogFilters(), PageRequest(100)
-        )
+        await CatalogReads(db.transactions).products(org, CatalogFilters(), PageRequest(100))
     ).model_dump(mode="json")
     assert supplier["items"] == page["items"]
     assert supplier["totals"] == page["totals"]
     assert supplier["facets"] == page["facets"]
 
-    market = body(await service.market(Home.RU))
+    market = body(await service.market())
     market_page = market_page_out(
-        await MarketReads(homes.transactions).rows(Home.RU, MarketFilters(), PageRequest(100))
+        await MarketReads(db.transactions).rows(MarketFilters(), PageRequest(100))
     ).model_dump(mode="json")
     assert market["items"] == market_page["items"]
     assert market["totals"] == market_page["totals"]

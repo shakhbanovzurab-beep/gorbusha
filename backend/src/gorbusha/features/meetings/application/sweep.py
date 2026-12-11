@@ -1,4 +1,4 @@
-"""The sweep of one home, every 300 s as a singleton tick (meetings plan §1.2, MR-D1).
+"""The sweep of the database, every 300 s as a singleton tick (meetings plan §1.2, MR-D1).
 
 It reads the SFU's rooms once; when the SFU does not answer, it closes nothing and finishes
 nothing. Per open room it takes the domain's verdict: a room the SFU holds is in use; a call
@@ -18,8 +18,7 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.meetings.application.calls import Calls
@@ -37,11 +36,11 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class Sweep:
-    """The meetings sweep of a home."""
+    """The meetings sweep of the database."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[VideoServer, Calls, PortDirectory, MeetingsMetrics, Recordings],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -49,17 +48,15 @@ class Sweep:
         self._server, self._calls, self._ports, self._metrics, self._recordings = services
         self._clock = clock
 
-    async def run(self, home: Home) -> None:
-        """One pass over the home's open rooms and the SFU's rooms."""
+    async def run(self) -> None:
+        """One pass over the database's open rooms and the SFU's rooms."""
         try:
             held = {room.name for room in await self._server.rooms()}
         except VideoUnavailableError:
             held = None
-            log.warning("SFU не ответил обходу: ничего не закрывается", home=home.value)
+            log.warning("SFU не ответил обходу: ничего не закрывается")
         now = self._clock()
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rooms = (
                 await session.scalars(
                     select(RoomRecord).where(RoomRecord.state == RoomState.OPEN.value)
@@ -87,21 +84,20 @@ class Sweep:
             )
             verdict = sweep_verdict(facts, now)
             self._metrics.swept(verdict)
-            await self._act(home, room, (verdict, call), now)
+            await self._act(room, (verdict, call), now)
         for lk_room_name in stale:
             await self._end_in_sfu(lk_room_name)
-        await self._recordings.reconcile(home, now)
+        await self._recordings.reconcile(now)
 
     async def _act(
         self,
-        home: Home,
         room: RoomRecord,
         decided: tuple[SweepVerdict, RoomCallRecord | None],
         now: datetime,
     ) -> None:
         verdict, call = decided
-        found = FoundRoom(home=home, room_id=room.id, owner_id=room.owner_id, org_id=room.org_id)
-        scope = TenancyScope(home, room.owner_id, room.org_id)
+        found = FoundRoom(room_id=room.id, owner_id=room.owner_id, org_id=room.org_id)
+        scope = TenancyScope(room.owner_id, room.org_id)
         if verdict is SweepVerdict.FINISH_LOST_CALL and call is not None:
             async with self._transactions.begin(scope) as session:
                 finished = await self._calls.finish(session, found, call.id, now)

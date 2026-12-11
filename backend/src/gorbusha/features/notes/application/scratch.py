@@ -1,18 +1,17 @@
 """A stage's scratch directory: the recording fetched there, everything removed after it (MT-D10).
 
-The tools read and write local files only, so a stage fetches the run's object from its
-home's bucket into a fresh temporary directory, streamed in chunks, and the directory with
+The tools read and write local files only, so a stage fetches the run's object from the
+bucket into a fresh temporary directory, streamed in chunks, and the directory with
 every part cut in it is removed when the stage leaves it, whatever its end.
 """
 
 import asyncio
 import tempfile
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Final
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.storage.port import ObjectStorage
 
 CHUNK: Final = 1024 * 1024
@@ -25,15 +24,13 @@ async def scratch() -> AsyncIterator[Path]:
         yield Path(directory)
 
 
-async def fetched(
-    storage: Mapping[Home, ObjectStorage], home: Home, key: str, directory: Path
-) -> Path:
+async def fetched(storage: ObjectStorage, key: str, directory: Path) -> Path:
     """The object written to the directory, read from the bucket in chunks.
 
     The disk is written off the event loop, a chunk at a time.
     """
     target = directory / "recording"
-    async with storage[home].open(key) as stream:
+    async with storage.open(key) as stream:
         file = await asyncio.to_thread(target.open, "wb")
         try:
             async for chunk in stream.chunks(CHUNK):

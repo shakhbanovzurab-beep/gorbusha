@@ -51,7 +51,6 @@ def logged_route(logs: ApiLogs) -> type[APIRoute]:
                         with suppress(Exception):
                             await logs.record(
                                 LogEntry(
-                                    home=principal.home,
                                     account_id=principal.account_id,
                                     key_id=principal.key_id,
                                     key_name=_name(request),

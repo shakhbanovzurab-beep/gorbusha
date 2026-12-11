@@ -97,7 +97,7 @@ def sales_inquiry(site: str, user_id: UUID, team_size: str) -> BusinessAlert:
         summary=f"Новая заявка в отдел продаж: команда {team_size} человек",
         description=(
             "Человек спросил о тарифе с ценой по договорённости. Рабочая почта, компания и "
-            "сообщение хранятся в его доме; ответьте ему по почте из заявки."
+            "сообщение хранятся в базе; ответьте ему по почте из заявки."
         ),
         runbook="sales-inquiry-received",
         admin_card=admin_card(site, user_id),

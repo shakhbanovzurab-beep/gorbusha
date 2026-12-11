@@ -2,13 +2,13 @@
 
 `images.draw` asks the image model (`AGENT_IMAGE_MODEL`, paid by the platform's
 `admin_assistant` account) for a picture, checks its type, weight and size, stores the object
-under `platform/agent/images/` in the EU home's bucket and its pointer row by the run, and
+under `platform/agent/images/` in the database's bucket and its pointer row by the run, and
 hands the answer an `image` artifact by reference — never the bytes. The admin panel reads it
 through a 15-minute link. A thread's deletion releases its pictures' objects (a trigger), and
 the release tick deletes them as the sweep role, then their release rows.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Final, Protocol
 from uuid import UUID
@@ -24,8 +24,7 @@ from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRout
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.ai.requests import ImageRequest
 from gorbusha.core.ai.results import GeneratedImage
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import Disposition, ObjectStorage
@@ -37,7 +36,7 @@ from gorbusha.features.agent.domain.images import (
     extension_of,
     image_key,
 )
-from gorbusha.features.agent.domain.operator import OPERATOR_HOME, payer_of
+from gorbusha.features.agent.domain.operator import payer_of
 from gorbusha.features.agent.infrastructure.image_records import (
     AgentImageRecord,
     AgentImageReleaseRecord,
@@ -89,8 +88,8 @@ class PlatformImages:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        objects: Mapping[Home, ObjectStorage],
+        transactions: Transactions,
+        objects: ObjectStorage,
         drawing: tuple[ImageMaker, Callable[[], ModelRoute | None]],
     ) -> None:
         self._transactions = transactions
@@ -138,18 +137,16 @@ class PlatformImages:
         if record is None:
             return None
         name = f"leo-{image_id}.{extension_of(record.content_type)}"
-        signed = await self._objects[scope.home].presign_get(
+        signed = await self._objects.presign_get(
             record.object_key, filename=name, disposition=Disposition.INLINE,
             content_type=record.content_type,
         )  # fmt: skip
         return signed.url
 
-    async def release(self, home: Home) -> int:
-        """Delete the released objects of the home, then their rows, as the sweep role; how
+    async def release(self) -> int:
+        """Delete the released objects of the database, then their rows, as the sweep role; how
         many went."""
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             keys = list(
                 await session.scalars(
                     select(AgentImageReleaseRecord.object_key)
@@ -159,19 +156,19 @@ class PlatformImages:
             )
         if not keys:
             return 0
-        await self._objects[home].delete_many(keys)
-        async with self._transactions.begin(TenancyScope(home), sweep=True) as session:
+        await self._objects.delete_many(keys)
+        async with self._transactions.begin(TenancyScope(), sweep=True) as session:
             await session.execute(
                 delete(AgentImageReleaseRecord).where(AgentImageReleaseRecord.object_key.in_(keys))
             )
-        log.info("Объекты удалённых картинок оператора удалены", home=home.value, count=len(keys))
+        log.info("Объекты удалённых картинок оператора удалены", count=len(keys))
         return len(keys)
 
     async def _store(
         self, context: ToolContext, image_id: UUID, image: GeneratedImage, size: tuple[int, int]
     ) -> None:
         key = image_key(image_id)
-        await self._objects[OPERATOR_HOME].put(key, image.data, content_type=image.media_type)
+        await self._objects.put(key, image.data, content_type=image.media_type)
         try:
             async with self._transactions.begin(context.scope) as session:
                 session.add(
@@ -183,7 +180,7 @@ class PlatformImages:
                 )  # fmt: skip
         except BaseException:
             # Строка не записана: объект без указателя удаляется сразу (ADR 0055 п. 3).
-            await self._objects[OPERATOR_HOME].delete(key)
+            await self._objects.delete(key)
             raise
 
 

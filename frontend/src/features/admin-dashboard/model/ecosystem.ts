@@ -5,14 +5,14 @@ import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
-import type { DashboardPeriod, EcosystemReport, RecentFlow, StatusRow } from "./ecosystem-types";
 import { leoOf, storeOf, supplierOf } from "./ecosystem-rows";
+import type { DashboardPeriod, EcosystemReport, RecentFlow, StatusRow } from "./ecosystem-types";
 
 type Raw = components["schemas"]["EcosystemDashboardOut"];
 
 export const ecosystemKey = (period: DashboardPeriod) => ["analytics", "ecosystem", period] as const;
 
-/** The operator's combined view of both homes, from the EU projection. */
+/** The operator's combined view of the platform, from its daily projection. */
 export function useEcosystemReport(period: DashboardPeriod) {
   return useQuery({
     queryKey: ecosystemKey(period),

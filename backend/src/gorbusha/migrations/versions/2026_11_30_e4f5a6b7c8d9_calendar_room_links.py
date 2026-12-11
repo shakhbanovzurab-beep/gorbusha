@@ -7,13 +7,12 @@ room's invitation is resolved when the event is read. Nothing else changes.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "e4f5a6b7c8d9"
 down_revision: str | None = "d3e4f5a6b7c8"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 LINK_TYPES = "'room', 'meeting', 'task', 'order', 'supplier', 'store', 'user', 'note', 'event'"
 OLD_LINK_TYPES = "'meeting', 'task', 'order', 'supplier', 'store', 'user', 'note', 'event'"
@@ -27,7 +26,6 @@ PAIR_SQL = (
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Allow an event to point at a video room."""
     del scope
@@ -41,7 +39,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.create_check_constraint(op.f(PAIR), "calendar_events", PAIR_SQL)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop room links before restoring the narrower allowed set."""
     del scope

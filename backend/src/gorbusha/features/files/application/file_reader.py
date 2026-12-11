@@ -4,7 +4,7 @@ Both calls start from `visible_files` — the access policy, no deleted file, no
 account in its deletion window — so knowledge's indexing and search re-check and the
 agent's read tool see exactly what the person may read. `facts` runs in the caller's
 transaction; `open` checks access in a short transaction of its own and streams the bytes
-from the home's bucket after it ends, holding no session across the storage call.
+from the bucket after it ends, holding no session across the storage call.
 """
 
 from collections.abc import AsyncIterator, Mapping, Sequence
@@ -13,8 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage, ObjectStream
@@ -30,8 +29,8 @@ class FilesReader:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        services: tuple[PortDirectory, Mapping[Home, ObjectStorage]],
+        transactions: Transactions,
+        services: tuple[PortDirectory, ObjectStorage],
     ) -> None:
         self._transactions = transactions
         self._ports, self._objects = services
@@ -61,17 +60,17 @@ class FilesReader:
         }
 
     @asynccontextmanager
-    async def open(self, home: Home, viewer: Viewer, file_id: UUID) -> AsyncIterator[ObjectStream]:
+    async def open(self, viewer: Viewer, file_id: UUID) -> AsyncIterator[ObjectStream]:
         """The bytes of a readable file; `FileUnreadableError` for any other."""
         query = (
             visible_files(self._ports.get(ACCESS_POLICY), viewer)
             .where(StorageFileRecord.id == file_id)
             .with_only_columns(StorageFileRecord.object_key)
         )
-        scope = TenancyScope(home, viewer.user_id)
+        scope = TenancyScope(viewer.user_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             key = await session.scalar(query)
         if key is None:
             raise FileUnreadableError
-        async with self._objects[home].open(key) as stream:
+        async with self._objects.open(key) as stream:
             yield stream

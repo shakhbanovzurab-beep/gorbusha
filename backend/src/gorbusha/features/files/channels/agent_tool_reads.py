@@ -5,7 +5,7 @@ see exactly what `visible_files` admits. Each names the files it read as the sou
 answer, in their workspace, and labels their text: the person's own when they uploaded every
 file shown, a colleague's otherwise (Leo §7.4). The digest goes through `FileReader`, as every
 other slice reads a file: its facts in a short transaction, then at most 16 KiB of a
-plain-text file's bytes from the home's bucket, after that transaction ends.
+plain-text file's bytes from the bucket, after that transaction ends.
 """
 
 import codecs
@@ -23,11 +23,10 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.sources import QUOTE_MAX, TITLE_MAX, SourceKind, SourceRef
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.documents.extraction import DocumentReader, ExtractionError
 from gorbusha.core.documents.formats import FileKind as DocumentKind
 from gorbusha.core.documents.formats import sniff
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.errors import ObjectNotFoundError, StorageUnavailableError
 from gorbusha.features.files.application.file_reader import FilesReader
@@ -69,7 +68,7 @@ class FileReads:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[PortDirectory, FilesReader, DocumentReader],
     ) -> None:
         self._transactions = transactions
@@ -161,7 +160,7 @@ class FileReads:
             ]
         label = label_of([facts.owner_id], user_id)
         if not plain_text(facts.name):
-            extracted = await self._document(context.scope.home, viewer, facts)
+            extracted = await self._document(viewer, facts)
             if extracted is None:
                 source = file_source(facts.file_id, facts.name, space)
                 return ToolResult(
@@ -175,7 +174,7 @@ class FileReads:
                 provenance=label,
             )
         try:
-            head = await self._head(context.scope.home, viewer, facts.file_id)
+            head = await self._head(viewer, facts.file_id)
         except FileUnreadableError, ObjectNotFoundError:
             return ToolResult.failed(ToolErrorCode.NOT_FOUND)
         read = digest(facts, head, None)
@@ -205,14 +204,12 @@ class FileReads:
             )
         return spaces
 
-    async def _document(
-        self, home: Home, viewer: Viewer, facts: FileFacts
-    ) -> tuple[str, bool] | None:
+    async def _document(self, viewer: Viewer, facts: FileFacts) -> tuple[str, bool] | None:
         """The start of a readable document's text, or None when its bytes are not one."""
         if facts.size_bytes > DOCUMENT_BYTES:
             return None
         try:
-            data = await self._bytes(home, viewer, facts.file_id)
+            data = await self._bytes(viewer, facts.file_id)
         except FileUnreadableError, ObjectNotFoundError, StorageUnavailableError:
             return None
         sniffed = sniff(facts.name, data)
@@ -224,11 +221,11 @@ class FileReads:
             return None
         return read.text[:EXCERPT_CHARS], read.truncated or len(read.text) > EXCERPT_CHARS
 
-    async def _bytes(self, home: Home, viewer: Viewer, file_id: UUID) -> bytes:
+    async def _bytes(self, viewer: Viewer, file_id: UUID) -> bytes:
         """The file's bytes, up to the document cap."""
         chunks: list[bytes] = []
         size = 0
-        async with self._reader.open(home, viewer, file_id) as stream:
+        async with self._reader.open(viewer, file_id) as stream:
             async for chunk in stream.chunks(DOCUMENT_BYTES):
                 size += len(chunk)
                 if size > DOCUMENT_BYTES:
@@ -236,10 +233,10 @@ class FileReads:
                 chunks.append(chunk)
         return b"".join(chunks)
 
-    async def _head(self, home: Home, viewer: Viewer, file_id: UUID) -> bytes:
+    async def _head(self, viewer: Viewer, file_id: UUID) -> bytes:
         """At most `EXCERPT_BYTES` of the file's bytes, through `FileReader`."""
         head = b""
-        async with self._reader.open(home, viewer, file_id) as stream:
+        async with self._reader.open(viewer, file_id) as stream:
             async for chunk in stream.chunks(EXCERPT_BYTES):
                 head += chunk
                 if len(head) >= EXCERPT_BYTES:

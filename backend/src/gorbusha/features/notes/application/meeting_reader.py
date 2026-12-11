@@ -18,8 +18,7 @@ from uuid import UUID
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.notes.application.library_cards import summary_of
@@ -76,7 +75,7 @@ class MeetingsReader:
     """Facts, transcript pages and a batch re-check of the meetings a viewer may read."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, archive: TranscriptArchive
+        self, transactions: Transactions, ports: PortDirectory, archive: TranscriptArchive
     ) -> None:
         self._transactions = transactions
         self._ports = ports
@@ -133,7 +132,6 @@ class MeetingsReader:
 
     async def transcript(
         self,
-        home: Home,
         viewer: Viewer,
         meeting_id: UUID,
         cursor: str | None,
@@ -153,7 +151,7 @@ class MeetingsReader:
             position = TRANSCRIPT_CURSOR.decode(cursor)
             after = (position.start_ms, position.seq)
         rows: Sequence[TranscriptLine] = ()
-        scope = TenancyScope(home, viewer.user_id)
+        scope = TenancyScope(viewer.user_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             meeting = await readable_meeting(session, self._ports, viewer, meeting_id)
             archived = meeting.transcript_archive_key
@@ -163,7 +161,7 @@ class MeetingsReader:
                 )
                 rows = list(await session.scalars(TRANSCRIPT_ORDER.page(statement, after, limit)))
         if archived is not None:
-            rows = page_after(await self._archive.lines(home, archived), after, limit)
+            rows = page_after(await self._archive.lines(archived), after, limit)
         shown = rows[:limit]
         following = None
         if len(rows) > limit:

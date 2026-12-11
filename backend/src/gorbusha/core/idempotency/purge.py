@@ -1,4 +1,4 @@
-"""Removal of expired effect keys, home by home, in batches (F1 audit A9).
+"""Removal of expired effect keys, in batches (F1 audit A9).
 
 A key outlives every repeat of its effect by the `keep` of its scope; after that nothing
 can repeat it, and the row only takes space. Keys go in batches of 5 000, each in its own
@@ -10,10 +10,9 @@ from typing import Final
 import structlog
 from sqlalchemy import delete, func, select, tuple_
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.idempotency.records import EffectKeyRecord
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 PURGE_BATCH: Final = 5_000
@@ -21,17 +20,17 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class EffectKeyPurge:
-    """Removes the expired keys of a home."""
+    """Removes the expired keys of the database."""
 
     def __init__(
-        self, transactions: HomeTransactions, metrics: EffectKeyMetrics, batch: int = PURGE_BATCH
+        self, transactions: Transactions, metrics: EffectKeyMetrics, batch: int = PURGE_BATCH
     ) -> None:
         self._transactions = transactions
         self._metrics = metrics
         self._batch = batch
 
-    async def purge(self, home: Home) -> int:
-        """Remove every expired key of the home, batch by batch; return how many."""
+    async def purge(self) -> int:
+        """Remove every expired key of the database, batch by batch; return how many."""
         expired = (
             select(EffectKeyRecord.scope, EffectKeyRecord.key)
             .where(EffectKeyRecord.expires_at <= func.now())
@@ -42,13 +41,13 @@ class EffectKeyPurge:
         )
         removed = 0
         while True:
-            async with self._transactions.begin(TenancyScope(home)) as session:
+            async with self._transactions.begin(TenancyScope()) as session:
                 # Через соединение: оператор ядра, и известно число удалённых строк.
                 connection = await session.connection()
                 count = (await connection.execute(statement)).rowcount
             removed += count
             if count:
-                self._metrics.count_purged(home, count)
+                self._metrics.count_purged(count)
             if count < self._batch:
-                log.info("Удалены истёкшие ключи эффектов", home=home.value, removed=removed)
+                log.info("Удалены истёкшие ключи эффектов", removed=removed)
                 return removed

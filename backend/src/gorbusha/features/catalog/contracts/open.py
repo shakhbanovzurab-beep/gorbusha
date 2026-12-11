@@ -9,7 +9,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
 
@@ -98,7 +97,6 @@ class OpenCatalog(Protocol):
 
     async def products(
         self,
-        home: Home,
         org_id: UUID,
         kind: str,
         filters: OpenProductFilter,
@@ -106,37 +104,32 @@ class OpenCatalog(Protocol):
         """Products with the best offer, keyset paged."""
         ...
 
-    async def categories(self, home: Home, org_id: UUID) -> tuple[str, ...]:
+    async def categories(self, org_id: UUID) -> tuple[str, ...]:
         """The supplier's distinct product categories, for a storefront menu."""
         ...
 
-    async def stock(
-        self, home: Home, org_id: UUID, kind: str, skus: tuple[str, ...]
-    ) -> tuple[OpenStock, ...]:
+    async def stock(self, org_id: UUID, kind: str, skus: tuple[str, ...]) -> tuple[OpenStock, ...]:
         """The stock of the requested SKUs."""
         ...
 
     async def prices(
-        self, home: Home, org_id: UUID, kind: str, *, limit: int = 50, cursor: str | None = None
+        self, org_id: UUID, kind: str, *, limit: int = 50, cursor: str | None = None
     ) -> tuple[tuple[OpenPrice, ...], str | None]:
         """Purchase prices visible to this kind, keyset paged."""
         ...
 
     async def suppliers(
-        self, home: Home, *, limit: int = 50, cursor: str | None = None
+        self, *, limit: int = 50, cursor: str | None = None
     ) -> tuple[tuple[OpenSupplier, ...], str | None]:
         """The active supplier directory, keyset paged."""
         ...
 
-    async def skus(
-        self, home: Home, supplier_id: UUID, skus: tuple[str, ...]
-    ) -> Mapping[str, OpenSku]:
+    async def skus(self, supplier_id: UUID, skus: tuple[str, ...]) -> Mapping[str, OpenSku]:
         """The supplier's listings by SKU, for an open order's lines."""
         ...
 
     async def offer(
         self,
-        home: Home,
         supplier_id: UUID,
         product_id: UUID,
         country: str,
@@ -147,14 +140,14 @@ class OpenCatalog(Protocol):
         ...
 
     async def sku_of(self, session: AsyncSession, org_id: UUID, product_id: UUID) -> str | None:
-        """The SKU of a product in this home, for an event payload."""
+        """The SKU of a product in the database, for an event payload."""
         ...
 
-    async def set_price(self, home: Home, org_id: UUID, sku: str, price: Decimal) -> OpenPrice:
+    async def set_price(self, org_id: UUID, sku: str, price: Decimal) -> OpenPrice:
         """Change a supplier's purchase price for the SKU and rebuild the listing."""
         ...
 
-    async def set_stock(self, home: Home, org_id: UUID, sku: str, stock: int) -> OpenStock:
+    async def set_stock(self, org_id: UUID, sku: str, stock: int) -> OpenStock:
         """Change a supplier's stock for the SKU and rebuild the listing."""
         ...
 

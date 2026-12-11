@@ -57,7 +57,7 @@ class EcosystemOrdersOut(BaseModel):
 
 
 class EcosystemCatalogOut(BaseModel):
-    """The live catalogue of both homes."""
+    """The live catalogue."""
 
     products: int
     in_stock: int

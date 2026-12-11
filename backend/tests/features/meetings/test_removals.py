@@ -7,12 +7,11 @@ import httpx
 from sqlalchemy import select
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.application.account_rooms import AccountRooms
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
 from tests.features.meetings.room_bench import NOW, RoomsBench
-from tests.harness.database_access import ProcessShape, open_database_access, slot_urls
+from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
 
 
@@ -121,19 +120,19 @@ async def test_a_deleted_or_blocked_accounts_rooms_close_and_their_links_say_not
     await rooms_bench.http.post(f"/v1/meetings/join/{token}", json={"name": "Гость"})
 
     shape = ProcessShape(role=ProcessRole.WORKERS)
-    async with open_database_access(slot_urls(run_slot), shape) as workers:
+    async with open_database_access(slot_url(run_slot), shape) as workers:
         await workers.gate.verify_at_start()
         rooms = AccountRooms(workers.transactions, rooms_bench.sfu, lambda: NOW)
-        closed = await rooms.close_all(Home.RU, owner)
-        again = await rooms.close_all(Home.RU, owner)
+        closed = await rooms.close_all(owner)
+        again = await rooms.close_all(owner)
     join = await rooms_bench.http.post(f"/v1/meetings/join/{token}", json={"name": "Гость"})
 
     assert (closed, again) == (2, 0)
     assert (join.status_code, code_of(join)) == (404, "not_found")
     assert len(set(rooms_bench.sfu.deleted)) == 2
     for room_id, space in ((personal, None), (workspace, org)):
-        scope = TenancyScope(Home.RU, owner, space)
-        async with rooms_bench.homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(owner, space)
+        async with rooms_bench.db.transactions.begin(scope, read_only=True) as session:
             row = await session.scalar(
                 select(RoomRecord).where(RoomRecord.id == uuid.UUID(room_id))
             )

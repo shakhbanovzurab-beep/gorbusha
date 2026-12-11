@@ -18,7 +18,7 @@
       "mentions": "Leo에게 보낸 메시지만",
       "all": "모든 메시지(요약용)"
     },
-    "notice": "{mode, select, all {Gorbusha는 이 채팅의 모든 메시지를} other {Gorbusha는 Leo에게 보낸 메시지를}} {home, select, ru {러시아} other {EU}}에 {days, plural, other {#일}} 동안 보관해요. Gorbusha를 쓰지 않는 사람의 메시지도 포함돼요. 채팅에 있는 모두가 Leo가 있다는 걸 볼 수 있어요.",
+    "notice": "{mode, select, all {Gorbusha는 이 채팅의 모든 메시지를} other {Gorbusha는 Leo에게 보낸 메시지를}} EU에 {days, plural, other {#일}} 동안 보관해요. Gorbusha를 쓰지 않는 사람의 메시지도 포함돼요. 채팅에 있는 모두가 Leo가 있다는 걸 볼 수 있어요.",
     "noticeRequired": "채팅을 연결하려면 동의해 주세요.",
     "noticeRequiredChange": "변경 사항을 저장하려면 동의해 주세요."
   },

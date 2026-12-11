@@ -150,12 +150,12 @@ class MicrosoftBench:
     completer: Completer
     calendars: ConnectorCalendars
     api: MicrosoftDouble
-    homes: DatabaseAccess
+    db: DatabaseAccess
     access: ConnectorProviderAccess
 
 
 @pytest_asyncio.fixture
-async def microsoft(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[MicrosoftBench]:
+async def microsoft(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[MicrosoftBench]:
     """Outlook Calendar offered on the Entra application."""
     api, workspaces = MicrosoftDouble(), Workspaces()
     keys = FernetKeyRing(SecretStr(Fernet.generate_key().decode()))
@@ -175,12 +175,12 @@ async def microsoft(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[Micro
         callback = CallbackTools(
             flows, registry, http, keys, outbox, InstallationAudit(ports), BASE_URL
         )
-        tokens = GrantTokens(homes.transactions, TokenTools(registry, http, keys, outbox, metrics))
+        tokens = GrantTokens(db.transactions, TokenTools(registry, http, keys, outbox, metrics))
         guards = ProviderGuards(valkey, RateLimiter(valkey, KeyValueMetrics(counters)))
         parts = SessionParts(tokens, guards, http, metrics, TracerProvider().get_tracer("t"))
-        access = ConnectorProviderAccess(homes.transactions, registry, parts)
+        access = ConnectorProviderAccess(db.transactions, registry, parts)
         yield MicrosoftBench(
-            Authorizer(homes.transactions, tools), Completer(homes.transactions, callback),
-            ConnectorCalendars(access, {App.OUTLOOK_CALENDAR: OutlookCalendar()}), api, homes,
+            Authorizer(db.transactions, tools), Completer(db.transactions, callback),
+            ConnectorCalendars(access, {App.OUTLOOK_CALENDAR: OutlookCalendar()}), api, db,
             access,
         )  # fmt: skip

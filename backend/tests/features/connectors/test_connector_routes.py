@@ -7,7 +7,6 @@ from typing import Any
 from sqlalchemy import select
 
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.domain.catalogue import App
 from gorbusha.features.connectors.infrastructure.store.records import GrantSecretRecord
@@ -20,12 +19,12 @@ from tests.features.connectors.transport_bench import transport
 __all__ = ["cabinet", "connect_bench", "lifecycle", "transport"]
 
 
-def someone() -> tuple[Home, uuid.UUID]:
-    """A new person in the Russian home."""
-    return Home.RU, uuid.uuid4()
+def someone() -> uuid.UUID:
+    """A new person ."""
+    return uuid.uuid4()
 
 
-async def listed(bench: CabinetBench, person: tuple[Home, uuid.UUID]) -> dict[str, Any]:
+async def listed(bench: CabinetBench, person: uuid.UUID) -> dict[str, Any]:
     """The person's rows by app."""
     answer = await bench.http.get("/v1/connectors", headers=bearer(person))
     assert answer.status_code == 200
@@ -70,8 +69,8 @@ async def test_a_person_sees_and_disconnects_only_their_own(cabinet: CabinetBenc
     assert (await listed(cabinet, owner))["google_calendar"]["connected"] is False
     assert again.status_code == 404
     assert unknown.json()["error"]["code"] == "unknown_app"
-    async with cabinet.transport.lifecycle.connect.homes.transactions.begin(
-        TenancyScope(Home.RU), read_only=True
+    async with cabinet.transport.lifecycle.connect.db.transactions.begin(
+        TenancyScope(), read_only=True
     ) as session:
         types = (await session.execute(select(OutboxMessage.event_type))).scalars().all()
     assert "connectors.connection.revoked" in types
@@ -98,9 +97,9 @@ async def test_a_given_key_is_probed_then_kept_encrypted(cabinet: CabinetBench) 
     assert kept.status_code == 200
     assert (kept.json()["status"], kept.json()["account"]) == ("connected", "team@affinity.test")
     assert (unoffered.status_code, unoffered.json()["error"]["code"]) == (409, "not_offered")
-    home, user_id = person
+    user_id = person
     connect = cabinet.transport.lifecycle.connect
-    async with connect.homes.transactions.begin(TenancyScope(home, user_id)) as session:
+    async with connect.db.transactions.begin(TenancyScope(user_id)) as session:
         sealed = await session.scalar(select(GrantSecretRecord.secret_enc))
     assert sealed is not None
     assert GOOD_KEY.encode() not in sealed

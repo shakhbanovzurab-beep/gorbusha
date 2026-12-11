@@ -9,16 +9,14 @@ reused key with another body is refused. Existing rows stay null and are not rew
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "b7f3c1d2e9a4"
 down_revision: str | None = "c7d8e9f0a1b2"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the request print to the answer cache and the key to the order."""
     del scope
@@ -49,7 +47,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the order columns and the answer cache print."""
     del scope

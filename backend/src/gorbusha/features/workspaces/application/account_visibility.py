@@ -14,8 +14,7 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, case, or_, select, update
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.domain.memberships import STANDING, MembershipState
 from gorbusha.features.workspaces.infrastructure.organization_records import Membership
@@ -25,19 +24,16 @@ from gorbusha.features.workspaces.infrastructure.organization_records import Mem
 class AccountEvent:
     """An account's deletion was scheduled (`hidden`) or cancelled, at this moment."""
 
-    home: Home
     user_id: UUID
     hidden: bool
     occurred_at: datetime
 
 
-async def apply_account_event(transactions: HomeTransactions, event: AccountEvent) -> None:
+async def apply_account_event(transactions: Transactions, event: AccountEvent) -> None:
     """Hide or show again every standing membership of the account; a repeat changes nothing."""
     target = MembershipState.HIDDEN if event.hidden else MembershipState.ACTIVE
     source = MembershipState.ACTIVE if event.hidden else MembershipState.HIDDEN
-    async with transactions.begin(
-        TenancyScope(event.home, event.user_id), read_only=True
-    ) as session:
+    async with transactions.begin(TenancyScope(event.user_id), read_only=True) as session:
         found = await session.execute(
             select(Membership.org_id, Membership.id).where(
                 Membership.user_id == event.user_id,
@@ -46,7 +42,7 @@ async def apply_account_event(transactions: HomeTransactions, event: AccountEven
         )
         memberships = list(found)
     for org_id, membership_id in memberships:
-        async with transactions.begin(TenancyScope(event.home, org_id=org_id)) as session:
+        async with transactions.begin(TenancyScope(org_id=org_id)) as session:
             await session.execute(
                 update(Membership)
                 .where(

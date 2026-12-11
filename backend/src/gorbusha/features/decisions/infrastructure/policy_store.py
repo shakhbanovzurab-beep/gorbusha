@@ -1,4 +1,4 @@
-"""The policies in force and their cuts, read from the EU home (decisions plan §3.6).
+"""The policies in force and their cuts, read from the database (decisions plan §3.6).
 
 One read returns every version in shadow or active with the threshold revision it names. A
 revision whose cuts do not parse is skipped and logged: a policy without valid cuts is not
@@ -12,9 +12,8 @@ import structlog
 from sqlalchemy import and_, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.decisions.application.in_force import PoliciesUnreadableError, StoredPolicy
 from gorbusha.features.decisions.domain.verdicts import Curve, Cut
@@ -41,17 +40,17 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class PolicyStore:
-    """Reads the policies in force from the EU home."""
+    """Reads the policies in force from the database."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     async def in_force(self) -> Sequence[StoredPolicy]:
         """Every version in shadow or active, with valid cuts."""
         try:
-            async with self._transactions.begin(TenancyScope(Home.EU), read_only=True) as session:
+            async with self._transactions.begin(TenancyScope(), read_only=True) as session:
                 rows = (await session.execute(IN_FORCE)).all()
-        except (SQLAlchemyError, HomeUnavailableError) as error:
+        except (SQLAlchemyError, DatabaseUnavailableError) as error:
             raise PoliciesUnreadableError(type(error).__name__) from error
         found: list[StoredPolicy] = []
         for point, version, state, revision, digest, raw in rows:

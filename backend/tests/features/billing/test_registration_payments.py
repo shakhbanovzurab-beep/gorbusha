@@ -11,7 +11,6 @@ from pydantic import HttpUrl, SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.registration_payments import (
     PaymentWiring,
@@ -145,7 +144,7 @@ class FakeReader:
 class FakeAccounts:
     """Records the activation the payment asks for."""
 
-    activated: list[tuple[Home, UUID, UUID, UUID]] = field(default_factory=list)
+    activated: list[tuple[UUID, UUID, UUID]] = field(default_factory=list)
 
     async def create(  # noqa: PLR0913, PLR0917 — the port's signature
         self,
@@ -161,21 +160,20 @@ class FakeAccounts:
 
     async def provision(
         self,
-        home: Home,
         account: CreatedAccount,
         user_id: UUID,
         name: str,
         kind: AccountKind,
     ) -> None:
-        del home, account, user_id, name, kind
+        del account, user_id, name, kind
         raise AssertionError("the payment never provisions an account")
 
     async def registered(self, inn: str) -> bool:
         del inn
         return False
 
-    async def activate(self, home: Home, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
-        self.activated.append((home, user_id, account_id, plan_id))
+    async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
+        self.activated.append((user_id, account_id, plan_id))
 
 
 ACCOUNT = uuid4()
@@ -197,11 +195,11 @@ class Bench:
         self.provider = provider
         self.accounts = accounts
         self.reader = reader
-        self.principal = Principal(USER, Home.EU, 0)
+        self.principal = Principal(USER, 0)
 
 
 async def bench_of(entitlements: EntitlementBench) -> Bench:
-    """The service over the slot's EU home, with a pending account."""
+    """The service over the slot's database, with a pending account."""
     provider = FakeProvider()
     accounts = FakeAccounts()
     reader = FakeReader()
@@ -216,7 +214,7 @@ async def bench_of(entitlements: EntitlementBench) -> Bench:
     )
     service = RegistrationPayments(
         PaymentWiring(
-            transactions=entitlements.homes.transactions,
+            transactions=entitlements.db.transactions,
             ports=ports,
             outbox=entitlements.ledger_outbox,
             ledger=entitlements.ledger,
@@ -266,7 +264,7 @@ async def test_checkout_creates_the_invoice_and_opens_the_provider_page(
     for name in ("success_url", "fail_url"):
         assert parse_qs(urlsplit(call[name]).query)["account_id"] == [str(ACCOUNT)]
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT status, amount_minor, currency, payment_url FROM payment_transactions",
     )
     assert [dict(row) for row in rows] == [
@@ -289,21 +287,21 @@ async def test_a_signed_notification_pays_the_account_once(
     await bench.service.notified(notification(started.order_id))
     await bench.service.notified(notification(started.order_id))
 
-    assert bench.accounts.activated == [(Home.EU, USER, ACCOUNT, UUID(plan_id))]
+    assert bench.accounts.activated == [(USER, ACCOUNT, UUID(plan_id))]
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT status, paid_at IS NOT NULL AS paid FROM payment_transactions",
     )
     assert [dict(row) for row in rows] == [{"status": "paid", "paid": True}]
     subscriptions = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT user_id::text, plan_id::text, version FROM subscriptions",
     )
     assert [dict(row) for row in subscriptions] == [
         {"user_id": str(USER), "plan_id": plan_id, "version": 1}
     ]
     events = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT event_type FROM outbox_messages ORDER BY event_type",
     )
     assert [row["event_type"] for row in events] == [

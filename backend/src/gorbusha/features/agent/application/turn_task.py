@@ -18,7 +18,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.agent.application.surface_digest import SubjectKind
 from gorbusha.features.agent.application.turn_route import TurnRoute
@@ -50,7 +50,7 @@ class DeterminismTerms(BaseModel):
     controlled: bool = True
 
 
-class TurnPayload(HomeTaskPayload):
+class TurnPayload(ScopedTaskPayload):
     """One admitted turn: its run, its thread, its question and answer, and its terms."""
 
     run_id: UUID

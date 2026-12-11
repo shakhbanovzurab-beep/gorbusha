@@ -10,7 +10,6 @@ from sqlalchemy import exc
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.pending import mark_pending
@@ -40,7 +39,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -61,33 +60,30 @@ def ports() -> PortDirectory:
 
 
 async def test_the_projection_matches_the_orders_and_its_catalogue(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
-    draft = await drafts.create(Home.RU, store, user)
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
+    draft = await drafts.create(store, user)
     added = await drafts.add_items(
-        Home.RU,
         store,
         draft.id,
         [AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)],
     )
-    await sender.send(Home.RU, store, user, added.id)
+    await sender.send(store, user, added.id)
     day = BUSINESS.date_of(datetime.now(UTC))
 
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
         await workers.gate.verify_at_start()
         projector = AnalyticsProjector(workers.transactions, ports(), BUSINESS)
-        result = await projector.rebuild_day(Home.RU, day)
-        again = await projector.rebuild_day(Home.RU, day)
+        result = await projector.rebuild_day(day)
+        again = await projector.rebuild_day(day)
 
     assert result.accounts == 3
     assert again.accounts == 3
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, user, store), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(user, store), read_only=True) as session:
         row = await session.get(AccountDaily, (store, day))
         funnel = list(await session.scalars(sa.select(OrderFunnel)))
         assert row is not None
@@ -101,9 +97,7 @@ async def test_the_projection_matches_the_orders_and_its_catalogue(
         assert {row.status for row in funnel} == {"sent"}
         assert (len(funnel), funnel[0].count) == (1, 2)
     for supplier, _ in offers:
-        async with homes.transactions.begin(
-            TenancyScope(Home.RU, org_id=supplier), read_only=True
-        ) as session:
+        async with db.transactions.begin(TenancyScope(org_id=supplier), read_only=True) as session:
             row = await session.get(AccountDaily, (supplier, day))
             health = await session.get(CatalogHealth, (supplier, day))
             assert row is not None
@@ -114,57 +108,54 @@ async def test_the_projection_matches_the_orders_and_its_catalogue(
 
 
 async def test_a_foreign_store_cannot_read_or_write_another_accounts_day(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     mine, theirs = uuid.uuid4(), uuid.uuid4()
     day = datetime.now(UTC).date()
-    async with homes.transactions.begin(TenancyScope(Home.RU, uuid.uuid4(), mine)) as session:
+    async with db.transactions.begin(TenancyScope(uuid.uuid4(), mine)) as session:
         session.add(AccountDaily(account_id=mine, day=day))
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, uuid.uuid4(), theirs), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(uuid.uuid4(), theirs), read_only=True) as session:
         assert list(await session.scalars(sa.select(AccountDaily))) == []
     with pytest.raises(exc.ProgrammingError, match="row-level security"):
-        async with homes.transactions.begin(TenancyScope(Home.RU, uuid.uuid4(), mine)) as session:
+        async with db.transactions.begin(TenancyScope(uuid.uuid4(), mine)) as session:
             session.add(AccountDaily(account_id=theirs, day=day))
 
 
 async def test_a_marker_is_written_once_and_cleared_when_the_day_is_rebuilt(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     at = datetime.now(UTC)
     day = BUSINESS.date_of(at)
     for _ in range(2):
-        async with homes.transactions.begin(TenancyScope(Home.RU)) as session:
+        async with db.transactions.begin(TenancyScope()) as session:
             await mark_pending(session, day, at)
-    async with homes.transactions.begin(TenancyScope(Home.RU), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(), read_only=True) as session:
         markers = list(await session.scalars(sa.select(ProjectionState)))
     assert [(row.name, row.state) for row in markers] == [(f"pending:{day.isoformat()}", "pending")]
 
 
 async def test_the_supplier_dashboard_reads_its_own_revenue_and_omits_dimensions(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
-    draft = await drafts.create(Home.RU, store, user)
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
+    draft = await drafts.create(store, user)
     added = await drafts.add_items(
-        Home.RU,
         store,
         draft.id,
         [AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)],
     )
-    await sender.send(Home.RU, store, user, added.id)
+    await sender.send(store, user, added.id)
     day = BUSINESS.date_of(datetime.now(UTC))
     supplier, product = offers[0]
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
         await workers.gate.verify_at_start()
-        await AnalyticsProjector(workers.transactions, ports(), BUSINESS).rebuild_day(Home.RU, day)
-    reads = SupplierDashboardReads(homes.transactions, BUSINESS)
-    facts = await reads.read(Home.RU, supplier, SupplierPeriod.MONTH, today=day)
+        await AnalyticsProjector(workers.transactions, ports(), BUSINESS).rebuild_day(day)
+    reads = SupplierDashboardReads(db.transactions, BUSINESS)
+    facts = await reads.read(supplier, SupplierPeriod.MONTH, today=day)
     contract = dashboard_of(facts)
     assert contract.total == Decimal("1200.00")
     assert contract.orders == 1
@@ -174,26 +165,25 @@ async def test_the_supplier_dashboard_reads_its_own_revenue_and_omits_dimensions
 
 
 async def test_the_store_dashboard_reads_its_spend_and_the_same_orders(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
-    draft = await drafts.create(Home.RU, store, user)
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
+    draft = await drafts.create(store, user)
     added = await drafts.add_items(
-        Home.RU,
         store,
         draft.id,
         [AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)],
     )
-    await sender.send(Home.RU, store, user, added.id)
+    await sender.send(store, user, added.id)
     day = BUSINESS.date_of(datetime.now(UTC))
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
         await workers.gate.verify_at_start()
-        await AnalyticsProjector(workers.transactions, ports(), BUSINESS).rebuild_day(Home.RU, day)
-    reads = StoreDashboardReads(homes.transactions, BUSINESS)
-    facts = await reads.read(Home.RU, store, StorePeriod.MONTH, today=day)
+        await AnalyticsProjector(workers.transactions, ports(), BUSINESS).rebuild_day(day)
+    reads = StoreDashboardReads(db.transactions, BUSINESS)
+    facts = await reads.read(store, StorePeriod.MONTH, today=day)
     contract = store_contract(facts)
     assert contract.total == Decimal("3600.00")
     assert contract.active_orders == 2

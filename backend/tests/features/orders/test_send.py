@@ -9,7 +9,6 @@ import sqlalchemy as sa
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.market_stock import MarketStockService
@@ -20,11 +19,7 @@ from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender, OrderOrigin
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.domain.orders import OrderSource
-from gorbusha.features.orders.infrastructure.records import (
-    Order,
-    OrderDraft,
-    OrderReservation,
-)
+from gorbusha.features.orders.infrastructure.records import Order, OrderDraft, OrderReservation
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
@@ -41,10 +36,10 @@ SUPPLIER_NAMES = ("Поставщик А", "Поставщик Б")
 
 
 async def seed(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> tuple[uuid.UUID, uuid.UUID, list[tuple[uuid.UUID, uuid.UUID]]]:
     store_user, store = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, store_user, store)) as session:
+    async with db.transactions.begin(TenancyScope(store_user, store)) as session:
         session.add(
             Organization(
                 id=store,
@@ -67,9 +62,7 @@ async def seed(
     offers: list[tuple[uuid.UUID, uuid.UUID]] = []
     for name in SUPPLIER_NAMES:
         supplier_user, supplier, product = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-        async with homes.transactions.begin(
-            TenancyScope(Home.RU, supplier_user, supplier)
-        ) as session:
+        async with db.transactions.begin(TenancyScope(supplier_user, supplier)) as session:
             session.add(
                 Organization(
                     id=supplier,
@@ -122,37 +115,37 @@ async def seed(
     return store, store_user, offers
 
 
-def services(homes: DatabaseAccess) -> tuple[Drafts, DraftSender, OrdersView]:
+def services(db: DatabaseAccess) -> tuple[Drafts, DraftSender, OrdersView]:
     directory = PortDirectory()
     directory.install(
         [
             ACCOUNT_READER.bind(AccountDirectory()),
             PUBLIC_ACCOUNTS.bind(AccountDirectory()),
             ACCOUNT_AVATAR_URLS.bind(NoAvatars()),
-            MARKET_STOCK.bind(MarketStockService(homes.transactions, directory)),
+            MARKET_STOCK.bind(MarketStockService(db.transactions, directory)),
         ]
     )
     outbox = EventOutbox(EventTypes(ORDERS_EVENTS))
     return (
-        Drafts(homes.transactions, directory),
-        DraftSender(homes.transactions, directory, outbox),
-        OrdersView(homes.transactions, directory, outbox),
+        Drafts(db.transactions, directory),
+        DraftSender(db.transactions, directory, outbox),
+        OrdersView(db.transactions, directory, outbox),
     )
 
 
 async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_returns_it(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
-    draft = await drafts.create(Home.RU, store, user)
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
+    draft = await drafts.create(store, user)
     lines = [
         AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)
     ]
-    added = await drafts.add_items(Home.RU, store, draft.id, lines)
+    added = await drafts.add_items(store, draft.id, lines)
 
-    sent = await sender.send(Home.RU, store, user, added.id)
-    again = await sender.send(Home.RU, store, user, added.id)
+    sent = await sender.send(store, user, added.id)
+    again = await sender.send(store, user, added.id)
 
     assert len(sent) == 2
     assert {order.number for order in sent} != set()
@@ -160,9 +153,7 @@ async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_ret
     assert [order.id for order in again] == [order.id for order in sent]
     assert {order.supplier_name for order in sent} == set(SUPPLIER_NAMES)
     assert [order.items[0].quantity for order in sent] == [1, 2]
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, user, store), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(user, store), read_only=True) as session:
         counts = (
             len(list(await session.scalars(sa.select(Order)))),
             len(list(await session.scalars(sa.select(OrderReservation)))),
@@ -172,36 +163,36 @@ async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_ret
     assert draft_row is not None
     assert draft_row.status == "split"
     events = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT event_type, payload FROM outbox_messages WHERE event_type = %s",
         ("orders.order.created",),
     )
     assert len(events) == 2
 
 
-async def test_an_api_send_marks_the_order_source(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_an_api_send_marks_the_order_source(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
-    draft = await drafts.create(Home.RU, store, user)
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
+    draft = await drafts.create(store, user)
     supplier, product = offers[0]
-    added = await drafts.add_items(Home.RU, store, draft.id, [AddLine(supplier, product, 1)])
+    added = await drafts.add_items(store, draft.id, [AddLine(supplier, product, 1)])
 
-    sent = await sender.send(Home.RU, store, user, added.id, OrderOrigin(source=OrderSource.API))
+    sent = await sender.send(store, user, added.id, OrderOrigin(source=OrderSource.API))
 
     assert [order.source for order in sent] == [OrderSource.API.value]
 
 
 async def test_a_changed_price_refuses_the_send_and_reopens_the_draft(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
     supplier, product = offers[0]
-    draft = await drafts.create(Home.RU, store, user)
-    added = await drafts.add_items(Home.RU, store, draft.id, [AddLine(supplier, product, 1)])
-    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=supplier)) as session:
+    draft = await drafts.create(store, user)
+    added = await drafts.add_items(store, draft.id, [AddLine(supplier, product, 1)])
+    async with db.transactions.begin(TenancyScope(org_id=supplier)) as session:
         listing = await session.scalar(
             sa.select(MarketListing).where(MarketListing.product_id == product)
         )
@@ -209,11 +200,9 @@ async def test_a_changed_price_refuses_the_send_and_reopens_the_draft(
         listing.sale_price = Decimal("1300")
 
     with pytest.raises(AppError) as raised:
-        await sender.send(Home.RU, store, user, added.id)
+        await sender.send(store, user, added.id)
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, user, store), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(user, store), read_only=True) as session:
         draft_row = await session.get(OrderDraft, draft.id)
         reservations = list(await session.scalars(sa.select(OrderReservation)))
     assert raised.value.code == "price_changed"
@@ -222,28 +211,24 @@ async def test_a_changed_price_refuses_the_send_and_reopens_the_draft(
     assert reservations == []
 
 
-async def test_insufficient_stock_refuses_the_send(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_insufficient_stock_refuses_the_send(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
     supplier, product = offers[0]
-    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=supplier)) as session:
+    async with db.transactions.begin(TenancyScope(org_id=supplier)) as session:
         listing = await session.scalar(
             sa.select(MarketListing).where(MarketListing.product_id == product)
         )
         assert listing is not None
         listing.stock = 1
-    draft = await drafts.create(Home.RU, store, user)
-    added = await drafts.add_items(Home.RU, store, draft.id, [AddLine(supplier, product, 2)])
+    draft = await drafts.create(store, user)
+    added = await drafts.add_items(store, draft.id, [AddLine(supplier, product, 2)])
 
     with pytest.raises(AppError) as raised:
-        await sender.send(Home.RU, store, user, added.id)
+        await sender.send(store, user, added.id)
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, user, store), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(user, store), read_only=True) as session:
         draft_row = await session.get(OrderDraft, draft.id)
     assert raised.value.code == "stock_unavailable"
     assert draft_row is not None

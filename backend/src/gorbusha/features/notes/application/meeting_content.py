@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Table, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
@@ -98,7 +98,7 @@ class MeetingContent:
     """Serves the content of meetings a person may read."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, archive: TranscriptArchive
+        self, transactions: Transactions, ports: PortDirectory, archive: TranscriptArchive
     ) -> None:
         self._transactions = transactions
         self._ports = ports
@@ -139,7 +139,7 @@ class MeetingContent:
                 ).all()
         # Архив читается после транзакции: ни одна не держится открытой над хранилищем (§14 п. 8).
         if archived is not None:
-            lines = await self._archive.lines(principal.home, archived)
+            lines = await self._archive.lines(archived)
             rows = page_after(lines, after, request.limit)
         return page_of(
             rows, request, TRANSCRIPT_CURSOR, lambda line: line,

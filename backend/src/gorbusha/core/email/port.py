@@ -4,7 +4,7 @@
 nothing and a committed one is sent once by the relay. A `notification` or `newsletter` to
 a person who left that kind is skipped and counted, never written; `account` mail is never
 skipped. A mail of those kinds to a person carries their signed unsubscribe link
-(F6-C21), naming the home of the transaction. Secret parameters are encrypted with the
+(F6-C21), naming the database of the transaction. Secret parameters are encrypted with the
 Fernet key ring before they reach the row.
 A campaign key already used for the recipient writes nothing: a repeated batch sends once.
 """
@@ -23,7 +23,6 @@ from gorbusha.core.db.transactions import transaction_info
 from gorbusha.core.email.links import UnsubscribeLinks
 from gorbusha.core.email.messages import SUPPRESSIBLE, EmailKind, OutgoingEmail
 from gorbusha.core.email.records import EmailMessage, EmailSuppression
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 
 
@@ -85,7 +84,7 @@ class EmailPort:
             "locale": email.locale, "kind": email.kind.value, "template": email.template,
             "params": dict(email.params), "secrets": self._sealed(email.secrets),
             "reply_to": email.reply_to, "campaign_key": email.campaign_key,
-            "unsubscribe_url": self._unsubscribe_url(info.scope.home, email),
+            "unsubscribe_url": self._unsubscribe_url(email),
             "message_id": f"<{mail_id.hex}@{self._domains[email.kind]}>",
         }  # fmt: skip
         written = await session.scalar(
@@ -100,10 +99,10 @@ class EmailPort:
         self._metrics.counted(email.kind, "queued" if written else "repeated")
         return written
 
-    def _unsubscribe_url(self, home: Home, email: OutgoingEmail) -> str | None:
+    def _unsubscribe_url(self, email: OutgoingEmail) -> str | None:
         if email.user_id is None:
             return None
-        return self._links.url(home, email.user_id, email.kind)
+        return self._links.url(email.user_id, email.kind)
 
     def _sealed(self, secrets: Mapping[str, str]) -> bytes | None:
         if not secrets:

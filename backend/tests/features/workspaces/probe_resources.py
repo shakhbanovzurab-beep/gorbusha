@@ -64,7 +64,7 @@ def drop_tables(_scope: MigrationScope) -> None:
 
 @pytest_asyncio.fixture
 async def probe_resources(run_slot: RunSlot) -> AsyncIterator[None]:
-    """Both probe tables in both homes for one test; dropped after it."""
+    """Both probe tables for one test; dropped after it."""
     await run_step_everywhere(run_slot, create_tables)
     try:
         yield

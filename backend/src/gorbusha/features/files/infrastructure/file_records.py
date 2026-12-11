@@ -1,4 +1,4 @@
-"""Files and folders in each home (revision `e7b2c5d9a314`; ADR 0055).
+"""Files and folders (revision `e7b2c5d9a314`; ADR 0055).
 
 `storage_files` is shareable: `user_id`, `org_id` and `access` as workspaces' access policy
 reads them. Its object key is the full key — legacy draft keys verbatim — and several rows

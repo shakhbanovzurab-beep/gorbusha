@@ -14,9 +14,8 @@ from uuid import UUID
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.agent.contracts.events import TurnCompleted
 from gorbusha.features.agent.domain.budgets import needs_compaction
@@ -31,7 +30,7 @@ MESSAGE = AgentMessageRecord
 QUESTION_TITLE: Final = "question"
 
 
-class ThreadTask(HomeTaskPayload):
+class ThreadTask(ScopedTaskPayload):
     """Work on one of a person's threads."""
 
     thread_id: UUID
@@ -67,12 +66,12 @@ class AfterTurn:
     def __init__(self, queue: ThreadQueue) -> None:
         self._queue = queue
 
-    async def follow(self, session: AsyncSession, completed: TurnCompleted, home: Home) -> None:
+    async def follow(self, session: AsyncSession, completed: TurnCompleted) -> None:
         """Send the title and the compaction when they are due."""
         thread = await session.get(AgentThreadRecord, completed.thread_id)
         if thread is None:
             return
-        work = ThreadTask(home=home, user_id=completed.user_id, thread_id=thread.id)
+        work = ThreadTask(user_id=completed.user_id, thread_id=thread.id)
         if thread.title_source == QUESTION_TITLE and await answers(session, thread) == 1:
             await self._queue.send(TITLE_THREAD, work)
         if needs_compaction(await recent_tokens(session, thread)):

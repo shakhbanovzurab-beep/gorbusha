@@ -3,20 +3,14 @@
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "g0b1c2d3e4f5"
 down_revision: str | None = "f9a0b1c2d3e4"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Remember which platform order mirrors a request, so its status reaches the buyer."""
     del scope
@@ -30,7 +24,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the mirror link; the platform orders themselves stay."""
     del scope

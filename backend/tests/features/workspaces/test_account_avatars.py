@@ -2,12 +2,10 @@
 
 import struct
 import uuid
-from collections.abc import Mapping
 
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.application.account_avatars import AccountAvatars
 from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
@@ -25,9 +23,9 @@ PNG_SIZE = struct.pack(">II", 64, 64) + b"\x08\x06\x00\x00\x00"
 PNG = PNG_HEADER + PNG_SIZE + b"\x00" * 64
 
 
-async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     org, user = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -51,42 +49,38 @@ async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
 
 
 async def test_the_account_avatar_is_stored_shared_and_removed(
-    homes: DatabaseAccess, run_slot: RunSlot, buckets: Mapping[Home, SlotBucket]
+    db: DatabaseAccess, run_slot: RunSlot, bucket: SlotBucket
 ) -> None:
     del run_slot
-    org, user = await seed(homes)
-    avatars = AccountAvatars(homes.transactions, {Home.RU: slot_storage(buckets[Home.RU]).objects})
+    org, user = await seed(db)
+    avatars = AccountAvatars(db.transactions, slot_storage(bucket).objects)
 
-    stored = await avatars.set(Home.RU, org, user, PNG)
+    stored = await avatars.set(org, user, PNG)
 
     assert stored is not None
-    assert (await avatars.urls(Home.RU, [org]))[org] == stored
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, user, org), read_only=True
-    ) as session:
+    assert (await avatars.urls([org]))[org] == stored
+    async with db.transactions.begin(TenancyScope(user, org), read_only=True) as session:
         row = await session.get(Organization, org)
     assert row is not None
     assert row.avatar_key is not None
 
-    await avatars.clear(Home.RU, org, user)
+    await avatars.clear(org, user)
 
-    assert (await avatars.urls(Home.RU, [org]))[org] is None
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, user, org), read_only=True
-    ) as session:
+    assert (await avatars.urls([org]))[org] is None
+    async with db.transactions.begin(TenancyScope(user, org), read_only=True) as session:
         row = await session.get(Organization, org)
     assert row is not None
     assert row.avatar_key is None
 
 
 async def test_a_broken_image_is_refused_before_storage(
-    homes: DatabaseAccess, run_slot: RunSlot, buckets: Mapping[Home, SlotBucket]
+    db: DatabaseAccess, run_slot: RunSlot, bucket: SlotBucket
 ) -> None:
     del run_slot
-    org, user = await seed(homes)
-    avatars = AccountAvatars(homes.transactions, {Home.RU: slot_storage(buckets[Home.RU]).objects})
+    org, user = await seed(db)
+    avatars = AccountAvatars(db.transactions, slot_storage(bucket).objects)
 
     with pytest.raises(AppError) as raised:
-        await avatars.set(Home.RU, org, user, b"<script>alert(1)</script>")
+        await avatars.set(org, user, b"<script>alert(1)</script>")
 
     assert raised.value.code == "avatar_type"

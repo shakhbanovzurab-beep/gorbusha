@@ -20,7 +20,6 @@ from typing import Final
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.db.engines import DATABASE_PROFILES
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.memory.domain.packing import RECALL_FACTS
 from gorbusha.features.memory.infrastructure.records import EMBEDDING_DIMENSIONS
 from tests.features.memory.recall_bench import MODEL, RecallBench, axis
@@ -61,7 +60,7 @@ async def test_recall_at_the_peak_keeps_its_deadline(
 ) -> None:
     people = [uuid.uuid4() for _ in range(PEOPLE + 1)]
     counts = [EACH] * PEOPLE + [LARGEST]
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     params = {"people": people, "counts": counts, "dims": EMBEDDING_DIMENSIONS, "model": MODEL}
     async with connection.transaction():
         await connection.execute(SEED, params)

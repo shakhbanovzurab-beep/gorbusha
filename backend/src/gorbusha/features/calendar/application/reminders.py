@@ -1,6 +1,6 @@
 """Calendar reminders: due occurrences become one delivery per person (G8.5 upgrade).
 
-A sweep looks at every event with a reminder in a home, expands a series near the present and
+A sweep looks at every event with a reminder in the database, expands a series near the present and
 writes a delivery row for each reminder whose moment has come. The unique key makes a repeated
 sweep harmless; the cabinet reads the pending deliveries and acknowledges what it showed, so a
 reload neither loses a reminder nor shows it twice.
@@ -17,9 +17,8 @@ from uuid import UUID
 from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.calendar.application.recurrence import occurrences, zone_of
@@ -52,27 +51,27 @@ class CalendarReminders:
     """Writes due deliveries and serves the ones the cabinet has not shown."""
 
     def __init__(
-        self, transactions: HomeTransactions, clock: Callable[[], datetime] | None = None
+        self, transactions: Transactions, clock: Callable[[], datetime] | None = None
     ) -> None:
         self._transactions = transactions
         self._clock = clock or (lambda: datetime.now(UTC))
 
-    async def sweep(self, home: Home) -> int:
-        """One pass over a home; how many deliveries it wrote."""
+    async def sweep(self) -> int:
+        """One pass over; how many deliveries it wrote."""
         now = self._clock()
         written = 0
         after: UUID | None = None
         while True:
-            rows = await self._page(home, now, after)
+            rows = await self._page(now, after)
             if not rows:
                 return written
-            written += await self._write(home, rows, now)
+            written += await self._write(rows, now)
             if len(rows) < PAGE:
                 return written
             after = rows[-1][0].event_id
 
     async def _page(
-        self, home: Home, now: datetime, after: UUID | None
+        self, now: datetime, after: UUID | None
     ) -> list[tuple[EventReminder, Event, Recurrence | None, str | None]]:
         query = (
             select(EventReminder, Event, Recurrence, Calendar.timezone)
@@ -83,9 +82,7 @@ class CalendarReminders:
         )
         if after is not None:
             query = query.where(EventReminder.event_id > after)
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             return list(
                 await session.execute(
                     query.order_by(EventReminder.event_id, EventReminder.minutes_before).limit(PAGE)
@@ -94,7 +91,6 @@ class CalendarReminders:
 
     async def _write(
         self,
-        home: Home,
         rows: list[tuple[EventReminder, Event, Recurrence | None, str | None]],
         now: datetime,
     ) -> int:
@@ -117,7 +113,7 @@ class CalendarReminders:
                 )
         written = 0
         for account_id, values in pending.items():
-            async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+            async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
                 written += len(
                     (
                         await session.scalars(
@@ -136,11 +132,11 @@ class CalendarReminders:
                 )
         return written
 
-    async def pending(self, home: Home, account_id: UUID) -> tuple[ReminderFacts, ...]:
+    async def pending(self, account_id: UUID) -> tuple[ReminderFacts, ...]:
         """What is due and not yet acknowledged, earliest first."""
         now = self._clock()
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             rows = list(
                 await session.execute(
@@ -168,10 +164,10 @@ class CalendarReminders:
             for delivery, title in rows
         )
 
-    async def acknowledge(self, home: Home, account_id: UUID, delivery_id: UUID) -> None:
+    async def acknowledge(self, account_id: UUID, delivery_id: UUID) -> None:
         """Mark a shown reminder as delivered; a foreign or unknown one is 404."""
         now = self._clock()
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             found = await session.scalar(
                 update(ReminderDelivery)
                 .where(

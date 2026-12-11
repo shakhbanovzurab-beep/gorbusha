@@ -12,8 +12,7 @@ import pytest
 from prometheus_client import CollectorRegistry
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.features.notes.application.pipeline import (
@@ -41,7 +40,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -80,7 +79,7 @@ class Scripted:
 class Pipeline:
     """An engine over guarded transactions, its handlers, what it sent and its clock."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     engine: PipelineEngine
     handlers: dict[Stage, Scripted]
     sent: Sent
@@ -92,7 +91,7 @@ class Pipeline:
     async def run(self, source: RunSource) -> StagePayload:
         """A meeting with a new run of the source; its first stage's payload."""
         person, meeting, run = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-        async with self.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             session.add(
                 MeetingRecord(id=meeting, user_id=person, title="Встреча", started_at=self.clock())
             )
@@ -106,11 +105,11 @@ class Pipeline:
                 )
             )  # fmt: skip
         stage = next(iter(initial_progress(source)))
-        return StagePayload(home=Home.RU, user_id=person, run_id=run, stage=stage)
+        return StagePayload(user_id=person, run_id=run, stage=stage)
 
     async def state(self, payload: StagePayload) -> tuple[RunState, dict[Stage, StageStatus]]:
         """The run's state and its stages' statuses."""
-        async with self.homes.transactions.begin(payload.scope(), read_only=True) as session:
+        async with self.db.transactions.begin(payload.scope(), read_only=True) as session:
             run = await session.get(RunRecord, payload.run_id)
         assert run is not None
         return RunState(run.state), {s: r.status for s, r in progress_of(run.stage_state).items()}
@@ -119,19 +118,19 @@ class Pipeline:
     async def recovery(self) -> AsyncIterator[RunRecovery]:
         """The recovery sweep as the workers run it."""
         shape = ProcessShape(role=ProcessRole.WORKERS)
-        async with open_database_access(slot_urls(self.run_slot), shape) as workers:
+        async with open_database_access(slot_url(self.run_slot), shape) as workers:
             yield RunRecovery(workers.transactions, (self.engine, self.metrics), self.clock)
 
 
 @pytest.fixture
-def pipeline(homes: DatabaseAccess, run_slot: RunSlot) -> Pipeline:
+def pipeline(db: DatabaseAccess, run_slot: RunSlot) -> Pipeline:
     guard, sent, clock, registry = Guard(), Sent(), Clock(), CollectorRegistry()
     handlers = {stage: Scripted(guard) for stage in Stage}
     metrics = PipelineMetrics(registry)
     known: dict[Stage, StageHandler] = dict(handlers)
-    transactions = cast("HomeTransactions", GuardedTransactions(homes.transactions, guard))
+    transactions = cast("Transactions", GuardedTransactions(db.transactions, guard))
     engine = PipelineEngine(transactions, (sent, metrics, known), clock)
-    return Pipeline(homes, engine, handlers, sent, clock, run_slot, metrics, registry)
+    return Pipeline(db, engine, handlers, sent, clock, run_slot, metrics, registry)
 
 
 async def test_a_run_goes_through_its_stages_once_even_when_a_stage_is_delivered_again(
@@ -174,7 +173,7 @@ async def test_a_stage_that_keeps_failing_stops_after_three_attempts_on_any_path
     await pipeline.engine.run_stage(payload)
     pipeline.clock.advance(RUN_STAGE.hold_limit + timedelta(minutes=1))
     async with pipeline.recovery() as recovery:
-        resent = await recovery.run(Home.RU)
+        resent = await recovery.run()
     await pipeline.engine.run_stage(pipeline.sent.payloads[-1])
     await pipeline.engine.run_stage(payload)
 
@@ -186,18 +185,16 @@ async def test_a_stage_that_keeps_failing_stops_after_three_attempts_on_any_path
     )
 
 
-async def test_a_killed_worker_s_stage_is_taken_over_from_the_database(
-    pipeline: Pipeline,
-) -> None:
+async def test_a_killed_worker_s_stage_is_taken_over_from_the_database(pipeline: Pipeline) -> None:
     payload = await pipeline.run(RunSource.LIVE)
     pipeline.handlers[Stage.FINDINGS].failures = ["killed"]
 
     with pytest.raises(asyncio.CancelledError):
         await pipeline.engine.run_stage(payload)
     async with pipeline.recovery() as recovery:
-        early = await recovery.run(Home.RU)
+        early = await recovery.run()
         pipeline.clock.advance(RUN_STAGE.hold_limit + timedelta(seconds=1))
-        late = await recovery.run(Home.RU)
+        late = await recovery.run()
     await pipeline.engine.run_stage(pipeline.sent.payloads[-1])
 
     assert (early, late) == (0, 1)
@@ -232,12 +229,10 @@ async def test_a_code_retrying_cannot_cure_fails_at_once_and_three_failures_fail
 
 
 async def test_a_stage_without_a_handler_waits_and_nothing_is_sent(
-    homes: DatabaseAccess, pipeline: Pipeline
+    db: DatabaseAccess, pipeline: Pipeline
 ) -> None:
     payload = await pipeline.run(RunSource.LIVE)
-    engine = PipelineEngine(
-        homes.transactions, (pipeline.sent, pipeline.metrics, {}), pipeline.clock
-    )
+    engine = PipelineEngine(db.transactions, (pipeline.sent, pipeline.metrics, {}), pipeline.clock)
 
     await engine.run_stage(payload)
 

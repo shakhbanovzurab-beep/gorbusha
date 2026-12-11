@@ -9,7 +9,6 @@ from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
 from gorbusha.core.config.values import Environment
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.tasks.declaration import MAX_DELIVERIES
 from gorbusha.features.alerting.channels.tasks import POST_ALERT, AlertPayload, task_handlers
 from gorbusha.features.alerting.domain.alerts import spend_exceeded
@@ -22,12 +21,12 @@ EVENT_ID = uuid.UUID("0190f0f0-0000-7000-8000-0000000000e3")
 
 
 def payload() -> AlertPayload:
-    """A spend ticket of a person in the EU home."""
+    """A spend ticket of a person in the database."""
     alert = spend_exceeded(
         "https://gorbusha.tech", USER_ID, date(2026, 10, 16), 21_000_000, 20_000_000
     )
     return AlertPayload(
-        home=Home.EU, user_id=USER_ID, event_id=EVENT_ID,
+        user_id=USER_ID, event_id=EVENT_ID,
         occurred_at=datetime(2026, 10, 16, 9, 0, tzinfo=UTC), alert=alert,
     )  # fmt: skip
 

@@ -8,9 +8,8 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.infrastructure.records import CatalogView
@@ -39,13 +38,13 @@ class SavedViewDraft:
 class SavedViews:
     """Lists, creates and deletes a member's saved views."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def list(self, home: Home, org_id: UUID, user_id: UUID) -> tuple[SavedViewFacts, ...]:
+    async def list(self, org_id: UUID, user_id: UUID) -> tuple[SavedViewFacts, ...]:
         """The member's views, system ones first and then by name."""
         async with self._transactions.begin(
-            TenancyScope(home, user_id, org_id), read_only=True
+            TenancyScope(user_id, org_id), read_only=True
         ) as session:
             rows = await session.scalars(
                 select(CatalogView)
@@ -54,9 +53,7 @@ class SavedViews:
             )
             return tuple(_facts(row) for row in rows)
 
-    async def create(
-        self, home: Home, org_id: UUID, user_id: UUID, draft: SavedViewDraft
-    ) -> SavedViewFacts:
+    async def create(self, org_id: UUID, user_id: UUID, draft: SavedViewDraft) -> SavedViewFacts:
         """Create a view unique by name for this member."""
         name = " ".join(draft.name.split())
         if not 1 <= len(name) <= 120:
@@ -70,16 +67,16 @@ class SavedViews:
             sort=draft.sort,
         )
         try:
-            async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+            async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
                 session.add(row)
                 await session.flush()
         except IntegrityError as error:
             raise AppError("view_exists", HTTPStatus.CONFLICT) from error
         return _facts(row)
 
-    async def delete(self, home: Home, org_id: UUID, user_id: UUID, view_id: UUID) -> None:
+    async def delete(self, org_id: UUID, user_id: UUID, view_id: UUID) -> None:
         """Delete the member's view; another member's view is not found."""
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             removed = await session.scalar(
                 delete(CatalogView)
                 .where(

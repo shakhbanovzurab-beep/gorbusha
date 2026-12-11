@@ -20,7 +20,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.notes.application.found_items import (
@@ -77,7 +77,7 @@ class FindingsStage:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, NotesModel, TranscriptArchive],
         budget: int,
     ) -> None:
@@ -128,7 +128,7 @@ class FindingsStage:
             consent = await cross_border(session, self._ports, meeting.user_id)
             studio = await notes_studio(self._ports, session, work.scope, legacy=self._model.legacy)
         if archived is not None:
-            lines = await archived_spoken(self._archive, work.scope.home, archived)
+            lines = await archived_spoken(self._archive, archived)
         if not lines:
             raise StageFailedError(TRANSCRIPT_EMPTY)
         length = max(meeting.seconds * 1000, *(line.end_ms for line in lines))

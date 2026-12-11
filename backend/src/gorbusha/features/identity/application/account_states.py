@@ -1,7 +1,7 @@
 """The one account-state service: block and unblock (SM-12, ADR 0049, draft lesson in §1.2).
 
 The draft froze and banned from two code paths, one without an audit row and neither with
-a token version bump. Here one home transaction changes the state, bumps the version,
+a token version bump. Here one transaction changes the state, bumps the version,
 ends every session for a block, and writes the events and the audit event; after the
 commit the Valkey marker turns every live access token into the 403 the native clients
 read. The admin is not a person's account, so the audit event names no operator.
@@ -15,10 +15,9 @@ from uuid import UUID
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.contracts import (
     AccountBlocked,
@@ -46,11 +45,11 @@ AUDITED: Final = {
 
 
 class AccountStates:
-    """Applies the admin's action to an account in its home."""
+    """Applies the admin's action to an account."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         directory: Directory,
         markers: AccountMarkers,
         outbox: EventOutbox,
@@ -60,19 +59,16 @@ class AccountStates:
         self._markers = markers
         self._outbox = outbox
 
-    async def apply(self, user_id: UUID, action: AccountAction, reason_code: str) -> Home:
-        """Change the account's state; the home it lives in. A repeat changes nothing."""
-        home = await self._directory.home_of(user_id)
-        if home is None:
-            raise AppError("user_not_found", HTTPStatus.NOT_FOUND)
+    async def apply(self, user_id: UUID, action: AccountAction, reason_code: str) -> None:
+        """Change the account's state. A repeat changes nothing."""
         transition = TRANSITIONS[action]
-        async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id)) as session:
             user = await session.get(User, user_id, with_for_update=True)
             if user is None:
                 raise AppError("user_not_found", HTTPStatus.NOT_FOUND)
             current = AccountState(user.state)
             if current is transition.target:
-                return home
+                return
             if current not in transition.allowed_from:
                 raise AppError("account_state_conflict", HTTPStatus.CONFLICT)
             user.state = transition.target
@@ -82,13 +78,11 @@ class AccountStates:
                 session,
                 OperatorActed(
                     target_user_id=user_id,
-                    target_home=home,
                     action=AUDITED[action],
                     reason_code=reason_code,
                 ),
             )
         await self._markers.write(user_id, AccountMarker(user.token_version, transition.target))
-        return home
 
     async def _announce(
         self, session: AsyncSession, user_id: UUID, action: AccountAction, transition: Transition

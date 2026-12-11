@@ -16,14 +16,10 @@ from pydantic import SecretStr
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.events.subscriptions import ReceivedEvent
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.sender import TaskSender
-from gorbusha.features.api_access.application.deliveries import (
-    DeliveryParts,
-    WebhookDeliveries,
-)
+from gorbusha.features.api_access.application.deliveries import DeliveryParts, WebhookDeliveries
 from gorbusha.features.api_access.application.webhook_events import WebhookEvents
 from gorbusha.features.api_access.application.webhooks import Webhooks
 from gorbusha.features.api_access.channels.http.access import ApiAccess
@@ -52,7 +48,6 @@ async def private(host: str, port: int) -> Sequence[str]:
 
 def access(org: uuid.UUID, user: uuid.UUID) -> ApiAccess:
     return ApiAccess(
-        Home.RU,
         org,
         user,
         AccountKind.SUPPLIER,
@@ -64,17 +59,17 @@ def box() -> SecretBox:
     return SecretBox(FernetKeyRing(SecretStr(Fernet.generate_key().decode())))
 
 
-def webhooks(homes: DatabaseAccess, guard: WebhookGuard, secrets: SecretBox) -> Webhooks:
-    return Webhooks(homes.transactions, guard, secrets, clock=lambda: NOW)
+def webhooks(db: DatabaseAccess, guard: WebhookGuard, secrets: SecretBox) -> Webhooks:
+    return Webhooks(db.transactions, guard, secrets, clock=lambda: NOW)
 
 
 async def test_a_secret_is_shown_once_and_a_private_url_is_refused(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     org, user = uuid.uuid4(), uuid.uuid4()
     secrets = box()
-    service = webhooks(homes, WebhookGuard(resolver=public), secrets)
+    service = webhooks(db, WebhookGuard(resolver=public), secrets)
 
     created = await service.create(
         access(org, user),
@@ -84,7 +79,7 @@ async def test_a_secret_is_shown_once_and_a_private_url_is_refused(
     )
     listed = await service.all(access(org, user))
     with pytest.raises(AppError) as refused:
-        await webhooks(homes, WebhookGuard(resolver=private), secrets).create(
+        await webhooks(db, WebhookGuard(resolver=private), secrets).create(
             access(org, user),
             url="https://127.0.0.1/hook",
             description="",
@@ -117,11 +112,11 @@ async def test_the_ssrf_guard_refuses_http_credentials_and_private_answers() -> 
     assert private_refusal.value.code == "webhook_url_private"
 
 
-async def test_a_delivery_is_signed_and_retried(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_delivery_is_signed_and_retried(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     org, user = uuid.uuid4(), uuid.uuid4()
     secrets = box()
-    service = webhooks(homes, WebhookGuard(resolver=public), secrets)
+    service = webhooks(db, WebhookGuard(resolver=public), secrets)
     created = await service.create(
         access(org, user),
         url="https://hooks.example.com/gorbusha",
@@ -149,7 +144,7 @@ async def test_a_delivery_is_signed_and_retried(homes: DatabaseAccess, run_slot:
     client = httpx.AsyncClient(transport=httpx.MockTransport(receive))
     deliveries = WebhookDeliveries(
         DeliveryParts(
-            homes.transactions,
+            db.transactions,
             WebhookGuard(resolver=public),
             secrets,
             client,
@@ -158,10 +153,10 @@ async def test_a_delivery_is_signed_and_retried(homes: DatabaseAccess, run_slot:
         clock=lambda: NOW,
     )
     try:
-        await deliveries.deliver(Home.RU, org, delivery.id)
-        first = await _delivery(homes, org, delivery.id)
-        await deliveries.deliver(Home.RU, org, delivery.id)
-        second = await _delivery(homes, org, delivery.id)
+        await deliveries.deliver(org, delivery.id)
+        first = await _delivery(db, org, delivery.id)
+        await deliveries.deliver(org, delivery.id)
+        second = await _delivery(db, org, delivery.id)
     finally:
         await client.aclose()
 
@@ -186,11 +181,9 @@ class Tasks:
 
 
 async def _delivery(
-    homes: DatabaseAccess, org: uuid.UUID, delivery_id: uuid.UUID
+    db: DatabaseAccess, org: uuid.UUID, delivery_id: uuid.UUID
 ) -> WebhookDeliveryRecord | None:
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         return await session.get(WebhookDeliveryRecord, delivery_id)
 
 
@@ -201,12 +194,12 @@ class Catalog:
 
 
 async def test_a_price_event_fans_out_to_a_subscribed_endpoint(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     org, user = uuid.uuid4(), uuid.uuid4()
     secrets = box()
-    service = webhooks(homes, WebhookGuard(resolver=public), secrets)
+    service = webhooks(db, WebhookGuard(resolver=public), secrets)
     await service.create(
         access(org, user),
         url="https://hooks.example.com/gorbusha",
@@ -228,13 +221,11 @@ async def test_a_price_event_fans_out_to_a_subscribed_endpoint(
         event_id=uuid.uuid4(),
         version=1,
         occurred_at=NOW,
-        scope=TenancyScope(Home.RU, user, org),
+        scope=TenancyScope(user, org),
     )
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         await events.price_changed(session, received)
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         [delivery] = list(
             await session.scalars(__import__("sqlalchemy").select(WebhookDeliveryRecord))
         )

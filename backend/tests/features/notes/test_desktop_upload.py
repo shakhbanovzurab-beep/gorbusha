@@ -5,7 +5,6 @@ import uuid
 
 from sqlalchemy import update
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.application.run_rows import ensure_run
 from gorbusha.features.notes.domain.recording_upload import PART_SIZE
@@ -13,14 +12,7 @@ from gorbusha.features.notes.domain.runs import RunSource, Stage, idempotency_ke
 from gorbusha.features.notes.domain.transcript_archive import archive_key
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
-from tests.features.notes.desktop_upload import (
-    MIB,
-    audio,
-    call,
-    init,
-    live_meeting,
-    put_part,
-)
+from tests.features.notes.desktop_upload import MIB, audio, call, init, live_meeting, put_part
 from tests.features.notes.recording_bench import RecordingBench
 
 FILE = os.urandom(11 * MIB)
@@ -28,7 +20,7 @@ PARTS = {1: FILE[:PART_SIZE], 2: FILE[PART_SIZE : 2 * PART_SIZE], 3: FILE[2 * PA
 
 
 async def run_of(bench: RecordingBench, owner: uuid.UUID, run_id: str) -> RunRecord:
-    async with bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with bench.db.transactions.begin(TenancyScope(owner)) as session:
         run = await session.get(RunRecord, uuid.UUID(run_id))
     assert run is not None
     return run
@@ -53,7 +45,7 @@ async def test_macos_resumes_out_of_order_and_repeated_parts_and_gets_its_receip
 
     run = await run_of(recording_bench, owner, ids[1])
     assert run.audio_key is not None
-    stored = await recording_bench.storage[Home.EU].head(run.audio_key)
+    stored = await recording_bench.storage.head(run.audio_key)
     assert (begun["part_size"], begun["received"], begun["completed"]) == (PART_SIZE, [], False)
     assert [second.json()["received"], first.json()["received"]] == [[2], [1, 2]]
     assert again.json()["bytes_received"] == 2 * PART_SIZE
@@ -107,7 +99,7 @@ async def test_each_refusal_keeps_the_draft_s_code(recording_bench: RecordingBen
     meeting = await live_meeting(recording_bench, owner)
     private = await live_meeting(recording_bench, owner, state=("completed", False))
     archived = await live_meeting(recording_bench, owner)
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
         await session.execute(
             update(MeetingRecord)
             .where(MeetingRecord.id == archived)
@@ -141,7 +133,7 @@ async def test_a_migrated_run_without_an_upload_answers_no_upload_until_init(
 ) -> None:
     owner = uuid.uuid4()
     meeting_id = await live_meeting(recording_bench, owner)
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
         meeting = await session.get(MeetingRecord, meeting_id)
         assert meeting is not None
         key = idempotency_key(RunSource.RECORDING)

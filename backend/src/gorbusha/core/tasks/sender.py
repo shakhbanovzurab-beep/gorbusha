@@ -53,8 +53,7 @@ class TaskSender:
     ) -> bool:
         """Queue a tick unless the previous one with the same marker is in flight.
 
-        `marker` tells apart ticks of one task that may run side by side, such as the
-        outbox relay of each home: `send_tick(RELAY, payload, home.value)`.
+        `marker` tells apart ticks of one task that may run side by side.
         """
         if task.kind is not TaskKind.TICK:
             message = f"задача {task.name} — не такт: она ставится через send"

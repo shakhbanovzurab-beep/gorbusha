@@ -3,8 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
@@ -23,7 +22,6 @@ from gorbusha.features.workspaces.contracts import AccountKind, PublicAccount
 class Turn:
     """Everything one verified update acts with."""
 
-    home: Home
     account_id: UUID
     kind: AccountKind
     customer: CustomerFacts
@@ -37,7 +35,7 @@ class Turn:
 class ShopParts:
     """The handler's collaborators, built once per process."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     settings: ShopSettingsService
     catalog: ShopCatalog

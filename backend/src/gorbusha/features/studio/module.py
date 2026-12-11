@@ -3,7 +3,7 @@
 Step 1 published the contracts — `MODEL_ROUTES`, `MODEL_CATALOGUE`, `PROMPT_RESOLVER` and the
 two events — and the domain: roles, the catalogue and the tier a price proposes, defaults per
 role, the resolution of a model, a person's prompts, skills and context, the platform layer
-and its versions. Step 2 the tables — the platform's in the EU home, a person's in each —
+and its versions. Step 2 the tables — the platform's in the database, a person's in each —
 and the handler of what studio holds of a person. Step 3a the catalogue: models added from
 OpenRouter's list, switched, retired, their tier decided, defaults per role under row locks,
 the process's snapshot and `MODEL_CATALOGUE`. Step 3b the daily refresh from OpenRouter's

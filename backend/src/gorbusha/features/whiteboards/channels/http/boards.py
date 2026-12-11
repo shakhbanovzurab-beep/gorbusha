@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.whiteboards.application.boards import (
@@ -72,14 +72,14 @@ def scene_out(facts: SceneFacts) -> SceneOut:
 
 
 def build_whiteboards_router(
-    boards: Whiteboards, transactions: HomeTransactions, ports: PortDirectory
+    boards: Whiteboards, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The person's and the account's boards."""
     router = APIRouter(prefix="/v1/whiteboards", tags=["whiteboards"])
     signed_in = Annotated[Principal, Depends(whiteboard_principal(transactions, ports))]
 
     def access_of(principal: Principal) -> Access:
-        return Access(principal.home, principal.user_id, principal.account_id)
+        return Access(principal.user_id, principal.account_id)
 
     @router.get("")
     async def list_boards(principal: signed_in) -> list[BoardOut]:

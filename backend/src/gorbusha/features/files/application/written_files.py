@@ -13,9 +13,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -34,7 +33,7 @@ class WrittenFilesService:
     """The `files.written_files` binding."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, outbox: EventOutbox
+        self, transactions: Transactions, ports: PortDirectory, outbox: EventOutbox
     ) -> None:
         self._transactions = transactions
         self._ports = ports
@@ -44,13 +43,13 @@ class WrittenFilesService:
         """The person's file key for the id."""
         return file_key(PersonOwner(user_id), file_id)
 
-    async def bytes_left(self, home: Home, user_id: UUID) -> int | None:
+    async def bytes_left(self, user_id: UUID) -> int | None:
         """The person's free storage by their plan; None when unlimited."""
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(home, user_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(user_id)
         limit = storage_limit(snapshot.limits.file_manager_gb)
         if limit is None:
             return None
-        async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(user_id), read_only=True) as session:
             row = (
                 await session.execute(
                     select(USAGE.used_bytes, USAGE.reserved_bytes).where(USAGE.user_id == user_id)

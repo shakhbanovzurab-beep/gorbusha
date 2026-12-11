@@ -2,7 +2,6 @@
 
 import uuid
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.domain.accounts import (
     AccountKind,
@@ -23,11 +22,11 @@ from tests.harness.run_slot import RunSlot
 
 
 async def test_a_supplier_account_carries_its_profile_and_permissions(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     user, org = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -63,9 +62,7 @@ async def test_a_supplier_account_carries_its_profile_and_permissions(
         )
 
     directory = AccountDirectory()
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, user, org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(user, org), read_only=True) as session:
         memberships = await directory.memberships(session, user)
         account = await directory.account(session, org)
         briefs = await directory.accounts_of(session, [user])
@@ -109,12 +106,10 @@ async def test_a_supplier_account_carries_its_profile_and_permissions(
     assert account.store is None
 
 
-async def test_a_store_account_has_its_own_profile(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_a_store_account_has_its_own_profile(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     user, org = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.EU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -137,9 +132,7 @@ async def test_a_store_account_has_its_own_profile(
         session.add(StoreProfile(org_id=org, profile="Розница"))
 
     directory = AccountDirectory()
-    async with homes.transactions.begin(
-        TenancyScope(Home.EU, user, org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(user, org), read_only=True) as session:
         account = await directory.account(session, org)
         [brief] = (await directory.accounts_of(session, [user]))[user]
 

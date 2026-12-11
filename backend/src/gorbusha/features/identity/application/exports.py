@@ -5,7 +5,6 @@ request within a day is refused. The latest job carries a 15-minute download lin
 archive lives, 7 days after it is ready.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
@@ -15,17 +14,12 @@ from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.storage.port import Disposition, ObjectStorage
 from gorbusha.features.identity.contracts import Principal
-from gorbusha.features.identity.domain.export import (
-    ARCHIVE_TYPE,
-    REQUESTS_PER_DAY,
-    ExportState,
-)
+from gorbusha.features.identity.domain.export import ARCHIVE_TYPE, REQUESTS_PER_DAY, ExportState
 from gorbusha.features.identity.infrastructure.export_records import OPEN, DataExportJob
 
 DAY = timedelta(days=1)
@@ -48,9 +42,7 @@ class ExportView:
 class Exports:
     """The person's export jobs."""
 
-    def __init__(
-        self, transactions: HomeTransactions, objects: Mapping[Home, ObjectStorage]
-    ) -> None:
+    def __init__(self, transactions: Transactions, objects: ObjectStorage) -> None:
         self._transactions = transactions
         self._objects = objects
 
@@ -92,7 +84,7 @@ class Exports:
         view = _view(job)
         if job.object_key is None or job.expires_at is None or job.expires_at <= datetime.now(UTC):
             return view
-        request = await self._objects[principal.home].presign_get(
+        request = await self._objects.presign_get(
             job.object_key,
             filename=f"gorbusha-export-{job.requested_at.date().isoformat()}.zip",
             disposition=Disposition.ATTACHMENT,

@@ -1,4 +1,4 @@
-"""Calls from LiveKit's webhooks and the sweep of a home (meetings A5, §3.6)."""
+"""Calls from LiveKit's webhooks and the sweep of (meetings A5, §3.6)."""
 
 import json
 import uuid
@@ -13,9 +13,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.config.sections import StorageSettings
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.declaration import TaskDeclaration
@@ -42,7 +42,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -89,13 +89,15 @@ def webhook(
 @pytest.fixture
 async def workers(run_slot: RunSlot) -> AsyncIterator[DatabaseAccess]:
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(ProcessRole.WORKERS)
     ) as access:
         await access.gate.verify_at_start()
         yield access
 
 
-LIMITS = RecordingLimits(concurrent=1, length=timedelta(minutes=30), buckets={}, endpoints={})
+LIMITS = RecordingLimits(
+    concurrent=1, length=timedelta(minutes=30), buckets=cast("StorageSettings", None), endpoint=None
+)
 
 
 def outbox_of() -> EventOutbox:
@@ -111,7 +113,7 @@ def calls_of(access: DatabaseAccess, sent: SentTasks) -> Calls:
 async def events(run_slot: RunSlot, room: RoomRecord) -> list[str]:
     """The room's call events in the outbox, oldest first."""
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT event_type, payload->>'room_id' AS room_id FROM outbox_messages "
         "WHERE event_type LIKE 'meetings.%' ORDER BY occurred_at",
     )
@@ -120,19 +122,19 @@ async def events(run_slot: RunSlot, room: RoomRecord) -> list[str]:
 
 async def the_call(access: DatabaseAccess, owner: uuid.UUID) -> RoomCallRecord:
     """The owner's only call."""
-    async with access.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+    async with access.transactions.begin(TenancyScope(owner), read_only=True) as session:
         found = (await session.scalars(select(RoomCallRecord))).all()
     assert len(found) == 1
     return found[0]
 
 
 async def test_webhooks_in_any_order_and_repeated_make_one_call_and_each_event_once(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     owner = uuid.uuid4()
-    room = await add_room(homes, room_row(owner), with_kept=False)
+    room = await add_room(db, room_row(owner), with_kept=False)
     sent = SentTasks()
-    calls = calls_of(homes, sent)
+    calls = calls_of(db, sent)
     finish = webhook(WebhookKind.ROOM_FINISHED, room, 45, participants=0)
 
     assert await calls.on_webhook(finish)
@@ -143,7 +145,7 @@ async def test_webhooks_in_any_order_and_repeated_make_one_call_and_each_event_o
         SfuWebhook("EV_x", WebhookKind.ROOM_STARTED, NOW, "r-00000000deadbeef", "RM_other")
     )
 
-    call = await the_call(homes, owner)
+    call = await the_call(db, owner)
     assert (call.state, call.started_at, call.emptied_at) == (
         "ending",
         NOW,
@@ -155,7 +157,7 @@ async def test_webhooks_in_any_order_and_repeated_make_one_call_and_each_event_o
 
     await calls.ended(sent.sent[0])
     await calls.ended(sent.sent[0])
-    ended = await the_call(homes, owner)
+    ended = await the_call(db, owner)
     assert (ended.state, ended.ended_at) == ("ended", NOW)
 
 
@@ -172,16 +174,16 @@ async def sweep_of(workers: DatabaseAccess, sfu: SfuDouble, calendar: Calendar) 
 
 
 async def test_the_sweep_closes_idle_rooms_finishes_lost_calls_and_ends_closed_rooms_in_the_sfu(
-    homes: DatabaseAccess, workers: DatabaseAccess
+    db: DatabaseAccess, workers: DatabaseAccess
 ) -> None:
     owner = uuid.uuid4()
     hour_ago = NOW - timedelta(minutes=61)
-    idle = await add_room(homes, room_row(owner, None, created_at=hour_ago), with_kept=False)
-    planned = await add_room(homes, room_row(owner, None, created_at=hour_ago), with_kept=False)
-    in_use = await add_room(homes, room_row(owner, None, created_at=hour_ago), with_kept=False)
-    lost = await add_room(homes, room_row(owner, None, created_at=hour_ago))
+    idle = await add_room(db, room_row(owner, None, created_at=hour_ago), with_kept=False)
+    planned = await add_room(db, room_row(owner, None, created_at=hour_ago), with_kept=False)
+    in_use = await add_room(db, room_row(owner, None, created_at=hour_ago), with_kept=False)
+    lost = await add_room(db, room_row(owner, None, created_at=hour_ago))
     ended = await add_room(
-        homes,
+        db,
         room_row(owner, None, state="closed", closed_at=NOW, closed_by="owner"),
         with_kept=False,
     )
@@ -191,16 +193,16 @@ async def test_the_sweep_closes_idle_rooms_finishes_lost_calls_and_ends_closed_r
     sweep = await sweep_of(workers, sfu, calendar)
 
     sfu.up = False
-    await sweep.run(Home.RU)
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+    await sweep.run()
+    async with db.transactions.begin(TenancyScope(owner), read_only=True) as session:
         still_open = await session.scalar(
             select(func.count()).select_from(RoomRecord).where(RoomRecord.state == "open")
         )
     assert still_open == 4
 
     sfu.up = True
-    await sweep.run(Home.RU)
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+    await sweep.run()
+    async with db.transactions.begin(TenancyScope(owner), read_only=True) as session:
         states = dict((await session.execute(select(RoomRecord.id, RoomRecord.closed_by))).all())
         call_state = await session.scalar(
             select(RoomCallRecord.state).where(RoomCallRecord.room_id == lost.id)
@@ -212,10 +214,10 @@ async def test_the_sweep_closes_idle_rooms_finishes_lost_calls_and_ends_closed_r
     assert ended.lk_room_name in sfu.deleted
     assert in_use.lk_room_name not in sfu.deleted
 
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+    async with db.transactions.begin(TenancyScope(owner)) as session:
         await session.execute(update(RoomCallRecord).values(emptied_at=hour_ago))
-    await sweep.run(Home.RU)
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+    await sweep.run()
+    async with db.transactions.begin(TenancyScope(owner), read_only=True) as session:
         lost_state = await session.scalar(
             select(RoomRecord.closed_by).where(RoomRecord.id == lost.id)
         )
@@ -223,16 +225,16 @@ async def test_the_sweep_closes_idle_rooms_finishes_lost_calls_and_ends_closed_r
 
 
 async def test_the_webhook_route_folds_a_signed_body_and_refuses_a_forged_one(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     owner = uuid.uuid4()
-    room = await add_room(homes, room_row(owner), with_kept=False)
+    room = await add_room(db, room_row(owner), with_kept=False)
     server = adapter_server()
     metrics = MeetingsMetrics(CollectorRegistry())
     recordings = Recordings(
-        homes.transactions, (server, PortDirectory(), outbox_of(), metrics), LIMITS
+        db.transactions, (server, PortDirectory(), outbox_of(), metrics), LIMITS
     )
-    router = build_webhook_router(server, (calls_of(homes, SentTasks()), recordings), metrics)
+    router = build_webhook_router(server, (calls_of(db, SentTasks()), recordings), metrics)
     body = json.dumps(
         {
             "event": "room_started",
@@ -251,19 +253,19 @@ async def test_the_webhook_route_folds_a_signed_body_and_refuses_a_forged_one(
 
     assert (forged.status_code, forged.json()["error"]["code"]) == (401, "webhook_rejected")
     assert (accepted.status_code, accepted.json()) == (200, {"ok": True})
-    assert (await the_call(homes, owner)).lk_room_sid == SID
+    assert (await the_call(db, owner)).lk_room_sid == SID
 
 
-async def test_a_calls_chat_goes_with_its_handover(homes: DatabaseAccess) -> None:
+async def test_a_calls_chat_goes_with_its_handover(db: DatabaseAccess) -> None:
     owner = uuid.uuid4()
-    room = await add_room(homes, room_row(owner))
-    call = await the_call(homes, owner)
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+    room = await add_room(db, room_row(owner))
+    call = await the_call(db, owner)
+    async with db.transactions.begin(TenancyScope(owner)) as session:
         await session.execute(update(RoomCallRecord).values(state="ending", emptied_at=NOW))
 
-    await calls_of(homes, SentTasks()).ended(CallTask(home=Home.RU, user_id=owner, call_id=call.id))
+    await calls_of(db, SentTasks()).ended(CallTask(user_id=owner, call_id=call.id))
 
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(owner), read_only=True) as session:
         kept = await session.scalar(select(func.count()).select_from(RoomChatMessageRecord))
     assert kept == 0
     assert room.id == call.room_id

@@ -17,7 +17,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
@@ -76,7 +76,7 @@ class SharedPages:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[SharedLinks, PortDirectory, TranscriptArchive],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -127,7 +127,7 @@ class SharedPages:
             speakers = {idx: role for idx, role in roles}
             listed = [Person(p.name, p.email) for p in people]
         if archived is not None:
-            lines = spoken_order(await self._archive.lines(scope.home, archived))[: LINES_SHOWN + 1]
+            lines = spoken_order(await self._archive.lines(archived))[: LINES_SHOWN + 1]
         return SharedPage(
             link=link, meeting=meeting, participants=listed, notes=notes, findings=findings,
             lines=None if lines is None else lines[:LINES_SHOWN],

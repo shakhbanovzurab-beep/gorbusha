@@ -8,7 +8,6 @@ from httpx import AsyncClient, MockTransport, Request, Response
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.domain.company import (
     CompanyError,
     CompanyFacts,
@@ -193,9 +192,9 @@ async def test_a_non_json_answer_is_unavailable() -> None:
 
 
 async def test_the_form_autofills_the_company_by_inn(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         found = await bench.http.get("/v1/auth/register/company", params={"inn": SAMPLE_INN})
 
     assert found.status_code == 200, found.text
@@ -213,9 +212,9 @@ async def test_the_form_autofills_the_company_by_inn(
 
 
 async def test_a_broken_inn_checksum_is_refused_by_the_lookup(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         refused = await bench.http.get("/v1/auth/register/company", params={"inn": "7707083894"})
 
     assert refused.status_code == 422
@@ -223,16 +222,16 @@ async def test_a_broken_inn_checksum_is_refused_by_the_lookup(
 
 
 async def test_a_twelve_digit_inn_starts_an_entrepreneurs_registration(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         started = await bench.http.post(
             "/v1/auth/register", json={**form("ip@example.com"), "inn": "500100732259"}
         )
 
     assert started.status_code == 202, started.text
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT inn, company_name, account_kind FROM pending_registrations",
     )
     assert [dict(row) for row in rows] == [
@@ -241,10 +240,10 @@ async def test_a_twelve_digit_inn_starts_an_entrepreneurs_registration(
 
 
 async def test_without_the_registry_the_lookup_answers_503(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
     async with registration_bench(
-        homes.transactions, valkey, redis_cache, BenchOptions(company_unavailable=True)
+        db.transactions, valkey, redis_cache, BenchOptions(company_unavailable=True)
     ) as bench:
         refused = await bench.http.get("/v1/auth/register/company", params={"inn": SAMPLE_INN})
         started = await bench.http.post("/v1/auth/register", json=form("no-registry@example.com"))

@@ -22,7 +22,7 @@ from gorbusha.features.catalog.infrastructure.records import (
 
 
 class CatalogAnalyticsReader(CatalogAnalytics):
-    """Reads the session's home; the sweep transaction sees every supplier."""
+    """Reads the database; the sweep transaction sees every supplier."""
 
     async def supplier_snapshots(
         self, session: AsyncSession, account_ids: Collection[UUID]

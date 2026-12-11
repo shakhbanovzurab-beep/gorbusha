@@ -11,7 +11,6 @@ from gorbusha.core.ai.adapters.mistral_ocr import MISTRAL_API
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.documents import OcrRequest
 from gorbusha.core.ai.errors import AiCallError, AiFailure
-from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import AiBench, Doubles, ai_bench, context, set_prices
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
@@ -49,23 +48,23 @@ class Mistral:
         return self.answer
 
 
-async def reading(homes: DatabaseAccess, mistral: Mistral) -> AiBench:
+async def reading(db: DatabaseAccess, mistral: Mistral) -> AiBench:
     """A bench with OCR priced per page."""
-    await set_prices(homes.transactions, OCR, page="0.004")
-    return ai_bench(homes.transactions, doubles=Doubles(mistral=mistral.client()))
+    await set_prices(db.transactions, OCR, page="0.004")
+    return ai_bench(db.transactions, doubles=Doubles(mistral=mistral.client()))
 
 
 async def test_a_scan_is_read_page_by_page_and_billed_per_page(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     mistral = Mistral(httpx.Response(200, json=PAGES))
-    bench = await reading(homes, mistral)
+    bench = await reading(db, mistral)
 
     result = await bench.providers.ocr(context("upload:9:ocr"), ModelRoute(OCR), SCAN)
 
     [body] = mistral.bodies
     [row] = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT kind, units, unit, cost_usd, cost_source FROM provider_costs",
     )
     encoded = base64.b64encode(SCAN.data).decode("ascii")
@@ -80,9 +79,9 @@ async def test_a_scan_is_read_page_by_page_and_billed_per_page(
     assert (row["cost_usd"], row["cost_source"]) == (Decimal("0.0080000000"), "priced")
 
 
-async def test_an_image_goes_as_an_image_url(homes: DatabaseAccess) -> None:
+async def test_an_image_goes_as_an_image_url(db: DatabaseAccess) -> None:
     mistral = Mistral(httpx.Response(200, json={**PAGES, "pages": [FIRST]}))
-    bench = await reading(homes, mistral)
+    bench = await reading(db, mistral)
 
     await bench.providers.ocr(context(), ModelRoute(OCR), OcrRequest(b"\x89PNG probe", "image/png"))
 
@@ -103,23 +102,20 @@ async def test_an_image_goes_as_an_image_url(homes: DatabaseAccess) -> None:
     ],
 )
 async def test_a_failed_read_says_why_and_writes_no_row(
-    homes: DatabaseAccess, run_slot: RunSlot, answer: httpx.Response, failure: AiFailure
+    db: DatabaseAccess, run_slot: RunSlot, answer: httpx.Response, failure: AiFailure
 ) -> None:
-    bench = await reading(homes, Mistral(answer))
+    bench = await reading(db, Mistral(answer))
 
     with pytest.raises(AiCallError) as failed:
         await bench.providers.ocr(context(), ModelRoute(OCR), SCAN)
 
     assert failed.value.failure is failure
-    assert (
-        await fetch_rows(run_slot.claimed.connections[Home.EU], "SELECT id FROM provider_costs")
-        == []
-    )
+    assert await fetch_rows(run_slot.claimed.connection, "SELECT id FROM provider_costs") == []
 
 
-async def test_without_its_key_ocr_is_refused(homes: DatabaseAccess) -> None:
-    await set_prices(homes.transactions, OCR, page="0.004")
-    bench = ai_bench(homes.transactions)
+async def test_without_its_key_ocr_is_refused(db: DatabaseAccess) -> None:
+    await set_prices(db.transactions, OCR, page="0.004")
+    bench = ai_bench(db.transactions)
 
     with pytest.raises(AiCallError) as refused:
         await bench.providers.ocr(context(), ModelRoute(OCR), SCAN)

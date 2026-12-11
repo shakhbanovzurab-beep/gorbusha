@@ -1,8 +1,8 @@
-"""Share links over the slot's homes: the keeper's routes and the public page (step 13).
+"""Share links over the slot's database: the keeper's routes and the public page (step 13).
 
 The clock is the test's, so expiry is checked without waiting; the rate limits run over the
 slot's Valkey. Meetings are written with `native_bench.meeting`, participants and links by
-the helpers here, in either home.
+the helpers here.
 """
 
 import uuid
@@ -14,7 +14,6 @@ import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
@@ -40,10 +39,10 @@ from tests.harness.database_access import DatabaseAccess
 
 @dataclass(frozen=True, slots=True)
 class ShareBench:
-    """The routes, the homes, the people and the clock."""
+    """The routes, the database, the people and the clock."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
     people: People
     clock: Clock
 
@@ -51,7 +50,7 @@ class ShareBench:
         self, owner: uuid.UUID, meeting_id: uuid.UUID, people: list[tuple[str | None, str | None]]
     ) -> None:
         """Participants `(name, email)` of the person's meeting."""
-        async with self.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+        async with self.db.transactions.begin(TenancyScope(owner)) as session:
             session.add_all(
                 ParticipantRecord(
                     id=uuid.uuid4(), session_id=meeting_id, user_id=owner, name=name,
@@ -62,8 +61,8 @@ class ShareBench:
 
 
 @pytest_asyncio.fixture
-async def share_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[ShareBench]:
-    """The share link routes over the slot's homes and Valkey."""
+async def share_bench(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[ShareBench]:
+    """The share link routes over the slot's database and Valkey."""
     ports, people, clock = PortDirectory(), People(), Clock()
     ports.install(
         [
@@ -74,11 +73,11 @@ async def share_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[Sha
     )
     limiter = RateLimiter(valkey, KeyValueMetrics(CollectorRegistry()))
     pages = SharedPages(
-        homes.transactions, (SharedLinks(homes.transactions, clock), ports, NO_ARCHIVE), clock
+        db.transactions, (SharedLinks(db.transactions, clock), ports, NO_ARCHIVE), clock
     )
     routers = (
-        build_share_links_router(ShareLinks(homes.transactions, ports, clock), ports),
+        build_share_links_router(ShareLinks(db.transactions, ports, clock), ports),
         build_shared_router(pages, limiter),
     )
     async with client_of(build_probe_app(extra=routers).app) as http:
-        yield ShareBench(http, homes, people, clock)
+        yield ShareBench(http, db, people, clock)

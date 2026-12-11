@@ -9,13 +9,12 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "c8e4a1f6b293"
 down_revision: str | None = "b3d9e5a7c142"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 CHECKS = (
     ("range", "starts_on IS NULL OR (due_on IS NOT NULL AND starts_on <= due_on)"),
@@ -27,7 +26,6 @@ CHECKS = (
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the start day, the recurrence, Leo's marks and the link to the completed one."""
     op.add_column("tasks", sa.Column("starts_on", sa.Date(), nullable=True))
@@ -63,7 +61,6 @@ def upgrade(scope: MigrationScope) -> None:
         op.create_check_constraint(op.f(f"ck_tasks_{name}"), "tasks", sql)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the golden core's fields of tasks."""
     for name, _ in reversed(CHECKS):

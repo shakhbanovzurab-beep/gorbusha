@@ -17,8 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.mail.contracts import MailboxRequest
@@ -29,10 +28,7 @@ from gorbusha.features.mail.infrastructure.connections import (
     check_transports,
 )
 from gorbusha.features.mail.infrastructure.records import Mailbox
-from gorbusha.features.mail.infrastructure.timeweb import (
-    MailProviderRefusedError,
-    timeweb_mail,
-)
+from gorbusha.features.mail.infrastructure.timeweb import MailProviderRefusedError, timeweb_mail
 from gorbusha.features.mail.settings import TimewebMailSettings
 
 log = structlog.stdlib.get_logger(__name__)
@@ -49,7 +45,6 @@ class Transports(Protocol):
 class ProvisionStatus:
     """The outcome to record when no mailbox row was made yet."""
 
-    home: Home
     org_id: UUID
     user_id: UUID
     status: str
@@ -75,7 +70,7 @@ class MailboxProvisioner:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         settings: TimewebMailSettings,
         keys: FernetKeyRing | None,
         client: httpx.AsyncClient,
@@ -89,25 +84,24 @@ class MailboxProvisioner:
 
     async def provision(self, request: MailboxRequest) -> None:
         """Make the mailbox ready; every failure is recorded, none escapes."""
-        home, org_id, user_id, slug = (
-            request.home,
+        org_id, user_id, slug = (
             request.org_id,
             request.user_id,
             request.slug,
         )
         if not self._settings.configured:
             await self._status(
-                ProvisionStatus(home, org_id, user_id, "failed", "provider_unavailable", slug)
+                ProvisionStatus(org_id, user_id, "failed", "provider_unavailable", slug)
             )
             return
         if self._keys is None:
             await self._status(
-                ProvisionStatus(home, org_id, user_id, "failed", "encryption_unavailable", slug)
+                ProvisionStatus(org_id, user_id, "failed", "encryption_unavailable", slug)
             )
             return
         password = new_password()
         ciphertext = self._keys.encrypt(password)
-        address, local = await self._record(home, org_id, user_id, slug, ciphertext)
+        address, local = await self._record(org_id, user_id, slug, ciphertext)
         settings = self._settings
         try:
             await timeweb_mail(settings, self._client).create(local, password, request.name)
@@ -122,33 +116,27 @@ class MailboxProvisioner:
                 )
             )
         except (MailProviderRefusedError, MailboxUnreachableError) as error:
-            await self._status(ProvisionStatus(home, org_id, user_id, "failed", error.code, slug))
+            await self._status(ProvisionStatus(org_id, user_id, "failed", error.code, slug))
             return
         except Exception:
             log.exception("Почтовый ящик аккаунта не создан", org_id=str(org_id))
-            await self._status(
-                ProvisionStatus(home, org_id, user_id, "failed", "provision_failed", slug)
-            )
+            await self._status(ProvisionStatus(org_id, user_id, "failed", "provision_failed", slug))
             return
-        await self._status(ProvisionStatus(home, org_id, user_id, "ready", transport_error, slug))
+        await self._status(ProvisionStatus(org_id, user_id, "ready", transport_error, slug))
 
-    async def retry(self, home: Home, org_id: UUID, user_id: UUID) -> None:
+    async def retry(self, org_id: UUID, user_id: UUID) -> None:
         """Ask the provider again for an account whose mailbox was not made."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             row = await session.scalar(select(Mailbox).where(Mailbox.org_id == org_id))
         if row is None:
             return
         await self.provision(
-            MailboxRequest(home, org_id, user_id, row.local_part, "Gorbusha account", "")
+            MailboxRequest(org_id, user_id, row.local_part, "Gorbusha account", "")
         )
 
-    async def facts(self, home: Home, org_id: UUID) -> MailboxFacts | None:
+    async def facts(self, org_id: UUID) -> MailboxFacts | None:
         """The account's mailbox, if it has one."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             row = await session.scalar(select(Mailbox).where(Mailbox.org_id == org_id))
         if row is None:
             return None
@@ -163,12 +151,12 @@ class MailboxProvisioner:
         )
 
     async def _record(
-        self, home: Home, org_id: UUID, user_id: UUID, slug: str, ciphertext: bytes
+        self, org_id: UUID, user_id: UUID, slug: str, ciphertext: bytes
     ) -> tuple[str, str]:
         """The row marked `provisioning`; the address and local part it holds."""
         settings = self._settings
         domain = settings.timeweb_mail_domain or ""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.scalar(select(Mailbox).where(Mailbox.org_id == org_id))
             if row is not None:
                 row.status, row.last_error = "provisioning", None
@@ -208,8 +196,8 @@ class MailboxProvisioner:
 
     async def _status(self, outcome: ProvisionStatus) -> None:
         """Record the outcome on the account's row, when the row was made."""
-        home, org_id = outcome.home, outcome.org_id
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        org_id = outcome.org_id
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.scalar(select(Mailbox).where(Mailbox.org_id == org_id))
             if row is None:
                 return

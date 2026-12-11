@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from sqlalchemy import ColumnElement, and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import (
     EffectKey,
     EffectLedger,
@@ -131,7 +131,7 @@ class Threads:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, EffectLedger],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

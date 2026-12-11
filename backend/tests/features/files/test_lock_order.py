@@ -15,7 +15,6 @@ from typing import Final
 import pytest
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.files.domain.quota import GIB, QuotaAction
 from gorbusha.features.files.infrastructure.upload_records import StorageUsageRecord
 from gorbusha.features.identity.contracts import Principal
@@ -31,10 +30,10 @@ WAITING_SQL: Final = (
 )
 
 
-async def waiting(run_slot: RunSlot, home: Home, count: int) -> None:
+async def waiting(run_slot: RunSlot, count: int) -> None:
     """Return once `count` locks of the slot's database are waited for; fail after 10 s."""
     for _ in range(500):
-        waits = await fetch_value(run_slot.claimed.connections[home], WAITING_SQL)
+        waits = await fetch_value(run_slot.claimed.connection, WAITING_SQL)
         if isinstance(waits, int) and waits >= count:
             return
         await asyncio.sleep(0.02)
@@ -57,11 +56,11 @@ async def delete(bench: FileBench, who: Principal, file_id: uuid.UUID) -> object
 async def test_day_90_s_removal_and_a_person_s_change_never_deadlock(
     file_bench: FileBench, run_slot: RunSlot, contender: Contender
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     oldest, _, newest = await seed(file_bench, who, [400 * 1024**2] * 3)
     file_bench.uploads.plan.file_manager_gb = None
     clock = file_bench.uploads.clock
-    marked = await file_bench.watch.step(Home.RU, who.user_id, GIB)
+    marked = await file_bench.watch.step(who.user_id, GIB)
     clock.now += timedelta(days=90)
 
     async with file_bench.uploads.transactions.begin(who.scope()) as holder:
@@ -70,12 +69,12 @@ async def test_day_90_s_removal_and_a_person_s_change_never_deadlock(
             .where(StorageUsageRecord.user_id == who.user_id)
             .with_for_update()
         )
-        removal = asyncio.create_task(file_bench.watch.step(Home.RU, who.user_id, GIB))
-        await waiting(run_slot, Home.RU, 1)
+        removal = asyncio.create_task(file_bench.watch.step(who.user_id, GIB))
+        await waiting(run_slot, 1)
         change = asyncio.create_task(contender(file_bench, who, oldest))
-        await waiting(run_slot, Home.RU, 2)
+        await waiting(run_slot, 2)
     removed, changed = await asyncio.gather(removal, change, return_exceptions=True)
-    hidden = {h.file_id for h in await file_bench.support.of_person(Home.RU, who.user_id)}
+    hidden = {h.file_id for h in await file_bench.support.of_person(who.user_id)}
 
     assert marked is QuotaAction.MARK
     assert removed is QuotaAction.REMOVE

@@ -18,7 +18,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.features.agent.domain.endings import paused, recorded
@@ -57,7 +57,7 @@ class RunStreams:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         logs: tuple[RunLog, LogTail],
         leases: ThreadLeases,
         metrics: RunMetrics,

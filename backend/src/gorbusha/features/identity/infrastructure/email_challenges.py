@@ -1,7 +1,7 @@
 """Challenges of sign-in by an emailed code (ADR 0048): sealed for the browser, counted in Valkey.
 
 The browser keeps the challenge as a Fernet token under a key derived from the signing key:
-the address, the home its mail was written in, where the person was going and the language
+the address, the database its mail was written in, where the person was going and the language
 travel inside, encrypted and expiring in 15 minutes. Valkey keeps only what must be shared
 between processes, under the hash of the challenge's nonce: the code's hash, the wrong
 attempts and the resends — ids and hashes, no address (nfr-4). One script per change keeps
@@ -19,7 +19,6 @@ from typing import Final
 from cryptography.fernet import Fernet, InvalidToken
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.keys import build_key
 from gorbusha.features.identity.domain.email_codes import CHALLENGE_LIFETIME
@@ -62,7 +61,6 @@ class ChallengeClaim:
 
     nonce: bytes
     email: str
-    home: Home
     next_path: str
     language: str
 
@@ -85,8 +83,8 @@ class ChallengeSeals:
     def seal(self, claim: ChallengeClaim) -> str:
         """The challenge the browser keeps."""
         payload = {
-            "nonce": claim.nonce.hex(), "email": claim.email, "home": claim.home.value,
-            "next": claim.next_path, "language": claim.language,
+            "nonce": claim.nonce.hex(), "email": claim.email, "next": claim.next_path,
+            "language": claim.language,
         }  # fmt: skip
         return self._fernet.encrypt(json.dumps(payload).encode("utf-8")).decode("ascii")
 
@@ -101,7 +99,7 @@ class ChallengeSeals:
         payload = json.loads(raw)
         return ChallengeClaim(
             nonce=bytes.fromhex(payload["nonce"]), email=payload["email"],
-            home=Home(payload["home"]), next_path=payload["next"], language=payload["language"],
+            next_path=payload["next"], language=payload["language"],
         )  # fmt: skip
 
 

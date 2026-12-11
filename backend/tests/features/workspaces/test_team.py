@@ -11,14 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import (
-    ACCOUNT_PROFILE_READER,
-    AccountProfile,
-    Principal,
-)
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile, Principal
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.team import Team
 from gorbusha.features.workspaces.channels.http.access import require
@@ -58,10 +53,10 @@ class Outbox:
 
 
 def principal(user_id: uuid.UUID) -> Principal:
-    return Principal(user_id=user_id, home=Home.RU, token_version=1)
+    return Principal(user_id=user_id, token_version=1)
 
 
-def services(homes: DatabaseAccess) -> Team:
+def services(db: DatabaseAccess) -> Team:
     ports = PortDirectory()
     ports.install(
         [
@@ -69,17 +64,17 @@ def services(homes: DatabaseAccess) -> Team:
             ACCOUNT_PROFILE_READER.bind(Profiles()),
         ]
     )
-    members = Members(homes.transactions, cast(EventOutbox, Outbox()), WorkspaceAuditLog())
-    return Team(homes.transactions, ports, members)
+    members = Members(db.transactions, cast(EventOutbox, Outbox()), WorkspaceAuditLog())
+    return Team(db.transactions, ports, members)
 
 
 async def seed(
-    homes: DatabaseAccess, owner: uuid.UUID, buyer: uuid.UUID
+    db: DatabaseAccess, owner: uuid.UUID, buyer: uuid.UUID
 ) -> tuple[uuid.UUID, uuid.UUID]:
     org = uuid.uuid4()
     owner_membership = uuid.uuid4()
     buyer_membership = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
+    async with db.transactions.begin(TenancyScope(owner, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -112,13 +107,13 @@ async def seed(
 
 
 async def test_the_team_lists_active_members_and_positions(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    _, buyer_membership = await seed(homes, owner, buyer)
+    _, buyer_membership = await seed(db, owner, buyer)
 
-    facts = await services(homes).read(principal(owner), "supplier")
+    facts = await services(db).read(principal(owner), "supplier")
 
     assert facts.account.kind is AccountKind.SUPPLIER
     assert [(item.user_id, item.job_title, item.is_owner) for item in facts.members] == [
@@ -132,12 +127,12 @@ async def test_the_team_lists_active_members_and_positions(
 
 
 async def test_the_head_changes_a_job_title_but_not_their_own(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    owner_membership, buyer_membership = await seed(homes, owner, buyer)
-    team = services(homes)
+    owner_membership, buyer_membership = await seed(db, owner, buyer)
+    team = services(db)
 
     await team.change_title(principal(owner), None, buyer_membership, JobTitle.HEAD)
     facts = await team.read(principal(owner), None)
@@ -149,12 +144,12 @@ async def test_the_head_changes_a_job_title_but_not_their_own(
 
 
 async def test_a_member_is_removed_and_no_longer_listed(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    _, buyer_membership = await seed(homes, owner, buyer)
-    team = services(homes)
+    _, buyer_membership = await seed(db, owner, buyer)
+    team = services(db)
 
     await team.remove(principal(owner), None, buyer_membership)
     facts = await team.read(principal(owner), None)
@@ -163,12 +158,12 @@ async def test_a_member_is_removed_and_no_longer_listed(
 
 
 async def test_the_owner_hands_the_account_to_an_active_member(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    owner_membership, buyer_membership = await seed(homes, owner, buyer)
-    team = services(homes)
+    owner_membership, buyer_membership = await seed(db, owner, buyer)
+    team = services(db)
 
     await team.transfer_ownership(principal(owner), None, buyer_membership)
 
@@ -182,12 +177,12 @@ async def test_the_owner_hands_the_account_to_an_active_member(
 
 
 async def test_the_permission_dependency_hands_the_slice_the_account(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    await seed(homes, owner, buyer)
-    team = services(homes)
+    await seed(db, owner, buyer)
+    team = services(db)
     membership = await team.current(principal(owner), None)
     dependency = require(Permission.TEAM, team, PortDirectory())
 
@@ -201,14 +196,14 @@ async def test_the_permission_dependency_hands_the_slice_the_account(
 
 
 async def test_a_blocked_account_is_refused_by_the_team(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    await seed(homes, owner, buyer)
-    team = services(homes)
+    await seed(db, owner, buyer)
+    team = services(db)
     membership = await team.current(principal(owner), None)
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner, membership.org_id)) as session:
+    async with db.transactions.begin(TenancyScope(owner, membership.org_id)) as session:
         account = await session.get(Organization, membership.org_id)
         assert account is not None
         account.status = "frozen"
@@ -219,11 +214,11 @@ async def test_a_blocked_account_is_refused_by_the_team(
     assert raised.value.code == "account_blocked"
 
 
-async def test_the_head_edits_a_member_s_rights(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_the_head_edits_a_member_s_rights(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    _, buyer_membership = await seed(homes, owner, buyer)
-    team = services(homes)
+    _, buyer_membership = await seed(db, owner, buyer)
+    team = services(db)
 
     await team.change_title(
         principal(owner), None, buyer_membership, JobTitle.SALES, [Permission.CABINET]
@@ -240,30 +235,28 @@ async def test_the_head_edits_a_member_s_rights(homes: DatabaseAccess, run_slot:
     )
 
 
-async def test_the_supplier_head_sets_the_minimum_order(homes: DatabaseAccess) -> None:
+async def test_the_supplier_head_sets_the_minimum_order(db: DatabaseAccess) -> None:
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    owner_membership, _ = await seed(homes, owner, buyer)
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+    owner_membership, _ = await seed(db, owner, buyer)
+    async with db.transactions.begin(TenancyScope(owner), read_only=True) as session:
         org = await session.scalar(
             select(Membership.org_id).where(Membership.id == owner_membership)
         )
     assert org is not None
-    account = await services(homes).change_min_order(principal(owner), None, 50_000)
+    account = await services(db).change_min_order(principal(owner), None, 50_000)
     assert account.supplier is not None
     assert account.supplier.min_order == 50_000
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, owner, org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(owner, org), read_only=True) as session:
         assert (await session.get(SupplierProfile, org)).min_order == 50_000  # type: ignore[union-attr]
 
 
 async def test_tool_modules_are_shared_by_the_account(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    await seed(homes, owner, buyer)
-    team = services(homes)
+    await seed(db, owner, buyer)
+    team = services(db)
 
     initial = await team.tool_modules(principal(owner), "supplier")
     saved = await team.set_tool_modules(principal(owner), "supplier", {"mail": False})
@@ -276,12 +269,12 @@ async def test_tool_modules_are_shared_by_the_account(
 
 
 async def test_a_member_renames_the_account_for_every_screen(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    await seed(homes, owner, buyer)
-    team = services(homes)
+    await seed(db, owner, buyer)
+    team = services(db)
 
     changed = await team.change_name(principal(buyer), "supplier", "Новое имя")
     facts = await team.read(principal(owner), "supplier")

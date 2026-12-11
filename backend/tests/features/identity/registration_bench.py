@@ -17,11 +17,10 @@ from gorbusha.core.cache.metrics import CacheMetrics
 from gorbusha.core.cache.redis_cache import RedisCache
 from gorbusha.core.config.sections import WebSettings
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
@@ -72,10 +71,7 @@ from gorbusha.features.workspaces.contracts import (
     CompanyDetails,
     CreatedAccount,
 )
-from gorbusha.features.workspaces.contracts.events import (
-    MemberJoined,
-    WorkspaceCreated,
-)
+from gorbusha.features.workspaces.contracts.events import MemberJoined, WorkspaceCreated
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.email.bench import mail_bench
@@ -88,6 +84,7 @@ from tests.features.identity.passwordless_bench import (
 )
 from tests.harness.connections import fetch_rows
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 TEST_ROUNDS = 4
 # Пароль формы по умолчанию: проходит правило длины.
@@ -156,43 +153,42 @@ class NoopRegistrationAccounts:
 
     async def provision(
         self,
-        home: Home,
         account: CreatedAccount,
         user_id: UUID,
         name: str,
         kind: AccountKind,
     ) -> None:
-        del home, account, user_id, name, kind
+        del account, user_id, name, kind
 
     async def registered(self, inn: str) -> bool:
         del inn
         return False
 
-    async def activate(self, home: Home, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
-        del home, user_id, account_id, plan_id
+    async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
+        del user_id, account_id, plan_id
 
 
-class EuUnreachable:
-    """Transactions whose EU home does not answer; the Russian home works."""
+class DirectoryUnreachable:
+    """Transactions whose database does not answer, as an outage would."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     def begin(self, scope: TenancyScope, *, read_only: bool = False) -> object:
-        """Refuse the EU home as an outage would."""
-        if scope.home is Home.EU:
-            raise HomeUnavailableError(Home.EU)
-        return self._transactions.begin(scope, read_only=read_only)
+        """Refuse every transaction as an outage would."""
+        del read_only
+        raise DatabaseUnavailableError()
 
 
 @dataclass(frozen=True, slots=True)
 class BenchOptions:
-    """What a test changes in the bench: an EU outage, a captcha, provider doubles, telemetry."""
+    """What a test changes in the bench: a directory outage, a captcha, provider doubles,
+    telemetry."""
 
-    directory_transactions: Callable[[HomeTransactions], HomeTransactions] | None = None
+    directory_transactions: Callable[[Transactions], Transactions] | None = None
     captcha: Captcha | None = None
     providers: Mapping[Provider, SocialProvider] = field(default_factory=dict)
-    objects: Mapping[Home, ObjectStorage] = field(default_factory=dict)
+    objects: ObjectStorage = UNUSED_OBJECTS
     # Метрики и трейсы приложения стенда: тест приватности читает их; по умолчанию — свои, немые.
     telemetry: HttpTelemetry | None = None
     client: tuple[str, int] = DEFAULT_CLIENT
@@ -204,7 +200,7 @@ class BenchOptions:
 
 @asynccontextmanager
 async def registration_bench(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     valkey: Redis,
     cache: Redis,
     options: BenchOptions | None = None,
@@ -240,8 +236,8 @@ async def registration_bench(
     )
     codec = TokenCodec(SIGNING_KEYS)
     sessions = Sessions(
-        transactions, services.directory, codec,
-        SIGNING_KEYS[0].secret.get_secret_value().encode(), DeletionWindow(outbox),
+        transactions, codec, SIGNING_KEYS[0].secret.get_secret_value().encode(),
+        DeletionWindow(outbox),
     )  # fmt: skip
     markers = AccountMarkers(valkey)
     admin = await admin_access(valkey, hasher, limiter)
@@ -252,7 +248,7 @@ async def registration_bench(
     )
     ports.install(
         [
-            AUTHENTICATOR.bind(TokenAuthenticator(codec, services.directory, markers)),
+            AUTHENTICATOR.bind(TokenAuthenticator(codec, markers)),
             ADMIN_GATE.bind(admin),
             ACCOUNT_READER.bind(AccountDirectory()),
             REGISTRATION_ACCOUNTS.bind(accounts),
@@ -325,15 +321,15 @@ async def registration_bench(
         hasher.close()
 
 
-def eu_unreachable(transactions: HomeTransactions) -> HomeTransactions:
-    """The directory's transactions with the EU home out of reach."""
-    return cast("HomeTransactions", EuUnreachable(transactions))
+def directory_unreachable(transactions: Transactions) -> Transactions:
+    """The directory's transactions with the database out of reach."""
+    return cast("Transactions", DirectoryUnreachable(transactions))
 
 
-async def mailed_codes(run_slot: RunSlot, key_ring: FernetKeyRing, home: Home) -> list[str]:
-    """The registration codes mailed from a home, oldest first."""
+async def mailed_codes(run_slot: RunSlot, key_ring: FernetKeyRing) -> list[str]:
+    """The registration codes mailed from oldest first."""
     rows = await fetch_rows(
-        run_slot.claimed.connections[home],
+        run_slot.claimed.connection,
         "SELECT secrets FROM email_messages WHERE template = 'identity.registration_code' "
         "ORDER BY created_at, id",
     )

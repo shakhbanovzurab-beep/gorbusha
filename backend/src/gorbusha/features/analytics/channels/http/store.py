@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.store import StoreDashboard, StoreDashboardReads
 from gorbusha.features.analytics.channels.http.access import AnalyticsAccess, require_store
@@ -133,7 +133,7 @@ def dashboard_of(facts: StoreDashboard) -> StoreDashboardOut:
 
 
 def build_store_router(
-    reads: StoreDashboardReads, transactions: HomeTransactions, ports: PortDirectory
+    reads: StoreDashboardReads, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The store's period dashboard, from its own projected days."""
     router = APIRouter(prefix="/v1/analytics", tags=["analytics"])
@@ -145,7 +145,7 @@ def build_store_router(
         period: StorePeriod = StorePeriod.QUARTER,
     ) -> StoreDashboardOut:
         """Spend, supplier orders, the catalogue and what needs attention."""
-        return dashboard_of(await reads.read(access.home, access.account_id, period))
+        return dashboard_of(await reads.read(access.account_id, period))
 
     return router
 

@@ -1,4 +1,4 @@
-"""Memory's tables in each home (memory plan §3.6, ADR 0071).
+"""Memory's tables (memory plan §3.6, ADR 0071).
 
 Every table is personal by nature: row-level security admits the person's own rows only
 (ADR 0053). A fact keeps its vector beside it, `halfvec(1024)` stored inline (`PLAIN`), so a

@@ -19,8 +19,7 @@ import httpx
 import structlog
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.api_access.application.tasks import DELIVER_WEBHOOK, WebhookPayload
@@ -42,7 +41,7 @@ log = structlog.stdlib.get_logger(__name__)
 class DeliveryParts:
     """What a delivery reads and sends with."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     guard: WebhookGuard
     secrets: SecretBox
     client: httpx.AsyncClient
@@ -75,18 +74,13 @@ class WebhookDeliveries:
         self._tasks = parts.tasks
         self._clock = clock
 
-    async def dispatch(self, home: Home) -> int:
+    async def dispatch(self) -> int:
         """Queue the pending rows whose next attempt has come."""
         now = self._clock()
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = (
                 await session.execute(
-                    select(
-                        WebhookDeliveryRecord.id,
-                        WebhookDeliveryRecord.account_id,
-                    )
+                    select(WebhookDeliveryRecord.id, WebhookDeliveryRecord.account_id)
                     .where(
                         WebhookDeliveryRecord.status == "pending",
                         (WebhookDeliveryRecord.next_attempt_at.is_(None))
@@ -97,13 +91,13 @@ class WebhookDeliveries:
                 )
             ).all()
         for delivery_id, account_id in rows:
-            await self._queue(home, account_id, delivery_id)
+            await self._queue(account_id, delivery_id)
         return len(rows)
 
-    async def deliver(self, home: Home, account_id: UUID, delivery_id: UUID) -> None:
+    async def deliver(self, account_id: UUID, delivery_id: UUID) -> None:
         """One attempt; a repeat of a delivered row changes nothing."""
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             delivery = await session.get(WebhookDeliveryRecord, delivery_id)
             if delivery is None or delivery.status == "delivered":
@@ -111,7 +105,6 @@ class WebhookDeliveries:
             endpoint = await session.get(WebhookEndpointRecord, delivery.endpoint_id)
         if endpoint is None:
             await self._settle(
-                home,
                 account_id,
                 Settlement(delivery_id, failed=True, error="webhook_not_found"),
             )
@@ -120,7 +113,6 @@ class WebhookDeliveries:
         status, response_status, error = await self._attempt(endpoint, delivery)
         duration = round((time.perf_counter() - started) * 1000)
         await self._settle(
-            home,
             account_id,
             Settlement(
                 delivery_id,
@@ -165,9 +157,9 @@ class WebhookDeliveries:
             return "delivered", response.status_code, None
         return "failed", response.status_code, f"http_{response.status_code}"
 
-    async def _settle(self, home: Home, account_id: UUID, settlement: Settlement) -> None:
+    async def _settle(self, account_id: UUID, settlement: Settlement) -> None:
         now = self._clock()
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             delivery = await session.get(
                 WebhookDeliveryRecord, settlement.delivery_id, with_for_update=True
             )
@@ -200,14 +192,14 @@ class WebhookDeliveries:
                 error=settlement.error,
             )
 
-    async def _queue(self, home: Home, account_id: UUID, delivery_id: UUID) -> None:
+    async def _queue(self, account_id: UUID, delivery_id: UUID) -> None:
         now = self._clock()
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             delivery = await session.get(WebhookDeliveryRecord, delivery_id, with_for_update=True)
             if delivery is None or delivery.status != "pending":
                 return
             delivery.next_attempt_at = now + timedelta(minutes=2)
         await self._tasks.send(
             DELIVER_WEBHOOK,
-            WebhookPayload(home=home, account_id=account_id, delivery_id=delivery_id),
+            WebhookPayload(account_id=account_id, delivery_id=delivery_id),
         )

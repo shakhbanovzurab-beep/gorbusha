@@ -9,22 +9,14 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    drop_function,
-    open_function,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope, drop_function, open_function
 
 revision: str = "36cfe98ef6c5"
 down_revision: str | None = "75770314af45"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the account-named wrappers and open them to the application and sweeper."""
     op.execute(
@@ -43,7 +35,6 @@ def upgrade(scope: MigrationScope) -> None:
     open_function("app_member_account_ids", (), (scope.application_role, SWEEPER_ROLE))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the wrappers."""
     del scope

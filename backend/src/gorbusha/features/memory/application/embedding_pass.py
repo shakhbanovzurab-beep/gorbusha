@@ -1,7 +1,7 @@
 """The embedding pass: every fact gets the vector of the current model (memory step 4).
 
 A fact is written without its vector — by an edit, an admission or a migration — and a model
-change leaves old vectors behind; once a minute per home the pass finds such facts, person by
+change leaves old vectors behind; once a minute the pass finds such facts, person by
 person after the last one it served, so nobody waits behind people it cannot serve, and
 embeds their statements as the person, under their cross-border consent. A fact edited or
 ended meanwhile keeps whatever the person did: the vector lands only on the same statement,
@@ -18,19 +18,17 @@ from redis.asyncio import Redis
 from sqlalchemy import ColumnElement, and_, or_, select, update
 
 from gorbusha.core.ai.errors import AiCallError
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import CONSENT_READER
 from gorbusha.features.memory.application.fact_rows import FACT
 from gorbusha.features.memory.domain.facts import FactStatus
 from gorbusha.features.memory.infrastructure.embeddings import Embedder, Payer
 from gorbusha.features.memory.infrastructure.metrics import EmbedOutcome, MemoryMetrics
 
-# Столько фактов проход берёт за один тик дома: ≈ десяток вызовов поставщика.
+# Столько фактов проход берёт за один тик: ≈ десяток вызовов поставщика.
 ROWS_PER_TICK: Final = 400
-CURSOR_KEY: Final = "memory:embed:after:{home}"
+CURSOR_KEY: Final = "memory:embed:after"
 log = structlog.stdlib.get_logger(__name__)
 
 
@@ -51,33 +49,33 @@ def waiting_for(model: str) -> ColumnElement[bool]:
 
 
 class EmbeddingPass:
-    """Gives the facts of one home the current model's vectors."""
+    """Gives the facts of the database the current model's vectors."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, Embedder, Redis, MemoryMetrics],
     ) -> None:
         self._transactions = transactions
         self._ports, self._embedder, self._valkey, self._metrics = collaborators
 
-    async def run(self, home: Home) -> int:
-        """One tick of the home: the facts found, embedded where the person allows."""
-        cursor_key = CURSOR_KEY.format(home=home.value)
+    async def run(self) -> int:
+        """One tick: the facts found, embedded where the person allows."""
+        cursor_key = CURSOR_KEY
         after = await self._valkey.get(cursor_key)
-        found = await self._waiting(home, person_of(after))
+        found = await self._waiting(person_of(after))
         if not found and after:
-            found = await self._waiting(home, None)
+            found = await self._waiting(None)
         people: dict[UUID, list[tuple[UUID, str]]] = defaultdict(list)
         for user_id, fact_id, statement in found:
             people[user_id].append((fact_id, statement))
         for user_id, facts in people.items():
-            await self._embed(home, user_id, facts)
+            await self._embed(user_id, facts)
         if people:
             await self._valkey.set(cursor_key, str(max(people)))
         return len(found)
 
-    async def _waiting(self, home: Home, after: UUID | None) -> Sequence[tuple[UUID, UUID, str]]:
+    async def _waiting(self, after: UUID | None) -> Sequence[tuple[UUID, UUID, str]]:
         """Facts waiting for a vector, people after `after` first, as the sweep role."""
         query = select(FACT.user_id, FACT.id, FACT.statement).where(
             waiting_for(self._embedder.model)
@@ -85,23 +83,16 @@ class EmbeddingPass:
         if after is not None:
             query = query.where(FACT.user_id > after)
         query = query.order_by(FACT.user_id, FACT.id).limit(ROWS_PER_TICK)
-        scope = TenancyScope(home)
+        scope = TenancyScope()
         async with self._transactions.begin(scope, read_only=True, sweep=True) as session:
             return [(row.user_id, row.id, row.statement) for row in await session.execute(query)]
 
-    async def _embed(self, home: Home, user_id: UUID, facts: list[tuple[UUID, str]]) -> None:
-        scope = TenancyScope(home, user_id)
-        async with self._transactions.begin(scope, read_only=True) as session:
-            consent = home is not Home.RU or await self._ports.get(CONSENT_READER).cross_border(
-                session, user_id
-            )
-        if not consent:
-            self._metrics.embedded(EmbedOutcome.NO_CONSENT, len(facts))
-            return
+    async def _embed(self, user_id: UUID, facts: list[tuple[UUID, str]]) -> None:
+        scope = TenancyScope(user_id)
         key = f"{min(fact_id for fact_id, _ in facts)}:{len(facts)}:{self._embedder.model}"
         try:
             vectors = await self._embedder.statements(
-                Payer(scope, consent), [statement for _, statement in facts], key
+                Payer(scope, consent=True), [statement for _, statement in facts], key
             )
         except AiCallError as error:
             log.warning("Векторы фактов не получены", failure=error.failure.value)

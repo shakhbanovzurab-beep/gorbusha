@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from http import HTTPStatus
 from typing import Protocol
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.provider_access import ConnectorProviderAccess
@@ -46,7 +46,7 @@ class Resources:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         access: ConnectorProviderAccess,
         browsers: Mapping[App, ResourceBrowser],
     ) -> None:

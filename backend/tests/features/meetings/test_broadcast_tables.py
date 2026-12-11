@@ -7,7 +7,6 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
 from gorbusha.features.meetings.infrastructure.stream_records import (
@@ -22,22 +21,22 @@ from tests.harness.database_access import DatabaseAccess
 MODELS = (StreamRecord, StreamMemberRecord, StreamBanRecord, StreamChatMessageRecord)
 
 
-async def counts(homes: DatabaseAccess, scope: TenancyScope) -> list[int]:
+async def counts(db: DatabaseAccess, scope: TenancyScope) -> list[int]:
     """How many rows of each table the scope sees."""
-    async with homes.transactions.begin(scope, read_only=True) as session:
+    async with db.transactions.begin(scope, read_only=True) as session:
         return [
             (await session.scalar(select(func.count()).select_from(model))) or 0 for model in MODELS
         ]
 
 
-async def test_a_broadcast_and_what_it_keeps_are_its_owners_only(homes: DatabaseAccess) -> None:
+async def test_a_broadcast_and_what_it_keeps_are_its_owners_only(db: DatabaseAccess) -> None:
     owner, other, org = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     for space in (None, org):
-        await add_broadcast(homes, await add_room(homes, room_row(owner, space), with_kept=False))
+        await add_broadcast(db, await add_room(db, room_row(owner, space), with_kept=False))
 
-    assert await counts(homes, TenancyScope(Home.RU, owner, org)) == [2, 2, 2, 2]
-    assert await counts(homes, TenancyScope(Home.RU, owner)) == [1, 1, 1, 1]
-    assert await counts(homes, TenancyScope(Home.RU, other, org)) == [0, 0, 0, 0]
+    assert await counts(db, TenancyScope(owner, org)) == [2, 2, 2, 2]
+    assert await counts(db, TenancyScope(owner)) == [1, 1, 1, 1]
+    assert await counts(db, TenancyScope(other, org)) == [0, 0, 0, 0]
 
 
 @pytest.mark.parametrize(
@@ -52,23 +51,23 @@ async def test_a_broadcast_and_what_it_keeps_are_its_owners_only(homes: Database
     ],
 )
 async def test_the_database_keeps_a_broadcasts_rules(
-    homes: DatabaseAccess, change: dict[str, object]
+    db: DatabaseAccess, change: dict[str, object]
 ) -> None:
     owner = uuid.uuid4()
-    room = await add_room(homes, room_row(owner), with_kept=False)
+    room = await add_room(db, room_row(owner), with_kept=False)
     row = {"id": uuid.uuid4(), "room_id": room.id, "owner_id": owner, "title": "Эфир"} | change
 
     with pytest.raises(IntegrityError):
-        async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+        async with db.transactions.begin(TenancyScope(owner)) as session:
             session.add(StreamRecord(**row))
 
 
 async def test_one_broadcast_per_room_one_place_per_principal_and_one_seq_per_broadcast(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     owner = uuid.uuid4()
-    room = await add_room(homes, room_row(owner), with_kept=False)
-    stream = await add_broadcast(homes, room)
+    room = await add_room(db, room_row(owner), with_kept=False)
+    stream = await add_broadcast(db, room)
     owned = {"owner_id": owner, "org_id": None}
     repeats = [
         StreamRecord(id=uuid.uuid4(), room_id=room.id, title="Второй", **owned),
@@ -84,18 +83,18 @@ async def test_one_broadcast_per_room_one_place_per_principal_and_one_seq_per_br
 
     for repeat in repeats:
         with pytest.raises(IntegrityError):
-            async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+            async with db.transactions.begin(TenancyScope(owner)) as session:
                 session.add(repeat)
 
 
 async def test_a_deleted_room_takes_its_broadcast_and_everything_it_keeps(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     owner = uuid.uuid4()
-    room = await add_room(homes, room_row(owner), with_kept=False)
-    await add_broadcast(homes, room)
+    room = await add_room(db, room_row(owner), with_kept=False)
+    await add_broadcast(db, room)
 
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+    async with db.transactions.begin(TenancyScope(owner)) as session:
         await session.execute(delete(RoomRecord).where(RoomRecord.id == room.id))
 
-    assert await counts(homes, TenancyScope(Home.RU, owner)) == [0, 0, 0, 0]
+    assert await counts(db, TenancyScope(owner)) == [0, 0, 0, 0]

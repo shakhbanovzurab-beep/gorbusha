@@ -4,8 +4,6 @@ from uuid import UUID, uuid4
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
-from gorbusha.features.billing.application.catalogue import CATALOGUE_SCOPE
 from gorbusha.features.billing.domain.plans import FREE_PLAN_ID
 from tests.features.billing.catalogue_bench import (
     CatalogueBench,
@@ -142,24 +140,16 @@ async def test_the_internal_fallback_is_not_editable_through_the_catalogue(
     assert (missing.status_code, code_of(missing)) == (404, "plan_not_found")
 
 
-async def test_the_catalogue_exists_only_in_the_eu_home(run_slot: RunSlot) -> None:
-    connections = run_slot.claimed.connections
+async def test_the_catalogue_lives_in_the_database(run_slot: RunSlot) -> None:
+    connection = run_slot.claimed.connection
     tables = ("tariffs", "promo_codes", "payment_routes")
 
-    async def present(home: Home) -> list[object]:
-        return [
-            await fetch_value(connections[home], "SELECT to_regclass(%s)", (t,)) for t in tables
-        ]
-
-    eu = await present(Home.EU)
-    ru = await present(Home.RU)
+    found = [await fetch_value(connection, "SELECT to_regclass(%s)", (t,)) for t in tables]
     routes = await fetch_value(
-        connections[Home.EU],
+        connection,
         "SELECT string_agg(scope || ':' || method || ':' || enabled, ',' ORDER BY scope, position)"
         " FROM payment_routes",
     )
 
-    assert CATALOGUE_SCOPE.home is Home.EU
-    assert all(name is not None for name in eu)
-    assert ru == [None, None, None]
+    assert all(name is not None for name in found)
     assert routes == "FX:lava:true,FX:lava_paypal:true,RUB:tbank:true,RUB:cloudpayments:false"

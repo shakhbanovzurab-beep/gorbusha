@@ -4,11 +4,9 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -21,7 +19,6 @@ revision: str = "24a8ae5ed316"
 down_revision: str | None = "db93c8f9b9d0"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 UNITS_CHECK = (
     "unit IN ('input_token', 'cached_input_token', 'output_token', 'audio_second', 'page', "
@@ -36,7 +33,6 @@ def check(sql: str, name: str) -> sa.CheckConstraint:
     return sa.CheckConstraint(sql, name=op.f(f"ck_provider_costs_{name}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the cost rows, register their monthly partitions and open them for appends."""
     op.create_table(
@@ -100,7 +96,6 @@ def upgrade(scope: MigrationScope) -> None:
     register_monthly_partitions(POLICY)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Forget the partition policy and drop the cost rows with their partitions."""
     unregister_monthly_partitions(POLICY.table)

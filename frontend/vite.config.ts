@@ -49,11 +49,11 @@ export default defineConfig(({ mode }) => ({
             "/v1": { target: process.env.BACKEND_URL ?? "http://localhost:8000", ws: true },
             // Bulk-каталог (ADR 0089) живёт под своим префиксом; edge проксирует его так же.
             "/api/v2": { target: process.env.BACKEND_URL ?? "http://localhost:8000", ws: true },
-            // Скачивания как через edge (FL-D9): /dl/{дом}/… уходит в бакет тем же запросом.
-            "^/dl/(ru|eu)/": {
+            // Скачивания как через edge (FL-D9): /dl/… уходит в бакет тем же запросом.
+            "^/dl/": {
               target: process.env.BUCKET_URL ?? "http://127.0.0.1:18333",
               changeOrigin: true,
-              rewrite: (url) => url.replace(/^\/dl\/(ru|eu)/, ""),
+              rewrite: (url) => url.replace(/^\/dl/, ""),
             },
           }
         : undefined,

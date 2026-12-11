@@ -2,16 +2,16 @@
 
 A consumer of identity's events queues the account task in the event's delivery
 transaction; the task changes each workspace in its own transaction (row-level security
-writes a workspace's rows only in its scope), and a home out of reach earns another
+writes a workspace's rows only in its scope), and out of reach earns another
 delivery. The scheduler runs the inv-14 self-test hourly and the inv-16 seat check daily
-in each home (§16.4).
+in the database (§16.4).
 """
 
 from datetime import datetime, timedelta
 from typing import Any, Final
 
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import (
     MAX_DELIVERIES,
@@ -21,7 +21,7 @@ from gorbusha.core.tasks.declaration import (
     TaskHandler,
     TaskKind,
 )
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.workspaces.application.account_visibility import (
     AccountEvent,
@@ -30,7 +30,7 @@ from gorbusha.features.workspaces.application.account_visibility import (
 from gorbusha.features.workspaces.application.invariant_checks import PolicySelfTest, SeatCheck
 
 
-class AccountVisibilityPayload(HomeTaskPayload):
+class AccountVisibilityPayload(ScopedTaskPayload):
     """An account whose memberships are hidden or shown again, and when that happened."""
 
     hidden: bool
@@ -42,14 +42,14 @@ APPLY_ACCOUNT_EVENT: Final = TaskDeclaration(
     queue=TaskQueue.DEFAULT,
     payload=AccountVisibilityPayload,
     deadline=timedelta(seconds=60),
-    retry=RetryPolicy(max_deliveries=MAX_DELIVERIES, retry_on=(HomeUnavailableError,)),
+    retry=RetryPolicy(max_deliveries=MAX_DELIVERIES, retry_on=(DatabaseUnavailableError,)),
 )
 
 
 CHECK_POLICY: Final = TaskDeclaration(
     name="workspaces.check_policy",
     queue=TaskQueue.BULK,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=10),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -57,7 +57,7 @@ CHECK_POLICY: Final = TaskDeclaration(
 CHECK_SEATS: Final = TaskDeclaration(
     name="workspaces.check_seats",
     queue=TaskQueue.BULK,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=10),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -69,7 +69,7 @@ PERIODIC_JOBS: Final = (
 
 
 def task_handlers(
-    transactions: HomeTransactions, checks: tuple[PolicySelfTest, SeatCheck]
+    transactions: Transactions, checks: tuple[PolicySelfTest, SeatCheck]
 ) -> tuple[TaskHandler[Any], ...]:
     """The handlers of workspaces' tasks in this process."""
     policy_check, seat_check = checks
@@ -78,14 +78,14 @@ def task_handlers(
         if payload.user_id is None:
             message = "событие аккаунта без аккаунта"
             raise ValueError(message)
-        event = AccountEvent(payload.home, payload.user_id, payload.hidden, payload.occurred_at)
+        event = AccountEvent(payload.user_id, payload.hidden, payload.occurred_at)
         await apply_account_event(transactions, event)
 
-    async def check_policy(payload: HomeTaskPayload) -> None:
-        await policy_check.run(payload.home)
+    async def check_policy(payload: ScopedTaskPayload) -> None:
+        await policy_check.run()
 
-    async def check_seats(payload: HomeTaskPayload) -> None:
-        await seat_check.run(payload.home)
+    async def check_seats(payload: ScopedTaskPayload) -> None:
+        await seat_check.run()
 
     return (
         TaskHandler(APPLY_ACCOUNT_EVENT, apply),

@@ -10,7 +10,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -46,12 +46,7 @@ class PlaygroundFacts:
 class Playground:
     """Runs the read projection of a path as the chosen key would see it."""
 
-    def __init__(
-        self,
-        transactions: HomeTransactions,
-        ports: PortDirectory,
-        logs: ApiLogs,
-    ) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory, logs: ApiLogs) -> None:
         self._transactions = transactions
         self._ports = ports
         self._logs = logs
@@ -65,7 +60,7 @@ class Playground:
         if scope is None:
             raise AppError("not_found", HTTPStatus.NOT_FOUND)
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id), read_only=True
+            TenancyScope(access.user_id, access.account_id), read_only=True
         ) as session:
             key = await session.scalar(
                 select(ApiKeyRecord).where(
@@ -86,7 +81,6 @@ class Playground:
         duration = round((time.perf_counter() - started) * 1000)
         await self._logs.record(
             LogEntry(
-                home=access.home,
                 account_id=access.account_id,
                 key_id=key.id,
                 key_name=key.name,
@@ -114,7 +108,6 @@ class Playground:
         if endpoint == "/v1/open/catalog/products":
             values = query.get("supplier_id", [None])
             return await self._ports.get(OPEN_CATALOG).products(
-                access.home,
                 access.account_id,
                 kind,
                 OpenProductFilter(
@@ -127,19 +120,18 @@ class Playground:
             )
         if endpoint == "/v1/open/catalog/stock":
             return await self._ports.get(OPEN_CATALOG).stock(
-                access.home,
                 access.account_id,
                 kind,
                 tuple(item for item in (_first(query, "sku") or "").split(",") if item),
             )
         if endpoint == "/v1/open/prices":
             price_items, _cursor = await self._ports.get(OPEN_CATALOG).prices(
-                access.home, access.account_id, kind, limit=_limit(query)
+                access.account_id, kind, limit=_limit(query)
             )
             return {"items": price_items}
         if endpoint == "/v1/open/suppliers":
             supplier_items, _cursor = await self._ports.get(OPEN_CATALOG).suppliers(
-                access.home, limit=_limit(query)
+                limit=_limit(query)
             )
             return {"items": supplier_items}
         return None
@@ -149,20 +141,17 @@ class Playground:
     ) -> object:
         if endpoint == "/v1/open/stores":
             store_items, _cursor = await self._ports.get(OPEN_ORDERS).stores(
-                access.home, access.account_id, limit=_limit(query)
+                access.account_id, limit=_limit(query)
             )
             return {"items": store_items}
         if endpoint == "/v1/open/orders":
             order_page = await self._ports.get(OPEN_ORDERS).list(
-                access.home,
                 access.account_id,
                 access.kind.value,
                 OpenOrderFilter(limit=_limit(query)),
             )
             return {"items": order_page.items}
-        sale_page = await self._ports.get(OPEN_SALES).list(
-            access.home, access.account_id, limit=_limit(query)
-        )
+        sale_page = await self._ports.get(OPEN_SALES).list(access.account_id, limit=_limit(query))
         return {"items": sale_page.items}
 
 

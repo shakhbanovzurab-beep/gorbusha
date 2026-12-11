@@ -8,7 +8,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
 
@@ -80,13 +79,7 @@ class OpenOrderLine:
 class OpenOrders(Protocol):
     """Orders of one side, their transition and the supplier's client stores."""
 
-    async def list(
-        self,
-        home: Home,
-        org_id: UUID,
-        kind: str,
-        filters: OpenOrderFilter,
-    ) -> OpenOrderPage:
+    async def list(self, org_id: UUID, kind: str, filters: OpenOrderFilter) -> OpenOrderPage:
         """One side's orders, newest first, keyset paged."""
         ...
 
@@ -101,17 +94,17 @@ class OpenOrders(Protocol):
         ...
 
     async def transition(
-        self, home: Home, org_id: UUID, kind: str, user_id: UUID, change: OpenOrderChange
+        self, org_id: UUID, kind: str, user_id: UUID, change: OpenOrderChange
     ) -> OpenOrder:
         """Move the order when this side may."""
         ...
 
-    async def create(self, home: Home, org_id: UUID, draft: OpenOrderDraft) -> OpenOrder:
+    async def create(self, org_id: UUID, draft: OpenOrderDraft) -> OpenOrder:
         """Create a sent order from resolved catalogue lines."""
         ...
 
     async def stores(
-        self, home: Home, supplier_id: UUID, *, limit: int = 50, cursor: str | None = None
+        self, supplier_id: UUID, *, limit: int = 50, cursor: str | None = None
     ) -> tuple[tuple[OpenStore, ...], str | None]:
         """The stores that ordered from this supplier in the last 30 days."""
         ...

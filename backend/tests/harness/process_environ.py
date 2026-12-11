@@ -1,14 +1,13 @@
 """The runtime variables of a backend process over the run's slot (ADR 0009).
 
 A test that starts a role — in this process or as a subprocess — gives it exactly these
-variables: the slot's database in each home, the slot's database of Valkey and of the
+variables: the slot's database, the slot's database of Valkey and of the
 cache, the test bucket and loopback ports nothing listens on. The run's own environment
 never reaches the process, so it can meet no runtime address.
 """
 
 import socket
 
-from gorbusha.core.kernel.homes import Home
 from tests.harness.run_slot import RunSlot
 from tests.harness.settings import HarnessSettings
 
@@ -38,19 +37,17 @@ def slot_environ(run_slot: RunSlot, settings: HarnessSettings, **overrides: str)
         "IDENTITY_DIRECTORY_HMAC_KEY": "dev-directory-hmac-key-for-tests-only-0000",
         "IDENTITY_PASSWORD_HASH_ROUNDS": "4",
     }
-    for home in Home:
-        targets = run_slot.claimed.targets(home)
-        prefix = f"HOME_{home.name}_"
-        environ[f"{prefix}DATABASE_URL"] = targets.application.url().get_secret_value()
-        environ[f"{prefix}MIGRATION_DATABASE_URL"] = targets.migration.url().get_secret_value()
-        storage = services.storage[home]
-        environ |= {
-            f"{prefix}S3_ENDPOINT_URL": str(storage.s3_endpoint_url),
-            f"{prefix}S3_REGION": storage.s3_region,
-            f"{prefix}S3_BUCKET": storage.s3_bucket,
-            f"{prefix}S3_ACCESS_KEY_ID": storage.s3_access_key_id,
-            f"{prefix}S3_SECRET_ACCESS_KEY": storage.s3_secret_access_key.get_secret_value(),
-        }
+    targets = run_slot.claimed.targets()
+    storage = services.storage
+    environ |= {
+        "DATABASE_URL": targets.application.url().get_secret_value(),
+        "MIGRATION_DATABASE_URL": targets.migration.url().get_secret_value(),
+        "S3_ENDPOINT_URL": str(storage.s3_endpoint_url),
+        "S3_REGION": storage.s3_region,
+        "S3_BUCKET": storage.s3_bucket,
+        "S3_ACCESS_KEY_ID": storage.s3_access_key_id,
+        "S3_SECRET_ACCESS_KEY": storage.s3_secret_access_key.get_secret_value(),
+    }
     environ.update(overrides)
     return environ
 

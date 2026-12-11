@@ -1,6 +1,6 @@
 """Monthly partitions: created ahead by a tick, dropped after their retention (§8.2, A8).
 
-A probe table partitioned by month lives in both homes for one test. The tick runs as the
+A probe table partitioned by month lives for one test. The tick runs as the
 application role, the way the workers run it; the schema steps run as the migration role.
 """
 
@@ -27,7 +27,6 @@ from gorbusha.core.db.partitions.policy import (
     unregister_monthly_partitions,
 )
 from gorbusha.core.db.partitions.upkeep import PartitionMetrics, PartitionUpkeep, TableUpkeep
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.db.operations import run_step, run_step_everywhere
 from tests.harness.catalog import CatalogFingerprint
@@ -71,7 +70,7 @@ def attach_old_partition(_scope: MigrationScope) -> None:
 
 @pytest_asyncio.fixture
 async def events_table(run_slot: RunSlot) -> AsyncIterator[str]:
-    """`probe_events` in both homes for one test; dropped after it."""
+    """`probe_events` for one test; dropped after it."""
     await run_step_everywhere(run_slot, create_events)
     try:
         yield TABLE
@@ -110,45 +109,46 @@ def of_table(results: list[TableUpkeep], table: str = TABLE) -> TableUpkeep:
     return result
 
 
-def upkeep(homes: DatabaseAccess) -> tuple[PartitionUpkeep, CollectorRegistry]:
+def upkeep(db: DatabaseAccess) -> tuple[PartitionUpkeep, CollectorRegistry]:
     """The upkeep as a worker runs it, with its own metrics."""
     registry = CollectorRegistry()
-    return PartitionUpkeep(homes.transactions, PartitionMetrics(registry)), registry
+    return PartitionUpkeep(db.transactions, PartitionMetrics(registry)), registry
 
 
-@pytest.mark.parametrize("home", list(Home))
 async def test_a_tick_creates_this_month_and_the_next_two(
-    homes: DatabaseAccess, events_table: str, run_slot: RunSlot, home: Home
+    db: DatabaseAccess,
+    events_table: str,
+    run_slot: RunSlot,
 ) -> None:
-    connection = run_slot.claimed.connections[home]
-    runner, registry = upkeep(homes)
+    connection = run_slot.claimed.connection
+    runner, registry = upkeep(db)
 
-    first = of_table(await runner.maintain(home))
-    second = of_table(await runner.maintain(home))
+    first = of_table(await runner.maintain())
+    second = of_table(await runner.maintain())
 
     expected = await months_from_now(connection, 0, 1, 2)
     assert await partitions(connection) == expected
     assert (first.table, list(first.created)) == (events_table, expected)
     assert second.created == ()
-    labels = {"home": home.value, "table": TABLE}
+    labels = {"table": TABLE}
     assert registry.get_sample_value("gorbusha_partitions_created_total", labels) == 3
     coverage = registry.get_sample_value("gorbusha_partition_coverage_seconds", labels) or 0
     assert coverage > timedelta(days=59).total_seconds()
 
 
 async def test_an_expired_partition_is_dropped_with_its_rows_and_recent_ones_stay(
-    homes: DatabaseAccess, events_table: str, run_slot: RunSlot
+    db: DatabaseAccess, events_table: str, run_slot: RunSlot
 ) -> None:
-    await run_step(run_slot, Home.EU, attach_old_partition)
-    async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+    await run_step(run_slot, attach_old_partition)
+    async with db.transactions.begin(TenancyScope()) as session:
         await session.execute(
             sa.insert(events).values(id=uuid.uuid7(), occurred_at=sa.text("'2020-01-15+00'"))
         )
-    runner, _ = upkeep(homes)
+    runner, _ = upkeep(db)
 
-    result = of_table(await runner.maintain(Home.EU))
+    result = of_table(await runner.maintain())
 
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     assert result.dropped == (OLD_PARTITION,)
     assert OLD_PARTITION not in await partitions(connection)
     count = sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(TABLE))
@@ -156,28 +156,28 @@ async def test_an_expired_partition_is_dropped_with_its_rows_and_recent_ones_sta
 
 
 async def test_a_partition_a_reader_holds_is_deferred_not_waited_for(
-    homes: DatabaseAccess, events_table: str, run_slot: RunSlot
+    db: DatabaseAccess, events_table: str, run_slot: RunSlot
 ) -> None:
-    await run_step(run_slot, Home.RU, attach_old_partition)
-    reader = await connect(run_slot.claimed.targets(Home.RU).migration)
-    runner, _ = upkeep(homes)
+    await run_step(run_slot, attach_old_partition)
+    reader = await connect(run_slot.claimed.targets().migration)
+    runner, _ = upkeep(db)
     try:
         async with reader.transaction():
             await reader.execute(f"LOCK TABLE {TABLE} IN ACCESS SHARE MODE")
-            held = of_table(await runner.maintain(Home.RU))
+            held = of_table(await runner.maintain())
     finally:
         await reader.close()
-    freed = of_table(await runner.maintain(Home.RU))
+    freed = of_table(await runner.maintain())
 
     assert (held.deferred, held.dropped, len(held.created)) == ((OLD_PARTITION,), (), 3)
     assert freed.dropped == (OLD_PARTITION,)
 
 
 async def test_the_application_can_neither_change_a_policy_nor_drop_a_partition(
-    homes: DatabaseAccess, events_table: str
+    db: DatabaseAccess, events_table: str
 ) -> None:
-    runner, _ = upkeep(homes)
-    result = of_table(await runner.maintain(Home.RU))
+    runner, _ = upkeep(db)
+    result = of_table(await runner.maintain())
     forbidden: list[sa.Executable] = [
         sa.text(f"DROP TABLE {result.created[0]}"),
         sa.update(policies).values(keep_months=1),
@@ -186,7 +186,7 @@ async def test_the_application_can_neither_change_a_policy_nor_drop_a_partition(
 
     for statement in forbidden:
         with pytest.raises(DBAPIError) as raised:
-            async with homes.transactions.begin(TenancyScope(Home.RU)) as session:
+            async with db.transactions.begin(TenancyScope()) as session:
                 await session.execute(statement)
         assert isinstance(raised.value.orig, psycopg.Error)
 
@@ -208,9 +208,9 @@ async def test_registering_a_table_creates_its_partitions_at_once(run_slot: RunS
         unregister_monthly_partitions(ledger.table)
         op.drop_table(ledger.table)
 
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     before = await CatalogFingerprint.take(connection)
-    await run_step(run_slot, Home.RU, create)
+    await run_step(run_slot, create)
     try:
         created = await partitions(connection, ledger.table)
         keep = await fetch_value(
@@ -219,7 +219,7 @@ async def test_registering_a_table_creates_its_partitions_at_once(run_slot: RunS
             (ledger.table,),
         )
     finally:
-        await run_step(run_slot, Home.RU, drop)
+        await run_step(run_slot, drop)
     after = await CatalogFingerprint.take(connection)
 
     assert len(created) == 2
@@ -228,15 +228,15 @@ async def test_registering_a_table_creates_its_partitions_at_once(run_slot: RunS
 
 
 async def test_a_downgrade_after_upkeep_restores_the_catalog(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     before = await CatalogFingerprint.take(connection)
     await run_step_everywhere(run_slot, create_events)
     try:
-        await run_step(run_slot, Home.EU, attach_old_partition)
-        runner, _ = upkeep(homes)
-        await runner.maintain(Home.EU)
+        await run_step(run_slot, attach_old_partition)
+        runner, _ = upkeep(db)
+        await runner.maintain()
     finally:
         await run_step_everywhere(run_slot, drop_events)
 

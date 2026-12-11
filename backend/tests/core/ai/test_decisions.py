@@ -26,7 +26,6 @@ from gorbusha.core.ai.decisions import (
     ScoreQuestion,
 )
 from gorbusha.core.ai.errors import AiCallError, AiFailure
-from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import AiBench, Doubles, ai_bench, context, set_prices
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
@@ -60,9 +59,9 @@ def recorded() -> dict[str, Any]:
 
 
 async def rows(run_slot: RunSlot) -> list[dict[str, object]]:
-    """Cost rows of the EU home."""
+    """Cost rows of the database."""
     found = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT kind, outcome, input_tokens, output_tokens, cost_usd, cost_source "
         "FROM provider_costs",
     )
@@ -82,10 +81,10 @@ async def delivered(bench: AiBench) -> int:
     return len(sent)
 
 
-async def deciding(homes: DatabaseAccess) -> AiBench:
+async def deciding(db: DatabaseAccess) -> AiBench:
     """A bench with Jev priced as OpenRouter lists it."""
-    await set_prices(homes.transactions, JEV, input_token="0.000000042", output_token="0")
-    return ai_bench(homes.transactions)
+    await set_prices(db.transactions, JEV, input_token="0.000000042", output_token="0")
+    return ai_bench(db.transactions)
 
 
 def test_the_recorded_answer_keeps_its_contract() -> None:
@@ -160,9 +159,9 @@ def test_an_answer_that_leaves_the_contract_is_refused(
 
 
 async def test_a_decision_writes_one_row_at_the_reported_cost(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await deciding(homes)
+    bench = await deciding(db)
     bench.openrouter.answer("alpha/decisions", httpx.Response(200, json=recorded()))
 
     decision = await bench.providers.decide(
@@ -187,9 +186,9 @@ async def test_a_decision_writes_one_row_at_the_reported_cost(
 
 
 async def test_without_a_reported_cost_a_decision_is_priced_by_its_input_tokens(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await deciding(homes)
+    bench = await deciding(db)
     answer = recorded()
     del answer["usage"]["cost"]
     bench.openrouter.answer("alpha/decisions", httpx.Response(200, json=answer))
@@ -202,9 +201,9 @@ async def test_without_a_reported_cost_a_decision_is_priced_by_its_input_tokens(
 
 
 async def test_without_the_queue_a_decisions_row_is_written_at_once(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await deciding(homes)
+    bench = await deciding(db)
     bench.sender.failing = True
     bench.openrouter.answer("alpha/decisions", httpx.Response(200, json=recorded()))
 
@@ -216,9 +215,9 @@ async def test_without_the_queue_a_decisions_row_is_written_at_once(
 
 
 async def test_a_paid_answer_out_of_contract_is_recorded_as_failed(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await deciding(homes)
+    bench = await deciding(db)
     answer = recorded()
     answer["answers"]["team"]["choice"] = "legal"
     bench.openrouter.answer("alpha/decisions", httpx.Response(200, json=answer))
@@ -232,9 +231,9 @@ async def test_a_paid_answer_out_of_contract_is_recorded_as_failed(
 
 
 async def test_a_decision_past_its_deadline_is_cut_without_a_late_row(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    await deciding(homes)
+    await deciding(db)
 
     async def late(_request: httpx.Request) -> httpx.Response:
         await asyncio.sleep(1.0)
@@ -243,7 +242,7 @@ async def test_a_decision_past_its_deadline_is_cut_without_a_late_row(
     slow = httpx.AsyncClient(
         base_url="https://openrouter.ai/api/v1/", transport=httpx.MockTransport(late)
     )
-    bench = ai_bench(homes.transactions, doubles=Doubles(openrouter=slow))
+    bench = ai_bench(db.transactions, doubles=Doubles(openrouter=slow))
 
     with pytest.raises(AiCallError) as cut:
         await bench.providers.decide(
@@ -255,10 +254,8 @@ async def test_a_decision_past_its_deadline_is_cut_without_a_late_row(
     assert await rows(run_slot) == []
 
 
-async def test_a_decision_without_its_own_deadline_is_a_caller_error(
-    homes: DatabaseAccess,
-) -> None:
-    bench = await deciding(homes)
+async def test_a_decision_without_its_own_deadline_is_a_caller_error(db: DatabaseAccess) -> None:
+    bench = await deciding(db)
 
     with pytest.raises(ValueError, match="срок"):
         await bench.providers.decide(context(), ModelRoute(JEV), TICKET)

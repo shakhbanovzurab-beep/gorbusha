@@ -1,4 +1,4 @@
-"""Studio's platform tables, in the EU home only (studio plan §3.6, ADR 0005, ADR 0074).
+"""Studio's platform tables, in the database (studio plan §3.6, ADR 0005, ADR 0074).
 
 The catalogue's rows are never deleted — costs and people's choices name a model softly —
 so the application may insert and update them but not delete; a model leaves by being
@@ -27,12 +27,11 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.studio.domain.catalogue import SLUG_MAX
 from gorbusha.features.studio.domain.roles import ModelCapability, ModelRole, Tier
 from gorbusha.features.studio.domain.versions import COMMENT_MAX
 
-EU_ONLY: Final = table_info(homes=(Home.EU,))
+EU_ONLY: Final = table_info()
 TIERS: Final = ", ".join(f"'{tier}'" for tier in Tier)
 ROLES: Final = ", ".join(f"'{role}'" for role in ModelRole)
 CAPABILITIES: Final = ", ".join(f"'{capability}'" for capability in ModelCapability)

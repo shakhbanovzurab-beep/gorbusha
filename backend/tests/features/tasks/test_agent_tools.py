@@ -9,20 +9,15 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.results import ToolErrorCode
 from gorbusha.core.ai.spend.estimates import tokens_of
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.tasks.application.leo_reads import LeoReads
 from gorbusha.features.tasks.channels.agent_tool_models import ListBoard, SearchTasks
 from gorbusha.features.tasks.channels.agent_tool_reads import TaskToolReads
-from gorbusha.features.tasks.channels.agent_tools import (
-    BOARD_BUDGET,
-    READ_TOOLS,
-    SEARCH_BUDGET,
-)
+from gorbusha.features.tasks.channels.agent_tools import BOARD_BUDGET, READ_TOOLS, SEARCH_BUDGET
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.board_helpers import board, column_ids, made
-from tests.features.tasks.task_bench import HOME, PARENTS, TaskBench
+from tests.features.tasks.task_bench import PARENTS, TaskBench
 from tests.harness.run_slot import RunSlot
 from tests.support.access_model import ResourceRow
 from tests.support.isolation import assert_isolated
@@ -34,14 +29,12 @@ TODAY = date(2026, 10, 22)
 
 def context(who: uuid.UUID) -> ToolContext:
     """A call of the person's run."""
-    return ToolContext(
-        TenancyScope(HOME, who), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
-    )
+    return ToolContext(TenancyScope(who), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30))
 
 
 def tools(bench: TaskBench) -> TaskToolReads:
     """The toolset's handlers over the bench, at the test's moment."""
-    return TaskToolReads(LeoReads(bench.homes.transactions, bench.ports, lambda: NOW), lambda: NOW)
+    return TaskToolReads(LeoReads(bench.db.transactions, bench.ports, lambda: NOW), lambda: NOW)
 
 
 async def titles(bench: TaskBench, who: uuid.UUID, **filters: object) -> list[str]:
@@ -175,7 +168,7 @@ async def test_the_results_stay_within_their_budgets(task_bench: TaskBench) -> N
 async def test_a_tool_never_returns_a_task_the_person_may_not_read(
     task_bench: TaskBench, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     rows: list[ResourceRow] = []
 
     async def path(viewer: Viewer) -> set[uuid.UUID]:
@@ -198,9 +191,7 @@ async def test_a_tool_never_returns_a_task_the_person_may_not_read(
     await assert_isolated(connection, TASK_RESOURCE, path, columns, PARENTS)
 
 
-async def test_an_account_board_reads_its_workspace_and_column_ids(
-    task_bench: TaskBench,
-) -> None:
+async def test_an_account_board_reads_its_workspace_and_column_ids(task_bench: TaskBench) -> None:
     me, org = uuid.uuid4(), uuid.uuid4()
     await task_bench.workspace(org, me)
     board_id = await task_bench.board(me, org=org)

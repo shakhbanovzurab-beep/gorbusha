@@ -155,7 +155,7 @@ def web_tools(ai: WebChats, route: Callable[[], ModelRoute | None]) -> tuple[Age
             call_class=CallClass.STANDARD,
             origin=CallOrigin.INTERACTIVE,
             scope=context.scope,
-            # Ход из дома RU допущен только с согласием на передачу: поиск — часть этого хода.
+            # Поиск — часть уже допущенного хода: согласие хода распространяется и на него.
             cross_border_consent=True,
             deadline=SEARCH_TIMEOUT,
         )

@@ -17,16 +17,13 @@ from sqlalchemy import delete, insert, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
-from gorbusha.features.catalog.application.price_intake_adapter import (
-    parse_price_list_intake,
-)
+from gorbusha.features.catalog.application.price_intake_adapter import parse_price_list_intake
 from gorbusha.features.catalog.application.product_matching import ResolvedRow, resolve_rows
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import (
@@ -35,11 +32,7 @@ from gorbusha.features.catalog.domain.imports import (
     PriceListKind,
     RowError,
 )
-from gorbusha.features.catalog.domain.listings import (
-    ListingTerms,
-    Offer,
-    build_listing,
-)
+from gorbusha.features.catalog.domain.listings import ListingTerms, Offer, build_listing
 from gorbusha.features.catalog.domain.markup import (
     MarkupKind,
     MarkupOverride,
@@ -65,56 +58,52 @@ from gorbusha.features.catalog.infrastructure.records import (
 from gorbusha.features.catalog.infrastructure.records import (
     MarkupOverride as MarkupOverrideRecord,
 )
-from gorbusha.features.catalog.infrastructure.records import (
-    MarkupRule as MarkupRuleRecord,
-)
+from gorbusha.features.catalog.infrastructure.records import MarkupRule as MarkupRuleRecord
 
 BATCH = 1000
 
 
 class PriceListImporter:
-    """Runs one price-list parse in the account's home."""
+    """Runs one price-list parse in the database."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        objects: Mapping[Home, ObjectStorage],
+        transactions: Transactions,
+        objects: ObjectStorage,
         outbox: EventOutbox,
     ) -> None:
         self._transactions = transactions
         self._objects = objects
         self._outbox = outbox
 
-    async def run(self, home: Home, org_id: UUID, price_list_id: UUID, file_key: str) -> None:
+    async def run(self, org_id: UUID, price_list_id: UUID, file_key: str) -> None:
         """Read the object, parse it and commit the result; a stale run does nothing."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             record = await session.get(PriceList, price_list_id)
             if record is None or record.file_key != file_key:
                 return
             kind, filename = record.kind, record.file_name
         try:
-            data = await self._bytes(home, file_key)
+            data = await self._bytes(file_key)
         except ObjectNotFoundError:
-            await self._fail(home, org_id, price_list_id, "file_missing")
+            await self._fail(org_id, price_list_id, "file_missing")
             return
         result = await parse_price_list_intake(filename, data, PriceListKind(kind))
         try:
-            await self._write(home, org_id, price_list_id, result)
+            await self._write(org_id, price_list_id, result)
         except Exception:
-            await self._fail(home, org_id, price_list_id, "import_failed")
+            await self._fail(org_id, price_list_id, "import_failed")
             raise
 
-    async def _bytes(self, home: Home, key: str) -> bytes:
-        async with self._objects[home].open(key) as stream:
+    async def _bytes(self, key: str) -> bytes:
+        async with self._objects.open(key) as stream:
             chunks = [chunk async for chunk in stream.chunks(1024 * 1024)]
         return b"".join(chunks)
 
-    async def _fail(self, home: Home, org_id: UUID, price_list_id: UUID, code: str) -> None:
+    async def _fail(self, org_id: UUID, price_list_id: UUID, code: str) -> None:
         """Mark the list and its run failed without touching the catalogue."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             record = await session.get(PriceList, price_list_id, with_for_update=True)
             if record is None:
                 return
@@ -138,11 +127,9 @@ class PriceListImporter:
                 ),
             )
 
-    async def _write(
-        self, home: Home, org_id: UUID, price_list_id: UUID, result: ParseResult
-    ) -> None:
+    async def _write(self, org_id: UUID, price_list_id: UUID, result: ParseResult) -> None:
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             # Один импорт на аккаунт: иначе два файла одновременно создают один и тот же продукт.
             await session.execute(
                 text("SELECT pg_advisory_xact_lock(hashtext(:org))"), {"org": str(org_id)}
@@ -683,10 +670,7 @@ async def _finish_import(
 ) -> None:
     record = await session.scalar(
         select(PriceListImport)
-        .where(
-            PriceListImport.org_id == org_id,
-            PriceListImport.price_list_id == price_list_id,
-        )
+        .where(PriceListImport.org_id == org_id, PriceListImport.price_list_id == price_list_id)
         .order_by(PriceListImport.started_at.desc())
         .limit(1)
         .with_for_update()

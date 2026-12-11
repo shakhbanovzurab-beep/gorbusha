@@ -124,8 +124,8 @@ async def test_an_edit_checks_the_skills_and_the_last_changed_lists_first(
 
 
 async def test_a_hundred_prompts_and_not_one_more_even_at_once(person_bench: PersonBench) -> None:
-    home, user_id = person = someone()
-    async with person_bench.homes.transactions.begin(TenancyScope(home, user_id)) as session:
+    user_id = person = someone()
+    async with person_bench.db.transactions.begin(TenancyScope(user_id)) as session:
         session.add_all(
             PromptRecord(id=uuid.uuid4(), user_id=user_id, name=f"P{n}", role="code", content="")
             for n in range(99)

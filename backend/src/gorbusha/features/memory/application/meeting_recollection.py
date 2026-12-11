@@ -5,7 +5,7 @@ then the meeting as the owner may read it — its summary, key points and partic
 recollections model finds at most five statements; their vectors are taken in one call and the
 rules decide and write under the owner's lock, every one a candidate labelled as the meeting's
 speech, in the meeting's space, citing the finding or the summary it rests on. Nothing happens
-for memory off, a Russian-home owner without cross-border consent, or a meeting the owner can
+for memory off or a meeting the owner can
 no longer read. A redelivered task neither writes nor pays twice: the write is keyed by the
 meeting, and a key already written answers before the model is asked.
 """
@@ -19,12 +19,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.ai.errors import AiCallError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger, EffectScope
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from gorbusha.features.memory.application.admission_writer import AdmissionWriter, Found, Origin
 from gorbusha.features.memory.application.switch import memory_on
 from gorbusha.features.memory.domain.admission import Admission
@@ -55,7 +54,7 @@ class MeetingRecollection:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         models: tuple[Recollector, Embedder],
         collaborators: tuple[PortDirectory, EffectLedger, MemoryMetrics],
     ) -> None:
@@ -64,9 +63,9 @@ class MeetingRecollection:
         self._ports, self._effects, self._metrics = collaborators
         self._writer = AdmissionWriter(self._embedder.model)
 
-    async def recollect(self, home: Home, owner: UUID, meeting_id: UUID) -> list[Admission]:
+    async def recollect(self, owner: UUID, meeting_id: UUID) -> list[Admission]:
         """What the meeting's statements became; nothing when the owner's memory takes none."""
-        scope, effect = TenancyScope(home, owner), EffectKey(RECOLLECTIONS, str(meeting_id))
+        scope, effect = TenancyScope(owner), EffectKey(RECOLLECTIONS, str(meeting_id))
         read = await self._read(scope, meeting_id, effect)
         if isinstance(read, Recollected):
             return read.outcomes
@@ -126,11 +125,6 @@ class MeetingRecollection:
                 return earlier
             if not await memory_on(session, owner):
                 return None
-            consent = scope.home is not Home.RU or await self._ports.get(
-                CONSENT_READER
-            ).cross_border(session, owner)
-            if not consent:
-                return None
             found = await self._ports.get(MEETING_READER).facts(
                 session, Viewer(owner), [meeting_id]
             )
@@ -138,7 +132,7 @@ class MeetingRecollection:
             if meeting is None or meeting.user_id != owner:
                 return None
             seen = await self._seen(session, owner, meeting)
-        return (meeting, seen, consent) if seen is not None else None
+        return (meeting, seen, True) if seen is not None else None
 
     async def _seen(
         self, session: AsyncSession, owner: UUID, meeting: MeetingFacts

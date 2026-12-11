@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import (
     EffectKey,
     EffectLedger,
@@ -73,11 +73,11 @@ class BroadcastView:
 
 
 class Broadcasts:
-    """The host's broadcasts in every home."""
+    """The host's broadcasts."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[EffectLedger, PortDirectory, VideoServer, JoinDesk],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -95,7 +95,7 @@ class Broadcasts:
             raise rule_failure(error) from error
         if clean is None:
             raise AppError("title_required", HTTPStatus.UNPROCESSABLE_ENTITY)
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(person.home, person.user_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(person.user_id)
         if not snapshot.paid:
             raise AppError("broadcast_not_in_plan", HTTPStatus.FORBIDDEN)
         host = await self._desk.entrant(person, None, {})

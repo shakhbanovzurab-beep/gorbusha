@@ -17,7 +17,6 @@ from gorbusha.core.ai.keys import ProviderKeyStore
 from gorbusha.core.ai.spend.reports import SpendReports
 from gorbusha.core.ai.spend.standing import Credits, OpenRouterCredits
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -50,21 +49,21 @@ class ScreenBench:
 
 
 @pytest_asyncio.fixture
-async def screen(homes: DatabaseAccess) -> AsyncIterator[ScreenBench]:
+async def screen(db: DatabaseAccess) -> AsyncIterator[ScreenBench]:
     """The routes over the slot, with a stand-in admin session and a management key."""
-    bench = catalogue_bench(homes)
+    bench = catalogue_bench(db)
     management = ScriptedOpenRouter()
-    reports = SpendReports(homes.transactions, MOSCOW)
+    reports = SpendReports(db.transactions, MOSCOW)
     fallback = SecretStr("sk-or-v1-0123456789abcdef9f2c")
     ring = FernetKeyRing(SecretStr(Fernet.generate_key().decode()))
-    keys = ProviderKeyStore(homes.transactions, ring, fallback)
+    keys = ProviderKeyStore(db.transactions, ring, fallback)
 
     async def credits(token: str, *, fresh: bool) -> Credits | None:
         del token
         return await OpenRouterCredits(management.client()).credits(fresh=fresh)
 
     view = AiModelsScreen(
-        homes.transactions,
+        db.transactions,
         (reports, bench.listing),
         keys,
         credits,
@@ -83,11 +82,10 @@ def balance(total: float, used: float) -> httpx.Response:
     return httpx.Response(200, json={"data": {"total_credits": total, "total_usage": used}})
 
 
-async def spent(homes: DatabaseAccess, model: str, cost: str, *, when: datetime = NOW) -> None:
+async def spent(db: DatabaseAccess, model: str, cost: str, *, when: datetime = NOW) -> None:
     """A recorded call of a person on a model."""
     entry = CostEntry.model_validate(
         {
-            "home": Home.RU,
             "user_id": USER_ID,
             "cost_id": new_id(),
             "created_at": when,
@@ -107,13 +105,13 @@ async def spent(homes: DatabaseAccess, model: str, cost: str, *, when: datetime 
             "cost_rub": Decimal(cost) * 90,
         }
     )
-    await ai_bench(homes.transactions).writer.write(entry)
+    await ai_bench(db.transactions).writer.write(entry)
 
 
-async def scribe_in_catalogue(homes: DatabaseAccess) -> None:
+async def scribe_in_catalogue(db: DatabaseAccess) -> None:
     """The transcription model the migration seeds; the harness clears the catalogue between
     tests, so the test puts the row back itself instead of depending on running first."""
-    async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+    async with db.transactions.begin(TenancyScope()) as session:
         await session.execute(
             insert(CatalogueRecord)
             .values(
@@ -127,17 +125,17 @@ async def scribe_in_catalogue(homes: DatabaseAccess) -> None:
 
 
 async def test_the_screen_shows_the_catalogue_its_prices_spend_and_the_balance(
-    screen: ScreenBench, homes: DatabaseAccess
+    screen: ScreenBench, db: DatabaseAccess
 ) -> None:
-    await price(homes, FLASH, "0.000004125")
+    await price(db, FLASH, "0.000004125")
     screen.openrouter.answer("models", openrouter_list(entry(FLASH, image=True)))
     added = await screen.admin.post("/v1/admin/ai-models", json={"openrouter_id": FLASH})
     model_id = added.json()["id"]
     await screen.admin.patch(f"/v1/admin/ai-models/{model_id}", json={"enabled": True})
     await screen.admin.put("/v1/admin/ai-models/defaults/leo", json={"model_id": model_id})
-    await spent(homes, FLASH, "0.40")
-    await scribe_in_catalogue(homes)
-    await spent(homes, SCRIBE, "0.10")
+    await spent(db, FLASH, "0.40")
+    await scribe_in_catalogue(db)
+    await spent(db, SCRIBE, "0.10")
     screen.management.answer("credits", balance(25.0, 5.5))
 
     answer = await screen.admin.get("/v1/admin/ai-models")
@@ -242,9 +240,9 @@ async def test_the_check_times_a_fresh_balance_and_names_a_failure(screen: Scree
 
 
 async def test_the_months_tokens_requests_and_forecast_come_from_f6(
-    screen: ScreenBench, homes: DatabaseAccess
+    screen: ScreenBench, db: DatabaseAccess
 ) -> None:
-    await spent(homes, FLASH, "0.70")
+    await spent(db, FLASH, "0.70")
     screen.management.answer("credits", balance(1.0, 0.0))
 
     spend = (await screen.admin.get("/v1/admin/ai-models")).json()["spend"]

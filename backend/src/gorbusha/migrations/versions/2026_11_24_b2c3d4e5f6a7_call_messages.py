@@ -8,19 +8,17 @@ from typing import Final
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "b2c3d4e5f6a7"
 down_revision: str | None = "a1b2c3d4e5f6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 KINDS: Final = "'text', 'image', 'video', 'document', 'audio', 'video_note', 'location', 'call'"
 OLD_KINDS: Final = "'text', 'image', 'video', 'document', 'audio', 'video_note', 'location'"
 
 
-@runs_in(EVERY_HOME)
 def upgrade(scope: MigrationScope) -> None:
     del scope
     op.execute("ALTER TABLE messages DROP CONSTRAINT ck_messages_kind_known")
@@ -34,7 +32,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(EVERY_HOME)
 def downgrade(scope: MigrationScope) -> None:
     del scope
     op.execute("ALTER TABLE messages DROP CONSTRAINT ck_messages_kind_known")

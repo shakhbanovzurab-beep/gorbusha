@@ -22,7 +22,7 @@ from uuid import UUID
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -92,7 +92,7 @@ class SkillStore:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         sources: tuple[GitHubSkills, SkillsDirectory, RateLimiter],
         outbox: EventOutbox,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),

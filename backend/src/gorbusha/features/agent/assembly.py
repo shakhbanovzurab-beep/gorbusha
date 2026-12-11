@@ -43,7 +43,7 @@ from gorbusha.features.agent.infrastructure.skills_directory import SkillsDirect
 from gorbusha.features.agent.infrastructure.turn_saver import TurnSaver
 from gorbusha.features.agent.settings import AgentSettings
 
-# Одно соединение пула дома остаётся ходам: контекст, раунды и конец прогона.
+# Одно соединение пула остаётся ходам: контекст, раунды и конец прогона.
 SPARE_CONNECTIONS: Final = 1
 
 
@@ -120,7 +120,7 @@ def skill_store(
 
 
 def platform_images(services: CoreServices, settings: AgentSettings) -> PlatformImages:
-    """The operator's pictures over the provider port and the homes' buckets (step 16b2)."""
+    """The operator's pictures over the provider port and the bucket (step 16b2)."""
     return PlatformImages(
         services.transactions, services.objects, (services.ai, settings.image_route)
     )

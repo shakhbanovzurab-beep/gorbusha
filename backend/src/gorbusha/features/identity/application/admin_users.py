@@ -1,10 +1,8 @@
 """Finding a person and reading their card, for support (identity plan §3.4, SM-12).
 
-By exact email the directory names the one home to read. By name both homes are read in
-parallel and merged, newest account first: each home pages by id after the cursor, the
-merge keeps the first `limit + 1`, so a page is the same whichever home holds the rows.
-The card adds the live sessions, the latest sign-ins, the AI spend of today, the week and
-the month over both homes (F6; cost rows stay where they were written).
+By exact email the directory names the account. By name the accounts are paged newest
+first by id after the cursor. The card adds the live sessions, the latest sign-ins and the
+AI spend of today, the week and the month (F6).
 """
 
 import asyncio
@@ -19,10 +17,9 @@ from pydantic import BaseModel
 from sqlalchemy import Row, Select, Table, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.ai.spend.reports import ZERO, SpendReports, UserSpend
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.ai.spend.reports import SpendReports, UserSpend
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
@@ -60,7 +57,6 @@ class UserSummary:
     """A found account."""
 
     id: UUID
-    home: Home
     email: str
     full_name: str
     display_name: str | None
@@ -83,11 +79,11 @@ class UserCard:
 
 
 class AdminUsers:
-    """Search and cards over both homes."""
+    """Search and cards of accounts."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         directory: tuple[Directory, bytes],
         reports: SpendReports,
         ports: PortDirectory,
@@ -98,7 +94,7 @@ class AdminUsers:
         self._ports = ports
 
     async def by_email(self, address: str) -> Page[UserSummary]:
-        """The one account of an address, from the home the directory names."""
+        """The one account of an address, as the directory names it."""
         try:
             normalized = normalize_email(address)
         except InvalidEmailError:
@@ -108,35 +104,26 @@ class AdminUsers:
             return Page(items=[], next_cursor=None)
         query: Select[tuple[Any, ...]] = select(*SUMMARY).where(USERS.c.id == record.user_id)
         async with self._transactions.begin(
-            TenancyScope(record.home, record.user_id), read_only=True
+            TenancyScope(record.user_id), read_only=True
         ) as session:
             rows = (await session.execute(query)).all()
             account = await self._primary_in(session, record.user_id)
-        return Page(items=[_summary(row, record.home, account) for row in rows], next_cursor=None)
+        return Page(items=[_summary(row, account) for row in rows], next_cursor=None)
 
     async def by_name(self, text: str, request: PageRequest) -> Page[UserSummary]:
         """Accounts whose full or display name contains the text, newest first."""
         pattern = f"%{_escaped(text)}%"
         after = None if request.cursor is None else (CODEC.decode(request.cursor).id,)
-        found = await asyncio.gather(
-            *(self._named_in(home, pattern, after, request.limit) for home in active_homes())
-        )
-        merged = sorted(
-            (pair for pairs in found for pair in pairs), key=lambda pair: pair[0].id, reverse=True
-        )
+        found = await self._named_in(pattern, after, request.limit)
         page = page_of(
-            merged[: request.limit + 1], request, CODEC,
-            lambda pair: _summary(*pair), lambda pair: UserPosition(id=pair[0].id),
+            found, request, CODEC, _summary, lambda row: UserPosition(id=row.id),
         )  # fmt: skip
         enriched = await asyncio.gather(*(self._enriched(item) for item in page.items))
         return Page(items=list(enriched), next_cursor=page.next_cursor)
 
     async def card(self, user_id: UUID) -> UserCard:
         """The account, its sessions, sign-ins and AI spend."""
-        home = await self._directory.home_of(user_id)
-        if home is None:
-            raise AppError("user_not_found", HTTPStatus.NOT_FOUND)
-        async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(user_id), read_only=True) as session:
             user = await session.get(User, user_id)
             if user is None:
                 raise AppError("user_not_found", HTTPStatus.NOT_FOUND)
@@ -158,17 +145,10 @@ class AdminUsers:
             ).all()
             account = await self._primary_in(session, user_id)
         at = datetime.now(UTC)
-        # Строки расходов остаются в доме, где записаны: после переноса их два.
-        homes_spend = await asyncio.gather(
-            *(self._reports.user_spend(each, user_id, at) for each in active_homes())
-        )
-        spend = UserSpend(
-            sum((part.today_usd for part in homes_spend), ZERO),
-            sum((part.week_usd for part in homes_spend), ZERO),
-            sum((part.month_usd for part in homes_spend), ZERO),
-        )
+        part = await self._reports.user_spend(user_id, at)
+        spend = UserSpend(part.today_usd, part.week_usd, part.month_usd)
         summary = UserSummary(
-            user.id, home, user.email, user.full_name, user.display_name,
+            user.id, user.email, user.full_name, user.display_name,
             AccountState(user.state), user.created_at, user.last_login_at, account,
         )  # fmt: skip
         return UserCard(summary, user, sessions, sign_ins, spend)
@@ -180,22 +160,20 @@ class AdminUsers:
 
     async def _enriched(self, summary: UserSummary) -> UserSummary:
         """A list row with its primary account; the person's own scope admits the read."""
-        async with self._transactions.begin(
-            TenancyScope(summary.home, summary.id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(summary.id), read_only=True) as session:
             return replace(summary, account=await self._primary_in(session, summary.id))
 
     async def _named_in(
-        self, home: Home, pattern: str, after: tuple[UUID] | None, limit: int
-    ) -> list[tuple[Row[Any], Home]]:
+        self, pattern: str, after: tuple[UUID] | None, limit: int
+    ) -> list[Row[Any]]:
         named: Select[tuple[Any, ...]] = select(*SUMMARY).where(
             or_(USERS.c.full_name.ilike(pattern), USERS.c.display_name.ilike(pattern)),
             USERS.c.state != AccountState.DELETED.value,
         )
         statement = NEWEST_FIRST.page(named, after, limit)
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             rows = (await session.execute(statement)).all()
-        return [(row, home) for row in rows]
+        return list(rows)
 
 
 def _escaped(text: str) -> str:
@@ -203,9 +181,9 @@ def _escaped(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def _summary(row: Row[Any], home: Home, account: AccountBrief | None = None) -> UserSummary:
+def _summary(row: Row[Any], account: AccountBrief | None = None) -> UserSummary:
     return UserSummary(
-        row.id, home, row.email, row.full_name, row.display_name, AccountState(row.state),
+        row.id, row.email, row.full_name, row.display_name, AccountState(row.state),
         row.created_at, row.last_login_at, account,
     )  # fmt: skip
 

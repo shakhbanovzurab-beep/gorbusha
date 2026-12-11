@@ -75,9 +75,9 @@ async def composed_api(
     harness_settings: HarnessSettings,
     services: tuple[DatabaseAccess, Redis, Redis],
 ) -> AsyncIterator[FastAPI]:
-    """The api app with one confirmed account of `EMAIL` in the Russian home."""
-    homes, valkey, cache = services
-    async with registration_bench(homes.transactions, valkey, cache) as bench:
+    """The api app with one confirmed account of `EMAIL` ."""
+    db, valkey, cache = services
+    async with registration_bench(db.transactions, valkey, cache) as bench:
         await account(bench, run_slot)
     async with compose(run_slot, harness_settings, FEATURES, KEYS) as apps:
         yield apps["api"]
@@ -101,12 +101,12 @@ async def desktop_code(app: FastAPI, challenge: str | None) -> str:
 async def test_password_sign_in_with_cookie_refresh_as_both_clients_send_it(
     run_slot: RunSlot,
     harness_settings: HarnessSettings,
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     valkey: Redis,
     redis_cache: Redis,
 ) -> None:
     async with (
-        composed_api(run_slot, harness_settings, (homes, valkey, redis_cache)) as app,
+        composed_api(run_slot, harness_settings, (db, valkey, redis_cache)) as app,
         connection(app) as client,
     ):
         wrong = await client.post(
@@ -139,12 +139,12 @@ async def test_password_sign_in_with_cookie_refresh_as_both_clients_send_it(
 async def test_browser_sign_in_of_macos_with_pkce(
     run_slot: RunSlot,
     harness_settings: HarnessSettings,
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     valkey: Redis,
     redis_cache: Redis,
 ) -> None:
     challenge = urlsafe_b64encode(hashlib.sha256(VERIFIER.encode()).digest()).rstrip(b"=").decode()
-    async with composed_api(run_slot, harness_settings, (homes, valkey, redis_cache)) as app:
+    async with composed_api(run_slot, harness_settings, (db, valkey, redis_cache)) as app:
         code = await desktop_code(app, challenge)
         async with connection(app) as client:
             exchanged = await client.post(
@@ -165,11 +165,11 @@ async def test_browser_sign_in_of_macos_with_pkce(
 async def test_browser_sign_in_of_windows_without_pkce(
     run_slot: RunSlot,
     harness_settings: HarnessSettings,
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     valkey: Redis,
     redis_cache: Redis,
 ) -> None:
-    async with composed_api(run_slot, harness_settings, (homes, valkey, redis_cache)) as app:
+    async with composed_api(run_slot, harness_settings, (db, valkey, redis_cache)) as app:
         code = await desktop_code(app, None)
         async with connection(app) as client:
             exchanged = await client.post("/v1/auth/desktop/exchange", json={"code": code})

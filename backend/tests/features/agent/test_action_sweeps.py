@@ -10,7 +10,6 @@ from gorbusha.core.events.subscriptions import ReceivedEvent
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.action_audit import audit_item
 from tests.features.agent.action_bench import ActionBench
-from tests.features.agent.turn_bench import HOME
 from tests.features.billing.people_bench import bearer
 
 STATUS = "SELECT status, items FROM agent_actions WHERE id = %s"
@@ -82,7 +81,7 @@ async def test_an_executor_lost_mid_effect_leaves_the_outcome_unknown_and_never_
 
     await action_bench.sweep()
     action_bench.turns.tools.effect_gate.set()
-    await action_bench.execution.run(HOME, person, action_id)
+    await action_bench.execution.run(person, action_id)
     action = (await action_bench.rows(STATUS, action_id))[0]
 
     assert action["status"] == "outcome_unknown"
@@ -101,7 +100,7 @@ async def test_a_deleted_thread_s_card_can_no_longer_be_approved(action_bench: A
     action_id = uuid.UUID(turn["card"]["id"])
 
     deleted = await action_bench.turns.http.delete(
-        f"/v1/agent/threads/{turn['thread']}", headers=bearer((HOME, person))
+        f"/v1/agent/threads/{turn['thread']}", headers=bearer(person)
     )
     late = await action_bench.decide(person, turn["card"], "approve")
     run = (await action_bench.rows(RUN, uuid.UUID(turn["run_id"])))[0]
@@ -121,11 +120,11 @@ async def test_an_item_s_effect_is_audited_once_however_often_it_is_delivered(
     person, action_id = uuid.uuid4(), uuid.uuid4()
     received = ReceivedEvent(
         ActionItemExecuted(item_key=f"{action_id}:0", tool="tasks.create", targets=2),
-        uuid.uuid4(), 1, datetime.now(UTC), TenancyScope(HOME, person),
+        uuid.uuid4(), 1, datetime.now(UTC), TenancyScope(person),
     )  # fmt: skip
 
     for _ in range(2):
-        async with action_bench.turns.homes.transactions.begin(TenancyScope(HOME, person)) as s:
+        async with action_bench.turns.db.transactions.begin(TenancyScope(person)) as s:
             await audit_item(s, received)
     rows = await action_bench.rows(
         "SELECT event, item_key, tool_name, targets FROM agent_audit WHERE action_id = %s",

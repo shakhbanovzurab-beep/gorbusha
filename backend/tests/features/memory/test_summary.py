@@ -4,7 +4,6 @@ no consent write nothing (memory step 7)."""
 
 import uuid
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.application.summaries import Written
@@ -22,7 +21,7 @@ async def test_an_empty_memory_has_an_empty_summary_without_a_model_call(
     summary_bench: SummaryBench,
 ) -> None:
     person = uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
 
     view = await summary_bench.summaries.view(scope)
     written = await summary_bench.summaries.write(scope, SummaryTrigger.REFRESH)
@@ -37,7 +36,7 @@ async def test_a_written_summary_turns_stale_on_a_change_and_queues_one_rewrite(
     summary_bench: SummaryBench,
 ) -> None:
     person = uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
     summary_bench.consents.given.add(person)
     summary_bench.languages.of[person] = "ru"
     tea, _ = await summary_bench.add(
@@ -47,7 +46,7 @@ async def test_a_written_summary_turns_stale_on_a_change_and_queues_one_rewrite(
 
     written = await summary_bench.summaries.write(scope, SummaryTrigger.REFRESH)
     fresh = await summary_bench.summaries.view(scope)
-    await summary_bench.http.delete(f"/v1/agent/memory/{tea}", headers=bearer((Home.RU, person)))
+    await summary_bench.http.delete(f"/v1/agent/memory/{tea}", headers=bearer(person))
     recent = await summary_bench.summaries.view(scope)
     await summary_bench.written_hours_ago(person, 2)
     due = await summary_bench.summaries.view(scope)
@@ -66,7 +65,7 @@ async def test_a_written_summary_turns_stale_on_a_change_and_queues_one_rewrite(
 
 async def test_a_summary_that_fails_its_checks_is_not_kept(summary_bench: SummaryBench) -> None:
     person = uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
     summary_bench.consents.given.add(person)
     await summary_bench.add(person, [{"statement": "Likes tea"}])
     marked = {"sections": [{"title": "Food", "body": "**Bold** claims"}], "suggestions": []}
@@ -82,25 +81,14 @@ async def test_a_summary_that_fails_its_checks_is_not_kept(summary_bench: Summar
     ]
 
 
-async def test_memory_off_or_no_consent_writes_nothing_and_refresh_says_why(
-    summary_bench: SummaryBench,
-) -> None:
-    off, refusing = uuid.uuid4(), uuid.uuid4()
+async def test_memory_off_writes_nothing_and_refresh_says_why(summary_bench: SummaryBench) -> None:
+    off = uuid.uuid4()
     await summary_bench.add(off, [{"statement": "Likes tea"}])
-    await summary_bench.add(refusing, [{"statement": "Likes tea"}])
-    await summary_bench.switch.turn(Principal(off, Home.RU, 0), enabled=False)
+    await summary_bench.switch.turn(Principal(off, 0), enabled=False)
 
-    answers = [
-        await summary_bench.http.post(
-            "/v1/agent/memory/summary/refresh", headers=bearer((Home.RU, person))
-        )
-        for person in (off, refusing)
-    ]
+    answer = await summary_bench.http.post("/v1/agent/memory/summary/refresh", headers=bearer(off))
 
-    assert [(answer.status_code, answer.json()["error"]["code"]) for answer in answers] == [
-        (409, "memory_off"),
-        (403, "consent_required"),
-    ]
+    assert (answer.status_code, answer.json()["error"]["code"]) == (409, "memory_off")
     assert summary_bench.writer.asked == []
 
 
@@ -108,11 +96,9 @@ async def test_the_summary_route_reads_without_a_model(summary_bench: SummaryBen
     person = uuid.uuid4()
     await summary_bench.add(person, [{"statement": "Likes tea"}])
 
-    answer = await summary_bench.http.get(
-        "/v1/agent/memory/summary", headers=bearer((Home.RU, person))
-    )
+    answer = await summary_bench.http.get("/v1/agent/memory/summary", headers=bearer(person))
 
     assert answer.status_code == 200
     assert answer.json() == {"sections": [], "suggestions": [], "updated_at": None, "stale": True}
     assert summary_bench.writer.asked == []
-    assert summary_bench.queued == [(TenancyScope(Home.RU, person), SummaryTrigger.OPEN)]
+    assert summary_bench.queued == [(TenancyScope(person), SummaryTrigger.OPEN)]

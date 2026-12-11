@@ -18,14 +18,13 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_sweeper,
 )
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.db.operations import run_step_everywhere
 from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -67,25 +66,25 @@ async def owners(
 
 
 async def test_a_person_reads_and_writes_only_their_own_rows(
-    homes: DatabaseAccess, personal_table: None, run_slot: RunSlot
+    db: DatabaseAccess, personal_table: None, run_slot: RunSlot
 ) -> None:
     anna, boris = uuid.uuid4(), uuid.uuid4()
     for person in (anna, boris):
-        async with homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+        async with db.transactions.begin(TenancyScope(person)) as session:
             await session.execute(sa.insert(NOTES).values(id=uuid.uuid4(), user_id=person))
 
-    assert await owners(homes, TenancyScope(Home.RU, anna)) == {anna}
-    assert await owners(homes, TenancyScope(Home.RU)) == set()
+    assert await owners(db, TenancyScope(anna)) == {anna}
+    assert await owners(db, TenancyScope()) == set()
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
         await workers.gate.verify_at_start()
-        assert await owners(workers, TenancyScope(Home.RU), sweep=True) == {anna, boris}
+        assert await owners(workers, TenancyScope(), sweep=True) == {anna, boris}
 
 
 async def test_a_row_of_another_person_cannot_be_written(
-    homes: DatabaseAccess, personal_table: None
+    db: DatabaseAccess, personal_table: None
 ) -> None:
     with pytest.raises(exc.ProgrammingError, match="row-level security"):
-        async with homes.transactions.begin(TenancyScope(Home.EU, uuid.uuid4())) as session:
+        async with db.transactions.begin(TenancyScope(uuid.uuid4())) as session:
             await session.execute(sa.insert(NOTES).values(id=uuid.uuid4(), user_id=uuid.uuid4()))

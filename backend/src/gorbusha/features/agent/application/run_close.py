@@ -17,7 +17,7 @@ import structlog
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.connection import REDIS_FAILURES
@@ -53,7 +53,7 @@ class RunCloser:
 
     def __init__(
         self,
-        writers: tuple[HomeTransactions, EventOutbox],
+        writers: tuple[Transactions, EventOutbox],
         keys: tuple[RunLog, TurnSaver],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -82,7 +82,7 @@ class RunCloser:
 
     async def lose(self, resume: ResumePayload) -> None:
         """A resume that cannot happen: the run closes without its epilogue, its log ends."""
-        scope = TenancyScope(resume.home, resume.user_id)
+        scope = TenancyScope(resume.user_id)
         async with self._transactions.begin(scope) as session:
             thread = await session.scalar(
                 select(AgentThreadRecord).where(AgentThreadRecord.id == resume.thread_id)

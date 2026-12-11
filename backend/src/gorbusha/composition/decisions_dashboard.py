@@ -80,7 +80,7 @@ def decisions() -> dict[str, Any]:
         ).panel(),
         Chart(
             "Потерянные записи решений",
-            "Записи решений и их исходов, которые не удалось сохранить в базе дома.",
+            "Записи решений и их исходов, которые не удалось сохранить в базе.",
             PER_MINUTE,
             [Series("записи", per_minute("gorbusha_decision_records_lost_total"))],
         ).panel(),

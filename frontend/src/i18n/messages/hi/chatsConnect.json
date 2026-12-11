@@ -18,7 +18,7 @@
       "mentions": "सिर्फ़ Leo के लिए मैसेज",
       "all": "हर मैसेज, सारांश के लिए"
     },
-    "notice": "{mode, select, all {Gorbusha इस चैट का हर मैसेज} other {Gorbusha Leo के लिए लिखे मैसेज}} {home, select, ru {रूस में} other {EU में}} {days, plural, one {# दिन} other {# दिन}} तक रखता है, उन लोगों के मैसेज भी जो Gorbusha इस्तेमाल नहीं करते। चैट में हर कोई देखता है कि Leo वहाँ है।",
+    "notice": "{mode, select, all {Gorbusha इस चैट का हर मैसेज} other {Gorbusha Leo के लिए लिखे मैसेज}} EU में {days, plural, one {# दिन} other {# दिन}} तक रखता है, उन लोगों के मैसेज भी जो Gorbusha इस्तेमाल नहीं करते। चैट में हर कोई देखता है कि Leo वहाँ है।",
     "noticeRequired": "चैट कनेक्ट करने के लिए इसे स्वीकार करें।",
     "noticeRequiredChange": "बदलाव सेव करने के लिए इसे स्वीकार करें।"
   },

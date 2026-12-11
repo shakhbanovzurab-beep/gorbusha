@@ -6,13 +6,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.application.views import (
-    SavedViewDraft,
-    SavedViewFacts,
-    SavedViews,
-)
+from gorbusha.features.catalog.application.views import SavedViewDraft, SavedViewFacts, SavedViews
 from gorbusha.features.catalog.channels.http.access import AccountAccess, require_prices
 
 
@@ -53,7 +49,7 @@ def view_out(facts: SavedViewFacts) -> SavedViewOut:
 
 
 def build_views_router(
-    views: SavedViews, transactions: HomeTransactions, ports: PortDirectory
+    views: SavedViews, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The supplier's saved catalogue views."""
     router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
@@ -64,7 +60,7 @@ def build_views_router(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> SavedViewList:
         """The member's views in this account."""
-        found = await views.list(access.home, access.account_id, access.user_id)
+        found = await views.list(access.account_id, access.user_id)
         return SavedViewList(items=[view_out(item) for item in found])
 
     @router.post("/views", status_code=201)
@@ -73,7 +69,6 @@ def build_views_router(
     ) -> SavedViewOut:
         """Create a view; the name is unique for this member."""
         facts = await views.create(
-            access.home,
             access.account_id,
             access.user_id,
             SavedViewDraft(body.name, body.filters, body.sort),
@@ -85,7 +80,7 @@ def build_views_router(
         view_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
     ) -> Response:
         """Delete the member's view."""
-        await views.delete(access.home, access.account_id, access.user_id, view_id)
+        await views.delete(access.account_id, access.user_id, view_id)
         return Response(status_code=204)
 
     return router

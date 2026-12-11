@@ -1,6 +1,6 @@
 """What billing keeps of a person's entitlements between reads: the snapshot and the card.
 
-An entry is built from the person's subscription in their home and the EU catalogue. It
+An entry is built from the person's subscription and the EU catalogue. It
 holds until `valid_until` — the next moment the plan in force changes by time alone —
 and only for the catalogue it was built from (`catalogue`) and its subscription version.
 """

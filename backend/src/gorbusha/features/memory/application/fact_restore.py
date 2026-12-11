@@ -16,7 +16,7 @@ from redis.asyncio import Redis
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.application.fact_changes import not_found
 from gorbusha.features.memory.application.fact_list import FactLists, FactView, view_of
@@ -31,7 +31,7 @@ class FactRestore:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[FactLists, Redis],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

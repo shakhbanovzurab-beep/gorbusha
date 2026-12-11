@@ -13,14 +13,13 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.contracts.voice import VoiceExchange, VoiceStart
 from gorbusha.features.agent.infrastructure.person_records import AgentSettingsRecord
 from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.thread_bench import ThreadBench
-from tests.features.agent.turn_bench import HOME, TurnBench
+from tests.features.agent.turn_bench import TurnBench
 from tests.features.agent.voice_doubles import Heard, agent_voices
 from tests.harness.connections import fetch_rows
 
@@ -42,7 +41,7 @@ async def test_a_read_answers_the_voice_model_and_the_exchange_lands_in_a_new_th
     turn_bench: TurnBench, action_bench: ActionBench
 ) -> None:
     person = uuid.uuid4()
-    talk = await agent_voices(action_bench).open(Principal(person, HOME, 0), PLAIN)
+    talk = await agent_voices(action_bench).open(Principal(person, 0), PLAIN)
     heard = Heard()
 
     read = ("c-1", "notes__search", '{"query": "budget"}')
@@ -80,7 +79,7 @@ async def test_a_write_becomes_a_card_that_never_runs_and_an_interruption_is_sto
     person = uuid.uuid4()
     thread = uuid.UUID(await turn_bench.thread(person))
     start = VoiceStart(workspace_id=None, thread_id=thread, path=None, locale="en")
-    talk = await agent_voices(action_bench).open(Principal(person, HOME, 0), start)
+    talk = await agent_voices(action_bench).open(Principal(person, 0), start)
     heard = Heard()
 
     write = ("c-1", "tasks__create", '{"query": "Call Anna"}')
@@ -103,7 +102,7 @@ async def test_a_write_becomes_a_card_that_never_runs_and_an_interruption_is_sto
     assert len(await fetch_rows(turn_bench.connection, RUNS, (thread,))) == 1
 
 
-async def test_voice_is_refused_when_switched_off_without_consent_or_in_another_space(
+async def test_voice_is_refused_when_switched_off_or_in_another_space(
     turn_bench: TurnBench, action_bench: ActionBench
 ) -> None:
     person, stranger = uuid.uuid4(), uuid.uuid4()
@@ -113,18 +112,16 @@ async def test_voice_is_refused_when_switched_off_without_consent_or_in_another_
     theirs = VoiceStart(workspace_id=None, thread_id=thread, path=None, locale="en")
 
     with pytest.raises(AppError) as other_space:
-        await turns.open(Principal(person, HOME, 0), elsewhere)
+        await turns.open(Principal(person, 0), elsewhere)
     with pytest.raises(AppError) as not_theirs:
-        await turns.open(Principal(stranger, HOME, 0), theirs)
-    with pytest.raises(AppError) as no_consent:
-        await turns.open(Principal(uuid.uuid4(), Home.RU, 0), PLAIN)
-    async with turn_bench.homes.transactions.begin(TenancyScope(HOME, person)) as session:
+        await turns.open(Principal(stranger, 0), theirs)
+    async with turn_bench.db.transactions.begin(TenancyScope(person)) as session:
         session.add(AgentSettingsRecord(user_id=person, voice_mode=False))
     with pytest.raises(AppError) as switched_off:
-        await turns.open(Principal(person, HOME, 0), theirs)
+        await turns.open(Principal(person, 0), theirs)
 
-    assert [e.value.code for e in (other_space, not_theirs, no_consent, switched_off)] == [
-        "thread_not_found", "thread_not_found", "consent_required", "voice_mode_off",
+    assert [e.value.code for e in (other_space, not_theirs, switched_off)] == [
+        "thread_not_found", "thread_not_found", "voice_mode_off",
     ]  # fmt: skip
 
 
@@ -132,7 +129,7 @@ async def test_voice_opens_a_cabinet_page_like_a_text_turn(
     turn_bench: TurnBench, action_bench: ActionBench
 ) -> None:
     person = uuid.uuid4()
-    talk = await agent_voices(action_bench).open(Principal(person, HOME, 0), PLAIN)
+    talk = await agent_voices(action_bench).open(Principal(person, 0), PLAIN)
     heard = Heard()
 
     await talk.call(
@@ -152,7 +149,7 @@ async def test_a_voice_conversation_carries_the_workspace_scope(
         workspace_id=org, thread_id=uuid.UUID(thread), path="/app/products", locale="en"
     )
 
-    talk = await agent_voices(action_bench).open(Principal(person, HOME, 0), start)
+    talk = await agent_voices(action_bench).open(Principal(person, 0), start)
 
     # Инструменты хода получают scope из этих условий: без org_id они отвечают forbidden.
     assert (talk.terms.org_id, talk.terms.path) == (org, "/app/products")

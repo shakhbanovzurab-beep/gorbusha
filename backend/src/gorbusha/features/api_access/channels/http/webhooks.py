@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.webhooks import (
     DeliveryFacts,
@@ -87,7 +87,7 @@ def delivery_out(facts: DeliveryFacts) -> DeliveryOut:
 
 
 def build_webhooks_router(
-    webhooks: Webhooks, transactions: HomeTransactions, ports: PortDirectory
+    webhooks: Webhooks, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     router = APIRouter(prefix="/v1/api-access/{account}/webhooks", tags=["api-access"])
     dependency = require_team(transactions, ports)

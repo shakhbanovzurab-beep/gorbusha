@@ -12,8 +12,7 @@ from pydantic import SecretStr, ValidationError
 from redis.asyncio import Redis
 
 from gorbusha.core.config.sections import CryptoSettings
-from gorbusha.core.kernel.homes import Home
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.features.decisions.application.in_force import (
     PoliciesInForce,
     PoliciesUnreadableError,
@@ -182,9 +181,7 @@ async def test_the_daily_check_records_whether_every_endpoint_keeps_nothing(
     valkey = Valkey()
     status = terms(valkey)
     async with openrouter(listed, endpoints) as client:
-        await zero_retention_check(client, status, "typesafe/jev-1.13").handle(
-            HomeTaskPayload(home=Home.EU)
-        )
+        await zero_retention_check(client, status, "typesafe/jev-1.13").handle(ScopedTaskPayload())
 
     assert valkey.values[status_key(JEV)] == expected
 
@@ -195,7 +192,7 @@ async def test_a_check_that_cannot_read_keeps_the_last_status() -> None:
 
     async with failing:
         await zero_retention_check(failing, terms(valkey), "typesafe/jev-1.13").handle(
-            HomeTaskPayload(home=Home.EU)
+            ScopedTaskPayload()
         )
 
     assert valkey.values == {status_key("typesafe/jev-1.13"): b"1"}

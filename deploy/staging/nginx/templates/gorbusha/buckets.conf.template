@@ -1,27 +1,12 @@
 # Bucket endpoint on the cabinet's own TLS server for single-host deployments. Requests are
-# path-style S3 (`/gorbusha-ru/...`, `/gorbusha-eu/...`) signed for this host; the raw request
+# path-style S3 (`/gorbusha/...`, ADR 0094) signed for this host; the raw request
 # URI and the Host header are forwarded unchanged so the SigV4 signature stays valid.
 # This include exists only when GORBUSHA_S3_PROXY is set; a managed S3 provider is reached
 # directly and 25-gorbusha-optional-servers.sh removes the rendered file before NGINX starts.
-#   GORBUSHA_S3_PROXY      on — serve the homes' buckets behind the edge;
+#   GORBUSHA_S3_PROXY      on — serve the bucket behind the edge;
 #   GORBUSHA_S3_UPSTREAM   S3 endpoint, host:port in the plane network (s3:8333).
 
-location ^~ /gorbusha-ru/ {
-    set $gorbusha_s3_origin ${GORBUSHA_S3_UPSTREAM};
-    proxy_pass http://$gorbusha_s3_origin$request_uri;
-    proxy_http_version 1.1;
-    proxy_set_header Host $host;
-    proxy_set_header Connection "";
-    proxy_request_buffering off;
-    proxy_buffering off;
-    proxy_connect_timeout 5s;
-    proxy_read_timeout 3600s;
-    proxy_send_timeout 3600s;
-    client_max_body_size 512m;
-    add_header X-Robots-Tag "noindex, nofollow" always;
-}
-
-location ^~ /gorbusha-eu/ {
+location ^~ /gorbusha/ {
     set $gorbusha_s3_origin ${GORBUSHA_S3_UPSTREAM};
     proxy_pass http://$gorbusha_s3_origin$request_uri;
     proxy_http_version 1.1;

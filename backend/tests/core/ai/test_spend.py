@@ -28,7 +28,6 @@ from gorbusha.core.ai.results import Unit, Usage
 from gorbusha.core.ai.spend.counters import Payer, counters_of
 from gorbusha.core.ai.spend.guard import Ceilings, SpendGuard, SpendMetrics
 from gorbusha.core.ai.spend.kill_switch import KillSwitch
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.ai.bench import (
     OPEN_CEILINGS,
@@ -63,7 +62,7 @@ def call(
     """A user's call of the class, with the caller's limits."""
     return CallContext(
         effect_key=key, feature="probe.chat", call_class=call_class, origin=origin,
-        scope=TenancyScope(Home.EU, USER_ID, ORG_ID), spend_limits=limits,
+        scope=TenancyScope(USER_ID, ORG_ID), spend_limits=limits,
     )  # fmt: skip
 
 
@@ -76,7 +75,7 @@ def capped(hour: int = 10**12, day: int = 10**12, platform: int = 10**12) -> Cei
 
 
 async def spending(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     valkey: Redis,
     ceilings: Ceilings = OPEN_CEILINGS,
     *,
@@ -84,9 +83,9 @@ async def spending(
 ) -> AiBench:
     """A bench over the slot's Valkey with both models priced and answers queued."""
     for model in (CHEAP, PREMIUM):
-        await set_prices(homes.transactions, model, input_token="0.00001", output_token="0.00001")
+        await set_prices(db.transactions, model, input_token="0.00001", output_token="0.00001")
     doubles = Doubles(valkey=valkey, ceilings=ceilings, kill_switch=forced)
-    bench = ai_bench(homes.transactions, doubles=doubles)
+    bench = ai_bench(db.transactions, doubles=doubles)
     for _ in range(4):
         bench.openrouter.answer(
             "chat/completions", chat_answer("Fine.", usage(100, 10, cost=0.001))
@@ -95,9 +94,9 @@ async def spending(
 
 
 async def test_no_ceiling_and_no_kill_switch_stops_an_essential_call(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await spending(homes, valkey, capped(hour=0, day=0), forced=True)
+    bench = await spending(db, valkey, capped(hour=0, day=0), forced=True)
 
     answer = await bench.providers.chat(call(CallClass.ESSENTIAL), ModelRoute(CHEAP), QUESTION)
     with pytest.raises(AiCallError) as standard:
@@ -108,9 +107,9 @@ async def test_no_ceiling_and_no_kill_switch_stops_an_essential_call(
 
 
 async def test_the_kill_switch_pauses_expensive_calls_or_sends_them_to_the_standard_model(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await spending(homes, valkey)
+    bench = await spending(db, valkey)
     switch = KillSwitch(valkey, forced=False)
     await switch.engage("operator-7", "Provider overbilling", timedelta(minutes=5))
 
@@ -135,10 +134,10 @@ async def test_the_kill_switch_pauses_expensive_calls_or_sends_them_to_the_stand
     assert (await switch.state()).engaged is False
 
 
-async def test_without_valkey_an_expensive_call_fails_closed(homes: DatabaseAccess) -> None:
+async def test_without_valkey_an_expensive_call_fails_closed(db: DatabaseAccess) -> None:
     for model in (CHEAP, PREMIUM):
-        await set_prices(homes.transactions, model, input_token="0.00001", output_token="0.00001")
-    bench = ai_bench(homes.transactions)
+        await set_prices(db.transactions, model, input_token="0.00001", output_token="0.00001")
+    bench = ai_bench(db.transactions)
 
     with pytest.raises(AiCallError) as paused:
         await bench.providers.chat(call(CallClass.EXPENSIVE), ModelRoute(PREMIUM), QUESTION)
@@ -212,9 +211,9 @@ async def test_an_expired_reservation_frees_its_amount(valkey: Redis) -> None:
 
 
 async def test_a_recorded_call_fills_its_counters_once_and_frees_its_reservation(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await spending(homes, valkey)
+    bench = await spending(db, valkey)
     context = call(CallClass.EXPENSIVE, key="turn:9")
 
     for _ in range(2):
@@ -230,9 +229,9 @@ async def test_a_recorded_call_fills_its_counters_once_and_frees_its_reservation
 
 
 async def test_only_interactive_calls_fill_the_user_s_own_ceilings(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await spending(homes, valkey)
+    bench = await spending(db, valkey)
     closed_day = (SpendLimit(SpendPeriod.DAY, 0),)
     closed_background = (SpendLimit(SpendPeriod.BACKGROUND_DAY, 0),)
 
@@ -255,8 +254,8 @@ async def test_only_interactive_calls_fill_the_user_s_own_ceilings(
     assert interactive.value.failure is AiFailure.SPEND_LIMIT
 
 
-async def test_a_platform_account_has_its_own_cap(homes: DatabaseAccess, valkey: Redis) -> None:
-    bench = await spending(homes, valkey, capped(platform=0))
+async def test_a_platform_account_has_its_own_cap(db: DatabaseAccess, valkey: Redis) -> None:
+    bench = await spending(db, valkey, capped(platform=0))
     demo = CallContext(
         effect_key="demo:1", feature="site.demo", call_class=CallClass.STANDARD,
         origin=CallOrigin.SYSTEM, platform_account=PlatformAccount.LANDING_DEMO,
@@ -269,9 +268,9 @@ async def test_a_platform_account_has_its_own_cap(homes: DatabaseAccess, valkey:
 
 
 async def test_a_turn_holds_its_estimate_and_its_calls_draw_on_it(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await spending(homes, valkey)
+    bench = await spending(db, valkey)
     limit = (SpendLimit(SpendPeriod.DAY, 6000),)
     leo = call(CallClass.STANDARD, limits=limit, key="turn:41")
 

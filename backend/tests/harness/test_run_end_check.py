@@ -11,7 +11,6 @@ import re
 import sys
 from pathlib import Path
 
-from gorbusha.core.kernel.homes import Home
 from tests.harness.connections import fetch_value
 from tests.harness.run_slot import prepare_run_slot
 from tests.harness.settings import HarnessSettings
@@ -20,11 +19,10 @@ from tests.harness.slots import NoFreeSlotError, claim_slot
 BACKEND = Path(__file__).resolve().parents[2]
 INNER_CONFTEST = "from tests.conftest import harness_settings, pytest_terminal_summary, run_slot\n"
 INNER_TEST = """
-from gorbusha.core.kernel.homes import Home
 
 
 async def test_forgets_a_table(run_slot):
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     await connection.execute("CREATE TABLE harness_forgotten (id integer)")
 """
 INNER_OPTIONS = (
@@ -38,7 +36,7 @@ INNER_OPTIONS = (
     "asyncio_default_test_loop_scope=session",
 )
 FORGOTTEN_TABLE_SQL = "SELECT to_regclass('public.harness_forgotten')"
-SLOT_LINE = re.compile(r"слот тестовых баз: gorbusha_test_(\d+)")
+SLOT_LINE = re.compile(r"слот тестовой базы: gorbusha_test_(\d+)")
 
 
 async def run_inner_pytest(directory: Path) -> tuple[int, str]:
@@ -70,7 +68,7 @@ async def test_a_run_that_leaves_a_table_fails_and_the_next_claim_drops_it(
 
     assert returncode != 0, output
     assert "Схема тестовых баз изменилась за прогон" in output, output
-    assert "eu: + relation harness_forgotten" in output, output
+    assert "+ relation harness_forgotten" in output, output
     slot_line = SLOT_LINE.search(output)
     assert slot_line is not None, output
     try:
@@ -80,7 +78,7 @@ async def test_a_run_that_leaves_a_table_fails_and_the_next_claim_drops_it(
         return
     try:
         await prepare_run_slot(claimed)
-        forgotten = await fetch_value(claimed.connections[Home.EU], FORGOTTEN_TABLE_SQL)
+        forgotten = await fetch_value(claimed.connection, FORGOTTEN_TABLE_SQL)
     finally:
         await claimed.release()
     assert forgotten is None

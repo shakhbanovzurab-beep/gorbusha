@@ -23,9 +23,7 @@ SPENT_DAY = "standard_daily_tokens"
 async def standard_tokens(ports: PortDirectory, principal: Principal) -> TokenRoute:
     """The route of the person's next standard request; spent tokens are refused."""
     try:
-        decision = await ports.get(TOKEN_ALLOWANCE).decision(
-            principal.home, principal.user_id, ModelTier.STANDARD
-        )
+        decision = await ports.get(TOKEN_ALLOWANCE).decision(principal.user_id, ModelTier.STANDARD)
     except EntitlementsUnavailableError as error:
         raise AppError("entitlements_unavailable", HTTPStatus.SERVICE_UNAVAILABLE) from error
     if decision.route is TokenRoute.STOP:

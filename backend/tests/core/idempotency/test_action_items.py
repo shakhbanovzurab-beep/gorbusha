@@ -12,7 +12,6 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
@@ -38,7 +37,7 @@ def items() -> ActionItems:
 
 
 async def test_an_item_runs_once_per_key_and_is_audited_once(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     applier, runs = items(), [0]
     key = f"{uuid.uuid4()}:0"
@@ -49,11 +48,11 @@ async def test_an_item_runs_once_per_key_and_is_audited_once(
 
     outcomes = []
     for _ in range(2):
-        async with homes.transactions.begin(TenancyScope(Home.EU, USER_ID)) as session:
+        async with db.transactions.begin(TenancyScope(USER_ID)) as session:
             outcomes.append(await applier.once(session, (key, TOOL, 2), Archived, effect))
 
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT event_type, payload FROM outbox_messages ORDER BY id",
     )
     assert outcomes == [Archived(runs=1), Archived(runs=1)]
@@ -64,7 +63,7 @@ async def test_an_item_runs_once_per_key_and_is_audited_once(
 
 
 async def test_a_refused_item_leaves_no_key_and_no_event(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     applier = items()
     key = f"{uuid.uuid4()}:1"
@@ -73,9 +72,9 @@ async def test_a_refused_item_leaves_no_key_and_no_event(
         raise RefusedError
 
     with pytest.raises(RefusedError):
-        async with homes.transactions.begin(TenancyScope(Home.RU, USER_ID)) as session:
+        async with db.transactions.begin(TenancyScope(USER_ID)) as session:
             await applier.once(session, (key, TOOL, 1), Archived, refused)
 
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     assert await fetch_rows(connection, "SELECT key FROM effect_keys") == []
     assert await fetch_rows(connection, "SELECT id FROM outbox_messages") == []

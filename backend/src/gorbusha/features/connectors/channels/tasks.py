@@ -1,7 +1,7 @@
 """Connectors' tasks (plan §3.5): sweeps of due grants, keep-alive, revocation, key rotation,
 and Atlassian's personal data report.
 
-The sweeps are ticks the scheduler queues per home; each due grant becomes a task in its
+The sweeps are ticks the scheduler queues; each due grant becomes a task in its
 owner's scope, which claims the grant before it works it, so a duplicate task does nothing.
 A grant task is not retried by the broker: its due time is the retry — the revocation moves
 it forward after a refusal, the keep-alive an hour after a failure. The report runs every six
@@ -13,7 +13,6 @@ from datetime import timedelta
 from typing import Any, Final
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.schedule.jobs import DueRowSource, PeriodicJob
 from gorbusha.core.tasks.declaration import (
@@ -25,7 +24,7 @@ from gorbusha.core.tasks.declaration import (
     TaskHandler,
     TaskKind,
 )
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.connectors.application.atlassian_accounts import AtlassianAccounts
@@ -39,7 +38,7 @@ from gorbusha.features.connectors.contracts.provider import (
 )
 
 
-class GrantTaskPayload(HomeTaskPayload):
+class GrantTaskPayload(ScopedTaskPayload):
     """A task on one grant, in its owner's scope."""
 
     grant_id: UUID
@@ -47,9 +46,9 @@ class GrantTaskPayload(HomeTaskPayload):
 
 def _tick(
     name: str, deadline: timedelta, queue: TaskQueue = TaskQueue.DEFAULT
-) -> TaskDeclaration[HomeTaskPayload]:
+) -> TaskDeclaration[ScopedTaskPayload]:
     return TaskDeclaration(
-        name=name, queue=queue, payload=HomeTaskPayload, deadline=deadline, retry=NO_RETRY,
+        name=name, queue=queue, payload=ScopedTaskPayload, deadline=deadline, retry=NO_RETRY,
         kind=TaskKind.TICK,
     )  # fmt: skip
 
@@ -72,7 +71,7 @@ DUE_SOURCES: Final = (
 )
 REPORT_TICK: Final = _tick("connectors.report_accounts_due", timedelta(minutes=1))
 REPORT_ACCOUNTS: Final = TaskDeclaration(
-    name="connectors.report_accounts", queue=TaskQueue.BULK, payload=HomeTaskPayload,
+    name="connectors.report_accounts", queue=TaskQueue.BULK, payload=ScopedTaskPayload,
     deadline=timedelta(minutes=15),
     retry=RetryPolicy(
         MAX_DELIVERIES, (*TRANSIENT_FAILURES, ProviderUnavailableError, ProviderBusyError)
@@ -84,11 +83,9 @@ PERIODIC_JOBS: Final = (
 )
 
 
-def grant_task(home: Home, due: DueGrant) -> GrantTaskPayload:
+def grant_task(due: DueGrant) -> GrantTaskPayload:
     """The task payload of one due grant."""
-    return GrantTaskPayload(
-        home=home, user_id=due.user_id, org_id=due.org_id, grant_id=due.grant_id
-    )
+    return GrantTaskPayload(user_id=due.user_id, org_id=due.org_id, grant_id=due.grant_id)
 
 
 def connectors_task_handlers(
@@ -98,13 +95,13 @@ def connectors_task_handlers(
     """The lifecycle's tasks bound to the process."""
     due, tokens, revoker, rotation, accounts = parts
 
-    async def keepalive_due(payload: HomeTaskPayload) -> None:
-        for grant in await due.keepalive(payload.home):
-            await tasks.send(KEEP_ALIVE, grant_task(payload.home, grant))
+    async def keepalive_due(payload: ScopedTaskPayload) -> None:
+        for grant in await due.keepalive():
+            await tasks.send(KEEP_ALIVE, grant_task(grant))
 
-    async def revoke_due(payload: HomeTaskPayload) -> None:
-        for grant in await due.revocations(payload.home):
-            await tasks.send(REVOKE_GRANT, grant_task(payload.home, grant))
+    async def revoke_due(payload: ScopedTaskPayload) -> None:
+        for grant in await due.revocations():
+            await tasks.send(REVOKE_GRANT, grant_task(grant))
 
     async def keep_alive(payload: GrantTaskPayload) -> None:
         await tokens.keep_alive(_scope(payload), payload.grant_id)
@@ -112,14 +109,14 @@ def connectors_task_handlers(
     async def revoke_grant(payload: GrantTaskPayload) -> None:
         await revoker.revoke_due(_scope(payload), payload.grant_id)
 
-    async def rotate_keys(payload: HomeTaskPayload) -> None:
-        await rotation.run(payload.home)
+    async def rotate_keys(payload: ScopedTaskPayload) -> None:
+        await rotation.run()
 
-    async def report_accounts_due(payload: HomeTaskPayload) -> None:
-        await tasks.send(REPORT_ACCOUNTS, HomeTaskPayload(home=payload.home))
+    async def report_accounts_due(payload: ScopedTaskPayload) -> None:
+        await tasks.send(REPORT_ACCOUNTS, ScopedTaskPayload())
 
-    async def report_accounts(payload: HomeTaskPayload) -> None:
-        await accounts.report(payload.home)
+    async def report_accounts(payload: ScopedTaskPayload) -> None:
+        await accounts.report()
 
     return (
         TaskHandler(KEEPALIVE_SWEEP, keepalive_due),
@@ -136,4 +133,4 @@ def _scope(payload: GrantTaskPayload) -> TenancyScope:
     if payload.user_id is None:
         message = "задача гранта без человека"
         raise ValueError(message)
-    return TenancyScope(payload.home, payload.user_id, payload.org_id)
+    return TenancyScope(payload.user_id, payload.org_id)

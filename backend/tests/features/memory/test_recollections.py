@@ -7,7 +7,6 @@ import uuid
 from datetime import UTC, datetime
 
 from gorbusha.core.events.subscriptions import ReceivedEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
@@ -56,8 +55,8 @@ async def test_a_meeting_gives_candidates_with_evidence_and_never_a_participant_
         ]}
     ]  # fmt: skip
 
-    outcomes = await recollection_bench.recollection.recollect(Home.RU, owner, meeting)
-    again = await recollection_bench.recollection.recollect(Home.RU, owner, meeting)
+    outcomes = await recollection_bench.recollection.recollect(owner, meeting)
+    again = await recollection_bench.recollection.recollect(owner, meeting)
     facts = await recollection_bench.facts(owner)
 
     assert outcomes == again == [Admission.CANDIDATE, Admission.CANDIDATE]
@@ -74,24 +73,21 @@ async def test_a_meeting_gives_candidates_with_evidence_and_never_a_participant_
     assert "anna@example.com" not in read
 
 
-async def test_nothing_is_recollected_with_memory_off_without_consent_or_unreadable(
+async def test_nothing_is_recollected_with_memory_off_or_unreadable(
     recollection_bench: RecollectionBench,
 ) -> None:
-    off, refusing, stranger = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    off, stranger = uuid.uuid4(), uuid.uuid4()
     recollection_bench.consents.given |= {off, stranger}
-    await MemorySwitch(recollection_bench.homes.transactions).turn(
-        Principal(off, Home.RU, 0), enabled=False
-    )
-    held = {person: recollection_bench.notes.held(person, POINTS)[0] for person in (off, refusing)}
+    await MemorySwitch(recollection_bench.db.transactions).turn(Principal(off, 0), enabled=False)
+    held = recollection_bench.notes.held(off, POINTS)[0]
     theirs, _ = recollection_bench.notes.held(uuid.uuid4(), POINTS)
 
     outcomes = [
-        await recollection_bench.recollection.recollect(Home.RU, off, held[off]),
-        await recollection_bench.recollection.recollect(Home.RU, refusing, held[refusing]),
-        await recollection_bench.recollection.recollect(Home.RU, stranger, theirs),
+        await recollection_bench.recollection.recollect(off, held),
+        await recollection_bench.recollection.recollect(stranger, theirs),
     ]
 
-    assert outcomes == [[], [], []]
+    assert outcomes == [[], []]
     assert recollection_bench.writer.asked == []
 
 
@@ -108,18 +104,18 @@ class Queue:
         return "task"
 
 
-async def test_only_a_meeting_s_first_notes_are_recollected(homes: DatabaseAccess) -> None:
+async def test_only_a_meeting_s_first_notes_are_recollected(db: DatabaseAccess) -> None:
     queue, owner, meeting = Queue(), uuid.uuid4(), uuid.uuid4()
     [recollect] = [
         item for item in subscriptions(queue) if item.consumer == "memory.recollect_meeting"
     ]
-    scope = TenancyScope(Home.RU, owner)
+    scope = TenancyScope(owner)
     for revision in (1, 2):
         event = NotesReady(
             meeting_id=meeting, run_id=uuid.uuid4(), user_id=owner, revision=revision
         )
         received = ReceivedEvent(event, uuid.uuid4(), 1, datetime.now(UTC), scope)
-        async with homes.transactions.begin(scope, read_only=True) as session:
+        async with db.transactions.begin(scope, read_only=True) as session:
             await recollect.handle(session, received)
 
     assert [getattr(payload, "meeting_id", None) for payload in queue.sent] == [meeting]

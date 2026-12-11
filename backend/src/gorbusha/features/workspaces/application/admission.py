@@ -2,7 +2,7 @@
 
 A join locks the workspace's row and counts seats there — standing members and pending
 invitations — against billing's paid seats; until billing binds its port nobody joins
-(ADR 0053 point 7). At launch a person joins only a workspace of their own home. A repeat
+(ADR 0053 point 7). A repeat
 returns the same membership; a removed member comes back on a new join.
 """
 
@@ -14,10 +14,9 @@ from uuid import UUID
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -39,11 +38,10 @@ from gorbusha.features.workspaces.infrastructure.organization_records import Mem
 
 @dataclass(frozen=True, slots=True)
 class Joining:
-    """A person joining a workspace: who, from which home, as what and by which way."""
+    """A person joining a workspace: who, as what and by which way."""
 
     org_id: UUID
     user_id: UUID
-    user_home: Home
     role: WorkspaceRole
     via: JoinChannel
 
@@ -53,7 +51,7 @@ class Admission:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         outbox: EventOutbox,
         audit: AuditLog,
         ports: PortDirectory,
@@ -63,12 +61,10 @@ class Admission:
         self._audit = audit
         self._ports = ports
 
-    async def admit(self, home: Home, joining: Joining) -> UUID:
+    async def admit(self, joining: Joining) -> UUID:
         """Make the person an active member; a repeat returns the same membership."""
-        if joining.user_home is not home:
-            raise AppError("workspace_home_mismatch", HTTPStatus.CONFLICT)
         seats = self._seats()
-        scope = TenancyScope(home, joining.user_id, joining.org_id)
+        scope = TenancyScope(joining.user_id, joining.org_id)
         async with self._transactions.begin(scope) as session:
             await workspace_state(session, joining.org_id, lock=True)
             found = (

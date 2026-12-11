@@ -14,20 +14,17 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "e5c2a8d4f017"
 down_revision: str | None = "d9f3b7a1c246"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE: Final = "meeting_own_notes"
 MOVE_IN: Final = """
@@ -56,7 +53,6 @@ def check(name: str, sql: str) -> sa.CheckConstraint:
     return sa.CheckConstraint(sql, name=op.f(f"ck_{TABLE}_{name}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the table, move the owners' notes into it, drop the former columns."""
     op.create_table(
@@ -91,7 +87,6 @@ def upgrade(scope: MigrationScope) -> None:
         op.drop_column("meeting_notes", column)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Bring the owners' notes back into `meeting_notes` and drop the table."""
     op.add_column(

@@ -85,7 +85,7 @@ async def test_the_models_are_the_plan_s_and_unset_roles_read_as_defaults(
 ) -> None:
     ids = await catalogue(person_bench)
     plain, frontier = someone(), someone()
-    person_bench.plans.frontier.add(frontier[1])
+    person_bench.plans.frontier.add(frontier)
 
     on_plain = (await person_bench.http.get("/v1/studio/models", headers=bearer(plain))).json()
     on_frontier = await person_bench.http.get("/v1/studio/models", headers=bearer(frontier))
@@ -142,7 +142,7 @@ async def test_an_unreadable_plan_is_refused_not_guessed(person_bench: PersonBen
 async def test_an_uninstalled_skill_leaves_every_prompt_in_one_delivery(
     person_bench: PersonBench,
 ) -> None:
-    home, user_id = person = someone()
+    user_id = person = someone()
     gone, kept = (
         await person_bench.install(person, "gone"),
         await person_bench.install(person, "kept"),
@@ -150,11 +150,11 @@ async def test_an_uninstalled_skill_leaves_every_prompt_in_one_delivery(
     for name in ("One", "Two"):
         body = {"name": name, "role": "code", "skill_ids": [str(gone), str(kept)]}
         assert (await person_bench.create(person, body)).status_code == 201
-    scope = TenancyScope(home, user_id)
+    scope = TenancyScope(user_id)
     event = SkillRemoved(user_id=user_id, skill_id=gone)
 
     for _ in range(2):
-        async with person_bench.homes.transactions.begin(scope) as session:
+        async with person_bench.db.transactions.begin(scope) as session:
             received = ReceivedEvent(event, new_id(), 1, datetime.now(UTC), scope)
             await skill_removed(session, received)
     prompts = (await person_bench.http.get("/v1/studio/prompts", headers=bearer(person))).json()

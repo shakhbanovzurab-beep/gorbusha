@@ -25,7 +25,7 @@ from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.ai.requests import VoiceSetup
 from gorbusha.core.ai.sessions.live import LiveSession
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.locks import (
     DistributedLocks,
@@ -66,7 +66,7 @@ log = structlog.stdlib.get_logger(__name__)
 class VoiceParts:
     """What voice conversations work with."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     locks: DistributedLocks
     ai: AiProviders

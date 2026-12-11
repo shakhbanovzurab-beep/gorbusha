@@ -7,10 +7,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.sales.application.reads import SaleFacts, sale_facts
 from gorbusha.features.sales.contracts.events import SaleDeleted, SaleRecorded
@@ -23,13 +22,12 @@ MAX_REASON = 300
 class SalesManage:
     """Writes one store's sale status and removes sales recorded by mistake."""
 
-    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox) -> None:
         self._transactions = transactions
         self._outbox = outbox
 
     async def change_status(
         self,
-        home: Home,
         org_id: UUID,
         sale_id: UUID,
         status: SaleStatus,
@@ -37,7 +35,7 @@ class SalesManage:
     ) -> SaleFacts:
         """Set the status; a refund keeps its reason, other statuses clear it."""
         note = _reason_of(status, reason)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             sale = await _sale_or_404(session, org_id, sale_id)
             sale.status = status.value
             sale.status_reason = note
@@ -56,9 +54,9 @@ class SalesManage:
             await session.flush()
             return await sale_facts(session, sale)
 
-    async def delete(self, home: Home, org_id: UUID, sale_id: UUID) -> None:
+    async def delete(self, org_id: UUID, sale_id: UUID) -> None:
         """Delete the sale and its lines; consumers rebuild the day it belonged to."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             sale = await _sale_or_404(session, org_id, sale_id)
             await self._outbox.add(
                 session,

@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "Simpan pesan selama",
-    "hint": "Pesan dari chat terhubung disimpan {home, select, ru {di Rusia} other {di UE}}, bersama data lain ruang kerja ini. Pesan yang lebih lama dihapus.",
+    "hint": "Pesan dari chat terhubung disimpan di UE, bersama data lain ruang kerja ini. Pesan yang lebih lama dihapus.",
     "days": "{count, plural, other {# hari}}",
     "shorterTitle": "Simpan pesan selama {days}?",
     "shorterBody": "Pesan yang lebih lama dari {days} dihapus dari semua chat terhubung. Ini tidak dapat dibatalkan.",

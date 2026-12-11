@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolResult
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
@@ -44,9 +44,7 @@ def refusal(error: BoardRuleError | AppError) -> ToolError:
 class BoardWork:
     """Checks and applies the person's board changes for Leo's tools."""
 
-    def __init__(
-        self, transactions: HomeTransactions, items: ActionItems, outbox: EventOutbox
-    ) -> None:
+    def __init__(self, transactions: Transactions, items: ActionItems, outbox: EventOutbox) -> None:
         self.transactions = transactions
         self.outbox = outbox
         self._items = items

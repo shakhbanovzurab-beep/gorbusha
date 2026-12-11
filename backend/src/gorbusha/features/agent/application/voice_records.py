@@ -1,8 +1,8 @@
 """A voice exchange in the thread (ADR 0070, LV-D5): one run of channel `voice` per exchange.
 
 The run's row is written when the exchange first calls a tool, so a card it proposes has its
-run, or at the exchange's end when it called none. The end writes, in one transaction of the
-person's home, the person's phrase as the question and Leo's words as the answer — stopped
+run, or at the exchange's end when it called none. The end writes, in one transaction, the
+person's phrase as the question and Leo's words as the answer — stopped
 when the person interrupted — with the steps, sources and cards of the exchange; the thread's
 last activity moves, a first title comes from the phrase, and the completed turn is told
 through the outbox as a text turn's is. A thread deleted meanwhile keeps nothing. Transcripts
@@ -15,7 +15,7 @@ from typing import Final
 
 from sqlalchemy import select, update
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.features.agent.application.run_end import millis
 from gorbusha.features.agent.application.run_sources import kept
@@ -55,7 +55,7 @@ def voice_run(payload: TurnPayload, status: RunStatus) -> AgentRunRecord:
     )  # fmt: skip
 
 
-async def open_voice_run(transactions: HomeTransactions, payload: TurnPayload) -> None:
+async def open_voice_run(transactions: Transactions, payload: TurnPayload) -> None:
     """Write the exchange's run before its first tool call."""
     async with transactions.begin(payload.scope()) as session:
         session.add(voice_run(payload, RunStatus.RUNNING))
@@ -71,7 +71,7 @@ class VoiceRecord:
 
 
 async def record_exchange(
-    writers: tuple[HomeTransactions, EventOutbox], record: VoiceRecord, exchange: VoiceExchange
+    writers: tuple[Transactions, EventOutbox], record: VoiceRecord, exchange: VoiceExchange
 ) -> bool:
     """Write the exchange to its thread; False when the thread is gone or nothing was said."""
     transactions, outbox = writers

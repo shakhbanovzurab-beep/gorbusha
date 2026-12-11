@@ -25,8 +25,7 @@ from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRout
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
 from gorbusha.core.ai.results import ChatResult
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.after_turn import QUESTION_TITLE, ThreadTask
 from gorbusha.features.agent.domain.budgets import SEGMENT_CAPS, Segment, needs_compaction
@@ -85,7 +84,7 @@ class ThreadCare:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         model: tuple[ChatModel, ModelRoute | None],
         ports: PortDirectory,
     ) -> None:
@@ -186,7 +185,7 @@ class ThreadCare:
             origin=CallOrigin.BACKGROUND,
             scope=scope,
             platform_account=platform,
-            cross_border_consent=consent or task.home is Home.EU,
+            cross_border_consent=consent,
         )
         request = ChatRequest(
             messages=(

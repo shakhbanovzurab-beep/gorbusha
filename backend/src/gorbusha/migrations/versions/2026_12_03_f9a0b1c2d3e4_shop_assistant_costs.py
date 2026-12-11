@@ -7,13 +7,12 @@ failed when its cost was written.
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "f9a0b1c2d3e4"
 down_revision: str | None = "b8c9d0e1f2a3"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 NAME = "ck_provider_costs_platform_account_known"
 ACCOUNTS = (
@@ -25,7 +24,6 @@ FORMER_ACCOUNTS = (
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Admit the showcase assistant as a platform account of cost rows."""
     del scope
@@ -33,7 +31,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.create_check_constraint(op.f(NAME), "provider_costs", ACCOUNTS)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Return to the former accounts; refused while such rows exist, which are kept 5 years."""
     del scope

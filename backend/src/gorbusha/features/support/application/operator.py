@@ -12,10 +12,9 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import Disposition, ObjectStorage
@@ -85,12 +84,12 @@ class OperatorChange:
 
 
 class OperatorTickets:
-    """Reads and writes tickets across both homes as the platform operator."""
+    """Reads and writes tickets as the platform operator."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        objects: Mapping[Home, ObjectStorage],
+        transactions: Transactions,
+        objects: ObjectStorage,
         notifier: SupportNotifier,
         outbox: EventOutbox,
     ) -> None:
@@ -100,26 +99,25 @@ class OperatorTickets:
         self._outbox = outbox
 
     async def list(self, query: OperatorQuery) -> ConversationPage:
-        """Every matching ticket of both homes, newest first, with per-status counts."""
+        """Every matching ticket, newest first, with per-status counts."""
         rows: list[Ticket] = []
         counts = {status: 0 for status in ("open", "pending", "resolved", "all")}
-        for home in active_homes():
-            async with self._transactions.begin(
-                TenancyScope(home), read_only=True, operator=True
-            ) as session:
-                statement = self._filter(select(Ticket), query)
-                rows.extend(
-                    await session.scalars(
-                        statement.order_by(Ticket.updated_at.desc(), Ticket.id.desc()).limit(LIMIT)
-                    )
+        async with self._transactions.begin(
+            TenancyScope(), read_only=True, operator=True
+        ) as session:
+            statement = self._filter(select(Ticket), query)
+            rows.extend(
+                await session.scalars(
+                    statement.order_by(Ticket.updated_at.desc(), Ticket.id.desc()).limit(LIMIT)
                 )
-                for status in ("open", "pending", "resolved", "all"):
-                    counts[status] += int(
-                        await session.scalar(
-                            self._filter(select(func.count(Ticket.id)), query, status=status)
-                        )
-                        or 0
+            )
+            for status in ("open", "pending", "resolved", "all"):
+                counts[status] += int(
+                    await session.scalar(
+                        self._filter(select(func.count(Ticket.id)), query, status=status)
                     )
+                    or 0
+                )
         rows.sort(key=lambda row: row.updated_at, reverse=True)
         return ConversationPage(
             items=tuple(_conversation(row) for row in rows[:LIMIT]),
@@ -128,8 +126,7 @@ class OperatorTickets:
 
     async def detail(self, ticket_id: UUID) -> ConversationDetailFacts:
         """One ticket, marking it read for the operator, with notes and earlier tickets."""
-        home = await self._home_of(ticket_id)
-        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
+        async with self._transactions.begin(TenancyScope(), operator=True) as session:
             ticket = await session.get(Ticket, ticket_id, with_for_update=True)
             if ticket is None:
                 raise not_found()
@@ -151,22 +148,16 @@ class OperatorTickets:
                     .limit(PAST)
                 )
             )
-        return await self._detail(home, ticket, messages, attachments, past)
+        return await self._detail(ticket, messages, attachments, past)
 
-    async def find_home(self, ticket_id: UUID) -> Home:
-        """The home that holds a ticket; `ticket_not_found` when neither does."""
-        return await self._home_of(ticket_id)
-
-    async def reply(
-        self, home: Home, ticket_id: UUID, operator: OperatorMessage
-    ) -> ConversationDetailFacts:
+    async def reply(self, ticket_id: UUID, operator: OperatorMessage) -> ConversationDetailFacts:
         """Send a reply to the person or keep an internal note; a reply waits on the person."""
         body = _body(operator.body)
         _check_files(operator.files)
-        ticket = await self._ticket(home, ticket_id)
-        stored = await self._store(home, ticket, operator.files)
+        ticket = await self._ticket(ticket_id)
+        stored = await self._store(ticket, operator.files)
         try:
-            async with self._transactions.begin(TenancyScope(home), operator=True) as session:
+            async with self._transactions.begin(TenancyScope(), operator=True) as session:
                 row = await session.get(Ticket, ticket_id, with_for_update=True)
                 if row is None:
                     raise not_found()
@@ -205,15 +196,13 @@ class OperatorTickets:
                 if not operator.internal:
                     await session.flush()
         except Exception:
-            await self._forget(home, stored)
+            await self._forget(stored)
             raise
         return await self.detail(ticket_id)
 
-    async def update(
-        self, home: Home, ticket_id: UUID, change: OperatorChange
-    ) -> ConversationDetailFacts:
+    async def update(self, ticket_id: UUID, change: OperatorChange) -> ConversationDetailFacts:
         """Move the status, assign the ticket or change its priority."""
-        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
+        async with self._transactions.begin(TenancyScope(), operator=True) as session:
             row = await session.get(Ticket, ticket_id, with_for_update=True)
             if row is None:
                 raise not_found()
@@ -238,7 +227,7 @@ class OperatorTickets:
     async def canned(self) -> tuple[CannedReplyFacts, ...]:
         """The saved answers of the platform."""
         async with self._transactions.begin(
-            TenancyScope(Home.EU), read_only=True, operator=True
+            TenancyScope(), read_only=True, operator=True
         ) as session:
             rows = await session.scalars(select(CannedReply).order_by(CannedReply.title))
         return tuple(CannedReplyFacts(row.id, row.title, row.body) for row in rows)
@@ -269,18 +258,9 @@ class OperatorTickets:
             )
         return statement
 
-    async def _home_of(self, ticket_id: UUID) -> Home:
-        for home in active_homes():
-            async with self._transactions.begin(
-                TenancyScope(home), read_only=True, operator=True
-            ) as session:
-                if await session.scalar(select(Ticket.id).where(Ticket.id == ticket_id)):
-                    return home
-        raise not_found()
-
-    async def _ticket(self, home: Home, ticket_id: UUID) -> Ticket:
+    async def _ticket(self, ticket_id: UUID) -> Ticket:
         async with self._transactions.begin(
-            TenancyScope(home), read_only=True, operator=True
+            TenancyScope(), read_only=True, operator=True
         ) as session:
             ticket = await session.get(Ticket, ticket_id)
             if ticket is None:
@@ -288,23 +268,22 @@ class OperatorTickets:
             return ticket
 
     async def _store(
-        self, home: Home, ticket: Ticket, files: Sequence[IncomingFile]
+        self, ticket: Ticket, files: Sequence[IncomingFile]
     ) -> tuple[tuple[str, IncomingFile], ...]:
         stored: list[tuple[str, IncomingFile]] = []
         for file in files:
             key = _key(ticket.account_id, ticket.id, file.name)
-            await self._objects[home].put(key, file.body, content_type=file.content_type)
+            await self._objects.put(key, file.body, content_type=file.content_type)
             stored.append((key, file))
         return tuple(stored)
 
-    async def _forget(self, home: Home, stored: Sequence[tuple[str, IncomingFile]]) -> None:
+    async def _forget(self, stored: Sequence[tuple[str, IncomingFile]]) -> None:
         for key, _ in stored:
             with suppress(Exception):
-                await self._objects[home].delete(key)
+                await self._objects.delete(key)
 
     async def _detail(
         self,
-        home: Home,
         ticket: Ticket,
         messages: Sequence[Message],
         attachments: Mapping[UUID, Sequence[Attachment]],
@@ -314,7 +293,7 @@ class OperatorTickets:
         for rows in attachments.values():
             for row in rows:
                 urls[row.id] = (
-                    await self._objects[home].presign_get(
+                    await self._objects.presign_get(
                         row.object_key, filename=row.name, disposition=Disposition.ATTACHMENT
                     )
                 ).url

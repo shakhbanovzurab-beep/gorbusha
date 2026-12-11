@@ -6,7 +6,6 @@ import uuid
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord
 from tests.features.meetings.room_bench import NOW, RoomsBench
@@ -30,7 +29,7 @@ async def call_with_two(bench: RoomsBench, *, live: bool = True) -> tuple[str, l
         for name in ("Анна", "Ли")
     ]
     if live:
-        async with bench.homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+        async with bench.db.transactions.begin(TenancyScope(owner)) as session:
             session.add(
                 RoomCallRecord(
                     id=uuid.uuid4(), room_id=uuid.UUID(room["id"]), owner_id=owner,

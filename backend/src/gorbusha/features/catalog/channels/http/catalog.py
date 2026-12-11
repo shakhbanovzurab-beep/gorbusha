@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_query import (
@@ -522,7 +522,7 @@ def build_catalog_router(  # noqa: PLR0913, PLR0917
     price_lists: PriceLists,
     reads: CatalogReads,
     edits: ProductEdits,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """The supplier's catalogue, vendors and price lists."""
@@ -541,7 +541,7 @@ def _vendor_routes(router: APIRouter, vendors: Vendors, dependency: PricesDepend
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> VendorList:
         """The account's upstream vendors, by name."""
-        found = await vendors.list(access.home, access.account_id)
+        found = await vendors.list(access.account_id)
         return VendorList(items=[vendor_out(item) for item in found])
 
     @router.post("/vendors", status_code=HTTPStatus.CREATED)
@@ -549,7 +549,7 @@ def _vendor_routes(router: APIRouter, vendors: Vendors, dependency: PricesDepend
         body: VendorIn, access: Annotated[AccountAccess, Depends(dependency)]
     ) -> VendorOut:
         """Create a vendor unique by normalized name inside the account."""
-        return vendor_out(await vendors.create(access.home, access.account_id, body.name))
+        return vendor_out(await vendors.create(access.account_id, body.name))
 
     @router.patch("/vendors/{vendor_id}")
     async def rename_vendor(
@@ -558,16 +558,14 @@ def _vendor_routes(router: APIRouter, vendors: Vendors, dependency: PricesDepend
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> VendorOut:
         """Rename a vendor; its price lists and offers stay."""
-        return vendor_out(
-            await vendors.rename(access.home, access.account_id, vendor_id, body.name)
-        )
+        return vendor_out(await vendors.rename(access.account_id, vendor_id, body.name))
 
     @router.delete("/vendors/{vendor_id}", status_code=HTTPStatus.NO_CONTENT)
     async def delete_vendor(
         vendor_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
     ) -> Response:
         """Remove a vendor with its price lists; products shared with others stay."""
-        await vendors.delete(access.home, access.account_id, vendor_id)
+        await vendors.delete(access.account_id, vendor_id)
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
@@ -583,7 +581,6 @@ def _price_list_read_routes(
     ) -> PriceListList:
         """The account's price lists, newest first."""
         found = await price_lists.list(
-            access.home,
             access.account_id,
             kind=None if kind is None else kind.value,
             vendor_id=vendor_id,
@@ -596,7 +593,7 @@ def _price_list_read_routes(
         price_list_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
     ) -> PriceListDetailOut:
         """The list, its counts and its five latest runs."""
-        return detail_out(await price_lists.detail(access.home, access.account_id, price_list_id))
+        return detail_out(await price_lists.detail(access.account_id, price_list_id))
 
 
 def _price_list_write_routes(
@@ -608,7 +605,6 @@ def _price_list_write_routes(
     ) -> PriceListOut:
         """Claim the upload and queue its parse."""
         facts = await price_lists.create(
-            access.home,
             access.account_id,
             access.user_id,
             PriceListDraft(body.vendor_id, body.kind, body.upload_id, body.comment),
@@ -623,7 +619,6 @@ def _price_list_write_routes(
     ) -> PriceListOut:
         """Replace the file; the new parse keeps the old offers until it succeeds."""
         facts = await price_lists.replace(
-            access.home,
             access.account_id,
             access.user_id,
             price_list_id,
@@ -639,7 +634,6 @@ def _price_list_write_routes(
     ) -> PriceListOut:
         """Move the list and its offers to another supplier."""
         facts = await price_lists.reassign(
-            access.home,
             access.account_id,
             access.user_id,
             price_list_id,
@@ -653,9 +647,7 @@ def _price_list_write_routes(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> PriceListOut:
         """Parse the stored file again without uploading it."""
-        facts = await price_lists.refresh(
-            access.home, access.account_id, access.user_id, price_list_id
-        )
+        facts = await price_lists.refresh(access.account_id, access.user_id, price_list_id)
         return price_list_out(facts)
 
     @router.delete("/price-lists/{price_list_id}", status_code=HTTPStatus.NO_CONTENT)
@@ -663,7 +655,7 @@ def _price_list_write_routes(
         price_list_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
     ) -> Response:
         """Remove the list and the offers it brought."""
-        await price_lists.delete(access.home, access.account_id, price_list_id)
+        await price_lists.delete(access.account_id, price_list_id)
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
@@ -705,7 +697,7 @@ def _product_routes(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> CatalogAnalyticsOut:
         """The catalogue's charts: offers, supplier wins and the price spread."""
-        return analytics_out(await reads.analytics(access.home, access.account_id))
+        return analytics_out(await reads.analytics(access.account_id))
 
     @router.get("/products")
     async def list_products(
@@ -725,7 +717,6 @@ def _product_routes(
             sort=query.sort,
         )
         facts = await reads.products(
-            access.home,
             access.account_id,
             filters,
             PageRequest(query.limit, query.cursor),
@@ -738,7 +729,7 @@ def _product_routes(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> CatalogDetailOut:
         """One product with its offers and price history."""
-        return detail_out_product(await reads.product(access.home, access.account_id, key))
+        return detail_out_product(await reads.product(access.account_id, key))
 
     @router.patch("/products/by-key")
     async def edit_product(
@@ -752,8 +743,8 @@ def _product_routes(
             if changes.get(field) is None:
                 changes.pop(field, None)
         # `preferred_price_list_id: null` — «показывать самое дешёвое» — остаётся в changes.
-        await edits.update(access.home, access.account_id, key, changes)
-        return detail_out_product(await reads.product(access.home, access.account_id, key))
+        await edits.update(access.account_id, key, changes)
+        return detail_out_product(await reads.product(access.account_id, key))
 
     @router.patch("/offers/{offer_id}")
     async def edit_offer(
@@ -763,6 +754,6 @@ def _product_routes(
     ) -> CatalogDetailOut:
         """Change the country or the supplier of one offer; the product listing is rebuilt."""
         key = await edits.update_offer(
-            access.home, access.account_id, offer_id, body.model_dump(exclude_unset=True)
+            access.account_id, offer_id, body.model_dump(exclude_unset=True)
         )
-        return detail_out_product(await reads.product(access.home, access.account_id, key))
+        return detail_out_product(await reads.product(access.account_id, key))

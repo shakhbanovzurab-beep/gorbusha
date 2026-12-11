@@ -15,8 +15,7 @@ from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_query import CatalogFilters
@@ -73,16 +72,14 @@ MATCH: Final = ToolSpec(
 MATCH_TOOLS: Final = (MATCH,)
 
 
-async def _kind(
-    transactions: HomeTransactions, ports: PortDirectory, home: Home, org: UUID
-) -> AccountKind | None:
-    async with transactions.begin(TenancyScope(home, org_id=org), read_only=True) as session:
+async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
+    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         facts = await ports.get(ACCOUNT_READER).account(session, org)
     return None if facts is None else facts.kind
 
 
 def match_tool(
-    transactions: HomeTransactions, ports: PortDirectory
+    transactions: Transactions, ports: PortDirectory
 ) -> ReadTool[MatchArgs, MatchOutput]:
     reads = CatalogReads(transactions)
 
@@ -90,11 +87,11 @@ def match_tool(
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, context.scope.home, org)
+        kind = await _kind(transactions, ports, org)
         if kind is not AccountKind.SUPPLIER:
             return ToolResult.failed(ToolErrorCode.NOT_FOUND)
         wanted = identity(arguments.name, arguments.brand)
-        rows = await reads.all_rows(context.scope.home, org, CatalogFilters(), limit=10_000)
+        rows = await reads.all_rows(org, CatalogFilters(), limit=10_000)
         found: list[tuple[float, Candidate]] = []
         for row in rows:
             result = compare(wanted, identity(row.name, row.brand))

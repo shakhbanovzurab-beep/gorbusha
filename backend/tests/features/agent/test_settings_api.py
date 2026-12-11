@@ -7,7 +7,6 @@ from dataclasses import dataclass
 import httpx
 import pytest_asyncio
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.preferences import AgentPreferences
 from gorbusha.features.agent.channels.http.settings import build_settings_router
@@ -29,17 +28,17 @@ DEFAULTS = {
 
 @dataclass(frozen=True, slots=True)
 class SettingsBench:
-    """The route over the slot's homes and the service behind it."""
+    """The route over the slot's database and the service behind it."""
 
     http: httpx.AsyncClient
     preferences: AgentPreferences
 
 
 @pytest_asyncio.fixture
-async def bench(homes: DatabaseAccess) -> AsyncIterator[SettingsBench]:
+async def bench(db: DatabaseAccess) -> AsyncIterator[SettingsBench]:
     ports = PortDirectory()
     ports.install([AUTHENTICATOR.bind(BearerOfTheTest())])
-    preferences = AgentPreferences(homes.transactions)
+    preferences = AgentPreferences(db.transactions)
     app = build_probe_app(extra=(build_settings_router(preferences, ports),)).app
     async with client_of(app) as http:
         yield SettingsBench(http, preferences)
@@ -48,7 +47,7 @@ async def bench(homes: DatabaseAccess) -> AsyncIterator[SettingsBench]:
 async def test_a_person_starts_with_everything_on_and_a_change_answers_the_whole(
     bench: SettingsBench,
 ) -> None:
-    person = (Home.RU, uuid.uuid4())
+    person = uuid.uuid4()
 
     before = await bench.http.get("/v1/agent/settings", headers=bearer(person))
     changed = await bench.http.patch(
@@ -59,7 +58,7 @@ async def test_a_person_starts_with_everything_on_and_a_change_answers_the_whole
         json={"response_language": "de", "response_length": "concise"},
         headers=bearer(person),
     )
-    other = await bench.http.get("/v1/agent/settings", headers=bearer((Home.RU, uuid.uuid4())))
+    other = await bench.http.get("/v1/agent/settings", headers=bearer(uuid.uuid4()))
 
     assert before.json() == DEFAULTS
     assert changed.json() == DEFAULTS | {"web_search": False}
@@ -74,7 +73,7 @@ async def test_a_person_starts_with_everything_on_and_a_change_answers_the_whole
 async def test_a_model_other_than_auto_a_foreign_language_or_field_is_refused(
     bench: SettingsBench,
 ) -> None:
-    person = (Home.EU, uuid.uuid4())
+    person = uuid.uuid4()
     refused = [
         await bench.http.patch("/v1/agent/settings", json=body, headers=bearer(person))
         for body in (
@@ -97,11 +96,11 @@ async def test_the_native_me_carries_the_four_switches_by_the_draft_s_names(
     bench: SettingsBench,
 ) -> None:
     user_id = uuid.uuid4()
-    person = Principal(user_id, Home.RU, 0)
+    person = Principal(user_id, 0)
     await bench.http.patch(
         "/v1/agent/settings",
         json={"voice_mode": False, "connected_services_search": False},
-        headers=bearer((Home.RU, user_id)),
+        headers=bearer(user_id),
     )
 
     assert await bench.preferences.native_me(person) == {

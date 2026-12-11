@@ -4,7 +4,7 @@ from enum import StrEnum
 
 
 class AccountState(StrEnum):
-    """Where an account is in its life; the directory mirrors it in the EU home."""
+    """Where an account is in its life; the directory mirrors it in the database."""
 
     ACTIVE = "active"
     # Оператор закрыл вход; данные на месте.
@@ -15,8 +15,6 @@ class AccountState(StrEnum):
     DELETION_SCHEDULED = "deletion_scheduled"
     # Сага стирает данные срезов.
     DELETING = "deleting"
-    # Переезд между домами: записи заморожены.
-    TRANSFERRING = "transferring"
     DELETED = "deleted"
 
 
@@ -40,5 +38,5 @@ def sign_in_refusal(state: AccountState) -> SignInRefusal | None:
             return SignInRefusal.FROZEN
         case AccountState.BANNED:
             return SignInRefusal.BANNED
-        case AccountState.DELETING | AccountState.TRANSFERRING | AccountState.DELETED:
+        case AccountState.DELETING | AccountState.DELETED:
             return SignInRefusal.DISABLED

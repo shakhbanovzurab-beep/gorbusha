@@ -28,8 +28,8 @@ class PublicStore:
 
 
 class StoreDirectoryReader(Protocol):
-    """Every store of the home, through the owner's SECURITY DEFINER function."""
+    """Every store of the platform, through the owner's SECURITY DEFINER function."""
 
     async def public_stores(self, session: AsyncSession) -> tuple[PublicStore, ...]:
-        """The public fields of every active store of the transaction's home."""
+        """The public fields of every active store of the database."""
         ...

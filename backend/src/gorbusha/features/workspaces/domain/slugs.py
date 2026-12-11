@@ -33,7 +33,7 @@ def base_slug(name: str) -> str:
 
 
 def slug_candidates(name: str) -> Iterator[str]:
-    """The base slug, then `base-2`, `base-3`, …; the first one free in the home is taken."""
+    """The base slug, then `base-2`, `base-3`, …; the first one free in the database is taken."""
     base = base_slug(name)
     yield base
     number = 2

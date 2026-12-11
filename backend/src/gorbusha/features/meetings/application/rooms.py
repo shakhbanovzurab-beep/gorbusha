@@ -20,7 +20,7 @@ import structlog
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import (
     EffectKey,
     EffectLedger,
@@ -112,11 +112,11 @@ async def close_room(session: AsyncSession, record: RoomRecord, now: datetime) -
 
 
 class RoomBook:
-    """The owner's rooms in their home."""
+    """The owner's rooms."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         writers: tuple[EffectLedger, PortDirectory],
         server: VideoServer,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -135,7 +135,7 @@ class RoomBook:
         except RoomRuleError as error:
             raise rule_failure(error) from error
         space = workspace_id if workspace_id is not None else principal.account_id
-        scope = TenancyScope(principal.home, principal.user_id, space)
+        scope = TenancyScope(principal.user_id, space)
         effect = EffectKey(
             ROOM_CREATES,
             account_key(principal.user_id, client_key),
@@ -160,7 +160,7 @@ class RoomBook:
     ) -> tuple[list[RoomView], str | None]:
         """A page of the person's rooms in the space with a call going on."""
         space = workspace_id if workspace_id is not None else principal.account_id
-        scope = TenancyScope(principal.home, principal.user_id, space)
+        scope = TenancyScope(principal.user_id, space)
         async with self._transactions.begin(scope, read_only=True) as session:
             if workspace_id is not None:
                 await self._member_of(session, principal, workspace_id)
@@ -183,7 +183,7 @@ class RoomBook:
     async def change(self, principal: Principal, room_id: UUID, change: RoomChange) -> RoomView:
         """Rename the room or switch its notes; a closed room is not changed."""
         space = await self.space_of(principal, room_id)
-        scope = TenancyScope(principal.home, principal.user_id, space)
+        scope = TenancyScope(principal.user_id, space)
         async with self._transactions.begin(scope) as session:
             record = await owned_room(
                 session, principal.user_id, room_id, account_id=principal.account_id, lock=True
@@ -211,7 +211,7 @@ class RoomBook:
     async def end(self, principal: Principal, room_id: UUID) -> RoomView:
         """Close the room for good, then end its call in the SFU; a closed room answers as is."""
         space = await self.space_of(principal, room_id)
-        scope = TenancyScope(principal.home, principal.user_id, space)
+        scope = TenancyScope(principal.user_id, space)
         async with self._transactions.begin(scope) as session:
             record = await owned_room(
                 session, principal.user_id, room_id, account_id=principal.account_id, lock=True

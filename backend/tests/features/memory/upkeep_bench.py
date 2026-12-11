@@ -1,4 +1,4 @@
-"""Memory's upkeep, departures and invariant over the slot's homes, through the sweep role of a
+"""Memory's upkeep, departures and invariant over the slot's database, through the sweep role of a
 workers process: the workspaces, meetings and summary queue as doubles (memory step 8)."""
 
 import uuid
@@ -12,7 +12,6 @@ from redis.asyncio import Redis
 from sqlalchemy import insert, select
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER
@@ -37,7 +36,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -46,9 +45,9 @@ NOW = datetime.now(UTC)
 
 @dataclass(frozen=True, slots=True)
 class UpkeepBench:
-    """The upkeep's services, the doubles behind them and the slot's homes."""
+    """The upkeep's services, the doubles behind them and the slot's database."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     valkey: Redis
     spaces: Spaces
     meetings: Meetings
@@ -60,7 +59,7 @@ class UpkeepBench:
     forgetting: Forgetting
 
     async def add(self, person: uuid.UUID, rows: Sequence[Mapping[str, object]]) -> list[uuid.UUID]:
-        """Facts of the person in the Russian home, confirmed now unless the row says else."""
+        """Facts of the person , confirmed now unless the row says else."""
         ids = [uuid.uuid4() for _ in rows]
         values = [
             {"id": fact_id, "user_id": person, "kind": "fact", "source_kind": "user_statement",
@@ -68,14 +67,14 @@ class UpkeepBench:
              "statement": f"Fact {index}"} | dict(row)
             for index, (fact_id, row) in enumerate(zip(ids, rows, strict=True))
         ]  # fmt: skip
-        async with self.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             await session.execute(insert(MemoryFactRecord), values)
         return ids
 
     async def trace(self, person: uuid.UUID, refused_at: datetime) -> uuid.UUID:
         """A trace of a refusal of the person, at the moment given."""
         trace_id = uuid.uuid4()
-        async with self.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             await session.execute(
                 insert(MemoryRefusalRecord),
                 [{"id": trace_id, "user_id": person, "embedding": axis(1),
@@ -85,14 +84,14 @@ class UpkeepBench:
 
     async def traces(self, person: uuid.UUID) -> set[uuid.UUID]:
         """The ids of the person's traces."""
-        scope = TenancyScope(Home.RU, person)
-        async with self.homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(person)
+        async with self.db.transactions.begin(scope, read_only=True) as session:
             return set(await session.scalars(select(MemoryRefusalRecord.id)))
 
     async def rows(self, person: uuid.UUID) -> dict[str, MemoryFactRecord]:
         """The person's rows by statement."""
-        scope = TenancyScope(Home.RU, person)
-        async with self.homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(person)
+        async with self.db.transactions.begin(scope, read_only=True) as session:
             found = await session.scalars(
                 select(MemoryFactRecord).where(MemoryFactRecord.user_id == person)
             )
@@ -101,7 +100,7 @@ class UpkeepBench:
 
 @pytest_asyncio.fixture
 async def upkeep_bench(
-    homes: DatabaseAccess, valkey: Redis, run_slot: RunSlot
+    db: DatabaseAccess, valkey: Redis, run_slot: RunSlot
 ) -> AsyncIterator[UpkeepBench]:
     spaces, meetings = Spaces(), Meetings()
     ports = PortDirectory()
@@ -122,7 +121,7 @@ async def upkeep_bench(
     metrics = MemoryMetrics(registry)
     shape = ProcessShape(role=ProcessRole.WORKERS)
     # Обходы читают дом ролью обхода: она открыта только воркерам.
-    async with open_database_access(slot_urls(run_slot), shape) as workers:
+    async with open_database_access(slot_url(run_slot), shape) as workers:
         await workers.gate.verify_at_start()
         transactions = workers.transactions
         lists = FactLists(transactions, ports)
@@ -132,7 +131,7 @@ async def upkeep_bench(
             (queue, valkey),
         )
         yield UpkeepBench(
-            homes, valkey, spaces, meetings, queued,
+            db, valkey, spaces, meetings, queued,
             Upkeep(transactions, (summaries, valkey, metrics)),
             Departures(transactions, (ports, metrics)),
             MemoryInvariants(transactions, metrics), registry, Forgetting(transactions, metrics),

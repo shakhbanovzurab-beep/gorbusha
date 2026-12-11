@@ -15,15 +15,12 @@ from gorbusha.core.db.migration_scope import (
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "f1b7c3e9a05d"
 down_revision: str | None = "e5a9c0d4f218"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 FREE_PLAN_ID = "0199f2a0-0000-7000-8000-000000000001"
 PRICE = "BETWEEN 0 AND 1000000000"
@@ -55,7 +52,6 @@ def period_rule(period: str) -> str:
     return f"({bounded}) AND (({zero}) OR (NOT custom_pricing AND {positive}))"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the catalogue, promo codes and payment routes with their seeds."""
     create_tariffs()
@@ -269,7 +265,6 @@ def create_payment_routes() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the catalogue, promo codes and payment routes."""
     for table in ("payment_routes", "promo_codes", "tariffs"):

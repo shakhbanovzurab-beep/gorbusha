@@ -13,7 +13,6 @@ from sqlalchemy import select
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
@@ -74,20 +73,20 @@ class BoardBench:
 
 @pytest_asyncio.fixture
 async def board_bench(
-    rooms_bench: RoomsBench, valkey: Redis, buckets: Mapping[Home, SlotBucket]
+    rooms_bench: RoomsBench, valkey: Redis, bucket: SlotBucket
 ) -> AsyncIterator[BoardBench]:
-    homes, ports = rooms_bench.homes, PortDirectory()
+    db, ports = rooms_bench.db, PortDirectory()
     outbox = EventOutbox(EventTypes([FileUploaded]))
     ports.install(
         [
             ENTITLEMENTS.bind(rooms_bench.people),
-            WRITTEN_FILES.bind(WrittenFilesService(homes.transactions, ports, outbox)),
+            WRITTEN_FILES.bind(WrittenFilesService(db.transactions, ports, outbox)),
         ]
     )
-    objects = {home: slot_storage(bucket).objects for home, bucket in buckets.items()}
+    objects = slot_storage(bucket).objects
     limiter = RateLimiter(valkey, KeyValueMetrics(CollectorRegistry()))
-    boards = Boards(homes.transactions, (ports, limiter, objects), lambda: NOW)
-    check = PassCheck(homes.transactions, RoomPasses(valkey))
+    boards = Boards(db.transactions, (ports, limiter, objects), lambda: NOW)
+    check = PassCheck(db.transactions, RoomPasses(valkey))
     async with client_of(build_probe_app(extra=(build_board_router(boards, check),)).app) as http:
         yield BoardBench(http, boards, check, rooms_bench)
 
@@ -158,13 +157,13 @@ async def test_the_picture_goes_into_the_owner_s_storage_and_lands_in_file_manag
             await bucket.put(link["url"], content=PNG, headers=link["headers"]) for link in links
         ]
     holder = await board_bench.check.holder(anna)
-    async with board_bench.rooms.homes.transactions.begin(scope_of(holder)) as session:
+    async with board_bench.rooms.db.transactions.begin(scope_of(holder)) as session:
         call_id = (
             await session.scalars(
                 select(RoomCallRecord.id).where(RoomCallRecord.room_id == holder.room_id)
             )
         ).one()
-    task = CallTask(home=Home.RU, user_id=holder.owner_id, call_id=call_id)
+    task = CallTask(user_id=holder.owner_id, call_id=call_id)
     await board_bench.boards.file_picture(task)
     await board_bench.boards.file_picture(task)
     board_bench.rooms.people.file_manager_gb = 0
@@ -173,7 +172,7 @@ async def test_the_picture_goes_into_the_owner_s_storage_and_lands_in_file_manag
     assert [link["method"] for link in links] == ["PUT", "PUT"]
     assert len({link["url"].split("?")[0] for link in links}) == 1
     assert [answer.status_code for answer in stored] == [200, 200]
-    async with board_bench.rooms.homes.transactions.begin(scope_of(holder)) as session:
+    async with board_bench.rooms.db.transactions.begin(scope_of(holder)) as session:
         files = (await session.scalars(select(StorageFileRecord))).all()
     assert [(item.name, item.size_bytes, item.content_type) for item in files] == [
         ("Meeting 2026-10-27 12-00 board.png", len(PNG), "image/png")

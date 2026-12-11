@@ -12,10 +12,8 @@ import pytest
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.spec import Reversibility
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.contracts import CardEnd, Friction, FrictionFacts, FrictionJudge
 from tests.features.agent.action_bench import ActionBench
-from tests.features.agent.turn_bench import HOME
 
 FRICTION = "SELECT friction FROM agent_actions WHERE id = %s"
 
@@ -26,16 +24,16 @@ class RecordingJudge:
 
     answer: Friction | None = Friction.WARNING
     asked: list[FrictionFacts] = field(default_factory=list)
-    ends: list[tuple[Home, uuid.UUID, CardEnd]] = field(default_factory=list)
+    ends: list[tuple[uuid.UUID, CardEnd]] = field(default_factory=list)
 
     async def judge(self, facts: FrictionFacts) -> Friction | None:
         """The answer set for the test."""
         self.asked.append(facts)
         return self.answer
 
-    def ended(self, home: Home, action_id: uuid.UUID, end: CardEnd) -> None:
+    def ended(self, action_id: uuid.UUID, end: CardEnd) -> None:
         """Keep the card's end."""
-        self.ends.append((home, action_id, end))
+        self.ends.append((action_id, end))
 
 
 @pytest.fixture
@@ -66,7 +64,7 @@ async def test_a_judge_that_asks_for_more_turns_the_card_into_a_warning(
     assert (facts.question, facts.language) == ("Make the task Call Anna.", "en")
     assert facts.card.splitlines()[0] == "Probe write"
     assert (facts.items, facts.other_space, facts.action_id) == (1, False, action_id)
-    assert (facts.scope.home, facts.scope.user_id) == (HOME, person)
+    assert facts.scope.user_id == person
 
 
 async def test_a_judge_with_nothing_to_add_leaves_the_rule_s_card(
@@ -99,7 +97,7 @@ async def test_every_card_s_end_is_told_to_the_judge_once(
     await action_bench.queue.settle()
 
     assert judge.ends == [
-        (HOME, uuid.UUID(approved["id"]), CardEnd.APPROVED),
-        (HOME, uuid.UUID(rejected["id"]), CardEnd.REJECTED),
-        (HOME, uuid.UUID(expired["id"]), CardEnd.EXPIRED),
+        (uuid.UUID(approved["id"]), CardEnd.APPROVED),
+        (uuid.UUID(rejected["id"]), CardEnd.REJECTED),
+        (uuid.UUID(expired["id"]), CardEnd.EXPIRED),
     ]

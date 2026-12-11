@@ -1,6 +1,6 @@
-"""A list of tasks and Today within §16.3 on a seeded home (tasks step 3a).
+"""A list of tasks and Today within §16.3 on a seeded database (tasks step 3a).
 
-The home holds 3 000 tasks of one person — a third done, a sixth in a workspace the person
+the database holds 3 000 tasks of one person — a third done, a sixth in a workspace the person
 is in, assigned to them — among 5 000 tasks of others, half of them in a workspace the
 person is not in; every other task has a checklist of three lines and every third two
 comments, which each card counts. Through the app, a first page, a deep page, a
@@ -16,7 +16,6 @@ from typing import Final
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
 from tests.features.tasks.task_bench import TaskBench, bearer
 from tests.harness.connections import Connection
 from tests.harness.run_slot import RunSlot
@@ -55,7 +54,7 @@ WHERE get_byte(uuid_send(t.id), 15) % 3 = 0
 
 
 async def seed(connection: Connection, person: uuid.UUID) -> uuid.UUID:
-    """The seeded home with the person's workspace and a stranger's; the person's workspace."""
+    """The seeded database with the person's workspace and a stranger's; the person's workspace."""
     mine, theirs = uuid.uuid4(), uuid.uuid4()
     async with connection.transaction():
         for org, owner in ((mine, person), (theirs, uuid.uuid4())):
@@ -94,7 +93,7 @@ async def test_lists_and_today_answer_within_the_objective(
     task_bench: TaskBench, run_slot: RunSlot
 ) -> None:
     person = uuid.uuid4()
-    workspace = await seed(run_slot.claimed.connections[Home.EU], person)
+    workspace = await seed(run_slot.claimed.connection, person)
     http, headers = task_bench.http, bearer(person)
     deep = (await http.get("/v1/tasks", params={"limit": 200}, headers=headers)).json()
     cursor = deep["next_cursor"]

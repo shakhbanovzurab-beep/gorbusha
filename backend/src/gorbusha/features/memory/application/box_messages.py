@@ -1,12 +1,11 @@
 """A message in the summary's "Ask or update" box (memory step 7, ADR 0071 MM-D3).
 
-Memory's own call, not a Leo turn: the model reads the message with the person's facts under
-short references and answers a question from them, or names what to remember, correct and
-forget; only the references it was given count. The changes are applied once per
-`Idempotency-Key` — a retry answers the first result — and each comes back with its fact, so
-the dialog shows it and can undo it. The summary is rewritten afterwards in the background.
-Refusals: memory off is 409 `memory_off`, a Russian-home person without cross-border consent
-403 `consent_required`, more than 30 messages an hour 429, the model unreachable 503.
+Memory's own call, not a Leo turn: the model reads the message with the person's facts under short
+references and answers a question from them, or names what to remember, correct and forget; only the
+references it was given count. The changes are applied once per `Idempotency-Key` — a retry answers
+the first result — and each comes back with its fact, so the dialog shows it and can undo it. The
+summary is rewritten afterwards in the background. Refusals: memory off is 409 `memory_off`, more
+than 30 messages an hour 429, the model unreachable 503.
 """
 
 from collections.abc import Callable, Collection
@@ -22,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.errors import AiCallError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import (
     EffectKey,
     EffectLedger,
@@ -31,11 +30,10 @@ from gorbusha.core.idempotency.ledger import (
     fingerprint_of,
 )
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.rate_limit import RateLimitedError
-from gorbusha.features.identity.contracts import CONSENT_READER, Principal
+from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.application.box_changes import BoxChanges, Change, ChangeKind
 from gorbusha.features.memory.application.fact_list import FactLists, FactView, view_of
 from gorbusha.features.memory.application.fact_rows import FACT
@@ -92,7 +90,7 @@ class BoxMessages:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         reading: tuple[FactLists, SummaryFacts, SummaryModel, Summaries],
         guards: tuple[EffectLedger, RateLimiter, Redis, PortDirectory],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -149,12 +147,7 @@ class BoxMessages:
         user_id = principal.user_id
         if not await memory_on(session, user_id):
             raise AppError("memory_off", HTTPStatus.CONFLICT)
-        consent = principal.home is not Home.RU or await self._ports.get(
-            CONSENT_READER
-        ).cross_border(session, user_id)
-        if not consent:
-            raise AppError("consent_required", HTTPStatus.FORBIDDEN)
-        return await self._facts.held(session, user_id), consent
+        return await self._facts.held(session, user_id), True
 
     async def _after(self, principal: Principal, done: BoxDone) -> None:
         """A remembered fact sets the "has memories" bit; any change queues the summary."""

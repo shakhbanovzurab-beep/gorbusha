@@ -13,7 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
@@ -34,9 +34,7 @@ def folder_not_found() -> AppError:
 class Folders:
     """The person's folders."""
 
-    def __init__(
-        self, transactions: HomeTransactions, services: tuple[PortDirectory, LeoUse]
-    ) -> None:
+    def __init__(self, transactions: Transactions, services: tuple[PortDirectory, LeoUse]) -> None:
         self._transactions = transactions
         self._ports, self._leo = services
 

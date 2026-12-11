@@ -32,7 +32,7 @@ def subscriptions(
     work after a completed turn."""
 
     async def follow_turn(session: AsyncSession, received: ReceivedEvent[TurnCompleted]) -> None:
-        await after_turn.follow(session, received.event, received.scope.home)
+        await after_turn.follow(session, received.event)
 
     async def follow(session: AsyncSession, received: ReceivedEvent[MemberRemoved]) -> None:
         await departures.follow(session, received.event, received.occurred_at)
@@ -46,7 +46,7 @@ def subscriptions(
         session: AsyncSession, received: ReceivedEvent[WorkspaceDeleted]
     ) -> None:
         del session
-        await departures.erase_workspace(received.scope.home, received.event.org_id)
+        await departures.erase_workspace(received.event.org_id)
 
     return (
         EventSubscription(

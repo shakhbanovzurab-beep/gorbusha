@@ -16,7 +16,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortBinding
 from gorbusha.core.storage.port import ObjectStream
 from gorbusha.features.agent.application.eval_memory import EvalMemory
@@ -79,14 +78,13 @@ COLLEAGUE: Final = UUID("00000000-0000-7000-8000-00000000c011")
 class EvalTerms:
     """A plan with every capability, tokens within the allowance, consent given."""
 
-    async def decision(self, home: Home, user_id: UUID, tier: ModelTier) -> TokenDecision:
+    async def decision(self, user_id: UUID, tier: ModelTier) -> TokenDecision:
         """Within the allowance."""
-        del home, user_id, tier
+        del user_id, tier
         return TokenDecision(TokenRoute.WITHIN_ALLOWANCE)
 
-    async def snapshot(self, home: Home, user_id: UUID) -> EntitlementSnapshot:
+    async def snapshot(self, user_id: UUID) -> EntitlementSnapshot:
         """Every capability, no limit."""
-        del home
         return EntitlementSnapshot(
             user_id=user_id, plan_slug="eval", plan_name="Evaluation",
             audience=Audience.INDIVIDUAL, paid=True, in_grace=False, paid_until=None,
@@ -166,10 +164,10 @@ class EvalMeetings:
         return frozenset(await self.facts(session, viewer, meeting_ids))
 
     async def transcript(
-        self, home: Home, viewer: Viewer, meeting_id: UUID, cursor: str | None, limit: int
+        self, viewer: Viewer, meeting_id: UUID, cursor: str | None, limit: int
     ) -> TranscriptPage:
         """The turn reads speech through the tools, never this way."""
-        del home, viewer, meeting_id, cursor, limit
+        del viewer, meeting_id, cursor, limit
         return TranscriptPage((), None)
 
 
@@ -242,11 +240,9 @@ class EvalFiles:
             )
         }
 
-    def open(
-        self, home: Home, viewer: Viewer, file_id: UUID
-    ) -> AbstractAsyncContextManager[ObjectStream]:
+    def open(self, viewer: Viewer, file_id: UUID) -> AbstractAsyncContextManager[ObjectStream]:
         """A file's bytes are never read by a turn's context."""
-        del home, viewer
+        del viewer
         message = f"файл {file_id} в оценке не открывается"
         raise LookupError(message)
 

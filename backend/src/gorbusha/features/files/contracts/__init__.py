@@ -1,7 +1,7 @@
 """What other slices may use of files (files plan §3.2; ADR 0055).
 
 Every slice that takes bytes goes through files' uploads: the person uploads straight to
-their home's bucket, and the slice claims the ready upload by its id (`Uploads`). Files a
+the bucket, and the slice claims the ready upload by its id (`Uploads`). Files a
 person may read come through `FileReader`, which applies workspaces' access policy.
 `knowledge` binds `IndexStatus` to report how a file Leo uses is indexed; until it does,
 every such file is `queued`. The events are in `contracts.events`.
@@ -18,7 +18,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.core.storage.port import ObjectStream
 from gorbusha.features.files.domain.kinds import FileKind
@@ -90,7 +89,7 @@ class FileFacts:
     content_type: str
     size_bytes: int
     leo_readable: bool
-    # Ключ объекта в бакете дома: нужен тому, кто обрабатывает файл как запись встречи.
+    # Ключ объекта в бакете: нужен тому, кто обрабатывает файл как запись встречи.
     object_key: str = ""
     # Кто загрузил файл и в каком workspace он лежит; None — личный файл владельца.
     owner_id: UUID | None = None
@@ -117,9 +116,7 @@ class FileReader(Protocol):
         """The readable ones among `file_ids`; the others are absent."""
         ...
 
-    def open(
-        self, home: Home, viewer: Viewer, file_id: UUID
-    ) -> AbstractAsyncContextManager[ObjectStream]:
+    def open(self, viewer: Viewer, file_id: UUID) -> AbstractAsyncContextManager[ObjectStream]:
         """The bytes of a readable file; `FileUnreadableError` for any other. The bytes are
         read after the access check's transaction ends."""
         ...

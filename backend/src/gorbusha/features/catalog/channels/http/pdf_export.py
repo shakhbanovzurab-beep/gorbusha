@@ -7,7 +7,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.channels.http.access import AccountAccess, require_prices
 from gorbusha.features.inventory.contracts.pdf import PdfField, PdfRow, build_catalog_pdf
@@ -39,7 +39,7 @@ class CatalogPdfExportIn(BaseModel):
     rows: Annotated[list[CatalogPdfRowIn], Field(min_length=1, max_length=20000)]
 
 
-def build_catalog_pdf_router(transactions: HomeTransactions, ports: PortDirectory) -> APIRouter:
+def build_catalog_pdf_router(transactions: Transactions, ports: PortDirectory) -> APIRouter:
     """The PDF is rendered here, with the font in the image, and never in the browser."""
     router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
     dependency = require_prices(transactions, ports)

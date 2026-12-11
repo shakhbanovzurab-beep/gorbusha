@@ -8,18 +8,16 @@ their own verified e-mail. Everything else stays under the company policy.
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "75770314af45"
 down_revision: str | None = "6662174de154"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 OWN_ADDRESS = "lower(email) = lower((SELECT u.email FROM users AS u WHERE u.id = app_user_id()))"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Let the invited address read and accept only its own pending invitation."""
     del scope
@@ -32,7 +30,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Remove the acceptance policy."""
     del scope

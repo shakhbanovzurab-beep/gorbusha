@@ -15,10 +15,9 @@ from uuid import UUID
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -199,7 +198,7 @@ class CalendarEvents:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         outbox: EventOutbox,
         ports: PortDirectory | None = None,
     ) -> None:
@@ -209,13 +208,12 @@ class CalendarEvents:
         self._categories = CalendarCategories(transactions)
         self._links = CalendarLinks(ports) if ports is not None else None
 
-    async def categories(self, home: Home, account_id: UUID) -> tuple[CategoryFacts, ...]:
+    async def categories(self, account_id: UUID) -> tuple[CategoryFacts, ...]:
         """The account's categories, with the defaults made on first use."""
-        return await self._categories.list(home, account_id)
+        return await self._categories.list(account_id)
 
     async def list(
         self,
-        home: Home,
         account_id: UUID,
         start: datetime,
         end: datetime,
@@ -225,7 +223,7 @@ class CalendarEvents:
         """Occurrences overlapping the window, earliest first, optionally matching the text."""
         start, end = as_utc(start), as_utc(end)
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             statement = select(Event).where(Event.account_id == account_id, Event.starts_at < end)
             if text:
@@ -244,10 +242,10 @@ class CalendarEvents:
         found = _expand(rows, refs, start, end)
         return tuple(sorted(found, key=lambda item: (item.starts_at, item.id)))
 
-    async def get(self, home: Home, account_id: UUID, user_id: UUID, event_id: UUID) -> EventFacts:
+    async def get(self, account_id: UUID, user_id: UUID, event_id: UUID) -> EventFacts:
         """One event of the account, with its platform link title resolved."""
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             row = await session.get(Event, event_id)
             if row is None or row.account_id != account_id:
@@ -286,15 +284,13 @@ class CalendarEvents:
                 link=link,
             )
 
-    async def create(
-        self, home: Home, account_id: UUID, user_id: UUID, draft: EventDraft
-    ) -> EventFacts:
+    async def create(self, account_id: UUID, user_id: UUID, draft: EventDraft) -> EventFacts:
         """Create the event in the account's default calendar."""
         draft = _normalized(draft)
         _check(draft)
         auto_room = draft.linked_type == "room" and draft.linked_id is None
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, user_id, account_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, account_id)) as session:
             calendar = await self._calendar(session, account_id, user_id)
             category = await self._category(session, account_id, draft.category_id)
             link = await self._check_link(session, account_id, user_id, draft, strict=True)
@@ -328,7 +324,7 @@ class CalendarEvents:
             )
 
     async def update(
-        self, home: Home, account_id: UUID, user_id: UUID, event_id: UUID, draft: EventDraft
+        self, account_id: UUID, user_id: UUID, event_id: UUID, draft: EventDraft
     ) -> EventFacts:
         """Replace the event's fields and its reminders, recurrence and link."""
         draft = _normalized(draft)
@@ -336,7 +332,7 @@ class CalendarEvents:
         if draft.linked_type == "event" and draft.linked_id == event_id:
             raise AppError("event_link_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         auto_room = draft.linked_type == "room" and draft.linked_id is None
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.get(Event, event_id, with_for_update=True)
             if row is None or row.account_id != account_id:
                 raise not_found()
@@ -383,9 +379,9 @@ class CalendarEvents:
                 link=link,
             )
 
-    async def delete(self, home: Home, account_id: UUID, event_id: UUID) -> None:
+    async def delete(self, account_id: UUID, event_id: UUID) -> None:
         """Cancel the event; its reminders and recurrence cascade."""
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.get(Event, event_id, with_for_update=True)
             if row is None or row.account_id != account_id:
                 raise not_found()

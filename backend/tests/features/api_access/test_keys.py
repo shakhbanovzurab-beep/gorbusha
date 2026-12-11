@@ -7,17 +7,12 @@ from typing import cast
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
 from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft, KeyPatch
 from gorbusha.features.api_access.channels.http.access import ApiAccess
-from gorbusha.features.api_access.domain.keys import (
-    ApiEnvironment,
-    ApiScope,
-    issue_secret,
-)
+from gorbusha.features.api_access.domain.keys import ApiEnvironment, ApiScope, issue_secret
 from gorbusha.features.api_access.infrastructure.records import ApiKeyRecord
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
@@ -50,7 +45,6 @@ class Accounts:
 
 def access(org: uuid.UUID, user: uuid.UUID, kind: AccountKind) -> ApiAccess:
     return ApiAccess(
-        Home.RU,
         org,
         user,
         kind,
@@ -58,33 +52,32 @@ def access(org: uuid.UUID, user: uuid.UUID, kind: AccountKind) -> ApiAccess:
     )
 
 
-def services(homes: DatabaseAccess) -> tuple[ApiKeys, Accounts, PortDirectory]:
+def services(db: DatabaseAccess) -> tuple[ApiKeys, Accounts, PortDirectory]:
     accounts = Accounts()
     ports = PortDirectory()
     ports.install([PUBLIC_ACCOUNT_READER.bind(cast("PublicAccountReader", accounts))])
-    return ApiKeys(homes.transactions, clock=lambda: NOW), accounts, ports
+    return ApiKeys(db.transactions, clock=lambda: NOW), accounts, ports
 
 
-async def test_the_api_access_tables_exist_in_both_homes(run_slot: RunSlot) -> None:
-    for home in Home:
-        for table in (
-            "api_keys",
-            "api_request_logs",
-            "webhook_endpoints",
-            "webhook_deliveries",
-            "telegram_connections",
-        ):
-            assert await fetch_value(
-                run_slot.claimed.connections[home],
-                "SELECT to_regclass(%s) IS NOT NULL",
-                (f"public.{table}",),
-            )
+async def test_the_api_access_tables_exist(run_slot: RunSlot) -> None:
+    for table in (
+        "api_keys",
+        "api_request_logs",
+        "webhook_endpoints",
+        "webhook_deliveries",
+        "telegram_connections",
+    ):
+        assert await fetch_value(
+            run_slot.claimed.connection,
+            "SELECT to_regclass(%s) IS NOT NULL",
+            (f"public.{table}",),
+        )
 
 
 async def test_a_test_key_is_refused_until_a_sandbox_exists(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    keys, accounts, ports = services(homes)
+    keys, accounts, ports = services(db)
     org = accounts.add(AccountKind.SUPPLIER)
     user = uuid.uuid4()
     actor = access(org, user, AccountKind.SUPPLIER)
@@ -96,7 +89,7 @@ async def test_a_test_key_is_refused_until_a_sandbox_exists(
         )
 
     issued = issue_secret(ApiEnvironment.TEST, "supplier")
-    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=org)) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org)) as session:
         session.add(
             ApiKeyRecord(
                 id=uuid.uuid4(),
@@ -109,7 +102,7 @@ async def test_a_test_key_is_refused_until_a_sandbox_exists(
                 created_by=user,
             )
         )
-    authenticator = ApiKeyAuthenticator(homes.transactions, ports, clock=lambda: NOW)
+    authenticator = ApiKeyAuthenticator(db.transactions, ports, clock=lambda: NOW)
     with pytest.raises(AppError) as refused:
         await authenticator.authenticate(f"Bearer {issued.secret}")
 
@@ -119,9 +112,9 @@ async def test_a_test_key_is_refused_until_a_sandbox_exists(
 
 
 async def test_a_key_is_shown_once_and_only_its_digest_is_stored(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    keys, accounts, _ = services(homes)
+    keys, accounts, _ = services(db)
     org = accounts.add(AccountKind.SUPPLIER)
     user = uuid.uuid4()
     created = await keys.create(
@@ -130,7 +123,7 @@ async def test_a_key_is_shown_once_and_only_its_digest_is_stored(
     )
 
     [stored] = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT secret_hash, prefix, scopes FROM api_keys WHERE id = %s",
         (created.id,),
     )
@@ -144,10 +137,10 @@ async def test_a_key_is_shown_once_and_only_its_digest_is_stored(
 
 
 async def test_a_foreign_account_does_not_see_or_revoke_the_key(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    keys, accounts, _ = services(homes)
+    keys, accounts, _ = services(db)
     org = accounts.add(AccountKind.SUPPLIER)
     other = accounts.add(AccountKind.SUPPLIER)
     user = uuid.uuid4()
@@ -161,9 +154,9 @@ async def test_a_foreign_account_does_not_see_or_revoke_the_key(
     assert refused.value.code == "api_key_not_found"
 
 
-async def test_update_revoke_and_delete(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_update_revoke_and_delete(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    keys, accounts, _ = services(homes)
+    keys, accounts, _ = services(db)
     org = accounts.add(AccountKind.SUPPLIER)
     user = uuid.uuid4()
     actor = access(org, user, AccountKind.SUPPLIER)
@@ -186,17 +179,17 @@ async def test_update_revoke_and_delete(homes: DatabaseAccess, run_slot: RunSlot
 
 
 async def test_a_real_secret_authenticates_and_a_revoked_one_does_not(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    keys, accounts, ports = services(homes)
+    keys, accounts, ports = services(db)
     org = accounts.add(AccountKind.SUPPLIER)
     user = uuid.uuid4()
     actor = access(org, user, AccountKind.SUPPLIER)
     created = await keys.create(
         actor, KeyDraft("ERP", [ApiScope.CATALOG_READ, ApiScope.STOCK_READ])
     )
-    authenticator = ApiKeyAuthenticator(homes.transactions, ports, clock=lambda: NOW)
+    authenticator = ApiKeyAuthenticator(db.transactions, ports, clock=lambda: NOW)
 
     assert created.secret is not None
     principal = await authenticator.authenticate(f"Bearer {created.secret}")

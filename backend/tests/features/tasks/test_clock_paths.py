@@ -13,13 +13,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import text
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.tasks.domain.recurrence import Every, Recurrence, recurrence_json
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.board_helpers import board, column_ids, made
-from tests.features.tasks.task_bench import HOME, PARENTS, TaskBench, task_columns
+from tests.features.tasks.task_bench import PARENTS, TaskBench, task_columns
 from tests.harness.connections import Connection
 from tests.harness.run_slot import RunSlot
 from tests.support.access_model import ResourceRow
@@ -73,7 +72,7 @@ async def test_the_landing_function_starts_only_what_came_to_the_person(
     for task in (theirs, mine):
         await task_bench.place_in(me, task, (uuid.UUID(board_id), column))
 
-    async with task_bench.homes.transactions.begin(TenancyScope(HOME, me)) as session:
+    async with task_bench.db.transactions.begin(TenancyScope(me)) as session:
         started = await session.scalar(
             text(
                 "SELECT tasks_start_landed(CAST(:tasks AS uuid[]), CAST(:columns AS uuid[]), now())"
@@ -151,7 +150,7 @@ async def span_each(connection: Connection, rows: list[ResourceRow]) -> None:
 async def test_a_tasks_clocks_open_to_exactly_those_who_may_read_it(
     task_bench: TaskBench, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     rows: list[ResourceRow] = []
     spanned: list[bool] = []
 

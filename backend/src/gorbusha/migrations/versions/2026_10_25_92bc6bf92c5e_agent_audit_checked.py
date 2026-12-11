@@ -7,31 +7,22 @@ append-only for the application, and the sweep role may only read it. A downgrad
 to the sweep role again.
 """
 
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    grant_to_sweeper,
-    revoke_from_sweeper,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope, grant_to_sweeper, revoke_from_sweeper
 
 revision: str = "92bc6bf92c5e"
 down_revision: str | None = "9a43ed077e60"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 AUDIT = "agent_audit"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Let the sweep role read the action audit."""
     del scope
     grant_to_sweeper(AUDIT, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Close the action audit to the sweep role."""
     del scope

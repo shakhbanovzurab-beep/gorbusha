@@ -16,7 +16,6 @@ from pgvector.sqlalchemy import HALFVEC
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
@@ -24,14 +23,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "e8bc01bd5bb4"
 down_revision: str | None = "173ed4677079"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES = ("memory_facts", "memory_settings", "memory_summaries")
 SWEPT = ("memory_facts", "memory_summaries")
@@ -99,7 +96,6 @@ def fact_checks() -> tuple[sa.CheckConstraint, ...]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the extension, the facts, the switch and the summary."""
     op.execute("CREATE EXTENSION IF NOT EXISTS vector")
@@ -210,7 +206,6 @@ def create_facts() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the tables, and the extension when this role created it."""
     for table in SWEPT:

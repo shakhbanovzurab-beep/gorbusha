@@ -8,7 +8,6 @@ from sqlalchemy import func, select
 from gorbusha.composition.startup import StartFailedError
 from gorbusha.core.events.records import OutboxMessage
 from gorbusha.core.health.probes import probe_dependencies
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.queues import TaskQueue
 from tests.composition.fixture_features import (
@@ -27,7 +26,7 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 from tests.harness.settings import HarnessSettings
 
-CORE_PROBES = ["homes.ru", "homes.eu", "valkey", "cache", "storage.ru", "storage.eu"]
+CORE_PROBES = ["database", "valkey", "cache", "storage"]
 
 
 async def test_every_part_of_every_slice_is_wired_and_closed_in_reverse(
@@ -56,16 +55,16 @@ async def test_every_part_of_every_slice_is_wired_and_closed_in_reverse(
 
 
 async def test_a_slice_writes_its_listed_events_through_the_outbox(
-    run_slot: RunSlot, harness_settings: HarnessSettings, homes: DatabaseAccess
+    run_slot: RunSlot, harness_settings: HarnessSettings, db: DatabaseAccess
 ) -> None:
     lifecycle = Lifecycle()
     features = (notes_feature(lifecycle), digest_feature(lifecycle))
 
     async with platform_over_slot(run_slot, harness_settings, features) as bench:
         services = bench.platform.services
-        async with services.transactions.begin(TenancyScope(Home.EU)) as session:
+        async with services.transactions.begin(TenancyScope()) as session:
             await services.outbox.add(session, NoteWritten(note_id=uuid.uuid7()))
-        async with homes.transactions.begin(TenancyScope(Home.EU), read_only=True) as session:
+        async with db.transactions.begin(TenancyScope(), read_only=True) as session:
             written = await session.scalar(select(func.count()).select_from(OutboxMessage))
 
     assert written == 1

@@ -1,6 +1,6 @@
 """The operator's `platform` toolset (agent step 16a): F6's spend reports, the OpenRouter balance
 and the counts of answer ratings as numbers with their report as a source, for the platform
-operator alone; ratings counted across both homes and every person, by model, never more."""
+operator alone; ratings counted and every person, by model, never more."""
 
 import json
 import uuid
@@ -9,7 +9,6 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, cast
 
-import pytest
 from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.bindings import ReadTool
@@ -26,7 +25,6 @@ from gorbusha.core.ai.spend.reports import (
 )
 from gorbusha.core.ai.spend.standing import Credits
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.platform_images import PlatformImages
@@ -41,14 +39,15 @@ from gorbusha.features.agent.infrastructure.person_records import AgentFeedbackR
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
 from gorbusha.features.agent.infrastructure.thread_records import AgentThreadRecord
 from gorbusha.features.billing.contracts import COMMERCE_FACTS, PlanSummary, PromoSummary
-from gorbusha.features.identity.contracts.accounts import ACCOUNT_COUNTS, HomeAccounts
+from gorbusha.features.identity.contracts.accounts import ACCOUNT_COUNTS, AccountTotals
 from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 NOW = datetime(2026, 10, 26, 12, tzinfo=UTC)
 
@@ -114,13 +113,10 @@ class Commerce:
 
 
 class Accounts:
-    """Identity's counts of both homes."""
+    """Identity's counts."""
 
-    async def counts(self, days: int) -> list[HomeAccounts]:
-        return [
-            HomeAccounts(Home.RU, {"active": 30, "frozen": 1}, days),
-            HomeAccounts(Home.EU, {"active": 50}, 2),
-        ]
+    async def counts(self, days: int) -> AccountTotals:
+        return AccountTotals({"active": 80, "frozen": 1}, days + 2)
 
 
 def tools(
@@ -132,7 +128,7 @@ def tools(
     ports = PortDirectory()
     ports.install([COMMERCE_FACTS.bind(Commerce()), ACCOUNT_COUNTS.bind(Accounts())])
     # Картинкам здесь не нужны ни модель, ни бакет: их проверяет test_platform_images.
-    images = PlatformImages(cast("Any", None), {}, (cast("Any", None), lambda: None))
+    images = PlatformImages(cast("Any", None), UNUSED_OBJECTS, (cast("Any", None), lambda: None))
     bound = platform_tools(PlatformReads((spend, ratings, ports), clock=lambda: NOW), images)
     return {tool.spec.name: cast("ReadTool[Any, Any]", tool) for tool in bound}
 
@@ -141,12 +137,12 @@ def context(scope: TenancyScope) -> ToolContext:
     return ToolContext(scope, uuid.uuid4(), datetime.now(UTC) + timedelta(minutes=1))
 
 
-async def test_spend_is_read_from_f6_s_reports_and_names_its_report(homes: DatabaseAccess) -> None:
+async def test_spend_is_read_from_f6_s_reports_and_names_its_report(db: DatabaseAccess) -> None:
     reports = Reports([])
     found = tools(
         reports,
         Balance(Credits(Decimal(50), Decimal("12.345"))),
-        PlatformRatings(homes.transactions),
+        PlatformRatings(db.transactions),
     )
     operator = context(operator_scope())
 
@@ -177,10 +173,10 @@ async def test_spend_is_read_from_f6_s_reports_and_names_its_report(homes: Datab
 
 
 async def test_no_balance_without_the_key_and_no_caller_but_the_operator(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
-    found = tools(Reports([]), Balance(None), PlatformRatings(homes.transactions))
-    person = context(TenancyScope(Home.EU, uuid.uuid4()))
+    found = tools(Reports([]), Balance(None), PlatformRatings(db.transactions))
+    person = context(TenancyScope(uuid.uuid4()))
 
     balance = found["platform.openrouter_balance"]
     missing = await balance.run(NothingIn(), context(operator_scope()))
@@ -201,15 +197,15 @@ async def test_no_balance_without_the_key_and_no_caller_but_the_operator(
     assert len(refused) == 8
 
 
-@pytest.mark.parametrize("home", [Home.RU, Home.EU])
 async def test_ratings_are_counted_across_people_by_model(
-    homes: DatabaseAccess, run_slot: RunSlot, home: Home
+    db: DatabaseAccess,
+    run_slot: RunSlot,
 ) -> None:
     now = datetime.now(UTC)
     for rating, model in (("useful", "a"), ("useful", "a"), ("not_useful", None)):
         person = uuid.uuid4()
         thread, run = uuid.uuid4(), uuid.uuid4()
-        async with homes.transactions.begin(TenancyScope(home, person)) as session:
+        async with db.transactions.begin(TenancyScope(person)) as session:
             session.add(AgentThreadRecord(id=thread, user_id=person, scope_kind="personal",
                                           last_activity_at=now, created_at=now,
                                           updated_at=now))  # fmt: skip
@@ -222,7 +218,7 @@ async def test_ratings_are_counted_across_people_by_model(
                                             created_at=now, updated_at=now))  # fmt: skip
     # Счёт оценок — обход только на чтение; инструменты оператора идут в воркерах очереди agent.
     workers = ProcessShape(role=ProcessRole.WORKERS)
-    async with open_database_access(slot_urls(run_slot), workers) as access:
+    async with open_database_access(slot_url(run_slot), workers) as access:
         found = tools(Reports([]), Balance(None), PlatformRatings(access.transactions))
         rated = await found["platform.answer_ratings"].run(
             DaysIn(days=7), context(operator_scope())
@@ -236,9 +232,9 @@ async def test_ratings_are_counted_across_people_by_model(
 
 
 async def test_plans_promo_codes_and_accounts_come_through_their_owners_ports(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
-    found = tools(Reports([]), Balance(None), PlatformRatings(homes.transactions))
+    found = tools(Reports([]), Balance(None), PlatformRatings(db.transactions))
     operator = context(operator_scope())
 
     plans = await found["platform.plans"].run(NothingIn(), operator)
@@ -253,19 +249,22 @@ async def test_plans_promo_codes_and_accounts_come_through_their_owners_ports(
     assert codes.output is not None
     assert codes.output.promo_codes[0].valid_until == "2026-11-30"
     assert accounts.output is not None
-    assert [(h.home, h.registered) for h in accounts.output.homes] == [("ru", 30), ("eu", 2)]
+    assert (accounts.output.by_state, accounts.output.registered) == (
+        {"active": 80, "frozen": 1}, 32,
+    )  # fmt: skip
     spec = json.loads(accounts.artifacts[0].fields["spec"])
     assert spec["rows"] == [
-        {"home": "RU", "active": 30, "registered": 30},
-        {"home": "EU", "active": 50, "registered": 2},
-    ]  # fmt: skip
-    assert [s["label"] for s in spec["series"]] == ["Активные", "Новые за 30 дн."]
+        {"group": "active", "accounts": 80},
+        {"group": "frozen", "accounts": 1},
+        {"group": "Новые за 30 дн.", "accounts": 32},
+    ]
+    assert [s["label"] for s in spec["series"]] == ["Аккаунты"]
 
 
 async def test_a_series_comes_with_its_chart_computed_from_the_same_rows(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
-    found = tools(Reports([]), Balance(None), PlatformRatings(homes.transactions))
+    found = tools(Reports([]), Balance(None), PlatformRatings(db.transactions))
 
     daily = await found["platform.spend_daily"].run(DaysIn(days=2), context(operator_scope()))
 

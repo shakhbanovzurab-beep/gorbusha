@@ -41,7 +41,7 @@ class AssistantFlow:
     async def search(self, turn: Turn) -> None:
         """The menu's search: lexical first, the model widens the net when configured."""
         if self._assistant is None or not self._assistant.configured:
-            await self._sessions.set(turn.home, turn.account_id, turn.update.user.id, "browse")
+            await self._sessions.set(turn.account_id, turn.update.user.id, "browse")
             await send(turn, "Напишите, что ищете: товар, бренд или «до 20000».")
             return
         if not turn.customer.ai_consented:
@@ -64,7 +64,7 @@ class AssistantFlow:
     async def consent(self, turn: Turn, data: str) -> None:
         if data != CONSENT:
             return
-        await self._customers.consent_ai(turn.home, turn.account_id, turn.customer.id)
+        await self._customers.consent_ai(turn.account_id, turn.customer.id)
         await self._question_mode(turn)
 
     async def question(self, turn: Turn, text: str) -> None:
@@ -74,13 +74,10 @@ class AssistantFlow:
         if not await self._limiter_allowed(turn):
             await send(turn, "Слишком много запросов к AI. Попробуйте позже.")
             return
-        page = await self._catalog.search(
-            turn.home, turn.account_id, turn.kind, text, limit=CANDIDATES
-        )
+        page = await self._catalog.search(turn.account_id, turn.kind, text, limit=CANDIDATES)
         products = page.items
         if not products:
             fallback = await self._catalog.page(
-                turn.home,
                 turn.account_id,
                 CatalogQuery(turn.kind, None, "", None, CANDIDATES),
             )
@@ -92,7 +89,7 @@ class AssistantFlow:
             products=products,
         )
         # Состояние снимается после ответа: сбой модели оставляет режим ассистента для повтора.
-        await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
+        await self._sessions.clear(turn.account_id, turn.update.user.id)
         if answer is None:
             await send(turn, "Ассистент временно недоступен. Попробуйте поиск.")
             return
@@ -102,7 +99,7 @@ class AssistantFlow:
     async def _question_mode(
         self, turn: Turn, prompt: str = "Напишите, что ищете: товар, бренд или задачу."
     ) -> None:
-        await self._sessions.set(turn.home, turn.account_id, turn.update.user.id, "ai")
+        await self._sessions.set(turn.account_id, turn.update.user.id, "ai")
         await send(turn, prompt)
 
     async def _limiter_allowed(self, turn: Turn) -> bool:

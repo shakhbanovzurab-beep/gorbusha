@@ -20,7 +20,7 @@ from gorbusha.core.tasks.declaration import (
     TaskDeclaration,
     TaskHandler,
 )
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.alerting.domain.alerts import BusinessAlert
 from gorbusha.features.alerting.infrastructure.alertmanager import (
@@ -38,7 +38,7 @@ ENVIRONMENT_LABELS: Final = {
 }
 
 
-class AlertPayload(HomeTaskPayload):
+class AlertPayload(ScopedTaskPayload):
     """One business alert on its way: the event's id and time, and what the owner reads."""
 
     event_id: UUID
@@ -46,7 +46,7 @@ class AlertPayload(HomeTaskPayload):
     alert: BusinessAlert
 
     def log_fields(self) -> LogFields:
-        """The home, the account and the event."""
+        """the database, the account and the event."""
         fields = super().log_fields()
         fields["event_id"] = self.event_id
         return fields
@@ -70,7 +70,6 @@ def posted_alert(payload: AlertPayload, environment: Environment, now: datetime)
             "severity": alert.severity.value,
             "kind": alert.kind,
             "event_id": str(payload.event_id),
-            "home": payload.home.value,
             "environment": ENVIRONMENT_LABELS[environment],
         },
         annotations={

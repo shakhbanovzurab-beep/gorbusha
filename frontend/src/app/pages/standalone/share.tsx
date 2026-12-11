@@ -16,13 +16,12 @@ import { ApiError } from "@/lib/api/errors";
 import { useParams } from "@/lib/navigation";
 import { saveFile } from "@/lib/save-file";
 
-type ShareHome = "ru" | "eu";
 type DownloadResult = "saved" | "wrong_password" | "failed";
 
 // Скачивание вынесено из компонента: try/catch с await внутри компонента React Compiler не оптимизирует.
-async function downloadShare(home: ShareHome, token: string, card: PublicShare, password: string) {
+async function downloadShare(token: string, card: PublicShare, password: string) {
   try {
-    const link = await filesApi.downloadShare(home, token, card.password_required ? password : null);
+    const link = await filesApi.downloadShare(token, card.password_required ? password : null);
     saveFile(link.url, card.name);
     return "saved" satisfies DownloadResult;
   } catch (error) {
@@ -34,17 +33,14 @@ async function downloadShare(home: ShareHome, token: string, card: PublicShare, 
 /** The public page behind a share link; it never needs a cabinet session. */
 export function Component() {
   const t = useTranslations("fileManager");
-  const { home = "", token = "" } = useParams<{ home: string; token: string }>();
-  const shareHome: ShareHome | null = home === "ru" || home === "eu" ? home : null;
+  const { token = "" } = useParams<{ token: string }>();
   const [card, setCard] = useState<PublicShare | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    // Неизвестный дом в адресе отрисовывается как недействительная ссылка без запроса.
-    if (shareHome === null) return;
     let live = true;
     filesApi
-      .publicShare(shareHome, token)
+      .publicShare(token)
       .then((next) => {
         if (live) setCard(next);
       })
@@ -54,15 +50,15 @@ export function Component() {
     return () => {
       live = false;
     };
-  }, [shareHome, token]);
+  }, [token]);
 
   let body: ReactNode = <ShareUnavailable />;
-  if (!failed && shareHome !== null) {
+  if (!failed) {
     body =
       card === null ? (
         <p className="text-center text-muted-foreground text-sm">{t("loading")}</p>
       ) : (
-        <ShareCard card={card} home={shareHome} token={token} onFailed={() => setFailed(true)} />
+        <ShareCard card={card} token={token} onFailed={() => setFailed(true)} />
       );
   }
 
@@ -89,12 +85,11 @@ function ShareUnavailable() {
 
 interface ShareCardProps {
   card: PublicShare;
-  home: ShareHome;
   token: string;
   onFailed: () => void;
 }
 
-function ShareCard({ card, home, token, onFailed }: ShareCardProps) {
+function ShareCard({ card, token, onFailed }: ShareCardProps) {
   const t = useTranslations("fileManager");
   const locale = useLocale();
   const [password, setPassword] = useState("");
@@ -104,7 +99,7 @@ function ShareCard({ card, home, token, onFailed }: ShareCardProps) {
   const download = () => {
     setPending(true);
     setWrongPassword(false);
-    void downloadShare(home, token, card, password).then((result) => {
+    void downloadShare(token, card, password).then((result) => {
       setPending(false);
       if (result === "wrong_password") setWrongPassword(true);
       if (result === "failed") onFailed();

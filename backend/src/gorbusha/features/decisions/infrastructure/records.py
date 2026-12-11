@@ -1,8 +1,8 @@
 """The Decision Layer's tables (decisions plan §3.6, ADR 0069).
 
-In each home, decisions and what followed them: monthly partitions kept four months, ids,
+In the database, decisions and what followed them: monthly partitions kept four months, ids,
 numbers and codes only, no person's id — so no row-level policy, and the application may
-only insert (the daily reliability pass reads them as the sweep role). In the EU home, the
+only insert (the daily reliability pass reads them as the sweep role). In the database, the
 platform's policies in force and their fitted thresholds: data without an owner (§6).
 """
 
@@ -31,7 +31,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
 from gorbusha.core.db.partitions.policy import monthly_partition_range
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.decisions.domain.outcomes import DecisionReason, DecisionSource, SubjectKind
 
 POINT_FORM: Final = "~ '^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$'"
@@ -118,7 +117,7 @@ class DecisionOutcomeRow(ModelBase):
 
 
 class PolicyStateRow(ModelBase):
-    """A policy version's state in force and the threshold revision it uses (EU home)."""
+    """A policy version's state in force and the threshold revision it uses."""
 
     __tablename__ = "decision_policies"
     __table_args__ = (
@@ -150,7 +149,7 @@ class PolicyStateRow(ModelBase):
             unique=True,
             postgresql_where=sql_text("state = 'shadow'"),
         ),
-        {"info": table_info(homes=(Home.EU,))},
+        {"info": table_info()},
     )
 
     point: Mapped[str] = mapped_column(Text)
@@ -164,7 +163,7 @@ class PolicyStateRow(ModelBase):
 
 
 class ThresholdRevisionRow(ModelBase):
-    """A fitted revision of a policy version's cuts, with its calibration report (EU home)."""
+    """A fitted revision of a policy version's cuts, with its calibration report."""
 
     __tablename__ = "decision_thresholds"
     __table_args__ = (
@@ -173,7 +172,7 @@ class ThresholdRevisionRow(ModelBase):
         CheckConstraint("version >= 1 AND revision >= 1", name="versions"),
         CheckConstraint("questions_digest ~ '^[0-9a-f]{16}$'", name="digest_form"),
         CheckConstraint("jsonb_typeof(cuts) = 'object'", name="cuts_object"),
-        {"info": table_info(homes=(Home.EU,))},
+        {"info": table_info()},
     )
 
     point: Mapped[str] = mapped_column(Text)
@@ -188,31 +187,29 @@ class ThresholdRevisionRow(ModelBase):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-# Ключ счёта надёжности: день и дом, версия политики, полоса, язык и источник.
+# Ключ счёта надёжности: день, версия политики, полоса, язык и источник.
 RELIABILITY_KEY: Final = (
-    "day", "home", "point", "version", "revision", "shadow", "band", "language", "source",
+    "day", "point", "version", "revision", "shadow", "band", "language", "source",
 )  # fmt: skip
 
 
 class ReliabilityRow(ModelBase):
-    """A day's decisions of a home in one band, and how many the careful case followed (EU
-    home): numbers and codes only; a revision of 0 means the decision had none."""
+    """A day's decisions in one band, and how many the careful case followed: numbers and
+    codes only; a revision of 0 means the decision had none."""
 
     __tablename__ = "decision_reliability"
     __table_args__ = (
         PrimaryKeyConstraint(*RELIABILITY_KEY, name="pk_decision_reliability"),
-        CheckConstraint(f"home IN ({', '.join(repr(h.value) for h in Home)})", name="home_known"),
         CheckConstraint(f"point {POINT_FORM}", name="point_form"),
         CheckConstraint("version >= 1 AND revision >= 0", name="versions"),
         CheckConstraint(f"band {CODE_FORM} AND length(band) <= 64", name="band_form"),
         CheckConstraint(f"language {LANGUAGE_FORM}", name="language_form"),
         CheckConstraint(f"source IN ({known(DecisionSource)})", name="source_known"),
         CheckConstraint("decisions >= 1 AND positives BETWEEN 0 AND decisions", name="counts"),
-        {"info": table_info(homes=(Home.EU,))},
+        {"info": table_info()},
     )
 
     day: Mapped[date] = mapped_column(Date)
-    home: Mapped[str] = mapped_column(Text)
     point: Mapped[str] = mapped_column(Text)
     version: Mapped[int] = mapped_column(SmallInteger)
     revision: Mapped[int] = mapped_column(Integer)

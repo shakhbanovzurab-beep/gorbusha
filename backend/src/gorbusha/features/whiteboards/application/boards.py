@@ -10,9 +10,8 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.whiteboards.infrastructure.records import Scene, Whiteboard
@@ -25,9 +24,8 @@ EMPTY_SCENE = ("[]", "{}")
 
 @dataclass(frozen=True, slots=True)
 class Access:
-    """Who works with the boards: their home, person and the panel's account."""
+    """Who works with the boards: person and the panel's account."""
 
-    home: Home
     user_id: UUID
     account_id: UUID | None = None
 
@@ -60,14 +58,14 @@ class Whiteboards:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
         self._clock = clock
 
     def _scope(self, access: Access) -> TenancyScope:
-        return TenancyScope(access.home, access.user_id, access.account_id)
+        return TenancyScope(access.user_id, access.account_id)
 
     def _visible(self, access: Access) -> tuple[ColumnElement[bool], ...]:
         personal = and_(Whiteboard.org_id.is_(None), Whiteboard.user_id == access.user_id)

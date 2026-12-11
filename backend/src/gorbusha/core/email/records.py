@@ -1,7 +1,7 @@
-"""Outgoing mail and the people who left a kind of it, in every home (F6 plan §3.8).
+"""Outgoing mail and the people who left a kind of it, (F6 plan §3.8).
 
 An `email_messages` row is written in the caller's transaction (F6-C10), so a mail exists
-exactly when its cause does; the relay of the home sends it later, outside any transaction.
+exactly when its cause does; the relay of the database sends it later, outside any transaction.
 The row holds the recipient's address — personal data, kept 7 days after the mail reached
 a final state — and the template's parameters; secret ones (codes, reset links) are
 encrypted with the Fernet key ring and never logged. A campaign key is unique per recipient,
@@ -9,7 +9,7 @@ so a newsletter repeated by a retried batch is written once.
 
 `email_suppressions` holds one row per (user, kind) the person unsubscribed from; the
 `account` kind is never suppressed. Neither table has row-level security: the relay sweeps
-every tenant of the home, and the application reaches them only through `core/email`.
+every tenant of the database, and the application reaches them only through `core/email`.
 """
 
 from datetime import datetime

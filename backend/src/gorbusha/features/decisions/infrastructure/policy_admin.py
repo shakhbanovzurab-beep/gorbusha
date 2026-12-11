@@ -3,7 +3,7 @@
 A calibration adds a revision — passing or not, with its report. A promotion puts a version
 with one of its revisions in shadow or active; the version that held that state before is
 retired in the same transaction, and the database's unique indexes keep one per point. The
-shadow's decisions are counted in both homes as the sweep role, read only: they hold no
+shadow's decisions are counted as the sweep role, read only: they hold no
 person's id, and the window before activation is counted in them.
 """
 
@@ -15,8 +15,7 @@ from typing import Any
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home, active_homes
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.decisions.infrastructure.records import (
     DecisionRow,
@@ -25,7 +24,7 @@ from gorbusha.features.decisions.infrastructure.records import (
     ThresholdRevisionRow,
 )
 
-EU = TenancyScope(Home.EU)
+EU = TenancyScope()
 POLICY = PolicyStateRow
 REVISION = ThresholdRevisionRow
 
@@ -68,9 +67,9 @@ class VersionState:
 
 
 class PolicyAdmin:
-    """Revisions and version states in the EU home; shadow counts in both homes."""
+    """Revisions and version states in the database; shadow counts."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     async def add_revision(
@@ -123,7 +122,7 @@ class PolicyAdmin:
             ]  # fmt: skip
 
     async def reliability(self, point: str, since: date) -> Sequence[BandCount]:
-        """A point's reliability counts since a day, summed over homes and languages."""
+        """A point's reliability counts since a day, summed over languages."""
         rel = ReliabilityRow
         keys = (rel.version, rel.revision, rel.shadow, rel.band, rel.source)
         statement = (
@@ -171,7 +170,7 @@ class PolicyAdmin:
             )  # fmt: skip
 
     async def shadow_decisions(self, point: str, version: int, since: datetime) -> int:
-        """The shadow's decisions of a version since a moment, in both homes."""
+        """The shadow's decisions of a version since a moment."""
         query = (
             select(func.count())
             .select_from(DecisionRow)
@@ -183,9 +182,6 @@ class PolicyAdmin:
             )
         )
         total = 0
-        for home in active_homes():
-            async with self._transactions.begin(
-                TenancyScope(home), read_only=True, sweep=True
-            ) as session:
-                total += int(await session.scalar(query) or 0)
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
+            total += int(await session.scalar(query) or 0)
         return total

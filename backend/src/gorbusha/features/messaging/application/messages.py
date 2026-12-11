@@ -8,21 +8,15 @@ from uuid import UUID
 from sqlalchemy import Select, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.contracts import UploadPurpose
-from gorbusha.features.files.contracts.held_objects import (
-    HELD_OBJECTS,
-    HeldObject,
-    ObjectLink,
-)
-from gorbusha.features.messaging.application.attachment_releases import (
-    MessageAttachmentReleases,
-)
+from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS, HeldObject, ObjectLink
+from gorbusha.features.messaging.application.attachment_releases import MessageAttachmentReleases
 from gorbusha.features.messaging.application.conversation_facts import find_conversation
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.facts import (
@@ -111,7 +105,7 @@ class Messages:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         outbox: EventOutbox,
         releases: MessageAttachmentReleases,
@@ -129,7 +123,7 @@ class Messages:
         """Up to `limit` messages around `after_seq` or `before_seq`, oldest first."""
         limit = max(1, min(page.limit, MAX_LIMIT))
         async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+            TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             await find_conversation(session, actor.org_id, conversation_id)
             peer = await peer_read(session, conversation_id, actor.org_id)
@@ -167,7 +161,7 @@ class Messages:
         unused: list[HeldObject] = []
         try:
             async with self._transactions.begin(
-                TenancyScope(actor.home, actor.user_id, actor.org_id)
+                TenancyScope(actor.user_id, actor.org_id)
             ) as session:
                 row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
                 existing = await session.scalar(
@@ -209,9 +203,7 @@ class Messages:
         self, actor: Actor, conversation_id: UUID, message_id: UUID, text: str
     ) -> MessageFacts:
         """Change the text of the author's own message within the hour."""
-        async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id)
             message = await _message(session, conversation_id, message_id)
             if message.sender_user_id != actor.user_id:
@@ -238,9 +230,7 @@ class Messages:
         if not wanted:
             raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
         pinned: tuple[UUID, ...] | None = None
-        async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
             removed = list(
                 await session.scalars(
@@ -267,7 +257,7 @@ class Messages:
                 row.pinned_message_id = pinned[0] if pinned else None
             if removed:
                 await _refresh_last(session, row)
-        await self._releases.owner(TenancyScope(actor.home, actor.user_id))
+        await self._releases.owner(TenancyScope(actor.user_id))
         if pinned is not None:
             await self._topics.pinned(conversation_id, pinned)
         if removed:
@@ -280,9 +270,7 @@ class Messages:
         chosen = emoji.strip()
         if not 1 <= len(chosen) <= 32:
             raise AppError("reaction_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id)
             message = await _message(session, conversation_id, message_id)
             record = await session.get(MessageReaction, (message_id, actor.user_id))
@@ -309,9 +297,7 @@ class Messages:
 
     async def pin(self, actor: Actor, conversation_id: UUID, message_id: UUID) -> tuple[UUID, ...]:
         """Pin the message at the end of the list, or unpin it when it is already pinned."""
-        async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
             await _message(session, conversation_id, message_id)
             existing = await session.get(MessagePin, (conversation_id, message_id))
@@ -350,7 +336,7 @@ class Messages:
     async def pinned(self, actor: Actor, conversation_id: UUID) -> tuple[MessageFacts, ...]:
         """The conversation's pinned messages, in the order they were pinned."""
         async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+            TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             await find_conversation(session, actor.org_id, conversation_id)
             peer = await peer_read(session, conversation_id, actor.org_id)
@@ -382,7 +368,7 @@ class Messages:
     ) -> ObjectLink:
         """A 15-minute link to an attachment of a message the account may read."""
         async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+            TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             await find_conversation(session, actor.org_id, conversation_id)
             held_id = await session.scalar(
@@ -395,9 +381,7 @@ class Messages:
         if held_id is None:
             raise AppError("message_attachment_not_found", HTTPStatus.NOT_FOUND)
         link = (
-            await self._ports.get(HELD_OBJECTS).links(
-                TenancyScope(actor.home, actor.user_id), [held_id]
-            )
+            await self._ports.get(HELD_OBJECTS).links(TenancyScope(actor.user_id), [held_id])
         ).get(held_id)
         if link is None:
             raise AppError("message_attachment_not_found", HTTPStatus.NOT_FOUND)
@@ -408,7 +392,7 @@ class Messages:
     ) -> MessageFacts | None:
         """The message this retry already made, if it exists."""
         async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id), read_only=True
+            TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             await find_conversation(session, actor.org_id, conversation_id)
             existing = await session.scalar(
@@ -497,11 +481,11 @@ class Messages:
             return []
         held = self._ports.get(HELD_OBJECTS)
         limit = (
-            await held.limit(actor.home, actor.user_id)
+            await held.limit(actor.user_id)
             if any(isinstance(source, FromFile) for source in sources)
             else None
         )
-        async with self._transactions.begin(TenancyScope(actor.home, actor.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id)) as session:
             kept = []
             for source in sources:
                 if isinstance(source, FromUpload):
@@ -528,14 +512,14 @@ class Messages:
         if not held:
             return
         files = self._ports.get(HELD_OBJECTS)
-        async with self._transactions.begin(TenancyScope(actor.home, actor.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id)) as session:
             keys = await files.release(session, [item.id for item in held])
-        await files.discard(actor.home, keys)
+        await files.discard(keys)
 
     async def _prepare(self, actor: Actor, held: list[HeldObject]) -> None:
         """Queue previews of the images among the new files."""
         if any(item.image for item in held):
-            await self._ports.get(HELD_OBJECTS).prepare(actor.home, [item.id for item in held])
+            await self._ports.get(HELD_OBJECTS).prepare([item.id for item in held])
 
     async def _linked(
         self, actor: Actor, facts: tuple[MessageFacts, ...]
@@ -544,9 +528,7 @@ class Messages:
         held_ids = {item.held_id for fact in facts for item in fact.attachments}
         if not held_ids:
             return facts
-        links = await self._ports.get(HELD_OBJECTS).links(
-            TenancyScope(actor.home, actor.user_id), held_ids
-        )
+        links = await self._ports.get(HELD_OBJECTS).links(TenancyScope(actor.user_id), held_ids)
         return tuple(linked(fact, links) for fact in facts)
 
     async def _one(self, session: AsyncSession, actor: Actor, message: Message) -> MessageFacts:

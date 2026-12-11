@@ -2,7 +2,7 @@
 
 A person's file is `u/{user_id}/f/{file_id}`, a workspace's `o/{org_id}/f/{file_id}`, an
 object files holds for another slice `…/h/{id}` and its preview `…/p/{id}` (ADR 0064), an
-upload another slice claims `transient/{purpose}/{upload_id}`. A key never names the home
+upload another slice claims `transient/{purpose}/{upload_id}`. A key never names the database
 or the file's name — `Content-Disposition` carries the name — and always the full owner
 id, so a person's v2 objects share one prefix. A draft key is kept verbatim in its pointer
 and never parsed for an owner.

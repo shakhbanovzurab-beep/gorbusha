@@ -20,7 +20,6 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     FunctionArgument,
     MigrationScope,
     disable_company_isolation,
@@ -29,14 +28,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_application,
     open_function,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "d9f2b4c6e813"
 down_revision: str | None = "c3e5a7b9d168"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TIMER_MAX_MS = 365 * 24 * 60 * 60_000
 TRACKED_MAX = 6_000_000
@@ -130,7 +127,6 @@ def task_columns() -> tuple[sa.Column[Any], ...]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the spans, the tasks' timer, plan and fact, and the automations' check."""
     op.create_table(
@@ -171,7 +167,6 @@ def upgrade(scope: MigrationScope) -> None:
     open_function(START_LANDED, START_LANDED_ARGUMENTS, (scope.application_role,))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop them."""
     drop_function(START_LANDED, START_LANDED_ARGUMENTS)

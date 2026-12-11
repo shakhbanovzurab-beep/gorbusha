@@ -10,7 +10,6 @@ from sqlalchemy.exc import ProgrammingError
 
 from gorbusha.core.events.subscriptions import ReceivedEvent
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.metrics import KeyValueMetrics
@@ -35,9 +34,9 @@ OPEN_ROUTES = {f"POST {SESSION}", f"DELETE {SESSION}"}
 
 
 async def test_every_admin_route_refuses_without_the_admin_session(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         person = bearer((await login(bench))["access_token"])
         admin = [
@@ -63,9 +62,9 @@ async def test_every_admin_route_refuses_without_the_admin_session(
 
 
 async def test_the_admin_signs_in_and_out_and_the_old_cookie_stops_working(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         wrong_password = await sign_in_admin(bench.http, "not the admin's password")
         wrong_name = await bench.http.post(
             SESSION, json={"username": "root", "password": "a long admin passphrase"}
@@ -93,9 +92,9 @@ async def test_the_admin_signs_in_and_out_and_the_old_cookie_stops_working(
 
 
 async def test_sign_in_attempts_are_limited_per_address(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         answers = [await sign_in_admin(bench.http, "a wrong guess") for _ in range(6)]
         right = await sign_in_admin(bench.http)
 
@@ -117,21 +116,20 @@ async def test_without_credentials_the_admin_panel_stays_closed(valkey: Redis) -
 
 
 async def test_an_action_leaves_one_audit_row_that_the_application_cannot_change(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     target = new_id()
     event = OperatorActed(
-        target_user_id=target, target_home=Home.RU,
-        action=OperatorAction.ACCOUNT_TRANSFER_REQUESTED,
+        target_user_id=target, action=OperatorAction.ACCOUNT_TRANSFER_REQUESTED,
     )  # fmt: skip
-    received = ReceivedEvent(event, new_id(), 1, datetime.now(UTC), TenancyScope(Home.RU, target))
-    eu = TenancyScope(Home.EU)
+    received = ReceivedEvent(event, new_id(), 1, datetime.now(UTC), TenancyScope(target))
+    eu = TenancyScope()
     for _ in range(2):
-        async with homes.transactions.begin(eu) as session:
+        async with db.transactions.begin(eu) as session:
             await audit_operator_action(session, received)
 
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT operator_id, action FROM operator_audit_events",
     )
     assert rows == [{"operator_id": None, "action": "account_transfer_requested"}]
@@ -140,5 +138,5 @@ async def test_an_action_leaves_one_audit_row_that_the_application_cannot_change
         "DELETE FROM operator_audit_events",
     ):
         with pytest.raises(ProgrammingError, match="permission denied"):
-            async with homes.transactions.begin(eu) as session:
+            async with db.transactions.begin(eu) as session:
                 await session.execute(text(statement))

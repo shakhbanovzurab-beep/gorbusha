@@ -9,7 +9,7 @@ from typing import Final
 
 from gorbusha.core.db.sql_query import SqlAnswer, SqlRefusalError
 from gorbusha.core.db.sql_query import SqlRunner as _SqlRunner
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 
 MAX_ROWS: Final = 1000
 MAX_LENGTH: Final = 4000
@@ -50,7 +50,7 @@ class SqlRunner(_SqlRunner):
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         *,
         max_rows: int = MAX_ROWS,
         max_length: int = MAX_LENGTH,
@@ -69,7 +69,7 @@ class StoreSqlRunner(_SqlRunner):
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         *,
         max_rows: int = MAX_ROWS,
         max_length: int = MAX_LENGTH,

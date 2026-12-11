@@ -10,7 +10,6 @@ from sqlalchemy import insert, select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.decisions.infrastructure.records import (
     DecisionOutcomeRow,
@@ -22,7 +21,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -46,10 +45,10 @@ def decision(**fields: object) -> dict[str, object]:
 
 
 async def test_the_application_appends_records_and_never_reads_or_changes_them(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     row = decision()
-    async with homes.transactions.begin(TenancyScope(Home.RU)) as session:
+    async with db.transactions.begin(TenancyScope()) as session:
         await session.execute(insert(DecisionRow).values(row))
         await session.execute(
             insert(DecisionOutcomeRow).values(
@@ -65,19 +64,19 @@ async def test_the_application_appends_records_and_never_reads_or_changes_them(
         text("DELETE FROM agent_decisions"),
     ):
         with pytest.raises(DBAPIError, match="permission denied"):
-            async with homes.transactions.begin(TenancyScope(Home.RU)) as session:
+            async with db.transactions.begin(TenancyScope()) as session:
                 await session.execute(statement)
 
 
-async def test_the_sweep_role_reads_the_records(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_the_sweep_role_reads_the_records(db: DatabaseAccess, run_slot: RunSlot) -> None:
     row = decision(source="late", reason="deadline", probabilities={"matches_request": 0.4})
-    async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+    async with db.transactions.begin(TenancyScope()) as session:
         await session.execute(insert(DecisionRow).values(row))
 
     shape = ProcessShape(role=ProcessRole.WORKERS)
-    async with open_database_access(slot_urls(run_slot), shape) as workers:
+    async with open_database_access(slot_url(run_slot), shape) as workers:
         await workers.gate.verify_at_start()
-        scope = TenancyScope(Home.EU)
+        scope = TenancyScope()
         async with workers.transactions.begin(scope, read_only=True, sweep=True) as session:
             found = await session.execute(select(DecisionRow).where(DecisionRow.id == row["id"]))
             kept = found.scalar_one()
@@ -104,7 +103,7 @@ async def test_the_database_keeps_a_records_codes_closed(
     run_slot: RunSlot, codes: tuple[str, str, str, str, str, str]
 ) -> None:
     point, kind, language, outcome, reason, source = codes
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     values = (
         uuid.uuid4(),
         point,
@@ -122,7 +121,7 @@ async def test_the_database_keeps_a_records_codes_closed(
 
 
 async def test_a_record_keeps_only_a_short_state_hash(run_slot: RunSlot) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     statement = (
         "INSERT INTO agent_decisions (id, created_at, point, version, subject_kind, subject_id,"
         " language, facts, state_hash, rule_outcome, outcome, reason, source, latency_ms)"
@@ -135,22 +134,19 @@ async def test_a_record_keeps_only_a_short_state_hash(run_slot: RunSlot) -> None
         await connection.execute(statement, (uuid.uuid4(), uuid.uuid4(), b"0" * 32))
 
 
-async def test_records_and_outcomes_are_partitioned_and_kept_four_months(
-    run_slot: RunSlot,
-) -> None:
-    for home in Home:
-        connection = run_slot.claimed.connections[home]
-        cursor = await connection.execute(
-            "SELECT table_name, keep_months FROM partition_policies"
-            " WHERE table_name IN ('agent_decisions', 'agent_decision_outcomes')"
-            " ORDER BY table_name"
-        )
-        rows = [(row["table_name"], row["keep_months"]) for row in await cursor.fetchall()]
-        assert rows == [("agent_decision_outcomes", 4), ("agent_decisions", 4)]
+async def test_records_and_outcomes_are_partitioned_and_kept_four_months(run_slot: RunSlot) -> None:
+    connection = run_slot.claimed.connection
+    cursor = await connection.execute(
+        "SELECT table_name, keep_months FROM partition_policies"
+        " WHERE table_name IN ('agent_decisions', 'agent_decision_outcomes')"
+        " ORDER BY table_name"
+    )
+    rows = [(row["table_name"], row["keep_months"]) for row in await cursor.fetchall()]
+    assert rows == [("agent_decision_outcomes", 4), ("agent_decisions", 4)]
 
 
-async def test_one_version_of_a_point_is_active_and_one_in_shadow(homes: DatabaseAccess) -> None:
-    async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+async def test_one_version_of_a_point_is_active_and_one_in_shadow(db: DatabaseAccess) -> None:
+    async with db.transactions.begin(TenancyScope()) as session:
         for version in (1, 2, 3):
             await session.execute(
                 insert(ThresholdRevisionRow).values(
@@ -168,7 +164,7 @@ async def test_one_version_of_a_point_is_active_and_one_in_shadow(homes: Databas
 
     for state in ("active", "shadow"):
         with pytest.raises(DBAPIError, match="uq_decision_policies"):
-            async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+            async with db.transactions.begin(TenancyScope()) as session:
                 await session.execute(
                     insert(PolicyStateRow).values(
                         point="action.friction", version=3, state=state, revision=1,
@@ -177,9 +173,9 @@ async def test_one_version_of_a_point_is_active_and_one_in_shadow(homes: Databas
                 )  # fmt: skip
 
 
-async def test_a_policy_in_force_names_an_existing_revision(homes: DatabaseAccess) -> None:
+async def test_a_policy_in_force_names_an_existing_revision(db: DatabaseAccess) -> None:
     with pytest.raises(DBAPIError, match="fk_decision_policies"):
-        async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+        async with db.transactions.begin(TenancyScope()) as session:
             await session.execute(
                 insert(PolicyStateRow).values(
                     point="turn.route", version=1, state="shadow", revision=7,
@@ -188,14 +184,12 @@ async def test_a_policy_in_force_names_an_existing_revision(homes: DatabaseAcces
             )  # fmt: skip
 
 
-async def test_policies_live_in_the_eu_home_only(run_slot: RunSlot) -> None:
+async def test_policies_live_in_the_database(run_slot: RunSlot) -> None:
     query = (
         "SELECT count(*) AS tables FROM information_schema.tables"
         " WHERE table_name IN ('decision_policies', 'decision_thresholds')"
     )
-    counts: dict[Home, int | None] = {}
-    for home in Home:
-        cursor = await run_slot.claimed.connections[home].execute(query)
-        row = await cursor.fetchone()
-        counts[home] = row["tables"] if row else None
-    assert counts == {Home.EU: 2, Home.RU: 0}
+    cursor = await run_slot.claimed.connection.execute(query)
+    row = await cursor.fetchone()
+    counts = row["tables"] if row else None
+    assert counts == 2

@@ -3,7 +3,7 @@
 Registration, verification by the mailed code, sign-in, the token on `/v1/auth/me`, a new
 name, failed sign-ins, a password reset request and a stranger's path and query run with
 canary values through identity's routes, the real logging pipeline at DEBUG, spans of the
-app, both homes and Valkey, and the metrics of all of them. No canary may appear anywhere.
+app, the database and Valkey, and the metrics of all of them. No canary may appear anywhere.
 """
 
 from collections.abc import AsyncIterator
@@ -20,11 +20,9 @@ from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
 from gorbusha.core.config.values import LogLevel
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.connection import connect_redis
 from gorbusha.core.observability.span_privacy import PrivateAttributesSampler
 from gorbusha.core.web.app import HttpTelemetry
-from gorbusha.core.web.http_metrics import DURATION_METRIC
 from tests.core.observability.capture import captured_logs
 from tests.core.observability.telemetry_canaries import leaks
 from tests.features.identity.registration_bench import (
@@ -39,9 +37,9 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
-from tests.harness.migrations import clear_homes
+from tests.harness.migrations import clear_database
 from tests.harness.run_slot import RunSlot
 from tests.harness.settings import HarnessSettings
 
@@ -50,9 +48,9 @@ CLIENT_ADDRESS = "203.0.113.77"
 
 @dataclass(frozen=True, slots=True)
 class Traced:
-    """The run's homes, Valkey and cache, all reporting their spans into one exporter."""
+    """The run's database, Valkey and cache, all reporting their spans into one exporter."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     valkey: Redis
     cache: Redis
     provider: TracerProvider
@@ -71,17 +69,17 @@ async def traced(
     services = harness_settings.services
     try:
         async with AsyncExitStack() as stack:
-            homes = await stack.enter_async_context(
-                open_database_access(slot_urls(run_slot), ProcessShape(tracer_provider=provider))
+            db = await stack.enter_async_context(
+                open_database_access(slot_url(run_slot), ProcessShape(tracer_provider=provider))
             )
-            await homes.gate.verify_at_start()
+            await db.gate.verify_at_start()
             traced_valkey = connect_redis(services.valkey.for_slot(slot), "tests-privacy", provider)
             stack.push_async_callback(traced_valkey.aclose)
             traced_cache = connect_redis(services.cache.for_slot(slot), "tests-privacy", provider)
             stack.push_async_callback(traced_cache.aclose)
-            yield Traced(homes, traced_valkey, traced_cache, provider, spans)
+            yield Traced(db, traced_valkey, traced_cache, provider, spans)
     finally:
-        await clear_homes(run_slot.claimed)
+        await clear_database(run_slot.claimed)
         provider.shutdown()
 
 
@@ -110,7 +108,7 @@ async def drive_identity(
     body = form(canaries["email"], password=canaries["password"])
     body["full_name"] = canaries["full_name"]
     registration_id = await register(http, body)
-    [code] = await mailed_codes(run_slot, bench.key_ring, Home.RU)
+    [code] = await mailed_codes(run_slot, bench.key_ring)
     verified = await http.post(
         "/v1/auth/register/verify", json={"registration_id": str(registration_id), "code": code}
     )
@@ -151,7 +149,7 @@ async def test_identity_flows_leave_no_personal_data_in_telemetry(
     )
     with captured_logs(LogLevel.DEBUG) as logs:
         async with registration_bench(
-            traced.homes.transactions, traced.valkey, traced.cache, options
+            traced.db.transactions, traced.valkey, traced.cache, options
         ) as bench:
             secrets = await drive_identity(bench, run_slot, canaries)
 
@@ -159,25 +157,5 @@ async def test_identity_flows_leave_no_personal_data_in_telemetry(
     # Пустая телеметрия прошла бы проверку даром: строки, спаны и метрики должны быть.
     assert logs.lines()
     assert {span.name for span in spans} >= {"POST /v1/auth/login", "SELECT", "EVALSHA"}
-    registries = [registry, traced.homes.registry, logs.registry]
+    registries = [registry, traced.db.registry, logs.registry]
     assert leaks({**canaries, **secrets}, logs.text(), spans, registries) == {}
-
-
-async def test_signed_in_requests_carry_the_callers_home(traced: Traced, run_slot: RunSlot) -> None:
-    registry = CollectorRegistry()
-    options = BenchOptions(telemetry=HttpTelemetry(registry, traced.provider))
-    async with registration_bench(
-        traced.homes.transactions, traced.valkey, traced.cache, options
-    ) as bench:
-        await drive_identity(bench, run_slot, canary_values())
-
-    homes = {
-        (sample.labels["http_route"], sample.labels["home"])
-        for family in registry.collect()
-        if family.name == DURATION_METRIC
-        for sample in family.samples
-        if sample.name.endswith("_count")
-    }
-    # Вход узнаёт дом человека, запросы с токеном несут его; анонимные — без дома.
-    assert {("/v1/auth/login", "ru"), ("/v1/auth/me", "ru"), ("/v1/me", "ru")} <= homes
-    assert ("/v1/auth/register", "") in homes

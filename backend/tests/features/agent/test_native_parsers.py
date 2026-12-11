@@ -15,7 +15,6 @@ from typing import Final
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.results import ChatDelta
 from tests.features.agent.proxy_bench import CHAT, MACOS, MODEL, WINDOWS, ProxyBench, spoken
-from tests.features.agent.turn_bench import HOME
 from tests.features.billing.people_bench import bearer
 
 MACOS_LINES: Final = re.compile("\r\n|[\n\r  \u0085]")
@@ -50,8 +49,8 @@ async def test_both_parsers_read_the_whole_answer_and_stop_at_its_finish(
     proxy_bench.model.pieces = spoken(*TRICKY)
     person = uuid.uuid4()
 
-    mac = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer((HOME, person)))
-    win = await proxy_bench.http.post(CHAT, json=WINDOWS, headers=bearer((HOME, person)))
+    mac = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person))
+    win = await proxy_bench.http.post(CHAT, json=WINDOWS, headers=bearer(person))
 
     expected = ("".join(TRICKY), "stop")
     assert replayed(mac.content.decode(), MACOS_LINES) == expected
@@ -62,7 +61,7 @@ async def test_a_broken_answer_shows_its_note_and_ends_at_done(proxy_bench: Prox
     proxy_bench.model.pieces = [ChatDelta(text="Partly", model=MODEL)]
     proxy_bench.model.failure = AiCallError(AiFailure.PROVIDER_ERROR)
 
-    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer((HOME, uuid.uuid4())))
+    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(uuid.uuid4()))
 
     for lines in (MACOS_LINES, WINDOWS_LINES):
         shown, finish = replayed(answer.content.decode(), lines)

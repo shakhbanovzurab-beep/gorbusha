@@ -12,7 +12,7 @@ from http import HTTPStatus
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.domain.joining import ROOM_PASS_TTL, JoinRefusal
@@ -41,7 +41,7 @@ class PassCheck:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         passes: RoomPasses,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -54,7 +54,7 @@ class PassCheck:
         holder = None if not token else await self._passes.holder(token)
         if holder is None:
             raise RoomPassInvalidError
-        scope = TenancyScope(holder.home, holder.owner_id, holder.org_id)
+        scope = TenancyScope(holder.owner_id, holder.org_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             state = await session.scalar(
                 select(RoomRecord.state).where(RoomRecord.id == holder.room_id)

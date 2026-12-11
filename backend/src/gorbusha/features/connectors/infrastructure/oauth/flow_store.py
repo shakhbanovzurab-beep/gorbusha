@@ -2,7 +2,7 @@
 
 A flow is kept under the SHA-256 of its state, so a copy of the store holds no state a
 browser could replay; `GETDEL` takes it once, so a replayed callback finds nothing — the
-draft's GET then DELETE let two callbacks race. Nothing personal is written: ids, a home,
+draft's GET then DELETE let two callbacks race. Nothing personal is written: ids,
 an app, the PKCE verifier, the binder's digest, the scopes asked for and the return path.
 A flow is never written to the database: an abandoned one simply expires.
 """
@@ -17,7 +17,6 @@ from uuid import UUID
 import structlog
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.keys import build_key
 from gorbusha.features.connectors.domain.catalogue import App, Owner
@@ -41,7 +40,6 @@ class FlowRecord:
     """One started flow, as the callback needs it."""
 
     user_id: UUID
-    home: Home
     org_id: UUID | None
     app: App
     client_key: str
@@ -61,7 +59,7 @@ class FlowRecord:
 def encode(flow: FlowRecord) -> str:
     """The flow as stored: plain JSON of ids and codes."""
     return json.dumps({
-        "user_id": str(flow.user_id), "home": flow.home.value,
+        "user_id": str(flow.user_id),
         "org_id": None if flow.org_id is None else str(flow.org_id), "app": flow.app.value,
         "client_key": flow.client_key, "verifier": flow.verifier,
         "binder": flow.binder_digest, "return": flow.target.kind.value,
@@ -75,8 +73,8 @@ def decode(value: str | bytes) -> FlowRecord:
     raw = json.loads(value)
     org, replaces = raw["org_id"], raw["replaces"]
     return FlowRecord(
-        user_id=UUID(raw["user_id"]), home=Home(raw["home"]),
-        org_id=None if org is None else UUID(org), app=App(raw["app"]),
+        user_id=UUID(raw["user_id"]), org_id=None if org is None else UUID(org),
+        app=App(raw["app"]),
         client_key=str(raw["client_key"]), verifier=str(raw["verifier"]),
         binder_digest=str(raw["binder"]),
         target=ReturnTarget(ReturnKind(raw["return"]), raw["path"]),

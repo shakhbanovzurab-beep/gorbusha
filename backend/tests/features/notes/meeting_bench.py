@@ -1,4 +1,4 @@
-"""Meetings over the slot's homes with billing's real minutes and workspaces' access policy.
+"""Meetings over the slot's database with billing's real minutes and workspaces' access policy.
 
 The bench builds the lifecycle and its routes like the slice does, with billing's minutes
 meter counting the meetings through the slice's own binding, and the test's bearer tokens.
@@ -19,7 +19,6 @@ from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.minutes import MinutesMeter
@@ -50,7 +49,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -76,7 +75,7 @@ class MeetingBench:
     """The routes' client, the lifecycle and what the tests read back."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
     lifecycle: MeetingLifecycle
     meter: MinutesMeter
     count: MeetingMinutesCount
@@ -93,7 +92,7 @@ class MeetingBench:
     async def sweeps(self) -> AsyncIterator[MeetingSweeps]:
         """The sweeps as the workers run them: their transactions may take the sweep role."""
         async with open_database_access(
-            slot_urls(self.run_slot), ProcessShape(role=ProcessRole.WORKERS)
+            slot_url(self.run_slot), ProcessShape(role=ProcessRole.WORKERS)
         ) as workers:
             yield MeetingSweeps(
                 workers.transactions,
@@ -101,11 +100,9 @@ class MeetingBench:
                 self.clock,
             )
 
-    async def spoke(
-        self, home: Home, meeting_id: uuid.UUID, started_at: datetime, lines: int
-    ) -> None:
+    async def spoke(self, meeting_id: uuid.UUID, started_at: datetime, lines: int) -> None:
         """Store `lines` live lines of a meeting, one a second from its start."""
-        async with self.homes.transactions.begin(TenancyScope(home)) as session:
+        async with self.db.transactions.begin(TenancyScope()) as session:
             session.add_all(
                 TranscriptLineRecord(
                     session_id=meeting_id, seq=seq, meeting_started_at=started_at,
@@ -115,9 +112,9 @@ class MeetingBench:
                 for seq in range(1, lines + 1)
             )  # fmt: skip
 
-    async def events(self, home: Home, event_type: str) -> list[OutboxMessage]:
-        """The outbox rows of a type in the home, oldest first."""
-        async with self.homes.transactions.begin(TenancyScope(home), read_only=True) as session:
+    async def events(self, event_type: str) -> list[OutboxMessage]:
+        """The outbox rows of a type in the database, oldest first."""
+        async with self.db.transactions.begin(TenancyScope(), read_only=True) as session:
             rows = await session.scalars(
                 select(OutboxMessage)
                 .where(OutboxMessage.event_type == event_type)
@@ -126,17 +123,17 @@ class MeetingBench:
             return list(rows.all())
 
 
-def bearer(home: Home, user_id: uuid.UUID) -> dict[str, str]:
+def bearer(user_id: uuid.UUID) -> dict[str, str]:
     """The Authorization header of a person."""
-    return {"Authorization": f"Bearer person:{user_id}:{home.value}"}
+    return {"Authorization": f"Bearer person:{user_id}"}
 
 
 @pytest_asyncio.fixture
 async def meeting_bench(
     entitlements: EntitlementBench, run_slot: RunSlot
 ) -> AsyncIterator[MeetingBench]:
-    """The native start and end, §10's end and runs over the slot's homes."""
-    transactions = entitlements.homes.transactions
+    """The native start and end, §10's end and runs over the slot's database."""
+    transactions = entitlements.db.transactions
     outbox = EventOutbox(EventTypes([*NOTES.events, *WORKSPACES.events]))
     ports = PortDirectory()
     signal = CaptureSignal()
@@ -165,7 +162,7 @@ async def meeting_bench(
     )
     async with client_of(build_probe_app(extra=routers).app) as http:
         yield MeetingBench(
-            http, entitlements.homes, lifecycle, meter, count, entitlements.clock,
+            http, entitlements.db, lifecycle, meter, count, entitlements.clock,
             LiveTranscript(transactions, metrics), LiveMeetingBinder(ports), signal,
             registry, metrics, ports, run_slot,
         )  # fmt: skip

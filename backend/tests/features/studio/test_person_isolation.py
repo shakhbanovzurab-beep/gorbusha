@@ -1,10 +1,7 @@
 """Everything in Studio is the person's own (studio step 8, ADR 0053): another person's prompt
-is `prompt_not_found` on every route that names it and absent from every list, in their home
+is `prompt_not_found` on every route that names it and absent from every list, in
 or another, and nobody reads another's context or settings."""
 
-import pytest
-
-from gorbusha.core.kernel.homes import Home
 from tests.features.billing.people_bench import bearer
 from tests.features.studio.person_bench import Person, PersonBench, someone
 
@@ -24,11 +21,10 @@ async def owned_prompt(bench: PersonBench, owner: Person) -> str:
     return str(prompt["id"])
 
 
-@pytest.mark.parametrize("home", [Home.RU, Home.EU])
 async def test_another_person_s_prompt_is_not_found_on_every_route(
-    person_bench: PersonBench, home: Home
+    person_bench: PersonBench,
 ) -> None:
-    owner, stranger = someone(Home.RU), someone(home)
+    owner, stranger = someone(), someone()
     prompt_id = await owned_prompt(person_bench, owner)
     headers = bearer(stranger)
     http = person_bench.http

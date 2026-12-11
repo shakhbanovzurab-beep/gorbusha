@@ -4,7 +4,6 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     drop_function,
@@ -12,14 +11,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_application,
     open_function,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "x8a9b0c1d2e3"
 down_revision: str | None = "w7f8a9b0c1d2"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 PUBLIC_SHARE = """
 CREATE FUNCTION files_public_share(digest text)
@@ -43,7 +40,6 @@ $$
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the share links and the public lookup that bypasses RLS by token."""
     op.create_table(
@@ -84,7 +80,6 @@ def upgrade(scope: MigrationScope) -> None:
     open_function("files_public_share", ("text",), (scope.application_role,))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the public lookup and the share links."""
     drop_function("files_public_share", ("text",))

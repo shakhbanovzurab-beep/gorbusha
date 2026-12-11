@@ -14,8 +14,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from gorbusha.core.agent_tools.spec import Reversibility
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.action_cards import ActionCards
 from gorbusha.features.agent.application.run_work import RunWork
@@ -36,7 +35,7 @@ class FrictionJudging:
     """Asks the bound judges for a card's friction and tells them how cards ended."""
 
     def __init__(
-        self, ports: PortDirectory | None, cards: ActionCards, transactions: HomeTransactions
+        self, ports: PortDirectory | None, cards: ActionCards, transactions: Transactions
     ) -> None:
         self._ports = ports
         self._cards = cards
@@ -69,13 +68,13 @@ class FrictionJudging:
             friction = combine(friction, await judge.judge(facts))
         return friction
 
-    def ended(self, home: Home, action_id: UUID, status: str, *, approved: bool = False) -> None:
+    def ended(self, action_id: UUID, status: str, *, approved: bool = False) -> None:
         """Tell the judges how a card ended; a status that is no card's end says nothing."""
         end = CardEnd.APPROVED if approved else ENDS.get(ActionStatus(status))
         if end is None:
             return
         for judge in self._judges():
-            judge.ended(home, action_id, end)
+            judge.ended(action_id, end)
 
     def _judges(self) -> Sequence[FrictionJudge]:
         return () if self._ports is None else self._ports.all(FRICTION_JUDGE)

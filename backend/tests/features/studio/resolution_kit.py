@@ -1,5 +1,5 @@
 """The resolution's bench: a catalogue with defaults, billing's allowance as the test sets it,
-agent's skill reader over the slot's homes, and a person's rows written in their home."""
+agent's skill reader over the slot's database, and a person's rows written in."""
 
 import uuid
 from collections.abc import Sequence
@@ -9,7 +9,6 @@ from uuid import UUID
 
 from prometheus_client import CollectorRegistry
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.installed_skills import InstalledSkills
@@ -46,9 +45,9 @@ class Allowance:
     decisions: dict[ModelTier, TokenDecision] = field(default_factory=dict)
     asked: list[ModelTier] = field(default_factory=list)
 
-    async def decision(self, home: Home, user_id: UUID, tier: ModelTier) -> TokenDecision:
+    async def decision(self, user_id: UUID, tier: ModelTier) -> TokenDecision:
         """The decision of the tier as the test set it."""
-        del home, user_id
+        del user_id
         self.asked.append(tier)
         return self.decisions.get(tier, TokenDecision(TokenRoute.WITHIN_ALLOWANCE))
 
@@ -110,7 +109,7 @@ async def settings_row(
     bench: CatalogueBench,
 ) -> None:
     """The person's settings of a role, as Studio saves them."""
-    async with bench.homes.transactions.begin(TenancyScope(person.home, person.user_id)) as session:
+    async with bench.db.transactions.begin(TenancyScope(person.user_id)) as session:
         session.add(
             RoleModelRecord(
                 user_id=person.user_id, role=role, model_id=model_id, temperature=Decimal("0.30"),
@@ -123,9 +122,9 @@ async def active_prompt(
     bench: CatalogueBench, person: RoutePerson, content: str, skills: Sequence[tuple[str, str]]
 ) -> list[UUID]:
     """The person's active `code` prompt with installed skills `(name, body)` in order."""
-    scope = TenancyScope(person.home, person.user_id)
+    scope = TenancyScope(person.user_id)
     prompt_id, skill_ids = uuid.uuid4(), [uuid.uuid4() for _ in skills]
-    async with bench.homes.transactions.begin(scope) as session:
+    async with bench.db.transactions.begin(scope) as session:
         for skill_id, (name, body) in zip(skill_ids, skills, strict=True):
             session.add(
                 AgentSkillRecord(

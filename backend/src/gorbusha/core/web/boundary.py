@@ -130,7 +130,6 @@ class _HttpExchange:
             scheme=str(self._scope.get("scheme", "")),
             duration_seconds=time.perf_counter() - self._started,
             trace_id=current_trace_id(),
-            home=self._facts.home,
         )
 
     async def _answer_internal_error(self, receive: Receive, send: Send) -> None:

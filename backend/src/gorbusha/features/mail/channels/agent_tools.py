@@ -23,7 +23,7 @@ from gorbusha.core.agent_tools.results import (
     ToolResult,
 )
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.mail.application.mail import FlagChange, Mail, SendRequest
@@ -232,7 +232,7 @@ class _Mail:
 
     mail: Mail
     items: ActionItems
-    transactions: HomeTransactions
+    transactions: Transactions
 
 
 async def _search_mail(
@@ -244,7 +244,6 @@ async def _search_mail(
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
     try:
         found = await mailbox.mail.messages(
-            context.scope.home,
             org,
             folder_id=None,
             query=arguments.query or None,
@@ -279,7 +278,7 @@ async def _read_mail(
     if org is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
     try:
-        found = await mailbox.mail.message(context.scope.home, org, arguments.message_id)
+        found = await mailbox.mail.message(org, arguments.message_id)
     except AppError:
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
     detail = found
@@ -309,7 +308,7 @@ async def _folders(
     org = context.scope.org_id
     if org is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    found = await mailbox.mail.folders(context.scope.home, org)
+    found = await mailbox.mail.folders(org)
     return ToolResult(
         FoldersOutput(
             folders=[
@@ -349,7 +348,7 @@ async def _plan(
         }
         return PlannedEffect((to,), data, org_id=org)
     try:
-        found = await mailbox.mail.message(context.scope.home, org, arguments.message_id)
+        found = await mailbox.mail.message(org, arguments.message_id)
     except AppError:
         return ToolError(ToolErrorCode.NOT_FOUND)
     subject = found.summary.subject
@@ -426,18 +425,16 @@ async def _execute(
         async def effect() -> MailWritten:
             if action == "send":
                 await mailbox.mail.send(
-                    context.scope.home,
                     org,
                     user,
                     SendRequest(tuple(to), tuple(cc), subject, text, None, tuple(files)),
                 )
                 return MailWritten(action="send", message_id=None, folder_id=None)
             if action == "move" and message_id is not None and folder_id is not None:
-                moved = await mailbox.mail.move(context.scope.home, org, message_id, folder_id)
+                moved = await mailbox.mail.move(org, message_id, folder_id)
                 return MailWritten(action="move", message_id=moved.id, folder_id=folder_id)
             if action == "flag" and message_id is not None:
                 await mailbox.mail.set_flags(
-                    context.scope.home,
                     org,
                     message_id,
                     FlagChange(
@@ -448,9 +445,7 @@ async def _execute(
                 return MailWritten(action="flag", message_id=message_id, folder_id=None)
             if message_id is None:
                 raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
-            await mailbox.mail.set_flags(
-                context.scope.home, org, message_id, FlagChange(deleted=True)
-            )
+            await mailbox.mail.set_flags(org, message_id, FlagChange(deleted=True))
             return MailWritten(action="delete", message_id=message_id, folder_id=None)
 
         outcome = await mailbox.items.once(session, (key, f"mail.{action}", 1), MailWritten, effect)
@@ -497,9 +492,7 @@ def _mail_writes(mailbox: _Mail) -> tuple[AgentTool, ...]:
     )
 
 
-def mail_tools(
-    mail: Mail, items: ActionItems, transactions: HomeTransactions
-) -> tuple[AgentTool, ...]:
+def mail_tools(mail: Mail, items: ActionItems, transactions: Transactions) -> tuple[AgentTool, ...]:
     """The bound reads and writes of Leo's `mail` toolset."""
     mailbox = _Mail(mail=mail, items=items, transactions=transactions)
     return (*_mail_reads(mailbox), *_mail_writes(mailbox))

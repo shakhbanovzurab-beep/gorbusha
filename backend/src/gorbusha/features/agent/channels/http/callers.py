@@ -13,7 +13,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.agent.domain.operator import OPERATOR_HOME, OPERATOR_ID
+from gorbusha.features.agent.domain.operator import OPERATOR_ID
 from gorbusha.features.identity.contracts import Principal, bearer_principal, require_admin
 
 type Caller = Callable[..., Awaitable[Principal]]
@@ -39,6 +39,6 @@ def operator_mount(ports: PortDirectory) -> Mount:
     admin = require_admin(ports)
 
     async def operator(_: Annotated[None, Depends(admin)]) -> Principal:
-        return Principal(OPERATOR_ID, OPERATOR_HOME, OPERATOR_TOKEN_VERSION)
+        return Principal(OPERATOR_ID, OPERATOR_TOKEN_VERSION)
 
     return Mount("/v1/admin/agent", ["admin"], operator)

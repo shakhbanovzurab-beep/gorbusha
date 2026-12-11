@@ -6,7 +6,6 @@ import uuid
 
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.domain.broadcasts import AUDIENCE, ON_STAGE, VIEWERS_MAX
 from gorbusha.features.meetings.infrastructure.stream_records import StreamBanRecord, StreamRecord
@@ -103,7 +102,7 @@ async def test_the_waiting_room_lets_a_viewer_in_only_when_the_host_admits(
 
 
 async def test_a_banned_viewer_is_refused_and_a_full_broadcast_turns_the_next_one_away(
-    broadcast_bench: BroadcastBench, homes: DatabaseAccess
+    broadcast_bench: BroadcastBench, db: DatabaseAccess
 ) -> None:
     host = uuid.uuid4()
     broadcast_id, token = await broadcast_bench.create(host)
@@ -117,7 +116,7 @@ async def test_a_banned_viewer_is_refused_and_a_full_broadcast_turns_the_next_on
 
     full = await broadcast_bench.join(token, "Сто первый")
     banned_one = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, host)) as session:
+    async with db.transactions.begin(TenancyScope(host)) as session:
         stream = (await session.scalars(select(StreamRecord))).one()
         session.add(
             StreamBanRecord(

@@ -1,6 +1,6 @@
-"""The library and a meeting's page within §16.3 on a seeded home (notes step 7a).
+"""The library and a meeting's page within §16.3 on a seeded database (notes step 7a).
 
-The home holds 2 000 meetings of one person — each with a run, a write-up listing eight
+the database holds 2 000 meetings of one person — each with a run, a write-up listing eight
 findings, a map and three participants — among 3 000 meetings of others, half of them in
 a workspace the person is not in. Through the app, a first page, a deep page and a
 meeting's page each answer within the cabinet's read objective: p95 at most 300 ms.
@@ -14,7 +14,6 @@ from typing import Final
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
 from tests.features.notes.library_bench import LibraryBench, bearer
 from tests.harness.connections import Connection, fetch_value
 from tests.harness.run_slot import RunSlot
@@ -68,7 +67,7 @@ FROM people, generate_series(0, 7) AS n
 
 
 async def seed(connection: Connection, person: uuid.UUID) -> None:
-    """The seeded home, its workspace written as the tables' owner."""
+    """The seeded database, its workspace written as the tables' owner."""
     org = uuid.uuid4()
     async with connection.transaction():
         await connection.execute(
@@ -103,7 +102,7 @@ async def test_the_library_and_a_meeting_s_page_answer_within_the_objective(
     library_bench: LibraryBench, run_slot: RunSlot
 ) -> None:
     person = uuid.uuid4()
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     await seed(connection, person)
     deep = (await library_bench.get(person, "/v1/notes", limit=100)).json()["next_cursor"]
     middle = await fetch_value(connection, "SELECT md5('m' || 1000)::uuid")

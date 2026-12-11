@@ -112,11 +112,11 @@ async def transport(lifecycle: LifecycleBench, valkey: Redis) -> AsyncIterator[T
     _registry, _http, outbox = connect.wiring
     async with httpx.AsyncClient(transport=httpx.MockTransport(route)) as http:
         tokens = GrantTokens(
-            connect.homes.transactions, TokenTools(registry, http, connect.keys, outbox, metrics)
+            connect.db.transactions, TokenTools(registry, http, connect.keys, outbox, metrics)
         )
         guards = ProviderGuards(valkey, RateLimiter(valkey, KeyValueMetrics(counters)))
         parts = SessionParts(tokens, guards, http, metrics, tracing.get_tracer("test"))
-        access = ConnectorProviderAccess(connect.homes.transactions, registry, parts)
+        access = ConnectorProviderAccess(connect.db.transactions, registry, parts)
         yield TransportBench(access, api, lifecycle, spans, counters)
 
 

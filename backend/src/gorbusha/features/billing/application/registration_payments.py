@@ -10,10 +10,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -69,7 +68,7 @@ class PaymentProvider(Protocol):
 class PaymentWiring:
     """What the registration invoice works with, built once per process."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     outbox: EventOutbox
     ledger: SubscriptionLedger
@@ -123,14 +122,13 @@ class RegistrationPayments:
             id=new_id(),
             user_id=principal.user_id,
             account_id=account_id,
-            home=principal.home.value,
             order_id=order_id,
             amount_minor=amount,
             currency=Currency.RUB.value,
             status="pending",
             description=f"Подписка Gorbusha · {plan.slug}",
         )
-        async with self._wiring.transactions.begin(TenancyScope(Home.EU)) as session:
+        async with self._wiring.transactions.begin(TenancyScope()) as session:
             session.add(payment)
         try:
             started = await self._wiring.provider.init(
@@ -159,7 +157,7 @@ class RegistrationPayments:
     async def pending(self, principal: Principal) -> PendingPayment:
         """The owner's pending account, so a returning person can finish its payment."""
         async with self._wiring.transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
+            TenancyScope(principal.user_id), read_only=True
         ) as session:
             memberships = await self._wiring.ports.get(ACCOUNT_READER).memberships(
                 session, principal.user_id
@@ -182,9 +180,7 @@ class RegistrationPayments:
     async def status(self, principal: Principal, account_id: UUID) -> PaymentState:
         """The latest invoice of the owner's account."""
         await self._require_owner(principal, account_id)
-        async with self._wiring.transactions.begin(
-            TenancyScope(Home.EU), read_only=True
-        ) as session:
+        async with self._wiring.transactions.begin(TenancyScope(), read_only=True) as session:
             payment = await session.scalar(
                 select(PaymentRecord)
                 .where(
@@ -208,7 +204,7 @@ class RegistrationPayments:
         status = str(payload.get("Status") or "").upper()
         if not order_id:
             raise AppError("payment_notification_invalid", HTTPStatus.BAD_REQUEST)
-        async with self._wiring.transactions.begin(TenancyScope(Home.EU)) as session:
+        async with self._wiring.transactions.begin(TenancyScope()) as session:
             payment = await session.scalar(
                 select(PaymentRecord).where(PaymentRecord.order_id == order_id).with_for_update()
             )
@@ -231,8 +227,7 @@ class RegistrationPayments:
         """Give the paid account its plan and subscription, idempotently."""
         plan, _ = await self._plan()
         now = datetime.now(UTC)
-        home = Home(payment.home)
-        async with self._wiring.transactions.begin(TenancyScope(home, payment.user_id)) as session:
+        async with self._wiring.transactions.begin(TenancyScope(payment.user_id)) as session:
             await self._wiring.ledger.record(
                 session,
                 payment.user_id,
@@ -255,7 +250,7 @@ class RegistrationPayments:
                 ),
             )
         await self._wiring.ports.get(REGISTRATION_ACCOUNTS).activate(
-            home, payment.user_id, payment.account_id, plan.id
+            payment.user_id, payment.account_id, plan.id
         )
 
     async def _require_pending_owner(self, principal: Principal, account_id: UUID) -> None:
@@ -266,7 +261,7 @@ class RegistrationPayments:
 
     async def _require_owner(self, principal: Principal, account_id: UUID) -> AccountStatus:
         async with self._wiring.transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
+            TenancyScope(principal.user_id), read_only=True
         ) as session:
             memberships = await self._wiring.ports.get(ACCOUNT_READER).memberships(
                 session, principal.user_id
@@ -286,9 +281,7 @@ class RegistrationPayments:
 
     async def _plan(self) -> tuple[TariffRecord, int]:
         settings = self._wiring.settings
-        async with self._wiring.transactions.begin(
-            TenancyScope(Home.EU), read_only=True
-        ) as session:
+        async with self._wiring.transactions.begin(TenancyScope(), read_only=True) as session:
             plan = await session.scalar(
                 select(TariffRecord).where(
                     TariffRecord.slug == settings.billing_registration_plan_slug
@@ -302,7 +295,7 @@ class RegistrationPayments:
         return plan, amount
 
     async def _save_provider(self, order_id: str, started: TbankPayment) -> None:
-        async with self._wiring.transactions.begin(TenancyScope(Home.EU)) as session:
+        async with self._wiring.transactions.begin(TenancyScope()) as session:
             payment = await self._payment(session, order_id)
             if payment is not None:
                 payment.payment_id = started.payment_id
@@ -310,14 +303,14 @@ class RegistrationPayments:
                 payment.updated_at = datetime.now(UTC)
 
     async def _mark_failed(self, order_id: str) -> None:
-        async with self._wiring.transactions.begin(TenancyScope(Home.EU)) as session:
+        async with self._wiring.transactions.begin(TenancyScope()) as session:
             payment = await self._payment(session, order_id)
             if payment is not None:
                 payment.status = "failed"
                 payment.updated_at = datetime.now(UTC)
 
     async def _mark_paid(self, payment_id: UUID) -> None:
-        async with self._wiring.transactions.begin(TenancyScope(Home.EU)) as session:
+        async with self._wiring.transactions.begin(TenancyScope()) as session:
             payment = await session.get(PaymentRecord, payment_id, with_for_update=True)
             if payment is not None and payment.status != "paid":
                 now = datetime.now(UTC)

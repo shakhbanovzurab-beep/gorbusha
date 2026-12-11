@@ -2,7 +2,6 @@
 
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.shop_bot.application.context import ShopParts, Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
@@ -13,17 +12,9 @@ from gorbusha.features.shop_bot.application.flow_checkout import CheckoutFlow
 from gorbusha.features.shop_bot.application.flow_favorites import FavoriteFlow
 from gorbusha.features.shop_bot.application.flow_manager import ManagerFlow
 from gorbusha.features.shop_bot.application.reply import reply, send
-from gorbusha.features.shop_bot.application.screens import (
-    contact,
-    customer_orders,
-    main_menu,
-)
+from gorbusha.features.shop_bot.application.screens import contact, customer_orders, main_menu
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
-from gorbusha.features.shop_bot.contracts.bot import (
-    BotSender,
-    BotTarget,
-    BotUpdate,
-)
+from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget, BotUpdate
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
     AccountStatus,
@@ -62,21 +53,15 @@ class ShopHandler:
             )
         )
 
-    async def handle(
-        self,
-        home: Home,
-        account_id: UUID,
-        update: BotUpdate,
-        sender: BotSender,
-    ) -> bool:
-        settings = await self._settings.read(home, account_id)
+    async def handle(self, account_id: UUID, update: BotUpdate, sender: BotSender) -> bool:
+        settings = await self._settings.read(account_id)
         if not settings.enabled:
             return False
-        account = await self._account(home, account_id)
+        account = await self._account(account_id)
         if account is None or account.status is not AccountStatus.ACTIVE:
             return True
-        customer = await self._customers.touch(home, account_id, update.user)
-        turn = Turn(home, account_id, account.kind, customer, settings, account, update, sender)
+        customer = await self._customers.touch(account_id, update.user)
+        turn = Turn(account_id, account.kind, customer, settings, account, update, sender)
         if update.callback_id:
             await sender.answer(_target(turn), update.callback_id)
             await self._callback(turn)
@@ -86,7 +71,7 @@ class ShopHandler:
         return True
 
     async def _message(self, turn: Turn) -> None:
-        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        session = await self._sessions.get(turn.account_id, turn.update.user.id)
         if session is not None and session.state in CHECKOUT:
             await self._checkout.step(turn, session)
             return
@@ -153,16 +138,16 @@ class ShopHandler:
 
     async def _show_orders(self, turn: Turn, data: str) -> None:
         del data
-        orders = await self._orders.for_customer(turn.home, turn.account_id, turn.customer.id)
+        orders = await self._orders.for_customer(turn.account_id, turn.customer.id)
         await _send_text(turn, customer_orders(orders))
 
     async def _contact(self, turn: Turn, data: str) -> None:
         del data
         await _send_text(turn, contact(turn.settings))
 
-    async def _account(self, home: Home, account_id: UUID) -> PublicAccount | None:
+    async def _account(self, account_id: UUID) -> PublicAccount | None:
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             return await self._ports.get(PUBLIC_ACCOUNT_READER).public_account(session, account_id)
 
@@ -176,4 +161,4 @@ async def _send_text(turn: Turn, text: str) -> None:
 
 
 def _target(turn: Turn) -> BotTarget:
-    return BotTarget(turn.home, turn.account_id, turn.update.chat_id)
+    return BotTarget(turn.account_id, turn.update.chat_id)

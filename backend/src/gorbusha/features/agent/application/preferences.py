@@ -15,7 +15,7 @@ from typing import Protocol
 
 from sqlalchemy.dialects.postgresql import insert
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.domain.preferences import (
@@ -68,7 +68,7 @@ class AgentPreferences:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         models: LeoModels | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

@@ -1,7 +1,7 @@
 """LiveKit's egress messages for meetings: a call's video recording and its reports (A7).
 
 A recording is the room's composite — the speaker layout — at the staging preset of 540p and 15
-frames a second, an MP4 written straight into the owner's home bucket with the credentials of
+frames a second, an MP4 written straight into the database bucket with the credentials of
 the request, never kept in egress's own config. A report reads LiveKit's status and the file
 it wrote; a webhook's egress arrives as protobuf's JSON and is read the same way.
 """

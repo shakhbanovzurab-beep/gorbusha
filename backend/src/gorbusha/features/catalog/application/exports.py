@@ -9,9 +9,8 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import Disposition, ObjectStorage
@@ -70,8 +69,8 @@ class CatalogExports:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        objects: Mapping[Home, ObjectStorage],
+        transactions: Transactions,
+        objects: ObjectStorage,
         tasks: CatalogTaskSender,
     ) -> None:
         self._transactions = transactions
@@ -79,9 +78,7 @@ class CatalogExports:
         self._tasks = tasks
         self._reads = CatalogReads(transactions)
 
-    async def create(
-        self, home: Home, org_id: UUID, user_id: UUID, draft: ExportDraft
-    ) -> ExportFacts:
+    async def create(self, org_id: UUID, user_id: UUID, draft: ExportDraft) -> ExportFacts:
         """Queue an export; the worker writes the file and the signed URL answers later."""
         _checked(draft)
         export_id = new_id()
@@ -96,26 +93,26 @@ class CatalogExports:
             keys=list(draft.keys),
             fields=list(draft.fields),
         )
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             session.add(row)
         try:
             await self._tasks.send(
                 BUILD_EXPORT,
-                BuildExportPayload(home=home, org_id=org_id, user_id=user_id, export_id=export_id),
+                BuildExportPayload(org_id=org_id, user_id=user_id, export_id=export_id),
             )
         except TaskQueueUnavailableError:
-            await self._fail(home, org_id, export_id, "queue_unavailable")
+            await self._fail(org_id, export_id, "queue_unavailable")
             raise AppError("export_unavailable", HTTPStatus.SERVICE_UNAVAILABLE) from None
         return ExportFacts(export_id, "queued", draft.export_format, None, None, None, None)
 
-    async def status(self, home: Home, org_id: UUID, user_id: UUID, export_id: UUID) -> ExportFacts:
+    async def status(self, org_id: UUID, user_id: UUID, export_id: UUID) -> ExportFacts:
         """The job's state and, when ready, a signed download link."""
-        row = await self._row(home, org_id, user_id, export_id)
+        row = await self._row(org_id, user_id, export_id)
         if row.state != "ready" or row.object_key is None:
             return ExportFacts(
                 row.id, row.state, row.format, None, row.size_bytes, row.expires_at, row.error_code
             )
-        signed = await self._objects[home].presign_get(
+        signed = await self._objects.presign_get(
             row.object_key,
             filename=f"catalog-{row.id}.{EXTENSIONS[row.format]}",
             disposition=Disposition.ATTACHMENT,
@@ -125,26 +122,24 @@ class CatalogExports:
             row.id, row.state, row.format, signed.url, row.size_bytes, row.expires_at, None
         )
 
-    async def run(self, home: Home, org_id: UUID, user_id: UUID, export_id: UUID) -> None:
+    async def run(self, org_id: UUID, user_id: UUID, export_id: UUID) -> None:
         """Build the file in the worker and mark the job ready or failed."""
-        row = await self._row(home, org_id, user_id, export_id)
+        row = await self._row(org_id, user_id, export_id)
         if row.state != "queued":
             return
-        await self._set_state(home, org_id, export_id, "running")
+        await self._set_state(org_id, export_id, "running")
         try:
             filters = _filters_from(row)
-            exported = await self._reads.all_rows(home, org_id, filters)
-            offers = await self._reads.offers_for_keys(
-                home, org_id, [item.key for item in exported]
-            )
+            exported = await self._reads.all_rows(org_id, filters)
+            offers = await self._reads.offers_for_keys(org_id, [item.key for item in exported])
             data, content_type, extension = build_export(row.format, row.fields, exported, offers)
             key = f"exports/{user_id}/{export_id}.{extension}"
-            await self._objects[home].put(key, data, content_type=content_type)
+            await self._objects.put(key, data, content_type=content_type)
         except Exception as error:  # noqa: BLE001 — the failed job is a code, not a trace
-            await self._fail(home, org_id, export_id, _failure_code(error))
+            await self._fail(org_id, export_id, _failure_code(error))
             return
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             record = await session.get(CatalogExport, export_id, with_for_update=True)
             if record is None:
                 return
@@ -155,9 +150,9 @@ class CatalogExports:
             record.expires_at = now + LIFETIME
             record.error_code = None
 
-    async def _row(self, home: Home, org_id: UUID, user_id: UUID, export_id: UUID) -> CatalogExport:
+    async def _row(self, org_id: UUID, user_id: UUID, export_id: UUID) -> CatalogExport:
         async with self._transactions.begin(
-            TenancyScope(home, user_id, org_id), read_only=True
+            TenancyScope(user_id, org_id), read_only=True
         ) as session:
             row = await session.scalar(
                 select(CatalogExport).where(
@@ -170,14 +165,14 @@ class CatalogExports:
             raise AppError("export_not_found", HTTPStatus.NOT_FOUND)
         return row
 
-    async def _set_state(self, home: Home, org_id: UUID, export_id: UUID, state: str) -> None:
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+    async def _set_state(self, org_id: UUID, export_id: UUID, state: str) -> None:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             record = await session.get(CatalogExport, export_id, with_for_update=True)
             if record is not None:
                 record.state = state
 
-    async def _fail(self, home: Home, org_id: UUID, export_id: UUID, code: str) -> None:
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+    async def _fail(self, org_id: UUID, export_id: UUID, code: str) -> None:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             record = await session.get(CatalogExport, export_id, with_for_update=True)
             if record is not None:
                 record.state = "failed"

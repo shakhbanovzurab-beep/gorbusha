@@ -26,7 +26,6 @@ from gorbusha.core.ai.results import (
     LiveToolsCancelled,
     LiveTurnEnd,
 )
-from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import AiBench, Doubles, ai_bench, context, set_prices
 from tests.core.ai.live_scenarios import Reader, gemini_scenario, openai_scenario
 from tests.doubles.live_server import LiveServer, client_tls, live_server
@@ -42,9 +41,9 @@ SECOND_AT_16K = b"\x00\x00" * 16_000
 
 
 async def rows(run_slot: RunSlot) -> list[dict[str, object]]:
-    """Cost rows of the EU home in the order of their minutes."""
+    """Cost rows of the database in the order of their minutes."""
     found = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT effect_key, kind, units, input_tokens, input_audio_tokens, output_tokens, "
         "output_audio_tokens, cost_usd FROM provider_costs ORDER BY created_at",
     )
@@ -61,33 +60,33 @@ def heard(count: int) -> Callable[[list[LiveEvent]], bool]:
     return lambda events: len(finals(events)) == count
 
 
-async def transcribing(homes: DatabaseAccess, server: LiveServer) -> AiBench:
+async def transcribing(db: DatabaseAccess, server: LiveServer) -> AiBench:
     """A bench with OpenAI Realtime at the local server and the model priced per second."""
-    await set_prices(homes.transactions, TRANSCRIBER, audio_second="0.000283333333")
+    await set_prices(db.transactions, TRANSCRIBER, audio_second="0.000283333333")
     realtime = OpenAiRealtime("probe-key", server.url + "/v1/realtime", tls=client_tls())
-    return ai_bench(homes.transactions, doubles=Doubles(realtime=realtime))
+    return ai_bench(db.transactions, doubles=Doubles(realtime=realtime))
 
 
-async def speaking(homes: DatabaseAccess, server: LiveServer) -> AiBench:
+async def speaking(db: DatabaseAccess, server: LiveServer) -> AiBench:
     """A bench with Gemini Live at the local server and both of its models priced."""
     await set_prices(
-        homes.transactions, TRANSLATOR,
+        db.transactions, TRANSLATOR,
         input_audio_token="0.0000035", output_audio_token="0.000021",
     )  # fmt: skip
     await set_prices(
-        homes.transactions, VOICE, input_token="0.00000075", input_audio_token="0.000003",
+        db.transactions, VOICE, input_token="0.00000075", input_audio_token="0.000003",
         output_token="0.0000045", output_audio_token="0.000012",
     )  # fmt: skip
     base_url = server.url.replace("wss://", "https://")
     gemini = GeminiLive(gemini_client("probe-key", base_url, tls=client_tls()))
-    return ai_bench(homes.transactions, doubles=Doubles(gemini=gemini))
+    return ai_bench(db.transactions, doubles=Doubles(gemini=gemini))
 
 
 async def test_a_three_minute_transcription_writes_a_row_per_minute(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     async with live_server(openai_scenario(seconds=60.0)) as server:
-        bench = await transcribing(homes, server)
+        bench = await transcribing(db, server)
         setup = LiveTranscriptionSetup(languages=("ru", "en"))
         async with bench.providers.open_transcription_stream(
             context("stream:m1"), TRANSCRIBER, setup
@@ -114,10 +113,10 @@ async def test_a_three_minute_transcription_writes_a_row_per_minute(
 
 
 async def test_a_dropped_socket_ends_the_session_and_its_audio_is_still_billed(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     async with live_server(openai_scenario(seconds=0.5, drop_after=1)) as server:
-        bench = await transcribing(homes, server)
+        bench = await transcribing(db, server)
         async with bench.providers.open_transcription_stream(
             context("stream:m2"), TRANSCRIBER, LiveTranscriptionSetup()
         ) as session:
@@ -137,11 +136,11 @@ async def test_a_dropped_socket_ends_the_session_and_its_audio_is_still_billed(
     [(429, AiFailure.RATE_LIMITED, 1), (500, AiFailure.PROVIDER_ERROR, 2)],
 )
 async def test_a_refused_connection_is_retried_once_only_when_transient(
-    homes: DatabaseAccess, run_slot: RunSlot, status: int, failure: AiFailure, attempts: int
+    db: DatabaseAccess, run_slot: RunSlot, status: int, failure: AiFailure, attempts: int
 ) -> None:
     async with live_server(openai_scenario()) as server:
         server.refuse_with = status
-        bench = await transcribing(homes, server)
+        bench = await transcribing(db, server)
         with pytest.raises(AiCallError) as refused:
             async with bench.providers.open_transcription_stream(
                 context(), TRANSCRIBER, LiveTranscriptionSetup()
@@ -153,9 +152,9 @@ async def test_a_refused_connection_is_retried_once_only_when_transient(
     assert await rows(run_slot) == []
 
 
-async def test_a_session_whose_setup_is_refused_does_not_open(homes: DatabaseAccess) -> None:
+async def test_a_session_whose_setup_is_refused_does_not_open(db: DatabaseAccess) -> None:
     async with live_server(openai_scenario(refuse_setup=True)) as server:
-        bench = await transcribing(homes, server)
+        bench = await transcribing(db, server)
         with pytest.raises(AiCallError) as refused:
             async with bench.providers.open_transcription_stream(
                 context(), TRANSCRIBER, LiveTranscriptionSetup()
@@ -166,10 +165,10 @@ async def test_a_session_whose_setup_is_refused_does_not_open(homes: DatabaseAcc
 
 
 async def test_a_translation_streams_texts_and_speech_and_meters_audio_tokens(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     async with live_server(gemini_scenario()) as server:
-        bench = await speaking(homes, server)
+        bench = await speaking(db, server)
         async with bench.providers.open_translation_stream(
             context("call:t1"), TRANSLATOR, NativeTranslationSetup("pl")
         ) as session:
@@ -197,12 +196,12 @@ async def test_a_translation_streams_texts_and_speech_and_meters_audio_tokens(
 
 
 async def test_a_voice_session_hands_tool_calls_over_and_returns_their_results(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     tool = ToolSchema("consult", "Ask Leo a question.", {"type": "object"})
     setup = VoiceSetup("You are a careful assistant.", "Zephyr", tools=(tool,))
     async with live_server(gemini_scenario(tool_call=True)) as server:
-        bench = await speaking(homes, server)
+        bench = await speaking(db, server)
         async with bench.providers.open_voice_session(context(), VOICE, setup) as session:
             reader = Reader().start(session)
             await session.send_audio(SECOND_AT_16K)
@@ -225,11 +224,11 @@ async def test_a_voice_session_hands_tool_calls_over_and_returns_their_results(
 
 
 async def test_a_voice_session_says_when_the_model_ends_its_turn_or_is_interrupted(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     setup = VoiceSetup("You are a careful assistant.", "Charon")
     async with live_server(gemini_scenario(interrupted=True)) as server:
-        bench = await speaking(homes, server)
+        bench = await speaking(db, server)
         async with bench.providers.open_voice_session(context(), VOICE, setup) as session:
             reader = Reader().start(session)
             await session.send_audio(SECOND_AT_16K)
@@ -246,10 +245,10 @@ async def test_a_voice_session_says_when_the_model_ends_its_turn_or_is_interrupt
 
 
 async def test_a_broken_live_session_is_billed_at_its_audio_floor(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     async with live_server(gemini_scenario(drop=True)) as server:
-        bench = await speaking(homes, server)
+        bench = await speaking(db, server)
         async with bench.providers.open_translation_stream(
             context("call:t2"), TRANSLATOR, NativeTranslationSetup("de")
         ) as session:
@@ -265,9 +264,9 @@ async def test_a_broken_live_session_is_billed_at_its_audio_floor(
 
 @pytest.mark.parametrize("model", [TRANSLATOR, ModelRef(Provider.OPENROUTER, "probe/translate")])
 async def test_without_a_client_for_the_model_a_session_is_refused(
-    homes: DatabaseAccess, model: ModelRef
+    db: DatabaseAccess, model: ModelRef
 ) -> None:
-    bench = ai_bench(homes.transactions)
+    bench = ai_bench(db.transactions)
 
     with pytest.raises(AiCallError) as refused:
         bench.providers.open_translation_stream(context(), model, NativeTranslationSetup("en"))
@@ -275,11 +274,9 @@ async def test_without_a_client_for_the_model_a_session_is_refused(
     assert refused.value.failure is AiFailure.MODEL_UNAVAILABLE
 
 
-async def test_an_unpriced_live_model_is_refused_before_it_connects(
-    homes: DatabaseAccess,
-) -> None:
+async def test_an_unpriced_live_model_is_refused_before_it_connects(db: DatabaseAccess) -> None:
     async with live_server(gemini_scenario()) as server:
-        bench = await speaking(homes, server)
+        bench = await speaking(db, server)
         unpriced = ModelRef(Provider.GOOGLE, "gemini-probe-live")
         with pytest.raises(AiCallError) as refused:
             async with bench.providers.open_translation_stream(

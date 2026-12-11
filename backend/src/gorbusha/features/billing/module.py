@@ -1,6 +1,6 @@
 """The billing slice as composition sees it (billing plan §3.1).
 
-Step 2 added the catalogue in the EU home with the admin's plan and promo code routes;
+Step 2 added the catalogue in the database with the admin's plan and promo code routes;
 step 3 subscriptions, the cached `Entitlements` and billing's part of the native
 `/v1/auth/me`. Step 4 adds the month's minutes with their allowance, and step 5 the weekly
 tokens, the packs ledger and its settlement of cost rows, and step 6 the person's plans,

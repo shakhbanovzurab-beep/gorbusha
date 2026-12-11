@@ -19,7 +19,7 @@ from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.sources import ArtifactRef
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.sql_query import SqlRunner
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.features.analytics.channels.agent_charts import ChartArgs, chart, chart_problem
 
 TOOLSET: Final = "analytics"
@@ -162,7 +162,7 @@ def _rows(columns: Sequence[str], values: Sequence[Sequence[object]]) -> list[di
     ]
 
 
-def query_tool(transactions: HomeTransactions) -> ReadTool[QueryArgs, QueryOut]:
+def query_tool(transactions: Transactions) -> ReadTool[QueryArgs, QueryOut]:
     """The bound SQL query of Leo's analytics toolset."""
     runner = SqlRunner(transactions, allowed_tables=ANALYTICS_TABLES, max_rows=QUERY_ROWS)
 
@@ -170,7 +170,7 @@ def query_tool(transactions: HomeTransactions) -> ReadTool[QueryArgs, QueryOut]:
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        answer = await runner.run(context.scope.home, org, arguments.sql)
+        answer = await runner.run(org, arguments.sql)
         if answer.error is not None:
             return ToolResult(
                 QueryOut(

@@ -123,10 +123,10 @@ def test_a_tracked_latency_joins_its_journey_s_dashboard_without_a_promise_line(
     chart = panels[-1]
     queries = [target["expr"] for target in chart["targets"]]
     assert chart["title"] == "Скорость по домам"
-    buckets = "http_server_request_duration_seconds_bucket"
+    bucket = "http_server_request_duration_seconds_bucket"
     assert queries == [
-        f'histogram_quantile(0.95, sum by (le) (rate({buckets}{{home="eu"}}[5m])))',
-        f"histogram_quantile(0.95, sum by (le) (rate({buckets}[5m])))",
+        f'histogram_quantile(0.95, sum by (le) (rate({bucket}{{home="eu"}}[5m])))',
+        f"histogram_quantile(0.95, sum by (le) (rate({bucket}[5m])))",
     ]
     assert "journey-leo-turn" in boards
     with pytest.raises(ValueError, match="серий"):

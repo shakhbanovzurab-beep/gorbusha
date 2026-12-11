@@ -22,8 +22,7 @@ from sqlalchemy import Uuid, bindparam, func, select, text, update
 from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.contracts import AppendOutcome, LiveLine, StoredLine
 from gorbusha.features.notes.domain.meetings import MeetingStatus
@@ -60,19 +59,19 @@ class _Facts:
 class LiveTranscript:
     """The `meetings.transcript_store` binding."""
 
-    def __init__(self, transactions: HomeTransactions, metrics: TranscriptMetrics) -> None:
+    def __init__(self, transactions: Transactions, metrics: TranscriptMetrics) -> None:
         self._transactions = transactions
         self._metrics = metrics
 
-    async def append(self, home: Home, lines: Sequence[LiveLine]) -> AppendOutcome:
+    async def append(self, lines: Sequence[LiveLine]) -> AppendOutcome:
         """Store a batch; replays are ignored and refused lines counted, never raised."""
         if not lines:
             return AppendOutcome(0, 0, 0)
         try:
-            return await self._append(home, lines)
+            return await self._append(lines)
         except Exception:
             self._metrics.lines(LineOutcome.FAILED, len(lines))
-            log.exception("Пачка строк расшифровки не сохранена", home=home.value, lines=len(lines))
+            log.exception("Пачка строк расшифровки не сохранена", lines=len(lines))
             raise
 
     async def tail(
@@ -91,9 +90,9 @@ class LiveTranscript:
         )
         return [stored_line(row) for row in reversed(rows.all())]
 
-    async def _append(self, home: Home, lines: Sequence[LiveLine]) -> AppendOutcome:
+    async def _append(self, lines: Sequence[LiveLine]) -> AppendOutcome:
         ids = sorted({line.meeting_id for line in lines})
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             found = (await session.execute(FACTS_SQL, {"ids": ids})).all()
             facts = {
                 row.id: _Facts(row.org_id, row.started_at, row.status != MeetingStatus.ACTIVE.value)
@@ -104,7 +103,7 @@ class LiveTranscript:
             stored = await _insert(session, groups.pop(None, []))
             await _unsettle(session, [m for m, f in facts.items() if f.ended and f.org_id is None])
         for org_id, rows in groups.items():
-            async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
                 stored += await _insert(session, rows)
                 await _unsettle(
                     session, [m for m, f in facts.items() if f.ended and f.org_id == org_id]
@@ -115,9 +114,7 @@ class LiveTranscript:
         self._metrics.lines(LineOutcome.REFUSED, refused)
         self._metrics.lines(LineOutcome.CUT, cut)
         if refused:
-            log.warning(
-                "Строки встреч, которые не хранятся, отброшены", home=home.value, lines=refused
-            )
+            log.warning("Строки встреч, которые не хранятся, отброшены", lines=refused)
         return AppendOutcome(stored, replayed, refused)
 
 

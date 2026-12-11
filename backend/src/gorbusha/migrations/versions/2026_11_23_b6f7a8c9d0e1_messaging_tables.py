@@ -14,7 +14,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     ENABLE_ROW_SECURITY,
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
@@ -23,14 +22,12 @@ from gorbusha.core.db.migration_scope import (
     revoke_from_application,
     revoke_from_sweeper,
     run_ddl,
-    runs_in,
 )
 
 revision: str = "b6f7a8c9d0e1"
 down_revision: str | None = "a5e6f7b8c9d0"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 KINDS = "'direct', 'support'"
 MESSAGE_KINDS = "'text', 'image', 'video', 'document', 'audio', 'video_note', 'location'"
@@ -92,7 +89,6 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the messaging tables and open them to the two sides of a conversation."""
     _conversations()
@@ -356,7 +352,6 @@ def _releases() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the messaging tables and the release queue."""
     op.execute("DROP TRIGGER message_attachments_released ON message_attachments")

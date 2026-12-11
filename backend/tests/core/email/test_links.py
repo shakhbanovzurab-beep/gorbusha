@@ -12,7 +12,6 @@ from pydantic import SecretStr
 
 from gorbusha.core.email.links import UnsubscribeLinks, Unsubscription
 from gorbusha.core.email.messages import EmailKind
-from gorbusha.core.kernel.homes import Home
 from tests.core.email.bench import DRAFT_SECRET, LINK_SECRET, USER_ID, mail_links
 
 
@@ -29,32 +28,31 @@ def draft_token(user_id: UUID, secret: SecretStr = DRAFT_SECRET) -> str:
     return f"{raw}.{hmac.new(key, raw.encode(), hashlib.sha256).hexdigest()[:32]}"
 
 
-V2_TOKEN = token_of(mail_links().url(Home.EU, USER_ID, EmailKind.NOTIFICATION))
+V2_TOKEN = token_of(mail_links().url(USER_ID, EmailKind.NOTIFICATION))
 
 
-@pytest.mark.parametrize("home", list(Home))
 @pytest.mark.parametrize("kind", [EmailKind.NOTIFICATION, EmailKind.NEWSLETTER])
-def test_a_v2_link_names_its_home_person_and_kind(home: Home, kind: EmailKind) -> None:
+def test_a_v2_link_names_its_person_and_kind(kind: EmailKind) -> None:
     links = mail_links()
-    url = links.url(home, USER_ID, kind)
+    url = links.url(USER_ID, kind)
 
     assert url is not None
     assert url.startswith("https://gorbusha.example/v1/unsubscribe?t=v2.")
-    assert links.read(token_of(url)) == Unsubscription(home, USER_ID, kind)
+    assert links.read(token_of(url)) == Unsubscription(USER_ID, kind)
 
 
 def test_account_mail_has_no_link_and_development_without_the_secret_signs_none() -> None:
     unsigned = UnsubscribeLinks("https://gorbusha.example", None, None)
 
-    assert mail_links().url(Home.EU, USER_ID, EmailKind.ACCOUNT) is None
-    assert unsigned.url(Home.EU, USER_ID, EmailKind.NEWSLETTER) is None
+    assert mail_links().url(USER_ID, EmailKind.ACCOUNT) is None
+    assert unsigned.url(USER_ID, EmailKind.NEWSLETTER) is None
     assert unsigned.read(V2_TOKEN) is None
 
 
-def test_a_draft_link_suppresses_newsletters_in_the_russian_home() -> None:
+def test_a_draft_link_suppresses_newsletters() -> None:
     asked = mail_links().read(draft_token(USER_ID))
 
-    assert asked == Unsubscription(Home.RU, USER_ID, EmailKind.NEWSLETTER, from_draft=True)
+    assert asked == Unsubscription(USER_ID, EmailKind.NEWSLETTER, from_draft=True)
 
 
 @pytest.mark.parametrize(
@@ -70,7 +68,7 @@ def test_a_draft_link_suppresses_newsletters_in_the_russian_home() -> None:
         token_of(
             UnsubscribeLinks(
                 "https://gorbusha.example", SecretStr("another-secret-" * 3), None
-            ).url(Home.EU, USER_ID, EmailKind.NOTIFICATION)
+            ).url(USER_ID, EmailKind.NOTIFICATION)
         ),
         draft_token(USER_ID, SecretStr("not-the-draft-secret")),
         draft_token(USER_ID)[:-1],

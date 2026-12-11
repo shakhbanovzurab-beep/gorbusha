@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.billing.contracts import ENTITLEMENTS
@@ -65,7 +64,7 @@ class FileContent:
     def __init__(
         self,
         ports: PortDirectory,
-        objects: Mapping[Home, ObjectStorage],
+        objects: ObjectStorage,
         services: tuple[EventOutbox, FileEdits],
     ) -> None:
         self._ports, self._objects = ports, objects
@@ -73,7 +72,7 @@ class FileContent:
 
     async def limit(self, principal: Principal) -> int | None:
         """The person's File Manager limit in bytes; None when unlimited."""
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.user_id)
         return storage_limit(snapshot.limits.file_manager_gb)
 
     def key(self, user_id: UUID, file_id: UUID) -> str:
@@ -96,17 +95,17 @@ class FileContent:
 
     async def store(self, principal: Principal, key: str, body: bytes, content_type: str) -> None:
         """Store the bytes the server made itself, outside any transaction."""
-        await self._objects[principal.home].put(key, body, content_type=content_type)
+        await self._objects.put(key, body, content_type=content_type)
 
     async def read(self, principal: Principal, key: str) -> bytes:
         """All bytes of an object up to the content cap; the caller checked its size."""
-        async with self._objects[principal.home].open(key) as stream:
+        async with self._objects.open(key) as stream:
             chunks = [chunk async for chunk in stream.chunks(64 * 1024)]
         return b"".join(chunks)
 
     async def forget(self, principal: Principal, key: str) -> None:
         """Delete an object written for a change that did not happen."""
-        await self._objects[principal.home].delete(key)
+        await self._objects.delete(key)
 
     async def add(
         self,

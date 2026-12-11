@@ -74,7 +74,7 @@ class OwnerRules:
 
 
 def camel(name: str) -> str:
-    """`sign_in_latency_eu` → `SignInLatencyEu`, the style of alert names."""
+    """`sign_in_latency` → `SignInLatency`, the style of alert names."""
     return "".join(part.capitalize() for part in name.split("_"))
 
 

@@ -1,4 +1,4 @@
-"""Leo's write tools of `notes` over the slot's homes: the steps, the services, the audit."""
+"""Leo's write tools of `notes` over the slot's database: the steps, the services, the audit."""
 
 import uuid
 from dataclasses import dataclass, field
@@ -16,7 +16,6 @@ from gorbusha.core.events.records import OutboxMessage
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.application.library import MeetingLibrary
 from gorbusha.features.notes.application.share_links import ShareLinks
@@ -30,7 +29,6 @@ from gorbusha.features.workspaces.module import WORKSPACES
 from tests.features.notes.library_bench import library_ports
 from tests.harness.database_access import DatabaseAccess
 
-HOME = Home.EU
 AUDIT = ActionItemExecuted.event_type
 
 
@@ -50,29 +48,27 @@ class StartedRuns:
 class WriteBench:
     """The two groups of write tools and what the tests read back."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     notes: NoteWrites
     links: LinkWrites
     started: StartedRuns
 
     def context(self, person: uuid.UUID) -> ToolContext:
-        """A call acting for the person, in the EU home."""
+        """A call acting for the person, in the database."""
         return ToolContext(
-            TenancyScope(HOME, person), uuid.uuid4(), datetime.now(UTC) + timedelta(minutes=1)
+            TenancyScope(person), uuid.uuid4(), datetime.now(UTC) + timedelta(minutes=1)
         )
 
     async def folder(self, owner: uuid.UUID, name: str) -> uuid.UUID:
         """A folder of the person's."""
         folder_id = uuid.uuid4()
-        async with self.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
+        async with self.db.transactions.begin(TenancyScope(owner)) as session:
             session.add(FolderRecord(id=folder_id, user_id=owner, name=name, color="green"))
         return folder_id
 
     async def audited(self, person: uuid.UUID) -> int:
         """How many action items took effect, as their audit events say."""
-        async with self.homes.transactions.begin(
-            TenancyScope(HOME, person), read_only=True
-        ) as session:
+        async with self.db.transactions.begin(TenancyScope(person), read_only=True) as session:
             count = await session.scalar(
                 select(func.count())
                 .select_from(OutboxMessage)
@@ -82,16 +78,16 @@ class WriteBench:
 
 
 @pytest.fixture
-def write_bench(homes: DatabaseAccess) -> WriteBench:
+def write_bench(db: DatabaseAccess) -> WriteBench:
     """The write tools as the module binds them, with a starter that sends nothing."""
-    transactions, ports = homes.transactions, library_ports()
+    transactions, ports = db.transactions, library_ports()
     effects = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
     outbox = EventOutbox(EventTypes([*NOTES.events, *WORKSPACES.events, ActionItemExecuted]))
     steps = WriteSteps(transactions, (ports, ActionItems(effects, outbox)))
     started = StartedRuns()
     rewrites = WriteUpRewrites(transactions, (ports, effects, started))
     return WriteBench(
-        homes,
+        db,
         NoteWrites(steps, (MeetingLibrary(transactions, ports), rewrites)),
         LinkWrites(steps, ShareLinks(transactions, ports)),
         started,

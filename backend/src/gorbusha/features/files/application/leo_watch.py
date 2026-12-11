@@ -18,10 +18,9 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import EmailKind, OutgoingEmail
 from gorbusha.core.email.port import EmailPort
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import ENTITLEMENTS
@@ -58,11 +57,11 @@ class LeoStanding:
 
 
 class LeoWatch:
-    """Decides and takes a person's FL-D10 step in their home."""
+    """Decides and takes a person's FL-D10 step."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[PortDirectory, LeoUse, EmailPort, QuotaMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -70,23 +69,23 @@ class LeoWatch:
         self._ports, self._leo, self._email, self._metrics = services
         self._clock = clock
 
-    async def limit(self, home: Home, user_id: UUID) -> int | None:
+    async def limit(self, user_id: UUID) -> int | None:
         """The person's knowledge limit in bytes; raises when entitlements cannot be read."""
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(home, user_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(user_id)
         return knowledge_limit(snapshot.limits.knowledge_base_mb)
 
-    async def standing(self, home: Home, user_id: UUID) -> LeoStanding:
+    async def standing(self, user_id: UUID) -> LeoStanding:
         """The bytes Leo uses, the limit and, over it, since when and until when."""
-        limit = await self.limit(home, user_id)
-        async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as session:
+        limit = await self.limit(user_id)
+        async with self._transactions.begin(TenancyScope(user_id), read_only=True) as session:
             row = await session.get(StorageUsageRecord, user_id)
             used = bytes_in_use(await self._leo.in_use(session, user_id))
         since = None if row is None else row.leo_over_limit_since
         return LeoStanding(used, limit, since, None if since is None else removal_date(since))
 
-    async def step(self, home: Home, user_id: UUID, limit: int | None) -> QuotaAction | None:
+    async def step(self, user_id: UUID, limit: int | None) -> QuotaAction | None:
         """The daily pass: take whatever step is due, in the person's transaction."""
-        async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id)) as session:
             await self._leo.hold(session, user_id)
             return await self.apply(session, user_id, limit, frozenset(QuotaAction))
 

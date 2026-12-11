@@ -13,10 +13,9 @@ from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.selectable import Subquery
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.core.search import parse_search
@@ -39,12 +38,8 @@ from gorbusha.features.catalog.domain.markup import (
     price_with_markup,
     resolve_markup,
 )
-from gorbusha.features.catalog.domain.markup import (
-    MarkupOverride as MarkupOverrideFacts,
-)
-from gorbusha.features.catalog.domain.markup import (
-    MarkupRule as MarkupRuleFacts,
-)
+from gorbusha.features.catalog.domain.markup import MarkupOverride as MarkupOverrideFacts
+from gorbusha.features.catalog.domain.markup import MarkupRule as MarkupRuleFacts
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
     MarketListing,
@@ -59,13 +54,12 @@ MAX_LIMIT = 200
 class OpenCatalogService:
     """Reads the market for a store and the supplier's own rows for a supplier."""
 
-    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox | None = None) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox | None = None) -> None:
         self._transactions = transactions
         self._outbox = outbox
 
     async def products(
         self,
-        home: Home,
         org_id: UUID,
         kind: str,
         filters: OpenProductFilter,
@@ -73,9 +67,7 @@ class OpenCatalogService:
         size = max(1, min(filters.limit, MAX_LIMIT))
         ranked = _ranked(kind, org_id, filters)
         conditions = _conditions(ranked, filters)
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = (
                 await session.execute(
                     select(ranked)
@@ -125,11 +117,9 @@ class OpenCatalogService:
         next_cursor = _encode(rows[-1].name, rows[-1].listing_id) if extra and rows else None
         return OpenProductPage(items, next_cursor)
 
-    async def categories(self, home: Home, org_id: UUID) -> tuple[str, ...]:
+    async def categories(self, org_id: UUID) -> tuple[str, ...]:
         """The categories the supplier's published listings belong to."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = await session.scalars(
                 select(MARKET.c.category)
                 .where(MARKET.c.supplier_id == org_id, MARKET.c.category != "")
@@ -138,18 +128,14 @@ class OpenCatalogService:
             )
         return tuple(rows)
 
-    async def stock(
-        self, home: Home, org_id: UUID, kind: str, skus: tuple[str, ...]
-    ) -> tuple[OpenStock, ...]:
+    async def stock(self, org_id: UUID, kind: str, skus: tuple[str, ...]) -> tuple[OpenStock, ...]:
         wanted = tuple(dict.fromkeys(sku.strip() for sku in skus if sku.strip()))
         if not wanted:
             return ()
         conditions: list[Any] = [MARKET.c.sku.in_(wanted)]
         if kind == "supplier":
             conditions.append(MARKET.c.supplier_id == org_id)
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = (
                 await session.execute(
                     select(MARKET.c.sku, MARKET.c.stock, MARKET.c.updated_at)
@@ -164,7 +150,7 @@ class OpenCatalogService:
         return tuple(found[sku] for sku in wanted if sku in found)
 
     async def prices(
-        self, home: Home, org_id: UUID, kind: str, *, limit: int = 50, cursor: str | None = None
+        self, org_id: UUID, kind: str, *, limit: int = 50, cursor: str | None = None
     ) -> tuple[tuple[OpenPrice, ...], str | None]:
         """The supplier's own purchase prices; a store never reads them (inv-8)."""
         if kind != "supplier":
@@ -175,9 +161,7 @@ class OpenCatalogService:
         if after is not None:
             offer_id = after
             conditions.append(MARKET_OFFER.c.offer_id > offer_id)
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = (
                 await session.execute(
                     select(
@@ -201,7 +185,6 @@ class OpenCatalogService:
 
     async def offer(
         self,
-        home: Home,
         supplier_id: UUID,
         product_id: UUID,
         country: str,
@@ -211,7 +194,7 @@ class OpenCatalogService:
         """The supplier's chosen or best offer of one product from one country."""
         code = country.strip().upper()
         async with self._transactions.begin(
-            TenancyScope(home, org_id=supplier_id), read_only=True
+            TenancyScope(org_id=supplier_id), read_only=True
         ) as session:
             product = await session.get(CatalogProduct, product_id)
             if product is None:
@@ -277,7 +260,7 @@ class OpenCatalogService:
         return OpenCountryOffer(code, sale, row.currency, row.stock, row.sku)
 
     async def suppliers(
-        self, home: Home, *, limit: int = 50, cursor: str | None = None
+        self, *, limit: int = 50, cursor: str | None = None
     ) -> tuple[tuple[OpenSupplier, ...], str | None]:
         size = max(1, min(limit, MAX_LIMIT))
         distinct = (
@@ -298,13 +281,10 @@ class OpenCatalogService:
             conditions.append(
                 sa.or_(
                     distinct.c.supplier_name > name,
-                    sa.and_(
-                        distinct.c.supplier_name == name,
-                        distinct.c.supplier_id > supplier_id,
-                    ),
+                    sa.and_(distinct.c.supplier_name == name, distinct.c.supplier_id > supplier_id),
                 )
             )
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             rows = (
                 await session.execute(
                     select(distinct)
@@ -327,14 +307,12 @@ class OpenCatalogService:
         )
         return items, _encode(rows[-1].supplier_name, rows[-1].supplier_id) if extra else None
 
-    async def skus(
-        self, home: Home, supplier_id: UUID, skus: tuple[str, ...]
-    ) -> dict[str, OpenSku]:
+    async def skus(self, supplier_id: UUID, skus: tuple[str, ...]) -> dict[str, OpenSku]:
         wanted = tuple(dict.fromkeys(sku.strip() for sku in skus if sku.strip()))
         if not wanted:
             return {}
         async with self._transactions.begin(
-            TenancyScope(home, org_id=supplier_id), read_only=True
+            TenancyScope(org_id=supplier_id), read_only=True
         ) as session:
             rows = (
                 await session.execute(
@@ -371,12 +349,12 @@ class OpenCatalogService:
             )
         )
 
-    async def set_price(self, home: Home, org_id: UUID, sku: str, price: Decimal) -> OpenPrice:
+    async def set_price(self, org_id: UUID, sku: str, price: Decimal) -> OpenPrice:
         """Update the SKU's purchase prices and rebuild its listing."""
         if price <= 0:
             raise AppError("price_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             offers = list(
                 await session.scalars(
                     select(ProductOffer).where(
@@ -404,12 +382,12 @@ class OpenCatalogService:
                 raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
             return OpenPrice(sku, listing.purchase_price, org_id, listing.updated_at)
 
-    async def set_stock(self, home: Home, org_id: UUID, sku: str, stock: int) -> OpenStock:
+    async def set_stock(self, org_id: UUID, sku: str, stock: int) -> OpenStock:
         """Update the SKU's stock and rebuild its listing."""
         if stock < 0:
             raise AppError("stock_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             offers = list(
                 await session.scalars(
                     select(ProductOffer).where(
@@ -437,11 +415,7 @@ class OpenCatalogService:
             if self._outbox is not None:
                 await self._outbox.add(
                     session,
-                    StockChanged(
-                        org_id=org_id,
-                        product_id=listing.product_id,
-                        stock=listing.stock,
-                    ),
+                    StockChanged(org_id=org_id, product_id=listing.product_id, stock=listing.stock),
                 )
             return OpenStock(sku, listing.stock, listing.updated_at)
 

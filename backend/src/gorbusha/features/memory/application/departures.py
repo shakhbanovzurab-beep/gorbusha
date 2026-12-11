@@ -19,8 +19,7 @@ import structlog
 from sqlalchemy import ColumnElement, Row, and_, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.memory.application.fact_rows import FACT
@@ -56,7 +55,7 @@ class Departures:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, MemoryMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -75,11 +74,11 @@ class Departures:
             .values(erase_after=later_mark(erase_after_departure(at)))
         )
 
-    async def workspace_deleted(self, home: Home, org_id: UUID) -> int:
+    async def workspace_deleted(self, org_id: UUID) -> int:
         """Erase every fact of a deleted workspace, person by person; how many went."""
         erased = 0
-        async for user_id in self._people(home, FACT.org_id == org_id):
-            async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+        async for user_id in self._people(FACT.org_id == org_id):
+            async with self._transactions.begin(TenancyScope(user_id)) as session:
                 gone = await session.scalars(
                     delete(FACT)
                     .where(FACT.user_id == user_id, FACT.org_id == org_id)
@@ -89,28 +88,28 @@ class Departures:
         self._metrics.upkept(UpkeepPart.ERASED, erased)
         return erased
 
-    async def meeting_deleted(self, home: Home, meeting_id: UUID, at: datetime) -> None:
+    async def meeting_deleted(self, meeting_id: UUID, at: datetime) -> None:
         """Mark every person's facts of the meeting for the day notes purges it."""
         due = erase_after_meeting_deleted(at)
-        async for user_id in self._people(home, of_meeting(meeting_id)):
-            async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+        async for user_id in self._people(of_meeting(meeting_id)):
+            async with self._transactions.begin(TenancyScope(user_id)) as session:
                 await session.execute(
                     update(FACT)
                     .where(FACT.user_id == user_id, of_meeting(meeting_id))
                     .values(erase_after=later_mark(due))
                 )
 
-    async def meeting_restored(self, home: Home, meeting_id: UUID) -> None:
+    async def meeting_restored(self, meeting_id: UUID) -> None:
         """Settle the marks of a restored meeting's facts now: back where they may be read."""
-        async for user_id in self._people(home, of_meeting(meeting_id)):
-            await self._settle(TenancyScope(home, user_id), of_meeting(meeting_id), None)
+        async for user_id in self._people(of_meeting(meeting_id)):
+            await self._settle(TenancyScope(user_id), of_meeting(meeting_id), None)
 
-    async def settle(self, home: Home) -> None:
+    async def settle(self) -> None:
         """Decide the marks that are due: erase or bring back."""
         now = self._clock()
         due = (FACT.erase_after.is_not(None)) & (FACT.erase_after <= now)
-        async for user_id in self._people(home, due):
-            await self._settle(TenancyScope(home, user_id), due, now)
+        async for user_id in self._people(due):
+            await self._settle(TenancyScope(user_id), due, now)
 
     async def _settle(
         self, scope: TenancyScope, which: ColumnElement[bool], now: datetime | None
@@ -163,7 +162,7 @@ class Departures:
             or (kind == MemorySource.MEETING.value and UUID(ref["meeting_id"]) not in readable)
         }
 
-    async def _people(self, home: Home, which: ColumnElement[bool]) -> AsyncIterator[UUID]:
+    async def _people(self, which: ColumnElement[bool]) -> AsyncIterator[UUID]:
         """The people who have such facts, through the sweep role, a batch at a time."""
         after: UUID | None = None
         while True:
@@ -171,7 +170,7 @@ class Departures:
             if after is not None:
                 query = query.where(FACT.user_id > after)
             async with self._transactions.begin(
-                TenancyScope(home), read_only=True, sweep=True
+                TenancyScope(), read_only=True, sweep=True
             ) as session:
                 found = list(await session.scalars(query.limit(BATCH)))
             for user_id in found:

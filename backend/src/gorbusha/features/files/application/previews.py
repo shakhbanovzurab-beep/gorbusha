@@ -8,7 +8,7 @@ minutes — a delivery lost to an unreachable queue — are queued again by the 
 """
 
 import asyncio
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Final
 from uuid import UUID
@@ -16,8 +16,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import select, update
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.files.application.account_data import unnamed
@@ -43,8 +42,8 @@ class Previews:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        storage: tuple[Mapping[Home, ObjectStorage], ObjectDeleter],
+        transactions: Transactions,
+        storage: tuple[ObjectStorage, ObjectDeleter],
         tasks: PreviewSender,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -53,31 +52,31 @@ class Previews:
         self._tasks = tasks
         self._clock = clock
 
-    async def make(self, home: Home, held_id: UUID) -> None:
+    async def make(self, held_id: UUID) -> None:
         """The held image's preview, once; a row released or done meanwhile is left be."""
-        record = await self._waiting(home, held_id)
+        record = await self._waiting(held_id)
         if record is None:
             return
         owner = (
             PersonOwner(record.user_id) if record.org_id is None else WorkspaceOwner(record.org_id)
         )
-        scope = TenancyScope(home, record.user_id, record.org_id)
+        scope = TenancyScope(record.user_id, record.org_id)
         try:
-            source = await self._bytes(home, record)
+            source = await self._bytes(record)
             preview = await asyncio.to_thread(webp_preview, source)
         except PreviewRefusedError:
-            log.info("Превью не сделано: картинка не читается", home=home.value)
+            log.info("Превью не сделано: картинка не читается")
             await self._finish(scope, held_id, None)
             return
         key = preview_key(owner, held_id)
-        await self._objects[home].put(key, preview, content_type=PREVIEW_TYPE)
+        await self._objects.put(key, preview, content_type=PREVIEW_TYPE)
         if not await self._finish(scope, held_id, key):
             async with self._transactions.begin(scope) as session:
                 orphaned = await unnamed(session, [key])
                 await record_deletions(session, orphaned)
-            await self._deleter.discard(home, orphaned)
+            await self._deleter.discard(orphaned)
 
-    async def retry(self, home: Home) -> int:
+    async def retry(self) -> int:
         """Queue again the previews still to make after ten minutes; how many went."""
         due = (
             select(HeldObjectRecord.id)
@@ -88,28 +87,24 @@ class Previews:
             .order_by(HeldObjectRecord.created_at)
             .limit(RETRY_BATCH)
         )
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             held_ids = list(await session.scalars(due))
         for held_id in held_ids:
-            await self._tasks.send(MAKE_PREVIEW, PreviewPayload(home=home, held_id=held_id))
+            await self._tasks.send(MAKE_PREVIEW, PreviewPayload(held_id=held_id))
         return len(held_ids)
 
-    async def _waiting(self, home: Home, held_id: UUID) -> HeldObjectRecord | None:
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+    async def _waiting(self, held_id: UUID) -> HeldObjectRecord | None:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             return await session.scalar(
                 select(HeldObjectRecord).where(
                     HeldObjectRecord.id == held_id, HeldObjectRecord.preview_state == "pending"
                 )
             )
 
-    async def _bytes(self, home: Home, record: HeldObjectRecord) -> bytes:
+    async def _bytes(self, record: HeldObjectRecord) -> bytes:
         if record.size_bytes > SOURCE_MAX_BYTES:
             raise PreviewRefusedError
-        async with self._objects[home].open(record.object_key) as stream:
+        async with self._objects.open(record.object_key) as stream:
             return b"".join([chunk async for chunk in stream.chunks(CHUNK_BYTES)])
 
     async def _finish(self, scope: TenancyScope, held_id: UUID, key: str | None) -> bool:

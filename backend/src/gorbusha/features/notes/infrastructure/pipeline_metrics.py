@@ -4,7 +4,7 @@
 objective's failures are the `failed` ones. `gorbusha_notes_notes_ready_seconds{source}`
 measures a run from its creation — the meeting's end — to its notes, for the objective of
 notes within 10 minutes. `gorbusha_notes_stage_seconds{stage, outcome}` times each stage
-attempt. `gorbusha_notes_oldest_open_run_seconds{home}` holds the age of the oldest
+attempt. `gorbusha_notes_oldest_open_run_seconds` holds the age of the oldest
 unfinished run, a ticket past 10 minutes.
 """
 
@@ -12,7 +12,6 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.notes.domain.runs import RunSource, RunState, Stage
 
 RUNS: Final = "gorbusha_notes_runs_total"
@@ -49,8 +48,8 @@ class PipelineMetrics:
         )
         self._oldest = Gauge(
             OLDEST_OPEN_RUN,
-            "Возраст самого старого незаконченного прогона в доме",
-            ("home",),
+            "Возраст самого старого незаконченного прогона",
+            (),
             registry=registry,
         )
 
@@ -64,6 +63,6 @@ class PipelineMetrics:
         """One attempt of a stage ended: `done`, `retry` or `failed`."""
         self._stages.labels(stage=stage.value, outcome=outcome).observe(seconds)
 
-    def oldest_open(self, home: Home, seconds: float) -> None:
-        """The age of the home's oldest unfinished run, zero without one."""
-        self._oldest.labels(home=home.value).set(seconds)
+    def oldest_open(self, seconds: float) -> None:
+        """The age of the database's oldest unfinished run, zero without one."""
+        self._oldest.set(seconds)

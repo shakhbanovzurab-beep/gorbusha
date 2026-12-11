@@ -16,7 +16,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import delete
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
@@ -37,7 +37,7 @@ class MeetingDeletion:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, EventOutbox],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

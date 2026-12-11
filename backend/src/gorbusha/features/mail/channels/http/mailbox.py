@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.mail.application.provisioning import MailboxFacts, MailboxProvisioner
@@ -40,7 +40,7 @@ def mailbox_out(facts: MailboxFacts) -> MailboxOut:
 
 def build_mailbox_router(
     mailboxes: MailboxProvisioner,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """The account's mailbox routes."""
@@ -50,7 +50,7 @@ def build_mailbox_router(
     @router.get("/mailbox")
     async def read_mailbox(who: Annotated[MailAccess, Depends(access)]) -> MailboxOut:
         """The account's mailbox address and transport status."""
-        facts = await mailboxes.facts(who.home, who.account_id)
+        facts = await mailboxes.facts(who.account_id)
         if facts is None:
             raise AppError("mailbox_not_found", HTTPStatus.NOT_FOUND)
         return mailbox_out(facts)
@@ -58,13 +58,13 @@ def build_mailbox_router(
     @router.post("/mailbox", status_code=HTTPStatus.CREATED)
     async def ensure_mailbox(who: Annotated[MailAccess, Depends(access)]) -> MailboxOut:
         """Create the account's mailbox if it was made before mail existed."""
-        found = await mailboxes.facts(who.home, who.account_id)
+        found = await mailboxes.facts(who.account_id)
         if found is not None and found.status != "failed":
             return mailbox_out(found)
         await mailboxes.provision(
-            MailboxRequest(who.home, who.account_id, who.user_id, who.slug, who.name, who.kind)
+            MailboxRequest(who.account_id, who.user_id, who.slug, who.name, who.kind)
         )
-        facts = await mailboxes.facts(who.home, who.account_id)
+        facts = await mailboxes.facts(who.account_id)
         if facts is None:
             raise AppError("mailbox_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
         return mailbox_out(facts)
@@ -72,8 +72,8 @@ def build_mailbox_router(
     @router.post("/mailbox/retry", status_code=HTTPStatus.ACCEPTED)
     async def retry_mailbox(who: Annotated[MailAccess, Depends(access)]) -> MailboxOut:
         """Ask the provider again after a failed provisioning."""
-        await mailboxes.retry(who.home, who.account_id, who.user_id)
-        facts = await mailboxes.facts(who.home, who.account_id)
+        await mailboxes.retry(who.account_id, who.user_id)
+        facts = await mailboxes.facts(who.account_id)
         if facts is None:
             raise AppError("mailbox_not_found", HTTPStatus.NOT_FOUND)
         return mailbox_out(facts)

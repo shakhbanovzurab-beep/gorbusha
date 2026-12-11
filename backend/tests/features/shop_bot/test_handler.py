@@ -9,15 +9,10 @@ from typing import Any, cast
 
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.port import AiProviders
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.open_catalog import _product, _sale_price
-from gorbusha.features.catalog.domain.markup import (
-    MarkupKind,
-    MarkupRule,
-    MarkupScope,
-)
+from gorbusha.features.catalog.domain.markup import MarkupKind, MarkupRule, MarkupScope
 from gorbusha.features.inventory.contracts.assortment import (
     STORE_ASSORTMENT,
     StorefrontPage,
@@ -40,12 +35,7 @@ from gorbusha.features.shop_bot.application.screens import (
 )
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.settings import SettingsPatch, ShopSettingsService
-from gorbusha.features.shop_bot.contracts.bot import (
-    BotKeyboard,
-    BotTarget,
-    BotUpdate,
-    BotUser,
-)
+from gorbusha.features.shop_bot.contracts.bot import BotKeyboard, BotTarget, BotUpdate, BotUser
 from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER
 from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
@@ -72,16 +62,16 @@ class Step:
 
 
 class Assortment:
-    async def storefront(self, home: object, org_id: object, **kwargs: object) -> StorefrontPage:
-        del home, org_id, kwargs
+    async def storefront(self, org_id: object, **kwargs: object) -> StorefrontPage:
+        del org_id, kwargs
         return StorefrontPage((PRODUCT,), None)
 
-    async def by_ref(self, home: object, org_id: object, ref: str) -> StorefrontProduct | None:
-        del home, org_id
+    async def by_ref(self, org_id: object, ref: str) -> StorefrontProduct | None:
+        del org_id
         return PRODUCT if ref == "p1" else None
 
-    async def categories(self, home: object, org_id: object) -> tuple[str, ...]:
-        del home, org_id
+    async def categories(self, org_id: object) -> tuple[str, ...]:
+        del org_id
         return ("phones",)
 
 
@@ -89,8 +79,8 @@ class Intake:
     def __init__(self) -> None:
         self.orders: list[object] = []
 
-    async def record(self, home: object, org_id: object, order: object) -> uuid.UUID:
-        del home, org_id
+    async def record(self, org_id: object, order: object) -> uuid.UUID:
+        del org_id
         self.orders.append(order)
         return uuid.uuid4()
 
@@ -123,28 +113,28 @@ class Sender:
 
 
 async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    store, manager = await _store(homes)
+    store, manager = await _store(db)
     ports = PortDirectory()
     ports.install(
         [PUBLIC_ACCOUNT_READER.bind(AccountDirectory()), STORE_ASSORTMENT.bind(Assortment())]
     )
-    settings = ShopSettingsService(homes.transactions)
-    await settings.write(Home.RU, store, SettingsPatch(enabled=True, manager_chat_id=str(manager)))
+    settings = ShopSettingsService(db.transactions)
+    await settings.write(store, SettingsPatch(enabled=True, manager_chat_id=str(manager)))
     intake = Intake()
-    orders = ShopOrders(homes.transactions, intake=intake)
+    orders = ShopOrders(db.transactions, intake=intake)
     handler = ShopHandler(
         ShopParts(
-            homes.transactions,
+            db.transactions,
             ports,
             settings,
             ShopCatalog(ports),
-            ShopCustomers(homes.transactions),
-            Carts(homes.transactions),
+            ShopCustomers(db.transactions),
+            Carts(db.transactions),
             orders,
-            ShopSessions(homes.transactions),
-            Favorites(homes.transactions),
+            ShopSessions(db.transactions),
+            Favorites(db.transactions),
         )
     )
     sender = Sender()
@@ -186,7 +176,7 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     await _handle(handler, sender, store, Step(555, buyer, 15, callback="fav:-:p1", message_id=1))
     assert any("В избранное" in button.text for row in sender.keyboards[-1] for button in row)
 
-    page = await orders.list(Home.RU, store)
+    page = await orders.list(store)
     order = page.items[0]
     assert order.status == "new"
     assert order.total == Decimal("1000")
@@ -205,7 +195,7 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
             message_id=50,
         ),
     )
-    changed = await orders.get(Home.RU, store, order.id)
+    changed = await orders.get(store, order.id)
     assert changed.status == "confirmed"
     assert any("в работе" in text for _, text in sender.sent)
 
@@ -217,30 +207,30 @@ class FakeAi:
 
 
 async def test_the_ai_assistant_asks_for_consent_and_answers(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    store, manager = await _store(homes)
+    store, manager = await _store(db)
     ports = PortDirectory()
     ports.install(
         [PUBLIC_ACCOUNT_READER.bind(AccountDirectory()), STORE_ASSORTMENT.bind(Assortment())]
     )
-    settings = ShopSettingsService(homes.transactions)
-    await settings.write(Home.RU, store, SettingsPatch(enabled=True, manager_chat_id=str(manager)))
+    settings = ShopSettingsService(db.transactions)
+    await settings.write(store, SettingsPatch(enabled=True, manager_chat_id=str(manager)))
     assistant = ShopAssistant(
         cast("AiProviders", FakeAi()),
         ModelRoute(ModelRef(Provider.OPENROUTER, "test-model")),
     )
     handler = ShopHandler(
         ShopParts(
-            homes.transactions,
+            db.transactions,
             ports,
             settings,
             ShopCatalog(ports),
-            ShopCustomers(homes.transactions),
-            Carts(homes.transactions),
-            ShopOrders(homes.transactions),
-            ShopSessions(homes.transactions),
-            Favorites(homes.transactions),
+            ShopCustomers(db.transactions),
+            Carts(db.transactions),
+            ShopOrders(db.transactions),
+            ShopSessions(db.transactions),
+            Favorites(db.transactions),
             assistant,
         )
     )
@@ -253,9 +243,9 @@ async def test_the_ai_assistant_asks_for_consent_and_answers(
     assert any("Рекомендую Phone" in text for _, text in sender.sent + sender.edited)
 
 
-async def _store(homes: DatabaseAccess) -> tuple[uuid.UUID, int]:
+async def _store(db: DatabaseAccess) -> tuple[uuid.UUID, int]:
     user, store = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+    async with db.transactions.begin(TenancyScope(user, store)) as session:
         session.add(
             Organization(
                 id=store,
@@ -391,12 +381,7 @@ def test_the_assistant_answer_renders_markdown_as_telegram_html() -> None:
     assert "**" not in text
 
 
-async def _handle(
-    handler: ShopHandler,
-    sender: Sender,
-    store: uuid.UUID,
-    step: Step,
-) -> None:
+async def _handle(handler: ShopHandler, sender: Sender, store: uuid.UUID, step: Step) -> None:
     update = BotUpdate(
         update_id=step.update_id,
         chat_id=step.chat_id,
@@ -408,5 +393,5 @@ async def _handle(
         callback_data=step.callback,
         message_id=step.message_id,
     )
-    handled = await handler.handle(Home.RU, store, update, sender)
+    handled = await handler.handle(store, update, sender)
     assert handled is True

@@ -10,10 +10,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -80,7 +79,7 @@ class DraftSender:
     """Turns one open draft into one order per supplier."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, outbox: EventOutbox
+        self, transactions: Transactions, ports: PortDirectory, outbox: EventOutbox
     ) -> None:
         self._transactions = transactions
         self._ports = ports
@@ -88,7 +87,6 @@ class DraftSender:
 
     async def send(
         self,
-        home: Home,
         org_id: UUID,
         user_id: UUID,
         draft_id: UUID,
@@ -96,20 +94,19 @@ class DraftSender:
     ) -> tuple[OrderFacts, ...]:
         """Send once; a repeated send returns the orders the first one created."""
         origin = origin or OrderOrigin()
-        snapshot = await self._claim(home, org_id, user_id, draft_id)
+        snapshot = await self._claim(org_id, user_id, draft_id)
         if snapshot is None:
-            return await self._existing(home, org_id, draft_id)
+            return await self._existing(org_id, draft_id)
         items, store = snapshot
         groups = _groups(items)
         market = self._ports.get(MARKET_STOCK)
         reserved: list[tuple[UUID, dict[UUID, int]]] = []
         try:
-            quotes = await self._quotes(home, market, items)
+            quotes = await self._quotes(market, items)
             for supplier_id, lines in groups.items():
-                await market.reserve(home, supplier_id, lines)
+                await market.reserve(supplier_id, lines)
                 reserved.append((supplier_id, lines))
             return await self._create(
-                home,
                 org_id,
                 user_id,
                 SendPlan(
@@ -125,15 +122,15 @@ class DraftSender:
         except Exception:
             for supplier_id, lines in reversed(reserved):
                 with suppress(Exception):
-                    await market.release(home, supplier_id, lines)
-            await self._reopen(home, org_id, draft_id)
+                    await market.release(supplier_id, lines)
+            await self._reopen(org_id, draft_id)
             raise
 
     async def _claim(
-        self, home: Home, org_id: UUID, user_id: UUID, draft_id: UUID
+        self, org_id: UUID, user_id: UUID, draft_id: UUID
     ) -> tuple[tuple[OrderDraftItem, ...], AccountFacts | None] | None:
         """Mark the draft sending and snapshot its lines; split returns None."""
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             draft = await session.get(OrderDraft, draft_id, with_for_update=True)
             if draft is None or draft.org_id != org_id:
                 raise AppError("draft_not_found", HTTPStatus.NOT_FOUND)
@@ -156,14 +153,14 @@ class DraftSender:
         return items, store
 
     async def _quotes(
-        self, home: Home, market: MarketStock, items: tuple[OrderDraftItem, ...]
+        self, market: MarketStock, items: tuple[OrderDraftItem, ...]
     ) -> Mapping[tuple[UUID, UUID], MarketQuote]:
         by_supplier: dict[UUID, set[UUID]] = {}
         for item in items:
             by_supplier.setdefault(item.supplier_org_id, set()).add(item.product_id)
         found: dict[tuple[UUID, UUID], MarketQuote] = {}
         for supplier_id, product_ids in by_supplier.items():
-            supplier_quotes = await market.quotes(home, supplier_id, tuple(product_ids))
+            supplier_quotes = await market.quotes(supplier_id, tuple(product_ids))
             for product_id, quote in supplier_quotes.items():
                 found[(supplier_id, product_id)] = quote
         for item in items:
@@ -182,14 +179,12 @@ class DraftSender:
                 )
         return found
 
-    async def _create(
-        self, home: Home, org_id: UUID, user_id: UUID, plan: SendPlan
-    ) -> tuple[OrderFacts, ...]:
+    async def _create(self, org_id: UUID, user_id: UUID, plan: SendPlan) -> tuple[OrderFacts, ...]:
         now = datetime.now(UTC)
         store = plan.store
         store_name = "" if store is None else store.name or "Store"
         facts: list[OrderFacts] = []
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             draft = await session.get(OrderDraft, plan.draft_id, with_for_update=True)
             if draft is None or draft.status != DraftStatus.SENDING:
                 raise AppError("draft_being_sent", HTTPStatus.CONFLICT)
@@ -201,7 +196,7 @@ class DraftSender:
                 facts.append(await order_facts(session, order))
             draft.status = DraftStatus.SPLIT
             draft.updated_at = now
-            return await live_orders(session, facts, home, self._ports)
+            return await live_orders(session, facts, self._ports)
 
     @staticmethod
     async def _by_supplier(
@@ -317,10 +312,8 @@ class DraftSender:
                 )
             )
 
-    async def _existing(self, home: Home, org_id: UUID, draft_id: UUID) -> tuple[OrderFacts, ...]:
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+    async def _existing(self, org_id: UUID, draft_id: UUID) -> tuple[OrderFacts, ...]:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             orders = list(
                 await session.scalars(
                     select(Order)
@@ -329,10 +322,10 @@ class DraftSender:
                 )
             )
             found = [await order_facts(session, order) for order in orders]
-            return await live_orders(session, found, home, self._ports)
+            return await live_orders(session, found, self._ports)
 
-    async def _reopen(self, home: Home, org_id: UUID, draft_id: UUID) -> None:
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+    async def _reopen(self, org_id: UUID, draft_id: UUID) -> None:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             draft = await session.get(OrderDraft, draft_id, with_for_update=True)
             if draft is not None and draft.status == DraftStatus.SENDING:
                 draft.status = DraftStatus.OPEN

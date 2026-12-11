@@ -4,7 +4,6 @@ import uuid
 
 import pytest
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.task_bench import PARENTS, TaskBench, task_columns
@@ -33,7 +32,7 @@ async def value_each(connection: Connection, rows: list[ResourceRow]) -> None:
 async def test_a_tasks_values_open_to_exactly_those_who_may_read_it(
     task_bench: TaskBench, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     rows: list[ResourceRow] = []
     valued: list[bool] = []
 

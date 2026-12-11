@@ -9,16 +9,14 @@ recreated, their place is not.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "a5b6c7d8e9f0"
 down_revision: str | tuple[str, str] | None = "f4a5b6c7d8e9"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Remember the place of the offer whose price list a product shows."""
     del scope
@@ -30,7 +28,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Forget the place; the list alone answers again."""
     del scope

@@ -12,14 +12,13 @@ from gorbusha.features.agent.application.eval_cases import PROMPT_VERSION
 from gorbusha.features.agent.domain.feedback import Rating
 from gorbusha.features.identity.contracts import ConsentChanged
 from tests.features.agent.feedback_bench import FeedbackBench, RunFacts
-from tests.features.agent.thread_bench import HOME
 from tests.harness.connections import fetch_rows
 
 WORDS = ("Anna Petrova here: what did we agree with Northwind?", "Anna Petrova agreed €18.", "€18.")
 
 
 async def cases(bench: FeedbackBench, answer: str) -> list[dict[str, Any]]:
-    """The answer's cases as the home keeps them."""
+    """The answer's cases as the database keeps them."""
     return list(
         await fetch_rows(
             bench.connection,
@@ -152,7 +151,7 @@ async def test_removing_the_rating_withdrawing_consent_or_deleting_the_thread_er
     again = await rate(feedback_bench, person, removed, None)
     feedback_bench.people.improving.discard(person)
     event = ConsentChanged(user_id=person, kind="improve_models", granted=False)
-    async with feedback_bench.homes.transactions.begin(TenancyScope(HOME, person)) as session:
+    async with feedback_bench.db.transactions.begin(TenancyScope(person)) as session:
         await consent_changed(session, event)
     await feedback_bench.call(person, "DELETE", f"/v1/agent/threads/{other}")
 
@@ -200,8 +199,8 @@ async def test_the_daily_purge_erases_cases_past_their_year(feedback_bench: Feed
 
     async with feedback_bench.purge() as purge:
         feedback_bench.clock.advance(timedelta(minutes=1))
-        erased = await purge.purge(HOME)
-        again = await purge.purge(HOME)
+        erased = await purge.purge()
+        again = await purge.purge()
 
     assert (erased, again) == (1, 0)
     assert (await cases(feedback_bench, old), len(await cases(feedback_bench, recent))) == ([], 1)

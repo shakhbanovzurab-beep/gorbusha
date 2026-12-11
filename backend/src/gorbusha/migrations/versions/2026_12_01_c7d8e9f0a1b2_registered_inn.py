@@ -7,19 +7,12 @@ the home already holds the INN, and nothing else.
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    drop_function,
-    open_function,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope, drop_function, open_function
 
 revision: str = "c7d8e9f0a1b2"
 down_revision: str | tuple[str, str] | None = "f1a2b3c4d5e6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 FUNCTION = "registered_company_inn"
 CREATE = """
@@ -37,14 +30,12 @@ $$
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the read-only check and open it to the application role."""
     op.execute(CREATE)
     open_function(FUNCTION, ("text",), (scope.application_role,))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the check."""
     del scope

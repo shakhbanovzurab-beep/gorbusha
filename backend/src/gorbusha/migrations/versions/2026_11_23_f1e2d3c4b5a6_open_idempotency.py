@@ -5,7 +5,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -13,17 +12,14 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "f1e2d3c4b5a6"
 down_revision: str | None = "e9c0d1e2f3a4"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the replay table and open it to the account."""
     op.create_table(
@@ -52,7 +48,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_sweeper("api_idempotency", ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the replay table."""
     revoke_from_sweeper("api_idempotency")

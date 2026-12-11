@@ -16,15 +16,13 @@ from decimal import Decimal
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 from gorbusha.core.kernel.ids import new_id
 
 revision: str = "b7e2f05c9d18"
 down_revision: str | None = "a1c4e9d27b53"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 EUR_PER_HOUR_TO_USD_PER_SECOND = Decimal("1.1181") / 3600
 SEEDS = (
@@ -49,7 +47,6 @@ PRICES = sa.table(
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Append the seed prices, in force from now."""
     op.execute(
@@ -64,7 +61,6 @@ def upgrade(scope: MigrationScope) -> None:
     )  # fmt: skip
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Remove the seed prices this revision appended."""
     for provider, model, unit, _ in SEEDS:

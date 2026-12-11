@@ -23,7 +23,7 @@ from gorbusha.core.agent_tools.results import (
     ToolErrorCode,
     ToolResult,
 )
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -50,7 +50,7 @@ class FileContentWrites:
     """Plans, previews and executes the person's text-file content write."""
 
     def __init__(
-        self, transactions: HomeTransactions, services: tuple[FileContent, ActionItems]
+        self, transactions: Transactions, services: tuple[FileContent, ActionItems]
     ) -> None:
         self._transactions = transactions
         self._content, self._items = services

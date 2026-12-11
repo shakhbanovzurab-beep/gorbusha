@@ -6,13 +6,12 @@
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "62331a1a0c29"
 down_revision: str | None = "96f93168bdec"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 NAME_INDEXES = (
     ("ix_users_full_name_trgm", "full_name"),
@@ -20,7 +19,6 @@ NAME_INDEXES = (
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the extension and one trigram index per name."""
     op.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
@@ -34,7 +32,6 @@ def upgrade(scope: MigrationScope) -> None:
         )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the indexes and the extension."""
     for name, _ in NAME_INDEXES:

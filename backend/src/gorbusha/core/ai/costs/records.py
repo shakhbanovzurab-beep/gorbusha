@@ -1,11 +1,11 @@
-"""One row per paid model call, in the payer's home (§8.1 "Cost", inv-9, ADR 0035, ADR 0041).
+"""One row per paid model call, in the database (§8.1 "Cost", inv-9, ADR 0035, ADR 0041).
 
 A row is written once per effect key, in the transaction the effect-key ledger opens for it,
 with the call's units in typed columns and its cost in USD — the provider's reported amount
 or units times the prices in force at `created_at` — and in RUB at the rate of the moment.
 Monthly partitions on `created_at`, kept 5 years (402-FZ); core's upkeep drops older ones.
 
-No row-level security, like the outbox: reports sum every company of a home, and the
+No row-level security, like the outbox: reports sum every company of the database, and the
 application reaches the table only through `core/ai`. The row holds ids, units and money,
 never a prompt, an answer or a name.
 """
@@ -84,7 +84,7 @@ class ProviderCost(ModelBase):
         CheckConstraint("length(effect_key) BETWEEN 1 AND 200", name="effect_key_length"),
         Index("ix_provider_costs_user", "user_id", "created_at"),
         Index("ix_provider_costs_model", "provider", "model", "created_at"),
-        # Сверка считает строки часа дома: BRIN по времени вместо скана партиции месяца.
+        # Сверка считает строки часа: BRIN по времени вместо скана партиции месяца.
         Index(
             "ix_provider_costs_created_brin",
             "created_at",

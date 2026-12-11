@@ -24,7 +24,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import Cardinality, PortKey
 from gorbusha.features.billing.domain.meters import (
     MinutesLeft,
@@ -111,9 +110,9 @@ class EntitlementsUnavailableError(AppError):
 
 
 class Entitlements(Protocol):
-    """The plan in force of a person, from the cache or, on a miss, from their home."""
+    """The plan in force of a person, from the cache or, on a miss, from the database."""
 
-    async def snapshot(self, home: Home, user_id: UUID) -> EntitlementSnapshot:
+    async def snapshot(self, user_id: UUID) -> EntitlementSnapshot:
         """The person's snapshot; raises `EntitlementsUnavailableError` when it cannot be read."""
         ...
 
@@ -150,7 +149,7 @@ class FreeDeviceTakenError(AppError):
 class MinutesAllowance(Protocol):
     """The month's meeting minutes, counted live in the caller's transaction (BL-D3).
 
-    The caller's transaction is the person's, in their home; `check` writes a Free
+    The caller's transaction is the person's,; `check` writes a Free
     account's device claim in it, so it is a writing transaction.
     """
 
@@ -230,7 +229,7 @@ class CommerceFacts(Protocol):
 class TokenAllowanceReader(Protocol):
     """The route of a person's next model request of a tier, read live (never cached)."""
 
-    async def decision(self, home: Home, user_id: UUID, tier: ModelTier) -> TokenDecision:
+    async def decision(self, user_id: UUID, tier: ModelTier) -> TokenDecision:
         """Within the allowance, from packs, fall back or stop with its reason; raises
         `EntitlementsUnavailableError` when it cannot be read."""
         ...

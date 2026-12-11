@@ -2,7 +2,6 @@
 
 import uuid
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.files.channels.http.admin_files import build_admin_files_router
 from gorbusha.features.files.channels.http.files import build_files_router, build_folders_router
 from gorbusha.features.identity.contracts import ADMIN_COOKIE
@@ -20,7 +19,7 @@ CABINET_FOLDER = {"id", "name", "updated_at", "leo"}
 
 
 async def test_the_file_manager_answers_in_the_cabinet_s_shape(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     routers = (
         build_files_router(
             (file_bench.manager, file_bench.downloads, file_bench.transfers), file_bench.ports
@@ -30,7 +29,7 @@ async def test_the_file_manager_answers_in_the_cabinet_s_shape(file_bench: FileB
     )
     app = build_probe_app(extra=routers).app
     upload_id = await file_bench.uploaded(who, "Plan.pdf", b"%PDF" * 50)
-    headers = {"Authorization": f"Bearer person:{who.user_id}:{Home.RU.value}"}
+    headers = {"Authorization": f"Bearer person:{who.user_id}"}
     async with client_of(app) as http:
         made = await http.post("/v1/files", json={"upload_ids": [str(upload_id)]}, headers=headers)
         folder = (
@@ -53,11 +52,11 @@ async def test_the_file_manager_answers_in_the_cabinet_s_shape(file_bench: FileB
         gone = await http.get(f"/v1/files/{upload_id}/download", headers=headers)
         anonymous = await http.get("/v1/files")
         support = f"/v1/admin/users/{who.user_id}/files"
-        refused = await http.get(support, params={"home": "ru"})
+        refused = await http.get(support, params={})
         http.cookies.set(ADMIN_COOKIE, ADMIN_SESSION)
-        hidden = (await http.get(support, params={"home": "ru"})).json()
-        restored = await http.post(f"{support}/{upload_id}/restore", json={"home": "ru"})
-        again = await http.post(f"{support}/{upload_id}/restore", json={"home": "ru"})
+        hidden = (await http.get(support, params={})).json()
+        restored = await http.post(f"{support}/{upload_id}/restore", json={})
+        again = await http.post(f"{support}/{upload_id}/restore", json={})
         http.cookies.clear()
         after = (await http.get("/v1/files", headers=headers)).json()
 
@@ -75,7 +74,7 @@ async def test_the_file_manager_answers_in_the_cabinet_s_shape(file_bench: FileB
     assert {f["id"] for f in listed["files"]} == {str(upload_id), copied.json()["id"]}
     assert [set(f) for f in listed["folders"]] == [CABINET_FOLDER]
     assert link.status_code == 200
-    assert link.json()["url"].startswith(f"{EDGE}/ru/")
+    assert link.json()["url"].startswith(f"{EDGE}/")
     assert (bad_name.status_code, bad_name.json()["error"]["code"]) == (422, "name_slash")
     assert unknown.status_code == 422
     assert (deleted.status_code, gone.status_code, anonymous.status_code) == (204, 404, 401)
@@ -88,7 +87,7 @@ async def test_the_file_manager_answers_in_the_cabinet_s_shape(file_bench: FileB
 async def test_leo_s_switches_and_reindex_answer_in_the_cabinet_s_shape(
     file_bench: FileBench,
 ) -> None:
-    who = person(Home.EU, uuid.uuid4())
+    who = person(uuid.uuid4())
     file_bench.uploads.plan.knowledge_base_mb = 1
     routers = (
         build_files_router(
@@ -99,7 +98,7 @@ async def test_leo_s_switches_and_reindex_answer_in_the_cabinet_s_shape(
     app = build_probe_app(extra=routers).app
     small = await file_bench.uploaded(who, "Notes.txt", b"notes" * 20)
     large = await file_bench.uploaded(who, "Report.pdf", b"%PDF" * 300_000)
-    headers = {"Authorization": f"Bearer person:{who.user_id}:{Home.EU.value}"}
+    headers = {"Authorization": f"Bearer person:{who.user_id}"}
     async with client_of(app) as http:
         made = await http.post(
             "/v1/files", json={"upload_ids": [str(small)], "leo": True}, headers=headers

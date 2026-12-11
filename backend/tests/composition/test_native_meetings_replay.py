@@ -4,12 +4,12 @@ Each test sends the requests of macOS 1.4.5, Windows 1.4.5 and WhispererKit in t
 with their headers and bodies (`contracts/draft/consumers.json` names the call sites), to
 the app the `api` role builds, and decodes every answer the way the clients do
 (`native_clients`). The live transcript goes over capture's socket, not served yet; no
-worker runs here, so a recording waits for its intake. The app writes to the homes' buckets
+worker runs here, so a recording waits for its intake. The app writes to the bucket
 outside the run's prefix, so each test deletes the objects its account's runs name.
 """
 
 import uuid
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Final
 
@@ -31,7 +31,6 @@ from sqlalchemy import select
 
 from gorbusha.composition.features import FEATURES
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.composition.native_clients import (
@@ -56,7 +55,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 from tests.harness.settings import HarnessSettings
@@ -94,13 +93,13 @@ type Desktop = tuple[httpx.AsyncClient, dict[str, str]]
 async def desktop(
     run_slot: RunSlot,
     harness_settings: HarnessSettings,
-    homes: DatabaseAccess,
-    services: tuple[Redis, Redis, Mapping[Home, SlotBucket]],
+    db: DatabaseAccess,
+    services: tuple[Redis, Redis, SlotBucket],
 ) -> AsyncIterator[Desktop]:
     """The desktop's connection after its password sign-in, with its bearer header."""
-    valkey, cache, buckets = services
+    valkey, cache, bucket = services
     async with (
-        composed_api(run_slot, harness_settings, (homes, valkey, cache)) as app,
+        composed_api(run_slot, harness_settings, (db, valkey, cache)) as app,
         connection(app) as client,
     ):
         answer = await client.post("/v1/auth/login", json=LOGIN, headers=DESKTOP)
@@ -108,23 +107,23 @@ async def desktop(
         try:
             yield client, headers
         finally:
-            await forget_objects(run_slot, buckets[Home.RU])
+            await forget_objects(run_slot, bucket)
 
 
 @pytest.fixture
 def services(
-    valkey: Redis, redis_cache: Redis, buckets: Mapping[Home, SlotBucket]
-) -> tuple[Redis, Redis, Mapping[Home, SlotBucket]]:
+    valkey: Redis, redis_cache: Redis, bucket: SlotBucket
+) -> tuple[Redis, Redis, SlotBucket]:
     """Valkey, the cache and the buckets the composed app reaches."""
-    return valkey, redis_cache, buckets
+    return valkey, redis_cache, bucket
 
 
 async def forget_objects(run_slot: RunSlot, bucket: SlotBucket) -> None:
-    """Delete the objects every run of the home names, and their unfinished uploads."""
+    """Delete the objects every run of the database names, and their unfinished uploads."""
     shape = ProcessShape(role=ProcessRole.WORKERS)
     async with (
-        open_database_access(slot_urls(run_slot), shape) as workers,
-        workers.transactions.begin(TenancyScope(Home.RU), read_only=True, sweep=True) as session,
+        open_database_access(slot_url(run_slot), shape) as workers,
+        workers.transactions.begin(TenancyScope(), read_only=True, sweep=True) as session,
     ):
         rows = (await session.execute(select(RunRecord.audio_key, RunRecord.multipart_id))).all()
     for key, upload in rows:

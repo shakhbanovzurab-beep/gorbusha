@@ -1,7 +1,7 @@
 """The broadcast's door: what its link answers, the waiting room's knocks and a viewer's way
 onto the stage (MR-D7, meetings A12b).
 
-The link is a room's invitation, found in either home as a call's is; a room that serves a
+The link is a room's invitation as a call's is; a room that serves a
 call is not a broadcast. The stage gets in before the start, the audience only live, through
 the waiting room when the host turned it on, and never past 100 viewers. A session gets a
 LiveKit pass with its part's rights — a viewer is hidden and publishes nothing — and a room
@@ -18,7 +18,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -75,11 +75,11 @@ class Ticket:
 
 
 class BroadcastDoor:
-    """The public way into broadcasts in every home."""
+    """The public way into broadcasts."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[JoinDesk, VideoServer, RoomPasses, BroadcastQueues],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -131,7 +131,7 @@ class BroadcastDoor:
 
     async def step_on_stage(self, holder: PassHolder) -> None:
         """An invited viewer takes a place on the stage, in the same session."""
-        scope = TenancyScope(holder.home, holder.owner_id, holder.org_id)
+        scope = TenancyScope(holder.owner_id, holder.org_id)
         async with self._transactions.begin(scope) as session:
             stream = await stream_of_room(session, holder.room_id, lock=True)
             hand = await self._queues.hand(stream.id, holder.principal)
@@ -159,7 +159,7 @@ class BroadcastDoor:
     async def _read(
         self, found: FoundRoom, principal: str
     ) -> tuple[RoomRecord, StreamRecord, list[StreamMemberRecord], bool]:
-        scope = TenancyScope(found.home, found.owner_id, found.org_id)
+        scope = TenancyScope(found.owner_id, found.org_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             room = await session.get(RoomRecord, found.room_id)
             stream = await session.scalar(
@@ -207,7 +207,7 @@ class BroadcastDoor:
         )
         session = self._server.session_pass(request, self._clock())
         holder = PassHolder(
-            room_id=room.id, home=found.home, owner_id=found.owner_id, org_id=found.org_id,
+            room_id=room.id, owner_id=found.owner_id, org_id=found.org_id,
             principal=entrant.principal.value, identity=identity, author=entrant.name,
         )  # fmt: skip
         room_pass = await self._passes.issue(holder)

@@ -1,6 +1,6 @@
-"""Export jobs, in the account's home (identity plan §3.5).
+"""Export jobs, in the database (identity plan §3.5).
 
-A job is queued by the person, claimed by the sweep, written as a ZIP into the home's
+A job is queued by the person, claimed by the sweep, written as a ZIP into the database's
 bucket under `exports/<user_id>/` and kept 7 days. At most one job per person is open at a
 time: the partial unique index makes a second request return the first.
 """

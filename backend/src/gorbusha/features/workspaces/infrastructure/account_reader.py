@@ -48,7 +48,7 @@ KIND_PRIORITY = (AccountKind.SUPPLIER, AccountKind.STORE)
 
 
 class AccountDirectory(AccountReader):
-    """Reads accounts and a person's memberships in the transaction's home."""
+    """Reads accounts and a person's memberships in the database."""
 
     async def public_account(self, session: AsyncSession, org_id: UUID) -> PublicAccount | None:
         """One account's public fields, across tenants; RLS does not hide it here."""
@@ -65,7 +65,7 @@ class AccountDirectory(AccountReader):
         return await owners_by_org(session, org_ids)
 
     async def public_stores(self, session: AsyncSession) -> tuple[PublicStore, ...]:
-        """The public fields of every active store of the transaction's home."""
+        """The public fields of every active store of the database."""
         rows = (
             (
                 await session.execute(
@@ -200,10 +200,7 @@ class AccountDirectory(AccountReader):
         """The active people of the account, oldest membership first."""
         rows = await session.execute(
             select(Membership.user_id, Membership.job_title, Membership.is_owner)
-            .where(
-                Membership.org_id == org_id,
-                Membership.state == MembershipState.ACTIVE,
-            )
+            .where(Membership.org_id == org_id, Membership.state == MembershipState.ACTIVE)
             .order_by(Membership.joined_at, Membership.id)
         )
         return tuple(
@@ -225,7 +222,7 @@ class AccountDirectory(AccountReader):
         )
 
     async def all_accounts(self, session: AsyncSession) -> tuple[AccountFacts, ...]:
-        """Every account of the home with its kind profile, oldest first."""
+        """Every account of the database with its kind profile, oldest first."""
         rows = await session.execute(
             select(Organization, SupplierProfile, StoreProfile)
             .outerjoin(SupplierProfile, SupplierProfile.org_id == Organization.id)
@@ -282,12 +279,7 @@ def _account_facts(
     )
 
 
-def _detail(
-    kind: AccountKind,
-    description: str,
-    profile: str,
-    legal_name: str,
-) -> str | None:
+def _detail(kind: AccountKind, description: str, profile: str, legal_name: str) -> str | None:
     """The one line under the company: a supplier's description, a store's profile, a legal name."""
     if kind is AccountKind.SUPPLIER:
         return description or legal_name or None

@@ -25,8 +25,7 @@ from gorbusha.core.agent_tools.bindings import ReadTool, WriteTool
 from gorbusha.core.agent_tools.catalog import AgentToolCatalog
 from gorbusha.core.agent_tools.context import Taint, ToolContext
 from gorbusha.core.agent_tools.results import PlannedEffect
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.action_cards import invalidated
 from gorbusha.features.agent.application.action_rows import (
@@ -74,7 +73,7 @@ class ActionExecution:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         parts: tuple[AgentToolCatalog, PausedRuns, ActionMetrics, EgressCalls],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -82,9 +81,9 @@ class ActionExecution:
         self._catalog, self._paused, self._metrics, self._egress = parts
         self._clock = clock
 
-    async def run(self, home: Home, user_id: UUID, action_id: UUID) -> None:
+    async def run(self, user_id: UUID, action_id: UUID) -> None:
         """Claim the approved action and carry it out; nothing when another claimed it."""
-        scope = TenancyScope(home, user_id)
+        scope = TenancyScope(user_id)
         async with self._transactions.begin(scope) as session:
             record = await moved(
                 session, action_id, transition(ActionStatus.APPROVED, ActionEvent.CLAIM),
@@ -97,9 +96,9 @@ class ActionExecution:
                 )
         if record is None:
             return
-        await self._paused.tell(home, record)
+        await self._paused.tell(record)
         # Карточка помнит пространство, в котором её предложили: запись идёт в нём, не в личном.
-        claimed = Claimed(record, TenancyScope(home, user_id, org_id))
+        claimed = Claimed(record, TenancyScope(user_id, org_id))
         items = list(items_of(record))
         for index, item in enumerate(items):
             items[index] = item.with_state(ItemState.EXECUTING)
@@ -172,4 +171,4 @@ class ActionExecution:
             waited = (now - record.approved_at).total_seconds()
             self._metrics.ended_after_approval(record.status, waited)
         changed = invalidated(self._catalog, items)
-        await self._paused.tell(claimed.scope.home, record, settled, changed)
+        await self._paused.tell(record, settled, changed)

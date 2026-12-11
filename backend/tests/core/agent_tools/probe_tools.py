@@ -15,7 +15,6 @@ from gorbusha.core.agent_tools.results import (
     ToolResult,
 )
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 USER_ID = UUID("0190f0f0-0000-7000-8000-0000000000d1")
@@ -71,9 +70,9 @@ ARCHIVE = ToolSpec(
 
 
 def context() -> ToolContext:
-    """A call for the probe user in the EU home, due in a minute."""
+    """A call for the probe user in the database, due in a minute."""
     return ToolContext(
-        scope=TenancyScope(Home.EU, USER_ID),
+        scope=TenancyScope(USER_ID),
         run_id=UUID(int=7),
         deadline=datetime.now(UTC) + timedelta(minutes=1),
     )

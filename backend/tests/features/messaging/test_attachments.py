@@ -5,7 +5,6 @@ import uuid
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.messages import (
@@ -22,12 +21,10 @@ from tests.harness.run_slot import RunSlot
 
 
 def store(org: uuid.UUID, user: uuid.UUID) -> Actor:
-    return Actor(Home.RU, org, user, AccountKind.STORE)
+    return Actor(org, user, AccountKind.STORE)
 
 
-async def seeded(
-    messaging: Messaging,
-) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
+async def seeded(messaging: Messaging) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
     store_org = messaging.accounts.add("Техномир", AccountKind.STORE)
     supplier_org = messaging.accounts.add("Поставщик", AccountKind.SUPPLIER)
     user = uuid.uuid4()
@@ -134,12 +131,12 @@ async def test_deleting_the_message_gives_its_file_back(
 
     await messaging.messages.delete(actor, conversation, [sent.id], single=True)
     left = await fetch_value(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT count(*) FROM message_attachment_releases WHERE held_object_id = %s",
         (held.id,),
     )
     # The route gives the file back right after its commit; the tick is the same drain.
-    await messaging.releases.owner(TenancyScope(Home.RU, user))
+    await messaging.releases.owner(TenancyScope(user))
 
     assert held.id in messaging.held.released
     assert left == 0

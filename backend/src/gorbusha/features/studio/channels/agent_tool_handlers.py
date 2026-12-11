@@ -22,7 +22,7 @@ from gorbusha.core.agent_tools.results import (
     ToolErrorCode,
     ToolResult,
 )
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.studio.channels import agent_previews as words
 from gorbusha.features.studio.channels.agent_tools import (
@@ -57,7 +57,7 @@ def planned_text(planned: PlannedEffect) -> str:
 class StudioTools:
     """Reads, plans, previews and rewrites the person's words about themselves for Leo."""
 
-    def __init__(self, transactions: HomeTransactions, items: ActionItems) -> None:
+    def __init__(self, transactions: Transactions, items: ActionItems) -> None:
         self._transactions = transactions
         self._items = items
 

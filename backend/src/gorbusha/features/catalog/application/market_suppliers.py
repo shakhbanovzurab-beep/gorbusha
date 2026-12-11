@@ -8,8 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.market_query import MARKET
@@ -39,10 +38,10 @@ class MarketSupplierFacts:
 
 
 async def supplier_directory(
-    home: Home, transactions: HomeTransactions, ports: PortDirectory | None
+    transactions: Transactions, ports: PortDirectory | None
 ) -> tuple[MarketSupplierFacts, ...]:
     """The real supplier directory: every active supplier that has market rows."""
-    async with transactions.begin(TenancyScope(home), read_only=True) as session:
+    async with transactions.begin(TenancyScope(), read_only=True) as session:
         rows = (
             await session.execute(
                 select(
@@ -73,7 +72,7 @@ async def supplier_directory(
         ).all()
         supplier_ids = [row[0] for row in rows]
     avatars: Mapping[UUID, str | None] = (
-        await ports.get(ACCOUNT_AVATAR_URLS).urls(home, supplier_ids) if ports is not None else {}
+        await ports.get(ACCOUNT_AVATAR_URLS).urls(supplier_ids) if ports is not None else {}
     )
     return tuple(
         MarketSupplierFacts(

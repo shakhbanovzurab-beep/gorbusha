@@ -9,7 +9,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.run_context import text_of
 from gorbusha.features.agent.infrastructure.person_records import AgentFeedbackRecord
 from tests.features.agent.tool_doubles import calling, saying
-from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.billing.people_bench import bearer
 from tests.harness.connections import fetch_rows
 
@@ -57,7 +57,7 @@ async def test_leo_reads_with_a_tool_and_answers_from_what_it_returned(
     run_id = events[0][2]["run_id"]
     rows = await run_rows(turn_bench, run_id)
     history = await turn_bench.http.get(
-        f"/v1/agent/threads/{thread}/messages", headers=bearer((HOME, person))
+        f"/v1/agent/threads/{thread}/messages", headers=bearer(person)
     )
     answer = history.json()["items"][0]
     spans = {span.name: span for span in turn_bench.observed[1].get_finished_spans()}
@@ -162,7 +162,7 @@ async def test_later_turns_read_the_answers_not_the_rounds_and_regenerate_replac
     last = stream_of(await turn_bench.ask(person, thread, "And travel?"))
     turn_bench.model.scripts = [saying("Travel, again.")]
     reply = uuid.UUID(last[0][2]["reply_id"])
-    async with turn_bench.homes.transactions.begin(TenancyScope(HOME, person)) as session:
+    async with turn_bench.db.transactions.begin(TenancyScope(person)) as session:
         session.add(
             AgentFeedbackRecord(
                 message_id=reply, user_id=person, thread_id=uuid.UUID(thread), rating="useful"

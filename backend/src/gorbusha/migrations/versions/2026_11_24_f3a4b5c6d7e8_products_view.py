@@ -8,18 +8,15 @@ still hides every other account's rows.
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "f3a4b5c6d7e8"
 down_revision: str | None = "b1c2d3e4f5a6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 PRODUCTS_VIEW = """
 CREATE VIEW products WITH (security_invoker = true, security_barrier = true) AS
@@ -47,14 +44,12 @@ JOIN vendors v ON v.id = o.vendor_id
 """
 
 
-@runs_in(EVERY_HOME)
 def upgrade(scope: MigrationScope) -> None:
     """Create the view and let the application read it."""
     op.execute(PRODUCTS_VIEW)
     grant_to_application(scope, "products", ("SELECT",))
 
 
-@runs_in(EVERY_HOME)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the view and its grant."""
     revoke_from_application(scope, "products")

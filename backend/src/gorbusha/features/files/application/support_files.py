@@ -1,6 +1,6 @@
 """Support's view of a person's deleted files and their restore (FL-D5, ADR 0045 point 6).
 
-Support reads a person's files deleted within 7 days in the person's home and restores
+Support reads a person's files deleted within 7 days in the database and restores
 one: it comes back into the quota (passing the limit starts FL-D2's 90 days), is shared
 nowhere, and Leo uses it again if its switch or its folder's says so — like the quota, the
 knowledge limit does not refuse support's restore; passing it starts FL-D10's 90 days.
@@ -19,10 +19,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.account_data.handlers import AccountRef
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.application.leo_use import LeoUse, candidate, unused
@@ -55,31 +54,35 @@ class SupportFiles:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[PortDirectory, EventOutbox, QuotaWatch, LeoUse, LeoWatch],
     ) -> None:
         self._transactions = transactions
         self._ports, self._outbox, self._watch, self._leo, self._leo_watch = services
 
-    async def of_person(self, home: Home, user_id: UUID) -> list[HiddenFile]:
+    async def of_person(self, user_id: UUID) -> list[HiddenFile]:
         """The person's deleted files, the latest deletion first; the reading is audited."""
         query = (
             select(StorageFileRecord)
             .where(StorageFileRecord.user_id == user_id, StorageFileRecord.deleted_at.is_not(None))
             .order_by(StorageFileRecord.deleted_at.desc())
         )
-        async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id)) as session:
             if await usage_store.account_hidden(session, user_id):
                 raise in_deletion_window()
             rows = list(await session.scalars(query))
-            await self._audit(session, AccountRef(user_id, home), OperatorAction.FILES_LISTED)
+            await self._audit(
+                session,
+                AccountRef(user_id),
+                OperatorAction.FILES_LISTED,
+            )
         return [HiddenFile(r.id, r.name, r.size_bytes, r.deleted_at) for r in rows if r.deleted_at]
 
-    async def restore(self, home: Home, user_id: UUID, file_id: UUID) -> None:
+    async def restore(self, user_id: UUID, file_id: UUID) -> None:
         """Bring a deleted file back into the person's File Manager and quota; audited."""
-        limit = await self._watch.limit(home, user_id)
-        leo_limit = await self._leo_watch.limit(home, user_id)
-        async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+        limit = await self._watch.limit(user_id)
+        leo_limit = await self._leo_watch.limit(user_id)
+        async with self._transactions.begin(TenancyScope(user_id)) as session:
             await self._leo.hold(session, user_id)
             await usage_store.lock(session, user_id)
             if await usage_store.account_hidden(session, user_id):
@@ -93,7 +96,10 @@ class SupportFiles:
                 session, FileRestored(file_id=file_id, user_id=user_id, org_id=record.org_id)
             )
             await self._audit(
-                session, AccountRef(user_id, home), OperatorAction.FILE_RESTORED, file_id
+                session,
+                AccountRef(user_id),
+                OperatorAction.FILE_RESTORED,
+                file_id,
             )
             await self._leo_back(session, record)
             await self._watch.apply(session, user_id, limit)

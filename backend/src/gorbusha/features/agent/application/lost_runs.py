@@ -16,8 +16,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import select, update
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.features.agent.domain.endings import failed
@@ -39,7 +38,7 @@ class LostRuns:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         valkey_parts: tuple[RunLog, ThreadLeases, Fleet],
         metrics: RunMetrics,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -49,8 +48,8 @@ class LostRuns:
         self._metrics = metrics
         self._clock = clock
 
-    async def sweep(self, home: Home) -> int:
-        """End the home's lost runs; how many were ended."""
+    async def sweep(self) -> int:
+        """End the database's lost runs; how many were ended."""
         now = self._clock()
         due = (
             select(RUN.id, RUN.started_at, RUN.thread_id, RUN.user_id)
@@ -58,21 +57,19 @@ class LostRuns:
             .order_by(RUN.started_at)
             .limit(BATCH)
         )
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = (await session.execute(due)).all()
         ended = 0
         for run_id, started_at, thread_id, user_id in rows:
             if await self._leases.holder(thread_id) == run_id:
                 continue
-            if await self._end(TenancyScope(home, user_id), (run_id, started_at), now):
+            if await self._end(TenancyScope(user_id), (run_id, started_at), now):
                 ended += 1
                 self._metrics.ended(Channel.WEB, RunFailure.PROCESS_LOST.value)
                 await self._close_log(run_id)
                 await self._fleet.release(user_id, run_id)
         if ended:
-            log.warning("Потерянные ходы Leo завершены", home=home.value, runs=ended)
+            log.warning("Потерянные ходы Leo завершены", runs=ended)
         return ended
 
     async def _end(self, scope: TenancyScope, run: tuple[UUID, datetime], now: datetime) -> bool:

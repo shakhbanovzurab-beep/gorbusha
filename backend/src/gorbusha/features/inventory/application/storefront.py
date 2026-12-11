@@ -3,17 +3,10 @@
 from decimal import Decimal
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.search import SearchQuery, matches_tokens, parse_search
-from gorbusha.features.inventory.application.assortment import (
-    AssortmentFilters,
-    page_of,
-)
+from gorbusha.features.inventory.application.assortment import AssortmentFilters, page_of
 from gorbusha.features.inventory.application.products import StoreProducts
-from gorbusha.features.inventory.contracts.assortment import (
-    StorefrontPage,
-    StorefrontProduct,
-)
+from gorbusha.features.inventory.contracts.assortment import StorefrontPage, StorefrontProduct
 from gorbusha.features.inventory.domain.products import AssortmentItem
 
 
@@ -25,28 +18,27 @@ class StoreAssortmentReader:
 
     async def storefront(
         self,
-        home: Home,
         org_id: UUID,
         *,
         query: str = "",
         cursor: str | None = None,
         limit: int = 50,
     ) -> StorefrontPage:
-        items = _sellable(await self._products.assortment(home, org_id))
+        items = _sellable(await self._products.assortment(org_id))
         search = parse_search(query)
         visible = [item for item in items if _matches(item, search)]
         filters = AssortmentFilters(query="", stock="all", limit=limit, cursor=cursor)
         page, next_cursor = page_of(visible, filters)
         return StorefrontPage(tuple(_product(item) for item in page), next_cursor)
 
-    async def by_ref(self, home: Home, org_id: UUID, ref: str) -> StorefrontProduct | None:
-        for item in _sellable(await self._products.assortment(home, org_id)):
+    async def by_ref(self, org_id: UUID, ref: str) -> StorefrontProduct | None:
+        for item in _sellable(await self._products.assortment(org_id)):
             if _ref(item) == ref:
                 return _product(item)
         return None
 
-    async def categories(self, home: Home, org_id: UUID) -> tuple[str, ...]:
-        items = _sellable(await self._products.assortment(home, org_id))
+    async def categories(self, org_id: UUID) -> tuple[str, ...]:
+        items = _sellable(await self._products.assortment(org_id))
         return tuple(sorted({item.category for item in items if item.category.strip()}))
 
 

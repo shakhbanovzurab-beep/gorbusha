@@ -1,4 +1,4 @@
-"""Post-meeting runs and objects waiting for deletion, in each home (revision `a2c7e4f9b318`).
+"""Post-meeting runs and objects waiting for deletion, (revision `a2c7e4f9b318`).
 
 A run is one source's work on a meeting, unique by `(session_id, idempotency_key)`, with
 the state of each stage in `stage_state`. It points at its transient objects — the
@@ -76,7 +76,7 @@ class RunRecord(ModelBase):
     idempotency_key: Mapped[str] = mapped_column(Text)
     state: Mapped[str] = mapped_column(Text, server_default="pending")
     stage_state: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
-    # Временные объекты прогона в бакете дома, не дольше 72 часов.
+    # Временные объекты прогона в бакете, не дольше 72 часов.
     audio_key: Mapped[str | None] = mapped_column(Text)
     multipart_id: Mapped[str | None] = mapped_column(Text)
     audio_content_type: Mapped[str | None] = mapped_column(Text)

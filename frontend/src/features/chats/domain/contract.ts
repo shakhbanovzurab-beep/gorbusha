@@ -55,8 +55,6 @@ export type ServedMessenger =
 
 export type ChatSettings = {
   retention_days: RetentionDays;
-  /** Дом данных пространства: там хранятся сообщения его чатов. */
-  home: "ru" | "eu";
   /** Только мессенджеры, которые обслуживает эта установка; остальные не предлагаются. */
   messengers: ServedMessenger[];
   limits: { connections: number };

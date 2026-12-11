@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "Nachrichten aufbewahren",
-    "hint": "Nachrichten verbundener Chats werden {home, select, ru {in Russland} other {in der EU}} gespeichert, zusammen mit den übrigen Daten dieses Workspace. Ältere werden gelöscht.",
+    "hint": "Nachrichten verbundener Chats werden in der EU gespeichert, zusammen mit den übrigen Daten dieses Workspace. Ältere werden gelöscht.",
     "days": "{count, plural, one {# Tag} other {# Tage}}",
     "shorterTitle": "Nachrichten {days} aufbewahren?",
     "shorterBody": "Nachrichten, die älter als {days} sind, werden aus allen verbundenen Chats gelöscht. Das lässt sich nicht rückgängig machen.",

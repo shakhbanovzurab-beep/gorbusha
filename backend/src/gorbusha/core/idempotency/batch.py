@@ -1,7 +1,7 @@
 """Many effects of one scope, each applied once, in one transaction (F6-C5).
 
 `EffectLedger.once` serves one effect per transaction. A batch — the minute rows of every
-live session of a home — claims all its keys with one multi-row insert: a key already live
+live session of the database — claims all its keys with one multi-row insert: a key already live
 is a repeat and its effect is skipped; an expired one is taken over as new. The caller
 applies the effects of the claimed keys and records their outcomes in the same
 transaction, so keys, effects and outcomes still commit together.

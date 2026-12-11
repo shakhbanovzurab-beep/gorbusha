@@ -1,8 +1,8 @@
 """Sales inquiries: a person asks about a custom-priced plan (the cabinet's Enterprise form).
 
-The inquiry is stored in the person's home with `billing.sales_inquiry.received` in the
+The inquiry is stored in the database with `billing.sales_inquiry.received` in the
 same transaction; alerting tells the owner with the ids and the team size only, and the
-details stay in the home (ADR 0052).
+details stay in the database (ADR 0052).
 """
 
 from dataclasses import dataclass
@@ -10,7 +10,7 @@ from uuid import UUID
 
 import structlog
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.billing.contracts.events import SalesInquiryReceived
@@ -33,7 +33,7 @@ class SalesInquiry:
 class SalesInquiries:
     """Stores inquiries and tells the owner."""
 
-    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox) -> None:
         self._transactions = transactions
         self._outbox = outbox
 

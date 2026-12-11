@@ -11,7 +11,6 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.results import ToolErrorCode
 from gorbusha.core.ai.spend.estimates import tokens_of
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.channels.agent_tool_reads import MeetingReads
 from gorbusha.features.notes.channels.agent_tools import (
@@ -40,10 +39,8 @@ SECTIONS: list[dict[str, Any]] = [
 
 
 def context(person: uuid.UUID) -> ToolContext:
-    """A call acting for the person, in the EU home."""
-    return ToolContext(
-        TenancyScope(Home.EU, person), uuid.uuid4(), datetime.now(UTC) + timedelta(minutes=1)
-    )
+    """A call acting for the person, in the database."""
+    return ToolContext(TenancyScope(person), uuid.uuid4(), datetime.now(UTC) + timedelta(minutes=1))
 
 
 def test_every_meetings_tool_labels_its_result_as_meeting_speech() -> None:
@@ -57,10 +54,10 @@ def test_every_meetings_tool_labels_its_result_as_meeting_speech() -> None:
 
 @pytest.mark.isolation(resource="meeting")
 async def test_a_tool_never_returns_a_meeting_the_person_may_not_read(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     canon = await world(run_slot)
-    reads = MeetingReads(homes.transactions, library_ports(), NO_ARCHIVE)
+    reads = MeetingReads(db.transactions, library_ports(), NO_ARCHIVE)
     kind = MEETING_RESOURCE.kind
 
     for name, person in canon.people.items():
@@ -87,11 +84,11 @@ async def test_a_tool_never_returns_a_meeting_the_person_may_not_read(
                 assert source.org_id in source_spaces(canon.world, meeting_id, person)
 
 
-async def test_a_transcript_reads_page_by_page_within_its_budget(homes: DatabaseAccess) -> None:
+async def test_a_transcript_reads_page_by_page_within_its_budget(db: DatabaseAccess) -> None:
     owner = uuid.uuid4()
     lines = [(n * 10_000, n % 3, f"Line {n}: " + "word " * 90) for n in range(400)]
-    meeting_id = await meeting(homes, owner, ("Long", START), Written(lines))
-    reads = MeetingReads(homes.transactions, library_ports(), NO_ARCHIVE)
+    meeting_id = await meeting(db, owner, ("Long", START), Written(lines))
+    reads = MeetingReads(db.transactions, library_ports(), NO_ARCHIVE)
 
     seen: list[str] = []
     pages, start = 0, 0
@@ -112,16 +109,16 @@ async def test_a_transcript_reads_page_by_page_within_its_budget(homes: Database
 
 
 async def test_the_digest_and_findings_of_a_meeting_and_the_search_filters(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     owner = uuid.uuid4()
     findings = [("action_item", "Send the estimate.", 13_000)]
     written = Written(
         [(0, 0, "Hello."), (5_000, 1, "Hi.")], write_up=("enhanced", SECTIONS, findings)
     )
-    budget = await meeting(homes, owner, ("Budget Q4", START), written)
-    await meeting(homes, owner, ("Hiring", START + timedelta(days=2)))
-    reads = MeetingReads(homes.transactions, library_ports(), NO_ARCHIVE)
+    budget = await meeting(db, owner, ("Budget Q4", START), written)
+    await meeting(db, owner, ("Hiring", START + timedelta(days=2)))
+    reads = MeetingReads(db.transactions, library_ports(), NO_ARCHIVE)
 
     digest = await reads.get(MeetingId(meeting_id=budget), context(owner))
     listed = await reads.list_findings(

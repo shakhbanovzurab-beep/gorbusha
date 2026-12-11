@@ -7,7 +7,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -16,14 +15,12 @@ from gorbusha.core.db.migration_scope import (
     revoke_from_application,
     revoke_from_sweeper,
     run_ddl,
-    runs_in,
 )
 
 revision: str = "a5e6f7b8c9d0"
 down_revision: str | None = "f4d5e6a7b8c9"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 CHANNELS = "'telegram', 'site', 'retail', 'api'"
 STATUSES = "'paid', 'pending', 'refunded'"
@@ -45,7 +42,6 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create sales, their lines, their number sequence and company isolation."""
     op.create_table(
@@ -114,7 +110,6 @@ def upgrade(scope: MigrationScope) -> None:
     run_ddl(GRANT_SEQUENCE, sequence="sales_number_seq", role=scope.application_role)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the sales tables and their sequence."""
     op.execute(sa.text("DROP SEQUENCE sales_number_seq"))

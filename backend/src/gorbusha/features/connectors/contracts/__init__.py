@@ -23,7 +23,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.keys import Cardinality, PortKey
 from gorbusha.features.connectors.contracts.provider import (
@@ -78,7 +77,7 @@ class ConnectionView:
     org_id: UUID | None
     status: ConnectionStatus
     problem: Problem | None
-    # Адрес или имя аккаунта у провайдера — персональные данные дома, только для экранов.
+    # Адрес или имя аккаунта у провайдера — персональные данные, только для экранов.
     account_label: str | None
     # Несекретное: сайты Atlassian, команда Slack, тенант Microsoft.
     provider_meta: Mapping[str, object]
@@ -165,7 +164,7 @@ class Handoff:
 class Installations(Protocol):
     """A workspace's installations of an app into a provider's tenant (chats' Slack)."""
 
-    async def begin(self, home: Home, org_id: UUID, admin_user_id: UUID, app: App) -> Handoff:
+    async def begin(self, org_id: UUID, admin_user_id: UUID, app: App) -> Handoff:
         """Start an installation by a workspace admin; the callback checks the role again."""
         ...
 

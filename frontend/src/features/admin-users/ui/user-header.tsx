@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 
 import type { AdminUserCard } from "../domain/contract";
 import { formatDate, formatDateTime } from "../domain/format";
-import { ACCOUNT_STATUS_LABEL, homeLabel } from "../domain/labels";
+import { ACCOUNT_STATUS_LABEL } from "../domain/labels";
 import { AccountActions } from "./account-actions";
 import { AccountKindBadge } from "./account-kind-badge";
 import { StateBadge } from "./state-badge";
@@ -19,7 +19,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Состояние и дом, имя и почта, факты профиля и то, что администратор может сделать. */
+/** Состояние, имя и почта, факты профиля и то, что администратор может сделать. */
 export function UserHeader({ card }: { card: AdminUserCard }) {
   const { user } = card;
   const shown = useDisplayZone();
@@ -31,7 +31,6 @@ export function UserHeader({ card }: { card: AdminUserCard }) {
           <Badge variant="outline">Аккаунт: {ACCOUNT_STATUS_LABEL[user.account_status]}</Badge>
         ) : null}
         <AccountKindBadge kind={user.account_kind} />
-        <Badge variant="outline">Дом данных: {homeLabel(user.home)}</Badge>
       </div>
       <h1 className="break-words font-semibold text-xl tracking-tight">
         {user.full_name || user.display_name || user.email}

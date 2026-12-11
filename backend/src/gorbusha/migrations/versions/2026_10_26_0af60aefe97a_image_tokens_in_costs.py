@@ -9,13 +9,12 @@ list's.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "0af60aefe97a"
 down_revision: str | None = "e2015859a9a7"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 UNIT = "ck_provider_costs_unit_known"
 UNITS = (
@@ -31,7 +30,6 @@ FORMER_UNITS = (
 IMAGE = "ck_provider_costs_image_tokens_not_negative"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the image token columns and admit the image token units."""
     for column in ("input_image_tokens", "output_image_tokens"):
@@ -45,7 +43,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.create_check_constraint(op.f(UNIT), "provider_costs", UNITS)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the image token columns; rows keep their cost in USD and RUB."""
     op.drop_constraint(op.f(UNIT), "provider_costs", type_="check")

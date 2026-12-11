@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Первичная настройка локального сервера PostgreSQL, заменяющего управляемую БД
-# одного дома (RU или EU) — target architecture §4.1, §6, §7.
+# (target architecture §4.1, §6, §7; ADR 0094).
 #
 # Запускается официальным entrypoint образа один раз, на пустом томе, от имени
 # суперпользователя. Повторно не выполняется: чтобы применить изменения, нужен
@@ -14,7 +14,7 @@
 #   - роль обходов `gorbusha_sweeper` — без входа; роль приложения переключается на неё
 #     внутри транзакции воркера или планировщика (`SET ROLE`), но не наследует её
 #     права: политики RLS «для обходов» к обычным запросам не применяются (ADR 0053);
-#   - базу дома `gorbusha` и подготовленные тестовые базы `gorbusha_test_<N>`
+#   - базу `gorbusha` и подготовленные тестовые базы `gorbusha_test_<N>`
 #     для параллельных прогонов (CLAUDE.md, «Test database»);
 #   - расширение `vector` в каждой базе: оно не trusted, и роль миграций создать
 #     его не может.
@@ -24,34 +24,18 @@ set -Eeuo pipefail
 readonly MIGRATOR_ROLE="gorbusha_migrator"
 readonly APP_ROLE="gorbusha_app"
 readonly SWEEPER_ROLE="gorbusha_sweeper"
-readonly HOME_DATABASE="gorbusha"
+readonly APP_DATABASE="gorbusha"
 readonly TEST_DATABASE_PREFIX="gorbusha_test_"
 readonly MAX_TEST_DATABASES=64
 
 : "${POSTGRES_USER:?POSTGRES_USER не задан}"
-: "${GORBUSHA_HOME:?GORBUSHA_HOME не задан: ожидается ru или eu}"
 : "${GORBUSHA_MIGRATOR_PASSWORD:?GORBUSHA_MIGRATOR_PASSWORD не задан}"
 : "${GORBUSHA_APP_PASSWORD:?GORBUSHA_APP_PASSWORD не задан}"
 : "${GORBUSHA_TEST_DATABASE_COUNT:?GORBUSHA_TEST_DATABASE_COUNT не задан}"
 
-case "${GORBUSHA_HOME}" in
-  ru)
-    home_label="Russian home"
-    home_description="Russian home"
-    ;;
-  eu)
-    home_label="EU home"
-    home_description="EU home; also holds the directory"
-    ;;
-  *)
-    echo "init-home: неизвестный дом '${GORBUSHA_HOME}', ожидается ru или eu" >&2
-    exit 1
-    ;;
-esac
-
 if ! [[ "${GORBUSHA_TEST_DATABASE_COUNT}" =~ ^[0-9]+$ ]] \
   || (( GORBUSHA_TEST_DATABASE_COUNT < 1 || GORBUSHA_TEST_DATABASE_COUNT > MAX_TEST_DATABASES )); then
-  echo "init-home: GORBUSHA_TEST_DATABASE_COUNT должен быть целым от 1 до ${MAX_TEST_DATABASES}" >&2
+  echo "init-database: GORBUSHA_TEST_DATABASE_COUNT должен быть целым от 1 до ${MAX_TEST_DATABASES}" >&2
   exit 1
 fi
 
@@ -98,10 +82,10 @@ SQL
 }
 
 create_roles
-create_database "${HOME_DATABASE}" "Gorbusha ${home_description} (local)"
+create_database "${APP_DATABASE}" "Gorbusha (local)"
 for (( slot = 1; slot <= GORBUSHA_TEST_DATABASE_COUNT; slot++ )); do
   create_database "${TEST_DATABASE_PREFIX}${slot}" \
-    "Prepared test database ${slot} of the ${home_label} (local)"
+    "Prepared test database ${slot} (local)"
 done
 
-echo "init-home: дом ${GORBUSHA_HOME} готов, тестовых баз: ${GORBUSHA_TEST_DATABASE_COUNT}"
+echo "init-database: база готова, тестовых баз: ${GORBUSHA_TEST_DATABASE_COUNT}"

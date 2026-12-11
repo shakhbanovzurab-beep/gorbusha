@@ -16,7 +16,6 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
@@ -24,7 +23,6 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -37,7 +35,6 @@ revision: str = "a6c8e2f4b917"
 down_revision: str | None = "e2b4d6f8a135"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 MESSAGES = MonthlyPartitions("agent_messages", ahead_months=2)
 TOOL_RESULTS = MonthlyPartitions("agent_tool_results", ahead_months=2, keep_months=2)
@@ -97,7 +94,6 @@ def integer(name: str, *, nullable: bool = False) -> sa.Column[Any]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create threads, messages, tool results, runs, actions, the audit and the person's rows."""
     create_threads()
@@ -494,7 +490,6 @@ def create_feedback() -> None:
     op.create_index("ix_agent_eval_cases_created", "agent_eval_cases", ["created_at"])
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop every agent table with its partitions, policies and grants."""
     for table in SWEPT:

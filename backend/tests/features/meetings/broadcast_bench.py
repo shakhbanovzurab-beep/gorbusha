@@ -45,7 +45,7 @@ class BroadcastBench:
     @staticmethod
     def bearer(person: uuid.UUID) -> Mapping[str, str]:
         """The person's authorization header."""
-        return {"Authorization": f"Bearer person:{person}:ru"}
+        return {"Authorization": f"Bearer person:{person}"}
 
     async def create(self, host: uuid.UUID, *, waiting_room: bool = False) -> tuple[str, str]:
         """A new broadcast of the host: its id and its link's token."""
@@ -73,7 +73,7 @@ class BroadcastBench:
 
 
 @pytest_asyncio.fixture
-async def broadcast_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[BroadcastBench]:
+async def broadcast_bench(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[BroadcastBench]:
     sfu, people, ports = SfuDouble(), People(named={}), PortDirectory()
     ports.install(
         [
@@ -88,12 +88,12 @@ async def broadcast_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator
         RateLimiter(valkey, KeyValueMetrics(registry)),
     )
     passes, queues = RoomPasses(valkey), BroadcastQueues(valkey)
-    desk = JoinDesk(homes.transactions, (sfu, passes, ports), PLATFORM_CEILING, lambda: NOW)
-    check = PassCheck(homes.transactions, passes)
-    door = BroadcastDoor(homes.transactions, (desk, sfu, passes, queues), lambda: NOW)
-    stage = BroadcastStage(homes.transactions, (sfu, queues))
-    chat = BroadcastChat(homes.transactions, (effects, limiter, sfu), lambda: NOW)
-    broadcasts = Broadcasts(homes.transactions, (effects, ports, sfu, desk), lambda: NOW)
+    desk = JoinDesk(db.transactions, (sfu, passes, ports), PLATFORM_CEILING, lambda: NOW)
+    check = PassCheck(db.transactions, passes)
+    door = BroadcastDoor(db.transactions, (desk, sfu, passes, queues), lambda: NOW)
+    stage = BroadcastStage(db.transactions, (sfu, queues))
+    chat = BroadcastChat(db.transactions, (effects, limiter, sfu), lambda: NOW)
+    broadcasts = Broadcasts(db.transactions, (effects, ports, sfu, desk), lambda: NOW)
     routers = (
         build_broadcasts_router(broadcasts, ports, ORIGIN),
         build_live_router((door, stage, chat), desk, check, (ports, limiter)),

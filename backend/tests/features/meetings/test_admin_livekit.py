@@ -16,7 +16,6 @@ from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.events.records import OutboxMessage
 from gorbusha.core.events.subscriptions import ReceivedEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.sender import TaskSender
@@ -84,8 +83,8 @@ class AdminBench:
 
     async def audit(self, owner: uuid.UUID) -> list[tuple[str, uuid.UUID | None]]:
         """The owner's audit events, delivered to identity's EU log as its consumer does."""
-        homes, scope = self.rooms.homes, TenancyScope(Home.RU, owner)
-        async with homes.transactions.begin(scope, read_only=True) as session:
+        db, scope = self.rooms.db, TenancyScope(owner)
+        async with db.transactions.begin(scope, read_only=True) as session:
             found = list(
                 await session.execute(
                     select(OutboxMessage.id, OutboxMessage.occurred_at, OutboxMessage.payload)
@@ -97,10 +96,10 @@ class AdminBench:
             received = ReceivedEvent(
                 OperatorActed.model_validate(payload), event_id, 1, occurred_at, scope
             )
-            async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+            async with db.transactions.begin(TenancyScope()) as session:
                 await audit_operator_action(session, received)
         rows = await fetch_rows(
-            self.run_slot.claimed.connections[Home.EU],
+            self.run_slot.claimed.connection,
             "SELECT action, subject_id FROM operator_audit_events"
             " WHERE target_user_id = %s ORDER BY created_at",
             (owner,),
@@ -112,7 +111,7 @@ class AdminBench:
 async def admin_bench(
     rooms_bench: RoomsBench, valkey: Redis, run_slot: RunSlot
 ) -> AsyncIterator[AdminBench]:
-    transactions, load = rooms_bench.homes.transactions, LoadDouble()
+    transactions, load = rooms_bench.db.transactions, LoadDouble()
     ports = PortDirectory()
     journal = OperatorJournal(EventOutbox(EventTypes(list(IDENTITY_EVENTS))))
     ports.install([ADMIN_GATE.bind(BenchGate()), OPERATOR_AUDIT.bind(journal)])
@@ -232,8 +231,8 @@ async def test_ending_a_room_closes_it_by_the_admin_ends_it_in_the_sfu_and_is_au
     ended = await admin_bench.admin.delete(f"/v1/admin/livekit/rooms/{name}")
     unknown = await admin_bench.admin.delete("/v1/admin/livekit/rooms/r-0000000000000000")
 
-    homes = admin_bench.rooms.homes
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+    db = admin_bench.rooms.db
+    async with db.transactions.begin(TenancyScope(owner), read_only=True) as session:
         row = await session.get_one(RoomRecord, uuid.UUID(room_id))
     assert ended.status_code == 204
     assert (row.state, row.closed_by) == ("closed", "admin")
@@ -253,8 +252,8 @@ async def test_removing_bans_by_the_admin_disconnects_and_is_audited(
     owner_removal = await admin_bench.admin.delete(f"{base}/{mine}")
     egress = await admin_bench.admin.delete(f"{base}/EG_recorder")
 
-    homes = admin_bench.rooms.homes
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner), read_only=True) as session:
+    db = admin_bench.rooms.db
+    async with db.transactions.begin(TenancyScope(owner), read_only=True) as session:
         bans = (await session.scalars(select(RoomBanRecord.banned_by))).all()
     assert removed.status_code == 204
     assert [item.identity for item in admin_bench.rooms.sfu.sessions[name]] == [mine]

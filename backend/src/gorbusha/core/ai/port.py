@@ -34,11 +34,7 @@ from gorbusha.core.ai.requests import (
     VoiceSetup,
 )
 from gorbusha.core.ai.resilience.breakers import Gate
-from gorbusha.core.ai.resilience.operations import (
-    Metered,
-    Operation,
-    StreamOperation,
-)
+from gorbusha.core.ai.resilience.operations import Metered, Operation, StreamOperation
 from gorbusha.core.ai.resilience.routing import RouteRunner
 from gorbusha.core.ai.resilience.streams import StreamCap
 from gorbusha.core.ai.results import (
@@ -159,7 +155,7 @@ class AiProviders:
         self, context: CallContext, route: ModelRoute, request: DecisionRequest
     ) -> Decision:
         """Typed answers of a decision model; the caller always sets the deadline. The cost row
-        goes to the record task, so a decision's latency never includes the payer's home
+        goes to the record task, so a decision's latency never includes the database
         (ADR 0069 DL-D2)."""
         if context.deadline is None:
             message = "решение всегда со своим сроком (Leo §6.3)"

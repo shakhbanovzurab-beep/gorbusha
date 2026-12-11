@@ -15,7 +15,7 @@ from gorbusha.features.orders.infrastructure.records import Order, OrderItem
 
 
 class StorePurchasesReader(StorePurchases):
-    """Reads the session's home; the inventory transaction carries the store's scope."""
+    """Reads the database; the inventory transaction carries the store's scope."""
 
     async def delivered_lines(
         self, session: AsyncSession, store_org_id: UUID

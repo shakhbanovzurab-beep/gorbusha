@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
 from gorbusha.core.agent_tools.sources import SourceKind
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
 from gorbusha.core.pagination.page import Page, PageRequest, page_of
@@ -160,9 +160,7 @@ def position_of(record: AgentMessageRecord) -> MessagePosition:
 class History:
     """The pages of a thread's conversation."""
 
-    def __init__(
-        self, transactions: HomeTransactions, threads: Threads, cards: ActionCards
-    ) -> None:
+    def __init__(self, transactions: Transactions, threads: Threads, cards: ActionCards) -> None:
         self._transactions = transactions
         self._threads = threads
         self._cards = cards

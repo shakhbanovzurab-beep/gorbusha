@@ -18,7 +18,6 @@ from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRef, ModelRoute
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatResult, Citation, Usage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.run_context import text_of
 from gorbusha.features.agent.channels.web_tools import (
@@ -59,7 +58,7 @@ def bound(ai: ScriptedSearch, route: ModelRoute | None = ROUTE) -> ReadTool[Any,
 
 
 def context() -> ToolContext:
-    scope = TenancyScope(Home.RU, user_id=uuid.uuid4())
+    scope = TenancyScope(user_id=uuid.uuid4())
     return ToolContext(scope, uuid.uuid4(), datetime.now(UTC) + timedelta(minutes=1))
 
 

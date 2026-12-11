@@ -9,7 +9,6 @@ import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.features.connectors.channels.http.connect_routes import build_connect_router
@@ -35,7 +34,7 @@ async def http(connect_bench: ConnectBench, valkey: Redis) -> AsyncIterator[http
 async def test_the_popup_flow_sets_the_binder_and_comes_back_relative(
     http: httpx.AsyncClient,
 ) -> None:
-    person = (Home.RU, uuid.uuid4())
+    person = uuid.uuid4()
 
     started = await http.post(
         "/v1/connectors/google_calendar/authorize", json={"return": "popup"}, headers=bearer(person)
@@ -55,7 +54,7 @@ async def test_the_popup_flow_sets_the_binder_and_comes_back_relative(
 
 
 async def test_a_callback_without_the_binder_is_expired(http: httpx.AsyncClient) -> None:
-    person = (Home.RU, uuid.uuid4())
+    person = uuid.uuid4()
     started = await http.post(
         "/v1/connectors/google_drive/authorize", json={}, headers=bearer(person)
     )
@@ -72,7 +71,7 @@ async def test_a_callback_without_the_binder_is_expired(http: httpx.AsyncClient)
 async def test_a_page_return_stays_in_the_cabinet_and_refuses_another_host(
     http: httpx.AsyncClient,
 ) -> None:
-    person = (Home.RU, uuid.uuid4())
+    person = uuid.uuid4()
     body = {"return": "page", "return_path": "/app/knowledge-base?tab=sources"}
 
     started = await http.post(
@@ -96,7 +95,7 @@ async def test_a_page_return_stays_in_the_cabinet_and_refuses_another_host(
 async def test_an_unknown_app_a_stranger_and_an_unoffered_app_are_refused(
     http: httpx.AsyncClient,
 ) -> None:
-    person = (Home.RU, uuid.uuid4())
+    person = uuid.uuid4()
 
     unknown = await http.post("/v1/connectors/nango/authorize", json={}, headers=bearer(person))
     stranger = await http.post("/v1/connectors/gmail/authorize", json={})

@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import (
     EffectKey,
     EffectLedger,
@@ -38,10 +38,7 @@ from gorbusha.features.notes.application.write_up_layout import layout_of
 from gorbusha.features.notes.contracts import MeetingNotFoundError
 from gorbusha.features.notes.domain.runs import RunSource, Stage, idempotency_key
 from gorbusha.features.notes.domain.write_up import SectionPlan, layout_json
-from gorbusha.features.notes.infrastructure.meeting_records import (
-    MEETING_RESOURCE,
-    MeetingRecord,
-)
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
 from gorbusha.features.notes.infrastructure.notes_records import NotesRecord
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY, Viewer
 
@@ -81,7 +78,7 @@ class WriteUpRewrites:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, EffectLedger, RunStarter],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

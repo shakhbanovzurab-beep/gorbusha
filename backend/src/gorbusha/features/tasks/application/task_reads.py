@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy import ColumnElement, Select, Table, and_, func, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
 from gorbusha.core.pagination.page import Page, PageRequest, page_of
@@ -28,12 +28,7 @@ from gorbusha.features.tasks.application.attachment_views import attachments_of,
 from gorbusha.features.tasks.application.part_reads import counted_columns, counted_of, subtasks_of
 from gorbusha.features.tasks.application.sources import with_source
 from gorbusha.features.tasks.application.task_parts import Counts
-from gorbusha.features.tasks.application.task_query import (
-    OPEN,
-    TaskQuery,
-    TaskSort,
-    filters_of,
-)
+from gorbusha.features.tasks.application.task_query import OPEN, TaskQuery, TaskSort, filters_of
 from gorbusha.features.tasks.application.value_reads import with_values
 from gorbusha.features.tasks.application.views import TaskView, Wanted, context_of, task_of
 from gorbusha.features.tasks.contracts import TaskFacts, TaskNotFoundError
@@ -71,7 +66,7 @@ BY_CHANGE_CURSOR: Final = CursorCodec("tasks.by_change", ChangePosition)
 class TaskReads:
     """Pages, Today, one task, and facts for other slices."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 

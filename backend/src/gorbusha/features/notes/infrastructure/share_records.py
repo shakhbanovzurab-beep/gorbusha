@@ -1,6 +1,6 @@
-"""A meeting's share link and its comments, in each home (revision `a2c7e4f9b318`; MT-D5).
+"""A meeting's share link and its comments, (revision `a2c7e4f9b318`; MT-D5).
 
-A meeting has at most one link; its token is unique in the home and kept verbatim for
+A meeting has at most one link; its token is unique in the database and kept verbatim for
 links migrated from the draft. Turning the link off deletes the row and, with it, the
 comments. Who opens a link has no account: `meetings_shared_meeting(token)` answers, past
 row-level security, only the meeting and the company of the link with that token, and the

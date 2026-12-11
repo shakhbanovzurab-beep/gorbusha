@@ -1,4 +1,4 @@
-"""Subscriptions and cached entitlements over the slot's homes and Valkey.
+"""Subscriptions and cached entitlements over the slot's database and Valkey.
 
 Builds on the catalogue bench (the plan table is restored after each test) and adds the
 ledger, the snapshots with a settable clock and a way to take the databases away.
@@ -13,11 +13,10 @@ from uuid import UUID
 import pytest_asyncio
 from redis.asyncio import Redis
 
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.billing.application.entitlement_snapshots import EntitlementSnapshots
 from gorbusha.features.billing.application.subscription_ledger import (
@@ -33,12 +32,12 @@ from tests.harness.database_access import DatabaseAccess
 
 
 class HomesUnreachable:
-    """Transactions of a database out of reach: every home refuses."""
+    """Transactions of a database out of reach: the database refuses."""
 
     def begin(self, scope: TenancyScope, *, read_only: bool = False) -> object:
         """Refuse as an outage would."""
         del read_only
-        raise HomeUnavailableError(scope.home)
+        raise DatabaseUnavailableError()
 
 
 @dataclass
@@ -59,7 +58,7 @@ class Clock:
 class EntitlementBench:
     """The ledger, the snapshots, their cache and the catalogue bench underneath."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     catalogue: CatalogueBench
     cache: EntitlementCache
     ledger: SubscriptionLedger
@@ -72,19 +71,19 @@ class EntitlementBench:
         return EntitlementSnapshots(self.unreachable(), self.cache, self.clock)
 
     @staticmethod
-    def unreachable() -> HomeTransactions:
-        """Transactions whose every home is out of reach."""
-        return cast("HomeTransactions", HomesUnreachable())
+    def unreachable() -> Transactions:
+        """Transactions whose the database is out of reach."""
+        return cast("Transactions", HomesUnreachable())
 
     async def subscribe(
         self,
-        owner: tuple[Home, UUID],
+        owner: UUID,
         plan: tuple[str, str],
         lasting: timedelta = timedelta(days=30),
         queued: tuple[tuple[UUID, int], ...] = (),
     ) -> int:
         """Record a monthly subscription to the plan `(id, slug)` in a committed transaction."""
-        home, user_id = owner
+        user_id = owner
         state = SubscriptionTerms(
             PlanRef(UUID(plan[0]), plan[1]),
             billing_period=BillingPeriod.MONTH,
@@ -92,25 +91,25 @@ class EntitlementBench:
             expires_at=self.clock.now + lasting,
             queued=queued,
         )
-        scope = TenancyScope(home, user_id)
-        async with self.homes.transactions.begin(scope) as session:
+        scope = TenancyScope(user_id)
+        async with self.db.transactions.begin(scope) as session:
             return await self.ledger.record(session, user_id, state)
 
 
 @pytest_asyncio.fixture
 async def entitlements(
-    catalogue: CatalogueBench, homes: DatabaseAccess, valkey: Redis
+    catalogue: CatalogueBench, db: DatabaseAccess, valkey: Redis
 ) -> AsyncIterator[EntitlementBench]:
-    """The bench over the slot's homes and Valkey."""
+    """The bench over the slot's database and Valkey."""
     cache = EntitlementCache(valkey)
     outbox = EventOutbox(EventTypes(BILLING.events))
     clock = Clock()
     yield EntitlementBench(
-        homes=homes,
+        db=db,
         catalogue=catalogue,
         cache=cache,
         ledger=SubscriptionLedger(outbox, cache),
-        snapshots=EntitlementSnapshots(homes.transactions, cache, clock),
+        snapshots=EntitlementSnapshots(db.transactions, cache, clock),
         ledger_outbox=outbox,
         clock=clock,
     )

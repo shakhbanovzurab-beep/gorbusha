@@ -10,7 +10,6 @@ import pytest
 from sqlalchemy import select, update
 
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.contracts import NeedsReconnectError
 from gorbusha.features.connectors.contracts.provider import ProviderUnavailableError
@@ -27,12 +26,12 @@ from tests.features.connectors.connect_bench import BASE_URL
 
 __all__ = ["atlassian"]
 
-type Person = tuple[Home, uuid.UUID]
+type Person = uuid.UUID
 
 
 def someone() -> Person:
-    """A new person in the Russian home."""
-    return Home.RU, uuid.uuid4()
+    """A new person ."""
+    return uuid.uuid4()
 
 
 async def connected(bench: AtlassianBench, person: Person, account: str) -> uuid.UUID:
@@ -45,7 +44,7 @@ async def connected(bench: AtlassianBench, person: Person, account: str) -> uuid
         "/v1/jira/oauth/callback", params={"state": state, "code": f"ok:{account}"}
     )
     assert done.headers["location"] == "/oauth/callback?connector=jira&status=connected"
-    async with bench.homes.transactions.begin(TenancyScope(*person), read_only=True) as session:
+    async with bench.db.transactions.begin(TenancyScope(person), read_only=True) as session:
         grant_id: uuid.UUID | None = await session.scalar(select(GrantRecord.id))
     assert grant_id is not None
     return grant_id
@@ -53,13 +52,13 @@ async def connected(bench: AtlassianBench, person: Person, account: str) -> uuid
 
 async def grant_of(bench: AtlassianBench, person: Person) -> GrantRecord | None:
     """The person's grant, if any."""
-    async with bench.homes.transactions.begin(TenancyScope(*person), read_only=True) as session:
+    async with bench.db.transactions.begin(TenancyScope(person), read_only=True) as session:
         return await session.scalar(select(GrantRecord))
 
 
 async def expire(bench: AtlassianBench, person: Person, grant_id: uuid.UUID) -> None:
     """Make the grant's access token one that must be refreshed."""
-    async with bench.homes.transactions.begin(TenancyScope(*person)) as session:
+    async with bench.db.transactions.begin(TenancyScope(person)) as session:
         await session.execute(
             update(GrantSecretRecord)
             .where(GrantSecretRecord.grant_id == grant_id)
@@ -104,7 +103,7 @@ async def test_every_refresh_keeps_the_rotated_token_and_a_reused_one_breaks_the
 ) -> None:
     person = someone()
     grant_id = await connected(atlassian, person, "anna")
-    scope = TenancyScope(*person)
+    scope = TenancyScope(person)
 
     await expire(atlassian, person, grant_id)
     first = await atlassian.tokens.access(scope, grant_id)
@@ -139,7 +138,7 @@ async def test_the_report_erases_a_closed_account_and_rereads_a_changed_one(
     ]
     atlassian.atlassian.emails["changed-1"] = "changed@example.com"
 
-    await atlassian.accounts.report(Home.RU)
+    await atlassian.accounts.report()
 
     (sent,) = atlassian.atlassian.reports
     assert sorted(item["accountId"] for item in sent["accounts"]) == [
@@ -147,12 +146,12 @@ async def test_the_report_erases_a_closed_account_and_rereads_a_changed_one(
     ]  # fmt: skip
     assert all(item["updatedAt"].endswith("Z") for item in sent["accounts"])
     assert await grant_of(atlassian, closed) is None
-    async with atlassian.homes.transactions.begin(TenancyScope(*closed), read_only=True) as s:
+    async with atlassian.db.transactions.begin(TenancyScope(closed), read_only=True) as s:
         assert await s.scalar(select(ConnectionRecord.id)) is None
     rereads = await grant_of(atlassian, changed)
     assert rereads is not None
     assert rereads.account_label == "changed@example.com"
-    async with atlassian.homes.transactions.begin(TenancyScope(Home.RU), read_only=True) as s:
+    async with atlassian.db.transactions.begin(TenancyScope(), read_only=True) as s:
         revoked = (await s.scalars(
             select(OutboxMessage.payload).where(
                 OutboxMessage.event_type == "connectors.connection.revoked"
@@ -171,18 +170,17 @@ async def test_a_report_takes_another_person_s_token_and_waits_out_an_outage(
     first, second = someone(), someone()
     await connected(atlassian, first, "a-1")
     await connected(atlassian, second, "a-2")
-    home = TenancyScope(Home.RU)
-    async with atlassian.workers.begin(home, read_only=True, sweep=True) as s:
+    async with atlassian.workers.begin(TenancyScope(), read_only=True, sweep=True) as s:
         leading = await s.scalar(
             select(GrantRecord.external_account_id).order_by(GrantRecord.id).limit(1)
         )
     tokens = {account: token for token, account in atlassian.atlassian.accounts.items()}
     atlassian.atlassian.refused_reporters = {tokens[str(leading)]}
 
-    await atlassian.accounts.report(Home.RU)
+    await atlassian.accounts.report()
     atlassian.atlassian.report_status = 503
     with pytest.raises(ProviderUnavailableError):
-        await atlassian.accounts.report(Home.RU)
+        await atlassian.accounts.report()
 
     refused, taken = atlassian.atlassian.reports[:2]
     assert refused["token"] == tokens[str(leading)]

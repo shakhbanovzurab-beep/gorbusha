@@ -16,10 +16,9 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import recompute_listings
 from gorbusha.features.catalog.domain.categories import ProductCategory
@@ -58,12 +57,12 @@ BRAND_MAX = 120
 class ProductEdits:
     """A catalogue product's own columns, written by the supplier."""
 
-    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox | None = None) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox | None = None) -> None:
         self._transactions = transactions
         self._outbox = outbox
 
     async def update(  # noqa: C901 — one branch per editable field of the product
-        self, home: Home, org_id: UUID, key: str, changes: dict[str, object]
+        self, org_id: UUID, key: str, changes: dict[str, object]
     ) -> None:
         """Write the given fields of the product; `product_not_found` for another's or none."""
         unknown = set(changes) - EDITABLE
@@ -71,7 +70,7 @@ class ProductEdits:
             message = f"поля товара не редактируются: {sorted(unknown)}"
             raise ValueError(message)
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             product = await session.scalar(
                 select(CatalogProduct)
                 .where(CatalogProduct.org_id == org_id, CatalogProduct.key == key)
@@ -108,16 +107,14 @@ class ProductEdits:
                 await _sale_edited(session, org_id, product, changes, now)
                 await recompute_listings(session, org_id, {product.id}, now, self._outbox)
 
-    async def update_offer(
-        self, home: Home, org_id: UUID, offer_id: UUID, changes: dict[str, object]
-    ) -> str:
+    async def update_offer(self, org_id: UUID, offer_id: UUID, changes: dict[str, object]) -> str:
         """Change one offer's country or vendor and rebuild its product's listing."""
         unknown = set(changes) - {"country", "vendor_id"}
         if unknown:
             message = f"поля предложения не редактируются: {sorted(unknown)}"
             raise ValueError(message)
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             offer = await session.scalar(
                 select(ProductOffer)
                 .where(ProductOffer.org_id == org_id, ProductOffer.id == offer_id)

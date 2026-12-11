@@ -18,7 +18,6 @@ from pydantic import JsonValue, create_model
 from gorbusha.composition.features import FEATURES
 from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool
 from gorbusha.core.agent_tools.spec import ToolEffect
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.application.route_ranking import ONE_MS, ROUTE_WAIT
 from gorbusha.features.agent.application.tool_registry import OFFERED_EFFECTS, wire_name
 from gorbusha.features.agent.contracts import RouteRequest, TurnRouter
@@ -35,7 +34,7 @@ from tests.features.agent.tool_doubles import (
     read,
     saying,
 )
-from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.harness.connections import fetch_rows
 
 ARCHIVE = "archive__search"
@@ -66,7 +65,7 @@ class RecordingRouter:
     answer: tuple[str, ...] | None = ("archive",)
     delay: float = 0.0
     asked: list[RouteRequest] = field(default_factory=list)
-    ends: list[tuple[Home, uuid.UUID, frozenset[str]]] = field(default_factory=list)
+    ends: list[tuple[uuid.UUID, frozenset[str]]] = field(default_factory=list)
 
     async def route(self, request: RouteRequest) -> tuple[str, ...] | None:
         """The answer set for the test."""
@@ -74,9 +73,9 @@ class RecordingRouter:
         await asyncio.sleep(self.delay)
         return self.answer
 
-    def ended(self, home: Home, run_id: uuid.UUID, called: frozenset[str]) -> None:
+    def ended(self, run_id: uuid.UUID, called: frozenset[str]) -> None:
         """Keep what the run called."""
-        self.ends.append((home, run_id, called))
+        self.ends.append((run_id, called))
 
 
 @pytest.fixture
@@ -121,7 +120,7 @@ async def test_a_ranked_toolset_fills_the_room_and_hears_what_the_run_called(
         "Search the archive for the budget.", "", 0,
     )  # fmt: skip
     assert (request.run_id, request.language, request.scope.user_id) == (run_id, "en", person)
-    assert router.ends == [(HOME, run_id, frozenset({"archive"}))]
+    assert router.ends == [(run_id, frozenset({"archive"}))]
 
 
 async def test_a_routed_toolset_stays_for_the_thread_s_next_turns(

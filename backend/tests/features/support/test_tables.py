@@ -6,7 +6,6 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy import exc
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.support.infrastructure.records import Ticket
 from tests.harness.connections import fetch_value
@@ -14,26 +13,23 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-async def test_the_support_tables_exist_in_both_homes(run_slot: RunSlot) -> None:
-    for home in Home:
-        for table in ("support_tickets", "support_messages", "support_attachments"):
-            assert await fetch_value(
-                run_slot.claimed.connections[home],
-                "SELECT to_regclass(%s) IS NOT NULL",
-                (f"public.{table}",),
-            )
+async def test_the_support_tables_exist(run_slot: RunSlot) -> None:
+    for table in ("support_tickets", "support_messages", "support_attachments"):
+        assert await fetch_value(
+            run_slot.claimed.connection,
+            "SELECT to_regclass(%s) IS NOT NULL",
+            (f"public.{table}",),
+        )
     assert await fetch_value(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT to_regclass('public.support_canned_replies') IS NOT NULL",
     )
 
 
-async def test_a_foreign_account_cannot_read_or_write_a_ticket(
-    homes: DatabaseAccess,
-) -> None:
+async def test_a_foreign_account_cannot_read_or_write_a_ticket(db: DatabaseAccess) -> None:
     mine, theirs, user = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     ticket_id = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, mine)) as session:
+    async with db.transactions.begin(TenancyScope(user, mine)) as session:
         session.add(
             Ticket(
                 id=ticket_id,
@@ -46,12 +42,10 @@ async def test_a_foreign_account_cannot_read_or_write_a_ticket(
                 category="bug",
             )
         )
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, uuid.uuid4(), theirs), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(uuid.uuid4(), theirs), read_only=True) as session:
         assert list(await session.scalars(sa.select(Ticket))) == []
     with pytest.raises(exc.ProgrammingError, match="row-level security"):
-        async with homes.transactions.begin(TenancyScope(Home.RU, user, mine)) as session:
+        async with db.transactions.begin(TenancyScope(user, mine)) as session:
             session.add(
                 Ticket(
                     id=uuid.uuid4(),
@@ -66,12 +60,10 @@ async def test_a_foreign_account_cannot_read_or_write_a_ticket(
             )
 
 
-async def test_the_operator_flag_reads_every_accounts_ticket(
-    homes: DatabaseAccess,
-) -> None:
+async def test_the_operator_flag_reads_every_accounts_ticket(db: DatabaseAccess) -> None:
     mine, user = uuid.uuid4(), uuid.uuid4()
     ticket_id = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, mine)) as session:
+    async with db.transactions.begin(TenancyScope(user, mine)) as session:
         session.add(
             Ticket(
                 id=ticket_id,
@@ -84,7 +76,5 @@ async def test_the_operator_flag_reads_every_accounts_ticket(
                 category="other",
             )
         )
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU), read_only=True, operator=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(), read_only=True, operator=True) as session:
         assert await session.scalar(sa.select(Ticket.id).where(Ticket.id == ticket_id)) == ticket_id

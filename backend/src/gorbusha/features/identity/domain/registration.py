@@ -17,8 +17,6 @@ from enum import StrEnum
 from typing import Final
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
-
 CODE_DIGITS: Final = 6
 MAX_CODE_ATTEMPTS: Final = 5
 MAX_RESENDS: Final = 3
@@ -29,15 +27,14 @@ CONSENT_VERSION: Final = "2026-10-14"
 
 
 class DirectoryState(StrEnum):
-    """The state of an address in the directory (EU home, §6)."""
+    """The state of an address in the directory (§6)."""
 
-    # Адрес занят подтверждённой регистрацией, аккаунт в доме ещё пишется.
+    # Адрес занят подтверждённой регистрацией, аккаунт ещё пишется.
     CLAIMED = "claimed"
     ACTIVE = "active"
     FROZEN = "frozen"
     BANNED = "banned"
     DELETION_SCHEDULED = "deletion_scheduled"
-    TRANSFERRING = "transferring"
     DELETED = "deleted"
 
 
@@ -59,7 +56,6 @@ class RegistrationProblem(StrEnum):
     """Why a registration form is refused; the value is the client's error code."""
 
     PERSONAL_DATA_CONSENT_REQUIRED = "personal_data_consent_required"
-    CROSS_BORDER_CONSENT_REQUIRED = "cross_border_consent_required"
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,12 +66,10 @@ class RegistrationConsents:
     cross_border: bool
     marketing: bool
 
-    def problem(self, home: Home) -> RegistrationProblem | None:
-        """Personal data always; cross-border transfer for the Russian home (nfr-14, ID-D2)."""
+    def problem(self) -> RegistrationProblem | None:
+        """Consent to process personal data is required (nfr-14, ID-D2)."""
         if not self.personal_data:
             return RegistrationProblem.PERSONAL_DATA_CONSENT_REQUIRED
-        if home is Home.RU and not self.cross_border:
-            return RegistrationProblem.CROSS_BORDER_CONSENT_REQUIRED
         return None
 
     def granted(self) -> tuple[ConsentKind, ...]:

@@ -8,18 +8,16 @@ returns.
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "fb74f9126b03"
 down_revision: str | None = "d237c5ac833f"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 CHECK = "ck_agent_actions_via_known"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Allow the voice channel of approval."""
     del scope
@@ -31,7 +29,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Voice approvals become web ones; the check returns to two channels."""
     del scope

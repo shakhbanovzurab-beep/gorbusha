@@ -1,4 +1,4 @@
-"""Tokens stay compatible with the draft and carry the home (ADR 0045 point 1, R6)."""
+"""Tokens stay compatible with the draft and carry the database (ADR 0045 point 1, R6)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -9,7 +9,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import SecretStr
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.domain.tokens import (
     ACCESS_TOKEN_LIFETIME,
     AccessClaims,
@@ -33,8 +32,8 @@ def at(seconds: int) -> datetime:
     return datetime.fromtimestamp(now() + seconds, UTC)
 
 
-def access(home: Home | None = Home.RU, version: int = 2) -> AccessClaims:
-    return AccessClaims(uuid.uuid4(), home, version, at(0), at(1800))
+def access(version: int = 2) -> AccessClaims:
+    return AccessClaims(uuid.uuid4(), version, at(0), at(1800))
 
 
 def draft_token(payload: dict[str, object], secret: str = DRAFT_SECRET) -> str:
@@ -44,14 +43,13 @@ def draft_token(payload: dict[str, object], secret: str = DRAFT_SECRET) -> str:
 
 @given(
     st.uuids(),
-    st.sampled_from([Home.RU, Home.EU, None]),
     st.integers(min_value=0, max_value=10_000),
     st.integers(min_value=60, max_value=int(ACCESS_TOKEN_LIFETIME.total_seconds())),
 )
 def test_access_claims_survive_a_round_trip(
-    user_id: uuid.UUID, home: Home | None, version: int, lifetime: int
+    user_id: uuid.UUID, version: int, lifetime: int
 ) -> None:
-    claims = AccessClaims(user_id, home, version, at(0), at(lifetime))
+    claims = AccessClaims(user_id, version, at(0), at(lifetime))
     codec = TokenCodec((NEW_KEY, DRAFT_KEY))
 
     assert codec.decode_access(codec.encode_access(claims)) == claims
@@ -61,13 +59,13 @@ def test_access_claims_survive_a_round_trip(
 def test_refresh_claims_survive_a_round_trip(
     user_id: uuid.UUID, family_id: uuid.UUID, token_id: str
 ) -> None:
-    claims = RefreshClaims(user_id, Home.EU, 1, family_id, token_id, at(0), at(600))
+    claims = RefreshClaims(user_id, 1, family_id, token_id, at(0), at(600))
     codec = TokenCodec((NEW_KEY,))
 
     assert codec.decode_refresh(codec.encode_refresh(claims)) == claims
 
 
-def test_a_draft_access_token_without_kid_or_home_is_accepted() -> None:
+def test_a_draft_access_token_without_kid_is_accepted() -> None:
     user_id = uuid.uuid4()
     token = draft_token(
         {"sub": str(user_id), "typ": "access", "tv": 3, "iat": now(), "exp": now() + 60}
@@ -75,7 +73,7 @@ def test_a_draft_access_token_without_kid_or_home_is_accepted() -> None:
 
     claims = TokenCodec((NEW_KEY, DRAFT_KEY)).decode_access(token)
 
-    assert (claims.user_id, claims.home, claims.token_version) == (user_id, None, 3)
+    assert (claims.user_id, claims.token_version) == (user_id, 3)
 
 
 def test_a_draft_refresh_token_keeps_its_family_and_id() -> None:
@@ -98,7 +96,7 @@ def test_a_draft_token_older_than_the_version_counter_has_version_zero() -> None
 
 def test_a_refresh_token_never_opens_a_request_and_an_access_token_never_refreshes() -> None:
     codec = TokenCodec((NEW_KEY,))
-    refresh = RefreshClaims(uuid.uuid4(), Home.RU, 0, uuid.uuid4(), "jti", at(0), at(60))
+    refresh = RefreshClaims(uuid.uuid4(), 0, uuid.uuid4(), "jti", at(0), at(60))
 
     with pytest.raises(InvalidTokenError, match="wrong_token_kind"):
         codec.decode_access(codec.encode_refresh(refresh))
@@ -114,11 +112,11 @@ def test_the_first_key_signs_and_names_itself() -> None:
 
 def test_with_the_draft_key_first_the_draft_can_still_read_new_tokens() -> None:
     # Откат на черновик: он проверяет своим секретом и не смотрит на kid.
-    token = TokenCodec((DRAFT_KEY, NEW_KEY)).encode_access(access(Home.EU))
+    token = TokenCodec((DRAFT_KEY, NEW_KEY)).encode_access(access())
 
     payload = jwt.decode(token, DRAFT_SECRET, algorithms=["HS256"])
 
-    assert (payload["typ"], payload["home"]) == ("access", "eu")
+    assert payload["typ"] == "access"
 
 
 @pytest.mark.parametrize(
@@ -140,7 +138,7 @@ def test_a_forged_or_foreign_token_is_refused(token: str, reason: str) -> None:
 
 
 def test_an_expired_token_is_refused_as_expired() -> None:
-    claims = AccessClaims(uuid.uuid4(), Home.RU, 0, at(-120), at(-60))
+    claims = AccessClaims(uuid.uuid4(), 0, at(-120), at(-60))
     codec = TokenCodec((NEW_KEY,))
 
     with pytest.raises(InvalidTokenError, match="expired"):
@@ -152,7 +150,6 @@ def test_an_expired_token_is_refused_as_expired() -> None:
     [
         ({"sub": "not-a-uuid", "tv": 0}, "malformed_sub"),
         ({"sub": str(uuid.uuid4()), "tv": -1}, "malformed_tv"),
-        ({"sub": str(uuid.uuid4()), "tv": 0, "home": "us"}, "unknown_home"),
     ],
 )
 def test_a_signed_token_with_broken_claims_is_refused(

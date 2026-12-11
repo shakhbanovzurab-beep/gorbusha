@@ -7,9 +7,8 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
@@ -63,19 +62,17 @@ class RunFacts:
 class Automation:
     """Reads and writes the settings, and queues a manual recalculation."""
 
-    def __init__(self, transactions: HomeTransactions, tasks: CatalogTaskSender) -> None:
+    def __init__(self, transactions: Transactions, tasks: CatalogTaskSender) -> None:
         self._transactions = transactions
         self._tasks = tasks
 
-    async def settings(self, home: Home, org_id: UUID) -> AutomationFacts:
+    async def settings(self, org_id: UUID) -> AutomationFacts:
         """The stored settings, or the defaults before the first save."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             row = await session.get(CatalogAutomation, org_id)
         return _facts(row)
 
-    async def update(self, home: Home, org_id: UUID, patch: AutomationPatch) -> AutomationFacts:
+    async def update(self, org_id: UUID, patch: AutomationPatch) -> AutomationFacts:
         """Change the settings; auto-update without a source is refused."""
         if patch.auto_update:
             raise AppError("auto_update_unavailable", HTTPStatus.UNPROCESSABLE_ENTITY)
@@ -83,7 +80,7 @@ class Automation:
             raise AppError("schedule_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         if patch.threshold is not None and not 0 <= patch.threshold <= 100:
             raise AppError("threshold_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.get(CatalogAutomation, org_id, with_for_update=True)
             if row is None:
                 row = CatalogAutomation(
@@ -113,7 +110,7 @@ class Automation:
             row.updated_at = datetime.now(UTC)
         return _facts(row)
 
-    async def run(self, home: Home, org_id: UUID, user_id: UUID) -> RunFacts:
+    async def run(self, org_id: UUID, user_id: UUID) -> RunFacts:
         """Queue a full recalculation and record the run; a repeat is idempotent."""
         run = CatalogRun(
             id=new_id(),
@@ -123,23 +120,21 @@ class Automation:
             ok=True,
             detail="queued",
         )
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             session.add(run)
         try:
             await self._tasks.send(
                 RECOMPUTE_LISTINGS,
-                RecomputePayload(home=home, org_id=org_id, user_id=user_id, markup_scope="all"),
+                RecomputePayload(org_id=org_id, user_id=user_id, markup_scope="all"),
             )
         except TaskQueueUnavailableError:
-            await self._mark_failed(home, org_id, run.id)
+            await self._mark_failed(org_id, run.id)
             raise AppError("run_unavailable", HTTPStatus.SERVICE_UNAVAILABLE) from None
         return _run(run)
 
-    async def runs(self, home: Home, org_id: UUID) -> tuple[RunFacts, ...]:
+    async def runs(self, org_id: UUID) -> tuple[RunFacts, ...]:
         """The latest manual runs, newest first."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = await session.scalars(
                 select(CatalogRun)
                 .where(CatalogRun.org_id == org_id)
@@ -148,8 +143,8 @@ class Automation:
             )
             return tuple(_run(row) for row in rows)
 
-    async def _mark_failed(self, home: Home, org_id: UUID, run_id: UUID) -> None:
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+    async def _mark_failed(self, org_id: UUID, run_id: UUID) -> None:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.get(CatalogRun, run_id, with_for_update=True)
             if row is not None:
                 row.ok = False

@@ -6,24 +6,19 @@ from typing import Final
 from sqlalchemy import exc
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 
 RETRY_AFTER_SECONDS: Final = 5
 
 
-class HomeUnavailableError(AppError):
-    """The scope's home cannot take a transaction now; the client retries later (§13.2).
+class DatabaseUnavailableError(AppError):
+    """The database cannot take a transaction now; the client retries later (§13.2)."""
 
-    Other homes keep working: an outage of the Russian database stops only its users.
-    """
-
-    def __init__(self, home: Home) -> None:
+    def __init__(self) -> None:
         super().__init__(
-            "home_unavailable",
+            "database_unavailable",
             HTTPStatus.SERVICE_UNAVAILABLE,
             params={"retry_after_seconds": RETRY_AFTER_SECONDS},
         )
-        self.home = home
 
 
 def connection_failure(error: exc.SQLAlchemyError) -> str:

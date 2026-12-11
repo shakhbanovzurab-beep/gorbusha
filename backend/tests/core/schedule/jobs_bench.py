@@ -3,20 +3,19 @@
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskKind
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
-from gorbusha.core.tasks.payloads import HomeTaskPayload, TaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload, TaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 
 
-def tick(name: str) -> TaskDeclaration[HomeTaskPayload]:
+def tick(name: str) -> TaskDeclaration[ScopedTaskPayload]:
     """A probe tick task."""
     return TaskDeclaration(
         name=name,
         queue=TaskQueue.BULK,
-        payload=HomeTaskPayload,
+        payload=ScopedTaskPayload,
         deadline=timedelta(minutes=1),
         retry=NO_RETRY,
         kind=TaskKind.TICK,
@@ -24,7 +23,7 @@ def tick(name: str) -> TaskDeclaration[HomeTaskPayload]:
 
 
 HOURLY = PeriodicJob(tick("probe.hourly_digest"), timedelta(hours=1))
-DAILY_EU = PeriodicJob(tick("probe.daily_report"), timedelta(days=1), homes=(Home.EU,))
+DAILY = PeriodicJob(tick("probe.daily_report"), timedelta(days=1))
 
 
 @dataclass
@@ -33,7 +32,7 @@ class RecordingTicks:
 
     failing: set[str] = field(default_factory=set)
     in_flight: set[str] = field(default_factory=set)
-    sent: list[tuple[str, str]] = field(default_factory=list)
+    sent: list[str] = field(default_factory=list)
 
     async def send_tick[P: TaskPayload](
         self, task: TaskDeclaration[P], payload: P, *marker: str
@@ -43,8 +42,8 @@ class RecordingTicks:
             raise TaskQueueUnavailableError(task.queue)
         if task.name in self.in_flight:
             return False
-        if not isinstance(payload, HomeTaskPayload) or marker != (payload.home.value,):
-            message = "такт расписания несёт дом и метку дома"
+        if not isinstance(payload, ScopedTaskPayload) or marker:
+            message = "такт расписания несёт полезную нагрузку области и не несёт метки"
             raise TypeError(message)
-        self.sent.append((task.name, payload.home.value))
+        self.sent.append(task.name)
         return True

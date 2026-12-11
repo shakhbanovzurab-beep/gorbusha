@@ -16,8 +16,7 @@ import structlog
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions, transaction_info
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions, transaction_info
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -56,9 +55,9 @@ class HeldObjectsService:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
-        storage: tuple[Mapping[Home, ObjectStorage], ObjectDeleter, str | None],
+        storage: tuple[ObjectStorage, ObjectDeleter, str | None],
         workers: tuple[PreviewSender, UploadClaims],
     ) -> None:
         self._transactions = transactions
@@ -66,9 +65,9 @@ class HeldObjectsService:
         self._objects, self._deleter, self._base = storage
         self._tasks, self._claims = workers
 
-    async def limit(self, home: Home, user_id: UUID) -> int | None:
+    async def limit(self, user_id: UUID) -> int | None:
         """The person's storage limit in bytes, from their plan."""
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(home, user_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(user_id)
         return storage_limit(snapshot.limits.file_manager_gb)
 
     async def from_upload(
@@ -146,9 +145,9 @@ class HeldObjectsService:
         await record_deletions(session, orphaned)
         return tuple(orphaned)
 
-    async def discard(self, home: Home, keys: Collection[str]) -> None:
+    async def discard(self, keys: Collection[str]) -> None:
         """Delete released objects; what fails waits for files' sweep."""
-        await self._deleter.discard(home, list(keys))
+        await self._deleter.discard(list(keys))
 
     async def links(
         self, scope: TenancyScope, held_ids: Collection[UUID]
@@ -157,12 +156,12 @@ class HeldObjectsService:
         found: dict[UUID, ObjectLink] = {}
         for record in await self._records(scope, held_ids):
             inline = opens_inline(record.content_type)
-            signed = await self._objects[scope.home].presign_get(
+            signed = await self._objects.presign_get(
                 record.object_key, filename=record.filename,
                 disposition=Disposition.INLINE if inline else Disposition.ATTACHMENT,
                 content_type=record.content_type,
             )  # fmt: skip
-            url = edge_link(signed.url, scope.home, self._base)
+            url = edge_link(signed.url, self._base)
             found[record.id] = ObjectLink(url, signed.expires_at)
         return found
 
@@ -172,11 +171,11 @@ class HeldObjectsService:
         for record in await self._records(scope, held_ids):
             if record.preview_key is None:
                 continue
-            signed = await self._objects[scope.home].presign_get(
+            signed = await self._objects.presign_get(
                 record.preview_key, filename=f"{record.id}.webp", disposition=Disposition.INLINE,
                 content_type=PREVIEW_TYPE,
             )  # fmt: skip
-            found[record.id] = edge_link(signed.url, scope.home, self._base)
+            found[record.id] = edge_link(signed.url, self._base)
         return found
 
     async def _records(
@@ -191,13 +190,13 @@ class HeldObjectsService:
             )
             return list(rows)
 
-    async def prepare(self, home: Home, held_ids: Collection[UUID]) -> None:
+    async def prepare(self, held_ids: Collection[UUID]) -> None:
         """Queue the previews; a queue out of reach leaves them to the sweep's retry."""
         for held_id in held_ids:
             try:
-                await self._tasks.send(MAKE_PREVIEW, PreviewPayload(home=home, held_id=held_id))
+                await self._tasks.send(MAKE_PREVIEW, PreviewPayload(held_id=held_id))
             except TaskQueueUnavailableError:
-                log.warning("Превью не поставлено в очередь: повторит обход", home=home.value)
+                log.warning("Превью не поставлено в очередь: повторит обход")
                 return
 
 

@@ -7,7 +7,6 @@ from typing import cast
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.channels.agent_tools import NavigateInput, core_tools
@@ -15,7 +14,7 @@ from gorbusha.features.agent.channels.agent_tools import NavigateInput, core_too
 
 def context(person: uuid.UUID) -> ToolContext:
     return ToolContext(
-        TenancyScope(Home.RU, person), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
+        TenancyScope(person), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
     )
 
 

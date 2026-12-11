@@ -11,13 +11,12 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "da0d1f03e2d7"
 down_revision: str | None = "bcb26b4b0ac8"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 OFFERS = """
 CREATE VIEW public.market_offers AS
@@ -79,7 +78,6 @@ WHERE o.status = 'active' AND o.state = 'active'
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the safe market projection and open it to stores and the sweeper."""
     op.execute(sa.text(VIEW))
@@ -89,7 +87,6 @@ def upgrade(scope: MigrationScope) -> None:
         op.execute(sa.text(f"GRANT SELECT ON public.{view} TO {SWEEPER_ROLE}"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the projection."""
     del scope

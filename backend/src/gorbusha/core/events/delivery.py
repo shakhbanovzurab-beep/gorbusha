@@ -1,12 +1,12 @@
 """Delivery of one event to one consumer: a task per subscription (target architecture §12).
 
 The relay queues the event to the task of each subscriber; the task carries the event
-itself, so the delivery reads nothing back from the outbox (one round trip less to the
-Russian home), and the event's home and tenancy, so the delivery opens its transaction
-where the effect was committed — or in the home the subscription names for its effect.
+itself, so the delivery reads nothing back from the outbox, and its tenancy, so the
+delivery opens its transaction in the scope the effect was committed in — or in the one the
+subscription names for its effect.
 In that transaction it first writes the delivery mark `(consumer, event_id)`: a mark that
 already exists means the event was applied, and the handler does not run again. Mark and
-effect commit together or not at all, in whichever home the effect lives.
+effect commit together or not at all the effect lives.
 
 A consumer this process does not know is a task this process does not know: the broker
 dead-letters and counts it (§14 rule 9). A payload the consumer's event class cannot read
@@ -21,7 +21,7 @@ from pydantic import JsonValue, ValidationError
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.metrics import EventMetrics
 from gorbusha.core.events.records import ProcessedEvent
@@ -30,12 +30,12 @@ from gorbusha.core.observability.log_context import LogFields
 from gorbusha.core.tasks.declaration import RETRY_TRANSIENT, TaskDeclaration, TaskHandler
 from gorbusha.core.tasks.errors import InvalidTaskPayloadError
 from gorbusha.core.tasks.handlers import validation_problems
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 
 log = structlog.stdlib.get_logger(__name__)
 
 
-class EventDeliveryPayload(HomeTaskPayload):
+class EventDeliveryPayload(ScopedTaskPayload):
     """One event on its way to one consumer: the outbox row without its relay state."""
 
     event_id: UUID
@@ -45,7 +45,7 @@ class EventDeliveryPayload(HomeTaskPayload):
     event: dict[str, JsonValue]
 
     def log_fields(self) -> LogFields:
-        """The home, the account, the company and the event."""
+        """the database, the account, the company and the event."""
         fields = super().log_fields()
         fields["event_id"] = self.event_id
         return fields
@@ -56,7 +56,7 @@ def delivery_task[E: DomainEvent](
 ) -> TaskDeclaration[EventDeliveryPayload]:
     """The task that delivers events to the subscription's consumer.
 
-    A delivery may run again — the mark makes a repeat harmless — so failures of the home,
+    A delivery may run again — the mark makes a repeat harmless — so failures of the database,
     the bucket, Valkey or the network earn another delivery.
     """
     return TaskDeclaration(
@@ -104,7 +104,7 @@ async def mark_processed(session: AsyncSession, consumer: str, event_id: UUID) -
 def delivery_handler[E: DomainEvent](
     subscription: EventSubscription[E],
     task: TaskDeclaration[EventDeliveryPayload],
-    transactions: HomeTransactions,
+    transactions: Transactions,
     metrics: EventMetrics,
 ) -> TaskHandler[EventDeliveryPayload]:
     """The task handler that applies each delivered event once."""

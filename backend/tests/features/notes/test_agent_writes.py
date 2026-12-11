@@ -25,7 +25,7 @@ from gorbusha.features.notes.infrastructure.share_records import (
     ShareLinkRecord,
 )
 from tests.features.notes.library_bench import MeetingSeed, Notes, seed_meeting
-from tests.features.notes.write_bench import HOME, WriteBench
+from tests.features.notes.write_bench import WriteBench
 
 START = datetime.now(UTC).replace(day=1, hour=1, minute=0, second=0, microsecond=0)
 NOTES = Notes(summary="We agreed the budget.", findings=[("decision", "Budget agreed.")])
@@ -34,7 +34,7 @@ NOTES = Notes(summary="We agreed the budget.", findings=[("decision", "Budget ag
 async def owned(bench: WriteBench, owner: uuid.UUID, title: str = "Budget") -> uuid.UUID:
     """One of the owner's meetings with its notes written."""
     seed = MeetingSeed(owner, title=title, started_at=START, notes=NOTES)
-    return (await seed_meeting(bench.homes, seed, HOME)).meeting_id
+    return (await seed_meeting(bench.db, seed)).meeting_id
 
 
 def planned(plan: PlannedEffect | ToolError) -> PlannedEffect:
@@ -75,7 +75,7 @@ async def test_a_move_files_the_planned_meeting_by_its_folder_s_name_once_per_ke
         MoveToFolder(meeting_id=meeting_id, folder=None), write_bench.context(uuid.uuid4())
     )
 
-    async with write_bench.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
+    async with write_bench.db.transactions.begin(TenancyScope(owner)) as session:
         rows = await session.execute(select(MeetingRecord.id, MeetingRecord.folder_id))
         filed = dict(rows.all())
     assert (preview.key, dict(preview.params)) == (
@@ -97,7 +97,10 @@ async def test_a_rewrite_starts_one_run_by_the_planned_template_and_needs_writte
     owner = uuid.uuid4()
     meeting_id = await owned(write_bench, owner)
     bare = (
-        await seed_meeting(write_bench.homes, MeetingSeed(owner, started_at=START), HOME)
+        await seed_meeting(
+            write_bench.db,
+            MeetingSeed(owner, started_at=START),
+        )
     ).meeting_id
     writes, who, key = write_bench.notes, write_bench.context(owner), f"{uuid.uuid4()}:0"
 
@@ -112,7 +115,7 @@ async def test_a_rewrite_starts_one_run_by_the_planned_template_and_needs_writte
     again = await writes.execute_regenerate(chosen, who, key)
     not_ready = await writes.plan_regenerate(RegenerateNotes(meeting_id=bare), who)
 
-    async with write_bench.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
+    async with write_bench.db.transactions.begin(TenancyScope(owner)) as session:
         runs = (
             await session.execute(
                 select(RunRecord.source, RunRecord.layout).where(RunRecord.session_id == meeting_id)
@@ -152,7 +155,7 @@ async def test_a_link_goes_on_changes_and_goes_off_with_its_comments(
     )
     change_card = await links.preview_set(changed, who)
     second = await links.execute_set(changed, who, f"{uuid.uuid4()}:0")
-    async with write_bench.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
+    async with write_bench.db.transactions.begin(TenancyScope(owner)) as session:
         session.add(
             ShareCommentRecord(id=uuid.uuid4(), session_id=meeting_id, user_id=owner, text="Ok")
         )
@@ -161,7 +164,7 @@ async def test_a_link_goes_on_changes_and_goes_off_with_its_comments(
     revoked = await links.execute_revoke(off, who, f"{uuid.uuid4()}:0")
     again = await links.plan_revoke(RevokeShareLink(meeting_id=meeting_id), who)
 
-    async with write_bench.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
+    async with write_bench.db.transactions.begin(TenancyScope(owner)) as session:
         left = await session.scalar(select(ShareLinkRecord.session_id))
         comments = await session.scalar(select(ShareCommentRecord.id))
     assert first.output is not None
@@ -189,7 +192,7 @@ async def test_a_meeting_gone_since_the_plan_and_one_not_kept_are_refused_withou
     plan = planned(
         await writes.plan_move(MoveToFolder(meeting_id=meeting_id, folder="Archive"), who)
     )
-    async with write_bench.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
+    async with write_bench.db.transactions.begin(TenancyScope(owner)) as session:
         await session.execute(
             update(MeetingRecord).where(MeetingRecord.id == meeting_id).values(deleted_at=START)
         )
@@ -200,7 +203,7 @@ async def test_a_meeting_gone_since_the_plan_and_one_not_kept_are_refused_withou
     late = await writes.execute_move(plan, who, f"{uuid.uuid4()}:0")
     private = await links.plan_set(SetShareLink(meeting_id=unkept), who)
 
-    async with write_bench.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
+    async with write_bench.db.transactions.begin(TenancyScope(owner)) as session:
         filed = await session.scalar(
             select(MeetingRecord.folder_id).where(MeetingRecord.id == meeting_id)
         )

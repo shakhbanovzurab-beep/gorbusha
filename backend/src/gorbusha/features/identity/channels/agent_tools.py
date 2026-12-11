@@ -14,7 +14,7 @@ from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.features.identity.application.profile import Profiles
 
 
@@ -49,7 +49,7 @@ ACCOUNT_TOOLS: Final = (GET_PROFILE,)
 
 
 def account_tools(
-    transactions: HomeTransactions, profiles: Profiles
+    transactions: Transactions, profiles: Profiles
 ) -> tuple[ReadTool[NoArguments, AccountProfileOutput], ...]:
     """The bound tools of the account toolset."""
 

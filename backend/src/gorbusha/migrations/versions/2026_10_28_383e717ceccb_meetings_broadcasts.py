@@ -14,21 +14,18 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
     grant_to_application,
     revoke_from_application,
     run_ddl,
-    runs_in,
 )
 
 revision: str = "383e717ceccb"
 down_revision: str | None = "f7b43274772a"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES: Final = ("streams", "stream_members", "stream_bans", "stream_chat_messages")
 OWNER_POLICY: Final = "stream_owner"
@@ -73,7 +70,6 @@ def stage_child(table: str) -> tuple[sa.Column[Any], ...]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the tables and their rules."""
     create_streams()
@@ -186,7 +182,6 @@ def create_chat() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the tables with their rules."""
     for table in reversed(TABLES):

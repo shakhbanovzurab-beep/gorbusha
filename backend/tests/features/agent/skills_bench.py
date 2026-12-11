@@ -3,7 +3,7 @@
 `FakeGitHub` answers the three calls the store makes — a ref's commit, a tree at a commit, a
 file at a commit — from repositories the test writes, and counts them; it can answer with its
 rate limit. `FakeDirectory` answers skills.sh's search or fails. The store, its routes and the
-people's bearer tokens run over the slot's homes, Valkey and cache.
+people's bearer tokens run over the slot's database, Valkey and cache.
 """
 
 import json
@@ -111,14 +111,14 @@ class SkillsBench:
     store: SkillStore
     github: FakeGitHub
     directory: FakeDirectory
-    homes: DatabaseAccess
+    db: DatabaseAccess
 
 
 @pytest_asyncio.fixture
 async def skills_bench(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> AsyncIterator[SkillsBench]:
-    """The store over the slot's homes, with fake GitHub and skills.sh."""
+    """The store over the slot's database, with fake GitHub and skills.sh."""
     registry = CollectorRegistry()
     github, directory = FakeGitHub(), FakeDirectory()
     cache = RedisCache(redis_cache, CacheMetrics(registry))
@@ -132,9 +132,9 @@ async def skills_bench(
             SkillsDirectory(to_directory, cache, metrics),
             RateLimiter(valkey, KeyValueMetrics(registry)),
         )
-        store = SkillStore(homes.transactions, sources, EventOutbox(EventTypes([SkillRemoved])))
+        store = SkillStore(db.transactions, sources, EventOutbox(EventTypes([SkillRemoved])))
         ports = PortDirectory()
         ports.install([AUTHENTICATOR.bind(BearerOfTheTest())])
         app = build_probe_app(extra=(build_skills_router(store, ports),)).app
         async with client_of(app) as http:
-            yield SkillsBench(http, store, github, directory, homes)
+            yield SkillsBench(http, store, github, directory, db)

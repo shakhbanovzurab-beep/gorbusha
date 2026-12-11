@@ -24,8 +24,7 @@ from uuid import UUID, uuid4
 import structlog
 
 from gorbusha.core.cache.port import Cache, CacheKey
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kv.locks import DistributedLocks, LockOutagePolicy
 from gorbusha.features.catalog.application.bulk_market_queries import (
     market_fingerprint,
@@ -88,7 +87,7 @@ class CatalogSnapshots:
 
     def __init__(  # noqa: PLR0913, PLR0917 — the snapshot needs its five collaborators
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         cache: Cache,
         locks: DistributedLocks,
         serializer: BulkSerializer,
@@ -102,35 +101,35 @@ class CatalogSnapshots:
         self._metrics = metrics
         self._ttl = ttl
 
-    async def supplier(self, home: Home, org_id: UUID) -> Snapshot:
+    async def supplier(self, org_id: UUID) -> Snapshot:
         """The supplier's whole catalogue: cache when current, PostgreSQL otherwise."""
-        key = _key("supplier", home, org_id)
+        key = _key("supplier", org_id)
 
         async def build() -> tuple[bytes, str, int]:
-            source = await supplier_source(self._transactions, home, org_id)
+            source = await supplier_source(self._transactions, org_id)
             body = self._serializer.supplier(source.facts)
             return body, source.fingerprint, len(source.facts.items)
 
         async def current() -> str:
-            return await supplier_fingerprint(self._transactions, home, org_id)
+            return await supplier_fingerprint(self._transactions, org_id)
 
         return await self._load(key, "supplier", current, build)
 
-    async def market(self, home: Home) -> Snapshot:
-        """The whole store market: one snapshot per data home."""
-        key = _key("market", home)
+    async def market(self) -> Snapshot:
+        """The whole store market: one snapshot per database."""
+        key = _key("market")
 
         async def build() -> tuple[bytes, str, int]:
-            source = await market_source(self._transactions, home)
+            source = await market_source(self._transactions)
             body = self._serializer.market(source.facts)
             return body, source.fingerprint, len(source.facts.items)
 
         async def current() -> str:
-            return await market_fingerprint(self._transactions, home)
+            return await market_fingerprint(self._transactions)
 
         return await self._load(key, "market", current, build)
 
-    async def after_import(self, home: Home, org_id: UUID) -> None:
+    async def after_import(self, org_id: UUID) -> None:
         """Drop both views and rebuild them once the import has committed.
 
         An import must not fail because the cache did: the failure is logged and
@@ -138,15 +137,17 @@ class CatalogSnapshots:
         whether the remaining snapshot is current.
         """
         try:
-            await self._cache.delete(_key("supplier", home, org_id), _key("market", home))
-            await self.supplier(home, org_id)
-            await self.market(home)
+            await self._cache.delete(
+                _key("supplier", org_id),
+                _key("market"),
+            )
+            await self.supplier(org_id)
+            await self.market()
         except Exception as error:  # noqa: BLE001 — the import itself has already committed
             self._metrics.count_rebuild("supplier", "error")
             self._metrics.count_rebuild("market", "error")
             log.warning(
                 "Снимок каталога не обновился после импорта",
-                home=home.value,
                 error=type(error).__name__,
             )
 
@@ -236,8 +237,8 @@ class CatalogSnapshots:
         return served
 
 
-def _key(view: SnapshotView, home: Home, org_id: UUID | None = None) -> CacheKey:
-    parts = [view, home.value]
+def _key(view: SnapshotView, org_id: UUID | None = None) -> CacheKey:
+    parts: list[str] = [view]
     if org_id is not None:
         parts.append(str(org_id))
     return CacheKey(CACHE_NAMESPACE, ".".join(parts))

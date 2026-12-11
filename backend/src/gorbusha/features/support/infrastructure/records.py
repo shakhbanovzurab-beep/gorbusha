@@ -3,7 +3,7 @@
 A ticket belongs to one account and one person opened it. Every message carries the same
 account so row-level security admits the account's people; the operator session adds the
 `app_operator()` policy on top. Internal notes are messages the user's read path never
-returns. Canned replies are operator content and live in the EU platform home.
+returns. Canned replies are operator content and live in the database.
 """
 
 from datetime import datetime
@@ -25,7 +25,6 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
-from gorbusha.core.kernel.homes import Home
 
 STATUSES = "'open', 'awaiting_you', 'resolved'"
 CATEGORIES = "'billing', 'bug', 'account', 'feature', 'other'"
@@ -114,7 +113,7 @@ class Message(ModelBase):
 
 
 class Attachment(ModelBase):
-    """One file of a ticket message, stored in the home's bucket."""
+    """One file of a ticket message, stored in the bucket."""
 
     __tablename__ = "support_attachments"
     __table_args__ = (
@@ -147,7 +146,7 @@ class CannedReply(ModelBase):
     __table_args__ = (
         CheckConstraint("length(title) BETWEEN 1 AND 120", name="title_length"),
         CheckConstraint("length(body) BETWEEN 1 AND 5000", name="body_length"),
-        {"info": table_info(homes=(Home.EU,), seeded_by_migration=True)},
+        {"info": table_info(seeded_by_migration=True)},
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

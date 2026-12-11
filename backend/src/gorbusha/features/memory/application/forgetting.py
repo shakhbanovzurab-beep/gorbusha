@@ -17,8 +17,7 @@ from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.memory.application.admission_writer import ADMISSION_LOCK_SPACE, person_key
 from gorbusha.features.memory.application.fact_rows import FACT
@@ -84,7 +83,7 @@ class Forgetting:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         metrics: MemoryMetrics,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -92,11 +91,11 @@ class Forgetting:
         self._metrics = metrics
         self._clock = clock
 
-    async def tidy(self, home: Home) -> int:
-        """Delete the home's ended facts past their day; how many."""
+    async def tidy(self) -> int:
+        """Delete the database's ended facts past their day; how many."""
         now, deleted = self._clock(), 0
-        async for user_id in self._people(home, now - RESTORE_WINDOW):
-            async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+        async for user_id in self._people(now - RESTORE_WINDOW):
+            async with self._transactions.begin(TenancyScope(user_id)) as session:
                 await session.execute(
                     select(func.pg_advisory_xact_lock(ADMISSION_LOCK_SPACE, person_key(user_id)))
                 )
@@ -104,7 +103,7 @@ class Forgetting:
         self._metrics.upkept(UpkeepPart.PURGED, deleted)
         return deleted
 
-    async def _people(self, home: Home, cut: datetime) -> AsyncIterator[UUID]:
+    async def _people(self, cut: datetime) -> AsyncIterator[UUID]:
         """The people with ended facts past their day, through the sweep role, a batch at a time."""
         after: UUID | None = None
         while True:
@@ -112,7 +111,7 @@ class Forgetting:
             if after is not None:
                 query = query.where(FACT.user_id > after)
             async with self._transactions.begin(
-                TenancyScope(home), read_only=True, sweep=True
+                TenancyScope(), read_only=True, sweep=True
             ) as session:
                 found = list(await session.scalars(query.order_by(FACT.user_id).limit(BATCH)))
             for user_id in found:

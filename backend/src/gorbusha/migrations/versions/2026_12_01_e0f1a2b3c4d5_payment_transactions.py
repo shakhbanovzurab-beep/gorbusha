@@ -13,21 +13,17 @@ from gorbusha.core.db.migration_scope import (
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "e0f1a2b3c4d5"
 down_revision: str | None = "d9e0f1a2b3c4"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 STATUSES = "'pending', 'paid', 'failed', 'refunded'"
 TABLE = "payment_transactions"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the payment table, open to the application alone.
 
@@ -84,7 +80,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, TABLE, APPLICATION_WRITES)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the payment table."""
     revoke_from_application(scope, TABLE)

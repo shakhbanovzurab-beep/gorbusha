@@ -10,7 +10,7 @@ before it answers: the receipt lets the client delete its copy. The intake goes 
 commit when the meeting has ended, else the recovery sweep sends it once it ends.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -20,9 +20,8 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.errors import ObjectNotFoundError
@@ -74,9 +73,9 @@ class RecordingUploads:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, RunStarter, PartLinks],
-        buckets: tuple[Mapping[Home, MultipartUploads], Mapping[Home, ObjectStorage]],
+        buckets: tuple[MultipartUploads, ObjectStorage],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
@@ -89,7 +88,7 @@ class RecordingUploads:
     ) -> UploadState:
         """The meeting's upload, begun once; its state when it is already under way."""
         scope = await self._scope(principal, meeting_id)
-        uploads = self._uploads[scope.home]
+        uploads = self._uploads
         async with self._transactions.begin(scope) as session:
             meeting = await self._owned(session, principal, meeting_id)
             if not meeting.kept:
@@ -114,14 +113,12 @@ class RecordingUploads:
 
     async def state(self, principal: Principal, meeting_id: UUID, run_id: UUID) -> UploadState:
         """What the bucket has of the upload."""
-        scope, run = await self._run(principal, meeting_id, run_id)
+        _, run = await self._run(principal, meeting_id, run_id)
         if bound(run):
             return receipt(run)
         if run.multipart_id is None or run.audio_key is None:
             return UploadState(run.id, "")
-        found = await self._listed(
-            self._uploads[scope.home], run.id, run.audio_key, run.multipart_id
-        )
+        found = await self._listed(self._uploads, run.id, run.audio_key, run.multipart_id)
         if found is None:
             raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
         return found
@@ -131,13 +128,13 @@ class RecordingUploads:
     ) -> UploadState:
         """Send one part on to the bucket; a repeat of its number replaces it."""
         length, content = body
-        scope, run = await self._run(principal, *ids)
+        _, run = await self._run(principal, *ids)
         if bound(run) or run.multipart_id is None or run.audio_key is None:
             raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
         refusal = part_refusal(number, length)
         if refusal is not None:
             raise AppError(refusal, HTTPStatus.CONFLICT)
-        uploads = self._uploads[scope.home]
+        uploads = self._uploads
         upload = MultipartUpload(run.audio_key, run.multipart_id)
         link = await uploads.presign_part(upload, number, content_length=length)
         await self._links.send(link, content)
@@ -155,9 +152,7 @@ class RecordingUploads:
                 return receipt(run)
             if run.multipart_id is None or run.audio_key is None:
                 raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
-            size = await self._assembled(
-                scope.home, MultipartUpload(run.audio_key, run.multipart_id)
-            )
+            size = await self._assembled(MultipartUpload(run.audio_key, run.multipart_id))
             now = self._clock()
             run.multipart_id, run.audio_size_bytes = None, size
             run.audio_expires_at, run.updated_at = now + AUDIO_KEPT_FOR, now
@@ -180,22 +175,22 @@ class RecordingUploads:
                 return
             if run.multipart_id is not None and run.audio_key is not None:
                 upload = MultipartUpload(run.audio_key, run.multipart_id)
-                await self._uploads[scope.home].abort(upload)
+                await self._uploads.abort(upload)
             run.multipart_id = run.audio_key = run.audio_content_type = None
             run.updated_at = self._clock()
         log.info("Загрузка записи брошена", run_id=str(run_id))
 
-    async def _assembled(self, home: Home, upload: MultipartUpload) -> int:
+    async def _assembled(self, upload: MultipartUpload) -> int:
         """The object's size once assembled; one assembled before its commit was lost counts."""
         try:
-            parts = await self._uploads[home].list_parts(upload)
+            parts = await self._uploads.list_parts(upload)
         except ObjectNotFoundError:
             parts = None
         if parts is not None:
             if not parts:
                 raise AppError(NO_PARTS, HTTPStatus.CONFLICT)
-            await self._uploads[home].complete(upload, parts)
-        info = await self._objects[home].head(upload.key)
+            await self._uploads.complete(upload, parts)
+        info = await self._objects.head(upload.key)
         if info is None:
             raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
         return info.size

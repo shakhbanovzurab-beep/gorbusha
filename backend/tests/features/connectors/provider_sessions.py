@@ -42,8 +42,8 @@ async def provider_access(
     metrics = ConnectorsMetrics(counters)
     async with httpx.AsyncClient(transport=httpx.MockTransport(route)) as http:
         tokens = GrantTokens(
-            google.homes.transactions, TokenTools(applications, http, google.keys, outbox, metrics)
+            google.db.transactions, TokenTools(applications, http, google.keys, outbox, metrics)
         )
         guards = ProviderGuards(valkey, RateLimiter(valkey, KeyValueMetrics(counters)))
         parts = SessionParts(tokens, guards, http, metrics, TracerProvider().get_tracer("t"))
-        yield ConnectorProviderAccess(google.homes.transactions, applications, parts)
+        yield ConnectorProviderAccess(google.db.transactions, applications, parts)

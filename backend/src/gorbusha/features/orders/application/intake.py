@@ -6,8 +6,7 @@ from uuid import UUID
 
 from sqlalchemy import text
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.orders.contracts.intake import OpenIncomingOrder
@@ -26,13 +25,13 @@ EXPECTED_DAYS = 3
 class OrderIntakeService:
     """Writes one showcase request into the platform's API source list."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def record(self, home: Home, org_id: UUID, order: OpenIncomingOrder) -> UUID:
+    async def record(self, org_id: UUID, order: OpenIncomingOrder) -> UUID:
         """Write the order with its lines and the creation event."""
         now = order.created_at
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             number = await session.scalar(text("SELECT nextval('order_number_seq')"))
             identifier = new_id()
             record = Order(

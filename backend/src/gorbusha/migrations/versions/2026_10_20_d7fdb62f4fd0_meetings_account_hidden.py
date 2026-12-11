@@ -11,16 +11,14 @@ window are marked from their setting rows.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "d7fdb62f4fd0"
 down_revision: str | None = "a8f5b3482221"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the mark and set it on the meetings of accounts in their window."""
     del scope
@@ -35,7 +33,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the mark; the setting rows still hold the window."""
     del scope

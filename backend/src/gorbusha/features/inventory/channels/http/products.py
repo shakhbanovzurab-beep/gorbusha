@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.imports import StoreProductImports
@@ -40,7 +40,7 @@ from gorbusha.features.inventory.channels.http.product_schemas import (
 def build_products_router(
     products: StoreProducts,
     imports: StoreProductImports,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """The store's bought goods, manual items and their settings."""
@@ -60,9 +60,7 @@ def _import_routes(
         access: Annotated[StoreAccess, Depends(dependency)], body: StoreImportIn
     ) -> StoreImportOut:
         """Turn the store's uploaded price list into manual products."""
-        summary = await imports.from_upload(
-            access.home, access.account_id, access.user_id, body.upload_id
-        )
+        summary = await imports.from_upload(access.account_id, access.user_id, body.upload_id)
         return StoreImportOut(
             created=summary.created,
             updated=summary.updated,
@@ -81,7 +79,7 @@ def _bulk_routes(router: APIRouter, products: StoreProducts, dependency: StoreDe
     ) -> BulkResultOut:
         """Change prices, stock or category of several selected products at once."""
         updated = await products.bulk_update(
-            access.home, access.account_id, bulk_targets(body.targets), bulk_edit_of(body)
+            access.account_id, bulk_targets(body.targets), bulk_edit_of(body)
         )
         return BulkResultOut(updated=updated)
 
@@ -90,9 +88,7 @@ def _bulk_routes(router: APIRouter, products: StoreProducts, dependency: StoreDe
         access: Annotated[StoreAccess, Depends(dependency)], body: BulkDeleteIn
     ) -> BulkResultOut:
         """Remove the settings of several selected products at once."""
-        deleted = await products.bulk_delete(
-            access.home, access.account_id, bulk_targets(body.targets)
-        )
+        deleted = await products.bulk_delete(access.account_id, bulk_targets(body.targets))
         return BulkResultOut(deleted=deleted)
 
 
@@ -106,7 +102,6 @@ def _product_routes(
     ) -> StoreProductList:
         """The store's assortment, filtered by text, stock state and category."""
         page = await products.list(
-            access.home,
             access.account_id,
             AssortmentFilters(
                 query=query.q,
@@ -133,7 +128,7 @@ def _product_routes(
         access: Annotated[StoreAccess, Depends(dependency)], body: ManualIn
     ) -> StoreProductOut:
         """Add an item the store did not buy on the platform."""
-        facts = await products.create_manual(access.home, access.account_id, body.draft())
+        facts = await products.create_manual(access.account_id, body.draft())
         return facts_out(facts)
 
     @router.put("/purchases/{product_id}", status_code=HTTPStatus.NO_CONTENT)
@@ -144,7 +139,6 @@ def _product_routes(
     ) -> None:
         """Set the retail price and stock correction for a bought product."""
         await products.set_purchase_settings(
-            access.home,
             access.account_id,
             product_id,
             PurchaseSettings(
@@ -161,11 +155,11 @@ def _product_routes(
         body: ProductPatchIn,
     ) -> None:
         """Change a manual item or a bought product's settings."""
-        await products.update(access.home, access.account_id, product_id, body.patch())
+        await products.update(access.account_id, product_id, body.patch())
 
     @router.delete("/{product_id}", status_code=HTTPStatus.NO_CONTENT)
     async def delete_product(
         access: Annotated[StoreAccess, Depends(dependency)], product_id: UUID
     ) -> None:
         """Delete a manual item or clear a bought product's settings."""
-        await products.delete(access.home, access.account_id, product_id)
+        await products.delete(access.account_id, product_id)

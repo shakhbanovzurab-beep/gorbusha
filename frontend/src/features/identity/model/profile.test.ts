@@ -29,7 +29,6 @@ const person = (timezone: string | null, timezoneAuto: boolean): Me => ({
   timezone_auto: timezoneAuto,
   country: "NL",
   language: "en",
-  home: "eu",
   consents: { personal_data: true, cross_border: true, marketing: false, improve_models: false, share_location: false },
   created_at: "2026-01-01T00:00:00Z",
 });

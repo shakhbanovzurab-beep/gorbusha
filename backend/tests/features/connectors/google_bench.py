@@ -22,7 +22,6 @@ from redis.asyncio import Redis
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.connectors.application.authorize import (
     Authorizer,
@@ -59,7 +58,7 @@ from gorbusha.features.workspaces.contracts import AUDIT_LOG, MEMBERSHIP_READER
 from tests.features.connectors.connect_bench import BASE_URL, Workspaces
 from tests.harness.database_access import DatabaseAccess
 
-type Person = tuple[Home, UUID]
+type Person = UUID
 EMAIL_SCOPE = "https://www.googleapis.com/auth/userinfo.email"
 
 
@@ -128,16 +127,16 @@ class GoogleBench:
     cabinet: CabinetConnectors
     disconnector: Disconnector
     revoker: GrantRevoker
-    homes: DatabaseAccess
+    db: DatabaseAccess
     keys: FernetKeyRing
     # Для сессий провайдера поверх стенда: приложения и outbox.
     wiring: tuple[ProviderRegistry, EventOutbox]
 
     async def connect(self, person: Person, app: App, account: str = "anna") -> str:
         """Run the person's consent for the app; the callback's location."""
-        home, user_id = person
+        user_id = person
         handoff = await self.authorizer.begin(
-            ConnectRequest(user_id, home, app, ReturnTarget(ReturnKind.POPUP))
+            ConnectRequest(user_id, app, ReturnTarget(ReturnKind.POPUP))
         )
         query = parse_qs(urlsplit(handoff.authorize_url).query)
         self.google.asked = set(query["scope"][0].split())
@@ -146,7 +145,7 @@ class GoogleBench:
 
 
 @pytest_asyncio.fixture
-async def google(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[GoogleBench]:
+async def google(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[GoogleBench]:
     """Calendar, Drive and Gmail offered; "Gorbusha Mail" in Testing."""
     double, workspaces = GoogleDouble(), Workspaces()
     keys = FernetKeyRing(SecretStr(Fernet.generate_key().decode()))
@@ -169,16 +168,16 @@ async def google(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[GoogleBe
     metrics = ConnectorsMetrics(CollectorRegistry())
     flows, offers = FlowStore(valkey), Offers(ports, registry, GmailAccess(public=True))
     authorizer = Authorizer(
-        homes.transactions, AuthorizeTools(offers, registry, flows, BASE_URL, sealing=True)
+        db.transactions, AuthorizeTools(offers, registry, flows, BASE_URL, sealing=True)
     )
     async with httpx.AsyncClient(transport=httpx.MockTransport(double.handle)) as http:
         completer = Completer(
-            homes.transactions,
+            db.transactions,
             CallbackTools(flows, registry, http, keys, outbox, InstallationAudit(ports), BASE_URL),
         )
         yield GoogleBench(
-            authorizer, completer, double, CabinetConnectors(homes.transactions, offers, registry),
-            Disconnector(homes.transactions, outbox, registry),
-            GrantRevoker(homes.transactions, RevokeTools(registry, http, keys, metrics)),
-            homes, keys, (registry, outbox),
+            authorizer, completer, double, CabinetConnectors(db.transactions, offers, registry),
+            Disconnector(db.transactions, outbox, registry),
+            GrantRevoker(db.transactions, RevokeTools(registry, http, keys, metrics)),
+            db, keys, (registry, outbox),
         )  # fmt: skip

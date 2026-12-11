@@ -17,7 +17,6 @@ from gorbusha.core.ai.pricing.prices import PriceBook
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.billing.contracts import (
     Audience,
     Capability,
@@ -64,13 +63,13 @@ def person(*, frontier: bool = False) -> RoutePerson:
         capabilities=capabilities, source=EntitlementSource.PERSONAL, workspace_id=None,
         version=1,
     )  # fmt: skip
-    return RoutePerson(Home.RU, user_id, snapshot)
+    return RoutePerson(user_id, snapshot)
 
 
-async def price(homes: DatabaseAccess, model_id: str, output: str) -> None:
+async def price(db: DatabaseAccess, model_id: str, output: str) -> None:
     """An output and input price in force for an OpenRouter model."""
     await set_prices(
-        homes.transactions,
+        db.transactions,
         ModelRef(Provider.OPENROUTER, model_id),
         input_token="0.000001",
         output_token=output,
@@ -81,7 +80,7 @@ async def price(homes: DatabaseAccess, model_id: str, output: str) -> None:
 class CatalogueBench:
     """The admin over a scripted list, with its snapshot and the outbox it writes to."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     openrouter: ScriptedOpenRouter
     listing: ModelListing
     outbox: EventOutbox
@@ -94,18 +93,18 @@ class CatalogueBench:
             self.openrouter.answer("models", response)
 
     def other_process(self) -> PlatformSnapshot:
-        """Another process's snapshot of the same homes."""
-        return PlatformSnapshot(self.homes.transactions, CollectorRegistry())
+        """Another process's snapshot of the same database."""
+        return PlatformSnapshot(self.db.transactions, CollectorRegistry())
 
 
 def catalogue_bench(
-    homes: DatabaseAccess, events: Sequence[type[DomainEvent]] = STUDIO_EVENTS
+    db: DatabaseAccess, events: Sequence[type[DomainEvent]] = STUDIO_EVENTS
 ) -> CatalogueBench:
     """A bench whose list is read afresh on every call."""
     openrouter = ScriptedOpenRouter()
     models = OpenRouterModels(openrouter.client(), OPENROUTER_API, ttl=NO_CACHE)
-    listing = ModelListing(models, PriceBook(homes.transactions, ttl=NO_CACHE))
-    snapshot = PlatformSnapshot(homes.transactions, CollectorRegistry())
+    listing = ModelListing(models, PriceBook(db.transactions, ttl=NO_CACHE))
+    snapshot = PlatformSnapshot(db.transactions, CollectorRegistry())
     outbox = EventOutbox(EventTypes(list(events)))
-    admin = CatalogueAdmin(homes.transactions, (listing, outbox, snapshot), LINE)
-    return CatalogueBench(homes, openrouter, listing, outbox, snapshot, admin)
+    admin = CatalogueAdmin(db.transactions, (listing, outbox, snapshot), LINE)
+    return CatalogueBench(db, openrouter, listing, outbox, snapshot, admin)

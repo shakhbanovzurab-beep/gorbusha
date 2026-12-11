@@ -9,7 +9,6 @@ import pytest
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import AudioFile, TranscriptionRequest
-from gorbusha.core.kernel.homes import Home
 from tests.core.ai.bench import ai_bench, context, set_prices
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
@@ -22,9 +21,9 @@ SCRIBE = ModelRef(Provider.OPENROUTER, "elevenlabs/scribe-v2")
 
 
 async def rows(run_slot: RunSlot) -> list[dict[str, object]]:
-    """Cost rows of the EU home."""
+    """Cost rows of the database."""
     found = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT provider, model, kind, outcome, units, unit, cost_usd, cost_source, "
         "input_tokens, output_tokens FROM provider_costs ORDER BY created_at",
     )
@@ -32,12 +31,10 @@ async def rows(run_slot: RunSlot) -> list[dict[str, object]]:
 
 
 async def test_a_recording_goes_as_base64_and_its_reported_cost_is_recorded(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    await set_prices(
-        homes.transactions, TOKEN_MODEL, input_token="0.0000025", output_token="0.00001"
-    )
-    bench = ai_bench(homes.transactions)
+    await set_prices(db.transactions, TOKEN_MODEL, input_token="0.0000025", output_token="0.00001")
+    bench = ai_bench(db.transactions)
     used = {"seconds": 90.5, "input_tokens": 830, "output_tokens": 120, "cost": 0.0033}
     bench.openrouter.answer(
         "audio/transcriptions", httpx.Response(200, json={"text": " Hello. ", "usage": used})
@@ -62,9 +59,9 @@ async def test_a_recording_goes_as_base64_and_its_reported_cost_is_recorded(
     )  # fmt: skip
 
 
-async def test_timed_segments_come_back_when_asked(homes: DatabaseAccess) -> None:
-    await set_prices(homes.transactions, SECONDS_MODEL, audio_second="0.0001")
-    bench = ai_bench(homes.transactions)
+async def test_timed_segments_come_back_when_asked(db: DatabaseAccess) -> None:
+    await set_prices(db.transactions, SECONDS_MODEL, audio_second="0.0001")
+    bench = ai_bench(db.transactions)
     segments = [
         {"start": 0.0, "end": 1.25, "text": " Hello."},
         {"start": 1.25, "end": 2.5, "text": "Again.", "speaker": 1},
@@ -92,10 +89,10 @@ async def test_timed_segments_come_back_when_asked(homes: DatabaseAccess) -> Non
     [{"input_token": "0.0000025", "output_token": "0.00001"}, {"audio_second": "0.0001"}],
 )
 async def test_a_speech_model_is_priced_by_tokens_or_by_seconds(
-    homes: DatabaseAccess, prices: dict[str, str]
+    db: DatabaseAccess, prices: dict[str, str]
 ) -> None:
-    await set_prices(homes.transactions, TOKEN_MODEL, **prices)
-    bench = ai_bench(homes.transactions)
+    await set_prices(db.transactions, TOKEN_MODEL, **prices)
+    bench = ai_bench(db.transactions)
     bench.openrouter.answer(
         "audio/transcriptions", httpx.Response(200, json={"text": "Hi.", "usage": {"cost": 0}})
     )
@@ -107,9 +104,9 @@ async def test_a_speech_model_is_priced_by_tokens_or_by_seconds(
     assert transcript.text == "Hi."
 
 
-async def test_a_speech_model_priced_by_half_its_tokens_is_refused(homes: DatabaseAccess) -> None:
-    await set_prices(homes.transactions, TOKEN_MODEL, input_token="0.0000025")
-    bench = ai_bench(homes.transactions)
+async def test_a_speech_model_priced_by_half_its_tokens_is_refused(db: DatabaseAccess) -> None:
+    await set_prices(db.transactions, TOKEN_MODEL, input_token="0.0000025")
+    bench = ai_bench(db.transactions)
 
     with pytest.raises(AiCallError) as refused:
         await bench.providers.transcribe(
@@ -120,11 +117,9 @@ async def test_a_speech_model_priced_by_half_its_tokens_is_refused(homes: Databa
     assert bench.openrouter.requests == []
 
 
-async def test_an_unknown_recording_format_is_refused_before_it_is_sent(
-    homes: DatabaseAccess,
-) -> None:
-    await set_prices(homes.transactions, SECONDS_MODEL, audio_second="0.0001")
-    bench = ai_bench(homes.transactions)
+async def test_an_unknown_recording_format_is_refused_before_it_is_sent(db: DatabaseAccess) -> None:
+    await set_prices(db.transactions, SECONDS_MODEL, audio_second="0.0001")
+    bench = ai_bench(db.transactions)
     odd = AudioFile(b"probe", "audio/x-unknown", duration_seconds=1)
 
     with pytest.raises(AiCallError) as refused:
@@ -137,10 +132,10 @@ async def test_an_unknown_recording_format_is_refused_before_it_is_sent(
 
 
 async def test_speakers_are_asked_of_the_provider_and_read_from_the_words(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    await set_prices(homes.transactions, SCRIBE, audio_second="0.0000611111")
-    bench = ai_bench(homes.transactions)
+    await set_prices(db.transactions, SCRIBE, audio_second="0.0000611111")
+    bench = ai_bench(db.transactions)
     words = [
         {"word": "Привет,", "start": 0.1, "end": 0.5, "speaker": 0},
         {"word": "коллеги.", "start": 0.55, "end": 1.0, "speaker": 0},
@@ -172,11 +167,9 @@ async def test_speakers_are_asked_of_the_provider_and_read_from_the_words(
     )  # fmt: skip
 
 
-async def test_a_model_without_speakers_answers_its_segments_unmarked(
-    homes: DatabaseAccess,
-) -> None:
-    await set_prices(homes.transactions, SECONDS_MODEL, audio_second="0.0001")
-    bench = ai_bench(homes.transactions)
+async def test_a_model_without_speakers_answers_its_segments_unmarked(db: DatabaseAccess) -> None:
+    await set_prices(db.transactions, SECONDS_MODEL, audio_second="0.0001")
+    bench = ai_bench(db.transactions)
     answer = {"text": "Hello.", "segments": [{"start": 0.0, "end": 1.0, "text": "Hello."}],
               "usage": {"seconds": 1.0, "cost": 0.0001}}  # fmt: skip
     bench.openrouter.answer("audio/transcriptions", httpx.Response(200, json=answer))

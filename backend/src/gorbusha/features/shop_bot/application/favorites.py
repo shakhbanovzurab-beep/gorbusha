@@ -5,8 +5,7 @@ from uuid import UUID
 
 from sqlalchemy import delete, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
@@ -16,14 +15,12 @@ from gorbusha.features.shop_bot.infrastructure.records import ShopFavorite
 class Favorites:
     """One row per buyer and good; a repeat changes nothing but the snapshot."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def add(
-        self, home: Home, account_id: UUID, customer_id: UUID, product: ShopProduct
-    ) -> None:
+    async def add(self, account_id: UUID, customer_id: UUID, product: ShopProduct) -> None:
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.scalar(
                 select(ShopFavorite).where(
                     ShopFavorite.customer_id == customer_id,
@@ -49,8 +46,8 @@ class Favorites:
                 row.price = product.price
                 row.currency = product.currency
 
-    async def remove(self, home: Home, account_id: UUID, customer_id: UUID, ref: str) -> None:
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+    async def remove(self, account_id: UUID, customer_id: UUID, ref: str) -> None:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             await session.execute(
                 delete(ShopFavorite).where(
                     ShopFavorite.customer_id == customer_id,
@@ -58,9 +55,9 @@ class Favorites:
                 )
             )
 
-    async def has(self, home: Home, account_id: UUID, customer_id: UUID, ref: str) -> bool:
+    async def has(self, account_id: UUID, customer_id: UUID, ref: str) -> bool:
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             return (
                 await session.scalar(
@@ -71,11 +68,9 @@ class Favorites:
                 )
             ) is not None
 
-    async def list(
-        self, home: Home, account_id: UUID, customer_id: UUID
-    ) -> tuple[ShopProduct, ...]:
+    async def list(self, account_id: UUID, customer_id: UUID) -> tuple[ShopProduct, ...]:
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(

@@ -1,4 +1,4 @@
-"""Turns end to end over the slot's homes and Valkey (agent step 5a).
+"""Turns end to end over the slot's database and Valkey (agent step 5a).
 
 The API's routes admit and stream; the `agent` queue is an inline worker that drives a sent
 turn at once in the background, unless the bench holds it to play a lost worker; the model is
@@ -26,13 +26,12 @@ from redis.asyncio import Redis
 from gorbusha.core.agent_tools.catalog import AgentToolCatalog
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.documents.extraction import DocumentReader
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
@@ -106,11 +105,10 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
-HOME: Final = Home.EU
 ROUTE: Final = ModelRoute(ModelRef(Provider.OPENROUTER, "probe/leo"))
 QUICK: Final = Pace(flush=timedelta(milliseconds=20), stall=timedelta(seconds=2))
 # Тесты задают много ходов подряд; предел частоты проверяет свой тест.
@@ -122,7 +120,7 @@ class TurnBench:
     """The routes, the inline worker, the model and the terms over the slot."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
     valkey: Redis
     model: ScriptedModel
     queue: InlineQueue
@@ -143,19 +141,19 @@ class TurnBench:
 
     @property
     def connection(self) -> Connection:
-        """The slot's connection to the home, as the tables' owner."""
-        return self.run_slot.claimed.connections[HOME]
+        """The slot's connection to the database, as the tables' owner."""
+        return self.run_slot.claimed.connection
 
     @asynccontextmanager
-    async def sweeping(self) -> AsyncIterator[HomeTransactions]:
+    async def sweeping(self) -> AsyncIterator[Transactions]:
         """Transactions as the workers open them: a sweep's listing may take the sweep role."""
         shape = ProcessShape(role=ProcessRole.WORKERS)
-        async with open_database_access(slot_urls(self.run_slot), shape) as workers:
+        async with open_database_access(slot_url(self.run_slot), shape) as workers:
             yield workers.transactions
 
     async def attachment(self, person: uuid.UUID, name: str, body: bytes, kind: str) -> str:
         """A ready `leo_attachment` upload of the person: its id."""
-        principal = Principal(person, HOME, 0)
+        principal = Principal(person, 0)
         request = UploadRequest(UploadPurpose.LEO_ATTACHMENT, name, kind, len(body))
         view = await self.uploads.service.create(principal, request)
         [link] = view.links
@@ -167,12 +165,12 @@ class TurnBench:
         await self.uploads.service.complete(principal, view.id)
         return str(view.id)
 
-    async def thread(self, person: uuid.UUID, home: Home = HOME) -> str:
+    async def thread(self, person: uuid.UUID) -> str:
         """A new thread of the person: its id."""
         answer = await self.http.post(
             "/v1/agent/threads",
             json={"scope": {"kind": "personal"}},
-            headers=bearer((home, person)) | {"Idempotency-Key": uuid.uuid4().hex},
+            headers=bearer(person) | {"Idempotency-Key": uuid.uuid4().hex},
         )
         assert answer.status_code == 201, answer.text
         return str(answer.json()["id"])
@@ -184,7 +182,6 @@ class TurnBench:
         text: str = "What is Gorbusha?",
         *,
         key: str | None = None,
-        home: Home = HOME,
         **body: object,
     ) -> httpx.Response:
         """A turn and its whole stream."""
@@ -192,7 +189,7 @@ class TurnBench:
         return await self.http.post(
             f"/v1/agent/threads/{thread}/turns",
             json={"text": text, **body},
-            headers=bearer((home, person)) | {"Idempotency-Key": key},
+            headers=bearer(person) | {"Idempotency-Key": key},
             timeout=WAIT,
         )
 
@@ -211,13 +208,13 @@ def stream_of(answer: httpx.Response) -> list[tuple[str, int, Mapping[str, Any]]
 
 @pytest_asyncio.fixture
 async def turn_bench(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     valkey: Redis,
     run_slot: RunSlot,
     upload_bench: UploadBench,
     bench_doubles: BenchDoubles,
 ) -> AsyncIterator[TurnBench]:
-    """Turns over the slot's homes and Valkey, with one agent worker alive in the fleet."""
+    """Turns over the slot's database and Valkey, with one agent worker alive in the fleet."""
     terms, model, queue, meetings = Terms(), ScriptedModel(), InlineQueue(), Meetings()
     ports = PortDirectory()
     ports.install(
@@ -249,37 +246,37 @@ async def turn_bench(
     tracing.add_span_processor(SimpleSpanProcessor(spans))
     tracer = tracing.get_tracer("gorbusha.agent")
     telemetry = RunTelemetry(metrics, tracer)
-    pages, tools = ResultPages(homes.transactions, ports), bench_doubles.tools
+    pages, tools = ResultPages(db.transactions, ports), bench_doubles.tools
     catalog = AgentToolCatalog()
     catalog.install([*core_tools(pages), *tools.bound()])
-    sources = RunSources(homes.transactions, ports)
+    sources = RunSources(db.transactions, ports)
     cards = ActionCards(catalog, ports)
-    judging = FrictionJudging(ports, cards, homes.transactions)
+    judging = FrictionJudging(ports, cards, db.transactions)
     tool_parts = ToolParts(
         pages, sources, asyncio.Semaphore(4), ToolMetrics(registry), tracer,
-        ActionProposer(homes.transactions, cards, judging=judging),
+        ActionProposer(db.transactions, cards, judging=judging),
     )  # fmt: skip
     frames = TurnSaver(valkey)
     parts = EngineParts(
-        homes.transactions, model, ROUTE, run_log, leases, fleet, runs, outbox,
+        db.transactions, model, ROUTE, run_log, leases, fleet, runs, outbox,
         turn_graph(frames), frames, ContextBuilder(ports),
         TurnRouting(ToolRegistry(catalog), ports), tool_parts, telemetry,
-        AttachmentReader(homes.transactions, (upload_bench.objects, DocumentReader(), pages)),
+        AttachmentReader(db.transactions, (upload_bench.objects, DocumentReader(), pages)),
         QUICK, ports,
     )  # fmt: skip
     queue.engine = RunEngine(parts)
-    threads = Threads(homes.transactions, (ports, effects))
+    threads = Threads(db.transactions, (ports, effects))
     starter = TurnStarter(
         TurnParts(
-            homes.transactions, ports, effects, RateLimiter(valkey, KeyValueMetrics(registry)),
+            db.transactions, ports, effects, RateLimiter(valkey, KeyValueMetrics(registry)),
             queue, run_log, leases, fleet, threads, frames,
             controlled_determinism=False,
         ),
         limit=GENEROUS,
     )  # fmt: skip
     history, streams = (
-        History(homes.transactions, threads, cards),
-        RunStreams(homes.transactions, (run_log, tail), leases, metrics, bench_doubles.silence),
+        History(db.transactions, threads, cards),
+        RunStreams(db.transactions, (run_log, tail), leases, metrics, bench_doubles.silence),
     )
     routers = tuple(
         router
@@ -293,7 +290,7 @@ async def turn_bench(
     try:
         async with client_of(build_probe_app(extra=routers).app) as http:
             yield TurnBench(
-                http, homes, valkey, model, queue, terms, parts, run_slot, meetings,
+                http, db, valkey, model, queue, terms, parts, run_slot, meetings,
                 (registry, spans), tools, catalog, ports, upload_bench, starter,
             )  # fmt: skip
             await queue.settle()

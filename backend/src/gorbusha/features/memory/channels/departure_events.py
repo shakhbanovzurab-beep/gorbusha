@@ -23,8 +23,8 @@ SWEEP_DEADLINE: Final = timedelta(minutes=2)
 
 
 def departed(event: MemberRemoved, scope: TenancyScope) -> TenancyScope:
-    """The departed person in the event's home: their facts are theirs to mark."""
-    return TenancyScope(scope.home, event.user_id)
+    """The departed person in the database: their facts are theirs to mark."""
+    return TenancyScope(event.user_id)
 
 
 def departure_subscriptions(departures: Departures) -> tuple[EventSubscription[Any], ...]:
@@ -38,17 +38,15 @@ def departure_subscriptions(departures: Departures) -> tuple[EventSubscription[A
         session: AsyncSession, received: ReceivedEvent[WorkspaceDeleted]
     ) -> None:
         del session
-        await departures.workspace_deleted(received.scope.home, received.event.org_id)
+        await departures.workspace_deleted(received.event.org_id)
 
     async def meeting_gone(session: AsyncSession, received: ReceivedEvent[MeetingDeleted]) -> None:
         del session
-        await departures.meeting_deleted(
-            received.scope.home, received.event.meeting_id, received.occurred_at
-        )
+        await departures.meeting_deleted(received.event.meeting_id, received.occurred_at)
 
     async def meeting_back(session: AsyncSession, received: ReceivedEvent[MeetingRestored]) -> None:
         del session
-        await departures.meeting_restored(received.scope.home, received.event.meeting_id)
+        await departures.meeting_restored(received.event.meeting_id)
 
     return (
         EventSubscription(

@@ -90,11 +90,11 @@ Do it while no release runs (`flock -n /srv/gorbusha/releases/.lock true` succee
 
 ## Bucket rules
 
-Each home's bucket needs ADR 0055's rules before files can be uploaded from the cabinet: run `gorbusha files bucket-rules` once per new bucket with keys that may configure it (the release's environment, `docker compose run --rm api gorbusha files bucket-rules`). The CORS rule admits the cabinet's origin from `PUBLIC_BASE_URL` (`https://gorbusha.tech`); `CORS_ALLOWED_ORIGINS` stays empty on staging, since the cabinet and the API share one origin. A failed home is named in the log; a repeat changes nothing.
+The bucket needs ADR 0055's rules before files can be uploaded from the cabinet: run `gorbusha files bucket-rules` once for a new bucket with keys that may configure it (the release's environment, `docker compose run --rm api gorbusha files bucket-rules`). The CORS rule admits the cabinet's origin from `PUBLIC_BASE_URL` (`https://gorbusha.tech`); `CORS_ALLOWED_ORIGINS` stays empty on staging, since the cabinet and the API share one origin. A failure is named in the log; a repeat changes nothing.
 
 ## Downloads
 
-Files download through the edge (ADR 0055 point 8, FL-D9): the API answers `https://gorbusha.tech/dl/{home}/…`, and the edge streams the presigned object from that home's bucket (`GORBUSHA_DOWNLOAD_RU_ORIGIN`, `GORBUSHA_DOWNLOAD_EU_ORIGIN` in `/srv/gorbusha/.env`) with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`. `render-env.py` writes both origins from the homes' `HOME_*_S3_ENDPOINT_URL` (HTTPS only) and `FILES_DOWNLOAD_BASE_URL` for the backend. Without them a release stops before any service changes: run «Change a setting or a secret» first. A download answering 403 from the bucket means the signature did not survive the path; the edge forwards the raw request line, so check that nothing between the browser and the edge rewrites it.
+Files download through the edge (ADR 0055 point 8, FL-D9): the API answers `https://gorbusha.tech/dl/…`, and the edge streams the presigned object from the bucket (`GORBUSHA_DOWNLOAD_ORIGIN` in `/srv/gorbusha/.env`) with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`. `render-env.py` writes the origin from `HOME_EU_S3_ENDPOINT_URL` (HTTPS only) and `FILES_DOWNLOAD_BASE_URL` for the backend. Without them a release stops before any service changes: run «Change a setting or a secret» first. A download answering 403 from the bucket means the signature did not survive the path; the edge forwards the raw request line, so check that nothing between the browser and the edge rewrites it.
 
 ## Leo's model
 
@@ -116,26 +116,35 @@ The same holds for `NOTES_TRANSCRIBE_MODEL` (notes plan steps 9a and 29): the Op
 
 ## Database roles
 
-Each managed home has three roles: the migrator and the application role (Timeweb's panel), and the sweep role `gorbusha_sweeper` ([ADR 0053](../adr/0053-workspaces-access-rls-invitations-and-deletion.md) point 2). The sweep role cannot log in; workers and the scheduler switch to it inside a transaction (`SET LOCAL ROLE`), and row-level security lets it read every tenant's rows. The application role must not inherit it, or every request would see every tenant. PostgreSQL 16 or later is required for `WITH INHERIT FALSE`.
+The database has three roles: the migrator (`gt_user` on the production database, the schema's owner), the application role `gorbusha_app`, and the sweep role `gorbusha_sweeper` ([ADR 0053](../adr/0053-workspaces-access-rls-invitations-and-deletion.md) point 2). The sweep role cannot log in; workers and the scheduler switch to it inside a transaction (`SET LOCAL ROLE`), and row-level security lets it read every tenant's rows. The application role must not inherit it, or every request would see every tenant. PostgreSQL 16 or later is required for `WITH INHERIT FALSE`.
 
-Create it once per home, as a role with `CREATEROLE` — on Timeweb the migrator has it — before releasing a commit whose migrations name it. Done on both staging homes on 2026-10-17 (PostgreSQL 18.6):
+Create the application and sweep roles once, as a role with `CREATEROLE` — on Timeweb the migrator has it — before the first release ([ADR 0094](../adr/0094-one-database-one-bucket-no-homes.md)):
 
 ```sql
+CREATE ROLE gorbusha_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD '<application password>';
 CREATE ROLE gorbusha_sweeper NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
-GRANT gorbusha_sweeper TO <application role> WITH INHERIT FALSE, SET TRUE;
+GRANT gorbusha_sweeper TO gorbusha_app WITH INHERIT FALSE, SET TRUE;
 ```
 
 Check: `SELECT r.rolname, m.inherit_option, m.set_option FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid JOIN pg_roles u ON u.oid = m.member WHERE u.rolname = '<application role>';` returns `gorbusha_sweeper | f | t`.
 
+The application role also needs `CONNECT` on the database. On Timeweb the database belongs to `postgres`, `PUBLIC` has no `CONNECT`, and the migrator holds `CONNECT` without the grant option, so only the owner can give it — through Timeweb's panel (the database's users) or its support:
+
+```sql
+GRANT CONNECT, TEMPORARY ON DATABASE gorbusha_db TO gorbusha_app;
+```
+
+Never make the application role a member of the migrator to get around it: it would inherit the tables' ownership and pass row-level security.
+
 ## The `vector` extension
 
-Memory's tables (revision `e8bc01bd5bb4`, ADR 0071 MM-D6) need pgvector 0.5 or later in the database `gorbusha` of each home. The extension is not trusted, so the migrator cannot create it: `CREATE EXTENSION IF NOT EXISTS vector` in the migration fails with `permission denied to create extension "vector"`, and the release rolls back to the previous images. Enable it once per home before releasing such a commit — in Timeweb's panel (the database's extensions), through Timeweb's support, or as the cluster's administrator:
+Memory's tables (revision `e8bc01bd5bb4`, ADR 0071 MM-D6) need pgvector 0.5 or later in the database. The extension is not trusted, so the migrator cannot create it: `CREATE EXTENSION IF NOT EXISTS vector` in the migration fails with `permission denied to create extension "vector"`, and the release rolls back to the previous images. Enable it once before releasing such a commit — in Timeweb's panel (the database's extensions), through Timeweb's support, or as the cluster's administrator:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS vector;
 ```
 
-Check, as the migrator: `SELECT extversion FROM pg_extension WHERE extname = 'vector';` returns a version, and `SELECT '[1,2]'::halfvec(2);` succeeds. Then release the commit again ([Release a commit again](#release-a-commit-again)). Done on both staging homes on 2026-10-27: the RU home already had it, the owner enabled it in the EU home after releases from `f25187da` (14:40 UTC) on had rolled back on this error, and the release of `2f963992` (17:05 UTC) migrated both.
+Check, as the migrator: `SELECT extversion FROM pg_extension WHERE extname = 'vector';` returns a version, and `SELECT '[1,2]'::halfvec(2);` succeeds. Then release the commit again ([Release a commit again](#release-a-commit-again)). The production database `gorbusha_db` has it (pgvector 0.8.7, checked on 2026-12-10).
 
 ## TLS certificate
 

@@ -3,17 +3,11 @@
 import json
 import uuid
 
-import pytest
-
 from gorbusha.core.account_data.handlers import AccountRef
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.workspaces.application.account_data import (
-    MembershipBlocksTransferError,
-    WorkspacesAccountData,
-)
+from gorbusha.features.workspaces.application.account_data import WorkspacesAccountData
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.infrastructure.membership_reader import MembershipDirectory
 from gorbusha.features.workspaces.module import WORKSPACES
@@ -29,9 +23,9 @@ COUNTS = {
 }
 
 
-def handler(homes: DatabaseAccess) -> WorkspacesAccountData:
+def handler(db: DatabaseAccess) -> WorkspacesAccountData:
     outbox = EventOutbox(EventTypes(list(WORKSPACES.events)))
-    return WorkspacesAccountData(homes.transactions, outbox, WorkspaceAuditLog())
+    return WorkspacesAccountData(db.transactions, outbox, WorkspaceAuditLog())
 
 
 async def events(connection: Connection) -> list[tuple[str, dict[str, object]]]:
@@ -51,9 +45,9 @@ async def membership(connection: Connection, membership_id: uuid.UUID) -> dict[s
 
 
 async def test_a_member_leaves_with_their_shares_teams_and_grants(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     world = await build_world(connection)
     team = await fetch_value(connection, "SELECT id FROM teams WHERE org_id = %s", (world.org_b,))
     session_id = uuid.uuid4()
@@ -76,9 +70,9 @@ async def test_a_member_leaves_with_their_shares_teams_and_grants(
         ),
     ):
         await connection.execute(statement, params)
-    account = AccountRef(world.person, Home.RU)
+    account = AccountRef(world.person)
 
-    await handler(homes).erase(AccountRef(world.person, Home.RU))
+    await handler(db).erase(AccountRef(world.person))
     left = await membership(connection, world.membership_b)
     kept = {table: await fetch_value(connection, query) for table, query in COUNTS.items()}
     lead = await fetch_value(
@@ -97,20 +91,20 @@ async def test_a_member_leaves_with_their_shares_teams_and_grants(
     removed = [payload for kind, payload in published if kind == "workspaces.member.removed"]
     assert {payload["org_id"] for payload in removed} == {str(world.org_b)}
     assert removed[0]["successor_user_id"] == str(world.stranger)
-    assert await handler(homes).remains(account) == ()
+    assert await handler(db).remains(account) == ()
 
 
 async def test_the_only_owner_is_succeeded_by_the_longest_standing_admin(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     org, owner = uuid.uuid4(), uuid.uuid4()
     await add_workspace(connection, org, owner)
     old_member = await add_member(connection, org, uuid.uuid4(), "member", 30)
     young_admin = await add_member(connection, org, uuid.uuid4(), "admin", 1)
     old_admin = await add_member(connection, org, uuid.uuid4(), "admin", 10)
 
-    await handler(homes).erase(AccountRef(owner, Home.EU))
+    await handler(db).erase(AccountRef(owner))
 
     assert (await membership(connection, old_admin))["role"] == "owner"
     assert (await membership(connection, young_admin))["role"] == "admin"
@@ -120,38 +114,38 @@ async def test_the_only_owner_is_succeeded_by_the_longest_standing_admin(
 
 
 async def test_a_workspace_nobody_else_belongs_to_goes_with_the_account(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     org, owner = uuid.uuid4(), uuid.uuid4()
     await add_workspace(connection, org, owner)
 
-    await handler(homes).erase(AccountRef(owner, Home.RU))
+    await handler(db).erase(AccountRef(owner))
 
     assert await fetch_value(connection, "SELECT count(*) FROM organizations") == 0
     assert await fetch_value(connection, "SELECT count(*) FROM teams") == 0
     assert [kind for kind, _ in await events(connection)] == ["workspaces.workspace.deleted"]
 
 
-async def test_a_second_erasure_changes_nothing(homes: DatabaseAccess, run_slot: RunSlot) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+async def test_a_second_erasure_changes_nothing(db: DatabaseAccess, run_slot: RunSlot) -> None:
+    connection = run_slot.claimed.connection
     world = await build_world(connection)
-    account = AccountRef(world.person, Home.EU)
+    account = AccountRef(world.person)
 
-    await handler(homes).erase(account)
+    await handler(db).erase(account)
     first = await events(connection)
-    await handler(homes).erase(account)
+    await handler(db).erase(account)
 
     assert await events(connection) == first
-    assert await handler(homes).remains(account) == ()
+    assert await handler(db).remains(account) == ()
 
 
 async def test_the_export_holds_every_membership_and_no_one_elses(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    world = await build_world(run_slot.claimed.connections[Home.RU])
+    world = await build_world(run_slot.claimed.connection)
 
-    files = [item async for item in handler(homes).export(AccountRef(world.person, Home.RU))]
+    files = [item async for item in handler(db).export(AccountRef(world.person))]
     lines = [
         json.loads(line)
         for item in files
@@ -164,37 +158,23 @@ async def test_the_export_holds_every_membership_and_no_one_elses(
     assert {line["role"] for line in lines} == {"owner", "member"}
 
 
-async def test_a_member_does_not_move_and_a_former_member_moves_nothing(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
-    world = await build_world(run_slot.claimed.connections[Home.RU])
-    account = AccountRef(world.person, Home.RU)
-
-    with pytest.raises(MembershipBlocksTransferError):
-        await handler(homes).copy(account, Home.EU)
-    await handler(homes).erase(account)
-    await handler(homes).copy(account, Home.EU)
-
-    assert await handler(homes).manifest(account) == {}
-
-
 async def test_the_reader_names_active_memberships_and_counts_hidden_ones_as_held(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     world = await build_world(connection)
     reader = MembershipDirectory()
-    scope = TenancyScope(Home.EU, world.person)
+    scope = TenancyScope(world.person)
 
-    async with homes.transactions.begin(scope, read_only=True) as session:
+    async with db.transactions.begin(scope, read_only=True) as session:
         active = await reader.active(session, world.person)
     await connection.execute(
         "UPDATE memberships SET state = 'hidden' WHERE user_id = %s", (world.person,)
     )
-    async with homes.transactions.begin(scope, read_only=True) as session:
+    async with db.transactions.begin(scope, read_only=True) as session:
         hidden_active = await reader.active(session, world.person)
         hidden_held = await reader.has_memberships(session, world.person)
-    async with homes.transactions.begin(TenancyScope(Home.EU, uuid.uuid4())) as session:
+    async with db.transactions.begin(TenancyScope(uuid.uuid4())) as session:
         stranger_held = await reader.has_memberships(session, world.person)
 
     assert {(item.org_id, item.role.value) for item in active} == {

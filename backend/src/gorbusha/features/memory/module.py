@@ -2,10 +2,10 @@
 
 Step 1 published the domain — facts and their changes, the trust of a fact, decay, what
 reaches a turn, admission, lifetimes, the summary and the "Ask or update" box — the texts the
-models read, and the agent's ports memory binds and uses. Step 2 added the tables in each
-home, the `vector` extension and the handler of what memory holds of a person. Step 3 the
+models read, and the agent's ports memory binds and uses. Step 2 added the tables, the
+`vector` extension and the handler of what memory holds of a person. Step 3 the
 routes of Settings > Memory's facts and switch, and the switch's mirror in the native
-`/v1/auth/me`. Step 4 the vectors — the embedding pass once a minute per home on the owner's
+`/v1/auth/me`. Step 4 the vectors — the embedding pass once a minute on the owner's
 `google/gemini-embedding-2` — and the agent's `MEMORY_RECALL` and `PROFILE_FACTS` bound.
 Step 5 a turn's admission after `agent.turn.completed`. Step 6 Leo's `memory` toolset —
 `memory.recall` and `memory.forget` — offered while the person's memory is on. Step 7 the

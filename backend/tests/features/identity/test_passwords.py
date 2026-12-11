@@ -2,7 +2,6 @@
 
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from tests.features.identity.registration_bench import registration_bench
 from tests.features.identity.test_sign_in import PASSWORD, account, login
 from tests.harness.connections import fetch_rows
@@ -13,9 +12,9 @@ NEW_PASSWORD = "a brand new passphrase"
 
 
 async def test_a_change_needs_the_current_password_and_keeps_only_this_device(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         old_token = (await login(bench))["access_token"]
         bearer = {"Authorization": f"Bearer {old_token}"}
@@ -40,7 +39,7 @@ async def test_a_change_needs_the_current_password_and_keeps_only_this_device(
     assert with_old.status_code == 401
     assert with_new.status_code == 200
     families = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT revoke_reason FROM refresh_sessions ORDER BY created_at",
     )
     assert [row["revoke_reason"] for row in families] == ["password_change"] * 2 + [None]

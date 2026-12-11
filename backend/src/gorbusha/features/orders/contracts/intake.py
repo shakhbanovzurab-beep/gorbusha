@@ -11,7 +11,6 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
 
@@ -45,7 +44,7 @@ class OpenIncomingOrder:
 class OrderIntake(Protocol):
     """Records a request from the public showcase as a platform order."""
 
-    async def record(self, home: Home, org_id: UUID, order: OpenIncomingOrder) -> UUID:
+    async def record(self, org_id: UUID, order: OpenIncomingOrder) -> UUID:
         """Write the order and its lines, and return the order id."""
         ...
 

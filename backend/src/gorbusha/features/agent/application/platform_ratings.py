@@ -1,7 +1,7 @@
 """The ratings of Leo's answers as the operator reads them: counts only (ADR 0068 AG-D13, AG-D5).
 
 The operator sees ratings as numbers, never a conversation or a person: how many answers were
-rated useful and not useful over the last days, in both homes together, and by the model that
+rated useful and not useful over the last days, together, and by the model that
 answered. The rows are read by the agent's read-only sweep, which row-level security lets see
 every person's rows for counting and nothing else.
 """
@@ -13,8 +13,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import active_homes
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.infrastructure.person_records import AgentFeedbackRecord
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
@@ -33,11 +32,11 @@ class RatingCounts:
 
 
 class PlatformRatings:
-    """Counts the ratings of both homes."""
+    """Counts the ratings."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
@@ -55,11 +54,8 @@ class PlatformRatings:
         )
         by_rating: Counter[str] = Counter()
         by_model: Counter[tuple[str, str]] = Counter()
-        for home in active_homes():
-            async with self._transactions.begin(
-                TenancyScope(home), read_only=True, sweep=True
-            ) as session:
-                for rating, model, count in await session.execute(statement):
-                    by_rating[str(rating)] += int(count)
-                    by_model[(str(model or UNKNOWN_MODEL), str(rating))] += int(count)
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
+            for rating, model, count in await session.execute(statement):
+                by_rating[str(rating)] += int(count)
+                by_model[(str(model or UNKNOWN_MODEL), str(rating))] += int(count)
         return RatingCounts(dict(by_rating), dict(by_model))

@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "Keep messages for",
-    "hint": "Messages of connected chats are stored {home, select, ru {in Russia} other {in the EU}}, with the rest of this workspace’s data. Older ones are erased.",
+    "hint": "Messages of connected chats are stored in the EU, with the rest of this workspace’s data. Older ones are erased.",
     "days": "{count, plural, one {# day} other {# days}}",
     "shorterTitle": "Keep messages for {days}?",
     "shorterBody": "Messages older than {days} are erased from every connected chat. This can’t be undone.",

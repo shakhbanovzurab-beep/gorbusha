@@ -14,7 +14,7 @@ from typing import Final
 from urllib.parse import urlsplit
 
 from gorbusha.core.config.loading import Settings
-from gorbusha.core.config.sections import SmtpSecurity, home_prefix
+from gorbusha.core.config.sections import SmtpSecurity
 from gorbusha.core.config.values import Environment, LogLevel, database_url_parameter
 
 SECURE_STORAGE_SCHEME = "https"
@@ -28,8 +28,8 @@ MIN_LINK_SECRET_LENGTH: Final = 32
 PRIVATE_NETWORKS: Final = tuple(
     ip_network(network) for network in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")
 )
-# Дом RU — в другой юрисдикции и за 45 мс по сети (§4.1): без проверки сертификата и
-# имени сервера соединение можно перехватить на пути.
+# База — на своей машине (ADR 0094): без проверки сертификата и имени сервера соединение
+# можно перехватить на пути.
 SECURE_DATABASE_SSLMODE = "verify-full"
 
 
@@ -97,12 +97,9 @@ def debug_logs_off(settings: Settings) -> Iterator[GateViolation]:
 
 
 def storage_over_tls(settings: Settings) -> Iterator[GateViolation]:
-    """Files and their signed links travel to each home's bucket only over TLS (ADR 0044)."""
-    for home, storage in settings.storage.items():
-        if storage.s3_endpoint_url.scheme != SECURE_STORAGE_SCHEME:
-            yield GateViolation(
-                f"{home_prefix(home)}S3_ENDPOINT_URL", "к хранилищу вне разработки — только https"
-            )
+    """Files and their signed links travel to the bucket only over TLS (ADR 0094)."""
+    if settings.storage.s3_endpoint_url.scheme != SECURE_STORAGE_SCHEME:
+        yield GateViolation("S3_ENDPOINT_URL", "к хранилищу вне разработки — только https")
 
 
 def valkey_link_protected(settings: Settings) -> Iterator[GateViolation]:
@@ -165,20 +162,18 @@ def mail_over_tls(settings: Settings) -> Iterator[GateViolation]:
 
 
 def databases_over_tls(settings: Settings) -> Iterator[GateViolation]:
-    """Each home's database is reached over TLS that checks the certificate and the host."""
-    for home, home_settings in settings.homes.items():
-        addresses = {
-            "DATABASE_URL": home_settings.database_url,
-            "MIGRATION_DATABASE_URL": home_settings.migration_database_url,
-        }
-        for name, url in addresses.items():
-            if url is None:
-                continue
-            if database_url_parameter(url, "sslmode") != SECURE_DATABASE_SSLMODE:
-                yield GateViolation(
-                    f"{home_prefix(home)}{name}",
-                    f"к базе дома вне разработки — только sslmode={SECURE_DATABASE_SSLMODE}",
-                )
+    """The database is reached over TLS that checks the certificate and the host."""
+    addresses = {
+        "DATABASE_URL": settings.database.database_url,
+        "MIGRATION_DATABASE_URL": settings.database.migration_database_url,
+    }
+    for name, url in addresses.items():
+        if url is None:
+            continue
+        if database_url_parameter(url, "sslmode") != SECURE_DATABASE_SSLMODE:
+            yield GateViolation(
+                name, f"к базе вне разработки — только sslmode={SECURE_DATABASE_SSLMODE}"
+            )
 
 
 CORE_CHECKS: tuple[ProductionCheck, ...] = (

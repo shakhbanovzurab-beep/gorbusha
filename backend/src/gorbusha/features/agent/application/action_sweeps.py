@@ -1,6 +1,6 @@
 """The minute's sweep of actions nobody is deciding or carrying out (Leo §8.4 rules 2, 3).
 
-As the sweep role it lists, per home, the actions that need it, and settles each in its
+As the sweep role it lists,, the actions that need it, and settles each in its
 person's transaction with the same condition a decider or an executor would use, so the sweep
 never wins a race it should lose. A card past its hour expires. An approved action no worker
 claimed within a minute is handed to the `agent` queue again — its claim is single-winner, so
@@ -22,8 +22,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
@@ -72,11 +71,11 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class ActionSweeps:
-    """Settles the home's actions that wait on nobody."""
+    """Settles the database's actions that wait on nobody."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         parts: tuple[ActionQueue, PausedRuns, ActionMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         judging: FrictionJudging | None = None,
@@ -86,8 +85,8 @@ class ActionSweeps:
         self._clock = clock
         self._judging = judging
 
-    async def sweep(self, home: Home) -> int:
-        """Settle what is due in the home; how many actions moved or were handed over, and runs
+    async def sweep(self) -> int:
+        """Settle what is due in the database; how many actions moved or were handed over, and runs
         closed without their epilogue."""
         now = self._clock()
         due = (
@@ -104,13 +103,11 @@ class ActionSweeps:
             .order_by(ACTION.updated_at)
             .limit(BATCH)
         )
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = (await session.execute(due)).all()
         settled = 0
         for action_id, user_id, status, approved_at in rows:
-            scope = TenancyScope(home, user_id)
+            scope = TenancyScope(user_id)
             match ActionStatus(status):
                 case ActionStatus.PROPOSED:
                     settled += await self._end(scope, action_id, ActionEvent.EXPIRE, now)
@@ -123,11 +120,11 @@ class ActionSweeps:
                 case _:
                     settled += await self._end_lost(scope, action_id, now)
         if settled:
-            log.info("Обход действий Leo", home=home.value, actions=settled)
-        return settled + await self.close_unresumed(home)
+            log.info("Обход действий Leo", actions=settled)
+        return settled + await self.close_unresumed()
 
     async def _hand_over(self, scope: TenancyScope, action_id: UUID) -> int:
-        payload = ActionPayload(home=scope.home, user_id=scope.user_id, action_id=action_id)
+        payload = ActionPayload(user_id=scope.user_id, action_id=action_id)
         try:
             await self._tasks.send(RUN_ACTION, payload)
         except (*REDIS_FAILURES, TaskQueueUnavailableError) as error:
@@ -202,14 +199,14 @@ class ActionSweeps:
             return 0
         self._metrics.decided(record.origin, record.status)
         if self._judging is not None:
-            self._judging.ended(scope.home, record.id, record.status)
+            self._judging.ended(record.id, record.status)
         if record.approved_at is not None:
             waited = (record.updated_at - record.approved_at).total_seconds()
             self._metrics.ended_after_approval(record.status, waited)
-        await self._paused.tell(scope.home, record, settled)
+        await self._paused.tell(record, settled)
         return 1
 
-    async def close_unresumed(self, home: Home) -> int:
+    async def close_unresumed(self) -> int:
         """Close the runs still paused well after their action ended: their epilogue never
         came — the hand-over was lost with its worker — and their note is already written."""
         now = self._clock()
@@ -228,16 +225,14 @@ class ActionSweeps:
             )
             .limit(BATCH)
         )
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = (await session.execute(stuck)).all()
         for run_id, user_id, thread_id, action_id in rows:
             resume = ResumePayload(
-                home=home, user_id=user_id, run_id=run_id, thread_id=thread_id,
+                user_id=user_id, run_id=run_id, thread_id=thread_id,
                 action_id=action_id,
             )  # fmt: skip
             await self._paused.closer.lose(resume)
         if rows:
-            log.warning("Прогоны Leo без эпилога закрыты", home=home.value, runs=len(rows))
+            log.warning("Прогоны Leo без эпилога закрыты", runs=len(rows))
         return len(rows)

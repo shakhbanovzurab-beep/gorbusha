@@ -22,7 +22,6 @@ from gorbusha.features.agent.infrastructure.voice_prompts import (
 )
 from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.action_bench import ActionBench
-from tests.features.agent.turn_bench import HOME
 from tests.features.agent.voice_doubles import ApprovalJudge, Heard, agent_voices
 
 PLAIN = VoiceStart(workspace_id=None, thread_id=None, path=None, locale="en")
@@ -49,7 +48,7 @@ async def test_a_card_read_back_is_approved_by_voice_and_carried_out(
     action_bench: ActionBench,
 ) -> None:
     judge = ApprovalJudge(verdict=True)
-    talk = await agent_voices(action_bench, judge).open(Principal(uuid.uuid4(), HOME, 0), PLAIN)
+    talk = await agent_voices(action_bench, judge).open(Principal(uuid.uuid4(), 0), PLAIN)
     heard = Heard()
 
     told = json.loads(await talk.call(WRITE, heard, heard="Remind me to call Anna."))
@@ -74,7 +73,7 @@ async def test_a_card_read_back_is_approved_by_voice_and_carried_out(
 async def test_no_clear_yes_no_judge_a_warning_or_an_unread_card_leaves_it_on_the_screen(
     action_bench: ActionBench,
 ) -> None:
-    person = Principal(uuid.uuid4(), HOME, 0)
+    person = Principal(uuid.uuid4(), 0)
     doubtful = await agent_voices(action_bench, ApprovalJudge(verdict=None)).open(person, PLAIN)
     alone = await agent_voices(action_bench).open(person, PLAIN)
     tainted = await agent_voices(action_bench, ApprovalJudge(verdict=True)).open(person, PLAIN)
@@ -108,7 +107,7 @@ async def test_no_clear_yes_no_judge_a_warning_or_an_unread_card_leaves_it_on_th
 async def test_without_an_active_version_leo_sends_the_card_to_the_screen_at_once(
     action_bench: ActionBench,
 ) -> None:
-    person = Principal(uuid.uuid4(), HOME, 0)
+    person = Principal(uuid.uuid4(), 0)
     judge = ApprovalJudge(verdict=True, active=False)
     talk = await agent_voices(action_bench, judge).open(person, PLAIN)
     heard = Heard()
@@ -126,7 +125,7 @@ async def test_without_an_active_version_leo_sends_the_card_to_the_screen_at_onc
 async def test_after_two_unclear_replies_the_card_goes_to_the_screen(
     action_bench: ActionBench,
 ) -> None:
-    person = Principal(uuid.uuid4(), HOME, 0)
+    person = Principal(uuid.uuid4(), 0)
     judge = ApprovalJudge(verdict=None)
     talk = await agent_voices(action_bench, judge).open(person, PLAIN)
     heard = Heard()

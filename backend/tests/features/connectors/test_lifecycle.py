@@ -11,7 +11,6 @@ from pydantic import SecretStr
 from sqlalchemy import func, select, update
 
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.contracts import NeedsReconnectError
 from gorbusha.features.connectors.contracts.provider import ProviderUnavailableError
@@ -32,22 +31,22 @@ __all__ = ["connect_bench", "lifecycle"]
 
 
 def someone() -> Person:
-    """A new person of the Russian home."""
-    return Home.RU, uuid.uuid4()
+    """A new person ."""
+    return uuid.uuid4()
 
 
 async def grant_row(bench: LifecycleBench, person: Person, grant_id: uuid.UUID) -> GrantRecord:
     """The grant as stored now."""
-    home, user_id = person
-    async with bench.connect.homes.transactions.begin(TenancyScope(home, user_id)) as session:
+    user_id = person
+    async with bench.connect.db.transactions.begin(TenancyScope(user_id)) as session:
         return (
             await session.execute(select(GrantRecord).where(GrantRecord.id == grant_id))
         ).scalar_one()
 
 
 async def broken_events(bench: LifecycleBench) -> int:
-    """How many broken events the home's outbox holds."""
-    async with bench.connect.homes.transactions.begin(TenancyScope(Home.RU), read_only=True) as s:
+    """How many broken events the database's outbox holds."""
+    async with bench.connect.db.transactions.begin(TenancyScope(), read_only=True) as s:
         found = await s.scalar(
             select(func.count()).where(OutboxMessage.event_type == "connectors.connection.broken")
         )
@@ -58,7 +57,7 @@ async def test_twenty_callers_make_one_refresh_and_keep_the_rotated_token(
     lifecycle: LifecycleBench,
 ) -> None:
     person = someone()
-    scope = TenancyScope(*person)
+    scope = TenancyScope(person)
     grant_id = await lifecycle.connected(person, App.GOOGLE_CALENDAR)
     await lifecycle.expire(person, grant_id)
 
@@ -66,7 +65,7 @@ async def test_twenty_callers_make_one_refresh_and_keep_the_rotated_token(
 
     assert {token.get_secret_value() for token in tokens} == {"access-r1"}
     assert lifecycle.connect.provider.refreshes == 1
-    async with lifecycle.connect.homes.transactions.begin(scope) as session:
+    async with lifecycle.connect.db.transactions.begin(scope) as session:
         secret = (await session.execute(select(GrantSecretRecord))).scalar_one()
     assert secret.refresh_token_enc is not None
     assert lifecycle.connect.keys.decrypt(secret.refresh_token_enc) == "refresh-r1"
@@ -80,7 +79,7 @@ async def test_twenty_callers_make_one_refresh_and_keep_the_rotated_token(
 
 async def test_a_refused_grant_breaks_every_app_once(lifecycle: LifecycleBench) -> None:
     person = someone()
-    scope = TenancyScope(*person)
+    scope = TenancyScope(person)
     grant_id = await lifecycle.connected(person, App.GOOGLE_CALENDAR)
     await lifecycle.connected(person, App.GOOGLE_DRIVE)
     await lifecycle.expire(person, grant_id)
@@ -106,7 +105,7 @@ async def test_a_refusal_of_gorbusha_s_application_breaks_nothing(
     lifecycle.connect.provider.refresh_mode = "client"
 
     with pytest.raises(ProviderUnavailableError):
-        await lifecycle.tokens.access(TenancyScope(*person), grant_id)
+        await lifecycle.tokens.access(TenancyScope(person), grant_id)
 
     grant = await grant_row(lifecycle, person, grant_id)
     assert (grant.status, grant.consecutive_failures) == ("active", 1)
@@ -117,7 +116,7 @@ async def test_a_refusal_of_gorbusha_s_application_breaks_nothing(
 
 async def test_only_the_last_app_s_disconnect_revokes(lifecycle: LifecycleBench) -> None:
     person = someone()
-    scope = TenancyScope(*person)
+    scope = TenancyScope(person)
     grant_id = await lifecycle.connected(person, App.GOOGLE_CALENDAR)
     await lifecycle.connected(person, App.GOOGLE_DRIVE)
 
@@ -129,13 +128,13 @@ async def test_only_the_last_app_s_disconnect_revokes(lifecycle: LifecycleBench)
     assert (await grant_row(lifecycle, person, grant_id)).status == "revoking"
 
     async with lifecycle.workers() as workers:
-        due = await lifecycle.due(workers).revocations(Home.RU)
+        due = await lifecycle.due(workers).revocations()
     assert [grant.grant_id for grant in due] == [grant_id]
     await lifecycle.revoker.revoke_due(scope, grant_id)
     await lifecycle.revoker.revoke_due(scope, grant_id)
 
     assert lifecycle.connect.provider.revoked == ["refresh-anna"]
-    async with lifecycle.connect.homes.transactions.begin(scope) as session:
+    async with lifecycle.connect.db.transactions.begin(scope) as session:
         left = await session.scalar(select(func.count()).select_from(GrantSecretRecord))
     assert left == 0
 
@@ -144,7 +143,7 @@ async def test_a_refused_revocation_waits_and_is_forgotten_after_five(
     lifecycle: LifecycleBench,
 ) -> None:
     person = someone()
-    scope = TenancyScope(*person)
+    scope = TenancyScope(person)
     grant_id = await lifecycle.connected(person, App.GOOGLE_CALENDAR)
     await lifecycle.disconnector.disconnect(scope, App.GOOGLE_CALENDAR)
     lifecycle.connect.provider.revoke_failures = 10
@@ -154,14 +153,14 @@ async def test_a_refused_revocation_waits_and_is_forgotten_after_five(
         if attempt < 5:
             grant = await grant_row(lifecycle, person, grant_id)
             assert grant.consecutive_failures == attempt
-            async with lifecycle.connect.homes.transactions.begin(scope) as session:
+            async with lifecycle.connect.db.transactions.begin(scope) as session:
                 await session.execute(
                     update(GrantRecord)
                     .where(GrantRecord.id == grant_id)
                     .values(revoke_at=func.now())
                 )
 
-    async with lifecycle.connect.homes.transactions.begin(scope) as session:
+    async with lifecycle.connect.db.transactions.begin(scope) as session:
         assert await session.scalar(select(func.count()).select_from(GrantRecord)) == 0
     sample = lifecycle.metrics.get_sample_value(REVOKE_FAILURES, {"provider": "google"})
     assert sample == 1
@@ -171,20 +170,20 @@ async def test_a_keep_alive_refreshes_an_idle_grant_from_its_due_row(
     lifecycle: LifecycleBench,
 ) -> None:
     person = someone()
-    scope = TenancyScope(*person)
+    scope = TenancyScope(person)
     grant_id = await lifecycle.connected(person, App.GOOGLE_CALENDAR)
-    async with lifecycle.connect.homes.transactions.begin(scope) as session:
+    async with lifecycle.connect.db.transactions.begin(scope) as session:
         await session.execute(
             update(GrantSecretRecord).values(keepalive_at=func.now() - timedelta(minutes=1))
         )
 
     async with lifecycle.workers() as workers:
-        due = await lifecycle.due(workers).keepalive(Home.RU)
+        due = await lifecycle.due(workers).keepalive()
     await lifecycle.tokens.keep_alive(scope, grant_id)
     await lifecycle.tokens.keep_alive(scope, grant_id)
 
     assert [grant.grant_id for grant in due] == [grant_id]
     assert lifecycle.connect.provider.refreshes == 1
-    async with lifecycle.connect.homes.transactions.begin(scope) as session:
+    async with lifecycle.connect.db.transactions.begin(scope) as session:
         connections = await session.scalar(select(func.count()).select_from(ConnectionRecord))
     assert connections == 1

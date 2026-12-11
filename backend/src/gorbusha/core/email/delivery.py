@@ -1,4 +1,4 @@
-"""The mail of one home: swept every 2 s, sent by a task, purged 7 days after (F6-C10).
+"""The mail of the database: swept every 2 s, sent by a task, purged 7 days after (F6-C10).
 
 The sweep claims due rows with `FOR UPDATE SKIP LOCKED`, commits, and queues one send task
 per row — `critical` for account mail and notifications, `bulk` for newsletters — outside
@@ -21,17 +21,16 @@ from jinja2 import TemplateError
 from sqlalchemy import and_, delete, func, or_, update
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import EmailKind
 from gorbusha.core.email.port import EmailMetrics
 from gorbusha.core.email.records import EmailMessage
 from gorbusha.core.email.smtp import Envelope, MailDeferredError, MailRejectedError, SmtpSender
 from gorbusha.core.email.templates import EmailRenderer, UnknownTemplateError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.schedule.due_rows import DueRows, claim_due
 from gorbusha.core.tasks.declaration import TaskDeclaration
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 
 SWEEP_LIMIT: Final = 100
 SWEEP_LEASE: Final = timedelta(seconds=60)
@@ -53,8 +52,8 @@ DUE: Final = DueRows(
 log = structlog.stdlib.get_logger(__name__)
 
 
-class SendEmailPayload(HomeTaskPayload):
-    """The mail to send: its home and its row."""
+class SendEmailPayload(ScopedTaskPayload):
+    """The mail to send: and its row."""
 
     message_id: UUID
 
@@ -77,11 +76,11 @@ def pause_after(attempts: int) -> timedelta:
 
 
 class MailDelivery:
-    """Sweeps, sends and purges the mail of a home."""
+    """Sweeps, sends and purges the mail of the database."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         renderer: EmailRenderer,
         sender: SmtpSender,
         key_ring: FernetKeyRing | None,
@@ -93,15 +92,15 @@ class MailDelivery:
         self._key_ring = key_ring
         self._metrics = metrics
 
-    async def claim(self, home: Home) -> list[tuple[UUID, str]]:
-        """Claim the due mail of the home: (row id, kind) of each."""
-        async with self._transactions.begin(TenancyScope(home)) as session:
+    async def claim(self) -> list[tuple[UUID, str]]:
+        """Claim the due mail of the database: (row id, kind) of each."""
+        async with self._transactions.begin(TenancyScope()) as session:
             rows = await claim_due(session, DUE, limit=SWEEP_LIMIT, lease=SWEEP_LEASE)
         return [(row.id, row.kind) for row in rows]
 
-    async def send(self, home: Home, message_id: UUID) -> None:
+    async def send(self, message_id: UUID) -> None:
         """Send one mail if no other task holds it, and mark the outcome."""
-        row = await self._taken(home, message_id)
+        row = await self._taken(message_id)
         if row is None:
             return
         kind = EmailKind(row.kind)
@@ -116,31 +115,31 @@ class MailDelivery:
                 template=row.template,
                 error_type=type(broken).__name__,
             )
-            await self._finished(home, message_id, "failed", None, kind)
+            await self._finished(message_id, "failed", None, kind)
             return
         envelope = Envelope(row.recipient, kind, row.message_id, row.reply_to, row.unsubscribe_url)
         try:
             await self._sender.send(self._sender.message(envelope, rendered), kind)
         except MailRejectedError as rejected:
             log.warning("Сервер отказал в письме", code=rejected.code, kind=kind.value)
-            await self._finished(home, message_id, "failed", rejected.code, kind)
+            await self._finished(message_id, "failed", rejected.code, kind)
         except MailDeferredError as deferred:
-            await self._deferred(home, message_id, row.attempts, deferred.code, kind)
+            await self._deferred(message_id, row.attempts, deferred.code, kind)
         else:
-            await self._finished(home, message_id, "sent", 250, kind)
+            await self._finished(message_id, "sent", 250, kind)
 
-    async def purge(self, home: Home) -> int:
+    async def purge(self) -> int:
         """Delete the mail that reached a final state more than 7 days ago."""
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             result = await session.execute(
                 delete(EmailMessage).where(EmailMessage.finished_at < func.now() - KEEP_FINISHED)
             )
         return int(getattr(result, "rowcount", 0) or 0)
 
-    async def _taken(self, home: Home, message_id: UUID) -> EmailMessage | None:
+    async def _taken(self, message_id: UUID) -> EmailMessage | None:
         """The row, leased for sending; None when it is sent, failed or held by another task."""
         lease = func.now() + SENDING_LEASE
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             taken = await session.execute(
                 update(EmailMessage)
                 .where(EmailMessage.id == message_id, DUE.pending)
@@ -159,9 +158,9 @@ class MailDelivery:
         return {str(name): str(value) for name, value in opened.items()}
 
     async def _finished(
-        self, home: Home, message_id: UUID, status: str, code: int | None, kind: EmailKind
+        self, message_id: UUID, status: str, code: int | None, kind: EmailKind
     ) -> None:
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             await session.execute(
                 update(EmailMessage)
                 .where(EmailMessage.id == message_id)
@@ -176,14 +175,14 @@ class MailDelivery:
         self._metrics.counted(kind, status)
 
     async def _deferred(
-        self, home: Home, message_id: UUID, attempts: int, code: int | None, kind: EmailKind
+        self, message_id: UUID, attempts: int, code: int | None, kind: EmailKind
     ) -> None:
         # attempts уже включает эту попытку: строку взяли с attempts + 1 (RETURNING).
         if attempts >= MAX_ATTEMPTS:
             log.warning("Письмо не ушло за все попытки", code=code, kind=kind.value)
-            await self._finished(home, message_id, "failed", code, kind)
+            await self._finished(message_id, "failed", code, kind)
             return
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             await session.execute(
                 update(EmailMessage)
                 .where(EmailMessage.id == message_id)

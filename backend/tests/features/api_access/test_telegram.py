@@ -11,7 +11,6 @@ from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft
 from gorbusha.features.api_access.application.logs import ApiLogs
@@ -26,21 +25,13 @@ from gorbusha.features.api_access.application.telegram_commands import (
     TelegramCommands,
 )
 from gorbusha.features.api_access.channels.http.access import ApiAccess
-from gorbusha.features.api_access.domain.keys import (
-    ApiScope,
-    TelegramMode,
-    WebhookEvent,
-)
+from gorbusha.features.api_access.domain.keys import ApiScope, TelegramMode, WebhookEvent
 from gorbusha.features.api_access.infrastructure.secrets import SecretBox
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderPage, OpenOrders
-from gorbusha.features.workspaces.contracts import (
-    PUBLIC_ACCOUNT_READER,
-    AccountKind,
-    Viewer,
-)
+from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER, AccountKind, Viewer
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.features.catalog.test_market import row, seed_supplier
 from tests.harness.database_access import DatabaseAccess
@@ -105,7 +96,6 @@ def box() -> SecretBox:
 
 def access(org: uuid.UUID, user: uuid.UUID) -> ApiAccess:
     return ApiAccess(
-        Home.RU,
         org,
         user,
         AccountKind.SUPPLIER,
@@ -114,16 +104,16 @@ def access(org: uuid.UUID, user: uuid.UUID) -> ApiAccess:
 
 
 async def test_a_bot_connects_runs_a_command_and_disconnects(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    supplier = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
+    supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     user = uuid.uuid4()
     ports = PortDirectory()
     ports.install(
         [
             OPEN_CATALOG.bind(
-                OpenCatalogService(homes.transactions, EventOutbox(EventTypes(CATALOG_EVENTS)))
+                OpenCatalogService(db.transactions, EventOutbox(EventTypes(CATALOG_EVENTS)))
             ),
             PUBLIC_ACCOUNT_READER.bind(AccountDirectory()),
         ]
@@ -131,7 +121,7 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
     bot = Bot()
     service = Telegram(
         TelegramParts(
-            homes.transactions,
+            db.transactions,
             bot,
             box(),
             TelegramCommands(ports),
@@ -176,8 +166,8 @@ class StoreOrders:
     def __init__(self) -> None:
         self.kinds: list[str] = []
 
-    async def list(self, home: object, org_id: object, kind: str, filters: object) -> OpenOrderPage:
-        del home, org_id, filters
+    async def list(self, org_id: object, kind: str, filters: object) -> OpenOrderPage:
+        del org_id, filters
         self.kinds.append(kind)
         return OpenOrderPage((), None)
 
@@ -187,16 +177,16 @@ async def test_commands_follow_the_account_kind() -> None:
     ports = PortDirectory()
     ports.install([OPEN_ORDERS.bind(cast("OpenOrders", orders))])
     commands = TelegramCommands(ports)
-    home, org, user = Home.RU, uuid.uuid4(), uuid.uuid4()
+    org, user = uuid.uuid4(), uuid.uuid4()
 
     supplier_orders = await commands.execute(
-        CommandRequest(home, org, user, "/orders", 1, "bot", AccountKind.SUPPLIER)
+        CommandRequest(org, user, "/orders", 1, "bot", AccountKind.SUPPLIER)
     )
     store_price = await commands.execute(
-        CommandRequest(home, org, user, "/price A-1 100", 2, "bot", AccountKind.STORE)
+        CommandRequest(org, user, "/price A-1 100", 2, "bot", AccountKind.STORE)
     )
     store_help = await commands.execute(
-        CommandRequest(home, org, user, "/help", 3, "bot", AccountKind.STORE)
+        CommandRequest(org, user, "/help", 3, "bot", AccountKind.STORE)
     )
 
     assert orders.kinds == ["supplier"]
@@ -206,17 +196,17 @@ async def test_commands_follow_the_account_kind() -> None:
 
 
 async def test_the_playground_runs_a_read_and_writes_the_log(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    supplier = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
+    supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     user = uuid.uuid4()
     ports = PortDirectory()
-    ports.install([OPEN_CATALOG.bind(OpenCatalogService(homes.transactions))])
-    keys = ApiKeys(homes.transactions)
+    ports.install([OPEN_CATALOG.bind(OpenCatalogService(db.transactions))])
+    keys = ApiKeys(db.transactions)
     key = await keys.create(access(supplier, user), KeyDraft("ERP", [ApiScope.CATALOG_READ]))
-    logs = ApiLogs(homes.transactions)
-    playground = Playground(homes.transactions, ports, logs)
+    logs = ApiLogs(db.transactions)
+    playground = Playground(db.transactions, ports, logs)
     facts = await playground.run(
         access(supplier, user), key.id, "/v1/open/catalog/products?limit=5"
     )

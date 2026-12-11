@@ -4,7 +4,6 @@ from uuid import UUID
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
 from tests.features.billing.catalogue_bench import (
     CatalogueBench,
     created,
@@ -29,7 +28,7 @@ def code_of(answer: httpx.Response) -> str:
 
 async def used(run_slot: RunSlot, promo_id: str, times: int) -> None:
     """Payments counted `times` uses of the code."""
-    await run_slot.claimed.connections[Home.EU].execute(
+    await run_slot.claimed.connection.execute(
         "UPDATE promo_codes SET redemptions = %s WHERE id = %s", (times, promo_id)
     )
 

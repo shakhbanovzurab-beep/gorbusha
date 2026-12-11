@@ -37,16 +37,14 @@ from tests.harness.database_access import DatabaseAccess
 async def routed(bench: Resolution, who: RoutePerson, role: ModelRole, chosen: str | None = None,
                  needs: frozenset[ModelCapability] = frozenset()) -> ResolvedRoute:  # fmt: skip
     """One resolution in the person's transaction."""
-    async with bench.catalogue.homes.transactions.begin(
-        TenancyScope(who.home, who.user_id)
-    ) as session:
+    async with bench.catalogue.db.transactions.begin(TenancyScope(who.user_id)) as session:
         return await bench.routes.route(session, who, role, chosen, needs)
 
 
 @pytest.fixture
-async def bench(homes: DatabaseAccess) -> Resolution:
-    """Four models and defaults for five roles over the slot's homes."""
-    return await resolution(catalogue_bench(homes))
+async def bench(db: DatabaseAccess) -> Resolution:
+    """Four models and defaults for five roles over the slot's database."""
+    return await resolution(catalogue_bench(db))
 
 
 async def test_an_unset_role_answers_with_its_default_and_its_fallback(bench: Resolution) -> None:

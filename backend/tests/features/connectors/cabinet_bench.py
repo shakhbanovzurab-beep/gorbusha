@@ -101,7 +101,7 @@ async def cabinet(transport: TransportBench, valkey: Redis) -> AsyncIterator[Cab
         AUTHENTICATOR.bind(BearerOfTheTest()),
     ])  # fmt: skip
     offers = Offers(ports, registry)
-    transactions = connect.homes.transactions
+    transactions = connect.db.transactions
     tools = CredentialTools(offers, {App.AFFINITY: KeyProbe()}, http, connect.keys, outbox)
     services = (
         CabinetConnectors(transactions, offers, registry), transport.lifecycle.disconnector,

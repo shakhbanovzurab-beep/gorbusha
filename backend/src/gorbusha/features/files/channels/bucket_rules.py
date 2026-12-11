@@ -1,4 +1,4 @@
-"""The rules every home's bucket carries (ADR 0055 point 6), and applying them.
+"""The rules the database's bucket carries (ADR 0055 point 6), and applying them.
 
 An incomplete multipart upload is aborted a day after it began; an object under
 `transient/` expires after 3 days; the cabinet's origins may PUT presigned parts and read
@@ -27,7 +27,7 @@ CORS_MAX_AGE_SECONDS: Final = 3600
 
 
 def lifecycle_rules() -> BucketLifecycleConfigurationTypeDef:
-    """The lifecycle configuration of a home's bucket."""
+    """The lifecycle configuration of the bucket."""
     return {
         "Rules": [
             {

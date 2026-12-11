@@ -5,7 +5,6 @@ from decimal import Decimal
 
 import sqlalchemy as sa
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.orders.application.intake import OrderIntakeService
 from gorbusha.features.orders.contracts.intake import OpenIncomingLine, OpenIncomingOrder
@@ -14,15 +13,14 @@ from tests.features.orders.test_send import seed
 from tests.harness.database_access import DatabaseAccess
 
 
-async def test_a_showcase_request_is_recorded_as_an_api_order(homes: DatabaseAccess) -> None:
-    store, user, offers = await seed(homes)
+async def test_a_showcase_request_is_recorded_as_an_api_order(db: DatabaseAccess) -> None:
+    store, user, offers = await seed(db)
     del store, user
     supplier, product = offers[0]
     now = datetime.now(UTC)
-    intake = OrderIntakeService(homes.transactions)
+    intake = OrderIntakeService(db.transactions)
 
     order_id = await intake.record(
-        Home.RU,
         supplier,
         OpenIncomingOrder(
             customer_name="Зураб",
@@ -46,9 +44,7 @@ async def test_a_showcase_request_is_recorded_as_an_api_order(homes: DatabaseAcc
         ),
     )
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=supplier), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=supplier), read_only=True) as session:
         order = await session.get(Order, order_id)
         items = list(await session.scalars(sa.select(OrderItem)))
 

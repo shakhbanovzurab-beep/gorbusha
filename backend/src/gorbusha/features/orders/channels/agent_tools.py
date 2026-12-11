@@ -22,11 +22,10 @@ from gorbusha.core.agent_tools.results import (
     ToolResult,
 )
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
@@ -175,11 +174,9 @@ CHANGE_ORDER: Final = ToolSpec(
 ORDERS_TOOLS: Final = (LIST_ORDERS, DETAIL, CHANGE_DRAFT, SEND_DRAFT, CHANGE_ORDER)
 
 
-async def _kind(
-    transactions: HomeTransactions, ports: PortDirectory, home: Home, org: UUID
-) -> AccountKind | None:
+async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
     """The account's side of the market, or None when it is not an account."""
-    async with transactions.begin(TenancyScope(home, org_id=org), read_only=True) as session:
+    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         facts = await ports.get(ACCOUNT_READER).account(session, org)
     return None if facts is None else facts.kind
 
@@ -191,7 +188,7 @@ class _Orders:
     views: OrdersView
     drafts: Drafts
     sender: DraftSender
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     items: ActionItems
 
@@ -201,8 +198,8 @@ async def _actor_of(context: ToolContext, orders: _Orders) -> ActorContext | Non
     org, user = context.scope.org_id, context.scope.user_id
     if org is None or user is None:
         return None
-    kind = await _kind(orders.transactions, orders.ports, context.scope.home, org)
-    return None if kind is None else ActorContext(context.scope.home, org, user, kind)
+    kind = await _kind(orders.transactions, orders.ports, org)
+    return None if kind is None else ActorContext(org, user, kind)
 
 
 async def _list_orders(
@@ -212,10 +209,10 @@ async def _list_orders(
     org, user = context.scope.org_id, context.scope.user_id
     if org is None or user is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    kind = await _kind(orders.transactions, orders.ports, context.scope.home, org)
+    kind = await _kind(orders.transactions, orders.ports, org)
     if kind is None:
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-    actor = ActorContext(context.scope.home, org, user, kind)
+    actor = ActorContext(org, user, kind)
     found = await orders.views.list_orders(actor, status=arguments.status)
     shown = found[: arguments.limit]
     return ToolResult(
@@ -246,7 +243,7 @@ async def _draft_plan(
     """Adding lines to the store's open draft, or to a new one."""
     if arguments.draft_id is not None:
         try:
-            await orders.drafts.get(actor.home, actor.org_id, arguments.draft_id)
+            await orders.drafts.get(actor.org_id, arguments.draft_id)
         except AppError:
             return ToolError(ToolErrorCode.NOT_FOUND)
     data: dict[str, JsonValue] = {
@@ -264,7 +261,7 @@ async def _send_plan(
 ) -> PlannedEffect | ToolError:
     """Sending the store's open draft once its lines are known."""
     try:
-        draft_found = await orders.drafts.get(actor.home, actor.org_id, arguments.draft_id)
+        draft_found = await orders.drafts.get(actor.org_id, arguments.draft_id)
     except AppError:
         return ToolError(ToolErrorCode.NOT_FOUND)
     data: dict[str, JsonValue] = {
@@ -350,11 +347,11 @@ async def _execute(
                 ]
                 draft_id = data.get("draft_id")
                 found = (
-                    await orders.drafts.create(actor.home, actor.org_id, actor.user_id)
+                    await orders.drafts.create(actor.org_id, actor.user_id)
                     if draft_id is None
-                    else await orders.drafts.get(actor.home, actor.org_id, UUID(str(draft_id)))
+                    else await orders.drafts.get(actor.org_id, UUID(str(draft_id)))
                 )
-                changed = await orders.drafts.add_items(actor.home, actor.org_id, found.id, lines)
+                changed = await orders.drafts.add_items(actor.org_id, found.id, lines)
                 return OrderWriteOut(
                     action="draft",
                     draft_id=changed.id,
@@ -366,7 +363,7 @@ async def _execute(
                 )
             if action == "send":
                 made = await orders.sender.send(
-                    actor.home, actor.org_id, actor.user_id, UUID(str(data["draft_id"]))
+                    actor.org_id, actor.user_id, UUID(str(data["draft_id"]))
                 )
                 return OrderWriteOut(
                     action="send",
@@ -430,7 +427,7 @@ def _orders_writes(orders: _Orders) -> tuple[AgentTool, ...]:
 
 
 def order_tools(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
     outbox: EventOutbox,
     items: ActionItems,

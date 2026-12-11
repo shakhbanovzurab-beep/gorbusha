@@ -12,13 +12,8 @@ from gorbusha.features.shop_bot.application.catalog import (
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.reply import notify, reply
-from gorbusha.features.shop_bot.application.screens import (
-    catalog_page,
-    product_card,
-)
-from gorbusha.features.shop_bot.application.screens import (
-    categories as categories_screen,
-)
+from gorbusha.features.shop_bot.application.screens import catalog_page, product_card
+from gorbusha.features.shop_bot.application.screens import categories as categories_screen
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget
 
@@ -41,14 +36,13 @@ class CatalogFlow:
 
     async def catalog(self, turn: Turn, data: str) -> None:
         del data
-        await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
+        await self._sessions.clear(turn.account_id, turn.update.user.id)
         await self.categories(turn, "")
 
     async def categories(self, turn: Turn, data: str) -> None:
         del data
-        items = await self._catalog.families(turn.home, turn.account_id, turn.kind)
+        items = await self._catalog.families(turn.account_id, turn.kind)
         await self._sessions.set(
-            turn.home,
             turn.account_id,
             turn.update.user.id,
             "browse",
@@ -62,12 +56,12 @@ class CatalogFlow:
             index = int(data[4:])
         except ValueError:
             index = -1
-        items = await self._catalog.families(turn.home, turn.account_id, turn.kind)
+        items = await self._catalog.families(turn.account_id, turn.kind)
         chosen = items[index] if 0 <= index < len(items) else None
         if chosen is None:
             await self.categories(turn, "")
             return
-        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        session = await self._sessions.get(turn.account_id, turn.update.user.id)
         payload = {} if session is None else dict(session.payload)
         sort = str(payload.get("sort") or "") if payload.get("family") == chosen else ""
         await self._show_family(turn, chosen, sort=sort)
@@ -76,7 +70,7 @@ class CatalogFlow:
         action = data.split(":", 1)[1] if ":" in data else ""
         if action not in {"asc", "desc"}:
             return
-        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        session = await self._sessions.get(turn.account_id, turn.update.user.id)
         payload = {} if session is None else dict(session.payload)
         family = str(payload.get("family") or "")
         if family:
@@ -90,10 +84,9 @@ class CatalogFlow:
 
     async def _show_family(self, turn: Turn, family: str, *, sort: str = "") -> None:
         page = await self._catalog.family_page(
-            turn.home, turn.account_id, turn.kind, family, sort=sort, limit=50
+            turn.account_id, turn.kind, family, sort=sort, limit=50
         )
         await self._sessions.set(
-            turn.home,
             turn.account_id,
             turn.update.user.id,
             "browse",
@@ -117,13 +110,13 @@ class CatalogFlow:
             index = int(data[4:])
         except ValueError:
             index = -1
-        items = await self._catalog.categories(turn.home, turn.account_id, turn.kind)
+        items = await self._catalog.categories(turn.account_id, turn.kind)
         chosen = items[index] if 0 <= index < len(items) else None
         await self._show(turn, chosen, None)
 
     async def next(self, turn: Turn, data: str) -> None:
         del data
-        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        session = await self._sessions.get(turn.account_id, turn.update.user.id)
         payload = {} if session is None else session.payload
         await self._show(
             turn,
@@ -132,13 +125,11 @@ class CatalogFlow:
         )
 
     async def product(self, turn: Turn, data: str) -> None:
-        product = await self._catalog.product(turn.home, turn.account_id, turn.kind, data[2:])
+        product = await self._catalog.product(turn.account_id, turn.kind, data[2:])
         if product is None:
             await notify(turn, "Товар не найден.")
             return
-        favorite = await self._favorites.has(
-            turn.home, turn.account_id, turn.customer.id, product.ref
-        )
+        favorite = await self._favorites.has(turn.account_id, turn.customer.id, product.ref)
         text, keyboard = product_card(product, favorite=favorite, back=await self._back(turn))
         await reply(turn, text, keyboard)
 
@@ -148,15 +139,11 @@ class CatalogFlow:
             code = code.strip().upper()
         except ValueError:
             return
-        product = await self._catalog.country_product(
-            turn.home, turn.account_id, turn.kind, ref, code
-        )
+        product = await self._catalog.country_product(turn.account_id, turn.kind, ref, code)
         if product is None:
             await notify(turn, "Предложение этой страны не найдено.")
             return
-        favorite = await self._favorites.has(
-            turn.home, turn.account_id, turn.customer.id, product.ref
-        )
+        favorite = await self._favorites.has(turn.account_id, turn.customer.id, product.ref)
         text, keyboard = product_card(
             product,
             favorite=favorite,
@@ -166,16 +153,16 @@ class CatalogFlow:
         await reply(turn, text, keyboard)
 
     async def _back(self, turn: Turn) -> str:
-        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        session = await self._sessions.get(turn.account_id, turn.update.user.id)
         payload = {} if session is None else session.payload
         family = str(payload.get("family") or "")
         category = str(payload.get("category") or "")
         if family:
-            families = await self._catalog.families(turn.home, turn.account_id, turn.kind)
+            families = await self._catalog.families(turn.account_id, turn.kind)
             if family in families:
                 return f"fam:{families.index(family)}"
         if category:
-            categories = await self._catalog.categories(turn.home, turn.account_id, turn.kind)
+            categories = await self._catalog.categories(turn.account_id, turn.kind)
             if category in categories:
                 return f"cat:{categories.index(category)}"
         return "catalog"
@@ -183,24 +170,20 @@ class CatalogFlow:
     async def add(self, turn: Turn, data: str) -> None:
         raw = data[4:]
         ref, _, country = raw.partition(":")
-        product = await self._catalog.product(turn.home, turn.account_id, turn.kind, ref)
+        product = await self._catalog.product(turn.account_id, turn.kind, ref)
         if product is None:
             await notify(turn, "Товар не найден.")
             return
         if country:
-            product = await self._catalog.country_product(
-                turn.home, turn.account_id, turn.kind, ref, country
-            )
+            product = await self._catalog.country_product(turn.account_id, turn.kind, ref, country)
             if product is None:
                 await notify(turn, "Предложение этой страны не найдено.")
                 return
-        await self._carts.add(turn.home, turn.account_id, turn.customer.id, product)
-        favorite = await self._favorites.has(
-            turn.home, turn.account_id, turn.customer.id, product.ref
-        )
+        await self._carts.add(turn.account_id, turn.customer.id, product)
+        favorite = await self._favorites.has(turn.account_id, turn.customer.id, product.ref)
         text, keyboard = product_card(product, favorite=favorite, added=True)
         if turn.update.message_id is not None:
-            target = BotTarget(turn.home, turn.account_id, turn.update.chat_id)
+            target = BotTarget(turn.account_id, turn.update.chat_id)
             await turn.sender.edit(target, turn.update.message_id, text, keyboard)
             task = asyncio.create_task(
                 self._restore_added(
@@ -226,9 +209,8 @@ class CatalogFlow:
         await sender.edit(target, message_id, text, keyboard)
 
     async def search(self, turn: Turn, query: str) -> None:
-        page = await self._catalog.search(turn.home, turn.account_id, turn.kind, query, limit=PAGE)
+        page = await self._catalog.search(turn.account_id, turn.kind, query, limit=PAGE)
         await self._sessions.set(
-            turn.home,
             turn.account_id,
             turn.update.user.id,
             "browse",
@@ -244,12 +226,10 @@ class CatalogFlow:
 
     async def _show(self, turn: Turn, category: str | None, cursor: str | None) -> None:
         page = await self._catalog.page(
-            turn.home,
             turn.account_id,
             CatalogQuery(turn.kind, category, "", cursor, PAGE),
         )
         await self._sessions.set(
-            turn.home,
             turn.account_id,
             turn.update.user.id,
             "browse",

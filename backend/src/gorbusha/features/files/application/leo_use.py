@@ -90,7 +90,7 @@ class LeoUse:
 
     async def limit(self, principal: Principal) -> int | None:
         """The plan's knowledge limit in bytes, read before the transaction; 503 unread."""
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.user_id)
         return knowledge_limit(snapshot.limits.knowledge_base_mb)
 
     async def hold(self, session: AsyncSession, user_id: UUID) -> None:

@@ -16,7 +16,7 @@ from typing import Final
 from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import EmailKind, OutgoingEmail
 from gorbusha.core.email.port import EmailPort
 from gorbusha.core.events.outbox import EventOutbox
@@ -56,7 +56,7 @@ PER_ADDRESS: Final = RateLimit("identity.password_forgot_address", 3, timedelta(
 class PasswordServices:
     """What the password routes work with."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     directory: Directory
     hasher: PasswordHasher
     email: EmailPort
@@ -90,8 +90,8 @@ class Passwords:
         record = await services.directory.find(address_hmac)
         if record is None or record.state is not DirectoryState.ACTIVE:
             return
-        token = new_reset_token(record.home)
-        scope = TenancyScope(record.home, record.user_id)
+        token = new_reset_token()
+        scope = TenancyScope(record.user_id)
         async with services.transactions.begin(scope) as session:
             user = await session.get(User, record.user_id)
             if user is None or user.state != AccountState.ACTIVE.value:
@@ -123,7 +123,7 @@ class Passwords:
             raise invalid_token()
         _check_new(new_password)
         password_hash = await services.hasher.hash(new_password)
-        async with services.transactions.begin(TenancyScope(token.home)) as session:
+        async with services.transactions.begin(TenancyScope()) as session:
             user_id = await session.scalar(
                 update(PasswordResetToken)
                 .where(
@@ -165,9 +165,7 @@ class Passwords:
                 raise AppError("user_not_found", HTTPStatus.UNAUTHORIZED)
             user.password_hash = password_hash
             await self._end_sessions(session, user, "password_change")
-            tokens = await services.sessions.open(
-                session, user, principal.home, ClientKind.WEB, client
-            )
+            tokens = await services.sessions.open(session, user, ClientKind.WEB, client)
         await self._mark(user)
         return tokens
 

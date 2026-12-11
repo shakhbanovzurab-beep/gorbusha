@@ -17,7 +17,7 @@ from gorbusha.features.sales.infrastructure.records import Sale, SaleItem
 
 
 class SalesAnalyticsReader(SalesAnalytics):
-    """Reads the session's home; the sweep transaction sees every store."""
+    """Reads the database; the sweep transaction sees every store."""
 
     async def totals_between(
         self, session: AsyncSession, start: datetime, end: datetime

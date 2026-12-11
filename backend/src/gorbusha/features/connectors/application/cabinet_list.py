@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.offers import Offers
 from gorbusha.features.connectors.contracts import ConnectionView, NotConnectedError
@@ -40,7 +40,7 @@ class CabinetConnectors:
     """The person's view of the catalogue."""
 
     def __init__(
-        self, transactions: HomeTransactions, offers: Offers, registry: ProviderRegistry
+        self, transactions: Transactions, offers: Offers, registry: ProviderRegistry
     ) -> None:
         self._transactions = transactions
         self._offers = offers

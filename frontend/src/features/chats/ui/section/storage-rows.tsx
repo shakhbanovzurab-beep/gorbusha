@@ -10,12 +10,12 @@ import { SettingRow } from "@/features/workspace/ui/settings/setting-row";
 import { focusBack } from "@/lib/focus-back";
 
 import { shortensRetention } from "../../domain/chat-rules";
-import { type ChatSettings, RETENTION_DAYS, type RetentionDays } from "../../domain/contract";
+import { RETENTION_DAYS, type RetentionDays } from "../../domain/contract";
 import { setRetention } from "../../model/chat-actions";
 
 /*
  * Где и сколько хранятся сообщения подключённых чатов (CF-D8): срок меняет админ, укороченный срок стирает
- * старые сообщения — поэтому сначала подтверждение; регион — дом данных пространства.
+ * старые сообщения — поэтому сначала подтверждение.
  */
 
 const isRetention = (value: number): value is RetentionDays => RETENTION_DAYS.some((days) => days === value);
@@ -77,14 +77,10 @@ export function RetentionText({ current }: { current: RetentionDays }) {
 }
 
 /** Строка хранения под списком: срок и где лежат сообщения; `control` — выбор срока или его текст. */
-export function StorageRow({ settings, control }: { settings: ChatSettings; control: ReactNode }) {
+export function StorageRow({ control }: { control: ReactNode }) {
   const t = useTranslations("chats");
   return (
-    <SettingRow
-      title={t("retention.title")}
-      htmlFor="chats-retention"
-      description={t("retention.hint", { home: settings.home })}
-    >
+    <SettingRow title={t("retention.title")} htmlFor="chats-retention" description={t("retention.hint")}>
       {control}
     </SettingRow>
   );

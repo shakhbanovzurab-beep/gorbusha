@@ -10,18 +10,16 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "d9f3b7a1c246"
 down_revision: str | None = "c7d1e5f3a824"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 LAYOUT_OBJECT = "ck_meeting_processing_runs_layout_object"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the rewrite's layout and the write-up's findings run."""
     del scope
@@ -37,7 +35,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.add_column("meeting_notes", sa.Column("findings_run_id", sa.Uuid(), nullable=True))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop both columns; a write-up then lists no findings until it is written again."""
     del scope

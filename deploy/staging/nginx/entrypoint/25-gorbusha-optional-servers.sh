@@ -23,7 +23,7 @@ fi
 if [ -z "${GORBUSHA_S3_PROXY:-}" ]; then
   rm -f "${NGINX_ENVSUBST_OUTPUT_DIR:?}/gorbusha/buckets.conf"
 fi
-# Скачивание через edge (FL-D9) — только когда заданы бакеты обоих домов.
-if [ -z "${GORBUSHA_DOWNLOAD_RU_ORIGIN:-}" ] || [ -z "${GORBUSHA_DOWNLOAD_EU_ORIGIN:-}" ]; then
+# Скачивание через edge (FL-D9) — только когда задан бакет.
+if [ -z "${GORBUSHA_DOWNLOAD_ORIGIN:-}" ]; then
   rm -f "${NGINX_ENVSUBST_OUTPUT_DIR:?}/gorbusha/downloads.conf"
 fi

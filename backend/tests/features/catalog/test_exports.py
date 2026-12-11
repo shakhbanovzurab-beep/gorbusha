@@ -13,14 +13,8 @@ from openpyxl import load_workbook
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.storage.port import (
-    Disposition,
-    ObjectInfo,
-    ObjectStorage,
-    PresignedRequest,
-)
+from gorbusha.core.storage.port import Disposition, ObjectInfo, ObjectStorage, PresignedRequest
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
 from gorbusha.features.catalog.application.catalog_reads import (
@@ -29,26 +23,20 @@ from gorbusha.features.catalog.application.catalog_reads import (
     OfferFacts,
 )
 from gorbusha.features.catalog.application.export_files import build_export
-from gorbusha.features.catalog.application.exports import (
-    CatalogExports,
-    ExportDraft,
-)
+from gorbusha.features.catalog.application.exports import CatalogExports, ExportDraft
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.tasks import BuildExportPayload
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.domain.places import OfferPlace, PlaceKind
-from gorbusha.features.catalog.infrastructure.records import (
-    PriceList,
-    PriceListImport,
-    Vendor,
-)
+from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport, Vendor
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 class Storage:
@@ -115,9 +103,9 @@ def row(  # noqa: PLR0913, PLR0917 — one argument per parsed column of the fix
     )
 
 
-async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     org, user, vendor, price_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -158,9 +146,8 @@ async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
             )
         )
     await PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )._write(
-        Home.RU,
         org,
         price_id,
         ParseResult(
@@ -174,16 +161,13 @@ async def seed(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     return user, org
 
 
-async def test_a_csv_export_is_built_and_signed(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_csv_export_is_built_and_signed(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    user, org = await seed(homes)
+    user, org = await seed(db)
     storage, tasks = Storage(), Tasks()
-    exports = CatalogExports(
-        homes.transactions, cast("dict[Home, ObjectStorage]", {Home.RU: storage}), tasks
-    )
+    exports = CatalogExports(db.transactions, cast("ObjectStorage", storage), tasks)
 
     created = await exports.create(
-        Home.RU,
         org,
         user,
         ExportDraft("all", "csv", ("name", "sale", "stock")),
@@ -191,8 +175,8 @@ async def test_a_csv_export_is_built_and_signed(homes: DatabaseAccess, run_slot:
     assert created.state == "queued"
     assert tasks.payloads[-1].export_id == created.id
 
-    await exports.run(Home.RU, org, user, created.id)
-    ready = await exports.status(Home.RU, org, user, created.id)
+    await exports.run(org, user, created.id)
+    ready = await exports.status(org, user, created.id)
 
     assert ready.state == "ready"
     assert ready.download_url is not None
@@ -207,16 +191,13 @@ async def only_file(storage: Storage) -> str:
 
 
 async def test_a_selected_export_contains_only_its_product(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    user, org = await seed(homes)
+    user, org = await seed(db)
     storage = Storage()
-    exports = CatalogExports(
-        homes.transactions, cast("dict[Home, ObjectStorage]", {Home.RU: storage}), Tasks()
-    )
+    exports = CatalogExports(db.transactions, cast("ObjectStorage", storage), Tasks())
     created = await exports.create(
-        Home.RU,
         org,
         user,
         ExportDraft(
@@ -227,7 +208,7 @@ async def test_a_selected_export_contains_only_its_product(
         ),
     )
 
-    await exports.run(Home.RU, org, user, created.id)
+    await exports.run(org, user, created.id)
     [body] = storage.files.values()
     text = body.decode()
 
@@ -236,22 +217,19 @@ async def test_a_selected_export_contains_only_its_product(
 
 
 async def test_an_xlsx_export_lists_every_supplier_and_country(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    user, org = await seed(homes)
+    user, org = await seed(db)
     storage = Storage()
-    exports = CatalogExports(
-        homes.transactions, cast("dict[Home, ObjectStorage]", {Home.RU: storage}), Tasks()
-    )
+    exports = CatalogExports(db.transactions, cast("ObjectStorage", storage), Tasks())
     created = await exports.create(
-        Home.RU,
         org,
         user,
         ExportDraft("all", "xlsx", ("name", "supplier", "country")),
     )
 
-    await exports.run(Home.RU, org, user, created.id)
+    await exports.run(org, user, created.id)
     [body] = storage.files.values()
     workbook = load_workbook(io.BytesIO(body))
 
@@ -317,33 +295,33 @@ def test_an_xlsx_export_writes_one_line_per_offer() -> None:
     assert [row[4] for row in catalogue[1:]] == [1200.0, 1080.0]
 
 
-async def test_a_pdf_export_is_refused_for_now(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_pdf_export_is_refused_for_now(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    user, org = await seed(homes)
+    user, org = await seed(db)
     exports = CatalogExports(
-        homes.transactions,
-        cast("dict[Home, ObjectStorage]", {Home.RU: Storage()}),
+        db.transactions,
+        cast("ObjectStorage", Storage()),
         Tasks(),
     )
 
     with pytest.raises(AppError) as raised:
-        await exports.create(Home.RU, org, user, ExportDraft("all", "pdf", ("name",)))
+        await exports.create(org, user, ExportDraft("all", "pdf", ("name",)))
 
     assert raised.value.code == "export_format_unsupported"
 
 
-async def test_another_member_cannot_read_the_job(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_another_member_cannot_read_the_job(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    user, org = await seed(homes)
+    user, org = await seed(db)
     exports = CatalogExports(
-        homes.transactions,
-        cast("dict[Home, ObjectStorage]", {Home.RU: Storage()}),
+        db.transactions,
+        cast("ObjectStorage", Storage()),
         Tasks(),
     )
-    created = await exports.create(Home.RU, org, user, ExportDraft("all", "csv", ("name",)))
+    created = await exports.create(org, user, ExportDraft("all", "csv", ("name",)))
 
     with pytest.raises(AppError) as raised:
-        await exports.status(Home.RU, org, uuid.uuid4(), created.id)
+        await exports.status(org, uuid.uuid4(), created.id)
 
     assert raised.value.code == "export_not_found"
 

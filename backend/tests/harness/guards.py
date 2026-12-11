@@ -13,7 +13,7 @@ from tests.harness.settings import TEST_DATABASE_NAME, DatabaseTarget, HarnessSe
 
 TEST_VARIABLE_PREFIX = "TEST_"
 RUNTIME_URL_SUFFIX = "_URL"
-# Комментарий ставит только init-скрипт F3 (deploy/local/postgres/init-home.sh).
+# Комментарий ставит только init-скрипт F3 (deploy/local/postgres/init-database.sh).
 PREPARED_DATABASE_COMMENT_PREFIX = "Prepared test database"
 LOOPBACK_HOSTNAME = "localhost"
 
@@ -24,11 +24,7 @@ class UnsafeTestTargetError(Exception):
 
 def ensure_safe_targets(settings: HarnessSettings, environ: Mapping[str, str]) -> None:
     """Check hosts, database names and equality with runtime URLs; report every problem at once."""
-    targets = [
-        target
-        for home_targets in settings.homes.values()
-        for target in (home_targets.application, home_targets.migration)
-    ]
+    targets = [settings.database.application, settings.database.migration]
     problems = [
         *(problem for target in targets for problem in _target_problems(target)),
         *_service_problems(settings.services),

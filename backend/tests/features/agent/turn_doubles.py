@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.requests import ChatRequest
 from gorbusha.core.ai.results import ChatDelta, ChatResult, Usage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.agent.application.after_turn import ThreadTask
@@ -120,9 +119,9 @@ class Terms:
     consenting: set[uuid.UUID] = field(default_factory=set)
     improving: set[uuid.UUID] = field(default_factory=set)
 
-    async def decision(self, home: Home, user_id: uuid.UUID, tier: ModelTier) -> TokenDecision:
+    async def decision(self, user_id: uuid.UUID, tier: ModelTier) -> TokenDecision:
         """The route the test set."""
-        del home, user_id, tier
+        del user_id, tier
         return TokenDecision(self.route)
 
     async def cross_border(self, session: AsyncSession, user_id: uuid.UUID) -> bool:
@@ -187,10 +186,10 @@ class Meetings:
         return frozenset(await self.facts(session, viewer, meeting_ids))
 
     async def transcript(
-        self, home: Home, viewer: Viewer, meeting_id: uuid.UUID, cursor: str | None, limit: int
+        self, viewer: Viewer, meeting_id: uuid.UUID, cursor: str | None, limit: int
     ) -> TranscriptPage:
         """No transcript is read before Leo's tools."""
-        del home, viewer, meeting_id, cursor, limit
+        del viewer, meeting_id, cursor, limit
         return TranscriptPage((), None)
 
 

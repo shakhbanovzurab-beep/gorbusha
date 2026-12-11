@@ -24,7 +24,7 @@ function MemberTeamChats({ workspaceId }: { workspaceId: string }) {
     <SettingsCard id="chats" title={t("section.title")} description={t("section.description")}>
       <ChatList workspaceId={workspaceId} state={connections} empty={<NoChats hint={t("section.empty.member")} />} />
       {settings.status === "ready" ? (
-        <StorageRow settings={settings.data} control={<RetentionText current={settings.data.retention_days} />} />
+        <StorageRow control={<RetentionText current={settings.data.retention_days} />} />
       ) : null}
     </SettingsCard>
   );

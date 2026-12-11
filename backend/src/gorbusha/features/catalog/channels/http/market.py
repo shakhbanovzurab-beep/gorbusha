@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_query import StockFilter
@@ -250,7 +250,7 @@ def detail_out(facts: MarketDetailFacts) -> MarketDetailOut:
 
 
 def build_market_router(
-    reads: MarketReads, transactions: HomeTransactions, ports: PortDirectory
+    reads: MarketReads, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The store's market, its facets and one supplier's product."""
     router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
@@ -262,9 +262,7 @@ def build_market_router(
         query: Annotated[MarketQuery, Query()],
     ) -> MarketPageOut:
         """Supplier offers with sale prices only, filtered and keyset-paged."""
-        facts = await reads.rows(
-            access.home, filters_of(query), PageRequest(query.limit, query.cursor)
-        )
+        facts = await reads.rows(filters_of(query), PageRequest(query.limit, query.cursor))
         return page_out(facts)
 
     @router.get("/market/facets")
@@ -273,14 +271,14 @@ def build_market_router(
         query: Annotated[MarketQuery, Query()],
     ) -> MarketFacetsOut:
         """The filter values and price bounds of the filtered market."""
-        return facets_out(await reads.facets(access.home, filters_of(query)))
+        return facets_out(await reads.facets(filters_of(query)))
 
     @router.get("/market/suppliers")
     async def list_market_suppliers(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> MarketSupplierList:
         """Every supplier that has goods in the market, with its range and terms."""
-        found = await reads.suppliers(access.home)
+        found = await reads.suppliers()
         return MarketSupplierList(items=[directory_supplier_out(item) for item in found])
 
     @router.get("/market/{product_id}")
@@ -288,6 +286,6 @@ def build_market_router(
         product_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
     ) -> MarketDetailOut:
         """One supplier's product with every offer, never the purchase price."""
-        return detail_out(await reads.detail(access.home, product_id))
+        return detail_out(await reads.detail(product_id))
 
     return router

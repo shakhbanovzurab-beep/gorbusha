@@ -1,7 +1,7 @@
 """Room passes in Valkey: what lets a session use meetings' routes in its call (meetings plan §3.3).
 
 A pass is an opaque random token; Valkey keeps only its SHA-256, so a dump of Valkey lets no
-one into a call. It names the room, its home, owner and space, the principal and session, and
+one into a call. It names the room, owner and space, the principal and session, and
 the name the pass was issued with; it lives 12 hours and is renewed while the room is open.
 Each principal's passes of a room are listed, so removing someone revokes every session of
 theirs at once. A lost Valkey loses the passes, never a room: the client joins again.
@@ -17,7 +17,6 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.meetings.domain.joining import ROOM_PASS_TTL
 
 HOLDER_PREFIX: Final = "meetings:pass:"
@@ -30,7 +29,6 @@ class PassHolder:
     """Who a pass lets in, and where."""
 
     room_id: UUID
-    home: Home
     owner_id: UUID
     org_id: UUID | None
     principal: str
@@ -54,7 +52,6 @@ def _encoded(holder: PassHolder) -> str:
     values = asdict(holder)
     values.update(
         room_id=str(holder.room_id),
-        home=holder.home.value,
         owner_id=str(holder.owner_id),
         org_id=None if holder.org_id is None else str(holder.org_id),
     )
@@ -70,7 +67,6 @@ def _decoded(raw: bytes | str) -> PassHolder:
     org = values["org_id"]
     return PassHolder(
         room_id=UUID(values["room_id"]),
-        home=Home(values["home"]),
         owner_id=UUID(values["owner_id"]),
         org_id=None if org is None else UUID(org),
         principal=values["principal"],

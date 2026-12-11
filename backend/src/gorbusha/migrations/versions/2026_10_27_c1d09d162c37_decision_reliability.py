@@ -13,19 +13,15 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "c1d09d162c37"
 down_revision: str | None = "a1a96ace53e1"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "decision_reliability"
 KEY = ("day", "home", "point", "version", "revision", "shadow", "band", "language", "source")
@@ -57,11 +53,8 @@ def columns() -> tuple[sa.Column[Any], ...]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the counts in the EU home."""
-    if scope.home is not Home.EU:
-        return
     op.create_table(
         TABLE,
         *columns(),
@@ -71,10 +64,7 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, TABLE, ("SELECT", "INSERT", "DELETE"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop them."""
-    if scope.home is not Home.EU:
-        return
     revoke_from_application(scope, TABLE)
     op.drop_table(TABLE)

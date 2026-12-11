@@ -1,9 +1,9 @@
 """Where a pending registration lives, kept in Valkey (ADR 0045 point 3).
 
-The registration itself — address, name, password hash, code — is a row in the home of
+The registration itself — address, name, password hash, code — is a row in the database of
 the country the person chose. Valkey, in the EU, keeps only what routes to that row: the
-registration id, the address's HMAC and the home, with the registration's own lifetime.
-Verification and resend find the home here; sign-in finds here whether an address has a
+registration id, the address's HMAC and the database, with the registration's own lifetime.
+Verification and resend find the database here; sign-in finds here whether an address has a
 registration waiting. Without Valkey a registration cannot be started or confirmed (503);
 nothing personal is ever written to it.
 """
@@ -17,7 +17,6 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.keys import build_key
 
@@ -44,16 +43,14 @@ return 1
 
 
 class RegistrationRoutes:
-    """Registration id → (home, HMAC); HMAC → the ids of its live registrations."""
+    """Registration id → HMAC; HMAC → the ids of its live registrations."""
 
     def __init__(self, valkey: Redis) -> None:
         self._valkey = valkey
 
-    async def record(
-        self, registration_id: UUID, email_hmac: bytes, home: Home, lifetime: timedelta
-    ) -> None:
+    async def record(self, registration_id: UUID, email_hmac: bytes, lifetime: timedelta) -> None:
         """Route a new registration, or extend a resent one, for its lifetime."""
-        route = f"{home.value}{SEPARATOR}{email_hmac.hex()}"
+        route = email_hmac.hex()
         seconds = str(int(lifetime.total_seconds()))
         async with _deadline():
             await self._valkey.eval(
@@ -66,14 +63,14 @@ class RegistrationRoutes:
                 seconds,
             )
 
-    async def route(self, registration_id: UUID) -> tuple[Home, bytes] | None:
-        """The home and HMAC of a live registration, or None when it expired or never was."""
+    async def route(self, registration_id: UUID) -> bytes | None:
+        """The HMAC of a live registration, or None when it expired or never was."""
         async with _deadline():
             value = await self._valkey.get(_route_key(registration_id))
         if value is None:
             return None
-        home, _, email_hmac = _text(value).partition(SEPARATOR)
-        return Home(home), bytes.fromhex(email_hmac)
+        # Маршрут прежней формы — «дом:HMAC»: берётся часть после разделителя (ADR 0094).
+        return bytes.fromhex(_text(value).rpartition(SEPARATOR)[2])
 
     async def pending(self, email_hmac: bytes) -> list[UUID]:
         """The live registrations of an address, for sign-in's `email_not_verified`."""

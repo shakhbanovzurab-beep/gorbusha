@@ -8,20 +8,17 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "d4a8b1f3e602"
 down_revision: str | None = "c93f5a2e7d18"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TEAM_SIZES = "'1-10', '11-50', '51-200', '201-1000', '1000+'"
 
@@ -31,7 +28,6 @@ def check(sql: str, name: str) -> sa.CheckConstraint:
     return sa.CheckConstraint(sql, name=op.f(f"ck_sales_inquiries_{name}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the inquiries, personal by row-level security."""
     op.create_table(
@@ -56,7 +52,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, "sales_inquiries", ("SELECT", "INSERT", "DELETE"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the inquiries."""
     revoke_from_application(scope, "sales_inquiries")

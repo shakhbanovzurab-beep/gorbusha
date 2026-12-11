@@ -90,7 +90,6 @@ COPIED = (
     "IDENTITY_GOOGLE_CLIENT_SECRET",
     "IDENTITY_GITHUB_CLIENT_ID",
     "IDENTITY_GITHUB_CLIENT_SECRET",
-    "IDENTITY_TRANSFERS_ALLOWED",
     "IDENTITY_ADMIN_USERNAME",
     "IDENTITY_ADMIN_PASSWORD_HASH",
     "NOTES_MODEL",
@@ -101,9 +100,9 @@ COPIED = (
     "AGENT_STANDARD_FALLBACK_MODEL",
     "AGENT_UTILITY_MODEL",
     "AGENT_UTILITY_FALLBACK_MODEL",
-    *(f"HOME_{home}_S3_{part}" for home in ("RU", "EU")
-      for part in ("ENDPOINT_URL", "REGION", "BUCKET", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY")),
 )
+# Части бакета: в источнике — HOME_EU_S3_*, у бэкенда — S3_* (ADR 0094).
+S3_PARTS = ("ENDPOINT_URL", "REGION", "BUCKET", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY")
 # Как SMTP_TLS_MODE черновика называется в SMTP_SECURITY.
 SMTP_SECURITY = {"ssl": "tls", "tls": "tls", "starttls": "starttls"}
 
@@ -157,13 +156,22 @@ def generated_secrets(path: Path) -> dict[str, str]:
     return known
 
 
-def database_url(user: str, password: str, host: str, port: str, ca: str) -> str:
-    """A libpq address that checks the server's certificate and host name."""
+def database_url(user: str, password: str, server: tuple[str, str, str], ca: str) -> str:
+    """A libpq address that checks the server's certificate and host name.
+
+    `server` is the host, the port and the database name.
+    """
+    host, port, database = server
     netloc_host = f"[{host}]" if ":" in host else host
     return (
         f"postgresql://{quote(user, safe='')}:{quote(password, safe='')}@{netloc_host}:{port}"
-        f"/gorbusha?sslmode=verify-full&sslrootcert={ca}"
+        f"/{quote(database, safe='')}?sslmode=verify-full&sslrootcert={ca}"
     )
+
+
+def database_name(source: dict[str, str]) -> str:
+    """The name of the one database on its server (ADR 0094)."""
+    return source.get("HOME_EU_DATABASE_NAME", "gorbusha")
 
 
 def acl(user: str, password: str, rules: str) -> str:
@@ -213,12 +221,12 @@ def backend_env(source: dict[str, str], generated: dict[str, str]) -> dict[str, 
         "AGENT_UTILITY_MODEL": AGENT_UTILITY_MODEL,
     }
     env |= {key: source[key] for key in COPIED if source.get(key)}
+    env |= {f"S3_{part}": source[f"HOME_EU_S3_{part}"] for part in S3_PARTS}
     env |= backend_settings(CALLS, keys_of(source))
-    for home in ("RU", "EU"):
-        env[f"HOME_{home}_DATABASE_URL"] = database_url(
-            source[f"HOME_{home}_APP_USER"], source[f"HOME_{home}_APP_PASSWORD"],
-            f"pgbouncer-{home.lower()}", "6432", INTERNAL_CA,
-        )  # fmt: skip
+    env["DATABASE_URL"] = database_url(
+        source["HOME_EU_APP_USER"], source["HOME_EU_APP_PASSWORD"],
+        ("pgbouncer", "6432", database_name(source)), INTERNAL_CA,
+    )  # fmt: skip
     return env
 
 
@@ -226,25 +234,24 @@ def storage_origin(endpoint: str) -> str:
     """The bucket's scheme://host[:port], as the edge's downloads reach it; only over TLS."""
     parts = urlsplit(endpoint)
     if parts.scheme != "https" or not parts.netloc:
-        sys.exit(f"хранилище дома не по HTTPS: {parts.scheme}://{parts.netloc}")
+        sys.exit(f"хранилище не по HTTPS: {parts.scheme}://{parts.netloc}")
     return f"{parts.scheme}://{parts.netloc}"
 
 
 def probe_targets(source: dict[str, str], domain: str) -> str:
-    """Prometheus file_sd targets: health through the edge, each home's database and calls."""
+    """Prometheus file_sd targets: health through the edge, the database and calls."""
     lines = [
-        "# Пробы staging (render-env.py): здоровье через edge и TCP к базе дома.",
+        "# Пробы staging (render-env.py): здоровье через edge и TCP к базе по частной сети.",
         f'- targets: ["https://{domain}/v1/health"]',
         "  labels: {module: https_health, probe: edge_health}",
     ]
-    for home in ("RU", "EU"):
-        host = source[f"HOME_{home}_DATABASE_HOST"]
-        port = source.get(f"HOME_{home}_DATABASE_PORT", "5432")
-        address = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
-        lines += [
-            f'- targets: ["{address}"]',
-            f"  labels: {{module: tcp_connect, probe: home_database, home: {home.lower()}}}",
-        ]
+    host = source["HOME_EU_DATABASE_PRIVATE_ADDRESS"]
+    port = source.get("HOME_EU_DATABASE_PORT", "5432")
+    address = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+    lines += [
+        f'- targets: ["{address}"]',
+        "  labels: {module: tcp_connect, probe: database}",
+    ]
     lines += probe_lines(CALLS)
     return "\n".join(lines) + "\n"
 
@@ -289,29 +296,32 @@ def main(source_path: Path, target: Path) -> None:
     generated = generated_secrets(generated_path)
     write_private(generated_path, render(generated), owner)
     write_private(target / ".env.staging", render(backend_env(source, generated)), owner)
+    # Миграции идут прямо к серверу базы по его имени из сертификата; extra_hosts в Compose
+    # ведёт это имя на адрес в частной сети (ADR 0094).
+    server = (
+        source["HOME_EU_DATABASE_HOST"], source.get("HOME_EU_DATABASE_PORT", "5432"),
+        database_name(source),
+    )  # fmt: skip
     migrate = {
-        f"HOME_{home}_MIGRATION_DATABASE_URL": database_url(
-            source[f"HOME_{home}_MIGRATOR_USER"], source[f"HOME_{home}_MIGRATOR_PASSWORD"],
-            source[f"HOME_{home}_DATABASE_HOST"], source.get(f"HOME_{home}_DATABASE_PORT", "5432"),
+        "MIGRATION_DATABASE_URL": database_url(
+            source["HOME_EU_MIGRATOR_USER"], source["HOME_EU_MIGRATOR_PASSWORD"], server,
             TIMEWEB_CA,
         )
-        for home in ("RU", "EU")
     }  # fmt: skip
     write_private(target / "secrets" / "migrate.env", render(migrate), owner)
-    for home in ("RU", "EU"):
-        pool = {
-            "PGBOUNCER_APP_USER": source[f"HOME_{home}_APP_USER"],
-            "PGBOUNCER_APP_PASSWORD": source[f"HOME_{home}_APP_PASSWORD"],
-            "PGBOUNCER_SERVER_HOST": source[f"HOME_{home}_DATABASE_HOST"],
-            "PGBOUNCER_SERVER_DATABASE": source.get(f"HOME_{home}_DATABASE_NAME", "gorbusha"),
-        }
-        write_private(target / "secrets" / f"pgbouncer-{home.lower()}.env", render(pool), owner)
+    pool = {
+        "PGBOUNCER_APP_USER": source["HOME_EU_APP_USER"],
+        "PGBOUNCER_APP_PASSWORD": source["HOME_EU_APP_PASSWORD"],
+        "PGBOUNCER_SERVER_HOST": source["HOME_EU_DATABASE_HOST"],
+        "PGBOUNCER_SERVER_DATABASE": database_name(source),
+    }
+    write_private(target / "secrets" / "pgbouncer.env", render(pool), owner)
     write_private(
         target / "secrets" / "qdrant.env",
         render({"QDRANT__SERVICE__API_KEY": generated["QDRANT_API_KEY"]}),
         owner,
     )
-    # Файлы ACL читают процессы Valkey (uid 999) и Redis (uid 999): пароли в них — хеши.
+    # Файлы ACL читают процессы Valkey (uid 999): пароли в них — хеши.
     for name, key, rules in (
         ("valkey", "VALKEY_PASSWORD", "~* &* +@all"),
         ("redis-cache", "REDIS_CACHE_PASSWORD", "~* &* +@all"),
@@ -328,14 +338,9 @@ def main(source_path: Path, target: Path) -> None:
         owner,
     )  # fmt: skip
     # Не секреты: адреса для edge и Compose. Образы задаёт release (шаг 4) или человек.
-    origins = sorted({
-        source[f"HOME_{home}_S3_ENDPOINT_URL"].rstrip("/") for home in ("RU", "EU")
-        if source[f"HOME_{home}_S3_ENDPOINT_URL"].startswith(STORAGE_ORIGIN_SCHEME)
-    })  # fmt: skip
-    downloads = {
-        f"GORBUSHA_DOWNLOAD_{home}_ORIGIN": storage_origin(source[f"HOME_{home}_S3_ENDPOINT_URL"])
-        for home in ("RU", "EU")
-    }
+    endpoint = source["HOME_EU_S3_ENDPOINT_URL"].rstrip("/")
+    origins = [endpoint] if endpoint.startswith(STORAGE_ORIGIN_SCHEME) else []
+    downloads = {"GORBUSHA_DOWNLOAD_ORIGIN": storage_origin(endpoint)}
     compose = target / ".env"
     images = read_env(compose) if compose.exists() else {}
     write_private(
@@ -345,6 +350,9 @@ def main(source_path: Path, target: Path) -> None:
             "GORBUSHA_EDGE_IMAGE": images.get("GORBUSHA_EDGE_IMAGE", "gorbusha-edge:staging"),
             "GORBUSHA_SERVER_NAME": SERVER_NAME,
             "GORBUSHA_CSP_STORAGE_ORIGINS": " ".join(origins),
+            # extra_hosts PgBouncer и миграций: имя сервера базы → её адрес в частной сети.
+            "DATABASE_HOST": source["HOME_EU_DATABASE_HOST"],
+            "DATABASE_PRIVATE_ADDRESS": source["HOME_EU_DATABASE_PRIVATE_ADDRESS"],
             **edge_settings(CALLS),
             **downloads,
         }),

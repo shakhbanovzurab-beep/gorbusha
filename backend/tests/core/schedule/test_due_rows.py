@@ -12,7 +12,6 @@ from alembic import op
 from psycopg import sql
 
 from gorbusha.core.db.migration_scope import MigrationScope, grant_to_application
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.schedule.due_rows import DueRows, claim_due
 from tests.core.db.operations import run_step
@@ -48,9 +47,9 @@ def drop_errands(_scope: MigrationScope) -> None:
 
 @pytest_asyncio.fixture
 async def errands_table(run_slot: RunSlot) -> AsyncIterator[Connection]:
-    """`probe_errands` in the RU home for one test: 100 due, 10 later, 10 done."""
-    await run_step(run_slot, Home.RU, create_errands)
-    connection = run_slot.claimed.connections[Home.RU]
+    """`probe_errands` in the database for one test: 100 due, 10 later, 10 done."""
+    await run_step(run_slot, create_errands)
+    connection = run_slot.claimed.connection
     try:
         for count, offset, status in ((100, "-1 minute", "pending"), (10, "1 hour", "pending"),
                                       (10, "-1 hour", "done")):  # fmt: skip
@@ -63,22 +62,22 @@ async def errands_table(run_slot: RunSlot) -> AsyncIterator[Connection]:
             )
         yield connection
     finally:
-        await run_step(run_slot, Home.RU, drop_errands)
+        await run_step(run_slot, drop_errands)
 
 
-async def sweep(homes: DatabaseAccess, lease: timedelta, limit: int = 30) -> list[uuid.UUID]:
+async def sweep(db: DatabaseAccess, lease: timedelta, limit: int = 30) -> list[uuid.UUID]:
     """One sweep: claim up to `limit` rows and hold the transaction a moment, as work would."""
-    async with homes.transactions.begin(TenancyScope(Home.RU)) as session:
+    async with db.transactions.begin(TenancyScope()) as session:
         rows = await claim_due(session, DUE, limit=limit, lease=lease)
         await asyncio.sleep(0.05)
     return [row.id for row in rows]
 
 
 async def test_concurrent_sweeps_claim_each_due_row_once(
-    homes: DatabaseAccess, errands_table: Connection
+    db: DatabaseAccess, errands_table: Connection
 ) -> None:
-    claimed = await asyncio.gather(*(sweep(homes, timedelta(minutes=5)) for _ in range(5)))
-    rest = await sweep(homes, timedelta(minutes=5))
+    claimed = await asyncio.gather(*(sweep(db, timedelta(minutes=5)) for _ in range(5)))
+    rest = await sweep(db, timedelta(minutes=5))
 
     every = [row for batch in claimed for row in batch]
     assert len(every) == len(set(every)) == 100
@@ -86,12 +85,12 @@ async def test_concurrent_sweeps_claim_each_due_row_once(
 
 
 async def test_a_claim_whose_sweep_died_comes_due_again_after_its_lease(
-    homes: DatabaseAccess, errands_table: Connection
+    db: DatabaseAccess, errands_table: Connection
 ) -> None:
-    first = await sweep(homes, timedelta(milliseconds=200))
+    first = await sweep(db, timedelta(milliseconds=200))
     await errands_table.execute("SELECT pg_sleep(0.25)")
     # Истёкшие захваты получили срок позже нетронутых строк: обход старшие берёт первыми.
-    second = await sweep(homes, timedelta(minutes=5), limit=200)
+    second = await sweep(db, timedelta(minutes=5), limit=200)
 
     assert len(first) == 30
     assert len(second) == 100
@@ -100,8 +99,8 @@ async def test_a_claim_whose_sweep_died_comes_due_again_after_its_lease(
 
 @pytest.mark.parametrize(("limit", "lease"), [(0, timedelta(seconds=1)), (10, timedelta(0))])
 async def test_a_claim_needs_a_limit_and_a_lease(
-    homes: DatabaseAccess, limit: int, lease: timedelta
+    db: DatabaseAccess, limit: int, lease: timedelta
 ) -> None:
     with pytest.raises(ValueError, match="захват строк"):
-        async with homes.transactions.begin(TenancyScope(Home.RU)) as session:
+        async with db.transactions.begin(TenancyScope()) as session:
             await claim_due(session, DUE, limit=limit, lease=lease)

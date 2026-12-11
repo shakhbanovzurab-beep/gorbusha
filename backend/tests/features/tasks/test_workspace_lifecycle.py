@@ -22,7 +22,7 @@ from gorbusha.features.tasks.infrastructure.thread_records import TaskSubtaskRec
 from gorbusha.features.workspaces.contracts.events import MemberRemoved, ProjectDeleted
 from gorbusha.features.workspaces.domain.memberships import RemovalReason
 from tests.features.tasks.board_helpers import board, cards_of, column_ids, made
-from tests.features.tasks.task_bench import HOME, TaskBench
+from tests.features.tasks.task_bench import TaskBench
 
 NOW = datetime(2026, 10, 23, 12, tzinfo=UTC)
 REMOVE = (
@@ -41,8 +41,8 @@ def departure(org: uuid.UUID, member: uuid.UUID, successor: uuid.UUID | None) ->
 
 async def deliver(bench: TaskBench, event: MemberRemoved, actor: uuid.UUID) -> None:
     """The departure applied as the delivery applies it, in the scope it names."""
-    scope = scope_of_departure(event, TenancyScope(HOME, actor, event.org_id))
-    async with bench.homes.transactions.begin(scope) as session:
+    scope = scope_of_departure(event, TenancyScope(actor, event.org_id))
+    async with bench.db.transactions.begin(scope) as session:
         await follow_departure(session, bench.ports, event, NOW)
 
 
@@ -50,7 +50,7 @@ async def facts(
     bench: TaskBench, task: uuid.UUID, org: uuid.UUID, owner: uuid.UUID
 ) -> tuple[object, ...]:
     """The task's owner, assignee and version, read in the workspace."""
-    async with bench.homes.transactions.begin(TenancyScope(HOME, owner, org), read_only=True) as s:
+    async with bench.db.transactions.begin(TenancyScope(owner, org), read_only=True) as s:
         row = (
             await s.execute(
                 select(TaskRecord.user_id, TaskRecord.assignee_user_id).where(TaskRecord.id == task)
@@ -75,7 +75,7 @@ async def test_a_departed_member_leaves_no_task_of_the_workspace_in_their_hands(
         member, org, assignee_user_id=member, status="done", completed_at=NOW
     )
     personal = await task_bench.task(member)
-    async with task_bench.homes.transactions.begin(TenancyScope(HOME, member, org)) as session:
+    async with task_bench.db.transactions.begin(TenancyScope(member, org)) as session:
         session.add(TaskSubtaskRecord(id=uuid.uuid4(), task_id=theirs, user_id=member, org_id=org,
                                       title="Пункт", rank="V"))  # fmt: skip
     board_id = await made(task_bench, member)
@@ -129,10 +129,10 @@ async def test_a_deleted_project_leaves_its_tasks_without_it(task_bench: TaskBen
     other = await task_bench.task(owner, org, project_id=uuid.uuid4())
     event = ProjectDeleted(org_id=org, project_id=project)
 
-    scope = scope_of_workspace(event, TenancyScope(HOME, owner))
-    async with task_bench.homes.transactions.begin(scope) as session:
+    scope = scope_of_workspace(event, TenancyScope(owner))
+    async with task_bench.db.transactions.begin(scope) as session:
         await clear_project(session, event, NOW)
-    async with task_bench.homes.transactions.begin(scope, read_only=True) as session:
+    async with task_bench.db.transactions.begin(scope, read_only=True) as session:
         rows = await session.execute(
             select(TaskRecord.id, TaskRecord.project_id).where(TaskRecord.id.in_([inside, other]))
         )

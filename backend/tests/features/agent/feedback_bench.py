@@ -1,4 +1,4 @@
-"""Ratings under answers over the slot's homes, with identity's consent and profile as the test
+"""Ratings under answers over the slot's database, with identity's consent and profile as the test
 sets them (agent step 11a).
 
 A turn is written straight into the thread as a run leaves it: the question, a round with its
@@ -47,13 +47,13 @@ from gorbusha.features.identity.contracts import (
 from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
 from gorbusha.features.workspaces.infrastructure.membership_reader import MembershipDirectory
 from tests.core.web.probe_app import build_probe_app, client_of
-from tests.features.agent.thread_bench import HOME, TestClock, ThreadBench
+from tests.features.agent.thread_bench import TestClock, ThreadBench
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -138,7 +138,7 @@ class FeedbackBench(ThreadBench):
             self._row((person, thread, run_id), at + 3 * TICK, id=answer_id, role="assistant",
                       status="done", text=answer, sources=facts.sources),
         ]  # fmt: skip
-        async with self.homes.transactions.begin(TenancyScope(HOME, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             session.add_all(rows)
         self.clock.advance(timedelta(seconds=1))
         return str(answer_id), asked
@@ -157,20 +157,20 @@ class FeedbackBench(ThreadBench):
     async def purge(self) -> AsyncIterator[CasePurge]:
         """The daily purge as the workers run it: its listing takes the sweep role."""
         shape = ProcessShape(role=ProcessRole.WORKERS)
-        async with open_database_access(slot_urls(self.run_slot), shape) as workers:
+        async with open_database_access(slot_url(self.run_slot), shape) as workers:
             yield CasePurge(workers.transactions, self.clock)
 
     @asynccontextmanager
     async def reads(self) -> AsyncIterator[CaseReads]:
         """The host's reads of the cases: their listings take the sweep role."""
         shape = ProcessShape(role=ProcessRole.WORKERS)
-        async with open_database_access(slot_urls(self.run_slot), shape) as workers:
+        async with open_database_access(slot_url(self.run_slot), shape) as workers:
             yield CaseReads(workers.transactions, self.ports)
 
 
 @pytest_asyncio.fixture
-async def feedback_bench(homes: DatabaseAccess, run_slot: RunSlot) -> AsyncIterator[FeedbackBench]:
-    """The thread and rating routes over the slot's homes."""
+async def feedback_bench(db: DatabaseAccess, run_slot: RunSlot) -> AsyncIterator[FeedbackBench]:
+    """The thread and rating routes over the slot's database."""
     people, registry = People(), CollectorRegistry()
     ports = PortDirectory()
     ports.install(
@@ -184,13 +184,13 @@ async def feedback_bench(homes: DatabaseAccess, run_slot: RunSlot) -> AsyncItera
     )
     clock = TestClock()
     threads = Threads(
-        homes.transactions, (ports, EffectLedger(EffectKeyMetrics(CollectorRegistry()))), clock
+        db.transactions, (ports, EffectLedger(EffectKeyMetrics(CollectorRegistry()))), clock
     )
-    history = History(homes.transactions, threads, ActionCards(AgentToolCatalog(), ports))
-    feedback = Feedback((homes.transactions, ports, threads), FeedbackMetrics(registry), clock)
+    history = History(db.transactions, threads, ActionCards(AgentToolCatalog(), ports))
+    feedback = Feedback((db.transactions, ports, threads), FeedbackMetrics(registry), clock)
     routers = (
         build_threads_router((threads, history), person_mount(ports)),
         build_feedback_router(feedback, ports),
     )
     async with client_of(build_probe_app(extra=routers).app) as http:
-        yield FeedbackBench(http, homes, run_slot, ports, clock, people, registry)
+        yield FeedbackBench(http, db, run_slot, ports, clock, people, registry)

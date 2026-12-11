@@ -4,7 +4,6 @@ import uuid
 from datetime import timedelta
 from typing import cast
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.rate_limits import RateDecision, RateLimit
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
@@ -56,23 +55,22 @@ class Once:
 
 
 async def test_the_second_call_is_limited_and_both_are_logged(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    supplier = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
+    supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     user = uuid.uuid4()
     accounts = Accounts(supplier)
     ports = PortDirectory()
     ports.install(
         [
             PUBLIC_ACCOUNT_READER.bind(cast("PublicAccountReader", accounts)),
-            OPEN_CATALOG.bind(OpenCatalogService(homes.transactions)),
+            OPEN_CATALOG.bind(OpenCatalogService(db.transactions)),
         ]
     )
-    keys = ApiKeys(homes.transactions)
+    keys = ApiKeys(db.transactions)
     key = await keys.create(
         ApiAccess(
-            Home.RU,
             supplier,
             user,
             AccountKind.SUPPLIER,
@@ -81,8 +79,8 @@ async def test_the_second_call_is_limited_and_both_are_logged(
         KeyDraft("ERP", [ApiScope.CATALOG_READ]),
     )
     assert key.secret is not None
-    logs = ApiLogs(homes.transactions)
-    guard = OpenGuard(ApiKeyAuthenticator(homes.transactions, ports), logs, Once())
+    logs = ApiLogs(db.transactions)
+    guard = OpenGuard(ApiKeyAuthenticator(db.transactions, ports), logs, Once())
     app = build_probe_app(extra=(build_open_catalog_router(guard, ports),)).app
     headers = {"authorization": f"Bearer {key.secret}"}
 
@@ -91,7 +89,6 @@ async def test_the_second_call_is_limited_and_both_are_logged(
         second = await http.get("/v1/open/catalog/products", headers=headers)
 
     access = ApiAccess(
-        Home.RU,
         supplier,
         user,
         AccountKind.SUPPLIER,

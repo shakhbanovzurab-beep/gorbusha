@@ -1,4 +1,4 @@
-"""Tasks and the sets of meetings' tasks in each home (tasks plan §3.4, §3.8).
+"""Tasks and the sets of meetings' tasks (tasks plan §3.4, §3.8).
 
 Revisions `b3d9e5a7c142`, `c8e4a1f6b293`, `a4c6e8b2d397` (the cover), `d9f2b4c6e813` (the
 time fields) and `e2b4d6f8a135` (the chat source).

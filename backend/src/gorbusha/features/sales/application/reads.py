@@ -12,9 +12,8 @@ from uuid import UUID
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.sales.infrastructure.records import Sale, SaleItem
 
@@ -82,16 +81,14 @@ class SalePageFacts:
 class SalesReads:
     """Reads one store's sales with a period, channel and search."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def page(self, home: Home, org_id: UUID, query: SalesQuery) -> SalePageFacts:
+    async def page(self, org_id: UUID, query: SalesQuery) -> SalePageFacts:
         """One keyset page and the totals of the same filters."""
         conditions = _conditions(org_id, query.period, query.channel, query.query)
         after = _cursor(query.cursor)
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             statement = select(Sale).where(*conditions)
             if after is not None:
                 at, sale_id = after

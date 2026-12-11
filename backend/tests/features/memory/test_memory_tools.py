@@ -12,7 +12,6 @@ from gorbusha.core.agent_tools.previews import render_preview
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
 from gorbusha.core.agent_tools.sources import SourceKind
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.application.switch import MemorySwitch
 from gorbusha.features.memory.channels.agent_previews import FORGET
@@ -97,22 +96,14 @@ async def test_a_meetings_fact_is_labelled_its_speech_and_cites_the_meeting(
 
 
 async def test_recall_says_why_it_gives_nothing(tools_bench: ToolsBench) -> None:
-    off, refusing = uuid.uuid4(), uuid.uuid4()
+    off = uuid.uuid4()
     await tools_bench.add(off, [{"statement": "Held"}])
-    await tools_bench.add(refusing, [{"statement": "Held"}])
-    await MemorySwitch(tools_bench.homes.transactions).turn(
-        Principal(off, Home.RU, 0), enabled=False
-    )
+    await MemorySwitch(tools_bench.db.transactions).turn(Principal(off, 0), enabled=False)
 
     switched_off = await tools_bench.tools.recall(RecallMemory(), tools_bench.context(off))
-    no_consent = await tools_bench.tools.recall(
-        RecallMemory(query="anything"), tools_bench.context(refusing)
-    )
 
     assert switched_off.error is not None
     assert switched_off.error.code is ToolErrorCode.SWITCHED_OFF
-    assert no_consent.error is not None
-    assert no_consent.error.code is ToolErrorCode.FORBIDDEN
     assert tools_bench.model.calls == []
 
 
@@ -149,10 +140,8 @@ async def test_forget_forgets_exactly_the_planned_facts_once(tools_bench: ToolsB
     plan = planned(
         await tools_bench.tools.plan_forget(ForgetMemory(fact_ids=[first, edited]), context)
     )
-    await MemorySwitch(tools_bench.homes.transactions).turn(
-        Principal(person, Home.RU, 0), enabled=False
-    )
-    async with tools_bench.homes.transactions.begin(context.scope) as session:
+    await MemorySwitch(tools_bench.db.transactions).turn(Principal(person, 0), enabled=False)
+    async with tools_bench.db.transactions.begin(context.scope) as session:
         await session.execute(
             update(MemoryFactRecord)
             .where(MemoryFactRecord.id == edited)

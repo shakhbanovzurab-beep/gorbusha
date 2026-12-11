@@ -14,7 +14,7 @@ task (§14 rule 9), and each part is used only by the role it belongs to.
 """
 
 import re
-from collections.abc import AsyncIterator, Callable, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from typing import Any, Final
@@ -39,7 +39,7 @@ from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.config.sections import SettingsSection
 from gorbusha.core.db.model_base import ModelBase
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.port import EmailPort
 from gorbusha.core.email.templates import EmailTemplate
 from gorbusha.core.events.domain_event import DomainEvent
@@ -48,7 +48,6 @@ from gorbusha.core.events.subscriptions import EventSubscription
 from gorbusha.core.exchange_rates.rates import ExchangeRates
 from gorbusha.core.health.probes import DependencyProbe
 from gorbusha.core.idempotency.ledger import EffectLedger
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.locks import DistributedLocks
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.observability.objectives import (
@@ -75,7 +74,7 @@ class CoreServices:
 
     settings: Settings
     role: ProcessRole
-    transactions: HomeTransactions
+    transactions: Transactions
     tasks: TaskSender
     outbox: EventOutbox
     effects: EffectLedger
@@ -84,15 +83,15 @@ class CoreServices:
     ai_spend: SpendOperator
     # Модели OpenRouter с их описанием и цены в силе — для каталога studio (ADR 0074).
     ai_listing: ModelListing
-    # Письма пишутся в транзакции вызывающего; отправляет их обход дома (F6-C10).
+    # Письма пишутся в транзакции вызывающего; отправляет их обход (F6-C10).
     email: EmailPort
     # Инструменты всех срезов для агента: каталог заполняется, когда срезы собраны (ADR 0029).
     agent_tools: AgentToolCatalog
     exchange_rates: ExchangeRates
     cache: Cache
-    # Бакет у каждого дома свой (ADR 0044): срез берёт хранилище дома из скоупа, как транзакцию.
-    objects: Mapping[Home, ObjectStorage]
-    uploads: Mapping[Home, MultipartUploads]
+    # Бакет один (ADR 0044, 0094): срез берёт хранилище из сервисов ядра.
+    objects: ObjectStorage
+    uploads: MultipartUploads
     locks: DistributedLocks
     rate_limiter: RateLimiter
     # Сокеты шлюза ws: origin кабинета, ёмкость процесса, остановка с server.shutdown (ADR 0070).

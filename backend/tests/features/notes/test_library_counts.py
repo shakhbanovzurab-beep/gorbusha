@@ -6,7 +6,6 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import update
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
 from tests.features.notes.library_bench import LibraryBench, MeetingSeed
@@ -37,8 +36,8 @@ async def test_folders_count_their_owner_s_meetings_still_shown(
         await library_bench.seed(MeetingSeed(owner, started_at=START, folder_id=folder))
     gone = await library_bench.seed(MeetingSeed(owner, started_at=START, folder_id=team))
     await library_bench.seed(MeetingSeed(stranger, started_at=START))
-    scope = TenancyScope(Home.EU, owner)
-    async with library_bench.homes.transactions.begin(scope) as session:
+    scope = TenancyScope(owner)
+    async with library_bench.db.transactions.begin(scope) as session:
         await session.execute(
             update(MeetingRecord)
             .where(MeetingRecord.id == gone.meeting_id)

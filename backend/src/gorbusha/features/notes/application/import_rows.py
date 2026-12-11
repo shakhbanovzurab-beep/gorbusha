@@ -36,7 +36,7 @@ class MeetingsNotKeptError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class RecordingObject:
-    """A recording in the home's bucket, under `transient/`, and the name it came with."""
+    """A recording in the bucket, under `transient/`, and the name it came with."""
 
     object_id: UUID
     object_key: str

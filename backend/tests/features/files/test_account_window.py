@@ -14,7 +14,6 @@ from sqlalchemy.dialects.postgresql import insert
 from gorbusha.core.events.records import OutboxMessage
 from gorbusha.core.events.subscriptions import ReceivedEvent
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.files.application.visibility import visible_files
 from gorbusha.features.files.channels.subscriptions import subscriptions
@@ -67,7 +66,7 @@ async def shared_file(
         "name": "Plan.txt", "content_type": "text/plain", "size_bytes": SIZE,
         "object_key": f"u/{owner.user_id}/f/{file_id}", "leo_on": True, "starred": True,
     }  # fmt: skip
-    await write_world(run_slot.claimed.connections[owner.home], FILE_RESOURCE, world, extra)
+    await write_world(run_slot.claimed.connection, FILE_RESOURCE, world, extra)
     async with bench.uploads.transactions.begin(owner.scope()) as session:
         await session.execute(
             insert(StorageUsageRecord).values(user_id=owner.user_id, used_bytes=SIZE)
@@ -113,7 +112,7 @@ def hidden(event: AccountDeletionScheduled | AccountDeletionCancelled) -> bool:
 async def test_a_hidden_account_s_files_are_served_to_nobody_and_come_back_unchanged(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    owner, member = person(Home.RU, uuid.uuid4()), person(Home.RU, uuid.uuid4())
+    owner, member = person(uuid.uuid4()), person(uuid.uuid4())
     file_id = await shared_file(file_bench, run_slot, owner, member)
     before = (await seen_by(file_bench, owner), await seen_by(file_bench, member))
     async with file_bench.uploads.transactions.begin(owner.scope(), read_only=True) as session:
@@ -133,7 +132,7 @@ async def test_a_hidden_account_s_files_are_served_to_nobody_and_come_back_uncha
         with pytest.raises(AppError, match="file_not_found"):
             await file_bench.downloads.link(viewer, file_id)
         refused.append(viewer.user_id)
-    quota_step = await file_bench.watch.step(Home.RU, owner.user_id, LIMIT)
+    quota_step = await file_bench.watch.step(owner.user_id, LIMIT)
     await deliver(
         file_bench,
         owner,
@@ -147,13 +146,13 @@ async def test_a_hidden_account_s_files_are_served_to_nobody_and_come_back_uncha
     assert (listed, leo_bytes, len(refused), quota_step) == ([], 0, 2, None)
     assert (back.id, back.starred, back.leo is not None) == (file_id, True, True)
     assert await seen_by(file_bench, member) == {file_id}
-    assert await file_bench.watch.step(Home.RU, owner.user_id, LIMIT) is not None
+    assert await file_bench.watch.step(owner.user_id, LIMIT) is not None
 
 
 async def test_window_events_out_of_order_end_where_the_latest_says_and_a_repeat_changes_nothing(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    owner, member = person(Home.EU, uuid.uuid4()), person(Home.EU, uuid.uuid4())
+    owner, member = person(uuid.uuid4()), person(uuid.uuid4())
     file_id = await shared_file(file_bench, run_slot, owner, member)
     start = datetime.now(UTC)
     scheduled = AccountDeletionScheduled(user_id=owner.user_id, erase_at=start + timedelta(days=7))
@@ -192,10 +191,10 @@ async def audit_rows(
         received = ReceivedEvent(
             OperatorActed.model_validate(payload), event_id, 1, occurred_at, who.scope()
         )
-        async with bench.uploads.transactions.begin(TenancyScope(Home.EU)) as session:
+        async with bench.uploads.transactions.begin(TenancyScope()) as session:
             await audit_operator_action(session, received)
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT action, subject_id FROM operator_audit_events"
         " WHERE target_user_id = %s ORDER BY created_at",
         (who.user_id,),
@@ -206,7 +205,7 @@ async def audit_rows(
 async def test_support_neither_sees_nor_restores_a_hidden_account_s_files_and_is_audited(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    owner, member = person(Home.RU, uuid.uuid4()), person(Home.RU, uuid.uuid4())
+    owner, member = person(uuid.uuid4()), person(uuid.uuid4())
     file_id = await shared_file(file_bench, run_slot, owner, member)
     await file_bench.manager.delete(owner, file_id)
     start = datetime.now(UTC)
@@ -215,8 +214,8 @@ async def test_support_neither_sees_nor_restores_a_hidden_account_s_files_and_is
     await deliver(file_bench, owner, scheduled, start)
     refused = []
     for call in (
-        file_bench.support.of_person(Home.RU, owner.user_id),
-        file_bench.support.restore(Home.RU, owner.user_id, file_id),
+        file_bench.support.of_person(owner.user_id),
+        file_bench.support.restore(owner.user_id, file_id),
     ):
         with pytest.raises(AppError, match="account_deletion_scheduled"):
             await call
@@ -227,8 +226,8 @@ async def test_support_neither_sees_nor_restores_a_hidden_account_s_files_and_is
         AccountDeletionCancelled(user_id=owner.user_id),
         start + timedelta(minutes=1),
     )
-    [listed] = await file_bench.support.of_person(Home.RU, owner.user_id)
-    await file_bench.support.restore(Home.RU, owner.user_id, file_id)
+    [listed] = await file_bench.support.of_person(owner.user_id)
+    await file_bench.support.restore(owner.user_id, file_id)
     _, [back] = await file_bench.manager.listing(owner)
 
     assert refused == [True, True]

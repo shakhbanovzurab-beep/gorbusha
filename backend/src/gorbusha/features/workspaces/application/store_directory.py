@@ -1,6 +1,6 @@
 """The platform's store directory for suppliers (owner's rule, 2026-11-26).
 
-Every supplier sees every store of its data home. The read goes through the public
+Every supplier sees every store of its database. The read goes through the public
 SECURITY DEFINER function, so only public fields leave the tenant. Search, the status and
 city filters and cursor pagination are applied here; the directory is small (thousands of
 stores), so one public read serves a page.
@@ -11,8 +11,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.page import PageRequest
@@ -44,15 +43,14 @@ class StorePage:
 
 
 class StoreDirectory:
-    """The public store directory of one data home."""
+    """The public store directory of one database."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 
     async def page(
         self,
-        home: Home,
         request: PageRequest,
         *,
         query: str | None = None,
@@ -60,11 +58,9 @@ class StoreDirectory:
         status: AccountStatus | None = None,
     ) -> StorePage:
         """A page of stores, filtered by the directory's search and facets."""
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             found = await self._ports.get(STORE_DIRECTORY_READER).public_stores(session)
-        avatars = await self._ports.get(ACCOUNT_AVATAR_URLS).urls(
-            home, [item.org_id for item in found]
-        )
+        avatars = await self._ports.get(ACCOUNT_AVATAR_URLS).urls([item.org_id for item in found])
         found = tuple(replace(item, avatar_url=avatars.get(item.org_id)) for item in found)
         stores = sorted(
             (item for item in found if _matches(item, query, city, status)),

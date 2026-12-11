@@ -20,7 +20,7 @@ import structlog
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger, EffectScope, fingerprint_of
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -83,11 +83,11 @@ def message_of(record: RoomChatMessageRecord) -> ChatMessage:
 
 
 class Chat:
-    """The chat of the calls of rooms in every home."""
+    """The chat of the calls of rooms."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[EffectLedger, RateLimiter, VideoServer],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -107,7 +107,7 @@ class Chat:
         effect = EffectKey(
             SENDS, f"{holder.principal}:{client_key}", fingerprint_of(SentPrint(text=text))
         )
-        scope = TenancyScope(holder.home, holder.owner_id, holder.org_id)
+        scope = TenancyScope(holder.owner_id, holder.org_id)
         async with self._transactions.begin(scope) as session:
             call = await session.scalar(
                 select(RoomCallRecord)
@@ -150,7 +150,7 @@ class Chat:
     async def history(self, holder: PassHolder, after: int, limit: int) -> ChatPage:
         """The live call's messages after a sequence, oldest first."""
         size = max(1, min(limit, HISTORY_PAGE_MAX))
-        scope = TenancyScope(holder.home, holder.owner_id, holder.org_id)
+        scope = TenancyScope(holder.owner_id, holder.org_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             rows = (
                 await session.scalars(

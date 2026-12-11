@@ -15,17 +15,17 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 <a id="slo-budget-burn"></a>
 ### SLO budget burn — `…BudgetBurnFast`, `…BudgetBurnSlow`, `…BudgetBurnTicket`
 
-**Means.** The journey in the labels (`journey`, `slo`) fails or is slow more often than its objective allows (§16.3): *fast* — 2% of the 30-day budget in an hour, *slow* — 5% in 6 hours, *ticket* — 10% in 3 days. Objectives tracked, not paged (the Russian home's latency) arrive as tickets.
+**Means.** The journey in the labels (`journey`, `slo`) fails or is slow more often than its objective allows (§16.3): *fast* — 2% of the 30-day budget in an hour, *slow* — 5% in 6 hours, *ticket* — 10% in 3 days. Objectives tracked, not paged, arrive as tickets.
 
-**Look.** The Grafana link opens the journey's dashboard. Find the failing route (5xx by `http_route`) or the slow one (p95 by route and home). Click an exemplar on the latency panel to open a slow or failed request's trace; from the trace, "Related logs" shows its lines.
+**Look.** The Grafana link opens the journey's dashboard. Find the failing route (5xx by `http_route`) or the slow one (p95 by route). Click an exemplar on the latency panel to open a slow or failed request's trace; from the trace, "Related logs" shows its lines.
 
-**Fix.** A release just before the burn → roll back (`release.sh rollback`, [staging runbook](staging.md)). A dependency in the trace (a home's database, Valkey, a provider) → see its own alert. Latency in the Russian home only → the link to Russia, see [russian-home-link-slow](#russian-home-link-slow).
+**Fix.** A release just before the burn → roll back (`release.sh rollback`, [staging runbook](staging.md)). A dependency in the trace (the database, Valkey, a provider) → see its own alert. Slow database link → see [database-link-slow](#database-link-slow).
 
-**Leo's turn (`journey="leo_turn"`).** Failures: split `gorbusha_agent_turns_total` by `outcome`. `process_lost` — agent workers died or were killed mid-turn: check `RoleMissing` for `workers-agent`, its restarts and memory; `turn_deadline` — turns ran past 180 s, usually a slow model (`gorbusha_ai_call_duration_seconds` by model); `failed` — find "Ход Leo упал" in the agent worker's logs, with its stack. Overhead (the platform's own time, EU home): the worker's pickup (`gorbusha_agent_queue_pickup_seconds` — agent workers full or Valkey slow), then the trace of a slow turn: `agent.run` → `agent.context` and the final transaction around the model's `ai.call`.
+**Leo's turn (`journey="leo_turn"`).** Failures: split `gorbusha_agent_turns_total` by `outcome`. `process_lost` — agent workers died or were killed mid-turn: check `RoleMissing` for `workers-agent`, its restarts and memory; `turn_deadline` — turns ran past 180 s, usually a slow model (`gorbusha_ai_call_duration_seconds` by model); `failed` — find "Ход Leo упал" in the agent worker's logs, with its stack. Overhead (the platform's own time): the worker's pickup (`gorbusha_agent_queue_pickup_seconds` — agent workers full or Valkey slow), then the trace of a slow turn: `agent.run` → `agent.context` and the final transaction around the model's `ai.call`.
 
 **Leo's approved actions (`journey="leo_action"`).** `gorbusha_agent_approved_actions_total` by `result`: `late` — actions ended more than 30 s after their approval: the `agent` queue's age (`TaskQueueOld`), a slow slice's `execute` (`gorbusha_agent_action_execution_seconds`, the trace's `tool.<name>`), or the minute's sweep handing an unclaimed approval over again ("Одобренное действие снова не передано" in `workers-default`); `unknown` — an item's outcome nobody can tell: "Пункт действия Leo упал" in `workers-agent` with its stack, a slice's timeout, or an executor lost mid-action (the sweep's "Обход действий Leo").
 
-**Leo's decisions (`journey="leo_decisions"`, tickets only).** `gorbusha_decision_requests_total` by `point`, `source` and `reason`, and the dashboard «Решения Leo: кто решает». `leo_decisions_zero_retention` — decisions refused with `not_zdr`: Jev's pinned endpoint left OpenRouter's zero-retention list or its status went three days unread; check the gauge `gorbusha_decision_zero_retention` and the `workers-default` log of the daily task `decisions.check_zero_retention` («Эндпоинт Jev вне списка нулевого хранения: решают правила», or «Статус нулевого хранения Jev не прочитан: решают правила» from the asking process), and read OpenRouter's `/api/v1/endpoints/zdr` by hand — while it lasts every point runs on its rules, which is safe; nothing to fix on our side unless the task itself fails. `leo_decisions_jev_on_time` — `reason="deadline"` above 5 % of asked decisions: Jev slow (`gorbusha_ai_call_duration_seconds{model="typesafe/jev-1.13"}`) or the process's in-flight cap (`gorbusha_decision_in_flight`); a late answer is still recorded (`gorbusha_decision_late_total`). `leo_decisions_fallbacks` — the rule stood in for more than a fifth of consulted decisions over three days: the dashboard's «Запасное правило: почему» names the reason; `no_consent` is expected for Russian-home people without cross-border consent and is not a fault.
+**Leo's decisions (`journey="leo_decisions"`, tickets only).** `gorbusha_decision_requests_total` by `point`, `source` and `reason`, and the dashboard «Решения Leo: кто решает». `leo_decisions_zero_retention` — decisions refused with `not_zdr`: Jev's pinned endpoint left OpenRouter's zero-retention list or its status went three days unread; check the gauge `gorbusha_decision_zero_retention` and the `workers-default` log of the daily task `decisions.check_zero_retention` («Эндпоинт Jev вне списка нулевого хранения: решают правила», or «Статус нулевого хранения Jev не прочитан: решают правила» from the asking process), and read OpenRouter's `/api/v1/endpoints/zdr` by hand — while it lasts every point runs on its rules, which is safe; nothing to fix on our side unless the task itself fails. `leo_decisions_jev_on_time` — `reason="deadline"` above 5 % of asked decisions: Jev slow (`gorbusha_ai_call_duration_seconds{model="typesafe/jev-1.13"}`) or the process's in-flight cap (`gorbusha_decision_in_flight`); a late answer is still recorded (`gorbusha_decision_late_total`). `leo_decisions_fallbacks` — the rule stood in for more than a fifth of consulted decisions over three days: the dashboard's «Запасное правило: почему» names the reason.
 
 ## Pages: invariant monitors (§16.4)
 
@@ -59,9 +59,9 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 <a id="outbox-event-stale"></a>
 ### OutboxEventStale — events delivered
 
-**Means.** An event has waited in the outbox of a home for more than 5 minutes: the relay does not run or cannot queue deliveries.
+**Means.** An event has waited in the outbox for more than 5 minutes: the relay does not run or cannot queue deliveries.
 
-**Look.** `gorbusha_outbox_oldest_age_seconds` by `home`; `scheduler` logs for `events.relay_outbox`; Valkey availability.
+**Look.** `gorbusha_outbox_oldest_age_seconds`; `scheduler` logs for `events.relay_outbox`; Valkey availability.
 
 **Fix.** Scheduler down → start it. Valkey out of reach → restore it; the relay retries by itself. A delivery task missing from every worker → deploy the worker that has it.
 
@@ -81,23 +81,23 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Look.** `gorbusha_ai_calls_without_cost_row_total` by role and queue; logs around the time with the provider port's error.
 
-**Fix.** A home that was out of reach when the row was written → the reconciliation fills nothing by itself; record the row from the provider's dashboard and fix the write path.
+**Fix.** The database, out of reach when the row was written → the reconciliation fills nothing by itself; record the row from the provider's dashboard and fix the write path.
 
 <a id="billed-call-without-cost-row"></a>
 ### BilledCallWithoutCostRow — inv-9
 
-**Means.** The hourly reconciliation of a home found calls billed by the provider without a row in `provider_costs`.
+**Means.** The hourly reconciliation found calls billed by the provider without a row in `provider_costs`.
 
-**Look.** `gorbusha_ai_cost_rows_missing` by `home`; the reconciliation's log line names the hour.
+**Look.** `gorbusha_ai_cost_rows_missing`; the reconciliation's log line names the hour.
 
 **Fix.** As above; the gauge returns to zero at the next reconciled hour without a gap.
 
 <a id="directory-entry-without-account"></a>
 ### DirectoryEntryWithoutAccount — inv-1
 
-**Means.** The hourly check found directory entries (EU home) older than 10 minutes whose account is missing from the home they name. The address can neither sign in nor register again.
+**Means.** The hourly check found directory entries older than 10 minutes whose account is missing. The address can neither sign in nor register again.
 
-**Look.** `gorbusha_identity_directory_orphans` by `home`; the `workers-bulk` log line «В каталоге есть адреса без аккаунта в их доме» lists the first account ids. For each id, `directory_entries` in the EU home (state, home, `updated_at`) and `users` in the named home; `home_transfers` in both homes if a transfer ran.
+**Look.** `gorbusha_identity_directory_orphans`; the `workers-bulk` log line «В каталоге есть адреса без аккаунта» lists the first account ids. For each id, `directory_entries` (state, `updated_at`) and `users`.
 
 **Fix.** An unfinished transfer → let its saga finish or cancel it (`/v1/admin/transfers/{id}`). An account erased by hand or by a faulty purge → mark the entry `deleted` so the address is free again. The gauge returns to zero at the next hourly check.
 
@@ -115,7 +115,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** The hourly self-test, run as the sweep role (row-level security off), found workspace rows the access policy would show people outside the workspaces they belong to. Row-level security still hides those rows in requests, so nothing has leaked yet, but the policy — the first line — is broken.
 
-**Look.** `gorbusha_workspaces_policy_rls_disagreements` by `home`; the `workers-bulk` log line «Политика доступа открывает строки вне пространств человека» with the count. Reproduce with the isolation kit (`tests/support/isolation.py`) on the resource of the last change; the policy's SQL is in `backend/src/gorbusha/features/workspaces/infrastructure/policy_predicates.py`.
+**Look.** `gorbusha_workspaces_policy_rls_disagreements`; the `workers-bulk` log line «Политика доступа открывает строки вне пространств человека» with the count. Reproduce with the isolation kit (`tests/support/isolation.py`) on the resource of the last change; the policy's SQL is in `backend/src/gorbusha/features/workspaces/infrastructure/policy_predicates.py`.
 
 **Fix.** Roll back the release that changed the policy or a slice's read path (§17 rollback), then fix the predicate with a test that fails on the case. The gauge returns to zero at the next hourly pass.
 
@@ -124,7 +124,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** The daily check found workspaces whose active and hidden members plus pending invitations exceed the seats billing reports as paid.
 
-**Look.** `gorbusha_workspaces_over_seats` by `home`; the `workers-bulk` log line «У пространства больше людей, чем оплачено мест» names each workspace id. Compare billing's seats of that workspace with its memberships and invitations.
+**Look.** `gorbusha_workspaces_over_seats`; the `workers-bulk` log line «У пространства больше людей, чем оплачено мест» names each workspace id. Compare billing's seats of that workspace with its memberships and invitations.
 
 **Fix.** A seat reduction applied without the membership check → restore the seats or ask the owner to remove members; a join that skipped the count → find the path in workspaces' `Admission` and fix it with a test. The gauge returns to zero at the next daily pass.
 
@@ -133,7 +133,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** Reconciliation found a payment the acquirer reports as paid, and acknowledged by Gorbusha, with no committed transaction row (billing, from step 8). The person paid; what they paid for may not have been granted, and the money is not in the books.
 
-**Look.** `gorbusha_billing_unrecorded_payments_total` by `home`; the reconciliation log line names the acquirer and its order id, never the person's data. Find the order in the acquirer's dashboard.
+**Look.** `gorbusha_billing_unrecorded_payments_total`; the reconciliation log line names the acquirer and its order id, never the person's data. Find the order in the acquirer's dashboard.
 
 **Fix.** Record the payment through the one confirm path with the acquirer's order id (the confirm is idempotent), then check the person's subscription or packs. A repeat means the webhook answered before its commit: find the path and fix it with a test (nfr-10).
 
@@ -142,16 +142,16 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** The daily reconciliation found people whose counted storage (`storage_usage.used_bytes`) differs from the sum of their visible personal files. The quota then refuses uploads it should allow, or allows bytes over the plan.
 
-**Look.** `gorbusha_files_quota_drift` by `home`; the `workers-bulk` log line «Счётчик места расходится с файлами» lists the first account ids. For each id in that home: `storage_usage` against `SELECT sum(size_bytes) FROM storage_files WHERE user_id = … AND org_id IS NULL AND deleted_at IS NULL`, and the files changed recently (`created_at`, `deleted_at`).
+**Look.** `gorbusha_files_quota_drift`; the `workers-bulk` log line «Счётчик места расходится с файлами» lists the first account ids. For each id: `storage_usage` against `SELECT sum(size_bytes) FROM storage_files WHERE user_id = … AND org_id IS NULL AND deleted_at IS NULL`, and the files changed recently (`created_at`, `deleted_at`).
 
 **Fix.** Find the path that changed bytes without the counter (a claim, a copy, a deletion, a restore, the quota's removal) and fix it with a test; then set the person's `used_bytes` to the sum in one transaction. The gauge returns to zero at the next daily pass.
 
 <a id="orphaned-object"></a>
 ### OrphanedObject — inv-11
 
-**Means.** The daily reconciliation listed objects in a home's bucket under `u/` or `o/`, older than a day, that no file row names and no recorded deletion waits for. Nobody can reach them and the service pays for them.
+**Means.** The daily reconciliation listed objects in the bucket under `u/` or `o/`, older than a day, that no file row names and no recorded deletion waits for. Nobody can reach them and the service pays for them.
 
-**Look.** `gorbusha_files_orphaned_objects` by `home`; the `workers-bulk` log line «В бакете есть объекты без строки» with the count. List the bucket's prefix for the account ids in the keys and compare with `storage_files` and `object_deletions`; an upload rejected or swept while its object delete failed is the likely source.
+**Look.** `gorbusha_files_orphaned_objects`; the `workers-bulk` log line «В бакете есть объекты без строки» with the count. List the bucket's prefix for the account ids in the keys and compare with `storage_files` and `object_deletions`; an upload rejected or swept while its object delete failed is the likely source.
 
 **Fix.** Find the path that dropped a key without `object_deletions` and fix it with a test; then record the orphaned keys in `object_deletions` so the sweep deletes them. The gauge returns to zero at the next daily pass.
 
@@ -160,7 +160,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** The settle sweep of an ended meeting found fewer live lines in the database than capture showed the person (meetings, from step 4). The person saw text that the notes, search and Leo will never get.
 
-**Look.** `gorbusha_notes_transcript_lines_missing_total` by `home`; the `workers-default` log line «Показанные строки не сохранены» names the meeting id and how many lines. Compare `transcript_segments` of that meeting (by `seq`, `origin = 'live'`) with capture's resume state for it; `gorbusha_notes_transcript_lines_total{outcome="failed"}` and the drain's log show whether a batch failed, and a Valkey failover in the same minutes explains a lost second of queue (§20).
+**Look.** `gorbusha_notes_transcript_lines_missing_total`; the `workers-default` log line «Показанные строки не сохранены» names the meeting id and how many lines. Compare `transcript_segments` of that meeting (by `seq`, `origin = 'live'`) with capture's resume state for it; `gorbusha_notes_transcript_lines_total{outcome="failed"}` and the drain's log show whether a batch failed, and a Valkey failover in the same minutes explains a lost second of queue (§20).
 
 **Fix.** Find where the lines went — a failed batch not retried, a drain that dropped a batch, a queue lost with Valkey — and fix that path with a test. Lines that are gone cannot be recovered; the meeting's notes are written from what is stored.
 
@@ -169,7 +169,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** Meetings ended more than 15 minutes ago are still not settled (meetings, from step 4). Among them a spoken meeting may have no run, so its notes never come.
 
-**Look.** `gorbusha_notes_unsettled` by `home`; the task `notes.settle_ended` in the workers' logs and its errors; `SELECT id, ended_at FROM sessions WHERE status <> 'active' AND settled_at IS NULL AND deleted_at IS NULL ORDER BY ended_at` in that home.
+**Look.** `gorbusha_notes_unsettled`; the task `notes.settle_ended` in the workers' logs and its errors; `SELECT id, ended_at FROM sessions WHERE status <> 'active' AND settled_at IS NULL AND deleted_at IS NULL ORDER BY ended_at`.
 
 **Fix.** Make the sweep pass again: fix the failing task or the meeting row it stops at, with a test. The next pass settles the backlog oldest first, a batch a minute, and gives each spoken meeting its run; the gauge returns to zero.
 
@@ -178,7 +178,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** The hourly check of the agent's audit trail found an item of an approved Leo action that a slice applied more than once under its key `action:index` (agent, from step 9a2): for example two identical tasks where the person approved one. The gateway marks an item `executing` before its slice runs and never retries it, and the slice applies a key once, so this should be impossible.
 
-**Look.** `gorbusha_agent_items_executed_twice` by `home`; the `workers-default` log line «Пункты действий Leo исполнены дважды» names up to 20 action ids. For one of them: `SELECT event, item_key, tool_name, created_at FROM agent_audit WHERE action_id = '…' ORDER BY created_at` — two `executed` rows of one `item_key` show the slice that applied it twice (`tool_name`); the effect ledger's row for that key (`effect_keys`) shows whether the slice checked it.
+**Look.** `gorbusha_agent_items_executed_twice`; the `workers-default` log line «Пункты действий Leo исполнены дважды» names up to 20 action ids. For one of them: `SELECT event, item_key, tool_name, created_at FROM agent_audit WHERE action_id = '…' ORDER BY created_at` — two `executed` rows of one `item_key` show the slice that applied it twice (`tool_name`); the effect ledger's row for that key (`effect_keys`) shows whether the slice checked it.
 
 **Fix.** Fix the slice's `execute` so the key is checked in the same transaction as the effect, with a test of two concurrent calls. Undo the duplicate for the person by hand only with their agreement. The gauge returns to zero once the rows are older than two hours.
 
@@ -187,7 +187,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** The hourly check found an item of a Leo action with an `executed` audit row but no `approved` row for its action (agent, from step 9a2): a change to the person's data that nobody approved. Only the Action Gateway executes items, and only after the conditional `proposed → approved` update that writes the `approved` row.
 
-**Look.** `gorbusha_agent_items_executed_unapproved` by `home`; the `workers-default` log line «Пункты действий Leo исполнены без одобрения» names the action ids. `SELECT status, approved_at, approved_via FROM agent_actions WHERE id = '…'` and the action's audit rows; the slice named by `tool_name` and who sent its `agent.action_item.executed` (a write that bypassed the gateway, or an event with a forged key).
+**Look.** `gorbusha_agent_items_executed_unapproved`; the `workers-default` log line «Пункты действий Leo исполнены без одобрения» names the action ids. `SELECT status, approved_at, approved_via FROM agent_actions WHERE id = '…'` and the action's audit rows; the slice named by `tool_name` and who sent its `agent.action_item.executed` (a write that bypassed the gateway, or an event with a forged key).
 
 **Fix.** Stop the path that executes without the gateway — release a fix or switch the slice's write tools off — then tell the owner which people's data changed. The gauge returns to zero once the rows are older than two hours.
 
@@ -196,16 +196,16 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** The hourly check found facts that a writer acting for the person — the admission after a turn, a meeting's recollections, Leo's tool — created after the person switched memory off (memory, from step 11). Leo remembers what the person told it not to. Every writer reads the switch in the transaction that writes, so this should be impossible; the person's own edits in Settings › Memory and the summary's box do not count.
 
-**Look.** `gorbusha_memory_written_while_off` by `home`; the `workers-default` log line «Факты памяти записаны после выключения памяти» gives the facts' and the people's counts. In that home: `SELECT f.source_kind, f.source_ref, f.created_at, s.changed_at FROM memory_facts f JOIN memory_settings s USING (user_id) WHERE s.enabled IS FALSE AND f.created_at > s.changed_at AND f.source_kind NOT IN ('settings', 'user_edit')` — `source_kind` names the writer, and a run or meeting in `source_ref` leads to its task in the logs.
+**Look.** `gorbusha_memory_written_while_off`; the `workers-default` log line «Факты памяти записаны после выключения памяти» gives the facts' and the people's counts. In that home: `SELECT f.source_kind, f.source_ref, f.created_at, s.changed_at FROM memory_facts f JOIN memory_settings s USING (user_id) WHERE s.enabled IS FALSE AND f.created_at > s.changed_at AND f.source_kind NOT IN ('settings', 'user_edit')` — `source_kind` names the writer, and a run or meeting in `source_ref` leads to its task in the logs.
 
 **Fix.** Find the writer that did not read the switch under the person's admission lock, fix it with a test of the switch turned off between the task's start and its write, and release. Forget the facts for the people concerned (`status = 'forgotten'`, `ended_reason = 'forgot'`) — the person chose that nothing be remembered. The gauge returns to zero at the next hourly check.
 
 <a id="connector-secret-undecryptable"></a>
 ### ConnectorSecretUndecryptable — ADR 0075
 
-**Means.** The weekly key pass (`connectors.rotate_keys`) found grant secrets in a home that no key of the Fernet ring opens. Those connections no longer work, and their people were not told.
+**Means.** The weekly key pass (`connectors.rotate_keys`) found grant secrets that no key of the Fernet ring opens. Those connections no longer work, and their people were not told.
 
-**Look.** `gorbusha_connectors_undecryptable_secrets` by `home`; the `workers-bulk` log line «Секрет гранта не расшифровывается ни одним ключом кольца». Compare `FERNET_KEY` and `FERNET_KEYS_PREVIOUS` of the release with the last key change.
+**Look.** `gorbusha_connectors_undecryptable_secrets`; the `workers-bulk` log line «Секрет гранта не расшифровывается ни одним ключом кольца». Compare `FERNET_KEY` and `FERNET_KEYS_PREVIOUS` of the release with the last key change.
 
 **Fix.** Put the removed key back into `FERNET_KEYS_PREVIOUS` and let the pass re-encrypt; remove an old key only after a full pass with `rotated=True` and zero lost. A ciphertext no key can ever open again is a lost grant: mark it `needs_reconnect` (`refresh_refused`) so the person is told. The gauge returns to zero at the next weekly pass.
 
@@ -216,7 +216,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Look.** `gorbusha_connectors_refresh_lost_total`; the log lines «Новые токены не записаны» (the database error's class) and «Повёрнутый токен потерян» around the increase; the home's database health at that moment.
 
-**Fix.** Repair what blocked the write (the home's pool, a lock, the database). Nothing can recover the token: the grant breaks with `refresh_refused` at its next refresh and the person is told once. The page ends 15 minutes after the last increase.
+**Fix.** Repair what blocked the write (the pool, a lock, the database). Nothing can recover the token: the grant breaks with `refresh_refused` at its next refresh and the person is told once. The page ends 15 minutes after the last increase.
 
 <a id="connector-client-misconfigured"></a>
 ### ConnectorClientMisconfigured — ADR 0075
@@ -241,9 +241,9 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 <a id="meeting-run-old"></a>
 ### MeetingRunOld
 
-**Means.** A home's oldest unfinished post-meeting run is older than 10 minutes (meetings, from step 5): a meeting's notes are late, and nfr-8 promises them within 10 minutes for 95 % of meetings.
+**Means.** The oldest unfinished post-meeting run is older than 10 minutes (meetings, from step 5): a meeting's notes are late, and nfr-8 promises them within 10 minutes for 95 % of meetings.
 
-**Look.** `gorbusha_notes_oldest_open_run_seconds` by `home`; `gorbusha_notes_stage_seconds` by stage for a slow stage; `gorbusha_notes_runs_total` and the `workers-meeting` logs («Стадия прогона упала», «Стадия прогона провалена») for one that keeps failing; `gorbusha_task_queue_oldest_age_seconds{queue="meeting"}` for a queue that is behind; `SELECT id, source, state, stage_state, updated_at FROM meeting_processing_runs WHERE state IN ('pending', 'running') ORDER BY created_at LIMIT 20` in that home.
+**Look.** `gorbusha_notes_oldest_open_run_seconds`; `gorbusha_notes_stage_seconds` by stage for a slow stage; `gorbusha_notes_runs_total` and the `workers-meeting` logs («Стадия прогона упала», «Стадия прогона провалена») for one that keeps failing; `gorbusha_task_queue_oldest_age_seconds{queue="meeting"}` for a queue that is behind; `SELECT id, source, state, stage_state, updated_at FROM meeting_processing_runs WHERE state IN ('pending', 'running') ORDER BY created_at LIMIT 20` in that home.
 
 **Fix.** A stage slow at a provider: the provider's breaker and slots (`ProviderSlotsExhausted`); a queue behind: more `workers-meeting` processes; a stage failing for a bug: fix it with a test — the recovery sweep sends lost stages again every minute, and the attempts in each run's row keep it within three.
 
@@ -266,7 +266,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 <a id="database-pool-busy"></a>
 ### DatabasePoolBusy
 
-**Means.** A process's connection pool to a home is more than 70% in use.
+**Means.** A process's connection pool to the database is more than 70% in use.
 
 **Fix.** Long transactions (an external call inside one breaks §14 rule 1), or more load than the pool: check the transactions' spans, then the pool size against PgBouncer's limit (§14 rule 2).
 
@@ -289,14 +289,14 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** A scheduler loop has not finished successfully for three of its intervals (at least two minutes).
 
-**Fix.** `scheduler` logs for the loop in `gorbusha_loop_name`; a home or Valkey out of reach stops loops that need it.
+**Fix.** `scheduler` logs for the loop in `gorbusha_loop_name`; the database or Valkey out of reach stops loops that need it.
 
-<a id="home-unreachable-from-app"></a>
-### HomeUnreachableFromApp
+<a id="database-unreachable-from-app"></a>
+### DatabaseUnreachableFromApp
 
-**Means.** The application's processes cannot reach a home's database; requests of that home answer 503 `home_unavailable`. Tickets of the same home are muted meanwhile.
+**Means.** The application's processes cannot reach the database; requests answer 503 `database_unavailable`. The tickets that follow from it are muted meanwhile.
 
-**Fix.** PgBouncer of that home (`pgbouncer-ru`, `pgbouncer-eu`), then the managed cluster in the provider's panel.
+**Fix.** PgBouncer (`pgbouncer`) on the plane, then the database machine (`192.168.0.6`) and its private network link.
 
 <a id="telemetry-dropped"></a>
 ### TelemetryDropped
@@ -420,7 +420,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Look.** The outcome label: `start_refused` — egress refused or was unreachable at the start (its CPU accounting, `cpu_cost`, against its limit; `docker compose ps egress`); `egress_failed` or `egress_aborted` — egress's own log (`docker compose logs --tail 200 egress`), often the bucket (credentials, endpoint) or Chrome; `egress_lost` — `RecordingEgressLost`.
 
-**Fix.** Egress down: `docker compose up -d egress`. A bucket error: the home's `HOME_*_S3_*` and `MEETINGS_EGRESS_S3_ENDPOINT_*` settings. Refusals at the start with egress up: its `cpu_cost` against its CPU limit (meetings plan §1.3).
+**Fix.** Egress down: `docker compose up -d egress`. A bucket error: the `S3_*` and `MEETINGS_EGRESS_S3_ENDPOINT` settings. Refusals at the start with egress up: its `cpu_cost` against its CPU limit (meetings plan §1.3).
 
 <a id="recording-egress-lost"></a>
 ### RecordingEgressLost
@@ -459,19 +459,19 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Fix.** `systemctl status gorbusha-certificate.timer`; `deploy/certificate.sh` by hand ([staging runbook](staging.md)).
 
-<a id="home-database-unreachable"></a>
-### HomeDatabaseUnreachable
+<a id="database-probe-failed"></a>
+### DatabaseProbeFailed
 
-**Means.** A home's database host does not accept TCP connections from the plane.
+**Means.** The database host does not accept TCP connections from the plane.
 
 **Fix.** The managed cluster's status in the provider's panel; the network path from the host.
 
-<a id="russian-home-link-slow"></a>
-### RussianHomeLinkSlow
+<a id="database-link-slow"></a>
+### DatabaseLinkSlow
 
-**Means.** Connecting to the Russian home's database takes more than 250 ms for 15 minutes; Russian users' requests slow down with it (§20).
+**Means.** Connecting to the database over the private network takes more than 250 ms for 15 minutes; every request slows down with it (ADR 0094).
 
-**Fix.** Usually the network between the EU plane and Russia; nothing to change in Gorbusha. Long-lasting → the revisit trigger of §19 (compute next to the Russian home).
+**Fix.** Check the private network between the plane and the database machine (`192.168.0.6`) with the hosting provider and the database machine's load; nothing to change in Gorbusha.
 
 <a id="edge-server-errors"></a>
 ### EdgeServerErrors
@@ -512,7 +512,7 @@ The slice `alerting` posts these to Alertmanager from events, not from Prometheu
 
 **Means.** A signed-in person sent the Enterprise form on the Upgrade page: a custom-priced plan for a team of the size in the message (billing, step 6). The work email, company and message are in `sales_inquiries` of the person's home, never in the chat.
 
-**Fix.** Answer the person at the work email of the inquiry. Until Admin › Billing lists inquiries (billing step 14), read it in the person's home: `SELECT work_email, company, team_size, message, created_at FROM sales_inquiries WHERE user_id = '<id from the card link>' ORDER BY created_at DESC LIMIT 1;`.
+**Fix.** Answer the person at the work email of the inquiry. Until Admin › Billing lists inquiries (billing step 14), read it in the database: `SELECT work_email, company, team_size, message, created_at FROM sales_inquiries WHERE user_id = '<id from the card link>' ORDER BY created_at DESC LIMIT 1;`.
 
 <a id="studio-model-unlisted"></a>
 ### StudioModelUnlisted — `studio.model.disabled`, ticket

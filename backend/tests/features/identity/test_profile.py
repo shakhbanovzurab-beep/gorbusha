@@ -1,7 +1,6 @@
 """The profile, the consent journal, the avatar and Leo's account tool (step 6a)."""
 
 import struct
-from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -10,7 +9,6 @@ from redis.asyncio import Redis
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.media.avatars import AvatarFormat, AvatarProblem, check_avatar
@@ -33,6 +31,7 @@ from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 from tests.harness.shared_services import SlotBucket
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 def png(width: int = 64, height: int = 64) -> bytes:
@@ -71,9 +70,9 @@ async def signed_in(bench: RegistrationBench, run_slot: RunSlot) -> dict[str, st
 
 
 async def test_the_profile_shows_and_changes_the_persons_fields(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         before = (await bench.http.get("/v1/me", headers=headers)).json()
         changed = await bench.http.patch(
@@ -92,7 +91,7 @@ async def test_the_profile_shows_and_changes_the_persons_fields(
         "improve_models": False, "share_location": False,
     }  # fmt: skip
     assert before["accounts"] == []
-    assert (before["home"], before["country"], before["avatar_url"]) == ("ru", "RU", None)
+    assert (before["country"], before["avatar_url"]) == ("RU", None)
     assert (changed.json()["display_name"], changed.json()["work_role"]) == ("Аня", "founder")
     assert [answer.json()["error"]["code"] for answer in refused] == [
         "unknown_work_role", "unknown_timezone", "blank_name",
@@ -102,13 +101,13 @@ async def test_the_profile_shows_and_changes_the_persons_fields(
 
 
 async def test_the_profile_lists_the_accounts_the_person_belongs_to(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         user = UUID((await bench.http.get("/v1/me", headers=headers)).json()["id"])
         org = uuid4()
-        async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+        async with db.transactions.begin(TenancyScope(user, org)) as session:
             session.add(
                 Organization(
                     id=org,
@@ -145,9 +144,9 @@ async def test_the_profile_lists_the_accounts_the_person_belongs_to(
 
 
 async def test_a_chosen_zone_is_fixed_until_the_person_picks_automatic_again(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         before = (await bench.http.get("/v1/me", headers=headers)).json()
         fixed = await bench.http.patch(
@@ -169,9 +168,9 @@ async def test_a_chosen_zone_is_fixed_until_the_person_picks_automatic_again(
 
 
 async def test_a_consent_change_is_one_journal_row_seen_by_the_next_reader(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         user_id = (await bench.http.get("/v1/me", headers=headers)).json()["id"]
         rows_before = await consent_rows(run_slot)
@@ -189,8 +188,8 @@ async def test_a_consent_change_is_one_journal_row_seen_by_the_next_reader(
             headers=headers,
             json={"consents": {"cross_border": False}, "cross_border_warning_confirmed": True},
         )
-        scope = TenancyScope(Home.RU, new_id())
-        async with homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(new_id())
+        async with db.transactions.begin(scope, read_only=True) as session:
             consents_abroad = await ConsentJournal().cross_border(session, UUID(user_id))
 
     assert marketing.json()["consents"]["marketing"] is True
@@ -204,9 +203,9 @@ async def test_a_consent_change_is_one_journal_row_seen_by_the_next_reader(
 
 
 async def test_improving_the_models_is_read_by_leo_and_told_once_per_change(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         user_id = UUID((await bench.http.get("/v1/me", headers=headers)).json()["id"])
         reads = []
@@ -214,12 +213,10 @@ async def test_improving_the_models_is_read_by_leo_and_told_once_per_change(
             await bench.http.patch(
                 "/v1/me", headers=headers, json={"consents": {"improve_models": wanted}}
             )
-            async with homes.transactions.begin(
-                TenancyScope(Home.RU, user_id), read_only=True
-            ) as session:
+            async with db.transactions.begin(TenancyScope(user_id), read_only=True) as session:
                 reads.append(await ConsentJournal().improve_models(session, user_id))
     told = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT payload FROM outbox_messages WHERE event_type = 'identity.consent.changed'"
         " ORDER BY occurred_at",
     )
@@ -233,17 +230,17 @@ async def test_improving_the_models_is_read_by_leo_and_told_once_per_change(
 
 
 async def consent_rows(run_slot: RunSlot) -> int:
-    rows = await fetch_rows(run_slot.claimed.connections[Home.RU], "SELECT id FROM user_consents")
+    rows = await fetch_rows(run_slot.claimed.connection, "SELECT id FROM user_consents")
     return len(rows)
 
 
-async def test_the_avatar_is_an_image_by_its_bytes_and_lives_in_the_home_bucket(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis,
-    buckets: Mapping[Home, SlotBucket],
+async def test_the_avatar_is_an_image_by_its_bytes_and_lives_in_the_bucket(
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis,
+    bucket: SlotBucket,
 ) -> None:  # fmt: skip
-    objects = {home: slot_storage(bucket).objects for home, bucket in buckets.items()}
+    objects = slot_storage(bucket).objects
     options = BenchOptions(objects=objects)
-    async with registration_bench(homes.transactions, valkey, redis_cache, options) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
         headers = await signed_in(bench, run_slot)
         disguised = await bench.http.put(
             "/v1/me/avatar",
@@ -255,9 +252,9 @@ async def test_the_avatar_is_an_image_by_its_bytes_and_lives_in_the_home_bucket(
         )
         stored = await bench.http.put("/v1/me/avatar", content=png(), headers=headers)
         me = await bench.http.get("/v1/auth/me", headers=headers)
-        kept = [item async for item in objects[Home.RU].list_objects("avatars/")]
+        kept = [item async for item in objects.list_objects("avatars/")]
         removed = await bench.http.delete("/v1/me/avatar", headers=headers)
-        left = [item async for item in objects[Home.RU].list_objects("avatars/")]
+        left = [item async for item in objects.list_objects("avatars/")]
 
     assert (disguised.status_code, disguised.json()["error"]["code"]) == (422, "avatar_type")
     assert (huge.status_code, huge.json()["error"]["code"]) == (413, "avatar_too_large")
@@ -271,22 +268,22 @@ async def test_the_avatar_is_an_image_by_its_bytes_and_lives_in_the_home_bucket(
 
 
 async def test_leo_reads_only_the_account_its_run_acts_for(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         await bench.http.patch("/v1/me", headers=headers, json={"display_name": "Аня"})
         me = (await bench.http.get("/v1/me", headers=headers)).json()
         user_id = UUID(me["id"])
-    profiles = Profiles(homes.transactions, ConsentJournal(), {}, EventOutbox(EventTypes([])))
-    [tool] = account_tools(homes.transactions, profiles)
+    profiles = Profiles(
+        db.transactions, ConsentJournal(), UNUSED_OBJECTS, EventOutbox(EventTypes([]))
+    )
+    [tool] = account_tools(db.transactions, profiles)
     deadline = datetime.now(UTC) + timedelta(seconds=5)
 
-    mine = await tool.run(
-        NoArguments(), ToolContext(TenancyScope(Home.RU, user_id), new_id(), deadline)
-    )
+    mine = await tool.run(NoArguments(), ToolContext(TenancyScope(user_id), new_id(), deadline))
     stranger = await tool.run(
-        NoArguments(), ToolContext(TenancyScope(Home.RU, new_id()), new_id(), deadline)
+        NoArguments(), ToolContext(TenancyScope(new_id()), new_id(), deadline)
     )
 
     assert mine.output is not None
@@ -295,7 +292,7 @@ async def test_leo_reads_only_the_account_its_run_acts_for(
     assert stranger.error is not None
     assert stranger.error.code.value == "not_found"
     # Читатель профиля для других срезов отдаёт и адрес писем об аккаунте (files, FL-D2).
-    async with homes.transactions.begin(TenancyScope(Home.RU, user_id), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(user_id), read_only=True) as session:
         profile = await profiles.profile(session, user_id)
     assert profile is not None
     assert profile.email == me["email"]

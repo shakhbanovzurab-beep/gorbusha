@@ -10,13 +10,8 @@ from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.sources import ArtifactKind
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.analytics.channels.agent_charts import (
-    ChartArgs,
-    chart,
-    chart_problem,
-)
+from gorbusha.features.analytics.channels.agent_charts import ChartArgs, chart, chart_problem
 from gorbusha.features.analytics.channels.agent_data_chart import DataChartArgs, chart_tool
 from gorbusha.features.files.channels.agent_tool_reads import table_rows
 
@@ -317,7 +312,7 @@ def test_heatmap_long_form_needs_no_series_and_a_flat_file_parses_into_rows() ->
 async def test_the_data_chart_tool_draws_rows_a_turn_already_has() -> None:
     tool = chart_tool()
     context = ToolContext(
-        TenancyScope(Home.RU, uuid.uuid4()),
+        TenancyScope(uuid.uuid4()),
         uuid.uuid4(),
         datetime.now(UTC) + timedelta(minutes=1),
     )
@@ -332,7 +327,7 @@ async def test_the_data_chart_tool_draws_rows_a_turn_already_has() -> None:
 async def test_the_data_chart_tool_names_the_column_it_lacks() -> None:
     tool = chart_tool()
     context = ToolContext(
-        TenancyScope(Home.RU, uuid.uuid4()),
+        TenancyScope(uuid.uuid4()),
         uuid.uuid4(),
         datetime.now(UTC) + timedelta(minutes=1),
     )

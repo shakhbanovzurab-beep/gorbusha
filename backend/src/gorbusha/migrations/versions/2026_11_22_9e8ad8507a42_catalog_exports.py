@@ -6,7 +6,6 @@ from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -14,17 +13,14 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "9e8ad8507a42"
 down_revision: str | None = "e5dc3e7396c8"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the export jobs with company isolation."""
     op.create_table(
@@ -81,7 +77,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_sweeper("catalog_exports", ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the export jobs."""
     revoke_from_sweeper("catalog_exports")

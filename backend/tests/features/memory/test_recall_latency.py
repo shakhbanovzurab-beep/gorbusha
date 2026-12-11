@@ -1,6 +1,6 @@
 """Exact recall over one person's facts within ADR 0033's 20 ms (memory step 2, MM-D6).
 
-The home holds one person's 5 000 current facts — ADR 0030's limit — interleaved with 24 000
+the database holds one person's 5 000 current facts — ADR 0030's limit — interleaved with 24 000
 facts of 400 others, the way rows land when everyone talks to Leo at once, and 1 000 ended
 facts of the person. The nearest 40 of the person's current facts by cosine, read through the
 b-tree on the person, take at most 20 ms — the statement itself, as ADR 0033 counts it; the
@@ -16,12 +16,8 @@ from typing import Final
 
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.memory.infrastructure.records import (
-    EMBEDDING_DIMENSIONS,
-    MemoryFactRecord,
-)
+from gorbusha.features.memory.infrastructure.records import EMBEDDING_DIMENSIONS, MemoryFactRecord
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -49,11 +45,11 @@ FROM generate_series(1, %(total)s) AS g
 
 
 async def test_the_nearest_forty_of_five_thousand_facts_take_under_twenty_ms(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     person = uuid.uuid4()
     total = (OWN + ENDED) * 5
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     params = {
         "person": person, "total": total, "ended": ENDED, "dims": EMBEDDING_DIMENSIONS,
         "model": MODEL,
@@ -76,9 +72,9 @@ async def test_the_nearest_forty_of_five_thousand_facts_take_under_twenty_ms(
     )
     timings: list[float] = []
     found = 0
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
     for sample in range(SAMPLES + WARM_UP):
-        async with homes.transactions.begin(scope, read_only=True) as session:
+        async with db.transactions.begin(scope, read_only=True) as session:
             started = time.perf_counter()
             found = len((await session.execute(statement)).all())
             took = time.perf_counter() - started

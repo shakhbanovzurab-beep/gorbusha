@@ -17,7 +17,7 @@ from uuid import UUID
 from sqlalchemy import delete, exists, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -69,9 +69,7 @@ class ProjectDraft:
 class Teams:
     """Teams and projects, each change with its audit row."""
 
-    def __init__(
-        self, transactions: HomeTransactions, outbox: EventOutbox, audit: AuditLog
-    ) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox, audit: AuditLog) -> None:
         self._transactions = transactions
         self._outbox = outbox
         self._audit = audit

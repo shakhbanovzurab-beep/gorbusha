@@ -6,7 +6,6 @@ from uuid import UUID
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import (
     HOLD_GRACE,
@@ -99,14 +98,14 @@ def test_a_payload_is_frozen_and_ignores_fields_it_does_not_know() -> None:
         payload.__setattr__("note", "другое")
 
 
-def test_a_home_payload_gives_the_scope_and_the_log_fields() -> None:
-    payload = HomeProbe(home=Home.RU, user_id=USER_ID, org_id=ORG_ID, record_id=RECORD_ID)
-    platform = HomeProbe(home=Home.EU, record_id=RECORD_ID)
+def test_a_scoped_payload_gives_the_scope_and_the_log_fields() -> None:
+    payload = HomeProbe(user_id=USER_ID, org_id=ORG_ID, record_id=RECORD_ID)
+    platform = HomeProbe(record_id=RECORD_ID)
 
-    assert payload.scope() == TenancyScope(Home.RU, USER_ID, ORG_ID)
-    assert payload.log_fields() == {"home": Home.RU, "user_id": USER_ID, "org_id": ORG_ID}
-    assert platform.scope() == TenancyScope(Home.EU)
-    assert platform.log_fields() == {"home": Home.EU}
+    assert payload.scope() == TenancyScope(USER_ID, ORG_ID)
+    assert payload.log_fields() == {"user_id": USER_ID, "org_id": ORG_ID}
+    assert platform.scope() == TenancyScope()
+    assert platform.log_fields() == {}
     assert Probe(note="x").log_fields() == {}
 
 

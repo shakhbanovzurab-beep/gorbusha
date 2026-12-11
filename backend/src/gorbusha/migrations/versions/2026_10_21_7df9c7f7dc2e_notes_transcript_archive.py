@@ -21,19 +21,16 @@ from alembic import op
 
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     FunctionArgument,
     MigrationScope,
     drop_function,
     open_function,
-    runs_in,
 )
 
 revision: str = "7df9c7f7dc2e"
 down_revision: str | None = "861ec10acf1d"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 DROP_ARCHIVED: Final = "notes_drop_archived_partition"
 DROP_ARCHIVED_ARGUMENTS: Final[tuple[FunctionArgument, ...]] = ("text",)
@@ -116,7 +113,6 @@ $$
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the pointer and the guarded drop of an archived month."""
     del scope
@@ -141,7 +137,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.execute(LIVE_FACTS)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Refused while a transcript lives in the archive; otherwise drop the function and pointer."""
     del scope

@@ -10,8 +10,8 @@ the production values below, not a second manifest that can drift.
 | Item | Staging | Production |
 |---|---|---|
 | Host | development machine | owned production host, two edge nodes when the load requires |
-| PostgreSQL | Timeweb managed, `gorbusha` | owned managed clusters, PITR on, restore rehearsal recorded |
-| Buckets | `gorbusha-ru`, `gorbusha-eu` | production buckets, versioning on, lifecycle to cold storage |
+| PostgreSQL | Timeweb managed, one database over the private network (ADR 0094) | the same database, PITR on, restore rehearsal recorded |
+| Bucket | one private bucket (Timeweb `ru-1` until moved to the EU) | the production bucket, versioning on, lifecycle to cold storage |
 | Valkey / cache | local Compose | managed replica; AOF and `noeviction` as in staging |
 | Domains | `gorbusha.tech` / `rtc` / `turn` | the owner's production domains |
 | Secrets | `/root/gorbusha/.env` | owner's password manager + `/root/gorbusha/.env`; never in git or CI |

@@ -6,7 +6,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
@@ -56,7 +55,7 @@ def differences(ours: object, theirs: object, at: str = "$") -> list[str]:
 
 
 async def answer(bench: NativeBench, owner: uuid.UUID, url: str) -> object:
-    reply = await bench.http.get(url, headers=bearer((Home.EU, owner)))
+    reply = await bench.http.get(url, headers=bearer(owner))
     assert reply.status_code == 200, reply.text
     found: object = reply.json()
     return found
@@ -77,7 +76,7 @@ async def listed(bench: NativeBench, owner: uuid.UUID, url: str) -> list[Json]:
 async def test_the_answers_have_the_draft_s_keys_and_types(native_bench: NativeBench) -> None:
     owner = uuid.uuid4()
     written = Written(LINES, write_up=("enhanced", SECTIONS, FINDINGS))
-    meeting_id = await meeting(native_bench.homes, owner, ("Budget", START), written)
+    meeting_id = await meeting(native_bench.db, owner, ("Budget", START), written)
 
     rows = await listed(native_bench, owner, "/v1/me/sessions?limit=100&q=")
     full = await get(native_bench, owner, f"/v1/me/sessions/{meeting_id}/full")
@@ -91,7 +90,7 @@ async def test_the_answers_have_the_draft_s_keys_and_types(native_bench: NativeB
 
 async def test_the_list_is_the_newest_two_hundred_that_match(native_bench: NativeBench) -> None:
     owner, stranger = uuid.uuid4(), uuid.uuid4()
-    async with native_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with native_bench.db.transactions.begin(TenancyScope(owner)) as session:
         session.add_all(
             MeetingRecord(
                 id=uuid.uuid4(), user_id=owner, title=f"Sync {n}", status="completed",
@@ -100,11 +99,11 @@ async def test_the_list_is_the_newest_two_hundred_that_match(native_bench: Nativ
             )
             for n in range(205)
         )  # fmt: skip
-    special = await meeting(native_bench.homes, owner, ("Q4: 100% plan", START - timedelta(days=1)))
+    special = await meeting(native_bench.db, owner, ("Q4: 100% plan", START - timedelta(days=1)))
     live = await meeting(
-        native_bench.homes, owner, ("Now", START + timedelta(days=30)), state=("active", True)
+        native_bench.db, owner, ("Now", START + timedelta(days=30)), state=("active", True)
     )
-    await meeting(native_bench.homes, stranger, ("Not yours", START))
+    await meeting(native_bench.db, stranger, ("Not yours", START))
 
     first = await listed(native_bench, owner, "/v1/me/sessions?limit=200")
     past = await listed(native_bench, owner, "/v1/me/sessions?limit=50&offset=200")
@@ -128,10 +127,10 @@ async def test_a_voice_is_the_person_s_name_or_speaker_n_in_their_language(
 ) -> None:
     owner = uuid.uuid4()
     native_bench.people.by_person[owner] = ("Мария", "ru")
-    live = await meeting(native_bench.homes, owner, ("Live", START), Written(LINES))
+    live = await meeting(native_bench.db, owner, ("Live", START), Written(LINES))
     recorded_roles = Written(LINES, roles=("numbered", "owner"))
     recording = await meeting(
-        native_bench.homes, owner, ("Recorded", START + timedelta(hours=1)), recorded_roles
+        native_bench.db, owner, ("Recorded", START + timedelta(hours=1)), recorded_roles
     )
 
     by_live = await get(native_bench, owner, f"/v1/me/sessions/{live}/full")
@@ -147,19 +146,19 @@ async def test_the_note_is_the_person_s_own_beside_leo_s_write_up(
     owner = uuid.uuid4()
     native_bench.people.by_person[owner] = ("Мария", "ru")
     written = Written(LINES, write_up=("enhanced", SECTIONS, FINDINGS))
-    meeting_id = await meeting(native_bench.homes, owner, ("Budget", START), written)
+    meeting_id = await meeting(native_bench.db, owner, ("Budget", START), written)
     url = f"/v1/me/sessions/{meeting_id}/note"
 
     empty = await get(native_bench, owner, url)
     saved = await native_bench.http.put(
         f"{url}/draft", json={"markdown": "- my notes", "client": "macos", "extra": 1},
-        headers=bearer((Home.EU, owner)),
+        headers=bearer(owner),
     )  # fmt: skip
     again = await native_bench.http.put(
-        f"{url}/draft", json={"markdown": "- my notes 2"}, headers=bearer((Home.EU, owner))
+        f"{url}/draft", json={"markdown": "- my notes 2"}, headers=bearer(owner)
     )
     unknown = await native_bench.http.put(
-        f"{url}/draft", json={"markdown": "x", "client": "ios"}, headers=bearer((Home.EU, owner))
+        f"{url}/draft", json={"markdown": "x", "client": "ios"}, headers=bearer(owner)
     )
 
     assert (empty["draftMarkdown"], empty["version"], empty["lastAuthoringClient"]) == ("", 0, None)
@@ -182,10 +181,8 @@ async def test_a_meeting_not_kept_stores_no_note_and_no_participant(
     native_bench: NativeBench,
 ) -> None:
     owner = uuid.uuid4()
-    meeting_id = await meeting(
-        native_bench.homes, owner, ("Private", START), state=("active", False)
-    )
-    headers = bearer((Home.EU, owner))
+    meeting_id = await meeting(native_bench.db, owner, ("Private", START), state=("active", False))
+    headers = bearer(owner)
 
     native = await native_bench.http.put(
         f"/v1/me/sessions/{meeting_id}/note/draft", json={"markdown": "x"}, headers=headers
@@ -208,8 +205,8 @@ async def test_a_meeting_not_kept_stores_no_note_and_no_participant(
 
 async def test_the_setting_is_kept_and_mirrored_as_no_logs(native_bench: NativeBench) -> None:
     owner = uuid.uuid4()
-    headers = bearer((Home.EU, owner))
-    principal = Principal(owner, Home.EU, 0)
+    headers = bearer(owner)
+    principal = Principal(owner, 0)
 
     before = await get(native_bench, owner, "/v1/notes/settings")
     mirrored_before = await native_bench.settings.native_me(principal)

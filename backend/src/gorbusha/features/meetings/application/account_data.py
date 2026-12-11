@@ -18,14 +18,8 @@ from sqlalchemy import ColumnElement, Table, and_, delete, exists, select
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
 from gorbusha.core.db.model_base import ModelBase
-from gorbusha.core.db.person_rows import (
-    PersonRows,
-    copy_person_rows,
-    person_digest,
-    person_lines,
-)
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.person_rows import PersonRows, person_lines
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.infrastructure.call_records import (
     RoomChatMessageRecord,
@@ -101,7 +95,7 @@ PERSONAL_ROWS: Final = tuple(_personal(model) for model in MODELS)
 class MeetingsAccountData:
     """The `core.account_data_handlers` binding of meetings."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     @property
@@ -111,7 +105,7 @@ class MeetingsAccountData:
 
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
         """One JSON Lines file per table of the person's personal rooms and what they keep."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         for rows in PERSONAL_ROWS:
             lines = person_lines(self._transactions, scope, rows, account.user_id)
             yield ExportFile(f"{rows.table.name}.jsonl", lines)
@@ -120,25 +114,10 @@ class MeetingsAccountData:
         """Delete the person's personal rooms; their calls, chat and the rest go with them."""
         await self.purge(account)
 
-    async def copy(self, account: AccountRef, to_home: Home) -> None:
-        """Copy the person's personal rooms and what they keep to the other home."""
-        for rows in PERSONAL_ROWS:
-            await copy_person_rows(
-                self._transactions, rows, account.user_id, (account.home, to_home)
-            )
-
-    async def manifest(self, account: AccountRef) -> Mapping[str, str]:
-        """A digest of each table's personal rows of the person in `account.home`."""
-        scope = TenancyScope(account.home, account.user_id)
-        return {
-            rows.table.name: await person_digest(self._transactions, scope, rows, account.user_id)
-            for rows in PERSONAL_ROWS
-        }
-
     async def purge(self, account: AccountRef) -> None:
-        """Delete the person's personal rooms in `account.home`; the rest goes by cascade."""
+        """Delete the person's personal rooms in the database; the rest goes by cascade."""
         rooms = _table(RoomRecord)
-        async with self._transactions.begin(TenancyScope(account.home, account.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(account.user_id)) as session:
             await session.execute(
                 delete(rooms).where(rooms.c.owner_id == account.user_id, rooms.c.org_id.is_(None))
             )
@@ -152,7 +131,7 @@ class MeetingsAccountData:
             .label(table.name)
             for table in tables
         ]
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             found = (await session.execute(select(*checks))).one()
         return tuple(table.name for table, holds in zip(tables, found, strict=True) if holds)

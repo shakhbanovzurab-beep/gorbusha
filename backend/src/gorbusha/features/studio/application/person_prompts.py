@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger, EffectScope
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
@@ -73,7 +73,7 @@ class PersonPrompts:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         sources: tuple[EffectLedger, PortDirectory],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

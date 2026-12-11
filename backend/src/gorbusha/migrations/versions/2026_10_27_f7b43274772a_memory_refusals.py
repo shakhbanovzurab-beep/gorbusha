@@ -12,7 +12,6 @@ from alembic import op
 from pgvector.sqlalchemy import HALFVEC
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
@@ -20,19 +19,16 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "f7b43274772a"
 down_revision: str | None = "60cb2ba1c6aa"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "memory_refusals"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the traces, personal and read by the sweep role."""
     op.create_table(
@@ -52,7 +48,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_sweeper(TABLE, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the traces."""
     revoke_from_sweeper(TABLE)

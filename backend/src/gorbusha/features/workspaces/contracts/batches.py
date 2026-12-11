@@ -6,7 +6,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.workspaces.contracts import PublicAccount
 
@@ -24,7 +23,7 @@ class PublicAccountsReader(Protocol):
 class AccountAvatarReader(Protocol):
     """The account's uploaded avatar, as a short-lived public link."""
 
-    async def urls(self, home: Home, org_ids: Collection[UUID]) -> Mapping[UUID, str | None]:
+    async def urls(self, org_ids: Collection[UUID]) -> Mapping[UUID, str | None]:
         """A link to each account's avatar, or None when it has none."""
         ...
 
@@ -32,15 +31,15 @@ class AccountAvatarReader(Protocol):
 class AccountAvatarService(AccountAvatarReader, Protocol):
     """The current account's avatar, changed from its settings."""
 
-    async def set(self, home: Home, org_id: UUID, user_id: UUID, data: bytes) -> str | None:
+    async def set(self, org_id: UUID, user_id: UUID, data: bytes) -> str | None:
         """Store a checked image as the account's avatar and return its link."""
         ...
 
-    async def clear(self, home: Home, org_id: UUID, user_id: UUID) -> None:
+    async def clear(self, org_id: UUID, user_id: UUID) -> None:
         """Remove the account's avatar."""
         ...
 
-    async def url(self, home: Home, key: str | None) -> str | None:
+    async def url(self, key: str | None) -> str | None:
         """A link to the stored avatar, or None."""
         ...
 

@@ -245,7 +245,7 @@ class TurnRouting:
         if not toolsets.needs_capabilities() or payload.user_id is None:
             return None
         try:
-            snapshot = await self._ports.get(ENTITLEMENTS).snapshot(payload.home, payload.user_id)
+            snapshot = await self._ports.get(ENTITLEMENTS).snapshot(payload.user_id)
         except EntitlementsUnavailableError:
             # Тариф не прочитан: инструменты с возможностью тарифа не предлагаются (inv-3).
             log.warning("Возможности тарифа для хода Leo не прочитаны")

@@ -5,13 +5,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.application.sql_query import (
-    SqlAnswer,
-    SqlRunner,
-    StoreSqlRunner,
-)
+from gorbusha.features.catalog.application.sql_query import SqlAnswer, SqlRunner, StoreSqlRunner
 from gorbusha.features.catalog.channels.http.access import (
     AccountAccess,
     require_prices,
@@ -46,7 +42,7 @@ def answer_out(answer: SqlAnswer) -> SqlResultOut:
 
 
 def build_query_router(
-    runner: SqlRunner, transactions: HomeTransactions, ports: PortDirectory
+    runner: SqlRunner, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """One allowed statement over the supplier's catalogue tables."""
     router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
@@ -58,13 +54,13 @@ def build_query_router(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> SqlResultOut:
         """Run one statement; row-level security keeps every row inside the account."""
-        return answer_out(await runner.run(access.home, access.account_id, body.sql))
+        return answer_out(await runner.run(access.account_id, body.sql))
 
     return router
 
 
 def build_store_query_router(
-    runner: StoreSqlRunner, transactions: HomeTransactions, ports: PortDirectory
+    runner: StoreSqlRunner, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The shop's read-only SQL over the market views and the public supplier directory."""
     router = APIRouter(prefix="/v1/store", tags=["catalog"])
@@ -76,6 +72,6 @@ def build_store_query_router(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> SqlResultOut:
         """Run one read-only statement; writes and internal tables are refused."""
-        return answer_out(await runner.run(access.home, access.account_id, body.sql))
+        return answer_out(await runner.run(access.account_id, body.sql))
 
     return router

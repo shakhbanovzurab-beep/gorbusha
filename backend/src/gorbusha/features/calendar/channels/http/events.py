@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.calendar.application.events import (
     CalendarEvents,
@@ -159,7 +159,7 @@ def event_out(facts: EventFacts) -> EventOut:
 
 
 def build_calendar_router(
-    events: CalendarEvents, transactions: HomeTransactions, ports: PortDirectory
+    events: CalendarEvents, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The account's events between two moments, and one event's detail."""
     router = APIRouter(prefix="/v1/calendar", tags=["calendar"])
@@ -173,40 +173,35 @@ def build_calendar_router(
         q: Annotated[str | None, Query(max_length=200)] = None,
     ) -> list[EventOut]:
         """Occurrences overlapping [from, to), earliest first, optionally matching the text."""
-        return [
-            event_out(row)
-            for row in await events.list(who.home, who.account_id, start, end, text=q)
-        ]
+        return [event_out(row) for row in await events.list(who.account_id, start, end, text=q)]
 
     @router.get("/events/{event_id}")
     async def get_event(
         who: Annotated[CalendarAccess, Depends(access)], event_id: UUID
     ) -> EventOut:
         """One event with its resolved platform link."""
-        return event_out(await events.get(who.home, who.account_id, who.user_id, event_id))
+        return event_out(await events.get(who.account_id, who.user_id, event_id))
 
     @router.post("/events", status_code=201)
     async def create_event(
         who: Annotated[CalendarAccess, Depends(access)], body: EventIn
     ) -> EventOut:
         """Create the event in the account's default calendar."""
-        return event_out(await events.create(who.home, who.account_id, who.user_id, body.draft()))
+        return event_out(await events.create(who.account_id, who.user_id, body.draft()))
 
     @router.patch("/events/{event_id}")
     async def change_event(
         who: Annotated[CalendarAccess, Depends(access)], event_id: UUID, body: EventIn
     ) -> EventOut:
         """Replace the event's fields."""
-        return event_out(
-            await events.update(who.home, who.account_id, who.user_id, event_id, body.draft())
-        )
+        return event_out(await events.update(who.account_id, who.user_id, event_id, body.draft()))
 
     @router.delete("/events/{event_id}", status_code=204)
     async def cancel_event(
         who: Annotated[CalendarAccess, Depends(access)], event_id: UUID
     ) -> Response:
         """Cancel the event."""
-        await events.delete(who.home, who.account_id, event_id)
+        await events.delete(who.account_id, event_id)
         return Response(status_code=204)
 
     return router

@@ -14,18 +14,14 @@ from gorbusha.core.db.migration_scope import (
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "d82f3b6c1e47"
 down_revision: str | None = "c41d7e9a2b85"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the domain directory, open to the application role."""
     op.create_table(
@@ -52,7 +48,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, "directory_domains", APPLICATION_WRITES)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the domain directory."""
     revoke_from_application(scope, "directory_domains")

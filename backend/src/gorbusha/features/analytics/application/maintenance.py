@@ -3,7 +3,6 @@
 from datetime import UTC, date, datetime, timedelta
 
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
 from gorbusha.features.analytics.application.reconcile import AnalyticsReconciler
@@ -25,10 +24,10 @@ class AnalyticsMaintenanceService(AnalyticsMaintenance):
         self._reconciler = reconciler
         self._business = business
 
-    async def rebuild(self, home: Home, days: int) -> int:
+    async def rebuild(self, days: int) -> int:
         start, today = self._window(days)
-        await self._projector.rebuild_range(home, start, today)
-        return await self._reconciler.reconcile_range(home, days)
+        await self._projector.rebuild_range(start, today)
+        return await self._reconciler.reconcile_range(days)
 
     async def rebuild_ecosystem(self, days: int) -> None:
         start, today = self._window(days)

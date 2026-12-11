@@ -4,7 +4,6 @@ import uuid
 from datetime import date, timedelta
 from http import HTTPStatus
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.notes.application.pipeline import StageWork
 from gorbusha.features.notes.domain.runs import RunSource, RunState, Stage
 from gorbusha.features.notes.domain.transcript_text import numbered, rendered
@@ -124,7 +123,7 @@ async def test_a_rewrite_with_another_template_keeps_the_findings_and_their_ids(
     before = {f.id for f in await notes_bench.findings(meeting)}
     person = meeting.scope.user_id
     assert person is not None
-    headers = {**bearer(Home.EU, person), "Idempotency-Key": "rewrite-1"}
+    headers = {**bearer(person), "Idempotency-Key": "rewrite-1"}
     path = f"/v1/notes/{meeting.meeting_id}/write-up"
 
     accepted = await notes_bench.http.post(path, json={"template_id": "oneOnOne"}, headers=headers)
@@ -216,16 +215,3 @@ async def test_a_meeting_over_the_budget_is_read_whole_and_its_write_up_keeps_th
     assert closing == shown[len(shown) - len(closing) :]
     assert shown[0] not in closing
     assert len(closing) > 1
-
-
-async def test_a_russian_meeting_without_consent_fails_its_run_at_once(
-    notes_bench: NotesBench,
-) -> None:
-    meeting = await notes_bench.meeting(LAUNCH_LINES, home=Home.RU)
-    notes_bench.model.answer("window", LAUNCH["findings"])
-
-    assert await notes_bench.drive(meeting.first)
-
-    _, _, run = await notes_bench.notes_or_run(meeting)
-    assert (RunState(run.state), run.error_code) == (RunState.FAILED, "consent_required")
-    assert notes_bench.model.asked == []

@@ -1,4 +1,4 @@
-"""Identity's pure rules: addresses, the directory key, homes, passwords, account states."""
+"""Identity's pure rules: addresses, the directory key, countries, passwords, account states."""
 
 import hmac
 
@@ -6,19 +6,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.domain.accounts import (
     AccountState,
     SignInRefusal,
     sign_in_refusal,
 )
+from gorbusha.features.identity.domain.countries import CountryCode, InvalidCountryError
 from gorbusha.features.identity.domain.directory import email_hmac
 from gorbusha.features.identity.domain.emails import InvalidEmailError, normalize_email
-from gorbusha.features.identity.domain.homes import (
-    CountryCode,
-    InvalidCountryError,
-    home_for_country,
-)
 from gorbusha.features.identity.domain.passwords import (
     PasswordProblem,
     bcrypt_input,
@@ -76,12 +71,6 @@ def test_the_directory_key_is_hmac_sha256_of_the_normalised_address() -> None:
     assert email_hmac(b"x" * 32, email) != email_hmac(KEY, email)
 
 
-def test_russia_lives_in_the_russian_home_every_other_country_in_the_eu() -> None:
-    assert home_for_country(CountryCode("RU")) is Home.RU
-    assert home_for_country(CountryCode("DE")) is Home.EU
-    assert home_for_country(CountryCode("KZ")) is Home.EU
-
-
 @pytest.mark.parametrize("value", ["ru", "RUS", "R", "1A", ""])
 def test_a_country_is_an_iso_alpha_2_code(value: str) -> None:
     with pytest.raises(InvalidCountryError):
@@ -112,7 +101,6 @@ def test_only_an_active_or_scheduled_account_opens_after_a_correct_password() ->
         AccountState.FROZEN: SignInRefusal.FROZEN,
         AccountState.BANNED: SignInRefusal.BANNED,
         AccountState.DELETING: SignInRefusal.DISABLED,
-        AccountState.TRANSFERRING: SignInRefusal.DISABLED,
         AccountState.DELETED: SignInRefusal.DISABLED,
     }
     assert {refusal.value for refusal in SignInRefusal} == {

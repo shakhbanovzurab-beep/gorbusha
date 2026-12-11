@@ -3,19 +3,17 @@
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "a7b8c9d0e1f2"
 down_revision: str | None = "e1f2a3b4c5d6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 OLD_STATES = "'browse', 'name', 'phone', 'address', 'confirm'"
 NEW_STATES = "'browse', 'name', 'phone', 'address', 'confirm', 'ai'"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the buyer's AI consent and the assistant's dialog state."""
     del scope
@@ -31,7 +29,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the AI step and the consent; a buyer keeps the rest of their data."""
     del scope

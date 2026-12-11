@@ -5,7 +5,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -13,17 +12,14 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "dd14a3e83ed7"
 down_revision: str | None = "9e8ad8507a42"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the settings row and the run history."""
     op.create_table(
@@ -73,7 +69,6 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_sweeper(table, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the settings and the run history."""
     for table in ("catalog_runs", "catalog_automation"):

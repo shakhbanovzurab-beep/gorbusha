@@ -13,7 +13,7 @@ from typing import Any, Final
 
 from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler, TaskKind
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.notes.application.hidden_meetings import HiddenMeetings
 from gorbusha.features.notes.application.pipeline import PipelineEngine
@@ -25,12 +25,12 @@ from gorbusha.features.notes.application.transcript_archiver import TranscriptAr
 
 def tick(
     name: str, deadline: timedelta = timedelta(seconds=50), queue: TaskQueue = TaskQueue.DEFAULT
-) -> TaskDeclaration[HomeTaskPayload]:
-    """A per-home tick of meetings, not retried: the next one repeats it."""
+) -> TaskDeclaration[ScopedTaskPayload]:
+    """A tick of meetings, not retried: the next one repeats it."""
     return TaskDeclaration(
         name=name,
         queue=queue,
-        payload=HomeTaskPayload,
+        payload=ScopedTaskPayload,
         deadline=deadline,
         retry=NO_RETRY,
         kind=TaskKind.TICK,
@@ -59,23 +59,23 @@ def task_handlers(
     live, hidden, archiver = sweeps
     engine, recovery = pipeline
 
-    async def end_forgotten(payload: HomeTaskPayload) -> None:
-        await live.end_forgotten(payload.home)
+    async def end_forgotten(payload: ScopedTaskPayload) -> None:
+        await live.end_forgotten()
 
-    async def settle_ended(payload: HomeTaskPayload) -> None:
-        await live.settle(payload.home)
+    async def settle_ended(payload: ScopedTaskPayload) -> None:
+        await live.settle()
 
-    async def recover_runs(payload: HomeTaskPayload) -> None:
-        await recovery.run(payload.home)
+    async def recover_runs(payload: ScopedTaskPayload) -> None:
+        await recovery.run()
 
     async def run_stage(payload: StagePayload) -> None:
         await engine.run_stage(payload)
 
-    async def purge_hidden(payload: HomeTaskPayload) -> None:
-        await hidden.purge(payload.home)
+    async def purge_hidden(payload: ScopedTaskPayload) -> None:
+        await hidden.purge()
 
-    async def archive_transcripts(payload: HomeTaskPayload) -> None:
-        await archiver.run(payload.home)
+    async def archive_transcripts(payload: ScopedTaskPayload) -> None:
+        await archiver.run()
 
     return (
         TaskHandler(END_FORGOTTEN, end_forgotten),

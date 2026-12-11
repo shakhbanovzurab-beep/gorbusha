@@ -13,7 +13,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -22,7 +21,6 @@ from gorbusha.core.db.migration_scope import (
     open_function,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -35,7 +33,6 @@ revision: str = "e9c0d1e2f3a4"
 down_revision: str | None = "d8b9e0f1a2b3"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 STATUSES = "'active', 'revoked', 'expired'"
 ENVIRONMENTS = "'live', 'test'"
@@ -79,7 +76,6 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the tables, the key lookup and the partition window."""
     _keys()
@@ -254,7 +250,6 @@ def _telegram() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the lookup and the tables."""
     unregister_monthly_partitions(LOGS.table)

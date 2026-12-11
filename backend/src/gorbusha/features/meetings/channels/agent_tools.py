@@ -23,7 +23,7 @@ from gorbusha.core.agent_tools.results import (
     ToolErrorCode,
     ToolResult,
 )
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -58,12 +58,7 @@ def person(context: ToolContext) -> Person:
     if context.scope.user_id is None:
         message = "контекст инструмента без человека"
         raise ValueError(message)
-    return Person(
-        context.scope.user_id,
-        context.scope.home,
-        0,
-        account_id=context.scope.org_id,
-    )
+    return Person(context.scope.user_id, 0, account_id=context.scope.org_id)
 
 
 def shown(value: JsonValue) -> PreviewParam:
@@ -83,7 +78,7 @@ class MeetingTools:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[RoomBook, ActionItems, VideoServer],
         origin: str,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -175,7 +170,7 @@ class MeetingTools:
     ) -> ToolResult[CallEnded]:
         """The planned room closed once for the item's key, then its call ended in the SFU."""
         principal, room_id = person(context), UUID(str(effect.data["room_id"]))
-        scope = TenancyScope(principal.home, principal.user_id, effect.org_id)
+        scope = TenancyScope(principal.user_id, effect.org_id)
         try:
             async with self._transactions.begin(scope) as session:
                 record = await owned_room(

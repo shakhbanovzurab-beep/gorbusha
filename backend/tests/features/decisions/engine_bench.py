@@ -17,7 +17,6 @@ from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.decisions import Answer, Decision, DecisionRequest, NoulAnswer, ScoreAnswer
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.results import Usage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.decisions.application.asking import Asker
 from gorbusha.features.decisions.application.engine import DecisionEngine
@@ -80,18 +79,18 @@ class Terms:
 
 @dataclass
 class Rows:
-    """The rows the engine would write, by home."""
+    """The rows the engine would write."""
 
-    decisions: list[tuple[Home, dict[str, Any]]] = field(default_factory=list)
-    outcomes: list[tuple[Home, dict[str, Any]]] = field(default_factory=list)
+    decisions: list[dict[str, Any]] = field(default_factory=list)
+    outcomes: list[dict[str, Any]] = field(default_factory=list)
 
-    def add_decision(self, home: Home, row: dict[str, Any]) -> None:
+    def add_decision(self, row: dict[str, Any]) -> None:
         """Keep a decision's row."""
-        self.decisions.append((home, row))
+        self.decisions.append(row)
 
-    def add_outcome(self, home: Home, row: dict[str, Any]) -> None:
+    def add_outcome(self, row: dict[str, Any]) -> None:
         """Keep an outcome's row."""
-        self.outcomes.append((home, row))
+        self.outcomes.append(row)
 
 
 @dataclass
@@ -114,7 +113,7 @@ class Bench:
 def stored(
     policy: Policy[Any, Any], state: str, cuts: Mapping[str, Cut], revision: int = 1
 ) -> StoredPolicy:
-    """A version in force as the EU home keeps it."""
+    """A version in force as the database keeps it."""
     return StoredPolicy(policy.point, policy.version, state, revision, policy.digest(), cuts)
 
 
@@ -147,7 +146,6 @@ def bench(
 def card_call(
     rule: CardFriction = CardFriction.STANDARD,
     *,
-    home: Home = Home.EU,
     consent: bool = True,
     reversibility: Reversibility = Reversibility.REVERSIBLE,
 ) -> DecisionCall[CardFacts, CardFriction]:
@@ -158,7 +156,7 @@ def card_call(
         card="Создать задачи: «Отчёт», «Звонок»",
     )  # fmt: skip
     subject = Subject(SubjectKind.ACTION, uuid.uuid4())
-    scope = TenancyScope(home, uuid.uuid4())
+    scope = TenancyScope(uuid.uuid4())
     return DecisionCall(scope, consent, subject, facts, rule, "ru")
 
 

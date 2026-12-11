@@ -12,7 +12,7 @@ from typing import Protocol
 from gorbusha.core.ai.calls import CallContext, ModelRoute
 from gorbusha.core.ai.requests import ChatRequest
 from gorbusha.core.ai.results import ChatDelta
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.model_stream import DEFAULT_PACE, Pace
@@ -43,7 +43,7 @@ class ModelStreams(Protocol):
 class EngineParts:
     """What the engine works with in an agent worker."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     ai: ModelStreams
     route: ModelRoute | None
     run_log: RunLog

@@ -1,15 +1,15 @@
-"""Writing a cost row once per effect key, in the payer's home (inv-9, F6-C1, F6-C6).
+"""Writing a cost row once per effect key (inv-9, F6-C1, F6-C6).
 
-The writer runs after the provider call, never around it (§14 rule 1). One transaction in
-the payer's home records the effect key in core's ledger; the effect inserts the row and
+The writer runs after the provider call, never around it (§14 rule 1). One transaction
+records the effect key in core's ledger; the effect inserts the row and
 runs the settlements. A replayed key returns the stored row id and changes nothing. When
-the home does not take the write, the row goes to the deferred-record task, which writes it
+the database does not take the write, the row goes to the deferred-record task, which writes it
 later with the same key; when the task cannot be queued either, the row is lost, logged and
 counted, and the monitor of §16.4 shows it. A call on a latency budget — a Jev decision
-(ADR 0069 DL-D2) — hands its row to the same task at once (`later`), so the home's
+(ADR 0069 DL-D2) — hands its row to the same task at once (`later`), so the
 transaction never sits on its caller's path.
 
-Minute rows of live sessions (F6-C5) are written in batches: one transaction per home, person
+Minute rows of live sessions (F6-C5) are written in batches: one transaction per person
 and company claims every key of the batch at once, inserts the new rows with one statement and
 skips the keys already written, so a replayed flush writes nothing.
 """
@@ -30,8 +30,8 @@ from gorbusha.core.ai.costs.entries import CostEntry
 from gorbusha.core.ai.costs.records import ProviderCost
 from gorbusha.core.ai.costs.settlement import CostSettlements, SettledCost
 from gorbusha.core.ai.metrics import AiMetrics
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.batch import BatchKey, EffectBatch
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger, EffectScope
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -74,7 +74,7 @@ class CostWriter:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         effects: tuple[EffectLedger, EffectBatch],
         settlements: CostSettlements,
         sender: WorkSender,
@@ -101,10 +101,10 @@ class CostWriter:
             await observer(entries)
 
     async def record(self, entry: CostEntry) -> None:
-        """Write the row now, or hand it to the deferred task when its home does not answer."""
+        """Write the row now, or hand it to the deferred task when the database does not answer."""
         try:
             await self.write(entry)
-        except HomeUnavailableError:
+        except DatabaseUnavailableError:
             await self._defer(entry)
 
     async def later(self, entry: CostEntry) -> None:
@@ -134,16 +134,17 @@ class CostWriter:
 
     async def _repeated(self, entries: Sequence[CostEntry]) -> None:
         """Rows whose effect key was already written: billed again, kept once (inv-9)."""
-        await self._marks.mark("repeated", ((entry.home, entry.created_at) for entry in entries))
+        await self._marks.mark("repeated", (entry.created_at for entry in entries))
 
     async def record_many(self, entries: Sequence[CostEntry]) -> None:
-        """Write rows in one transaction per home, person and company; defer a home that is down."""
+        """Write rows in one transaction per person and company; defer them while the database is
+        down."""
         groups: dict[TenancyScope, dict[str, CostEntry]] = {}
         doubles: list[CostEntry] = []
         for entry in entries:
             # Совпавший ключ в одной пачке — одна строка: первая побеждает, как и в реестре.
             # Область — человека строки: расчёты пишут его строки под его row-level security.
-            scope = TenancyScope(entry.home, entry.user_id, entry.org_id)
+            scope = TenancyScope(entry.user_id, entry.org_id)
             group = groups.setdefault(scope, {})
             if group.setdefault(entry.effect_key, entry) is not entry:
                 doubles.append(entry)
@@ -151,16 +152,14 @@ class CostWriter:
         for scope, group in groups.items():
             try:
                 await self._write_group(scope, list(group.values()))
-            except HomeUnavailableError:
+            except DatabaseUnavailableError:
                 for entry in group.values():
                     await self._defer(entry)
             except SQLAlchemyError:
                 # Пачка одной компании не должна останавливать пачки остальных.
                 for _ in group:
                     self._metrics.lost()
-                log.exception(
-                    "Пачка строк стоимости не записана", home=scope.home.value, rows=len(group)
-                )
+                log.exception("Пачка строк стоимости не записана", rows=len(group))
 
     async def _write_group(self, scope: TenancyScope, entries: list[CostEntry]) -> None:
         keys = [BatchKey(entry.effect_key, entry.user_id, entry.org_id) for entry in entries]
@@ -215,27 +214,26 @@ class CostWriter:
         except TaskQueueUnavailableError:
             self._metrics.lost()
             log.error(
-                "Стоимость вызова потеряна: дом и очередь недоступны",
-                home=entry.home.value,
+                "Стоимость вызова потеряна: база и очередь недоступны",
                 provider=entry.provider,
                 model=entry.model,
                 cost_id=str(entry.cost_id),
             )
             return
         self._metrics.deferred()
-        log.warning("Стоимость вызова отложена в задачу", home=entry.home.value)
+        log.warning("Стоимость вызова отложена в задачу")
 
 
 def row_of(entry: CostEntry) -> dict[str, Any]:
     """The column values of an entry's row."""
-    values = entry.model_dump(exclude={"home", "cost_id"})
+    values = entry.model_dump(exclude={"cost_id"})
     values["id"] = entry.cost_id
     values["payer"] = "platform" if entry.platform_account else "user"
     return values
 
 
 def record_cost_handler(writer: CostWriter) -> TaskHandler[CostEntry]:
-    """The deferred-record task: the same write, retried while the home is down."""
+    """The deferred-record task: the same write, retried while the database is down."""
 
     async def record_cost(entry: CostEntry) -> None:
         await writer.write(entry)

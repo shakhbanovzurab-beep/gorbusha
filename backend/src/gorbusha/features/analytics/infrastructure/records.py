@@ -2,7 +2,7 @@
 
 Every row is rebuilt from orders, the catalogue and sales; nothing here is a source. The
 account's rows carry company isolation, so a supplier or a store reads only its own day.
-The ecosystem row holds no account id and lives in the platform's home: the operator reads
+The ecosystem row holds no account id the operator reads
 it without crossing a tenant.
 """
 
@@ -27,7 +27,6 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
-from gorbusha.core.kernel.homes import Home
 
 STATUSES = "'sent', 'processing', 'packed', 'shipped', 'delivered', 'cancelled'"
 EMPTY_OBJECT = text("'{}'::jsonb")
@@ -129,7 +128,7 @@ class EcosystemDaily(ModelBase):
             "orders >= 0 AND stores >= 0 AND suppliers >= 0", name="counts_not_negative"
         ),
         CheckConstraint("amount >= 0 AND average_price >= 0", name="money_not_negative"),
-        {"info": table_info(homes=(Home.EU,))},
+        {"info": table_info()},
     )
 
     day: Mapped[date] = mapped_column(Date, primary_key=True)

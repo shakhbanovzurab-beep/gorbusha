@@ -24,7 +24,6 @@ REQUEST_LABELS = {
     "http_response_status_code",
     "url_scheme",
     "error_type",
-    "home",
 }
 LABELS = {
     "http_server_request_duration_seconds_bucket": REQUEST_LABELS | {"le"},

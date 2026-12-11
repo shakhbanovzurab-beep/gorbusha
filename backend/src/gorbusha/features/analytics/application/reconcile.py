@@ -12,10 +12,9 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
@@ -54,7 +53,7 @@ class AnalyticsReconciler:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         parts: ReconcilerParts,
         business: BusinessCalendar,
@@ -66,40 +65,37 @@ class AnalyticsReconciler:
         self._metrics = parts.metrics
         self._business = business
 
-    async def reconcile_range(self, home: Home, days: int) -> int:
+    async def reconcile_range(self, days: int) -> int:
         """Check the last `days` business days; how many account-days disagreed."""
         today = self._business.date_of(datetime.now(UTC))
         drifted = 0
         for offset in range(days):
-            drifted += await self._reconcile_day(home, today - timedelta(days=offset))
+            drifted += await self._reconcile_day(today - timedelta(days=offset))
         if drifted == 0:
-            async with self._transactions.begin(TenancyScope(home)) as session:
+            async with self._transactions.begin(TenancyScope()) as session:
                 await _state(session, "ok", today, {"checked_days": days})
         return drifted
 
-    async def _reconcile_day(self, home: Home, day: date) -> int:
-        accounts, rows, expected = await self._compare(home, day)
+    async def _reconcile_day(self, day: date) -> int:
+        accounts, rows, expected = await self._compare(day)
         mismatched = _mismatches(accounts, rows, expected)
         if not mismatched:
             return 0
-        await self._alert(home, day, mismatched)
-        await self._projector.rebuild_day(home, day)
+        await self._alert(day, mismatched)
+        await self._projector.rebuild_day(day)
         log.warning(
             "День аналитики расходился с источником и пересобран",
-            home=home.value,
             day=day.isoformat(),
             accounts=len(mismatched),
         )
         return len(mismatched)
 
     async def _compare(
-        self, home: Home, day: date
+        self, day: date
     ) -> tuple[dict[UUID, AccountFacts], dict[UUID, AccountDaily], dict[UUID, _Expected]]:
         start = self._business.midnight(day)
         end = self._business.midnight(day + timedelta(days=1))
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             accounts = {
                 row.org_id: row
                 for row in await self._ports.get(ACCOUNT_READER).all_accounts(session)
@@ -131,14 +127,14 @@ class AnalyticsReconciler:
             )
         return accounts, rows, expected
 
-    async def _alert(self, home: Home, day: date, accounts: Sequence[UUID]) -> None:
-        self._metrics.drifted(home, len(accounts))
+    async def _alert(self, day: date, accounts: Sequence[UUID]) -> None:
+        self._metrics.drifted(len(accounts))
         detail = {
             "day": day.isoformat(),
             "accounts": [str(account) for account in accounts[:20]],
             "count": len(accounts),
         }
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             await _state(session, "drift", day, detail)
             await self._outbox.add(session, ProjectionDrift(day=day, accounts=len(accounts)))
 

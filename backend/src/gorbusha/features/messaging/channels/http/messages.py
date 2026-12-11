@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.conversations import Conversations
@@ -20,10 +20,7 @@ from gorbusha.features.messaging.application.messages import (
     MessagePage,
     Messages,
 )
-from gorbusha.features.messaging.channels.http.access import (
-    MessagingAccess,
-    require_member,
-)
+from gorbusha.features.messaging.channels.http.access import MessagingAccess, require_member
 from gorbusha.features.messaging.channels.http.out import (
     ConversationMessageOut,
     ConversationOut,
@@ -106,12 +103,12 @@ class ReactionIn(BaseModel):
 
 
 def _actor(access: MessagingAccess) -> Actor:
-    return Actor(access.home, access.account_id, access.user_id, access.kind)
+    return Actor(access.account_id, access.user_id, access.kind)
 
 
 def build_messages_router(
     messages: Messages,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """History, sends and batch deletion of a conversation's messages."""
@@ -181,7 +178,7 @@ def build_messages_router(
 def build_message_actions_router(
     messages: Messages,
     conversations: Conversations,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """Edit, delete, react and pin one message."""
@@ -239,7 +236,7 @@ def build_message_actions_router(
 
 
 def build_message_attachment_router(
-    messages: Messages, transactions: HomeTransactions, ports: PortDirectory
+    messages: Messages, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The signed download link of one attachment."""
     router = APIRouter(

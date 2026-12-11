@@ -3,9 +3,8 @@
 Steps, in order, each named when it fails (§3.11):
 
 1. `features` — no slice is listed twice;
-2. `databases` — one engine per home, the check of each home's identity and schema: another
-   home's database or a schema behind the code stops the start, a home out of reach does
-   not (F1-D8);
+2. `databases` — one engine and the check of its schema: a schema behind the code stops
+   the start, a database out of reach does not (F1-D8);
 3. `shared_services` — Valkey, the cache and the bucket; none is contacted here, so an
    outage of one never stops the start (§13.2);
 4. `tasks` — the brokers, the sender and the outbox of the listed event classes;
@@ -21,10 +20,9 @@ Everything opened is closed in reverse order when the block ends: slices first, 
 clients, then the engines.
 """
 
-from collections.abc import AsyncIterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Sequence
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass, replace
-from types import MappingProxyType
 
 import structlog
 from redis.asyncio import Redis
@@ -48,13 +46,13 @@ from gorbusha.core.cache.metrics import CacheMetrics
 from gorbusha.core.cache.redis_cache import RedisCache
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.db.engines import HomeDatabases
-from gorbusha.core.db.home_checks import HomeGate, HomeState
+from gorbusha.core.db.database_checks import DatabaseGate, DatabaseState
+from gorbusha.core.db.engines import Databases
 from gorbusha.core.db.metrics import DatabaseMetrics, register_pool_occupancy
 from gorbusha.core.db.migrations import MigrationHistory
 from gorbusha.core.db.partitions.system import partition_task_handlers
 from gorbusha.core.db.partitions.upkeep import PartitionMetrics
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.system import email_task_handlers
 from gorbusha.core.events.catalog import EventCatalog, EventTypes
 from gorbusha.core.events.metrics import EventMetrics
@@ -62,13 +60,12 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.events.resources import EventResources
 from gorbusha.core.events.system import event_task_handlers
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts, combine_parts
-from gorbusha.core.health.dependencies import home_probe, redis_probe, storage_probe
+from gorbusha.core.health.dependencies import database_probe, redis_probe, storage_probe
 from gorbusha.core.health.probes import DependencyProbe, check_probe_names
 from gorbusha.core.idempotency.batch import EffectBatch
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.idempotency.system import effect_key_task_handlers
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kv.connection import connect_redis
 from gorbusha.core.kv.locks import DistributedLocks
 from gorbusha.core.kv.metrics import KeyValueMetrics
@@ -106,10 +103,10 @@ class _Process:
 
 
 @dataclass(frozen=True, slots=True)
-class _Homes:
-    databases: HomeDatabases
-    gate: HomeGate
-    transactions: HomeTransactions
+class _Database:
+    databases: Databases
+    gate: DatabaseGate
+    transactions: Transactions
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,8 +122,8 @@ class _Writers:
 class _Clients:
     valkey: Redis
     cache: Redis
-    objects: Mapping[Home, ObjectStorage]
-    uploads: Mapping[Home, MultipartUploads]
+    objects: ObjectStorage
+    uploads: MultipartUploads
 
 
 @asynccontextmanager
@@ -142,7 +139,7 @@ async def open_platform(
         check_features(features)
     async with AsyncExitStack() as stack:
         with start_step("databases"):
-            homes = await _open_homes(process, stack)
+            database = await _open_database(process, stack)
         with start_step("shared_services"):
             clients = await _open_clients(process, stack)
         with start_step("tasks"):
@@ -152,7 +149,7 @@ async def open_platform(
             effects = EffectLedger(effect_keys)
         with start_step("ai"):
             dependencies = AiDependencies(
-                homes.transactions,
+                database.transactions,
                 tasks.sender,
                 effects,
                 EffectBatch(effect_keys),
@@ -163,9 +160,9 @@ async def open_platform(
             )
             ai = await open_ai(settings, dependencies, stack)
         with start_step("email"):
-            email = open_email(settings, homes.transactions, telemetry.registry)
+            email = open_email(settings, database.transactions, telemetry.registry)
         writers = _Writers(tasks, outbox, effects, ai, email)
-        services = _core_services(process, homes, clients, writers)
+        services = _core_services(process, database, clients, writers)
         services = replace(services, shareable=tuple(shareable_resources(features)))
         built: list[FeatureParts] = []
         for feature in features:
@@ -178,16 +175,16 @@ async def open_platform(
         with start_step("events"):
             events = EventResources(
                 catalog=EventCatalog(platform_events(features), parts.subscriptions),
-                transactions=homes.transactions,
+                transactions=database.transactions,
                 metrics=EventMetrics(telemetry.registry),
                 tracer_provider=telemetry.tracer_provider,
             )
             tasks.register(
                 [
                     *event_task_handlers(events, tasks.sender),
-                    *effect_key_task_handlers(homes.transactions, effect_keys),
+                    *effect_key_task_handlers(database.transactions, effect_keys),
                     *partition_task_handlers(
-                        homes.transactions, PartitionMetrics(telemetry.registry)
+                        database.transactions, PartitionMetrics(telemetry.registry)
                     ),
                     *writers.ai.task_handlers(),
                     *email_task_handlers(email.delivery, tasks.sender),
@@ -198,32 +195,32 @@ async def open_platform(
             email.install(parts.email_templates)
             install_agent_tools(features, built, services.agent_tools)
             install_ports(
-                features, built, services.ports, core_account_data_bindings(homes.transactions)
+                features, built, services.ports, core_account_data_bindings(database.transactions)
             )
             check_account_handlers(account_data_specs(features), services.ports)
         with start_step("schedule"):
             jobs = scheduled_jobs(parts, tasks)
         with start_step("probes"):
-            probes = (*_core_probes(homes, clients), *parts.probes)
+            probes = (*_core_probes(database, clients), *parts.probes)
             check_probe_names(probes)
         yield Platform(services, tasks, events, parts, probes, jobs)
 
 
-async def _open_homes(process: _Process, stack: AsyncExitStack) -> _Homes:
+async def _open_database(process: _Process, stack: AsyncExitStack) -> _Database:
     telemetry = process.telemetry
-    databases = HomeDatabases.create(
-        {home: process.settings.homes[home].database_url for home in active_homes()},
+    databases = Databases.create(
+        process.settings.database.database_url,
         process.role,
         tracer_provider=telemetry.tracer_provider,
     )
     stack.push_async_callback(databases.dispose)
     register_pool_occupancy(telemetry.registry, databases)
     metrics = DatabaseMetrics(telemetry.registry)
-    gate = HomeGate(databases, MigrationHistory.load(), metrics)
-    for check in await gate.verify_at_start():
-        if check.state is HomeState.VERIFIED:
-            log.info("База дома проверена", home=check.home.value, revision=check.revision)
-    return _Homes(databases, gate, HomeTransactions(databases, gate, metrics))
+    gate = DatabaseGate(databases, MigrationHistory.load(), metrics)
+    check = await gate.verify_at_start()
+    if check.state is DatabaseState.VERIFIED:
+        log.info("База проверена", revision=check.revision)
+    return _Database(databases, gate, Transactions(databases, gate, metrics))
 
 
 async def _open_clients(process: _Process, stack: AsyncExitStack) -> _Clients:
@@ -235,32 +232,27 @@ async def _open_clients(process: _Process, stack: AsyncExitStack) -> _Clients:
     stack.push_async_callback(valkey.aclose)
     cache = connect_redis(settings.shared_services.redis_cache_url, client_name, tracer)
     stack.push_async_callback(cache.aclose)
-    # Бакет у каждого дома свой, и провайдеры могут различаться: клиент на дом (ADR 0044).
-    metrics = StorageMetrics(telemetry.registry)
-    objects: dict[Home, ObjectStorage] = {}
-    uploads: dict[Home, MultipartUploads] = {}
-    for home, storage in settings.storage.items():
-        s3 = await stack.enter_async_context(open_s3_client(storage))
-        calls = S3Calls(home, storage.s3_bucket, metrics, tracer)
-        objects[home] = S3ObjectStorage(s3, calls)
-        uploads[home] = S3MultipartUploads(s3, calls)
+    # Бакет один (ADR 0094).
+    storage = settings.storage
+    s3 = await stack.enter_async_context(open_s3_client(storage))
+    calls = S3Calls(storage.s3_bucket, StorageMetrics(telemetry.registry), tracer)
     return _Clients(
         valkey=valkey,
         cache=cache,
-        objects=MappingProxyType(objects),
-        uploads=MappingProxyType(uploads),
+        objects=S3ObjectStorage(s3, calls),
+        uploads=S3MultipartUploads(s3, calls),
     )
 
 
 def _core_services(
-    process: _Process, homes: _Homes, clients: _Clients, writers: _Writers
+    process: _Process, database: _Database, clients: _Clients, writers: _Writers
 ) -> CoreServices:
     telemetry = process.telemetry
     kv_metrics = KeyValueMetrics(telemetry.registry)
     return CoreServices(
         settings=process.settings,
         role=process.role,
-        transactions=homes.transactions,
+        transactions=database.transactions,
         tasks=writers.tasks.sender,
         outbox=writers.outbox,
         effects=writers.effects,
@@ -283,10 +275,10 @@ def _core_services(
     )
 
 
-def _core_probes(homes: _Homes, clients: _Clients) -> tuple[DependencyProbe, ...]:
+def _core_probes(database: _Database, clients: _Clients) -> tuple[DependencyProbe, ...]:
     return (
-        *(home_probe(home, homes.databases, homes.gate) for home in active_homes()),
+        database_probe(database.databases, database.gate),
         redis_probe("valkey", clients.valkey),
         redis_probe("cache", clients.cache),
-        *(storage_probe(home, clients.objects[home]) for home in active_homes()),
+        storage_probe(clients.objects),
     )

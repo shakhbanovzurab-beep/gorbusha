@@ -9,9 +9,8 @@ from sqlalchemy import ScalarSelect, delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import (
@@ -43,28 +42,28 @@ class VendorFacts:
 class Vendors:
     """Creates, lists, renames and deletes the account's upstream vendors."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def create(self, home: Home, org_id: UUID, name: str) -> VendorFacts:
+    async def create(self, org_id: UUID, name: str) -> VendorFacts:
         """A vendor unique by normalized name inside the account."""
         clean = _clean_name(name)
         vendor = Vendor(
             id=new_id(), org_id=org_id, name=clean, normalized_name=normalized_name(clean)
         )
         try:
-            async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
                 session.add(vendor)
                 await session.flush()
         except IntegrityError as error:
             raise AppError("vendor_exists", HTTPStatus.CONFLICT) from error
         return VendorFacts(vendor.id, vendor.name, 0, 0, 0, None)
 
-    async def rename(self, home: Home, org_id: UUID, vendor_id: UUID, name: str) -> VendorFacts:
+    async def rename(self, org_id: UUID, vendor_id: UUID, name: str) -> VendorFacts:
         """Rename a vendor; the normalized name stays unique inside the account."""
         clean = _clean_name(name)
         try:
-            async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+            async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
                 vendor = await session.get(Vendor, vendor_id, with_for_update=True)
                 if vendor is None or vendor.org_id != org_id:
                     raise AppError("vendor_not_found", HTTPStatus.NOT_FOUND)
@@ -76,10 +75,10 @@ class Vendors:
             raise AppError("vendor_exists", HTTPStatus.CONFLICT) from error
         return facts
 
-    async def delete(self, home: Home, org_id: UUID, vendor_id: UUID) -> None:
+    async def delete(self, org_id: UUID, vendor_id: UUID) -> None:
         """Remove a vendor with its price lists, offers and listings; shared products stay."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             vendor = await session.get(Vendor, vendor_id, with_for_update=True)
             if vendor is None or vendor.org_id != org_id:
                 raise AppError("vendor_not_found", HTTPStatus.NOT_FOUND)
@@ -115,11 +114,9 @@ class Vendors:
                 delete(Vendor).where(Vendor.id == vendor_id, Vendor.org_id == org_id)
             )
 
-    async def list(self, home: Home, org_id: UUID) -> tuple[VendorFacts, ...]:
+    async def list(self, org_id: UUID) -> tuple[VendorFacts, ...]:
         """The account's vendors, by name, with their price lists and offers."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = await session.execute(
                 select(
                     Vendor,

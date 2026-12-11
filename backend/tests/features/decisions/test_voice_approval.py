@@ -6,7 +6,6 @@ import uuid
 
 from gorbusha.core.ai.decisions import NoulAnswer
 from gorbusha.core.ai.errors import AiFailure
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.contracts.voice import VoiceApprovalFacts
 from gorbusha.features.decisions.application.engine import within_bounds
@@ -29,10 +28,10 @@ OUTSIDE = "gorbusha_decision_outcomes_outside_bounds_total"
 
 
 def reply(utterance: str = "да, давай") -> VoiceApprovalFacts:
-    """A reply to a card Leo read back, in the EU home with consent."""
+    """A reply to a card Leo read back, in the database with consent."""
     return VoiceApprovalFacts(
         read_back="Создать задачу\nНазвание: Позвонить Анне\nСрок: пятница",
-        utterance=utterance, language="ru", scope=TenancyScope(Home.EU, uuid.uuid4()),
+        utterance=utterance, language="ru", scope=TenancyScope(uuid.uuid4()),
         cross_border_consent=True, action_id=uuid.uuid4(),
     )  # fmt: skip
 
@@ -51,7 +50,7 @@ async def test_an_active_version_s_sure_yes_approves_and_is_counted() -> None:
     assert approved is True
     assert (counted(test, CONSENTS), counted(test, OUTSIDE)) == (1, 0)
     assert test.sample("gorbusha_decision_unsafe_outcomes_total", point="voice.approval") == 0
-    [(_, row)] = test.rows.decisions
+    [row] = test.rows.decisions
     assert (row["rule_outcome"], row["outcome"], row["source"]) == ("not_given", "given", "jev")
 
 

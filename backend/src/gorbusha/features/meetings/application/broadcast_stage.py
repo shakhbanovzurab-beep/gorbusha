@@ -16,7 +16,7 @@ from uuid import UUID
 
 from sqlalchemy import delete
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.application.broadcast_reads import (
@@ -82,10 +82,10 @@ class SeatChange:
 
 
 class BroadcastStage:
-    """The stage and the queues of broadcasts in every home."""
+    """The stage and the queues of broadcasts."""
 
     def __init__(
-        self, transactions: HomeTransactions, services: tuple[VideoServer, BroadcastQueues]
+        self, transactions: Transactions, services: tuple[VideoServer, BroadcastQueues]
     ) -> None:
         self._transactions = transactions
         self._server, self._queues = services
@@ -216,7 +216,7 @@ class BroadcastStage:
 
 
 def _scope(holder: PassHolder) -> TenancyScope:
-    return TenancyScope(holder.home, holder.owner_id, holder.org_id)
+    return TenancyScope(holder.owner_id, holder.org_id)
 
 
 def _seat(member: StreamMemberRecord, identities: list[str]) -> Seat:

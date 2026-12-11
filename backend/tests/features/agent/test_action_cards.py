@@ -14,7 +14,6 @@ from typing import Any, Final
 
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from tests.features.agent.action_bench import ActionBench
-from tests.features.agent.turn_bench import HOME
 from tests.features.agent.turn_doubles import Profiles
 from tests.features.billing.people_bench import bearer
 
@@ -35,7 +34,7 @@ def without_times(card: dict[str, Any]) -> dict[str, Any]:
 
 async def inbox(bench: ActionBench, person: uuid.UUID, query: str = "") -> dict[str, Any]:
     """The person's inbox page."""
-    answer = await bench.http.get(f"/v1/agent/actions{query}", headers=bearer((HOME, person)))
+    answer = await bench.http.get(f"/v1/agent/actions{query}", headers=bearer(person))
     assert answer.status_code == 200, answer.text
     page: dict[str, Any] = answer.json()
     return page
@@ -48,10 +47,10 @@ async def test_a_card_reads_in_the_person_s_language_everywhere(action_bench: Ac
     streamed = turn["card"]
 
     read = await action_bench.http.get(
-        f"/v1/agent/actions/{streamed['id']}", headers=bearer((HOME, person))
+        f"/v1/agent/actions/{streamed['id']}", headers=bearer(person)
     )
     stranger = await action_bench.http.get(
-        f"/v1/agent/actions/{streamed['id']}", headers=bearer((HOME, uuid.uuid4()))
+        f"/v1/agent/actions/{streamed['id']}", headers=bearer(uuid.uuid4())
     )
 
     assert {key: streamed[key] for key in ("tool", "title", "space", "origin", "status")} == {
@@ -98,7 +97,7 @@ async def test_the_history_s_answer_carries_its_card_as_it_stands(
     await action_bench.decide(person, turn["card"], "reject")
 
     history = await action_bench.turns.http.get(
-        f"/v1/agent/threads/{turn['thread']}/messages", headers=bearer((HOME, person))
+        f"/v1/agent/threads/{turn['thread']}/messages", headers=bearer(person)
     )
     with_cards = [
         (message["role"], [card["status"] for card in message["actions"]])
@@ -117,9 +116,7 @@ async def test_a_card_names_the_data_it_changed_once_it_has_run(action_bench: Ac
     approved = await action_bench.decide(person, waiting, "approve")
     await action_bench.queue.settle()
     refused = await action_bench.decide(person, rejected, "reject")
-    read = await action_bench.http.get(
-        f"/v1/agent/actions/{waiting['id']}", headers=bearer((HOME, person))
-    )
+    read = await action_bench.http.get(f"/v1/agent/actions/{waiting['id']}", headers=bearer(person))
 
     assert (waiting["status"], waiting["invalidates"]) == ("proposed", [])
     assert (approved.json()["status"], approved.json()["invalidates"]) == ("succeeded", ["tasks"])

@@ -21,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.health import break_connection
@@ -110,7 +110,7 @@ class Completer:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         tools: CallbackTools,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -206,7 +206,7 @@ class Completer:
             external_account_id=identity.external_account_id, account_label=identity.label,
             scopes=granted, meta=identity.meta, replace_scopes=descriptor.reports_granted_scopes,
         )  # fmt: skip
-        scope = TenancyScope(flow.home, flow.user_id, flow.org_id)
+        scope = TenancyScope(flow.user_id, flow.org_id)
         membership: UUID | None = None
         async with self._transactions.begin(scope) as session:
             if flow.owner is Owner.WORKSPACE and flow.org_id is not None:

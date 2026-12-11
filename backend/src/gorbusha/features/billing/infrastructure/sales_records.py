@@ -1,4 +1,4 @@
-"""A person's sales inquiries in their home (revision `d4a8b1f3e602`)."""
+"""A person's sales inquiries (revision `d4a8b1f3e602`)."""
 
 from datetime import datetime
 from uuid import UUID

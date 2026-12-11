@@ -14,8 +14,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import select, update
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.domain.rooms import ClosedBy, RoomState
@@ -25,11 +24,11 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class AccountRooms:
-    """Closing a person's open rooms in their home."""
+    """Closing a person's open rooms."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         server: VideoServer,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -37,11 +36,9 @@ class AccountRooms:
         self._server = server
         self._clock = clock
 
-    async def close_all(self, home: Home, user_id: UUID) -> int:
+    async def close_all(self, user_id: UUID) -> int:
         """Close the person's open rooms; how many this run closed."""
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rooms = (
                 await session.execute(
                     select(RoomRecord.id, RoomRecord.org_id, RoomRecord.lk_room_name).where(
@@ -51,7 +48,7 @@ class AccountRooms:
             ).all()
         closed: list[str] = []
         for room_id, org_id, lk_room_name in rooms:
-            scope = TenancyScope(home, user_id, org_id)
+            scope = TenancyScope(user_id, org_id)
             async with self._transactions.begin(scope) as session:
                 now = self._clock()
                 done = await session.execute(

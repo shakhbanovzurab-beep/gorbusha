@@ -6,7 +6,7 @@ failed, rejected, expired and the rest of the state machine's ends;
 `gorbusha_agent_action_execution_seconds` from the approval to the action's end. The objective
 on approved actions — carried out or refused with a code within 30 s — reads
 `gorbusha_agent_approved_actions_total{result}`: `in_time`, `late`, or `unknown` when nobody can
-tell whether the change took effect. The hourly check of L-N5 sets, per home, the items
+tell whether the change took effect. The hourly check of L-N5 sets,, the items
 executed twice (`gorbusha_agent_items_executed_twice`) and executed without an approval
 (`gorbusha_agent_items_executed_unapproved`); both must stay 0.
 """
@@ -14,8 +14,6 @@ executed twice (`gorbusha_agent_items_executed_twice`) and executed without an a
 from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
-
-from gorbusha.core.kernel.homes import Home
 
 APPROVED_ACTIONS: Final = "gorbusha_agent_approved_actions_total"
 EXECUTED_TWICE: Final = "gorbusha_agent_items_executed_twice"
@@ -58,13 +56,13 @@ class ActionMetrics:
         self._twice = Gauge(
             EXECUTED_TWICE,
             "Пункты действий Leo, исполненные дважды за два последних часа (L-N5)",
-            ("home",),
+            (),
             registry=registry,
         )
         self._unapproved = Gauge(
             EXECUTED_UNAPPROVED,
             "Пункты действий Leo, исполненные без одобрения за два последних часа (L-N5)",
-            ("home",),
+            (),
             registry=registry,
         )
 
@@ -87,7 +85,7 @@ class ActionMetrics:
         )  # fmt: skip
         self._approved_ends.labels(result=result).inc()
 
-    def invariants(self, home: Home, twice: int, unapproved: int) -> None:
-        """The home's items executed twice and executed without an approval, as last checked."""
-        self._twice.labels(home=home.value).set(twice)
-        self._unapproved.labels(home=home.value).set(unapproved)
+    def invariants(self, twice: int, unapproved: int) -> None:
+        """the database's items executed twice and executed without an approval, as last checked."""
+        self._twice.set(twice)
+        self._unapproved.set(unapproved)

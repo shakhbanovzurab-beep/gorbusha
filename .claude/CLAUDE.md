@@ -84,19 +84,18 @@ A feature that demands attention without returning more of it does not belong in
 
 **Plan and status.** The work is split into packages in [docs/plan/REWRITE_PLAN.md](../docs/plan/REWRITE_PLAN.md); each package's state is in [docs/plan/STATUS.md](../docs/plan/STATUS.md); each package has a launch prompt in [docs/plan/prompts/](../docs/plan/prompts/). Gorbusha's domain is **https://gorbusha.tech** (the earlier domain decision is [ADR 0040](../docs/adr/0040-shosai-tech-is-the-domain.md)). `whisperer.one` is the draft's production server on a separate machine: v2 work does not touch it, and it matters only as the address the shipped native clients call.
 
-### Hosting constraints now
+### Hosting now
 
-The target architecture places data in two homes: PostgreSQL in Russia and in the EU, an S3 bucket per home ([ADR 0044](../docs/adr/0044-a-bucket-per-data-home.md); the EU home's bucket is in Russia until the owner moves it before launch), plus a managed Redis-compatible store (Valkey) in the EU. **The owner is adding these resources; until F4 connects them, they are not available to development.**
+Gorbusha keeps its data in **one PostgreSQL database in the EU**, reached over the private network, and **one private S3 bucket** (Timeweb `ru-1` until the owner moves it to the EU), plus Valkey ([ADR 0094](../docs/adr/0094-one-database-one-bucket-no-homes.md)). There are no data homes.
 
-- Code implements the target architecture as written, including home-aware data access. Do not simplify the design to fit today's hosting.
-- Develop and test against local containers.
-- Do not choose another provider or a workaround for the missing resources without asking the user.
+- Develop and test against local containers ([compose.dev.yaml](../compose.dev.yaml)); tests never touch the production database.
+- Do not choose another provider or a workaround for a missing resource without asking the user.
 
 ## Target architecture
 
 [docs/design/ARCHITECTURE.md](../docs/design/ARCHITECTURE.md) is the target architecture, fixed by the owner, with a diagram in [docs/design/architecture.html](../docs/design/architecture.html). It is normative: where it and an implementation disagree, the implementation is wrong, or the document is updated first.
 
-It defines product scope, non-functional targets, topology (one compute plane in the EU, two data homes in Russia and the EU), the process model and code layout, data placement and residency, tenancy and access control, the data model, invariants, interfaces, critical flows, async work, resilience, observability, delivery and the full technology stack.
+It defines product scope, non-functional targets, topology (one compute plane, one database and one bucket in the EU), the process model and code layout, data placement and residency, tenancy and access control, the data model, invariants, interfaces, critical flows, async work, resilience, observability, delivery and the full technology stack.
 
 Read the relevant section before you design or change a feature, a data model, an interface, an async flow or anything that touches residency, access or money. Keep the invariants (§9) and the engineering rules (§14) in every change.
 
@@ -192,7 +191,7 @@ This table is the base. The complete stack — drivers, managed services, AI pro
 | | npm | — | Package management and scripts |
 | **Data** | PostgreSQL | latest supported | Source of truth |
 | | Qdrant | latest stable | Vector database, RAG |
-| | Redis | latest stable | Cache, locks, rate limits, ephemeral state |
+| | Valkey | latest stable | Task streams, locks, rate limits, ephemeral state; the LRU cache in its own container |
 | | S3-compatible storage | — | Files, recordings, documents |
 | **Async work** | TaskIQ | latest stable | Background jobs and workers |
 | **AI** | Leo | — | Gorbusha's AI assistant |
@@ -252,7 +251,7 @@ The FastAPI skill is the primary engineering standard for the backend. Where it 
 
 ### Performance focus
 
-CPU, memory, the event loop, PostgreSQL, Redis, SQLAlchemy, network I/O, connection pools, TaskIQ, concurrency, locks, serialization, horizontal scaling.
+CPU, memory, the event loop, PostgreSQL, Valkey, SQLAlchemy, network I/O, connection pools, TaskIQ, concurrency, locks, serialization, horizontal scaling.
 
 Judge every architectural decision on performance, scalability, fault tolerance and operational readiness.
 
@@ -381,7 +380,7 @@ Tests are reproducible, independent of each other and have no effect on other te
 
 - Integration tests use a separate PostgreSQL server with the `pgvector` extension.
 - Connection parameters come only from environment variables.
-- **Never run tests against a production database.** Treat `DATABASE_URL` in `backend/.env` as production. Tests read only `TEST_*` variables (`TEST_HOME_RU_DATABASE_URL` and the others in [ADR 0009](../docs/adr/0009-test-databases-claimed-by-advisory-lock.md)) and must refuse to start if the target is not a test database.
+- **Never run tests against a production database.** Treat `DATABASE_URL` in `backend/.env` as production. Tests read only `TEST_*` variables (`TEST_HOME_EU_DATABASE_URL` and the others in [ADR 0009](../docs/adr/0009-test-databases-claimed-by-advisory-lock.md)) and must refuse to start if the target is not a test database.
 - Several prepared test databases exist so agents can run in parallel. Before a run, claim one that no other agent is using; the harness does it as ADR 0009 describes.
 
 ### Clean up after every run

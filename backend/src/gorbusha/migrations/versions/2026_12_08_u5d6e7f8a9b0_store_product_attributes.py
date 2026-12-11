@@ -3,18 +3,16 @@
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "u5d6e7f8a9b0"
 down_revision: str | None = "t4c5d6e7f8a9"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "store_products"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the fields a price list carries beside the name and SKU."""
     del scope
@@ -27,7 +25,6 @@ def upgrade(scope: MigrationScope) -> None:
         )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the product attributes."""
     del scope

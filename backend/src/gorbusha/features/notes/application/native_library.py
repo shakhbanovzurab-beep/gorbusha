@@ -15,7 +15,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile, Principal
 from gorbusha.features.notes.application.stored_findings import findings_of
@@ -78,7 +78,7 @@ class NativeLibrary:
     """Reads the person's meetings for the shipped clients."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, archive: TranscriptArchive
+        self, transactions: Transactions, ports: PortDirectory, archive: TranscriptArchive
     ) -> None:
         self._transactions = transactions
         self._ports = ports
@@ -143,7 +143,7 @@ class NativeLibrary:
             )
             speakers = {idx: role for idx, role in roles}
         if meeting.transcript_archive_key is not None:
-            archived = await self._archive.lines(principal.home, meeting.transcript_archive_key)
+            archived = await self._archive.lines(meeting.transcript_archive_key)
             lines = spoken_order(archived)
         return NativeMeeting(meeting, lines, speakers, tree, reader)
 
@@ -177,6 +177,6 @@ class NativeLibrary:
             )
             language = reader.language if reader is not None else None
         if meeting.transcript_archive_key is not None:
-            archived = await self._archive.lines(principal.home, meeting.transcript_archive_key)
+            archived = await self._archive.lines(meeting.transcript_archive_key)
             starts = [(line.seq, line.start_ms) for line in spoken_order(archived)]
         return NativeNote(meeting, own, notes, findings, starts, language)

@@ -61,7 +61,7 @@ IN_CALL: Final = Grants(can_publish=True, can_publish_data=True, can_update_own_
 class JoinFacts:
     """What the join knows when it decides."""
 
-    # Комнаты с этим токеном нет ни в одном доме.
+    # Комнаты с этим токеном нет.
     room: Room | None
     # Владелец скрыт: аккаунт в окне удаления или заблокирован.
     owner_hidden: bool

@@ -90,7 +90,6 @@ class MemoryContext:
         if not bound or payload.user_id is None or is_operator(payload.user_id):
             return None
         request = RecallRequest(
-            home=payload.home,
             user_id=payload.user_id,
             query="\n".join(part for part in (question, earlier[:ANSWER_HEAD]) if part),
             cross_border_consent=payload.cross_border_consent,

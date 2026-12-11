@@ -13,7 +13,7 @@ from typing import Final
 from uuid import UUID
 
 from gorbusha.core.tasks.declaration import TRANSIENT_FAILURES, RetryPolicy, TaskDeclaration
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.notes.domain.runs import Stage
 
@@ -22,7 +22,7 @@ class StageRetryError(Exception):
     """The stage's failure is committed; another delivery may succeed after the back-off."""
 
 
-class StagePayload(HomeTaskPayload):
+class StagePayload(ScopedTaskPayload):
     """One stage of one run, in the scope of the run's meeting."""
 
     run_id: UUID

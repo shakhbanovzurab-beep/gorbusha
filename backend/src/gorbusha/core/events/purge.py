@@ -12,10 +12,9 @@ from datetime import timedelta
 import structlog
 from sqlalchemy import Delete, delete, func, select, tuple_
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.metrics import EventMetrics, PurgedTable
 from gorbusha.core.events.records import OutboxMessage, ProcessedEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 log = structlog.stdlib.get_logger(__name__)
@@ -44,11 +43,11 @@ class PurgeResult:
 
 
 class OutboxPurge:
-    """Removes the expired rows of a home's outbox and delivery marks."""
+    """Removes the expired rows of the database's outbox and delivery marks."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         metrics: EventMetrics,
         retention: Retention | None = None,
     ) -> None:
@@ -56,8 +55,8 @@ class OutboxPurge:
         self._metrics = metrics
         self._retention = retention or Retention()
 
-    async def purge(self, home: Home) -> PurgeResult:
-        """Remove every expired row of the home, batch by batch."""
+    async def purge(self) -> PurgeResult:
+        """Remove every expired row of the database, batch by batch."""
         retention = self._retention
         expired_events = (
             select(OutboxMessage.id)
@@ -71,12 +70,10 @@ class OutboxPurge:
         )
         result = PurgeResult(
             published_events=await self._remove(
-                home,
                 "outbox_messages",
                 delete(OutboxMessage).where(OutboxMessage.id.in_(expired_events)),
             ),
             delivery_marks=await self._remove(
-                home,
                 "processed_events",
                 delete(ProcessedEvent).where(
                     tuple_(ProcessedEvent.consumer, ProcessedEvent.event_id).in_(expired_marks)
@@ -85,21 +82,20 @@ class OutboxPurge:
         )
         log.info(
             "Удалены строки outbox и отметки доставки по сроку хранения",
-            home=home.value,
             published_events=result.published_events,
             delivery_marks=result.delivery_marks,
         )
         return result
 
-    async def _remove(self, home: Home, table: PurgedTable, statement: Delete) -> int:
+    async def _remove(self, table: PurgedTable, statement: Delete) -> int:
         removed = 0
         while True:
-            async with self._transactions.begin(TenancyScope(home)) as session:
+            async with self._transactions.begin(TenancyScope()) as session:
                 # Через соединение: оператор ядра, а не ORM, и известно число удалённых строк.
                 connection = await session.connection()
                 count = (await connection.execute(statement)).rowcount
             removed += count
             if count:
-                self._metrics.count_purged(home, table, count)
+                self._metrics.count_purged(table, count)
             if count < self._retention.batch:
                 return removed

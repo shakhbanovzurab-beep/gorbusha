@@ -25,10 +25,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.costs.settlement import SettledCost
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions, transaction_info
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.billing.contracts import Entitlements, EntitlementsUnavailableError
@@ -135,9 +134,8 @@ class TokenSettlement:
     async def _debit_packs(
         self, session: AsyncSession, cost: SettledCost, user_id: UUID, before: int
     ) -> None:
-        home = transaction_info(session).scope.home
         try:
-            snapshot = await self._entitlements.snapshot(home, user_id)
+            snapshot = await self._entitlements.snapshot(user_id)
         except EntitlementsUnavailableError:
             log.warning("Пакеты не списаны: тариф не прочитан", cost_id=str(cost.cost_id))
             return
@@ -159,7 +157,7 @@ class TokenStanding:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         entitlements: Entitlements,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         *,
@@ -170,21 +168,21 @@ class TokenStanding:
         self._clock = clock
         self._business = business
 
-    async def decision(self, home: Home, user_id: UUID, tier: ModelTier) -> TokenDecision:
+    async def decision(self, user_id: UUID, tier: ModelTier) -> TokenDecision:
         """Within the allowance, from packs, fall back or stop, with the limit why."""
-        snapshot = await self._entitlements.snapshot(home, user_id)
+        snapshot = await self._entitlements.snapshot(user_id)
         now = self._clock()
         periods = {WEEK: week_of(now, self._business), DAY: self._business.date_of(now)}
         try:
-            scope = TenancyScope(home, user_id)
+            scope = TenancyScope(user_id)
             usage = select(TokenUsageRecord).where(
                 TokenUsageRecord.user_id == user_id, TokenUsageRecord.tier == tier.value
             )
             async with self._transactions.begin(scope, read_only=True) as session:
                 rows = (await session.scalars(usage)).all()
                 packs = await packs_left(session, user_id) if tier is ModelTier.FRONTIER else 0
-        except (SQLAlchemyError, HomeUnavailableError, OSError, TimeoutError) as error:
-            log.warning("Токены не прочитаны: база недоступна", home=home.value)
+        except (SQLAlchemyError, DatabaseUnavailableError, OSError, TimeoutError) as error:
+            log.warning("Токены не прочитаны: база недоступна")
             raise EntitlementsUnavailableError from error
         used = {row.period: row.tokens for row in rows if row.starts_on == periods[row.period]}
         limits = snapshot.limits

@@ -12,9 +12,8 @@ from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest, page_of
 from gorbusha.features.catalog.application.catalog_query import (
@@ -44,9 +43,7 @@ from gorbusha.features.catalog.infrastructure.records import (
 from gorbusha.features.catalog.infrastructure.records import (
     MarkupOverride as MarkupOverrideRecord,
 )
-from gorbusha.features.catalog.infrastructure.records import (
-    MarkupRule as MarkupRuleRecord,
-)
+from gorbusha.features.catalog.infrastructure.records import MarkupRule as MarkupRuleRecord
 
 HUNDRED = Decimal("100")
 CENTS = Decimal("0.01")
@@ -247,11 +244,11 @@ class _CatalogueTotals:
 class CatalogReads:
     """Reads the supplier's catalogue in the account's scope."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     async def products(
-        self, home: Home, org_id: UUID, filters: CatalogFilters, request: PageRequest
+        self, org_id: UUID, filters: CatalogFilters, request: PageRequest
     ) -> CatalogPageFacts:
         """One page of products with the account predicate and the toolbar's filters."""
         count = offer_count(org_id)
@@ -271,9 +268,7 @@ class CatalogReads:
             .join(Vendor, Vendor.id == best.vendor_id)
             .where(*filters_of(filters, org_id, count))
         )
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rules, overrides = await _markup(session, org_id)
             rows: list[Any] = (
                 await session.execute(
@@ -303,14 +298,13 @@ class CatalogReads:
         )
 
     async def all_rows(
-        self, home: Home, org_id: UUID, filters: CatalogFilters, limit: int = 50_000
+        self, org_id: UUID, filters: CatalogFilters, limit: int = 50_000
     ) -> tuple[CatalogRowFacts, ...]:
         """Every matching row, page by page, up to the export cap."""
         found: list[CatalogRowFacts] = []
         cursor: str | None = None
         while len(found) < limit:
             page = await self.products(
-                home,
                 org_id,
                 filters,
                 PageRequest(min(1000, limit - len(found)), cursor),
@@ -322,15 +316,13 @@ class CatalogReads:
         return tuple(found)
 
     async def offers_for_keys(
-        self, home: Home, org_id: UUID, keys: Sequence[str]
+        self, org_id: UUID, keys: Sequence[str]
     ) -> Mapping[str, tuple[OfferFacts, ...]]:
         """Every offer of these products by product key, cheapest first."""
         wanted = tuple(dict.fromkeys(key for key in keys if key))
         if not wanted:
             return {}
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = (
                 await session.execute(
                     select(ProductOffer, CatalogProduct, Vendor.name)
@@ -366,18 +358,16 @@ class CatalogReads:
             )
         return {key: tuple(items) for key, items in found.items()}
 
-    async def row(self, home: Home, org_id: UUID, key: str) -> CatalogRowFacts:
+    async def row(self, org_id: UUID, key: str) -> CatalogRowFacts:
         """One product as the table shows it, for the override endpoints."""
-        page = await self.products(home, org_id, CatalogFilters(key=key), PageRequest(1))
+        page = await self.products(org_id, CatalogFilters(key=key), PageRequest(1))
         if not page.items:
             raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
         return page.items[0]
 
-    async def product(self, home: Home, org_id: UUID, key: str) -> CatalogDetailFacts:
+    async def product(self, org_id: UUID, key: str) -> CatalogDetailFacts:
         """One product with all offers and the price history."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             product = await session.scalar(
                 select(CatalogProduct).where(
                     CatalogProduct.org_id == org_id, CatalogProduct.key == key
@@ -397,10 +387,7 @@ class CatalogReads:
                 await session.execute(
                     select(ProductOffer, Vendor.name)
                     .join(Vendor, Vendor.id == ProductOffer.vendor_id)
-                    .where(
-                        ProductOffer.org_id == org_id,
-                        ProductOffer.product_id == product.id,
-                    )
+                    .where(ProductOffer.org_id == org_id, ProductOffer.product_id == product.id)
                     .order_by(ProductOffer.price, ProductOffer.id)
                 )
             )
@@ -437,15 +424,12 @@ class CatalogReads:
             updated_at=listing.updated_at,
         )
 
-    async def analytics(self, home: Home, org_id: UUID) -> CatalogAnalyticsFacts:
+    async def analytics(self, org_id: UUID) -> CatalogAnalyticsFacts:
         """Aggregates over the whole catalogue: offers, vendor wins and the price spread."""
         best = aliased(ProductOffer)
         highest = (
             select(func.coalesce(func.max(ProductOffer.price), Decimal("0")))
-            .where(
-                ProductOffer.org_id == org_id,
-                ProductOffer.product_id == CatalogProduct.id,
-            )
+            .where(ProductOffer.org_id == org_id, ProductOffer.product_id == CatalogProduct.id)
             .scalar_subquery()
         )
         statement = (
@@ -469,9 +453,7 @@ class CatalogReads:
             )
             .group_by(ProductOffer.place_code)
         )
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = (await session.execute(statement)).all()
             vendors = (await session.execute(vendor_offers)).all()
             countries = (await session.execute(country_offers)).all()

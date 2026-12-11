@@ -9,26 +9,15 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.analytics.application.dashboard_parts import (
-    Point,
-)
-from gorbusha.features.analytics.application.dashboard_parts import (
-    days as _days,
-)
-from gorbusha.features.analytics.application.dashboard_parts import (
-    delta as _delta,
-)
-from gorbusha.features.analytics.application.dashboard_parts import (
-    merged as _merged,
-)
-from gorbusha.features.analytics.application.dashboard_parts import (
-    months as _months,
-)
+from gorbusha.features.analytics.application.dashboard_parts import Point
+from gorbusha.features.analytics.application.dashboard_parts import days as _days
+from gorbusha.features.analytics.application.dashboard_parts import delta as _delta
+from gorbusha.features.analytics.application.dashboard_parts import merged as _merged
+from gorbusha.features.analytics.application.dashboard_parts import months as _months
 from gorbusha.features.analytics.domain.windows import SupplierPeriod, Window, supplier_window
 from gorbusha.features.analytics.infrastructure.records import AccountDaily, OrderFunnel
 from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS
@@ -110,7 +99,7 @@ class SupplierDashboardReads:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         business: BusinessCalendar,
         ports: PortDirectory | None = None,
     ) -> None:
@@ -119,21 +108,21 @@ class SupplierDashboardReads:
         self._ports = ports
 
     async def read(
-        self, home: Home, account_id: UUID, period: SupplierPeriod, today: date | None = None
+        self, account_id: UUID, period: SupplierPeriod, today: date | None = None
     ) -> SupplierDashboard:
         window = supplier_window(period, today or self._business.date_of(datetime.now(UTC)))
-        rows, funnel = await self._load(home, account_id, window)
+        rows, funnel = await self._load(account_id, window)
         current, previous = _split(rows, window)
         top_stores = _merged(current, "top_stores", "amount")
-        top_stores = await _live_top_stores(self._transactions, self._ports, home, top_stores)
+        top_stores = await _live_top_stores(self._transactions, self._ports, top_stores)
         return _dashboard(_SupplierPeriod(period, window, current, previous, funnel, top_stores))
 
     async def _load(
-        self, home: Home, account_id: UUID, window: Window
+        self, account_id: UUID, window: Window
     ) -> tuple[list[AccountDaily], list[OrderFunnel]]:
         """The account's daily rows around the window and the funnel inside it."""
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
@@ -169,16 +158,15 @@ def _split(
 
 
 async def _live_top_stores(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory | None,
-    home: Home,
     top_stores: tuple[dict[str, Any], ...],
 ) -> tuple[dict[str, Any], ...]:
     """Replace the stored partner names with the live account names."""
     if ports is None or not top_stores:
         return top_stores
     ids = {UUID(str(item["id"])) for item in top_stores if "id" in item}
-    async with transactions.begin(TenancyScope(home), read_only=True) as session:
+    async with transactions.begin(TenancyScope(), read_only=True) as session:
         live = await ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
     return tuple(
         {**item, "name": live[UUID(str(item["id"]))].name}

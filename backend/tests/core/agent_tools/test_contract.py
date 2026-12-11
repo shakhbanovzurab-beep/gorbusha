@@ -22,7 +22,6 @@ from gorbusha.core.agent_tools.results import (
     ToolResult,
 )
 from gorbusha.core.agent_tools.spec import CostClass, Reversibility, ToolEffect
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.agent_tools.probe_tools import (
     ARCHIVE,
@@ -165,7 +164,7 @@ def test_a_call_acts_for_a_person_until_an_aware_deadline() -> None:
     deadline = datetime.now(UTC) + timedelta(seconds=30)
 
     with pytest.raises(ValueError, match="от имени человека"):
-        ToolContext(TenancyScope(Home.EU), UUID(int=1), deadline)
+        ToolContext(TenancyScope(), UUID(int=1), deadline)
     with pytest.raises(ValueError, match="часовым поясом"):
         ToolContext(context().scope, UUID(int=1), deadline.replace(tzinfo=None))
     assert 0 < context().remaining_seconds() <= 60

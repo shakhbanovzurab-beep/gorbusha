@@ -10,7 +10,6 @@ import pytest
 from sqlalchemy.dialects.postgresql import insert
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.files.application.file_edits import FileChanges
 from gorbusha.features.files.application.file_views import FileView
 from gorbusha.features.files.contracts import IndexStage
@@ -57,7 +56,7 @@ def via_of(view: FileView) -> LeoVia | None:
 async def test_moving_into_and_out_of_a_leo_folder_changes_use_and_emits_once(
     file_bench: FileBench,
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     notes = (await seed(file_bench, who, {"Notes.txt": 10 * KB}))["Notes.txt"]
     folder = await file_bench.folders.create(who, "For Leo")
     switched = await file_bench.folders.update(who, folder.id, name=None, leo=True)
@@ -77,7 +76,7 @@ async def test_moving_into_and_out_of_a_leo_folder_changes_use_and_emits_once(
 
 
 async def test_a_file_s_own_switch_and_its_folder_s_make_one_use(file_bench: FileBench) -> None:
-    who = person(Home.EU, uuid.uuid4())
+    who = person(uuid.uuid4())
     ids = await seed(file_bench, who, {"Plan.pdf": 10 * KB, "Brief.md": 5 * KB, "Logo.png": KB})
     plan, brief, logo = ids["Plan.pdf"], ids["Brief.md"], ids["Logo.png"]
     folder = await file_bench.folders.create(who, "Project")
@@ -110,10 +109,8 @@ async def test_a_file_s_own_switch_and_its_folder_s_make_one_use(file_bench: Fil
         await file_bench.manager.update(who, logo, FileChanges(leo=True))
 
 
-async def test_the_knowledge_limit_counts_only_readable_files_in_use(
-    file_bench: FileBench,
-) -> None:
-    who = person(Home.RU, uuid.uuid4())
+async def test_the_knowledge_limit_counts_only_readable_files_in_use(file_bench: FileBench) -> None:
+    who = person(uuid.uuid4())
     file_bench.uploads.plan.knowledge_base_mb = 1
     ids = await seed(
         file_bench, who, {"Video.mov": 900 * KB, "First.txt": 600 * KB, "Second.txt": 600 * KB}
@@ -145,7 +142,7 @@ async def test_the_knowledge_limit_counts_only_readable_files_in_use(
 
 
 async def test_a_lowered_limit_still_lets_leo_stop_using_files(file_bench: FileBench) -> None:
-    who = person(Home.EU, uuid.uuid4())
+    who = person(uuid.uuid4())
     ids = await seed(file_bench, who, {"A.txt": 600 * KB, "B.txt": 600 * KB})
     for file_id in ids.values():
         await file_bench.manager.update(who, file_id, FileChanges(leo=True))
@@ -159,7 +156,7 @@ async def test_a_lowered_limit_still_lets_leo_stop_using_files(file_bench: FileB
 
 
 async def test_concurrent_switches_never_pass_the_limit(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     file_bench.uploads.plan.knowledge_base_mb = 1
     ids = await seed(file_bench, who, {f"Part {n}.txt": 400 * KB for n in range(5)})
 
@@ -176,7 +173,7 @@ async def test_concurrent_switches_never_pass_the_limit(file_bench: FileBench) -
 async def test_new_files_and_copies_join_leo_by_the_switch_or_the_folder(
     file_bench: FileBench,
 ) -> None:
-    who = person(Home.EU, uuid.uuid4())
+    who = person(uuid.uuid4())
     folder = await file_bench.folders.create(who, "Leo")
     await file_bench.folders.update(who, folder.id, name=None, leo=True)
     first = await file_bench.uploaded(who, "Spec.pdf", b"%PDF spec" * 20)
@@ -201,7 +198,7 @@ async def test_new_files_and_copies_join_leo_by_the_switch_or_the_folder(
 
 
 async def test_a_reindex_is_asked_only_for_a_file_leo_uses(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     ids = await seed(file_bench, who, {"Notes.md": 3 * KB})
 
     with pytest.raises(AppError, match="leo_not_used"):
@@ -217,7 +214,7 @@ async def test_a_reindex_is_asked_only_for_a_file_leo_uses(file_bench: FileBench
 async def test_a_deleted_file_leaves_leo_and_support_s_restore_brings_it_back(
     file_bench: FileBench,
 ) -> None:
-    who = person(Home.EU, uuid.uuid4())
+    who = person(uuid.uuid4())
     file_bench.uploads.plan.knowledge_base_mb = 0
     notes = (await seed(file_bench, who, {"Notes.txt": 10 * KB}))["Notes.txt"]
     async with file_bench.uploads.transactions.begin(who.scope()) as session:
@@ -226,7 +223,7 @@ async def test_a_deleted_file_leaves_leo_and_support_s_restore_brings_it_back(
         record.leo_on = True
 
     await file_bench.manager.delete(who, notes)
-    await file_bench.support.restore(Home.EU, who.user_id, notes)
+    await file_bench.support.restore(who.user_id, notes)
     _, [restored] = await file_bench.manager.listing(who)
 
     assert via_of(restored) is LeoVia.FILE
@@ -240,7 +237,7 @@ async def test_a_deleted_file_leaves_leo_and_support_s_restore_brings_it_back(
 async def test_unknown_entitlements_refuse_a_change_that_may_start_leo(
     file_bench: FileBench,
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     notes = (await seed(file_bench, who, {"Notes.txt": 10 * KB}))["Notes.txt"]
     file_bench.uploads.plan.unavailable = True
 

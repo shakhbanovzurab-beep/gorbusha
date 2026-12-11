@@ -1,6 +1,6 @@
 """Calls from the SFU's webhooks (meetings plan §3.5 flows 1 and 4).
 
-A webhook names an SFU room by its LiveKit name; the room is found in either home through the
+A webhook names an SFU room by its LiveKit name; the room is through the
 tables' owner's function and its call is written in the owner's scope. The first event of an
 SFU room instance opens its call — once per sid, by a unique key — and publishes
 `meetings.call.started`; every event folds into the call as the domain says, the same in any
@@ -9,7 +9,6 @@ order and under replays; the finish moves it to `ending` once, publishes
 passes the chat, the board and the participants' tracks to notes (B2, B3); it ends the call.
 """
 
-import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import UUID
@@ -19,10 +18,9 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.sender import TaskSender
@@ -49,11 +47,11 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class Calls:
-    """The calls of rooms in every home, as the SFU reports them."""
+    """The calls of rooms, as the SFU reports them."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         writers: tuple[EventOutbox, TaskSender],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -69,7 +67,7 @@ class Calls:
         if found is None:
             return False
         at = webhook.created_at
-        scope = TenancyScope(found.home, found.owner_id, found.org_id)
+        scope = TenancyScope(found.owner_id, found.org_id)
         async with self._transactions.begin(scope) as session:
             call_id = await self._open(session, found, (webhook.room_sid, webhook.ceiling), at)
             await self._seen(session, call_id, at, webhook.participants)
@@ -107,9 +105,7 @@ class Calls:
 
     async def hand_over(self, found: FoundRoom, call_id: UUID) -> None:
         """Queue the call's handover; a repeat finds it ended and does nothing."""
-        task = CallTask(
-            home=found.home, user_id=found.owner_id, org_id=found.org_id, call_id=call_id
-        )
+        task = CallTask(user_id=found.owner_id, org_id=found.org_id, call_id=call_id)
         await self._tasks.send(HAND_OVER_CALL, task)
 
     async def ended(self, task: CallTask) -> None:
@@ -129,17 +125,8 @@ class Calls:
             )
 
     async def find(self, lk_room_name: str) -> FoundRoom | None:
-        """The room with this LiveKit name in whichever home holds it."""
-        answers = await asyncio.gather(
-            *(self._lookup(home, lk_room_name) for home in active_homes()), return_exceptions=True
-        )
-        found = [answer for answer in answers if isinstance(answer, FoundRoom)]
-        if found:
-            return found[0]
-        failures = [answer for answer in answers if isinstance(answer, BaseException)]
-        if failures:
-            raise failures[0]
-        return None
+        """The room with this LiveKit name."""
+        return await self._lookup(lk_room_name)
 
     async def _open(
         self,
@@ -198,13 +185,13 @@ class Calls:
             )
         )
 
-    async def _lookup(self, home: Home, lk_room_name: str) -> FoundRoom | None:
+    async def _lookup(self, lk_room_name: str) -> FoundRoom | None:
         try:
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+            async with self._transactions.begin(TenancyScope(), read_only=True) as session:
                 row = (await session.execute(LOOKUP, {"name": lk_room_name})).first()
-        except HomeUnavailableError:
-            log.warning("Дом не ответил на поиск комнаты вебхука", home=home.value)
+        except DatabaseUnavailableError:
+            log.warning("База не ответила на поиск комнаты вебхука")
             raise
         if row is None:
             return None
-        return FoundRoom(home=home, room_id=row.room_id, owner_id=row.owner_id, org_id=row.org_id)
+        return FoundRoom(room_id=row.room_id, owner_id=row.owner_id, org_id=row.org_id)

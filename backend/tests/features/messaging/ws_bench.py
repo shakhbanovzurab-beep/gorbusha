@@ -14,23 +14,16 @@ from websockets.typing import Origin
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.runtime.servers import HttpServer, server_config
 from gorbusha.core.web.sockets import SocketGateway, SocketMetrics
-from gorbusha.features.messaging.application.attachment_releases import (
-    MessageAttachmentReleases,
-)
+from gorbusha.features.messaging.application.attachment_releases import MessageAttachmentReleases
 from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import Messages
 from gorbusha.features.messaging.application.presence import Presence
 from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.application.tickets import Tickets
 from gorbusha.features.messaging.channels.ws import build_ws_router
-from gorbusha.features.messaging.channels.ws_session import (
-    ROUTE,
-    MessagingSessions,
-    SessionParts,
-)
+from gorbusha.features.messaging.channels.ws_session import ROUTE, MessagingSessions, SessionParts
 from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.workspaces.contracts import AccountKind
 from tests.features.messaging.bench import Messaging
@@ -56,7 +49,7 @@ class WsBench:
     messages: Messages
 
     def token(self, user: uuid.UUID) -> str:
-        return f"person:{user}:{Home.RU.value}"
+        return f"person:{user}"
 
     async def ticket(self, user: uuid.UUID) -> str:
         return await self.tickets.issue(self.token(user))
@@ -76,16 +69,16 @@ async def ws_bench(messaging: Messaging, valkey: Redis) -> AsyncIterator[WsBench
 
     presence = Presence(valkey)
     topics = MessageTopics(valkey)
-    releases = MessageAttachmentReleases(messaging.homes.transactions, messaging.ports)
+    releases = MessageAttachmentReleases(messaging.db.transactions, messaging.ports)
     outbox = EventOutbox(EventTypes(MESSAGING_EVENTS))
     conversations = Conversations(
-        messaging.homes.transactions, messaging.ports, outbox, presence, topics
+        messaging.db.transactions, messaging.ports, outbox, presence, topics
     )
-    messages = Messages(messaging.homes.transactions, messaging.ports, outbox, releases, topics)
+    messages = Messages(messaging.db.transactions, messaging.ports, outbox, releases, topics)
     tickets = Tickets(valkey)
     sessions = MessagingSessions(
         SessionParts(
-            messaging.homes.transactions,
+            messaging.db.transactions,
             messaging.ports,
             conversations,
             messages,

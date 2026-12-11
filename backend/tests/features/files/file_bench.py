@@ -138,14 +138,14 @@ class FileBench:
 
     async def used(self, who: Principal) -> int:
         """The person's used bytes."""
-        scope = TenancyScope(who.home, who.user_id)
+        scope = TenancyScope(who.user_id)
         async with self.uploads.transactions.begin(scope, read_only=True) as session:
             row = await session.get(StorageUsageRecord, who.user_id)
         return 0 if row is None else row.used_bytes
 
     async def events(self, who: Principal) -> list[str]:
         """The types of the events written for the person, in order."""
-        scope = TenancyScope(who.home, who.user_id)
+        scope = TenancyScope(who.user_id)
         async with self.uploads.transactions.begin(scope, read_only=True) as session:
             rows = await session.scalars(
                 select(OutboxMessage.event_type)
@@ -156,7 +156,7 @@ class FileBench:
 
     async def leo_events(self, who: Principal) -> list[tuple[uuid.UUID, bool]]:
         """The person's `files.leo_use.changed` events in order: the file and whether used."""
-        scope = TenancyScope(who.home, who.user_id)
+        scope = TenancyScope(who.user_id)
         async with self.uploads.transactions.begin(scope, read_only=True) as session:
             payloads = await session.scalars(
                 select(OutboxMessage.payload)

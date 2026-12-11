@@ -20,7 +20,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.action_cards import ActionCards
@@ -77,7 +77,7 @@ class VoiceApproval:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         cards: ActionCards,
         decisions: ActionDecisions,

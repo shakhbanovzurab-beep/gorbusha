@@ -15,8 +15,7 @@ import sqlalchemy as sa
 from sqlalchemy import Select, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.market_query import MARKET_OFFER
 from gorbusha.features.catalog.application.market_reads import (
@@ -102,16 +101,16 @@ def market_fingerprint_statement() -> Select[Any]:
     )
 
 
-async def market_fingerprint(transactions: HomeTransactions, home: Home) -> str:
+async def market_fingerprint(transactions: Transactions) -> str:
     """The current fingerprint of the market view."""
-    async with transactions.begin(TenancyScope(home), read_only=True, repeatable=True) as session:
+    async with transactions.begin(TenancyScope(), read_only=True, repeatable=True) as session:
         values = (await session.execute(market_fingerprint_statement())).one()
     return _fingerprint(values[0], values[1], values[2])
 
 
-async def market_source(transactions: HomeTransactions, home: Home) -> MarketSource:
+async def market_source(transactions: Transactions) -> MarketSource:
     """Every market row and its chosen offers with the fingerprint of one state."""
-    async with transactions.begin(TenancyScope(home), read_only=True, repeatable=True) as session:
+    async with transactions.begin(TenancyScope(), read_only=True, repeatable=True) as session:
         await session.execute(text("SET LOCAL enable_nestloop = off"))
         found = await _all_market_rows(session)
         items = await _with_offers(session, found)
@@ -137,10 +136,7 @@ async def _all_market_rows(session: AsyncSession) -> tuple[MarketRowFacts, ...]:
                 MARKET_OFFER.c.supplier_id,
                 MARKET_OFFER.c.catalog_product_id,
                 func.count(),
-            ).group_by(
-                MARKET_OFFER.c.supplier_id,
-                MARKET_OFFER.c.catalog_product_id,
-            )
+            ).group_by(MARKET_OFFER.c.supplier_id, MARKET_OFFER.c.catalog_product_id)
         )
     ).all()
     offers: dict[tuple[UUID, UUID], int] = {(row[0], row[1]): int(row[2]) for row in counted}

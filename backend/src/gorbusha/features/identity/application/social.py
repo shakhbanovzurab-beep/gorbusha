@@ -3,12 +3,11 @@
 The callback never answers JSON: every outcome is a redirect to the cabinet's sign-in
 page, with a one-time session ticket for a known person (`social`), an encrypted consent
 ticket for a new one (`social_consent`), or an error code (`social_error`). The person
-is found by the provider's user id in either home; failing that, by an address the
+is found by the provider's user id; failing that, by an address the
 provider proved, in the directory; a provider that proves nothing (VK) never links to an
 existing account by itself.
 """
 
-import asyncio
 import secrets
 from dataclasses import dataclass
 from typing import Final
@@ -19,8 +18,7 @@ import structlog
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home, active_homes
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.domain.accounts import AccountState, sign_in_refusal
@@ -81,7 +79,7 @@ class Outcome:
 class SocialServices:
     """What social sign-in works with."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     directory: Directory
     states: SocialStates
     consent: ConsentTickets
@@ -140,7 +138,7 @@ class SocialSignIn:
             linked = await self._by_proven_email(identity)
         if linked is not None:
             ticket = secrets.token_urlsafe(32)
-            await self._services.states.issue_ticket(ticket, SessionTicket(*linked, next_path))
+            await self._services.states.issue_ticket(ticket, SessionTicket(linked, next_path))
             return Outcome(ticket, None, next_path)
         if identity.email is None:
             raise SocialRefusedError("social_email_required")
@@ -182,19 +180,15 @@ class SocialSignIn:
             raise SocialRefusedError("social_provider_disabled")
         return client
 
-    async def _linked(self, identity: SocialIdentity) -> tuple[UUID, Home] | None:
-        # Привязка живёт в доме аккаунта; какой это дом, знает только сама строка: читаем оба.
-        homes = active_homes()
-        found = await asyncio.gather(*(self._link_in(home, identity) for home in homes))
-        for home, user_id in zip(homes, found, strict=True):
-            if user_id is not None:
-                await self._ensure_open(home, user_id)
-                await self._touch(home, user_id, identity)
-                return user_id, home
-        return None
+    async def _linked(self, identity: SocialIdentity) -> UUID | None:
+        user_id = await self._link_in(identity)
+        if user_id is not None:
+            await self._ensure_open(user_id)
+            await self._touch(user_id, identity)
+        return user_id
 
-    async def _link_in(self, home: Home, identity: SocialIdentity) -> UUID | None:
-        scope = TenancyScope(home)
+    async def _link_in(self, identity: SocialIdentity) -> UUID | None:
+        scope = TenancyScope()
         async with self._services.transactions.begin(scope, read_only=True) as session:
             return await session.scalar(
                 select(UserIdentity.user_id).where(
@@ -203,8 +197,8 @@ class SocialSignIn:
                 )
             )
 
-    async def _touch(self, home: Home, user_id: UUID, identity: SocialIdentity) -> None:
-        async with self._services.transactions.begin(TenancyScope(home, user_id)) as session:
+    async def _touch(self, user_id: UUID, identity: SocialIdentity) -> None:
+        async with self._services.transactions.begin(TenancyScope(user_id)) as session:
             await session.execute(
                 update(UserIdentity)
                 .where(
@@ -214,7 +208,7 @@ class SocialSignIn:
                 .values(last_used_at=func.now())
             )
 
-    async def _by_proven_email(self, identity: SocialIdentity) -> tuple[UUID, Home] | None:
+    async def _by_proven_email(self, identity: SocialIdentity) -> UUID | None:
         if identity.email is None:
             return None
         try:
@@ -230,13 +224,13 @@ class SocialSignIn:
             raise SocialRefusedError("account_unavailable")
         if not identity.email_verified:
             raise SocialRefusedError("social_link_requires_sign_in")
-        await self._ensure_open(record.home, record.user_id)
-        await self._link(record.home, record.user_id, identity)
-        return record.user_id, record.home
+        await self._ensure_open(record.user_id)
+        await self._link(record.user_id, identity)
+        return record.user_id
 
-    async def _link(self, home: Home, user_id: UUID, identity: SocialIdentity) -> None:
+    async def _link(self, user_id: UUID, identity: SocialIdentity) -> None:
         # Новый subject того же провайдера у этого аккаунта заменяет прежний (урок черновика).
-        async with self._services.transactions.begin(TenancyScope(home, user_id)) as session:
+        async with self._services.transactions.begin(TenancyScope(user_id)) as session:
             await session.execute(
                 insert(UserIdentity)
                 .values(
@@ -250,8 +244,8 @@ class SocialSignIn:
             )  # fmt: skip
         log.info("Соцсеть привязана по подтверждённому адресу", provider=identity.provider.value)
 
-    async def _ensure_open(self, home: Home, user_id: UUID) -> None:
-        scope = TenancyScope(home, user_id)
+    async def _ensure_open(self, user_id: UUID) -> None:
+        scope = TenancyScope(user_id)
         async with self._services.transactions.begin(scope, read_only=True) as session:
             state = await session.scalar(select(User.state).where(User.id == user_id))
         if state is None or sign_in_refusal(AccountState(state)) is not None:

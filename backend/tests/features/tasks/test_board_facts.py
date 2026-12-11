@@ -5,7 +5,7 @@ import uuid
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.tasks.application.board_facts import BoardFactsReader
 from tests.features.tasks.board_helpers import made
-from tests.features.tasks.task_bench import HOME, TaskBench
+from tests.features.tasks.task_bench import TaskBench
 
 
 async def test_another_slice_reads_only_the_persons_boards_oldest_first(
@@ -17,8 +17,8 @@ async def test_another_slice_reads_only_the_persons_boards_oldest_first(
     theirs = uuid.UUID(await made(task_bench, other))
     reader = BoardFactsReader()
 
-    scope = TenancyScope(HOME, me)
-    async with task_bench.homes.transactions.begin(scope, read_only=True) as session:
+    scope = TenancyScope(me)
+    async with task_bench.db.transactions.begin(scope, read_only=True) as session:
         boards = await reader.boards(session, me)
         mine = await reader.exists(session, me, first)
         foreign = await reader.exists(session, me, theirs)

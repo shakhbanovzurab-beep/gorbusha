@@ -7,14 +7,12 @@ like the support actions, a row naming the room by its id, the room's owner as t
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "b77d3c18b606"
 down_revision: str | None = "8361e51e899c"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 TABLE = "operator_audit_events"
 CONSTRAINT = "ck_operator_audit_events_action_known"
@@ -26,7 +24,6 @@ BEFORE = (
 AFTER = BEFORE + ", 'room_closed', 'room_participant_removed'"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Admit the room actions."""
     del scope
@@ -34,7 +31,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.create_check_constraint(op.f(CONSTRAINT), TABLE, f"action IN ({AFTER})")
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Admit the earlier actions only; the room actions' rows must be gone first."""
     del scope

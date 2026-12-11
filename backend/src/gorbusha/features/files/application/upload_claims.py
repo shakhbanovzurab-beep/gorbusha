@@ -1,6 +1,6 @@
 """The `files.uploads` binding: a slice takes a ready upload in its own transaction.
 
-The caller's transaction is the uploader's, in their home: row-level security shows only
+The caller's transaction is the uploader's,: row-level security shows only
 their uploads. A ready, unexpired upload of the purpose becomes claimed; the reserved bytes
 of an upload counted in storage (File Manager, an object files holds) become used in the
 same transaction. A second claim of the same

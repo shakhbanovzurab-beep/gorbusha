@@ -44,7 +44,7 @@ def room_metadata(room_id: UUID, owner_id: UUID, marks: RoomMarks) -> str:
 
     The owner's principal lets every client name the host, which a participant's own
     attributes could not prove; it is already in the owner's identity whenever they are in
-    the call. The owner's home is not in it: where the owner's data lives is not the
+    the call. the database is not in it: where the owner's data lives is not the
     participants' to know. The webhook finds the room by its LiveKit name.
     """
     body = {

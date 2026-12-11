@@ -1,4 +1,4 @@
-"""The summary, its box and restore over the slot's homes and over HTTP: the model, consents,
+"""The summary, its box and restore over the slot's database and over HTTP: the model, consents,
 workspaces, meetings and profiles as doubles (memory step 7)."""
 
 import json
@@ -19,7 +19,6 @@ from gorbusha.core.ai.requests import ChatRequest, TextPart
 from gorbusha.core.ai.results import ChatResult, Usage
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
@@ -96,7 +95,7 @@ class Languages:
 class SummaryBench:
     """The services, the routes and the doubles behind them."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     http: httpx.AsyncClient
     writer: Writer
     consents: Consents
@@ -108,7 +107,7 @@ class SummaryBench:
     switch: MemorySwitch
 
     async def add(self, person: uuid.UUID, rows: Sequence[Mapping[str, object]]) -> list[uuid.UUID]:
-        """Facts of the person in the Russian home, a minute apart."""
+        """Facts of the person , a minute apart."""
         ids = [uuid.uuid4() for _ in rows]
         values = [
             {
@@ -118,13 +117,13 @@ class SummaryBench:
             } | dict(row)
             for i, (fact_id, row) in enumerate(zip(ids, rows, strict=True))
         ]  # fmt: skip
-        async with self.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             await session.execute(insert(MemoryFactRecord), values)
         return ids
 
     async def written_hours_ago(self, person: uuid.UUID, hours: int) -> None:
         """Move the summary's last write back in time."""
-        async with self.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             await session.execute(
                 update(MemorySummaryRecord)
                 .where(MemorySummaryRecord.user_id == person)
@@ -133,8 +132,8 @@ class SummaryBench:
 
     async def facts(self, person: uuid.UUID) -> dict[str, tuple[str, bool]]:
         """Each of the person's facts' status and whether it is closed, by statement."""
-        scope = TenancyScope(Home.RU, person)
-        async with self.homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(person)
+        async with self.db.transactions.begin(scope, read_only=True) as session:
             rows = await session.scalars(
                 select(MemoryFactRecord).where(MemoryFactRecord.user_id == person)
             )
@@ -142,7 +141,7 @@ class SummaryBench:
 
 
 @pytest_asyncio.fixture
-async def summary_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[SummaryBench]:
+async def summary_bench(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[SummaryBench]:
     writer, consents, languages = Writer(), Consents(), Languages()
     ports = PortDirectory()
     ports.install(
@@ -161,22 +160,22 @@ async def summary_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[S
 
     registry = CollectorRegistry()
     metrics = MemoryMetrics(registry)
-    lists, effects = FactLists(homes.transactions, ports), EffectLedger(EffectKeyMetrics(registry))
+    lists, effects = FactLists(db.transactions, ports), EffectLedger(EffectKeyMetrics(registry))
     model = SummaryModel(MemoryModel(writer, CHAT))
     facts = SummaryFacts(lists)
-    summaries = Summaries(homes.transactions, (facts, model, ports, metrics), (queue, valkey))
+    summaries = Summaries(db.transactions, (facts, model, ports, metrics), (queue, valkey))
     limiter = RateLimiter(valkey, KeyValueMetrics(registry))
     box = BoxMessages(
-        homes.transactions, (lists, facts, model, summaries), (effects, limiter, valkey, ports)
+        db.transactions, (lists, facts, model, summaries), (effects, limiter, valkey, ports)
     )
-    restore = FactRestore(homes.transactions, (lists, valkey))
-    switch = MemorySwitch(homes.transactions)
+    restore = FactRestore(db.transactions, (lists, valkey))
+    switch = MemorySwitch(db.transactions)
     routers = (
         build_summary_router((summaries, box), ports, limiter),
         build_memory_router(
             (
                 lists,
-                FactChanges(homes.transactions, (lists, effects, valkey, metrics)),
+                FactChanges(db.transactions, (lists, effects, valkey, metrics)),
                 switch,
                 restore,
             ),
@@ -185,5 +184,5 @@ async def summary_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[S
     )
     async with client_of(build_probe_app(extra=routers).app) as http:
         yield SummaryBench(
-            homes, http, writer, consents, languages, queued, summaries, box, restore, switch
+            db, http, writer, consents, languages, queued, summaries, box, restore, switch
         )

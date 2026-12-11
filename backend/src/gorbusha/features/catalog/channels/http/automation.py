@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.automation import (
     Automation,
@@ -79,7 +79,7 @@ def catalog_run_out(facts: RunFacts) -> CatalogRunOut:
 
 
 def build_automation_router(
-    automation: Automation, transactions: HomeTransactions, ports: PortDirectory
+    automation: Automation, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The supplier's manual recalculation settings and history."""
     router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
@@ -90,7 +90,7 @@ def build_automation_router(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> CatalogAutomationOut:
         """The settings, or the defaults before the first save."""
-        return catalog_automation_out(await automation.settings(access.home, access.account_id))
+        return catalog_automation_out(await automation.settings(access.account_id))
 
     @router.patch("/automation")
     async def change_settings(
@@ -99,7 +99,6 @@ def build_automation_router(
         """Change the settings; auto-update without a source is refused."""
         return catalog_automation_out(
             await automation.update(
-                access.home,
                 access.account_id,
                 AutomationPatch(
                     auto_update=body.auto_update,
@@ -118,7 +117,7 @@ def build_automation_router(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> CatalogRunOut:
         """Queue a full recalculation and record the run."""
-        return catalog_run_out(await automation.run(access.home, access.account_id, access.user_id))
+        return catalog_run_out(await automation.run(access.account_id, access.user_id))
 
     @router.get("/automation/runs")
     async def list_runs(
@@ -126,7 +125,7 @@ def build_automation_router(
         limit: Annotated[int, Query(ge=1, le=50)] = 20,
     ) -> CatalogRunList:
         """The latest runs, newest first."""
-        found = await automation.runs(access.home, access.account_id)
+        found = await automation.runs(access.account_id)
         return CatalogRunList(items=[catalog_run_out(item) for item in found[:limit]])
 
     return router

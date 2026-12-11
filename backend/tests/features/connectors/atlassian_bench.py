@@ -21,7 +21,7 @@ from redis.asyncio import Redis
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kv.metrics import KeyValueMetrics
@@ -57,7 +57,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -141,16 +141,16 @@ class AtlassianBench:
     atlassian: AtlassianDouble
     tokens: GrantTokens
     accounts: AtlassianAccounts
-    homes: DatabaseAccess
+    db: DatabaseAccess
     # Транзакции воркеров: отчёт обходит дом ролью обхода.
-    workers: HomeTransactions
+    workers: Transactions
     keys: FernetKeyRing
     counters: CollectorRegistry
 
 
 @pytest_asyncio.fixture
 async def atlassian(
-    homes: DatabaseAccess, valkey: Redis, run_slot: RunSlot
+    db: DatabaseAccess, valkey: Redis, run_slot: RunSlot
 ) -> AsyncIterator[AtlassianBench]:
     """Jira offered on Atlassian's application, at Gorbusha's public address."""
     double, workspaces = AtlassianDouble(), Workspaces()
@@ -168,18 +168,18 @@ async def atlassian(
     metrics = ConnectorsMetrics(counters)
     flows = FlowStore(valkey)
     tools = AuthorizeTools(Offers(ports, registry), registry, flows, BASE_URL, sealing=True)
-    authorizer = Authorizer(homes.transactions, tools)
+    authorizer = Authorizer(db.transactions, tools)
     limiter = RateLimiter(valkey, KeyValueMetrics(CollectorRegistry()))
     shape = ProcessShape(role=ProcessRole.WORKERS)
     async with (
         httpx.AsyncClient(transport=httpx.MockTransport(double.handle)) as http,
-        open_database_access(slot_urls(run_slot), shape) as workers,
+        open_database_access(slot_url(run_slot), shape) as workers,
     ):
         completer = Completer(
-            homes.transactions,
+            db.transactions,
             CallbackTools(flows, registry, http, keys, outbox, InstallationAudit(ports), BASE_URL),
         )
-        tokens = GrantTokens(homes.transactions, TokenTools(registry, http, keys, outbox, metrics))
+        tokens = GrantTokens(db.transactions, TokenTools(registry, http, keys, outbox, metrics))
         worker_tokens = GrantTokens(
             workers.transactions, TokenTools(registry, http, keys, outbox, metrics)
         )
@@ -190,5 +190,5 @@ async def atlassian(
         app = build_probe_app(extra=(router,)).app
         async with client_of(app, base_url=BASE_URL) as client:
             yield AtlassianBench(
-                client, double, tokens, accounts, homes, workers.transactions, keys, counters
+                client, double, tokens, accounts, db, workers.transactions, keys, counters
             )

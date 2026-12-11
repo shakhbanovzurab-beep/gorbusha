@@ -1,24 +1,22 @@
-"""The loops of core in the scheduler: relay and job walk per home, due-row sources, gauges.
+"""The loops of core in the scheduler: relay and job walk, due-row sources, gauges.
 
-The relay of each home is queued every 5 s (§12: a tick drains the due events). The walk of
-each home claims and queues the due periodic jobs — core's daily purges and upkeep and every
+The relay is queued every 5 s (§12: a tick drains the due events). The walk of
+the database claims and queues the due periodic jobs — core's daily purges and upkeep and every
 slice's jobs — once per interval whatever the restarts (F6 step 1). Each due-row source of
-a slice is queued every few seconds per home. Every queued task is a tick, skipped while
-the previous one of its home runs (`send_tick`), so a slow or unreachable home never piles
-up work or delays the other. The gauges are set by this one process: depth and age are
-properties of a queue and of a home, not of a worker.
+a slice is queued every few seconds. Every queued task is a tick, skipped while
+the previous one runs (`send_tick`), so a slow or unreachable database never piles
+up work. The gauges are set by this one process: depth and age are
+properties of a queue and of the database, not of a worker.
 """
 
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
-from functools import partial
 from typing import Final
 
 from gorbusha.composition.platform import Platform
 from gorbusha.core.email.system import EMAIL_SWEEP_SOURCE
 from gorbusha.core.events.monitor import OutboxMonitor
 from gorbusha.core.events.system import RELAY_EVERY, RELAY_OUTBOX
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.observability.outage_log import OutageLog
 from gorbusha.core.runtime.loops import ScheduledLoop
 from gorbusha.core.schedule.metrics import ScheduleMetrics
@@ -26,7 +24,7 @@ from gorbusha.core.schedule.walker import ScheduleWalker
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
 from gorbusha.core.tasks.monitor import QueueMonitor
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.sender import TaskSender
 
 # Как часто Prometheus опрашивает процессы: замер чаще ничего не добавит.
@@ -35,10 +33,11 @@ MONITOR_EVERY: Final = timedelta(seconds=15)
 WALK_EVERY: Final = timedelta(seconds=5)
 
 
-def home_tick(
-    sender: TaskSender, task: TaskDeclaration[HomeTaskPayload], home: Home
+def scheduled_tick(
+    sender: TaskSender,
+    task: TaskDeclaration[ScopedTaskPayload],
 ) -> Callable[[], Awaitable[bool]]:
-    """Queue the task's tick for one home, with the home as its marker.
+    """Queue the task's tick.
 
     Valkey that does not answer within the tick's 50 ms is an outage the sender already
     counted (`gorbusha_task_send_failures_total`), not a broken iteration: it is logged once
@@ -49,9 +48,9 @@ def home_tick(
 
     async def tick() -> bool:
         try:
-            return await sender.send_tick(task, HomeTaskPayload(home=home), home.value)
+            return await sender.send_tick(task, ScopedTaskPayload())
         except TaskQueueUnavailableError as unavailable:
-            outages.failed(unavailable, task_name=task.name, home=home.value)
+            outages.failed(unavailable, task_name=task.name)
             return False
 
     return tick
@@ -69,25 +68,11 @@ def core_loops(platform: Platform) -> tuple[ScheduledLoop, ...]:
         platform.jobs,
     )
     return (
+        ScheduledLoop("events.relay_outbox", RELAY_EVERY, scheduled_tick(sender, RELAY_OUTBOX)),
+        ScheduledLoop("schedule.walk", WALK_EVERY, walker.walk),
         *(
-            ScheduledLoop(
-                f"events.relay_outbox.{home.value}",
-                RELAY_EVERY,
-                home_tick(sender, RELAY_OUTBOX, home),
-            )
-            for home in active_homes()
-        ),
-        *(
-            ScheduledLoop(f"schedule.walk.{home.value}", WALK_EVERY, partial(walker.walk, home))
-            for home in active_homes()
-        ),
-        *(
-            ScheduledLoop(
-                f"{source.name}.{home.value}", source.every, home_tick(sender, source.sweep, home)
-            )
+            ScheduledLoop(source.name, source.every, scheduled_tick(sender, source.sweep))
             for source in (EMAIL_SWEEP_SOURCE, *platform.parts.due_sources)
-            for home in source.homes
-            if home in active_homes()
         ),
         ScheduledLoop("tasks.queue_monitor", MONITOR_EVERY, queues.refresh),
         ScheduledLoop("events.outbox_monitor", MONITOR_EVERY, outbox.refresh),

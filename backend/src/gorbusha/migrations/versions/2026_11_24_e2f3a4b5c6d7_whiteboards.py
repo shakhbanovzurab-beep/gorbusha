@@ -7,18 +7,15 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "e2f3a4b5c6d7"
 down_revision: str | None = "d1e2f3a4b5c6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES = ("whiteboards", "whiteboard_scenes")
 POLICY = "whiteboard_scope"
@@ -41,7 +38,6 @@ def moment(name: str, *, default_now: bool = False) -> sa.Column[Any]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the boards and scenes with their account/person policy."""
     op.create_table(
@@ -111,7 +107,6 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_application(scope, table)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the boards and scenes."""
     for table in reversed(TABLES):

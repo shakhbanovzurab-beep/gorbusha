@@ -9,24 +9,20 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "a2d9b4709a2e"
 down_revision: str | None = "62331a1a0c29"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 OPEN = "step IN ('freeze', 'copy', 'verify', 'switch', 'bump', 'purge', 'cancelling')"
 STEPS = "'freeze', 'copy', 'verify', 'switch', 'bump', 'purge', 'cancelling', 'done', 'cancelled'"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the journal; let the application purge an account row it moved away."""
     op.create_table(
@@ -79,7 +75,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, "users", ("DELETE",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the journal; the application no longer deletes account rows."""
     revoke_from_application(scope, "users")

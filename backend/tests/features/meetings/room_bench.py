@@ -1,4 +1,4 @@
-"""Meetings' routes over the slot's homes, with an SFU double and the doubles of the ports."""
+"""Meetings' routes over the slot's database, with an SFU double and the doubles of the ports."""
 
 import uuid
 from collections.abc import AsyncIterator, Collection, Mapping, Sequence
@@ -14,7 +14,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
@@ -260,9 +259,8 @@ class People:
             ),
         )
 
-    async def snapshot(self, home: Home, user_id: uuid.UUID) -> EntitlementSnapshot:
+    async def snapshot(self, user_id: uuid.UUID) -> EntitlementSnapshot:
         """A plan with the test's ceiling."""
-        del home
         return EntitlementSnapshot(
             user_id=user_id, plan_slug="pro", plan_name="Pro", audience=Audience.INDIVIDUAL,
             paid=self.paid, in_grace=False, paid_until=None,
@@ -289,21 +287,21 @@ class People:
 
 @dataclass(frozen=True, slots=True)
 class RoomsBench:
-    """The routes, the doubles behind them and the slot's homes."""
+    """The routes, the doubles behind them and the slot's database."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
     sfu: SfuDouble
     spaces: Spaces
     people: People
 
-    def bearer(self, person: uuid.UUID, home: Home = Home.RU) -> Mapping[str, str]:
+    def bearer(self, person: uuid.UUID) -> Mapping[str, str]:
         """The person's authorization header."""
-        return {"Authorization": f"Bearer person:{person}:{home.value}"}
+        return {"Authorization": f"Bearer person:{person}"}
 
 
 @pytest_asyncio.fixture
-async def rooms_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[RoomsBench]:
+async def rooms_bench(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[RoomsBench]:
     sfu, spaces, people = SfuDouble(), Spaces(), People()
     ports = PortDirectory()
     ports.install(
@@ -317,22 +315,22 @@ async def rooms_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[Roo
     )
     registry = CollectorRegistry()
     effects = EffectLedger(EffectKeyMetrics(registry))
-    book = RoomBook(homes.transactions, (effects, ports), sfu, lambda: NOW)
+    book = RoomBook(db.transactions, (effects, ports), sfu, lambda: NOW)
     passes = RoomPasses(valkey)
-    desk = JoinDesk(homes.transactions, (sfu, passes, ports), PLATFORM_CEILING, lambda: NOW)
+    desk = JoinDesk(db.transactions, (sfu, passes, ports), PLATFORM_CEILING, lambda: NOW)
     limiter = RateLimiter(valkey, KeyValueMetrics(registry))
     routers = (
         build_rooms_router(
-            (book, Removals(homes.transactions, sfu, passes)),
-            homes.transactions,
+            (book, Removals(db.transactions, sfu, passes)),
+            db.transactions,
             ports,
             ORIGIN,
         ),
-        build_joining_router(desk, PassCheck(homes.transactions, passes), ports, limiter),
+        build_joining_router(desk, PassCheck(db.transactions, passes), ports, limiter),
         build_chat_router(
-            Chat(homes.transactions, (effects, limiter, sfu), lambda: NOW),
-            PassCheck(homes.transactions, passes),
+            Chat(db.transactions, (effects, limiter, sfu), lambda: NOW),
+            PassCheck(db.transactions, passes),
         ),
     )
     async with client_of(build_probe_app(extra=routers).app) as http:
-        yield RoomsBench(http, homes, sfu, spaces, people)
+        yield RoomsBench(http, db, sfu, spaces, people)

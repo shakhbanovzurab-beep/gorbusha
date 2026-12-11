@@ -14,20 +14,17 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "d5f1b8c3e7a4"
 down_revision: str | None = "c8e4a1f6b293"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES = ("task_subtasks", "task_comments")
 
@@ -57,7 +54,6 @@ def task_columns(table: str) -> tuple[sa.Column[UUID], ...]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the subtasks and the comments of tasks."""
     op.create_table(
@@ -104,7 +100,6 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_application(scope, table)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the subtasks and the comments of tasks."""
     for table in reversed(TABLES):

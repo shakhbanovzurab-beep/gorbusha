@@ -28,7 +28,7 @@ from gorbusha.features.agent.infrastructure.person_records import AgentSettingsR
 from gorbusha.features.agent.infrastructure.prompts import LOADABLE
 from tests.features.agent.test_thread_care import sample
 from tests.features.agent.tool_doubles import FILES_SEARCH, NOTES_SEARCH, calling, saying
-from tests.features.agent.turn_bench import HOME, TurnBench
+from tests.features.agent.turn_bench import TurnBench
 
 LOADABLE_TEXT: Final = LOADABLE.removesuffix("{names}.")
 
@@ -73,7 +73,7 @@ async def test_a_toolset_routing_left_out_is_loaded_for_the_next_round_and_stick
 async def test_a_switched_off_tool_is_never_offered_and_a_write_is(turn_bench: TurnBench) -> None:
     person = uuid.uuid4()
     thread = await turn_bench.thread(person)
-    async with turn_bench.homes.transactions.begin(TenancyScope(HOME, person)) as session:
+    async with turn_bench.db.transactions.begin(TenancyScope(person)) as session:
         session.add(AgentSettingsRecord(user_id=person, knowledge_base_search=False))
     turn_bench.model.scripts = [calling(("files__search", '{"query": "x"}')), saying("No.")]
 
@@ -88,7 +88,7 @@ async def test_a_switched_off_tool_is_never_offered_and_a_write_is(turn_bench: T
 def payload(path: str | None, subject: SubjectKind | None = None) -> TurnPayload:
     """A turn asked on a page."""
     return TurnPayload(
-        home=HOME, user_id=uuid.uuid4(), run_id=uuid.uuid4(), thread_id=uuid.uuid4(),
+        user_id=uuid.uuid4(), run_id=uuid.uuid4(), thread_id=uuid.uuid4(),
         started_at=datetime.now(UTC), question_id=uuid.uuid4(), reply_id=uuid.uuid4(),
         language="en", length=ResponseLength.BALANCED, cross_border_consent=False,
         token_route="within_allowance", path=path, subject_kind=subject,

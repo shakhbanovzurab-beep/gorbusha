@@ -8,7 +8,6 @@ from sqlalchemy import select
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.importer import PriceListImporter
@@ -30,6 +29,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
 )
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 KEY = "Apple|iphone 15"
 
@@ -49,12 +49,12 @@ def row(name: str, brand: str, price: str, sku: str, country: str) -> ParsedRow:
 
 
 async def seed(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, tuple[uuid.UUID, uuid.UUID]]:
     org, user = uuid.uuid4(), uuid.uuid4()
     vendors = (uuid.uuid4(), uuid.uuid4())
     lists = (uuid.uuid4(), uuid.uuid4())
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -104,10 +104,9 @@ async def seed(
                 )
             )
     importer = PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )
     await importer._write(
-        Home.RU,
         org,
         lists[0],
         ParseResult(
@@ -119,7 +118,6 @@ async def seed(
         ),
     )
     await importer._write(
-        Home.RU,
         org,
         lists[1],
         ParseResult(
@@ -130,7 +128,7 @@ async def seed(
             (),
         ),
     )
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         product_id = await session.scalar(
             select(CatalogProduct.id).where(CatalogProduct.org_id == org, CatalogProduct.key == KEY)
         )
@@ -139,22 +137,20 @@ async def seed(
 
 
 async def test_each_country_keeps_its_own_chosen_supplier(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org, _user, product_id, lists = await seed(homes)
+    org, _user, product_id, lists = await seed(db)
     preferences = {"JP": str(lists[1]), "AE": str(lists[0])}
 
-    await ProductEdits(homes.transactions).update(
-        Home.RU, org, KEY, {"country_preferences": preferences}
-    )
+    await ProductEdits(db.transactions).update(org, KEY, {"country_preferences": preferences})
 
-    detail = await CatalogReads(homes.transactions).product(Home.RU, org, KEY)
+    detail = await CatalogReads(db.transactions).product(org, KEY)
     assert detail.country_preferences == preferences
 
-    catalog = OpenCatalogService(homes.transactions)
-    japan = await catalog.offer(Home.RU, org, product_id, "JP")
-    emirates = await catalog.offer(Home.RU, org, product_id, "AE")
+    catalog = OpenCatalogService(db.transactions)
+    japan = await catalog.offer(org, product_id, "JP")
+    emirates = await catalog.offer(org, product_id, "AE")
 
     assert japan is not None
     assert japan.price == Decimal("900")
@@ -163,11 +159,11 @@ async def test_each_country_keeps_its_own_chosen_supplier(
 
 
 async def test_an_offer_can_change_its_country_and_supplier(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org, user, product_id, _lists = await seed(homes)
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    org, user, product_id, _lists = await seed(db)
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         offer_id = await session.scalar(
             select(ProductOffer.id)
             .where(ProductOffer.product_id == product_id)
@@ -180,10 +176,10 @@ async def test_an_offer_can_change_its_country_and_supplier(
     assert offer_id is not None
     assert target_vendor is not None
 
-    key = await ProductEdits(homes.transactions).update_offer(
-        Home.RU, org, offer_id, {"country": "US", "vendor_id": target_vendor}
+    key = await ProductEdits(db.transactions).update_offer(
+        org, offer_id, {"country": "US", "vendor_id": target_vendor}
     )
-    detail = await CatalogReads(homes.transactions).product(Home.RU, org, key)
+    detail = await CatalogReads(db.transactions).product(org, key)
     updated = next(offer for offer in detail.offers if offer.id == offer_id)
 
     assert updated.country == "US"

@@ -9,7 +9,6 @@ from typing import Any
 import pytest
 from sqlalchemy import select, update
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.application.align_stage import AlignStage
 from gorbusha.features.notes.application.pipeline import StageFailedError, StageWork
@@ -40,7 +39,7 @@ async def recorded(
     """A live meeting with its lines and a desktop recording's run, transcribed in one part."""
     lead_ms, duration_ms, segments = recording
     started = bench.clock.now - timedelta(hours=2)
-    async with bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with bench.db.transactions.begin(TenancyScope(owner)) as session:
         meeting = MeetingRecord(
             id=uuid.uuid4(), user_id=owner, title="Call", status="completed", source="live",
             started_at=started, ended_at=started + timedelta(minutes=10), seconds=600,
@@ -64,10 +63,10 @@ async def recorded(
         run.audio_lead_ms, run.audio_duration_ms = lead_ms, duration_ms
         run.raw_transcript_key = raw_key(run_id)
     raw = {"parts": [{"start_ms": 0, "end_ms": duration_ms, "segments": segments}]}
-    await bench.storage[Home.EU].put(
+    await bench.storage.put(
         raw_key(run_id), json.dumps(raw).encode(), content_type="application/json"
     )
-    scope = TenancyScope(Home.EU, owner)
+    scope = TenancyScope(owner)
     return StageWork(scope, run_id, meeting.id, RunSource.RECORDING, Stage.ALIGN, 1)
 
 
@@ -75,7 +74,7 @@ async def transcript(
     bench: RecordingBench, work: StageWork
 ) -> tuple[list[tuple[int, int, int | None, str, str]], list[tuple[int, str, int]], int]:
     """The meeting's lines `(seq, start, speaker, origin, text)`, speakers and line count."""
-    async with bench.homes.transactions.begin(work.scope) as session:
+    async with bench.db.transactions.begin(work.scope) as session:
         lines = await session.execute(
             select(
                 TranscriptLineRecord.seq, TranscriptLineRecord.start_ms,
@@ -118,7 +117,7 @@ async def test_a_model_that_marks_no_speakers_leaves_lines_without_them_and_the_
     await recording_bench.drive()
 
     run, meeting = await run_and_meeting(recording_bench, owner, started)
-    scope = TenancyScope(Home.EU, owner)
+    scope = TenancyScope(owner)
     work = StageWork(scope, run.id, meeting.id, RunSource.IMPORT, Stage.ALIGN, 1)
     lines, speakers, count = await transcript(recording_bench, work)
     assert RunState(run.state) is RunState.SUCCEEDED
@@ -138,7 +137,7 @@ async def test_four_voices_give_four_numbered_speakers_and_lines_of_about_ten_se
     ]
     work = await recorded(recording_bench, owner, [], (0, 120_000, segments))
 
-    await AlignStage(recording_bench.homes.transactions, recording_bench.storage).run(work)
+    await AlignStage(recording_bench.db.transactions, recording_bench.storage).run(work)
 
     lines, speakers, count = await transcript(recording_bench, work)
     by_voice = [[start for _, start, speaker, _, _ in lines if speaker == n] for n in range(4)]
@@ -165,7 +164,7 @@ async def test_a_desktop_recording_replaces_the_live_lines_it_covers_and_finds_t
     segments = [segment(5, 13, "Recorded me.", 1), segment(20, 28, "Recorded them.", 0)]
     # Запись началась через 5 секунд после встречи: её время плюс 5 секунд — время встречи.
     work = await recorded(recording_bench, owner, live, (-5_000, 60_000, segments))
-    stage = AlignStage(recording_bench.homes.transactions, recording_bench.storage)
+    stage = AlignStage(recording_bench.db.transactions, recording_bench.storage)
 
     await stage.run(work)
     first = await transcript(recording_bench, work)
@@ -193,7 +192,7 @@ async def test_a_recording_without_speech_keeps_the_live_lines_and_fails(
     work = await recorded(recording_bench, owner, live, (0, 60_000, []))
 
     with pytest.raises(StageFailedError) as failed:
-        await AlignStage(recording_bench.homes.transactions, recording_bench.storage).run(work)
+        await AlignStage(recording_bench.db.transactions, recording_bench.storage).run(work)
 
     lines, speakers, count = await transcript(recording_bench, work)
     assert failed.value.code == "transcript_empty"
@@ -207,7 +206,7 @@ async def test_a_meeting_with_an_archived_transcript_takes_no_recording_lines(
     live = [(10_000, 8_000, ME, "Live me.")]
     segments = [segment(5, 13, "Recorded me.")]
     work = await recorded(recording_bench, owner, live, (0, 60_000, segments))
-    async with recording_bench.homes.transactions.begin(work.scope) as session:
+    async with recording_bench.db.transactions.begin(work.scope) as session:
         await session.execute(
             update(MeetingRecord)
             .where(MeetingRecord.id == work.meeting_id)
@@ -215,7 +214,7 @@ async def test_a_meeting_with_an_archived_transcript_takes_no_recording_lines(
         )
 
     with pytest.raises(StageFailedError) as failed:
-        await AlignStage(recording_bench.homes.transactions, recording_bench.storage).run(work)
+        await AlignStage(recording_bench.db.transactions, recording_bench.storage).run(work)
 
     lines, _, count = await transcript(recording_bench, work)
     assert failed.value.code == "transcript_archived"

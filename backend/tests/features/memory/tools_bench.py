@@ -1,4 +1,4 @@
-"""Leo's `memory` toolset over the slot's homes: the embedding model, the consents, the
+"""Leo's `memory` toolset over the slot's database: the embedding model, the consents, the
 workspaces and the meetings as doubles (memory step 6)."""
 
 import uuid
@@ -18,7 +18,6 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import CONSENT_READER
@@ -41,7 +40,7 @@ OUTBOX = EventOutbox(EventTypes([ActionItemExecuted]))
 class ToolsBench:
     """The toolset's handlers and the doubles behind them."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     valkey: Redis
     model: VectorModel
     consents: Consents
@@ -50,7 +49,7 @@ class ToolsBench:
     tools: MemoryTools
 
     async def add(self, person: uuid.UUID, rows: Sequence[Mapping[str, object]]) -> list[uuid.UUID]:
-        """Facts of the person in the Russian home, a minute apart, near the first axis."""
+        """Facts of the person , a minute apart, near the first axis."""
         ids = [uuid.uuid4() for _ in rows]
         values = [
             {
@@ -61,14 +60,14 @@ class ToolsBench:
             } | dict(row)
             for index, (fact_id, row) in enumerate(zip(ids, rows, strict=True))
         ]  # fmt: skip
-        async with self.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             await session.execute(insert(MemoryFactRecord), values)
         return ids
 
     async def statuses(self, person: uuid.UUID) -> dict[str, str]:
         """Each of the person's facts' status by its statement."""
-        scope = TenancyScope(Home.RU, person)
-        async with self.homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(person)
+        async with self.db.transactions.begin(scope, read_only=True) as session:
             rows = await session.scalars(
                 select(MemoryFactRecord).where(MemoryFactRecord.user_id == person)
             )
@@ -78,12 +77,12 @@ class ToolsBench:
     def context(person: uuid.UUID) -> ToolContext:
         """A call of the person's run."""
         return ToolContext(
-            TenancyScope(Home.RU, person), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
+            TenancyScope(person), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
         )
 
 
 @pytest_asyncio.fixture
-async def tools_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[ToolsBench]:
+async def tools_bench(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[ToolsBench]:
     model, consents, spaces, meetings = VectorModel(), Consents(), Spaces(), Meetings()
     ports = PortDirectory()
     ports.install(
@@ -93,8 +92,8 @@ async def tools_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[Too
             MEETING_READER.bind(meetings),
         ]
     )
-    lists = FactLists(homes.transactions, ports)
-    search = FactSearch(homes.transactions, (lists, Embedder(model, ROUTE), valkey, ports))
+    lists = FactLists(db.transactions, ports)
+    search = FactSearch(db.transactions, (lists, Embedder(model, ROUTE), valkey, ports))
     items = ActionItems(EffectLedger(EffectKeyMetrics(CollectorRegistry())), OUTBOX)
-    tools = MemoryTools(homes.transactions, (search, FactForgets(lists), items))
-    yield ToolsBench(homes, valkey, model, consents, spaces, meetings, tools)
+    tools = MemoryTools(db.transactions, (search, FactForgets(lists), items))
+    yield ToolsBench(db, valkey, model, consents, spaces, meetings, tools)

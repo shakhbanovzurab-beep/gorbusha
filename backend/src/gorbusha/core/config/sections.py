@@ -35,12 +35,6 @@ from gorbusha.core.config.values import (
     TimeZoneName,
 )
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
-
-
-def home_prefix(home: Home) -> str:
-    """Prefix of a home's variables: `HOME_RU_`, `HOME_EU_`."""
-    return f"HOME_{home.name}_"
 
 
 class SettingsSection(BaseSettings):
@@ -76,8 +70,8 @@ class RuntimeSettings(SettingsSection):
     environment: Environment
 
 
-class HomeSettings(SettingsSection):
-    """One data home: its PostgreSQL behind PgBouncer (`HOME_<RU|EU>_*`).
+class DatabaseSettings(SettingsSection):
+    """The database: PostgreSQL behind PgBouncer (`DATABASE_URL`, ADR 0094).
 
     The migration address is only for the `migrate` command: the long-running roles work
     under the application role and do not receive the owner's password.
@@ -88,9 +82,7 @@ class HomeSettings(SettingsSection):
 
 
 class StorageSettings(SettingsSection):
-    """One data home's S3 bucket (`HOME_<RU|EU>_S3_*`, ADR 0044): its files; the EU home's
-    also the platform's. Endpoint and keys are per home: the homes may use other providers.
-    """
+    """The S3 bucket (`S3_*`, ADR 0094): every file of the accounts and the platform."""
 
     s3_endpoint_url: HttpUrl
     s3_region: NonEmptyText

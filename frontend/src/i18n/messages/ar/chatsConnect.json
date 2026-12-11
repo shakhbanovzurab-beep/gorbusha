@@ -18,7 +18,7 @@
       "mentions": "الرسائل الموجهة إلى Leo فقط",
       "all": "كل رسالة، للملخصات"
     },
-    "notice": "{mode, select, all {يحفظ Gorbusha كل رسالة في هذه المحادثة} other {يحفظ Gorbusha الرسائل الموجهة إلى Leo}} {home, select, ru {في روسيا} other {في الاتحاد الأوروبي}} لمدة {days, plural, zero {# يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}، بما فيها رسائل أشخاص لا يستخدمون Gorbusha. يرى كل من في المحادثة أن Leo موجود فيها.",
+    "notice": "{mode, select, all {يحفظ Gorbusha كل رسالة في هذه المحادثة} other {يحفظ Gorbusha الرسائل الموجهة إلى Leo}} في الاتحاد الأوروبي لمدة {days, plural, zero {# يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}، بما فيها رسائل أشخاص لا يستخدمون Gorbusha. يرى كل من في المحادثة أن Leo موجود فيها.",
     "noticeRequired": "وافق على هذا لربط المحادثة.",
     "noticeRequiredChange": "يرجى الموافقة لحفظ التغيير."
   },

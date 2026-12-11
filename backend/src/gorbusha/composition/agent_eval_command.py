@@ -4,7 +4,7 @@ The live run asks the standard model every scenario in the platform's languages 
 Leo's real turn, lets a judge grade the answers and compares the scores with the recorded
 baseline; `--scripted` runs the deterministic suites CI runs, without a key or spend. Each
 run writes its report to a directory of its own, and `--record REASON` adds the new baseline
-for the change's record. The made-up people live in the development home only: the command
+for the change's record. The made-up people live in the development database only: the command
 refuses any other environment, and erases each person after their run.
 """
 
@@ -136,7 +136,8 @@ async def evaluate(platform: Platform, command: AgentEvalCommand) -> int:
     pool = DATABASE_PROFILES[ProcessRole.AGENT].pool_size
     runner = EvalRunner(
         EvalServices(
-            transactions=services.transactions, valkey=services.valkey, effects=services.effects,
+            transactions=services.transactions, objects=services.objects, valkey=services.valkey,
+            effects=services.effects,
             limiter=services.rate_limiter, outbox=services.outbox,
             erasers=services.ports.all(ACCOUNT_DATA_HANDLERS), specs=specs,
             tool_calls_at_once=max(pool - 1, 1),

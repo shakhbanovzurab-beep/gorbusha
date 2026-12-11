@@ -1,6 +1,6 @@
 # ADR 0090 — One physical data home in the EU
 
-- **Status:** accepted by the owner on 2026-12-09.
+- **Status:** accepted by the owner on 2026-12-09. Completed by [ADR 0094](0094-one-database-one-bucket-no-homes.md), which removes the two-home code.
 - **Supersedes:** the two-home parts of [ADR 0004](0004-migrated-accounts-start-in-russian-home.md),
   [ADR 0005](0005-data-without-owner-in-eu-home.md) and [ADR 0044](0044-a-bucket-per-data-home.md).
   The directory still lives in the EU; the rest of those documents remain historical.
@@ -34,7 +34,8 @@ model.
 6. **The cutover is a maintenance operation**, not a rolling live migration: backup, copy,
    verify, update directory rows, drain queues, invalidate sessions, deploy the EU-only
    configuration, then remove the RU Compose services. The runbook is
-   [single-home-eu](../runbooks/single-home-eu.md).
+   single-home-eu, removed by [ADR 0094](0094-one-database-one-bucket-no-homes.md): no
+   environment held data in a Russian home, so no cutover was run.
 
 ## Consequences
 

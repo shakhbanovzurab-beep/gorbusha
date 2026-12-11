@@ -5,7 +5,7 @@ from typing import Any, Final
 
 from gorbusha.core.schedule.jobs import DueRowSource
 from gorbusha.core.tasks.declaration import TaskHandler
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.features.api_access.application.deliveries import WebhookDeliveries
 from gorbusha.features.api_access.application.tasks import (
     DELIVER_WEBHOOK,
@@ -26,14 +26,14 @@ def task_handlers(
 ) -> tuple[TaskHandler[Any], ...]:
     """The dispatcher and one signed delivery attempt."""
 
-    async def dispatch(payload: HomeTaskPayload) -> None:
-        await deliveries.dispatch(payload.home)
+    async def dispatch(payload: ScopedTaskPayload) -> None:
+        await deliveries.dispatch()
 
     async def deliver(payload: WebhookPayload) -> None:
-        await deliveries.deliver(payload.home, payload.account_id, payload.delivery_id)
+        await deliveries.deliver(payload.account_id, payload.delivery_id)
 
-    async def poll(payload: HomeTaskPayload) -> None:
-        await telegram.poll(payload.home)
+    async def poll(payload: ScopedTaskPayload) -> None:
+        await telegram.poll()
 
     return (
         TaskHandler(DISPATCH_WEBHOOKS, dispatch),

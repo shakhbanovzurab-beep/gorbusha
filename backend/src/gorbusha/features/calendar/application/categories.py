@@ -10,9 +10,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.calendar.infrastructure.records import CalendarCategory
@@ -39,13 +38,13 @@ class CategoryFacts:
 class CalendarCategories:
     """The account's categories, with the default set made on first use."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def list(self, home: Home, account_id: UUID) -> tuple[CategoryFacts, ...]:
+    async def list(self, account_id: UUID) -> tuple[CategoryFacts, ...]:
         """The account's categories, in their order; the defaults on the first call."""
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
@@ -57,7 +56,7 @@ class CalendarCategories:
         if rows:
             return tuple(_facts(row) for row in rows)
         try:
-            async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+            async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
                 taken = await session.scalar(
                     select(func.count())
                     .select_from(CalendarCategory)
@@ -77,7 +76,7 @@ class CalendarCategories:
             # Another first request made the defaults at the same moment; read theirs.
             pass
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
@@ -88,11 +87,11 @@ class CalendarCategories:
             )
         return tuple(_facts(row) for row in rows)
 
-    async def create(self, home: Home, account_id: UUID, name: str, color: str) -> CategoryFacts:
+    async def create(self, account_id: UUID, name: str, color: str) -> CategoryFacts:
         """A new category; a repeated name in the account is 409."""
         clean, shade = _checked(name, color)
         try:
-            async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+            async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
                 position = await session.scalar(
                     select(func.coalesce(func.max(CalendarCategory.position), -1) + 1).where(
                         CalendarCategory.account_id == account_id
@@ -110,11 +109,11 @@ class CalendarCategories:
         return facts
 
     async def update(
-        self, home: Home, account_id: UUID, category_id: UUID, name: str | None, color: str | None
+        self, account_id: UUID, category_id: UUID, name: str | None, color: str | None
     ) -> CategoryFacts:
         """Rename or recolour one of the account's categories."""
         try:
-            async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+            async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
                 row = await _own(session, account_id, category_id)
                 if name is not None:
                     clean, _ = _checked(name, color or row.color)
@@ -127,9 +126,9 @@ class CalendarCategories:
             raise AppError("calendar_category_exists", HTTPStatus.CONFLICT) from error
         return facts
 
-    async def delete(self, home: Home, account_id: UUID, category_id: UUID) -> None:
+    async def delete(self, account_id: UUID, category_id: UUID) -> None:
         """Remove a category; its events keep their own colour if they have one."""
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             await _own(session, account_id, category_id)
             await session.execute(
                 delete(CalendarCategory).where(

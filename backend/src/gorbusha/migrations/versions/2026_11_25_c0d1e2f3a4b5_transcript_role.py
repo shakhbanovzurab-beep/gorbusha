@@ -8,19 +8,16 @@ can replace it.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "c0d1e2f3a4b5"
 down_revision: str | tuple[str, str] | None = "f7a8b9c0d1e2"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 ROLES = "'leo', 'live_answers', 'screenshots', 'code', 'system_design', 'notes', 'transcript'"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Let the transcript role exist and seed the Scribe transcription model."""
     del scope
@@ -53,7 +50,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Remove the transcript default and the model, then the role."""
     del scope

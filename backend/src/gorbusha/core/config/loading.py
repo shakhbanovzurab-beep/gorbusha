@@ -7,7 +7,6 @@ original `ValidationError` (whose text contains the input) is never chained.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from types import MappingProxyType
 
 from pydantic import ValidationError
 from pydantic_settings import BaseSettings, EnvSettingsSource, SettingsError
@@ -18,9 +17,9 @@ from gorbusha.core.config.sections import (
     AiSettings,
     CalendarSettings,
     CryptoSettings,
+    DatabaseSettings,
     EmailSettings,
     ExchangeRateSettings,
-    HomeSettings,
     ObservabilitySettings,
     RuntimeSettings,
     ServerSettings,
@@ -29,10 +28,8 @@ from gorbusha.core.config.sections import (
     SpendSettings,
     StorageSettings,
     WebSettings,
-    home_prefix,
 )
 from gorbusha.core.config.values import Environment
-from gorbusha.core.kernel.homes import Home, active_homes
 
 MISSING_ERROR_TYPE = "missing"
 
@@ -68,8 +65,8 @@ class Settings:
     """Settings of one process: built once at start, then passed to whoever needs them."""
 
     environment: Environment
-    homes: Mapping[Home, HomeSettings]
-    storage: Mapping[Home, StorageSettings]
+    database: DatabaseSettings
+    storage: StorageSettings
     shared_services: SharedServicesSettings
     web: WebSettings
     server: ServerSettings
@@ -94,10 +91,8 @@ def load_settings(
     """
     reader = _SectionReader(environ)
     runtime = reader.read(RuntimeSettings, "")
-    homes = {home: reader.read(HomeSettings, home_prefix(home)) for home in active_homes(environ)}
-    storage = {
-        home: reader.read(StorageSettings, home_prefix(home)) for home in active_homes(environ)
-    }
+    database = reader.read(DatabaseSettings, "")
+    storage = reader.read(StorageSettings, "")
     shared_services = reader.read(SharedServicesSettings, "")
     web = reader.read(WebSettings, "")
     server = reader.read(ServerSettings, "")
@@ -115,8 +110,8 @@ def load_settings(
         raise ConfigurationError(reader.problems)
     return Settings(
         environment=_present(runtime).environment,
-        homes=MappingProxyType({home: _present(section) for home, section in homes.items()}),
-        storage=MappingProxyType({home: _present(section) for home, section in storage.items()}),
+        database=_present(database),
+        storage=_present(storage),
         shared_services=_present(shared_services),
         web=_present(web),
         server=_present(server),

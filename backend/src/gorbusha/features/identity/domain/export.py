@@ -34,7 +34,7 @@ OPEN_STATES: Final = frozenset({ExportState.QUEUED, ExportState.RUNNING})
 
 
 def archive_key(user_id: UUID, job_id: UUID) -> str:
-    """Where a job's archive lives in the home's bucket."""
+    """Where a job's archive lives in the bucket."""
     return f"{EXPORT_PREFIX}{user_id}/{job_id}.zip"
 
 

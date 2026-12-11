@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 import structlog
 
 from gorbusha.core.config.values import LogLevel
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.observability.debug_logs import OWN_LOGGERS, DebugScope, DebugSwitch
 from gorbusha.core.observability.log_context import late_log_fields, log_context
@@ -112,15 +111,15 @@ def test_a_process_configured_for_debug_keeps_every_debug_line() -> None:
 
 
 async def test_a_switched_users_transaction_is_one_debug_line_with_its_ids_as_text(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     with captured_logs() as logs:
         logs.debug_logs.apply([switch(DebugScope.USER, SWITCHED)])
         for user in (SWITCHED, OTHER):
-            async with homes.transactions.begin(TenancyScope(Home.EU, user, None), read_only=True):
+            async with db.transactions.begin(TenancyScope(user, None), read_only=True):
                 pass
 
     [line] = [each for each in logs.lines() if each["message"] == "Транзакция зафиксирована"]
-    assert (line["level"], line["user_id"], line["home"]) == ("debug", str(SWITCHED), "eu")
+    assert (line["level"], line["user_id"]) == ("debug", str(SWITCHED))
     assert "org_id" not in line
     assert isinstance(line["duration_ms"], float)

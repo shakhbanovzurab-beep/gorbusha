@@ -18,7 +18,7 @@ from uuid import UUID
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
@@ -66,7 +66,7 @@ class Attachments:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -82,11 +82,7 @@ class Attachments:
         """The new attachment; the same one for a repeated upload."""
         held = self._ports.get(HELD_OBJECTS)
         scope = await self._scoping.space_of(principal, task_id)
-        limit = (
-            await held.limit(principal.home, principal.user_id)
-            if isinstance(source, FromFile)
-            else None
-        )
+        limit = await held.limit(principal.user_id) if isinstance(source, FromFile) else None
         async with self._transactions.begin(scope) as session:
             task = await locked_task(session, self._ports, principal.user_id, task_id)
             _admit(task)
@@ -99,7 +95,7 @@ class Attachments:
             names = await self._ports.get(ACCOUNT_PROFILE_READER).names(session, [record.added_by])
             view = attachment_of(record, names)
         if kept.image:
-            await held.prepare(scope.home, [kept.id])
+            await held.prepare([kept.id])
         return view
 
     async def download(

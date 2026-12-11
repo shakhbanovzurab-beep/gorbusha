@@ -1,15 +1,15 @@
 """Confirming a registration's code: the account is born (ADR 0045 point 3, §6).
 
-Four short steps, none spanning two homes in one transaction (§4.1 rule 4), each safe to
+Four short steps, none in one transaction (§4.1 rule 4), each safe to
 repeat with the same registration id:
 
-1. In the registration's home, check the code under a row lock. A wrong code is counted
+1. In the database, check the code under a row lock. A wrong code is counted
    and committed. The first right one fixes the account id on the row.
-2. In the EU home, claim the address in the directory. The first confirmed registration
+2. In the database, claim the address in the directory. The first confirmed registration
    of an address wins. A later one gets 409, and its pending row is dropped.
-3. In the home, write the account, its consents and `AccountRegistered`, and drop the
+3. In the database, write the account, its consents and `AccountRegistered`, and drop the
    pending row.
-4. In the EU home, mark the claim active.
+4. In the database, mark the claim active.
 
 A crash between steps leaves a claim that a sweep finishes or releases (`sweeps.py`).
 """
@@ -22,9 +22,8 @@ import structlog
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.errors import HomeUnavailableError
+from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.application import registration_errors as errors
@@ -64,7 +63,6 @@ class Verified:
     user_id: UUID
     account_id: UUID
     account_kind: AccountKind
-    home: Home
     tokens: IssuedTokens
 
 
@@ -83,32 +81,30 @@ class Verification:
         route = await route_of(self._services.routes, registration_id)
         if route is None:
             raise errors.invalid_code()
-        home, address_hmac = route
-        user_id = await self._check_code(home, registration_id, code)
-        outcome = await self._services.directory.claim(address_hmac, user_id, home)
+        address_hmac = route
+        user_id = await self._check_code(registration_id, code)
+        outcome = await self._services.directory.claim(address_hmac, user_id)
         if outcome is ClaimOutcome.TAKEN:
-            await self._drop(home, registration_id, address_hmac)
+            await self._drop(registration_id, address_hmac)
             raise errors.email_registered()
         account_id = new_id()
-        async with self._services.transactions.begin(
-            TenancyScope(home, user_id, account_id)
-        ) as session:
+        async with self._services.transactions.begin(TenancyScope(user_id, account_id)) as session:
             user, company, account_kind = await self._create_account(
                 session, registration_id, user_id
             )
             account = await self._services.ports.get(REGISTRATION_ACCOUNTS).create(
                 session, user_id, account_id, account_kind, company
             )
-            tokens = await self._sessions.open(session, user, home, ClientKind.WEB, client)
+            tokens = await self._sessions.open(session, user, ClientKind.WEB, client)
         await self._services.ports.get(REGISTRATION_ACCOUNTS).provision(
-            home, account, user_id, company.name, account_kind
+            account, user_id, company.name, account_kind
         )
         await self._settle(address_hmac, user_id, registration_id)
-        return Verified(user_id, account.account_id, account_kind, home, tokens)
+        return Verified(user_id, account.account_id, account_kind, tokens)
 
-    async def _check_code(self, home: Home, registration_id: UUID, code: str) -> UUID:
+    async def _check_code(self, registration_id: UUID, code: str) -> UUID:
         refusal: Exception | None = None
-        async with self._services.transactions.begin(TenancyScope(home)) as session:
+        async with self._services.transactions.begin(TenancyScope()) as session:
             pending = await session.get(PendingRegistration, registration_id, with_for_update=True)
             if pending is None or pending.expires_at <= datetime.now(UTC):
                 raise errors.invalid_code()
@@ -175,15 +171,15 @@ class Verification:
         # Аккаунт уже записан: сбой здесь не отменяет регистрацию, хвост доделает обход.
         try:
             await self._services.directory.activate(address_hmac, user_id)
-        except HomeUnavailableError:
+        except DatabaseUnavailableError:
             log.warning("Каталог не принял активацию, её завершит обход", user_id=str(user_id))
         try:
             await self._services.routes.forget(registration_id, address_hmac)
         except RegistrationRoutesUnavailableError:
             log.warning("Маршрут регистрации не удалён, истечёт сам")
 
-    async def _drop(self, home: Home, registration_id: UUID, address_hmac: bytes) -> None:
-        async with self._services.transactions.begin(TenancyScope(home)) as session:
+    async def _drop(self, registration_id: UUID, address_hmac: bytes) -> None:
+        async with self._services.transactions.begin(TenancyScope()) as session:
             await session.execute(
                 delete(PendingRegistration).where(PendingRegistration.id == registration_id)
             )

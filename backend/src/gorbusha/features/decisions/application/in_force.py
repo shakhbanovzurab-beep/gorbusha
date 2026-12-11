@@ -1,6 +1,6 @@
 """Which policy version answers a point now, and with which cuts (decisions plan §3.3 step 1).
 
-The versions in force are read from the EU home at most once a minute per process. A read
+The versions in force are read from the database at most once a minute per process. A read
 that fails keeps the last good copy; with none ever read, nothing is in force and every
 point runs its rule. A stored version the code does not have, or whose questions' wording
 differs from the code's, is not in force: thresholds fitted to other questions never judge
@@ -53,7 +53,7 @@ class PointInForce:
 
 
 class PoliciesUnreadableError(Exception):
-    """The store could not be read: the home is down or the read failed."""
+    """The store could not be read: the database is down or the read failed."""
 
 
 class StoredPolicies(Protocol):

@@ -1,4 +1,4 @@
-"""Connectors' tables in each home (connectors plan §3.8, ADR 0075).
+"""Connectors' tables (connectors plan §3.8, ADR 0075).
 
 A grant is one provider account's consent, owned by a person (`org_id` empty) or by a
 workspace's installation; its secrets live in a table of their own, so a registry read never

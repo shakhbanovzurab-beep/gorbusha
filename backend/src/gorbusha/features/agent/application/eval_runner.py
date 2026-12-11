@@ -26,14 +26,14 @@ from gorbusha.core.account_data.handlers import AccountDataHandler, AccountRef
 from gorbusha.core.agent_tools.catalog import AgentToolCatalog
 from gorbusha.core.agent_tools.spec import ToolSpec
 from gorbusha.core.ai.calls import ModelRoute
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.documents.extraction import DocumentReader
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.ledger import EffectLedger
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.features.agent.application.action_cards import ActionCards
 from gorbusha.features.agent.application.action_proposal import ActionProposer
@@ -82,18 +82,18 @@ class EvalDataError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class EvalServices:
-    """What the evaluation runs on: a home, Valkey, effect keys, the outbox, the slices'
-    tools, the erasure handlers that take the made-up people away again, and the run's
-    Studio words."""
+    """What the evaluation runs on: the database, the bucket, Valkey, effect keys, the outbox,
+    the slices' tools, the erasure handlers that take the made-up people away again, and the
+    run's Studio words."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
+    objects: ObjectStorage
     valkey: Redis
     effects: EffectLedger
     limiter: RateLimiter
     outbox: EventOutbox
     erasers: tuple[AccountDataHandler, ...]
     specs: tuple[ToolSpec[Any, Any], ...]
-    home: Home = Home.EU
     pace: Pace = DEFAULT_PACE
     studio: StudioWords = field(default_factory=StudioWords)
     # Вызовов инструментов разом: ниже пула соединений процесса, как у воркера.
@@ -167,8 +167,8 @@ class EvalRunner:
             graph=turn_graph(frames), frames=frames, context=ContextBuilder(ports),
             routing=TurnRouting(ToolRegistry(catalog), ports), tools=tools,
             telemetry=self._telemetry, pace=services.pace,
-            # В мире оценки вложений нет: хранилище пусто.
-            attachments=AttachmentReader(transactions, ({}, DocumentReader(), pages)),
+            # В мире оценки вложений нет: хранилище не читается ни одним ходом.
+            attachments=AttachmentReader(transactions, (services.objects, DocumentReader(), pages)),
         )  # fmt: skip
         self._queue = PersonEngines()
         self._threads = Threads(transactions, (ports, services.effects))
@@ -205,7 +205,7 @@ class EvalRunner:
         problems = scenario_problems(scenario, self._tools)
         if problems:
             raise EvalDataError("; ".join(problems))
-        principal = Principal(new_id(), self._services.home, token_version=0)
+        principal = Principal(new_id(), token_version=0)
         self._stage.enter(principal.user_id, scenario, language)
         try:
             thread = await self._threads.create(principal, ThreadScope.personal(), new_id().hex)
@@ -214,7 +214,7 @@ class EvalRunner:
             self._stage.leave(principal.user_id)
             self._queue.engines.pop(principal.user_id, None)
             for eraser in self._services.erasers:
-                await eraser.erase(AccountRef(principal.user_id, principal.home))
+                await eraser.erase(AccountRef(principal.user_id))
 
     async def _turn(self, principal: Principal, thread_id: UUID, model: ModelStreams) -> Observed:
         staged = self._stage.of(principal.user_id)

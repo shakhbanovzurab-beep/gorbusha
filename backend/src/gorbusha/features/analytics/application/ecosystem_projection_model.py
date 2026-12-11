@@ -10,11 +10,7 @@ from uuid import UUID
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.features.catalog.contracts.analytics import MarketSnapshot
 from gorbusha.features.orders.contracts.analytics import OrderSnapshot
-from gorbusha.features.workspaces.contracts import (
-    AccountFacts,
-    AccountKind,
-    AccountStatus,
-)
+from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind, AccountStatus
 
 STATUS_ORDER = ("sent", "processing", "packed", "shipped", "delivered", "cancelled")
 RECENT = 5
@@ -22,8 +18,8 @@ TOP = 5
 
 
 @dataclass(slots=True)
-class HomeEcosystem:
-    """One home's counts for a day, before the two homes are combined."""
+class EcosystemDay:
+    """The counts of a day, before they are finalized."""
 
     stores: int = 0
     suppliers: int = 0
@@ -53,7 +49,7 @@ class HomeEcosystem:
 
 @dataclass(frozen=True, slots=True)
 class _Sources:
-    """What one home's ports returned for the day."""
+    """What the ports returned for the day."""
 
     day: date
     accounts: Sequence[AccountFacts]
@@ -65,8 +61,8 @@ class _Sources:
     metrics: dict[str, Any]
 
 
-def _home(sources: _Sources, business: BusinessCalendar) -> HomeEcosystem:
-    metrics = HomeEcosystem()
+def _projected(sources: _Sources, business: BusinessCalendar) -> EcosystemDay:
+    metrics = EcosystemDay()
     by_id = {row.org_id: row for row in sources.accounts}
     _count_accounts(metrics, sources.accounts, sources.day, business)
     _catalog(metrics, sources.market)
@@ -89,7 +85,7 @@ def _home(sources: _Sources, business: BusinessCalendar) -> HomeEcosystem:
 
 
 def _count_accounts(
-    metrics: HomeEcosystem,
+    metrics: EcosystemDay,
     accounts: Sequence[AccountFacts],
     day: date,
     business: BusinessCalendar,
@@ -113,7 +109,7 @@ def _verified(account: AccountFacts) -> bool:
     return account.supplier is not None and account.supplier.directory_status.value == "verified"
 
 
-def _catalog(metrics: HomeEcosystem, market: MarketSnapshot) -> None:
+def _catalog(metrics: EcosystemDay, market: MarketSnapshot) -> None:
     metrics.products = market.products
     metrics.in_stock = market.in_stock
     metrics.out_of_stock = market.out_of_stock
@@ -122,7 +118,7 @@ def _catalog(metrics: HomeEcosystem, market: MarketSnapshot) -> None:
     metrics.categories = dict(market.categories)
 
 
-def _order(metrics: HomeEcosystem, order: OrderSnapshot) -> None:
+def _order(metrics: EcosystemDay, order: OrderSnapshot) -> None:
     bucket = metrics.statuses.setdefault(order.status, [0, Decimal()])
     bucket[0] += 1
     bucket[1] += order.amount
@@ -136,7 +132,7 @@ def _order(metrics: HomeEcosystem, order: OrderSnapshot) -> None:
     metrics.recent.append(_recent(order))
 
 
-def _store_row(metrics: HomeEcosystem, account: AccountFacts | None, order: OrderSnapshot) -> None:
+def _store_row(metrics: EcosystemDay, account: AccountFacts | None, order: OrderSnapshot) -> None:
     row = metrics.store_rows.setdefault(
         order.store_org_id, _account_row(account, order.store_org_id, order.store_name)
     )
@@ -147,7 +143,7 @@ def _store_row(metrics: HomeEcosystem, account: AccountFacts | None, order: Orde
 
 
 def _supplier_row(
-    metrics: HomeEcosystem,
+    metrics: EcosystemDay,
     account: AccountFacts | None,
     order: OrderSnapshot,
     products: Mapping[UUID, int],
@@ -207,7 +203,7 @@ def _recent(order: OrderSnapshot) -> dict[str, Any]:
     }
 
 
-def _combine(target: HomeEcosystem, source: HomeEcosystem) -> None:
+def _combine(target: EcosystemDay, source: EcosystemDay) -> None:
     for name in (
         "stores",
         "suppliers",
@@ -270,7 +266,7 @@ def _merge(
             current[name] = current.get(name, 0) + row.get(name, 0)
 
 
-def _finalize(metrics: HomeEcosystem) -> None:
+def _finalize(metrics: EcosystemDay) -> None:
     if metrics.products:
         metrics.average_price = (metrics.average_price / metrics.products).quantize(Decimal("0.01"))
     metrics.store_rows = dict(

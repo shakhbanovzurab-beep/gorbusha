@@ -51,9 +51,9 @@ class SilentSession:
 
 
 async def test_a_session_that_reaches_its_ceiling_is_stopped_with_that_code(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = ai_bench(homes.transactions)
+    bench = ai_bench(db.transactions)
     # Минута стоит 6000 мкр$; потолок пускает первую минуту и не пускает вторую сверху.
     context = call(CallClass.STANDARD, limits=(SpendLimit(SpendPeriod.HOUR, 9000),))
     live = MeteredCall(context, CHEAP, "live_transcription", {Unit.AUDIO_SECOND: Decimal("0.0001")})

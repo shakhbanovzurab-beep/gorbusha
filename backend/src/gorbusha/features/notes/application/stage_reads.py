@@ -13,7 +13,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.spend.estimates import CHARS_PER_TOKEN
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import CONSENT_READER
 from gorbusha.features.notes.application.pipeline import StageFailedError
@@ -68,9 +67,9 @@ async def cross_border(session: AsyncSession, ports: PortDirectory, user_id: UUI
     return await ports.get(CONSENT_READER).cross_border(session, user_id)
 
 
-async def archived_spoken(archive: TranscriptArchive, home: Home, key: str) -> list[SpokenLine]:
+async def archived_spoken(archive: TranscriptArchive, key: str) -> list[SpokenLine]:
     """An archived meeting's lines, numbered as spoken; read after the stage's transaction."""
-    lines = spoken_order(await archive.lines(home, key))
+    lines = spoken_order(await archive.lines(key))
     return numbered(
         [(line.start_ms, line.duration_ms, line.speaker_idx, line.text) for line in lines]
     )

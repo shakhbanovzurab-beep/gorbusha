@@ -1,7 +1,7 @@
 """The platform's catalogue, defaults and published layer as one process holds them.
 
 Every resolution reads the catalogue and every prompt the published layer, so a process keeps
-them for a minute and reads them again in one transaction of the EU home, one reader at a
+them for a minute and reads them again in one transaction of the database, one reader at a
 time: about thirty processes read them once a minute between them (studio plan §2, §1.3).
 An operator's change reaches every process within that minute, as the screens say; the
 process that made it drops its own copy at once. There is nothing to invalidate across
@@ -18,8 +18,7 @@ from typing import Final
 from prometheus_client import CollectorRegistry, Gauge
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.studio.domain.platform_layer import BUILT_IN, PlatformConfig
 from gorbusha.features.studio.domain.routing import Catalogue
@@ -54,7 +53,7 @@ class PlatformSnapshot:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         registry: CollectorRegistry,
         ttl: timedelta = SNAPSHOT_TTL,
     ) -> None:
@@ -94,7 +93,7 @@ class PlatformSnapshot:
         self._snapshot = None
 
     async def _read(self) -> _Snapshot:
-        async with self._transactions.begin(TenancyScope(Home.EU), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             models = (await session.scalars(select(CatalogueRecord))).all()
             defaults = (await session.scalars(select(RoleDefaultRecord))).all()
             version = await session.scalar(

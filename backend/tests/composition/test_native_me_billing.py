@@ -9,7 +9,6 @@ plan's minutes.
 from redis.asyncio import Redis
 
 from gorbusha.composition.features import FEATURES
-from gorbusha.core.kernel.homes import Home
 from tests.composition.native_clients import decode_auth_user, decode_token_response
 from tests.composition.test_native_sign_in_replay import KEYS, LOGIN, bearer, connection
 from tests.composition.test_public_routes import compose
@@ -28,7 +27,7 @@ async def test_the_native_me_carries_billing_s_fields_in_the_draft_s_shapes(
     valkey: Redis,
     redis_cache: Redis,
 ) -> None:
-    async with registration_bench(entitlements.homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(entitlements.db.transactions, valkey, redis_cache) as bench:
         user_id = await account(bench, run_slot)
     async with (
         compose(run_slot, harness_settings, FEATURES, KEYS) as apps,
@@ -37,7 +36,7 @@ async def test_the_native_me_carries_billing_s_fields_in_the_draft_s_shapes(
         access = decode_token_response((await client.post("/v1/auth/login", json=LOGIN)).json())
         free = (await client.get("/v1/auth/me", headers=bearer(access))).json()
         plan_id = await created(entitlements.catalogue, "/v1/admin/plans", plan_draft("pro"))
-        await entitlements.subscribe((Home.RU, user_id), (plan_id, "pro"))
+        await entitlements.subscribe(user_id, (plan_id, "pro"))
         paid = (await client.get("/v1/auth/me", headers=bearer(access))).json()
 
     assert decode_auth_user(free) == EMAIL

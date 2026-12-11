@@ -12,7 +12,6 @@ from gorbusha.core.db.migration_scope import (
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -20,18 +19,15 @@ from gorbusha.core.db.partitions.policy import (
     register_monthly_partitions,
     unregister_monthly_partitions,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "96f93168bdec"
 down_revision: str | None = "381c4da57a19"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 AUDIT = MonthlyPartitions("operator_audit_events", ahead_months=2, keep_months=12)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the partitioned audit log, insert and read only for the application."""
     op.create_table(
@@ -70,7 +66,6 @@ def upgrade(scope: MigrationScope) -> None:
     register_monthly_partitions(AUDIT)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the audit log with its partitions."""
     unregister_monthly_partitions(AUDIT.table)

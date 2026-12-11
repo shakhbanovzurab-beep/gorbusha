@@ -4,7 +4,6 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from tests.features.identity.registration_bench import (
     RegistrationBench,
     form,
@@ -31,7 +30,7 @@ async def devices(bench: RegistrationBench, token: object) -> list[dict[str, obj
 async def other_account_session(bench: RegistrationBench, run_slot: RunSlot) -> UUID:
     """A session id of another person."""
     registration_id = await register(bench.http, form("someone.else@example.com"))
-    code = (await mailed_codes(run_slot, bench.key_ring, Home.RU))[-1]
+    code = (await mailed_codes(run_slot, bench.key_ring))[-1]
     verified = await bench.http.post(
         "/v1/auth/register/verify", json={"registration_id": str(registration_id), "code": code}
     )
@@ -42,9 +41,9 @@ async def other_account_session(bench: RegistrationBench, run_slot: RunSlot) -> 
 
 
 async def test_the_list_shows_live_sessions_and_marks_the_current_one(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         await login(bench)
         token = (await login(bench))["access_token"]
@@ -57,9 +56,9 @@ async def test_the_list_shows_live_sessions_and_marks_the_current_one(
 
 
 async def test_ending_a_device_stops_its_live_token_and_another_persons_is_404(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         laptop = (await login(bench))["access_token"]
         phone = (await login(bench))["access_token"]
@@ -79,9 +78,9 @@ async def test_ending_a_device_stops_its_live_token_and_another_persons_is_404(
 
 
 async def test_signing_out_the_others_keeps_this_device(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         other = (await login(bench))["access_token"]
         this = (await login(bench))["access_token"]

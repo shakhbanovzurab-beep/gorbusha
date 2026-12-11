@@ -10,13 +10,12 @@ from typing import Any
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, run_ddl, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope, run_ddl
 
 revision: str = "f8a9b0c1d2e3"
 down_revision: str | None = "e7f8a9b0c1d2"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES = ("boards", "board_columns", "task_placements", "board_stickers")
 POLICY = "board_scope"
@@ -34,7 +33,6 @@ def column() -> sa.Column[Any]:
     return sa.Column("org_id", sa.Uuid(), nullable=True)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the account column and replace person isolation with board scope."""
     for table in TABLES:
@@ -71,7 +69,6 @@ def upgrade(scope: MigrationScope) -> None:
         run_ddl(CREATE_SCOPE, table=table, policy=POLICY)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Return boards, columns and placements to person isolation."""
     for table in TABLES:

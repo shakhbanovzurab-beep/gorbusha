@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.tasks.domain.ranks import spaced_ranks
 from gorbusha.features.tasks.domain.recurrence import Every, Recurrence, recurrence_json
@@ -141,7 +140,7 @@ async def test_a_checklist_keeps_its_order_and_the_card_counts_it(task_bench: Ta
 async def test_a_checklist_holds_a_hundred_lines(task_bench: TaskBench) -> None:
     me = uuid.uuid4()
     task = await task_bench.task(me)
-    async with task_bench.homes.transactions.begin(TenancyScope(Home.EU, me)) as session:
+    async with task_bench.db.transactions.begin(TenancyScope(me)) as session:
         for rank in spaced_ranks(100):
             session.add(
                 TaskSubtaskRecord(

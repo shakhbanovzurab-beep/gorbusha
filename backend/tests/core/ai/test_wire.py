@@ -20,7 +20,6 @@ from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, PlatformA
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.ai.requests import ChatMessage, Role, TextPart, ToolCall
 from gorbusha.core.ai.results import Citation, Unit
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.ai.bench import USER_ID
 
@@ -88,12 +87,12 @@ def test_a_context_names_one_payer_and_a_user_for_a_scope() -> None:
     with pytest.raises(ValueError, match="либо пользователь"):
         make_context()
     with pytest.raises(ValueError, match="либо пользователь"):
-        make_context(scope=TenancyScope(Home.EU, USER_ID), account=PlatformAccount.SYSTEM)
+        make_context(scope=TenancyScope(USER_ID), account=PlatformAccount.SYSTEM)
     with pytest.raises(ValueError, match="user_id"):
-        make_context(scope=TenancyScope(Home.EU))
+        make_context(scope=TenancyScope())
     with pytest.raises(ValueError, match="snake_case"):
         make_context(account=PlatformAccount.SYSTEM, feature="Probe Chat")
-    assert make_context(account=PlatformAccount.SYSTEM).payer_scope == TenancyScope(Home.EU)
+    assert make_context(account=PlatformAccount.SYSTEM).payer_scope == TenancyScope()
 
 
 def test_streamed_tool_calls_are_assembled_from_their_pieces_in_order() -> None:

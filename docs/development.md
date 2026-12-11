@@ -1,6 +1,6 @@
 # Local development environment
 
-The managed services of the target architecture — PostgreSQL in the Russian and EU data homes, an S3 bucket per home, managed Valkey in the EU — are not available from the hosting provider yet ([CLAUDE.md](../.claude/CLAUDE.md), "Hosting constraints now"). [`compose.dev.yaml`](../compose.dev.yaml) runs local stand-ins with the same topology, so home-aware code is developed and tested for real: two homes are two separate PostgreSQL servers, each behind its own PgBouncer, and the files of both homes live in one bucket ([ADR 0014](adr/0014-one-object-store-in-russia.md)).
+The managed services of the target architecture — one PostgreSQL database and one S3 bucket in the EU, managed Valkey — are reached only from the plane ([ADR 0094](adr/0094-one-database-one-bucket-no-homes.md)). [`compose.dev.yaml`](../compose.dev.yaml) runs local stand-ins with the same topology: one PostgreSQL server behind PgBouncer, one bucket, Valkey and the cache.
 
 Requirements: Docker 29.8 or later with Compose 5.5 or later. Nothing else is installed on the host.
 
@@ -17,32 +17,32 @@ The script is a thin wrapper over `docker compose --file compose.dev.yaml --proj
 
 Reset touches only the volumes labelled with this Compose project (`gorbusha-local_*`). Volumes of other projects on the host, including the draft's, are never selected.
 
-## How the homes map to the servers
+## The database and the bucket
 
-| Home | PostgreSQL server | Direct port (migrations, admin) | PgBouncer | Application port |
-|---|---|---|---|---|
-| Russian home | `postgres-ru` | `127.0.0.1:15432` | `pgbouncer-ru` | `127.0.0.1:16432` |
-| EU home, also the directory | `postgres-eu` | `127.0.0.1:15433` | `pgbouncer-eu` | `127.0.0.1:16433` |
+There is one database and one bucket ([ADR 0094](adr/0094-one-database-one-bucket-no-homes.md)).
 
-- Each server holds the home database `gorbusha`. The database comment names its home (`\l+` in `psql`), so a misrouted connection is visible at a glance.
-- The directory (target architecture §6) is a set of tables in the EU home database, not a separate server or database.
-- Each home keeps its files in its own bucket in the local S3 store (SeaweedFS, `127.0.0.1:18333`): `gorbusha-ru` and `gorbusha-eu`, the platform's in `gorbusha-eu`, as production gives each home its bucket ([ADR 0044](adr/0044-a-bucket-per-data-home.md)). The code reads `HOME_RU_S3_*` and `HOME_EU_S3_*`; a slice takes `services.objects[home]` with the home of its scope, and the home is not part of an object key.
+| PostgreSQL server | Direct port (migrations, admin) | PgBouncer | Application port |
+|---|---|---|---|
+| `postgres` | `127.0.0.1:15433` | `pgbouncer` | `127.0.0.1:16433` |
+
+- The server holds the database `gorbusha`; the directory (target architecture §6) is a set of tables in it.
+- Files live in one bucket in the local S3 store (SeaweedFS, `127.0.0.1:18333`): `gorbusha`. The code reads `HOME_EU_S3_*`.
 
 Shared services of the compute plane:
 
 | Service | Stands in for | Port | Notes |
 |---|---|---|---|
 | `valkey` | managed Valkey (EU) | `127.0.0.1:16379` | Task streams, transcript queue, locks, rate limits, meeting state. AOF every second, `noeviction`, password required. Staging and production reach it over TLS (`rediss://`) or, while Timeweb offers no TLS, in plain text at a private-network IP address only ([ADR 0042](adr/0042-valkey-without-tls-inside-the-private-network.md)). |
-| `redis-cache` | Redis cache container | `127.0.0.1:16380` | LRU cache only (`allkeys-lru`, 256 MB). No persistence: a restart gives a cold cache, as in production. |
+| `redis-cache` | the cache container, on the Valkey image | `127.0.0.1:16380` | LRU cache only (`allkeys-lru`, 256 MB). No persistence: a restart gives a cold cache, as in production. |
 | `qdrant` | Qdrant | `127.0.0.1:16333` (HTTP), `16334` (gRPC) | API key required; telemetry off. |
-| `s3` | each home's bucket | `127.0.0.1:18333` | Buckets `gorbusha-ru` and `gorbusha-eu` exist from the start; uploading to a missing bucket fails, as on real S3. |
+| `s3` | the bucket | `127.0.0.1:18333` | The bucket `gorbusha` exists from the start; uploading to a missing bucket fails, as on real S3. |
 | `mailpit` | the SMTP server (Timeweb) | `127.0.0.1:1025` (SMTP), `8025` (web) | Accepts every mail without login or TLS and sends nothing out; read the mail at `http://127.0.0.1:8025`. Mail lives in memory: a restart empties it. |
 
 Every port listens on `127.0.0.1` only. Connection strings for all of them are in [`.env.example`](../.env.example).
 
 ## Database roles
 
-The init script [`deploy/local/postgres/init-home.sh`](../deploy/local/postgres/init-home.sh) prepares each server the way the provider and the operator will prepare a managed one:
+The init script [`deploy/local/postgres/init-database.sh`](../deploy/local/postgres/init-database.sh) prepares the server the way the provider and the operator will prepare a managed one:
 
 | Role | Rights | Connects | Used by |
 |---|---|---|---|
@@ -54,11 +54,10 @@ The init script [`deploy/local/postgres/init-home.sh`](../deploy/local/postgres/
 - Row-level security applies to `gorbusha_app` for real. A superuser or the table owner would bypass it silently.
 - `gorbusha_app` cannot create objects. Migrations grant it rights on tables, including the absence of `UPDATE` and `DELETE` on the audit log (§7, §15).
 - The `vector` extension is created in every database by the init script, because pgvector is not a trusted extension and the migration role cannot create it.
-- A server initialised before `gorbusha_sweeper` existed lacks it, and the workspaces migrations fail on it. Create it once per home without a reset (it is safe to run again):
+- A server initialised before `gorbusha_sweeper` existed lacks it, and the workspaces migrations fail on it. Create it once without a reset (it is safe to run again):
 
   ```bash
-  for home in ru eu; do
-    docker compose -f compose.dev.yaml exec -T postgres-$home sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1' <<'SQL'
+  docker compose -f compose.dev.yaml exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1' <<'SQL'
   DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gorbusha_sweeper') THEN
       CREATE ROLE gorbusha_sweeper NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
@@ -66,7 +65,6 @@ The init script [`deploy/local/postgres/init-home.sh`](../deploy/local/postgres/
   END $$;
   GRANT gorbusha_sweeper TO gorbusha_app WITH INHERIT FALSE, SET TRUE;
   SQL
-  done
   ```
 
 ## PgBouncer: transaction mode
@@ -79,11 +77,11 @@ Both PgBouncers run in transaction mode with protocol-level prepared statements 
 
 ## Migrations
 
-One Alembic history in `backend/src/gorbusha/migrations/` serves both homes ([ADR 0010](adr/0010-home-scoped-revisions-in-one-alembic-history.md)). The runner `gorbusha.core.db.migrations` applies it home by home under `gorbusha_migrator`, directly, with a session advisory lock and `lock_timeout = 5s`; `uv run --env-file ../.env gorbusha migrate upgrade` in `backend/` runs it for both homes, RU first, and `… migrate current` logs each home's revision.
+One Alembic history in `backend/src/gorbusha/migrations/` serves the database ([ADR 0010](adr/0010-home-scoped-revisions-in-one-alembic-history.md), [ADR 0094](adr/0094-one-database-one-bucket-no-homes.md)). The runner `gorbusha.core.db.migrations` applies it under `gorbusha_migrator`, directly, with a session advisory lock and `lock_timeout = 5s`; `uv run --env-file ../.env gorbusha migrate upgrade` in `backend/` runs it, and `… migrate current` logs the revision.
 
-- A new revision: `uv run alembic revision -m "…"` in `backend/`. The template declares `applies_to = EVERY_HOME` and wraps `upgrade` and `downgrade` with `runs_in(applies_to)`; an EU-only revision sets `applies_to = (Home.EU,)`. Both steps receive the `MigrationScope` of the home: its `home` and the `application_role` of that home's application address.
+- A new revision: `uv run alembic revision -m "…"` in `backend/`. Both steps receive the `MigrationScope`: the `application_role` of the application address.
 - A new table is closed to `gorbusha_app` until the revision grants it: `grant_to_application(scope, "table")`, and `revoke_from_application` in the downgrade. A company-scoped table gets row-level security with `enable_company_isolation("table")`.
-- Every downgrade runs on every test run: the harness upgrades both homes of its slot to the head and downgrades them to the base at the end.
+- Every downgrade runs on every test run: the harness upgrades its slot to the head and downgrades it to the base at the end.
 
 ## Run the backend
 
@@ -103,8 +101,8 @@ uv run --env-file ../.env gorbusha api                # public API on 127.0.0.1:
 | Scheduler | `gorbusha scheduler` | — | `OPS_PORT` |
 
 - Several roles at once need different ports: `HTTP_PORT=8001 OPS_PORT=9101 uv run --env-file ../.env gorbusha ws`, `OPS_PORT=9102 … gorbusha scheduler`, and so on. A variable set on the command line wins over `.env`.
-- Each role answers `http://127.0.0.1:<OPS_PORT>/livez`, `/readyz` (the status of both homes, Valkey, the cache and the bucket) and `/metrics`. The API also answers `http://127.0.0.1:8000/v1/health`.
-- A role refuses to start while a home's schema is behind the code: run `gorbusha migrate upgrade` first. A home that is down does not stop the start: its requests get 503 until it answers again, and `/readyz` reports it `down`.
+- Each role answers `http://127.0.0.1:<OPS_PORT>/livez`, `/readyz` (the status of the database, Valkey, the cache and the bucket) and `/metrics`. The API also answers `http://127.0.0.1:8000/v1/health`.
+- A role refuses to start while the schema is behind the code: run `gorbusha migrate upgrade` first. A database that is down does not stop the start: requests get 503 until it answers again, and `/readyz` reports it `down`.
 - `Ctrl+C` or `SIGTERM` stops a role cleanly: it stops taking work, finishes what is in flight, then closes. Logs are JSON lines on stdout.
 - Locally every role listens on `127.0.0.1` only (`BIND_HOST`); the image binds `0.0.0.0` inside its container.
 - **The roles of [deploy/local/compose.app.yaml](../deploy/local/compose.app.yaml) never run together with roles run from the current code.** Both use the same local databases, Valkey and buckets, so each takes the other's tasks, mail and sweeps. A stack built from older code dead-letters mail sealed with another Fernet key, fails runs of stages it does not know and would erase accounts without the handlers added since (on 2026-10-20 `gorbusha-local-app` still ran an image of 2026-10-16). Before running roles with uv, stop that stack's scheduler and workers: `docker stop gorbusha-local-app-scheduler-1 gorbusha-local-app-workers-{critical,default,meeting,bulk}-1`. Start them again with `docker start` only once the uv roles are stopped and the image is rebuilt from the current code (`docker compose -f deploy/local/compose.app.yaml --profile all-roles up -d --build`).
@@ -126,16 +124,15 @@ Notifications and newsletters to a person carry a signed unsubscribe link once `
 
 ### Buckets
 
-Browsers upload files straight to a home's bucket by presigned part links ([ADR 0055](adr/0055-object-key-layout-and-bucket-rules.md)); each bucket carries lifecycle rules (incomplete multipart uploads aborted after a day, `transient/` expired after 3 days) and a CORS rule for the cabinet's origins: `PUBLIC_BASE_URL`'s and any in `CORS_ALLOWED_ORIGINS`. Put them on the local SeaweedFS buckets once, and on any new bucket:
+Browsers upload files straight to the bucket by presigned part links ([ADR 0055](adr/0055-object-key-layout-and-bucket-rules.md)); the bucket carries lifecycle rules (incomplete multipart uploads aborted after a day, `transient/` expired after 3 days) and a CORS rule for the cabinet's origins: `PUBLIC_BASE_URL`'s and any in `CORS_ALLOWED_ORIGINS`. Put them on the local SeaweedFS bucket once, and on any new bucket:
 
 ```bash
-uv run --env-file ../.env gorbusha files bucket-rules            # both homes
-uv run --env-file ../.env gorbusha files bucket-rules --home eu  # one home
+uv run --env-file ../.env gorbusha files bucket-rules
 ```
 
-The keys need the right to configure the bucket; a repeat changes nothing; the command exits with 1 if any home failed. SeaweedFS keeps the first version of a part sent twice with other bytes, where S3 keeps the last; a client's retry sends the same bytes, so uploads behave the same on both.
+The keys need the right to configure the bucket; a repeat changes nothing; the command exits with 1 if the bucket refused them. SeaweedFS keeps the first version of a part sent twice with other bytes, where S3 keeps the last; a client's retry sends the same bytes, so uploads behave the same on both.
 
-Downloads leave `FILES_DOWNLOAD_BASE_URL` empty locally: the API answers the presigned link of the bucket itself. On staging and in production the link points at the edge, which adds `nosniff` and a sandbox to the bytes (ADR 0055 point 8); the local edge (`deploy/local/compose.app.yaml`) serves `/dl/` only when `GORBUSHA_DOWNLOAD_RU_ORIGIN` and `GORBUSHA_DOWNLOAD_EU_ORIGIN` are set. With the cabinet's `npm run dev:api`, start the API with `FILES_DOWNLOAD_BASE_URL=http://localhost:3000/dl` instead: the dev server forwards `/dl/{home}/` to the local bucket as the edge does, so a download saves without leaving the page; a link on the bucket's own address opens the file in place of saving it.
+Downloads leave `FILES_DOWNLOAD_BASE_URL` empty locally: the API answers the presigned link of the bucket itself. On staging and in production the link points at the edge, which adds `nosniff` and a sandbox to the bytes (ADR 0055 point 8); the local edge (`deploy/local/compose.app.yaml`) serves `/dl/` only when `GORBUSHA_DOWNLOAD_RU_ORIGIN` and `GORBUSHA_DOWNLOAD_ORIGIN` are set. With the cabinet's `npm run dev:api`, start the API with `FILES_DOWNLOAD_BASE_URL=http://localhost:3000/dl` instead: the dev server forwards `/dl/` to the local bucket as the edge does, so a download saves without leaving the page; a link on the bucket's own address opens the file in place of saving it.
 
 ### The admin
 
@@ -215,15 +212,15 @@ After a change of the backend's HTTP surface, rewrite `backend/openapi.json` wit
 
 ## Test databases
 
-Every server holds prepared test databases `gorbusha_test_1` … `gorbusha_test_8` (`LOCAL_TEST_DATABASE_COUNT`, at most 64), owned by `gorbusha_migrator`, with `vector` installed. Slot `N` has the same name on both servers, so a run that claims slot `N` has one database per home.
+The server holds prepared test databases `gorbusha_test_1` … `gorbusha_test_8` (`LOCAL_TEST_DATABASE_COUNT`, at most 64), owned by `gorbusha_migrator`, with `vector` installed. Slot `N` has the same name on both servers, so a run that claims slot `N` has one database per home.
 
 Backend tests use them as [ADR 0009](adr/0009-test-databases-claimed-by-advisory-lock.md) describes:
 
-- Tests read only `TEST_*` variables (section 3 of [`.env.example`](../.env.example)): per home, the application role through PgBouncer and the migration role directly, each with the database name `gorbusha_test`, plus `TEST_DATABASE_SLOTS`. The harness appends the slot number; runtime variables are never read.
-- A run claims the first slot free on both servers with `pg_try_advisory_lock` over direct `gorbusha_migrator` connections and holds them until it ends, so parallel runs (other agents, pytest-xdist workers) never share a slot. A crashed run's locks are released with its connections.
+- Tests read only `TEST_*` variables (section 3 of [`.env.example`](../.env.example)): the application role through PgBouncer and the migration role directly, each with the database name `gorbusha_test`, plus `TEST_DATABASE_SLOTS`. The harness appends the slot number; runtime variables are never read.
+- A run claims the first free slot with `pg_try_advisory_lock` over direct `gorbusha_migrator` connections and holds them until it ends, so parallel runs (other agents, pytest-xdist workers) never share a slot. A crashed run's locks are released with its connections.
 - Before anything is written, the harness refuses a host that is not loopback, a database name other than `gorbusha_test`, a database without the `Prepared test database` comment of the init script, and a `TEST_` URL equal to a runtime URL.
-- On claim it returns the slot to the state the init script prepares — it drops a crashed run's objects and the extensions `gorbusha_migrator` created, and restores default privileges, rights on the `public` schema and on the database, and database settings — then records a fingerprint of each home's catalog; at the end of the run both catalogs must match it, or the run fails and names the objects.
-- After the claim both homes are migrated to the head; at the end they are downgraded to the base and the version table is dropped. A test that writes application data takes the `homes` fixture, which empties every application table of both homes after it.
+- On claim it returns the slot to the state the init script prepares — it drops a crashed run's objects and the extensions `gorbusha_migrator` created, and restores default privileges, rights on the `public` schema and on the database, and database settings — then records a fingerprint of the catalog; at the end of the run the catalog must match it, or the run fails and names the objects.
+- After the claim the database is migrated to the head; at the end it is downgraded to the base and the version table is dropped. A test that writes application data takes the `db` fixture, which empties every application table after it.
 - Run from `backend/` with the environment up: `uv run --env-file ../.env pytest`. Tests that do not touch the databases also run without it.
 - The recording tests run the real `ffprobe` and `ffmpeg`; they need the tools on the path, as CI installs them.
 - More parallel runs need more slots: raise `LOCAL_TEST_DATABASE_COUNT`, reset, and raise `TEST_DATABASE_SLOTS` (at most 15).
@@ -250,6 +247,6 @@ The slot also names the run's share of the shared services: database `N` of Valk
 
 - A volume created before ADR 0044 still holds the bucket `gorbusha` of ADR 0014, and one older than ADR 0014 the empty buckets `whisperer-ru` and `whisperer-eu`. Nothing reads them; `scripts/local-env.sh reset` removes them with the rest of the data.
 - Mailpit keeps no volume: its mail is gone after a restart, by design.
-- Data persists in the named volumes `postgres-ru-data`, `postgres-eu-data`, `valkey-data`, `qdrant-storage`, `qdrant-snapshots` and `s3-data` (prefixed with `gorbusha-local_`). The Redis cache has no volume by design.
+- Data persists in the named volumes `postgres-data`, `valkey-data`, `qdrant-storage`, `qdrant-snapshots` and `s3-data` (prefixed with `gorbusha-local_`). The cache has no volume by design.
 - Every container runs with a read-only root filesystem and `no-new-privileges`, has a memory limit and rotates its logs (10 MB × 3, target architecture §14 rule 11).
 - Image versions are pinned in `compose.dev.yaml` and change only through a deliberate upgrade (CLAUDE.md, "Dependencies"). Decisions behind the stand-ins are in [ADR 0001](adr/0001-local-environment.md).

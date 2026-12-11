@@ -16,7 +16,7 @@ from uuid import UUID
 import structlog
 from pydantic import BaseModel
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.contracts import UPLOADS, UploadPurpose
@@ -44,7 +44,7 @@ class RecordingImports:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, RunStarter],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

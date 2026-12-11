@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-from gorbusha.core.kernel.homes import Home
 from tests.composition.role_process import run_command
 from tests.doubles.smtp import captured_email
 from tests.harness.connections import fetch_rows
@@ -29,9 +28,7 @@ async def test_the_check_sends_one_mail_of_each_kind_without_the_database(
         )
 
     senders = [sender for sender, _ in captured.received]
-    rows = await fetch_rows(
-        run_slot.claimed.connections[Home.EU], "SELECT count(*) AS n FROM email_messages"
-    )
+    rows = await fetch_rows(run_slot.claimed.connection, "SELECT count(*) AS n FROM email_messages")
     assert code == 0
     assert senders == ["account@gorbusha.example", "info@gorbusha.example", "info@gorbusha.example"]
     assert all(message["Subject"] == "Gorbusha メール確認" for message in captured.messages)

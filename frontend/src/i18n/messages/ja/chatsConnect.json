@@ -18,7 +18,7 @@
       "mentions": "Leo 宛てのメッセージのみ",
       "all": "すべてのメッセージ（ダイジェスト用）"
     },
-    "notice": "{mode, select, all {Gorbusha はこのチャットのすべてのメッセージを} other {Gorbusha は Leo 宛てのメッセージを}}{home, select, ru {ロシア} other {EU}}で{days, plural, other {# 日}}間保存します。Gorbusha を使っていない人のメッセージも含まれます。チャットの全員に Leo がいることが見えます。",
+    "notice": "{mode, select, all {Gorbusha はこのチャットのすべてのメッセージを} other {Gorbusha は Leo 宛てのメッセージを}}EUで{days, plural, other {# 日}}間保存します。Gorbusha を使っていない人のメッセージも含まれます。チャットの全員に Leo がいることが見えます。",
     "noticeRequired": "チャットを接続するには同意してください。",
     "noticeRequiredChange": "変更を保存するには、これに同意してください。"
   },

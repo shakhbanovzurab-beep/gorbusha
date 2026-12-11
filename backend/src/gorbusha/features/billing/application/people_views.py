@@ -1,10 +1,10 @@
 """What a person sees of billing: the plans on sale with their own, and the week's tokens.
 
-Prices are in the account's currency — by its country, else by its home — never the
+Prices are in the account's currency — by its country, else by — never the
 client's. The plan list is the catalogue's plans on sale in the pricing page's order; the
 person's own plan joins it when it is no longer sold. Meeting minutes are the month's and
 tokens the Monday week's per tier, both of the business calendar (ADR 0058), with the packs
-left and the frontier models used this week. The catalogue (EU) and the person's home are
+left and the frontier models used this week. The catalogue (EU) and the database are
 read at once.
 """
 
@@ -19,9 +19,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.costs.records import ProviderCost
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.catalogue import CATALOGUE_SCOPE
@@ -112,7 +111,7 @@ class PeopleViews:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         sources: tuple[EntitlementSnapshots, MinutesMeter, PortDirectory],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         *,
@@ -126,9 +125,9 @@ class PeopleViews:
     async def plans(self, principal: Principal) -> PlansForPerson:
         """The plans on sale with the person's own, priced in their currency, and the minutes."""
         now = self._clock()
-        snapshot = await self._snapshots.snapshot(principal.home, principal.user_id)
+        snapshot = await self._snapshots.snapshot(principal.user_id)
         catalogue, (country, used) = await asyncio.gather(
-            self._catalogue(), self._home_facts(principal, now)
+            self._catalogue(), self._profile_facts(principal, now)
         )
         on_sale = tuple(plan for plan in catalogue if plan.on_sale and not plan.archived)
         current = next((plan for plan in catalogue if plan.slug == snapshot.plan_slug), None)
@@ -143,7 +142,7 @@ class PeopleViews:
         minutes = MonthMinutes(
             used, snapshot.limits.meeting_minutes_per_month, self._business.month_window(now)[1]
         )
-        currency = account_currency(country, russian_home=principal.home is Home.RU)
+        currency = account_currency(country)
         effective = current if seat is None else seat.plan
         return PlansForPerson(listed, current, currency, minutes, snapshot, seat, effective)
 
@@ -158,7 +157,7 @@ class PeopleViews:
             return None
         reader = self._ports.get(ACCOUNT_READER)
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
+            TenancyScope(principal.user_id), read_only=True
         ) as session:
             account = await reader.account(session, snapshot.workspace_id)
         return WorkspaceSeat(account.name if account is not None else "", plan)
@@ -166,7 +165,7 @@ class PeopleViews:
     async def usage(self, principal: Principal) -> WeekUsage:
         """The week's tokens per tier with the plan's allowances, packs and frontier models."""
         now = self._clock()
-        snapshot = await self._snapshots.snapshot(principal.home, principal.user_id)
+        snapshot = await self._snapshots.snapshot(principal.user_id)
         start, end = self._business.week_window(now)
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
             used = await week_tokens(session, principal.user_id, start)
@@ -186,8 +185,8 @@ class PeopleViews:
             rows = (await session.scalars(statement)).all()
         return tuple(plan_of(row) for row in rows)
 
-    async def _home_facts(self, principal: Principal, now: datetime) -> tuple[str | None, int]:
-        scope = TenancyScope(principal.home, principal.user_id)
+    async def _profile_facts(self, principal: Principal, now: datetime) -> tuple[str | None, int]:
+        scope = TenancyScope(principal.user_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(
                 session, principal.user_id

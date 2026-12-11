@@ -1,6 +1,6 @@
 """Core's dashboards and every dashboard rendered to files (§16.5, F5 plan step 7).
 
-Core owns what no slice owns: the processes of the platform, the two data homes and the AI
+Core owns what no slice owns: the processes of the platform, the database and the AI
 providers. Journeys and invariant monitors get theirs from the declarations
 (`core/observability/dashboards.py`). Everything the owner reads is plain Russian.
 """
@@ -38,7 +38,6 @@ ROLES = {
     "scheduler": "планировщик",
 }
 QUEUES = {"critical": "срочные", "default": "обычные", "bulk": "массовые", "meeting": "встречи"}
-HOMES = {"ru": "Россия", "eu": "ЕС"}
 P95_NOTE = "Точки — отдельные медленные или неудачные запросы: щелчок открывает их путь и журнал."
 
 
@@ -47,10 +46,10 @@ def p95(selector: str) -> str:
     return f"histogram_quantile(0.95, sum by (le) (rate({HTTP}_bucket{{{selector}}}[5m])))"
 
 
-def pool_share(home: str) -> str:
-    """The busiest process's share of its connections to a home."""
-    in_use = f'sum by (instance) (gorbusha_db_pool_connections{{home="{home}",state="in_use"}})'
-    return f'max({in_use} / sum by (instance) (gorbusha_db_pool_capacity{{home="{home}"}}))'
+POOL_SHARE = (
+    'max(sum by (instance) (gorbusha_db_pool_connections{state="in_use"})'
+    " / sum by (instance) (gorbusha_db_pool_capacity))"
+)
 
 
 POOLS = Chart(
@@ -58,7 +57,7 @@ POOLS = Chart(
     "Какая часть подключений к базе занята — у самого загруженного процесса. Пунктир — 70 %: "
     "больше — приходит тикет.",
     SHARE,
-    [Series(name, pool_share(home)) for home, name in HOMES.items()],
+    [Series("База", POOL_SHARE)],
     limit=0.7,
 )
 
@@ -180,59 +179,45 @@ def processes() -> dict[str, Any]:
     )
 
 
-def homes() -> dict[str, Any]:
-    """The two data homes: reachable, how far, how fast for people, pools, the outbox."""
-    reachable = [
-        status(
-            f"База данных: {name} — не отвечает",
-            "Проверка соединения изнутри сервера. «Да ✗» — люди этого дома получают ошибки.",
-            f'1 - (max(probe_success{{probe="home_database",home="{home}"}}) or vector(0))',
-            size=(12, 5),
-        )
-        for home, name in HOMES.items()
-    ]
+def database() -> dict[str, Any]:
+    """The database: reachable, how far, how fast for people, pools, the outbox."""
     panels: list[Panel] = [
-        *reachable,
+        status(
+            "База данных не отвечает",
+            "Проверка соединения изнутри сервера. «Да ✗» — люди получают ошибки.",
+            '1 - (max(probe_success{probe="database"}) or vector(0))',
+            size=(12, 5),
+        ),
         Chart(
             "Время соединения с базой",
-            "Сколько занимает соединение сервера с базой. Россия дальше от сервера в ЕС, поэтому "
-            "там дольше. Пунктир — 250 мс: дольше — приходит тикет.",
+            "Сколько занимает соединение сервера с базой по частной сети. "
+            "Пунктир — 250 мс: дольше — приходит тикет.",
             MILLISECONDS,
-            [
-                Series(
-                    name,
-                    f'max(probe_duration_seconds{{probe="home_database",home="{home}"}}) * 1000',
-                )
-                for home, name in HOMES.items()
-            ],
+            [Series("База", 'max(probe_duration_seconds{probe="database"}) * 1000')],
             limit=250,
         ).panel(),
         Chart(
             "Скорость кабинета: 95 % ответов быстрее этой линии",
-            "Для людей, чьи данные хранятся в России и в ЕС. Пунктир — обещанные 0,3 секунды. "
-            + P95_NOTE,
+            "Пунктир — обещанные 0,3 секунды. " + P95_NOTE,
             SECONDS,
-            [Series(name, p95(f'home="{home}"')) for home, name in HOMES.items()],
+            [Series("Кабинет", p95('http_request_method="GET"'))],
             limit=0.3,
             exemplars=True,
         ).panel(),
         POOLS.panel(),
         Chart(
             "Самое старое неотправленное внутреннее сообщение",
-            "Сколько минут ждёт отправки самое старое внутреннее сообщение каждой базы. "
+            "Сколько минут ждёт отправки самое старое внутреннее сообщение базы. "
             "Пунктир — 5 минут: дольше — приходит срочное сообщение.",
             MINUTES,
-            [
-                Series(name, f'max(gorbusha_outbox_oldest_age_seconds{{home="{home}"}}) / 60')
-                for home, name in HOMES.items()
-            ],
+            [Series("База", "max(gorbusha_outbox_oldest_age_seconds) / 60")],
             limit=5,
         ).panel(),
     ]
     return dashboard(
-        "data-homes",
-        "Базы данных в России и в ЕС",
-        "Доступность и скорость двух баз, где хранятся данные людей.",
+        "database",
+        "База данных",
+        "Доступность и скорость базы, где хранятся данные людей.",
         panels,
     )
 
@@ -247,7 +232,7 @@ def rendered_dashboards(features: Sequence[FeatureModule]) -> dict[str, str]:
         **journey_dashboards(objectives, tracked),
         "invariant-monitors": invariants_dashboard(monitors),
         "process-roles": processes(),
-        "data-homes": homes(),
+        "database": database(),
         "ai-providers": providers(),
         "leo-decisions": decisions(),
     }

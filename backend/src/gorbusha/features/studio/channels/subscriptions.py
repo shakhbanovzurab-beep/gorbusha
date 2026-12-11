@@ -1,6 +1,6 @@
 """Studio's consumer of agent's events: an uninstalled skill leaves the person's prompts.
 
-The delivery's transaction runs in the person's home and scope; one statement takes the skill
+The delivery's transaction runs in the database and scope; one statement takes the skill
 off every prompt, and the delivery mark written beside it makes a redelivered event change
 nothing more. A prompt keeps its other skills in their order.
 """

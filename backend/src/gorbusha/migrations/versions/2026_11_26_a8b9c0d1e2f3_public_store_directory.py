@@ -8,19 +8,12 @@ list reads public account fields through a SECURITY DEFINER function, like
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    drop_function,
-    open_function,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope, drop_function, open_function
 
 revision: str = "a8b9c0d1e2f3"
 down_revision: str | None = "a5b6c7d8e9f0"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 FUNCTION = """
 CREATE FUNCTION workspaces_public_stores()
@@ -43,14 +36,12 @@ $$
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the public store lookup and let the application execute it."""
     op.execute(FUNCTION)
     open_function("workspaces_public_stores", (), (scope.application_role,))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the lookup."""
     del scope

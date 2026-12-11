@@ -1,8 +1,7 @@
 """A turn admitted, committed and sent to an agent worker (Leo §5.2 steps 1 to 5, ADR 0068 AG-D12).
 
 A turn is one `Idempotency-Key`: the same key again answers the run it made, before any limit
-is counted. A new one is refused before anything is written when the person in the Russian
-home has not consented to cross-border transfer (403 `consent_required`), when their plan's
+is counted. A new one is refused before anything is written when their plan's
 tokens are spent (402 `token_limit`), past 20 turns a minute (429 `rate_limited`), with two
 runs already going (429 `too_many_runs`), or when the agent workers are full (429
 `agent_busy`). It then takes its thread's lease — a busy thread is 409 `thread_busy` unless
@@ -27,14 +26,8 @@ from uuid import UUID
 import structlog
 from pydantic import BaseModel
 
-from gorbusha.core.idempotency.ledger import (
-    EffectKey,
-    EffectScope,
-    account_key,
-    fingerprint_of,
-)
+from gorbusha.core.idempotency.ledger import EffectKey, EffectScope, account_key, fingerprint_of
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.rate_limits import RateLimit
@@ -206,8 +199,6 @@ class TurnStarter:
             consent = await parts.ports.get(CONSENT_READER).cross_border(session, principal.user_id)
             stored = await session.get(AgentSettingsRecord, principal.user_id)
             memory = await memory_switches(parts.ports, session, principal.user_id)
-        if principal.home is Home.RU and not consent:
-            raise AppError("consent_required", HTTPStatus.FORBIDDEN)
         # Ход оператора платит платформа (AG-D5): тарифа и его токенов у него нет, вложений тоже.
         operator = is_operator(principal.user_id)
         if operator and request.attachments:
@@ -237,7 +228,7 @@ class TurnStarter:
             controlled=parts.controlled_determinism,
         )
         terms = TurnPayload(
-            home=principal.home, user_id=principal.user_id, org_id=thread.org_id,
+            user_id=principal.user_id, org_id=thread.org_id,
             run_id=new_id(), thread_id=thread_id,
             started_at=received, question_id=again.question_id or new_id(),
             reply_id=new_id(), language=language,

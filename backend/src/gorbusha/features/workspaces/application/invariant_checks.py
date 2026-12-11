@@ -1,17 +1,17 @@
 """The invariant checks of workspaces: inv-14 and inv-16 (§16.4, workspaces plan §3.8).
 
-**inv-14, hourly per home.** RLS shows a person only the rows of the workspaces they are
+**inv-14, hourly.** RLS shows a person only the rows of the workspaces they are
 an active member of; the access policy must never open a workspace row beyond them. For
 each shareable resource the check samples people with an active membership and, as the
 sweep role (RLS off), counts the workspace rows the policy admits to them outside their
-own workspaces. The gauge `gorbusha_workspaces_policy_rls_disagreements{home}` stays at
+own workspaces. The gauge `gorbusha_workspaces_policy_rls_disagreements` stays at
 zero while policy and RLS agree.
 
-**inv-16, daily per home.** A workspace's standing members and pending invitations never
-exceed its paid seats. The gauge `gorbusha_workspaces_over_seats{home}` counts the
+**inv-16, daily.** A workspace's standing members and pending invitations never
+exceed its paid seats. The gauge `gorbusha_workspaces_over_seats` counts the
 workspaces that do. Until billing binds its seats nobody joins, and the check only says so.
 
-A home out of reach keeps its gauge as it was and says so in the log: an unread home must
+The database out of reach keeps the gauge as it was and says so in the log: an unread database must
 not read as a clean one.
 """
 
@@ -25,9 +25,8 @@ from sqlalchemy import ColumnElement, and_, func, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.access.shareable import ShareableResource
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.workspaces.contracts import SEAT_ALLOWANCE, Viewer
@@ -57,7 +56,7 @@ class PolicySelfTest:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         policy: ReadPredicate,
         resources: tuple[ShareableResource, ...],
         registry: CollectorRegistry,
@@ -68,25 +67,24 @@ class PolicySelfTest:
         self._gauge = Gauge(
             "gorbusha_workspaces_policy_rls_disagreements",
             "Строки пространств, которые политика доступа открыла бы вне пространств человека",
-            ("home",),
+            (),
             registry=registry,
         )
 
-    async def run(self, home: Home) -> int | None:
-        """The disagreements found in the home; None when the home could not be read."""
+    async def run(self) -> int | None:
+        """The disagreements found in the database; None when the database could not be read."""
         try:
             async with self._transactions.begin(
-                TenancyScope(home), read_only=True, sweep=True
+                TenancyScope(), read_only=True, sweep=True
             ) as session:
                 found = sum([await self._count(session, resource) for resource in self._resources])
-        except HomeUnavailableError:
-            log.warning("Самопроверка политики пропущена: дом недоступен", home=home.value)
+        except DatabaseUnavailableError:
+            log.warning("Самопроверка политики пропущена: база недоступна")
             return None
-        self._gauge.labels(home=home.value).set(found)
+        self._gauge.set(found)
         if found:
             log.error(
                 "Политика доступа открывает строки вне пространств человека",
-                home=home.value,
                 count=found,
             )
         return found
@@ -119,26 +117,26 @@ class SeatCheck:
     """Counts workspaces whose members and pending invitations exceed paid seats (inv-16)."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, registry: CollectorRegistry
+        self, transactions: Transactions, ports: PortDirectory, registry: CollectorRegistry
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._gauge = Gauge(
             "gorbusha_workspaces_over_seats",
             "Пространства, где участников и приглашений больше оплаченных мест",
-            ("home",),
+            (),
             registry=registry,
         )
 
-    async def run(self, home: Home) -> int | None:
-        """The workspaces over their seats in the home; None when it could not be checked."""
+    async def run(self) -> int | None:
+        """The workspaces over their seats in the database; None when it could not be checked."""
         bound = self._ports.all(SEAT_ALLOWANCE)
         if not bound:
-            log.info("Проверка мест пропущена: billing ещё не продаёт места", home=home.value)
+            log.info("Проверка мест пропущена: billing ещё не продаёт места")
             return None
         try:
             async with self._transactions.begin(
-                TenancyScope(home), read_only=True, sweep=True
+                TenancyScope(), read_only=True, sweep=True
             ) as session:
                 over = 0
                 for org_id in list(await session.scalars(select(Organization.id))):
@@ -147,13 +145,12 @@ class SeatCheck:
                         over += 1
                         log.error(
                             "У пространства больше людей, чем оплачено мест",
-                            home=home.value,
                             org_id=str(org_id),
                         )
-        except HomeUnavailableError:
-            log.warning("Проверка мест пропущена: дом недоступен", home=home.value)
+        except DatabaseUnavailableError:
+            log.warning("Проверка мест пропущена: база недоступна")
             return None
-        self._gauge.labels(home=home.value).set(over)
+        self._gauge.set(over)
         return over
 
 

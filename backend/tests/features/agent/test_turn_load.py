@@ -1,6 +1,6 @@
-"""One agent worker at its capacity: 48 Leo turns at once on a seeded home (agent step 17).
+"""One agent worker at its capacity: 48 Leo turns at once on a seeded database (agent step 17).
 
-The EU home holds 200 threads of 100 messages each; 48 of them belong to the people who ask,
+the database holds 200 threads of 100 messages each; 48 of them belong to the people who ask,
 so every turn reads a full window of history. The 48 ask within 4 s — three times the peak
 rate one worker gets at the design point (Leo §12: 29 turns/s over 8 workers at 100 K DAU) —
 and the turns go through the real `agent` queue on the slot's Valkey to one consumer with the
@@ -50,7 +50,7 @@ from gorbusha.features.agent.domain.runs import STREAM_STALL
 from gorbusha.features.agent.infrastructure.run_keys import FLEET_RUNS, log_key
 from tests.core.tasks.workbench import eventually, running
 from tests.features.agent.tool_doubles import MODEL, calling
-from tests.features.agent.turn_bench import HOME, TurnBench
+from tests.features.agent.turn_bench import TurnBench
 from tests.harness.connections import Connection, fetch_rows
 
 log = logging.getLogger(__name__)
@@ -103,7 +103,7 @@ def answering(request: ChatRequest) -> list[ChatDelta]:
 
 
 async def seed(connection: Connection, people: list[uuid.UUID]) -> list[str]:
-    """The seeded home; the threads of the people who ask, in their order."""
+    """The seeded database; the threads of the people who ask, in their order."""
     params = {"people": people, "threads": THREADS, "per_thread": PER_THREAD}
     async with connection.transaction():
         for statement in SEED.split(";"):
@@ -162,7 +162,7 @@ async def load(
     """A warm-up turn, then the 48 arriving over `ARRIVALS` and a 49th once they all run."""
     system, (registry, _) = agent_queue(bench), bench.observed
     began: list[None] = []
-    database = bench.homes.databases.engine(HOME).sync_engine
+    database = bench.db.databases.engine().sync_engine
 
     def counted(*_: object) -> None:
         began.append(None)

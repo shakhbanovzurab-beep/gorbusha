@@ -3,7 +3,7 @@
 `gorbusha_agent_turns_total{channel, outcome}` counts runs by how they ended — the objective's
 platform failures are `failed`, `process_lost` and `turn_deadline`. The platform's own time on
 a turn — its wall time less the model's calls and the tools' time in their slices — is
-`gorbusha_agent_platform_overhead_seconds{home}`, whose objective is 500 ms for 95 % of EU turns.
+`gorbusha_agent_platform_overhead_seconds`, whose objective is 500 ms for 95 % of EU turns.
 The person's wait for the first word is `gorbusha_agent_ttft_seconds{tier}`, the worker's
 pickup of a sent turn `gorbusha_agent_queue_pickup_seconds`, the context's size by segment
 `gorbusha_agent_context_tokens{segment}`, a turn's cost `gorbusha_agent_turn_cost_usd{tier}`. An
@@ -16,7 +16,6 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.domain.budgets import Segment
 from gorbusha.features.agent.domain.runs import Channel
 
@@ -45,7 +44,7 @@ class RunMetrics:
         self._overhead = Histogram(
             OVERHEAD,
             "Время платформы на ходе Leo без модели и инструментов: допуск, контекст, запись конца",
-            ("home",),
+            (),
             buckets=OVERHEAD_BUCKETS,
             registry=registry,
         )
@@ -96,9 +95,9 @@ class RunMetrics:
         """A turn ended with its code."""
         self._turns.labels(channel=channel.value, outcome=outcome).inc()
 
-    def timed(self, home: Home, overhead: float, first_word: float | None, tier: str) -> None:
+    def timed(self, overhead: float, first_word: float | None, tier: str) -> None:
         """A turn's platform time and, when it had one, the wait for its first word."""
-        self._overhead.labels(home=home.value).observe(overhead)
+        self._overhead.observe(overhead)
         if first_word is not None:
             self._first_word.labels(tier=tier).observe(first_word)
 

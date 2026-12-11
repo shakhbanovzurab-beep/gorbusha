@@ -1,4 +1,4 @@
-"""Uploads straight to the home's bucket: create, resume, complete, cancel (§10; FL-D1).
+"""Uploads straight to the bucket: create, resume, complete, cancel (§10; FL-D1).
 
 Create reserves a File Manager upload's declared bytes against the person's plan, starts
 the multipart upload on its final key and signs a link per part for its exact length. The
@@ -18,7 +18,7 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
@@ -26,7 +26,7 @@ from gorbusha.core.storage.errors import StorageRejectedError
 from gorbusha.core.storage.port import MultipartUpload, UploadedPart
 from gorbusha.features.billing.contracts import ENTITLEMENTS
 from gorbusha.features.files.application.upload_links import (
-    StorageOfHomes,
+    FileStorage,
     UploadView,
     links_for,
     view_of,
@@ -64,8 +64,8 @@ class UploadService:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        storage: StorageOfHomes,
+        transactions: Transactions,
+        storage: FileStorage,
         services: tuple[PortDirectory, ObjectDeleter],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -81,9 +81,7 @@ class UploadService:
         limit = await self._limit(principal) if rules.counted else None
         upload_id, now = new_id(), self._clock()
         key = _key_of(request.purpose, PersonOwner(principal.user_id), upload_id)
-        multipart = await self._storage.uploads[principal.home].create(
-            key, content_type=request.content_type
-        )
+        multipart = await self._storage.uploads.create(key, content_type=request.content_type)
         record = UploadRecord(
             id=upload_id, user_id=principal.user_id, purpose=request.purpose.value,
             object_key=key, multipart_id=multipart.upload_id, filename=request.filename,
@@ -98,9 +96,9 @@ class UploadService:
                     raise storage_refusal(limit)
                 session.add(record)
         except Exception:
-            await self._storage.uploads[principal.home].abort(multipart)
+            await self._storage.uploads.abort(multipart)
             raise
-        links = await links_for(self._storage.uploads[principal.home], multipart, record, done=())
+        links = await links_for(self._storage.uploads, multipart, record, done=())
         return view_of(record, (), links)
 
     async def status(self, principal: Principal, upload_id: UUID) -> UploadView:
@@ -108,7 +106,7 @@ class UploadService:
         record = await self._record(principal, upload_id)
         if record.state != UploadState.PENDING.value:
             return view_of(record, (), ())
-        uploads = self._storage.uploads[principal.home]
+        uploads = self._storage.uploads
         multipart = MultipartUpload(record.object_key, record.multipart_id)
         # Хранилище может перечислить повторённую часть дважды: номер считается один раз.
         done = tuple(sorted({part.number for part in await uploads.list_parts(multipart)}))
@@ -121,7 +119,7 @@ class UploadService:
             return view_of(record, (), ())
         if record.state != UploadState.PENDING.value or self._clock() >= record.expires_at:
             raise closed()
-        uploads = self._storage.uploads[principal.home]
+        uploads = self._storage.uploads
         multipart = MultipartUpload(record.object_key, record.multipart_id)
         parts: dict[int, UploadedPart] = {}
         # S3 хранит одну версию части; SeaweedFS после повтора перечисляет обе, новую первой.
@@ -134,7 +132,7 @@ class UploadService:
             await uploads.complete(multipart, [parts[number] for number in planned])
         except StorageRejectedError:
             return await self._reject(principal, record)
-        info = await self._storage.objects[principal.home].head(record.object_key)
+        info = await self._storage.objects.head(record.object_key)
         if not completed_size_matches(record.size_bytes, None if info is None else info.size):
             return await self._reject(principal, record)
         moved = await self._move(principal, record, UploadState.PENDING, UploadState.READY)
@@ -147,7 +145,7 @@ class UploadService:
             return
         if record.state == UploadState.PENDING.value:
             multipart = MultipartUpload(record.object_key, record.multipart_id)
-            await self._storage.uploads[principal.home].abort(multipart)
+            await self._storage.uploads.abort(multipart)
         await self._close(principal, record, UploadState.EXPIRED)
 
     async def _reject(self, principal: Principal, record: UploadRecord) -> UploadView:
@@ -165,7 +163,7 @@ class UploadService:
                 await record_deletions(session, [record.object_key])
         if closed_record is None:
             return await self._record(principal, record.id)
-        await self._deleter.discard(principal.home, [record.object_key])
+        await self._deleter.discard([record.object_key])
         return closed_record
 
     async def _move(
@@ -189,7 +187,7 @@ class UploadService:
         return record
 
     async def _limit(self, principal: Principal) -> int | None:
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.user_id)
         return storage_limit(snapshot.limits.file_manager_gb)
 
 

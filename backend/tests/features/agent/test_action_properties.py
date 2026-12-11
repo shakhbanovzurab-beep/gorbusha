@@ -18,7 +18,6 @@ from gorbusha.features.agent.application.egress_calls import EgressCalls
 from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.domain.action_items import ActionItem
 from tests.features.agent.action_bench import ActionBench
-from tests.features.agent.turn_bench import HOME
 
 GATEWAY_PROPERTY = settings(
     max_examples=10,
@@ -51,7 +50,7 @@ class Crashing(ActionExecution):
 
     def __init__(self, bench: ActionBench, at: str) -> None:
         _, paused, metrics = bench.parts
-        transactions = bench.turns.homes.transactions
+        transactions = bench.turns.db.transactions
         egress = EgressCalls(ResultPages(transactions, bench.turns.ports))
         super().__init__(transactions, (bench.turns.catalog, paused, metrics, egress))
         self._at = at
@@ -101,16 +100,16 @@ async def test_a_killed_executor_never_applies_twice_or_unapproved(
     card = (await action_bench.paused_turn(person))["card"]
     action_id = uuid.UUID(card["id"])
     executed_before = len(action_bench.turns.tools.executed)
-    await action_bench.execution.run(HOME, person, action_id)
+    await action_bench.execution.run(person, action_id)
     unapproved = action_bench.turns.tools.executed[executed_before:]
     await action_bench.move(APPROVE, action_id)
 
     with contextlib.suppress(CrashError):
-        await Crashing(action_bench, crash).run(HOME, person, action_id)
+        await Crashing(action_bench, crash).run(person, action_id)
     await action_bench.move(LAPSE, action_id)
     await action_bench.sweep()
     for _ in range(deliveries):
-        await action_bench.execution.run(HOME, person, action_id)
+        await action_bench.execution.run(person, action_id)
     # Эпилог после конца действия идёт в фоне: он доигрывает свой сценарий до следующего примера.
     await action_bench.queue.settle()
     status = (await action_bench.rows(STATUS, action_id))[0]["status"]

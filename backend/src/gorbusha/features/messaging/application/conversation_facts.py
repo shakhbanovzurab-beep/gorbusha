@@ -67,10 +67,7 @@ async def find_conversation(
     """The conversation of this account; a missing or foreign one is indistinguishable."""
     statement = select(Conversation).where(
         Conversation.id == conversation_id,
-        or_(
-            Conversation.store_org_id == org_id,
-            Conversation.supplier_org_id == org_id,
-        ),
+        or_(Conversation.store_org_id == org_id, Conversation.supplier_org_id == org_id),
     )
     if lock:
         statement = statement.with_for_update(of=Conversation)
@@ -90,7 +87,6 @@ async def conversation_facts(
     """The list's rows with each account's pin, block, hide and unread state."""
     org_id = actor.org_id
     user_id = actor.user_id
-    home = actor.home
     ids = [row.id for row in rows]
     pins = await _pins(session, ids, org_id)
     pinned_messages = await _message_pins(session, ids)
@@ -100,7 +96,7 @@ async def conversation_facts(
     others = tuple({_counterpart(row, org_id) for row in rows})
     online = await presence.online(org_id, set(others))
     accounts = await ports.get(PUBLIC_ACCOUNTS).public_accounts(session, others)
-    avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(home, others)
+    avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(others)
     return tuple(
         ConversationFacts(
             id=row.id,

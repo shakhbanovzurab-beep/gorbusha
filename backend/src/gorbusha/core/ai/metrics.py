@@ -33,7 +33,7 @@ class AiMetrics:
         )
         self._deferred = Counter(
             "gorbusha_ai_cost_rows_deferred",
-            "Строки стоимости, отложенные в задачу: дом не принял запись",
+            "Строки стоимости, отложенные в задачу: база не приняла запись",
             registry=registry,
         )
         self._later = Counter(

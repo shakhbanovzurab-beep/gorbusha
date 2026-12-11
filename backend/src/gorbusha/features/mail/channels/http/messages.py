@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.mail.application.insights import MailInsight, MailInsightSummary
 from gorbusha.features.mail.application.mail import (
@@ -215,25 +215,23 @@ def _insight_routes(router: APIRouter, mail: Mail, access: object) -> None:
     async def list_insights(
         who: Annotated[MailAccess, Depends(access)], folder_id: UUID | None = None
     ) -> list[MailInsightSummaryOut]:
-        rows = await mail.insights(who.home, who.account_id, folder_id)
+        rows = await mail.insights(who.account_id, folder_id)
         return [insight_summary_out(row) for row in rows]
 
     @router.get("/messages/{message_id}/insight")
     async def read_insight(
         who: Annotated[MailAccess, Depends(access)], message_id: UUID
     ) -> MailInsightOut:
-        return insight_out(await mail.insight(who.home, who.account_id, message_id))
+        return insight_out(await mail.insight(who.account_id, message_id))
 
     @router.post("/messages/{message_id}/move")
     async def move_message(
         who: Annotated[MailAccess, Depends(access)], message_id: UUID, body: MoveBody
     ) -> MailMessageOut:
-        return message_out(await mail.move(who.home, who.account_id, message_id, body.folder_id))
+        return message_out(await mail.move(who.account_id, message_id, body.folder_id))
 
 
-def build_mail_router(
-    mail: Mail, transactions: HomeTransactions, ports: PortDirectory
-) -> APIRouter:
+def build_mail_router(mail: Mail, transactions: Transactions, ports: PortDirectory) -> APIRouter:
     """The account's mailbox routes."""
     router = APIRouter(prefix="/v1/mail", tags=["mail"])
     access = require_mail(transactions, ports)
@@ -241,11 +239,11 @@ def build_mail_router(
 
     @router.get("/folders")
     async def list_folders(who: Annotated[MailAccess, Depends(access)]) -> list[MailFolderOut]:
-        return [folder_out(item) for item in await mail.folders(who.home, who.account_id)]
+        return [folder_out(item) for item in await mail.folders(who.account_id)]
 
     @router.post("/sync", status_code=HTTPStatus.OK)
     async def sync(who: Annotated[MailAccess, Depends(access)]) -> MailSyncOut:
-        result: SyncResult = await mail.sync(who.home, who.account_id)
+        result: SyncResult = await mail.sync(who.account_id)
         return MailSyncOut(folders=result.folders, messages=result.messages)
 
     @router.get("/messages")
@@ -255,23 +253,20 @@ def build_mail_router(
         q: Annotated[str | None, Query(max_length=200)] = None,
         limit: Annotated[int, Query(ge=1, le=100)] = 50,
     ) -> list[MailMessageOut]:
-        rows = await mail.messages(
-            who.home, who.account_id, folder_id=folder_id, query=q, limit=limit
-        )
+        rows = await mail.messages(who.account_id, folder_id=folder_id, query=q, limit=limit)
         return [message_out(row) for row in rows]
 
     @router.get("/messages/{message_id}")
     async def read_message(
         who: Annotated[MailAccess, Depends(access)], message_id: UUID
     ) -> MailMessageDetailOut:
-        return detail_out(await mail.message(who.home, who.account_id, message_id))
+        return detail_out(await mail.message(who.account_id, message_id))
 
     @router.patch("/messages/{message_id}")
     async def change_message(
         who: Annotated[MailAccess, Depends(access)], message_id: UUID, body: MailFlagsBody
     ) -> MailMessageOut:
         facts = await mail.set_flags(
-            who.home,
             who.account_id,
             message_id,
             FlagChange(seen=body.seen, starred=body.starred, deleted=body.deleted),
@@ -282,9 +277,7 @@ def build_mail_router(
     async def download_attachment(
         who: Annotated[MailAccess, Depends(access)], attachment_id: UUID
     ) -> MailAttachmentLinkOut:
-        url, filename, content_type, _key = await mail.attachment(
-            who.home, who.account_id, attachment_id
-        )
+        url, filename, content_type, _key = await mail.attachment(who.account_id, attachment_id)
         return MailAttachmentLinkOut(url=url, filename=filename, content_type=content_type)
 
     @router.post("/send", status_code=HTTPStatus.ACCEPTED)
@@ -292,7 +285,6 @@ def build_mail_router(
         who: Annotated[MailAccess, Depends(access)], body: MailSendBody
     ) -> MailSendAnswer:
         await mail.send(
-            who.home,
             who.account_id,
             who.user_id,
             SendRequest(

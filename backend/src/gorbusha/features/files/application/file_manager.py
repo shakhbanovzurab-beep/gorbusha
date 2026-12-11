@@ -16,7 +16,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -63,7 +63,7 @@ class FileManager:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[PortDirectory, EventOutbox, UploadClaims, LeoUse, FileEdits],
     ) -> None:
         self._transactions = transactions
@@ -135,7 +135,7 @@ class FileManager:
 
     async def copy(self, principal: Principal, file_id: UUID, name: str | None) -> FileView:
         """A new file on the same object in the source's folder; it counts against the limit."""
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.user_id)
         limit = storage_limit(snapshot.limits.file_manager_gb)
         async with self._transactions.begin(principal.scope()) as session:
             await self._leo.hold(session, principal.user_id)

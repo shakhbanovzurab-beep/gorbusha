@@ -80,7 +80,7 @@ class Complaint(ModelBase):
 
 
 class ComplaintAttachment(ModelBase):
-    """One file attached to a complaint, kept in the home's bucket."""
+    """One file attached to a complaint, kept in the bucket."""
 
     __tablename__ = "complaint_attachments"
     __table_args__ = (

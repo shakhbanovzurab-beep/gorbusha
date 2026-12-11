@@ -7,7 +7,6 @@ from redis.asyncio import Redis
 
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.subscriptions import ReceivedEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.channels.subscriptions import hide_in_directory, show_in_directory
@@ -30,20 +29,20 @@ async def ask(bench: RegistrationBench, token: object, email: str = EMAIL) -> tu
 
 async def events(run_slot: RunSlot) -> list[object]:
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT event_type FROM outbox_messages ORDER BY occurred_at, id",
     )
     return [row["event_type"] for row in rows]
 
 
 async def test_deletion_needs_the_address_again_and_a_fresh_sign_in(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         token = (await login(bench))["access_token"]
         mismatch = await ask(bench, token, "someone@example.com")
-        await run_slot.claimed.connections[Home.RU].execute(
+        await run_slot.claimed.connection.execute(
             "UPDATE refresh_sessions SET created_at = now() - interval '16 minutes'"
         )
         stale = await ask(bench, token)
@@ -53,9 +52,9 @@ async def test_deletion_needs_the_address_again_and_a_fresh_sign_in(
 
 
 async def test_a_scheduled_account_has_no_session_and_hears_the_date(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         signed_in = await login(bench)
         refresh_token = bench.http.cookies.get("meetassist_refresh") or ""
@@ -65,7 +64,7 @@ async def test_a_scheduled_account_has_no_session_and_hears_the_date(
         me = await bench.http.get("/v1/me", headers=bearer(signed_in["access_token"]))
         refreshed = await refresh_with(bench, refresh_token, csrf_token)
 
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     [user] = await fetch_rows(connection, "SELECT state FROM users")
     [mail] = await fetch_rows(
         connection,
@@ -85,22 +84,22 @@ async def test_a_scheduled_account_has_no_session_and_hears_the_date(
 
 
 async def test_a_sign_in_on_day_6_brings_everything_back_unchanged(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         token = (await login(bench))["access_token"]
         await bench.http.patch("/v1/me", headers=bearer(token), json={"display_name": "Аня"})
         before = (await bench.http.get("/v1/me", headers=bearer(token))).json()
         await ask(bench, token)
-        await run_slot.claimed.connections[Home.RU].execute(
+        await run_slot.claimed.connection.execute(
             "UPDATE account_deletions SET requested_at = requested_at - interval '6 days', "
             "erase_at = erase_at - interval '6 days', run_at = run_at - interval '6 days'"
         )
         back = (await login(bench))["access_token"]
         after = (await bench.http.get("/v1/me", headers=bearer(back))).json()
 
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     [deletion] = await fetch_rows(connection, "SELECT state, cancelled_at FROM account_deletions")
     assert after == before
     assert deletion["state"] == "cancelled"
@@ -109,31 +108,31 @@ async def test_a_sign_in_on_day_6_brings_everything_back_unchanged(
 
 
 def received[E: DomainEvent](event: E, user_id: UUID, at: datetime) -> ReceivedEvent[E]:
-    return ReceivedEvent(event, new_id(), 1, at, TenancyScope(Home.RU, user_id))
+    return ReceivedEvent(event, new_id(), 1, at, TenancyScope(user_id))
 
 
 async def test_the_directory_follows_the_window_and_ignores_a_late_event(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         user_id = await account(bench, run_slot)
-    now, eu = datetime.now(UTC), TenancyScope(Home.EU, user_id)
+    now, eu = datetime.now(UTC), TenancyScope(user_id)
     scheduled = AccountDeletionScheduled(user_id=user_id, erase_at=now + timedelta(days=7))
     cancelled = AccountDeletionCancelled(user_id=user_id)
 
     async def state() -> object:
         [entry] = await fetch_rows(
-            run_slot.claimed.connections[Home.EU], "SELECT state FROM directory_entries"
+            run_slot.claimed.connection, "SELECT state FROM directory_entries"
         )
         return entry["state"]
 
-    async with homes.transactions.begin(eu) as session:
+    async with db.transactions.begin(eu) as session:
         await hide_in_directory(session, received(scheduled, user_id, now + timedelta(seconds=1)))
     hidden = await state()
-    async with homes.transactions.begin(eu) as session:
+    async with db.transactions.begin(eu) as session:
         await show_in_directory(session, received(cancelled, user_id, now - timedelta(minutes=1)))
     late = await state()
-    async with homes.transactions.begin(eu) as session:
+    async with db.transactions.begin(eu) as session:
         await show_in_directory(session, received(cancelled, user_id, now + timedelta(seconds=2)))
 
     assert (hidden, late, await state()) == ("deletion_scheduled", "deletion_scheduled", "active")

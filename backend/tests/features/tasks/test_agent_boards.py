@@ -36,14 +36,14 @@ from gorbusha.features.tasks.domain.tasks import TaskStatus
 from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
 from gorbusha.features.tasks.module import TASKS
 from tests.features.tasks.board_helpers import board, cards_of, column_ids, made
-from tests.features.tasks.task_bench import HOME, TaskBench
+from tests.features.tasks.task_bench import TaskBench
 
 OUTBOX = EventOutbox(EventTypes([*TASKS.events, ActionItemExecuted]))
 
 
 def tools(bench: TaskBench) -> tuple[BoardTools, ColumnTools]:
-    """The toolset's handlers on the bench's homes and ports."""
-    transactions = bench.homes.transactions
+    """The toolset's handlers on the bench's database and ports."""
+    transactions = bench.db.transactions
     ledger = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
     work = BoardWork(transactions, ActionItems(ledger, OUTBOX), OUTBOX)
     services = (
@@ -55,9 +55,7 @@ def tools(bench: TaskBench) -> tuple[BoardTools, ColumnTools]:
 
 def context(who: uuid.UUID) -> ToolContext:
     """A call of the person's run."""
-    return ToolContext(
-        TenancyScope(HOME, who), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
-    )
+    return ToolContext(TenancyScope(who), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30))
 
 
 def planned(result: PlannedEffect | ToolError) -> PlannedEffect:
@@ -173,7 +171,7 @@ async def test_a_deleted_board_takes_its_hand_made_tasks_once(task_bench: TaskBe
     card = await boards.preview_delete(plan, context(me))
     gone = await boards.delete(plan, context(me), "item-d")
     again = await boards.delete(plan, context(me), "item-d")
-    async with task_bench.homes.transactions.begin(TenancyScope(HOME, me), read_only=True) as s:
+    async with task_bench.db.transactions.begin(TenancyScope(me), read_only=True) as s:
         left = list(await s.scalars(select(TaskRecord.id).where(TaskRecord.user_id == me)))
 
     assert (card.key, dict(card.params)) == ("agent.boards.delete", {"name": "Работа", "tasks": 1})

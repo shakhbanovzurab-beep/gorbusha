@@ -7,7 +7,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Path
 from pydantic import BaseModel, Field
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.application.shares import Shares
 from gorbusha.features.identity.contracts import Principal, bearer_principal
@@ -66,12 +65,12 @@ def build_shares_router(shares: Shares, ports: PortDirectory) -> APIRouter:
             url=link.url, short_url=link.short_url, password_required=link.password_required
         )
 
-    @router.get("/share/{home}/{token}")
+    @router.get("/share/{token}")
     async def public_share(
-        home: Home, token: Annotated[str, Path(min_length=20, max_length=128)]
+        token: Annotated[str, Path(min_length=20, max_length=128)],
     ) -> PublicFileShareOut:
         """The card a visitor sees before opening a shared file."""
-        found = await shares.public(home, token)
+        found = await shares.public(token)
         return PublicFileShareOut(
             name=found.name,
             content_type=found.content_type,
@@ -79,14 +78,13 @@ def build_shares_router(shares: Shares, ports: PortDirectory) -> APIRouter:
             password_required=found.password_required,
         )
 
-    @router.post("/share/{home}/{token}/download")
+    @router.post("/share/{token}/download")
     async def download_shared(
-        home: Home,
         token: Annotated[str, Path(min_length=20, max_length=128)],
         body: ShareDownloadBody | None = None,
     ) -> FileShareDownloadOut:
         """Open a protected share and return its signed download link."""
-        link = await shares.download(home, token, body.password if body else None)
+        link = await shares.download(token, body.password if body else None)
         return FileShareDownloadOut(url=link.url, expires_at=link.expires_at)
 
     return router

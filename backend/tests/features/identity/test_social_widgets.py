@@ -27,10 +27,10 @@ async def widget_start(http: httpx.AsyncClient, provider: str, language: str) ->
 
 
 async def test_onetap_opens_a_flow_and_its_code_signs_a_new_person_in_once(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
     options = BenchOptions(providers={Provider.VK: VK, Provider.GOOGLE: GOOGLE})
-    async with registration_bench(homes.transactions, valkey, redis_cache, options) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
         started = await widget_start(bench.http, "vk", "ru")
         flow = started.json()
         code = {"code": "new", "state": flow["state"], "device_id": "device-1"}
@@ -53,10 +53,10 @@ async def test_onetap_opens_a_flow_and_its_code_signs_a_new_person_in_once(
 
 
 async def test_onetap_is_only_for_vk_and_only_where_vk_is_shown(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
     options = BenchOptions(providers={Provider.VK: VK, Provider.GOOGLE: GOOGLE})
-    async with registration_bench(homes.transactions, valkey, redis_cache, options) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
         english = await widget_start(bench.http, "vk", "en")
         google = await widget_start(bench.http, "google", "en")
 

@@ -8,7 +8,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.sales.domain.sales import SaleDraft
 
@@ -35,7 +34,6 @@ class OpenSales(Protocol):
 
     async def list(
         self,
-        home: Home,
         org_id: UUID,
         *,
         since: datetime | None = None,
@@ -49,9 +47,7 @@ class OpenSales(Protocol):
         """One sale of the store, for an event payload."""
         ...
 
-    async def record(
-        self, home: Home, org_id: UUID, draft: SaleDraft, idempotency_key: str
-    ) -> OpenSale:
+    async def record(self, org_id: UUID, draft: SaleDraft, idempotency_key: str) -> OpenSale:
         """Record one sale from the store's channel; a retry is the same sale."""
         ...
 

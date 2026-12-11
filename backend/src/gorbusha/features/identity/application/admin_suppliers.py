@@ -6,10 +6,9 @@ from uuid import UUID
 
 import structlog
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -35,7 +34,7 @@ class AdminSuppliers:
 
     def __init__(  # noqa: PLR0913, PLR0917 — the service's dependencies
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         directory: Directory,
         hasher: PasswordHasher,
         directory_key: bytes,
@@ -51,7 +50,6 @@ class AdminSuppliers:
 
     async def create(
         self,
-        home: Home,
         email: str,
         password: str,
         full_name: str,
@@ -64,26 +62,25 @@ class AdminSuppliers:
             raise AppError("email_invalid", HTTPStatus.UNPROCESSABLE_ENTITY) from error
         user_id, account_id = new_id(), new_id()
         address_hmac = email_hmac(self._directory_key, address)
-        outcome = await self._directory.claim(address_hmac, user_id, home)
+        outcome = await self._directory.claim(address_hmac, user_id)
         if outcome is ClaimOutcome.TAKEN:
             raise AppError("email_registered", HTTPStatus.CONFLICT)
         try:
             created = await self._write(
-                home, user_id, account_id, address.value, password, full_name, company_name
+                user_id, account_id, address.value, password, full_name, company_name
             )
         except Exception:
             await self._directory.release(address_hmac, user_id)
             raise
         await self._directory.activate(address_hmac, user_id)
         await self._ports.get(REGISTRATION_ACCOUNTS).provision(
-            home, created, user_id, company_name, AccountKind.SUPPLIER
+            created, user_id, company_name, AccountKind.SUPPLIER
         )
         log.info("Оператор создал поставщика", account_id=str(created.account_id))
         return created
 
     async def _write(  # noqa: PLR0913, PLR0917 — one operator form
         self,
-        home: Home,
         user_id: UUID,
         account_id: UUID,
         email: str,
@@ -93,14 +90,14 @@ class AdminSuppliers:
     ) -> CreatedAccount:
         now = datetime.now(UTC)
         password_hash = await self._hasher.hash(password)
-        async with self._transactions.begin(TenancyScope(home, user_id, account_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, account_id)) as session:
             session.add(
                 User(
                     id=user_id,
                     email=email,
                     password_hash=password_hash,
                     full_name=full_name,
-                    country="RU" if home is Home.RU else None,
+                    country=None,
                     language="ru",
                     email_verified_at=now,
                 )

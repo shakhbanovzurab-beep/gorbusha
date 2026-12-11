@@ -10,8 +10,7 @@ from redis.asyncio import Redis
 from gorbusha.core.events.metrics import EventMetrics
 from gorbusha.core.events.purge import OutboxPurge, PurgeResult, Retention
 from gorbusha.core.events.system import PURGE_OUTBOX, event_task_handlers
-from gorbusha.core.kernel.homes import Home
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from tests.core.events.bench import event_bench, insert_raw_event
 from tests.harness.connections import Connection, fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess
@@ -41,11 +40,11 @@ async def delivery_mark(connection: Connection, processed_ago: timedelta) -> uui
     return event_id
 
 
-@pytest.mark.parametrize("home", list(Home))
 async def test_expired_rows_go_and_everything_else_stays(
-    homes: DatabaseAccess, run_slot: RunSlot, home: Home
+    db: DatabaseAccess,
+    run_slot: RunSlot,
 ) -> None:
-    connection = run_slot.claimed.connections[home]
+    connection = run_slot.claimed.connection
     for _ in range(3):
         await published_event(connection, 8 * DAY)
     kept_published = await published_event(connection, 6 * DAY)
@@ -54,9 +53,9 @@ async def test_expired_rows_go_and_everything_else_stays(
         await delivery_mark(connection, 15 * DAY)
     kept_mark = await delivery_mark(connection, 13 * DAY)
     registry = CollectorRegistry()
-    purge = OutboxPurge(homes.transactions, EventMetrics(registry), Retention(batch=2))
+    purge = OutboxPurge(db.transactions, EventMetrics(registry), Retention(batch=2))
 
-    result = await purge.purge(home)
+    result = await purge.purge()
 
     assert result == PurgeResult(published_events=3, delivery_marks=2)
     events = await fetch_rows(connection, "SELECT id FROM outbox_messages ORDER BY id")
@@ -64,25 +63,23 @@ async def test_expired_rows_go_and_everything_else_stays(
     marks = await fetch_rows(connection, "SELECT event_id FROM processed_events")
     assert [row["event_id"] for row in marks] == [kept_mark]
     for table, count in (("outbox_messages", 3), ("processed_events", 2)):
-        sample = registry.get_sample_value(
-            "gorbusha_outbox_purged_rows_total", {"home": home.value, "table": table}
-        )
+        sample = registry.get_sample_value("gorbusha_outbox_purged_rows_total", {"table": table})
         assert sample == count
 
 
-async def test_the_purge_tick_purges_the_home_its_payload_names(
-    valkey: Redis, homes: DatabaseAccess, run_slot: RunSlot
+async def test_the_purge_tick_purges_the_database(
+    valkey: Redis, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     await published_event(connection, 8 * DAY)
-    bench = event_bench(valkey, homes)
+    bench = event_bench(valkey, db)
     [purge] = [
         handler
         for handler in event_task_handlers(bench.resources, bench.tasks.system.sender)
         if handler.task is PURGE_OUTBOX
     ]
 
-    await purge.handle(HomeTaskPayload(home=Home.EU))
+    await purge.handle(ScopedTaskPayload())
 
     assert await fetch_value(connection, "SELECT count(*) FROM outbox_messages") == 0
 

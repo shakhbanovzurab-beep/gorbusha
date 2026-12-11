@@ -71,9 +71,7 @@ LIST_TICKETS: Final = ToolSpec(
 SUPPORT_TOOLS: Final = (LIST_TICKETS,)
 
 
-def support_tools(
-    tickets: Tickets,
-) -> tuple[ReadTool[ListTickets, FoundTickets], ...]:
+def support_tools(tickets: Tickets) -> tuple[ReadTool[ListTickets, FoundTickets], ...]:
     """The bound support read of Leo's `support` toolset."""
 
     async def list_tickets(
@@ -83,7 +81,6 @@ def support_tools(
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         rows, cursor = await tickets.list(
-            context.scope.home,
             org,
             TicketQuery(status=arguments.status, limit=arguments.limit),
         )

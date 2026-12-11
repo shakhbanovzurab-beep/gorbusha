@@ -4,13 +4,12 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "w7f8a9b0c1d2"
 down_revision: str | None = "v6e7f8a9b0c1"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 CATALOG = """
 CREATE VIEW public.market_catalog AS
@@ -116,7 +115,6 @@ def _grants(scope: MigrationScope) -> None:
         op.execute(sa.text(f"GRANT SELECT ON public.market_catalog_bulk TO {role}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Store the supplier's Telegram and expose its contacts instead of delivery terms."""
     _views()
@@ -142,7 +140,6 @@ def upgrade(scope: MigrationScope) -> None:
     _grants(scope)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Bring back the old supplier profile and market shape."""
     _views()

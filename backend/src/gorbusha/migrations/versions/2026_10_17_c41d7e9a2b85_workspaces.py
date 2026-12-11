@@ -18,7 +18,6 @@ from sqlalchemy.dialects import postgresql
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     Privilege,
     disable_company_isolation,
@@ -28,7 +27,6 @@ from gorbusha.core.db.migration_scope import (
     open_function,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -41,7 +39,6 @@ revision: str = "c41d7e9a2b85"
 down_revision: str | None = "8bf7fd2e1bd6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 AUDIT = MonthlyPartitions("org_audit_events", ahead_months=2, keep_months=12)
 ROLES = "'owner', 'admin', 'member', 'guest'"
@@ -152,7 +149,6 @@ def member_key(table: str, column: str, ondelete: str) -> sa.ForeignKeyConstrain
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the workspace tables, their isolation, the owner rule and the audit log."""
     create_organizations()
@@ -527,7 +523,6 @@ def create_audit() -> None:
     register_monthly_partitions(AUDIT)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the audit log, the workspace tables, the owner rule and the membership function."""
     op.execute("DROP POLICY own_memberships ON memberships")

@@ -12,13 +12,12 @@ from typing import Any
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "e2b4d6f8a135"
 down_revision: str | None = "d9f2b4c6e813"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 SOURCES_BEFORE = "source IN ('manual', 'meeting', 'hub', 'mail', 'jira')"
 SOURCES_AFTER = "source IN ('manual', 'meeting', 'hub', 'mail', 'jira', 'chat')"
@@ -62,7 +61,6 @@ def chat_columns() -> tuple[sa.Column[Any], ...]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the chat source's columns, its kind and its checks."""
     del scope
@@ -74,7 +72,6 @@ def upgrade(scope: MigrationScope) -> None:
         op.create_check_constraint(op.f(f"ck_tasks_{name}"), "tasks", sql)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop them; a chat task stays as a hand-made one."""
     del scope

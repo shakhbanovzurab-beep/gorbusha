@@ -1,8 +1,8 @@
-"""The one task API over the slot's homes: its routes, people's tokens, seeded tasks and boards.
+"""The one task API over the slot's database: its routes, people's tokens, seeded tasks and boards.
 
 People sign in with the test's bearer; identity's profile reader is replaced by names and
 zones the test sets. Workspaces are written with the isolation kit's world. Every request
-runs in the EU home unless a test names another.
+runs in the database unless a test names another.
 """
 
 import uuid
@@ -17,13 +17,12 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.events.records import OutboxMessage
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import ENTITLEMENTS
@@ -72,7 +71,6 @@ from tests.support.access_model import MemberRow, ResourceRow, WorkspaceRow, Wor
 from tests.support.isolation import write_world
 
 type Json = dict[str, Any]
-HOME = Home.EU
 OUTBOX = EventOutbox(EventTypes([*TASKS.events, *NOTES.events, *WORKSPACES.events]))
 
 
@@ -109,17 +107,17 @@ class Profiles:
         }
 
 
-def bearer(who: uuid.UUID, home: Home = HOME) -> dict[str, str]:
+def bearer(who: uuid.UUID) -> dict[str, str]:
     """The person's Authorization header."""
-    return {"Authorization": f"Bearer person:{who}:{home.value}"}
+    return {"Authorization": f"Bearer person:{who}"}
 
 
 @dataclass
 class TaskBench:
-    """The task routes, the slot's homes and the test's profiles."""
+    """The task routes, the slot's database and the test's profiles."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
     profiles: Profiles
     # Соединение слота в доме EU: миры пространств пишет набор изоляции.
     connection: Connection
@@ -136,14 +134,14 @@ class TaskBench:
     async def task(
         self, owner: uuid.UUID, org: uuid.UUID | None = None, **fields: object
     ) -> uuid.UUID:
-        """A task written straight to the home, as other steps leave one."""
+        """A task written straight to the database, as other steps leave one."""
         task_id = uuid.uuid4()
         now = datetime.now(UTC)
         values = {"title": "Позвонить", "created_at": now, "updated_at": now, **fields}
         if org is not None:
             values.setdefault("access", "organization")
-        scope = TenancyScope(HOME, owner, org)
-        async with self.homes.transactions.begin(scope) as session:
+        scope = TenancyScope(owner, org)
+        async with self.db.transactions.begin(scope) as session:
             session.add(TaskRecord(id=task_id, user_id=owner, org_id=org, **values))
         return task_id
 
@@ -168,7 +166,7 @@ class TaskBench:
         """A board of the person with a column of each kind given: its id, then the columns'."""
         board_id = uuid.uuid4()
         columns = [uuid.uuid4() for _ in kinds]
-        async with self.homes.transactions.begin(TenancyScope(HOME, owner, org)) as session:
+        async with self.db.transactions.begin(TenancyScope(owner, org)) as session:
             session.add(
                 BoardRecord(id=board_id, user_id=owner, org_id=org, name="Работа", icon="briefcase")
             )
@@ -184,7 +182,7 @@ class TaskBench:
 
     async def place(self, owner: uuid.UUID, task_id: uuid.UUID, board: list[uuid.UUID]) -> None:
         """Put the task in the board's first column."""
-        async with self.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
+        async with self.db.transactions.begin(TenancyScope(owner)) as session:
             session.add(
                 TaskPlacementRecord(
                     user_id=owner, task_id=task_id, board_id=board[0], column_id=board[1], rank="V"
@@ -196,14 +194,14 @@ class TaskBench:
     ) -> None:
         """Put the task at the end of the board's column, as a card move would."""
         board_id, column_id = at
-        async with self.homes.transactions.begin(TenancyScope(HOME, owner)) as session:
+        async with self.db.transactions.begin(TenancyScope(owner)) as session:
             spot = CardSpot(board_id, column_id, 10_000)
             await place(session, owner, task_id, spot, datetime.now(UTC))
 
     async def revision(self, owner: uuid.UUID, board_id: uuid.UUID) -> int:
         """The board's revision, read as its owner."""
-        scope = TenancyScope(HOME, owner)
-        async with self.homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(owner)
+        async with self.db.transactions.begin(scope, read_only=True) as session:
             found = await session.scalar(
                 select(BoardRecord.revision).where(BoardRecord.id == board_id)
             )
@@ -212,7 +210,7 @@ class TaskBench:
 
     async def events(self, task_id: uuid.UUID) -> list[str]:
         """The events published about the task, oldest first."""
-        async with self.homes.transactions.begin(TenancyScope(HOME), read_only=True) as session:
+        async with self.db.transactions.begin(TenancyScope(), read_only=True) as session:
             rows = await session.execute(
                 select(OutboxMessage.event_type, OutboxMessage.payload).order_by(
                     OutboxMessage.occurred_at, OutboxMessage.id
@@ -222,7 +220,7 @@ class TaskBench:
 
 
 def install_ports(
-    ports: PortDirectory, profiles: Profiles, transactions: HomeTransactions, files: Holding
+    ports: PortDirectory, profiles: Profiles, transactions: Transactions, files: Holding
 ) -> None:
     """The test's bearer, workspaces' policy and readers, notes' readers, the test's profiles
     and plan, files' held objects."""
@@ -248,11 +246,11 @@ def install_ports(
 
 @pytest_asyncio.fixture
 async def task_bench(
-    homes: DatabaseAccess, run_slot: RunSlot, upload_bench: UploadBench
+    db: DatabaseAccess, run_slot: RunSlot, upload_bench: UploadBench
 ) -> AsyncIterator[TaskBench]:
-    """The task routes over the slot's homes, with files' held objects over its buckets."""
+    """The task routes over the slot's database, with files' held objects over its buckets."""
     profiles = Profiles()
-    transactions = homes.transactions
+    transactions = db.transactions
     ports = PortDirectory()
     effects = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
     async with holding(upload_bench, ports, run_slot) as files:
@@ -260,5 +258,5 @@ async def task_bench(
         clock = TestClock()
         routers = task_routers(transactions, ports, (OUTBOX, effects), clock)
         async with client_of(build_probe_app(extra=routers).app) as http:
-            connection = run_slot.claimed.connections[HOME]
-            yield TaskBench(http, homes, profiles, connection, files, ports, clock)
+            connection = run_slot.claimed.connection
+            yield TaskBench(http, db, profiles, connection, files, ports, clock)

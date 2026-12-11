@@ -46,16 +46,12 @@ export const filesApi = {
         body: { password },
       }),
     ),
-  publicShare: (home: "ru" | "eu", token: string): Promise<PublicShare> =>
+  publicShare: (token: string): Promise<PublicShare> =>
+    dataOf(apiClient.GET("/v1/files/share/{token}", { params: { path: { token } } })),
+  downloadShare: (token: string, password: string | null): Promise<ShareDownload> =>
     dataOf(
-      apiClient.GET("/v1/files/share/{home}/{token}", {
-        params: { path: { home, token } },
-      }),
-    ),
-  downloadShare: (home: "ru" | "eu", token: string, password: string | null): Promise<ShareDownload> =>
-    dataOf(
-      apiClient.POST("/v1/files/share/{home}/{token}/download", {
-        params: { path: { home, token } },
+      apiClient.POST("/v1/files/share/{token}/download", {
+        params: { path: { token } },
         body: { password },
       }),
     ),

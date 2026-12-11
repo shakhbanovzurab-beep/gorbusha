@@ -1,8 +1,8 @@
 """Files' tasks: the upload sweep, the purge, the quota pass and the reconciliation.
 
-The scheduler queues one sweep per home every 15 minutes; a pass closes at most a batch
+The scheduler queues one sweep every 15 minutes; a pass closes at most a batch
 of uploads and retries recorded deletions, and the next pass takes the rest. The purge
-removes files hidden for more than 7 days (FL-D5), a batch per home every hour. Once a day
+removes files hidden for more than 7 days (FL-D5), a batch every hour. Once a day
 the quota pass takes each person's FL-D2 step, the knowledge pass each person's FL-D10 step,
 and the reconciliation reports inv-11. A held image's preview is its own task, queued by its
 holder after the commit and again by the sweep while it waits (ADR 0064).
@@ -14,7 +14,7 @@ from typing import Any, Final
 
 from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler, TaskKind
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.files.application.hidden_files import HiddenFiles
 from gorbusha.features.files.application.leo_sweep import LeoSweep
@@ -25,12 +25,12 @@ from gorbusha.features.files.application.quota_sweep import QuotaSweep
 from gorbusha.features.files.application.upload_sweep import UploadSweep
 
 
-def tick(name: str, deadline: timedelta) -> TaskDeclaration[HomeTaskPayload]:
-    """A per-home tick of files on the bulk queue, not retried: the next tick repeats it."""
+def tick(name: str, deadline: timedelta) -> TaskDeclaration[ScopedTaskPayload]:
+    """A tick of files on the bulk queue, not retried: the next tick repeats it."""
     return TaskDeclaration(
         name=name,
         queue=TaskQueue.BULK,
-        payload=HomeTaskPayload,
+        payload=ScopedTaskPayload,
         deadline=deadline,
         retry=NO_RETRY,
         kind=TaskKind.TICK,
@@ -66,24 +66,24 @@ class FilesJobs:
 def task_handlers(jobs: FilesJobs) -> tuple[TaskHandler[Any], ...]:
     """The handlers of files' tasks in this process."""
 
-    async def sweep_uploads(payload: HomeTaskPayload) -> None:
-        await jobs.uploads.run(payload.home)
-        await jobs.previews.retry(payload.home)
+    async def sweep_uploads(payload: ScopedTaskPayload) -> None:
+        await jobs.uploads.run()
+        await jobs.previews.retry()
 
     async def make_preview(payload: PreviewPayload) -> None:
-        await jobs.previews.make(payload.home, payload.held_id)
+        await jobs.previews.make(payload.held_id)
 
-    async def purge_hidden(payload: HomeTaskPayload) -> None:
-        await jobs.hidden.purge(payload.home)
+    async def purge_hidden(payload: ScopedTaskPayload) -> None:
+        await jobs.hidden.purge()
 
-    async def check_quota(payload: HomeTaskPayload) -> None:
-        await jobs.quota.run(payload.home)
+    async def check_quota(payload: ScopedTaskPayload) -> None:
+        await jobs.quota.run()
 
-    async def check_leo_limit(payload: HomeTaskPayload) -> None:
-        await jobs.leo.run(payload.home)
+    async def check_leo_limit(payload: ScopedTaskPayload) -> None:
+        await jobs.leo.run()
 
-    async def reconcile_storage(payload: HomeTaskPayload) -> None:
-        await jobs.reconciliation.run(payload.home)
+    async def reconcile_storage(payload: ScopedTaskPayload) -> None:
+        await jobs.reconciliation.run()
 
     return (
         TaskHandler(SWEEP_UPLOADS, sweep_uploads),

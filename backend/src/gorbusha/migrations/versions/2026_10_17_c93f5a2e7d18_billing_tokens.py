@@ -12,20 +12,17 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "c93f5a2e7d18"
 down_revision: str | None = "b7e1d4a90c26"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
 def check(table: str, sql: str, name: str) -> sa.CheckConstraint:
@@ -33,7 +30,6 @@ def check(table: str, sql: str, name: str) -> sa.CheckConstraint:
     return sa.CheckConstraint(sql, name=op.f(f"ck_{table}_{name}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the token use per period and the packs ledger, personal by row-level security."""
     op.create_table(
@@ -87,7 +83,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, "premium_credit_ledger", ("SELECT", "INSERT", "DELETE"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the packs ledger and the token use."""
     for table in ("premium_credit_ledger", "token_usage"):

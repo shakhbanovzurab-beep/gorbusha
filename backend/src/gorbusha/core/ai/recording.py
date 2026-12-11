@@ -18,7 +18,7 @@ from gorbusha.core.ai.costs.writer import CostWriter
 from gorbusha.core.ai.metrics import AiMetrics
 from gorbusha.core.ai.pricing.prices import ModelPrices
 from gorbusha.core.ai.results import Usage
-from gorbusha.core.db.errors import HomeUnavailableError
+from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.exchange_rates.rates import CurrencyPair, ExchangeRates, Rate
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.observability.log_context import id_fields
@@ -117,10 +117,10 @@ class CallRecorder:
         self._metrics.lost()
         context = call.context
         self._metrics.billed(call.model.provider.value, call.kind, context.call_class.value)
-        await self._marks.mark("billed", [(context.payer_scope.home, datetime.now(UTC))])
+        await self._marks.mark("billed", [datetime.now(UTC)])
 
     async def _billed(self, entries: Sequence[CostEntry]) -> None:
-        """Mark each row-to-be in its home's hour before the writer tries it."""
+        """Mark each row-to-be's hour before the writer tries it."""
         for entry in entries:
             self._metrics.billed(entry.provider, entry.kind, entry.call_class)
             log.debug(
@@ -130,13 +130,13 @@ class CallRecorder:
                 cost_usd=str(entry.cost_usd),
                 **id_fields(user_id=entry.user_id, org_id=entry.org_id),
             )  # fmt: skip
-        await self._marks.mark("billed", ((entry.home, entry.created_at) for entry in entries))
+        await self._marks.mark("billed", (entry.created_at for entry in entries))
 
     async def _rate(self) -> Rate | None:
-        """The rate for the rubles; a row without them beats a row lost with the EU home."""
+        """The rate for the rubles; a row without them beats a row lost with the database."""
         try:
             return await self._rates.latest(CurrencyPair.USD_RUB)
-        except HomeUnavailableError:
+        except DatabaseUnavailableError:
             log.warning("Курс ЦБ недоступен: строка стоимости пишется без рублей")
             return None
 
@@ -149,7 +149,6 @@ class CallRecorder:
         context = call.context
         scope = context.payer_scope
         return CostEntry(
-            home=scope.home,
             user_id=scope.user_id,
             org_id=scope.org_id,
             cost_id=new_id(),

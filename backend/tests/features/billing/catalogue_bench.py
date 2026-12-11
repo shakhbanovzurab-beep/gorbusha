@@ -1,4 +1,4 @@
-"""The admin's catalogue routes over the slot's EU home, with a stand-in admin session.
+"""The admin's catalogue routes over the slot's database, with a stand-in admin session.
 
 The plan table keeps the Free plan the migration seeded, so the harness does not empty
 it: `catalogue` snapshots the table before a test and puts it back after.
@@ -14,7 +14,6 @@ import httpx
 import pytest_asyncio
 from psycopg.types.json import Jsonb
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.catalogue import Catalogue, PlanHolding
 from gorbusha.features.billing.application.promo_codes import PromoCodes
@@ -69,19 +68,19 @@ class CatalogueBench:
 
 
 @pytest_asyncio.fixture
-async def catalogue(homes: DatabaseAccess, run_slot: RunSlot) -> AsyncIterator[CatalogueBench]:
+async def catalogue(db: DatabaseAccess, run_slot: RunSlot) -> AsyncIterator[CatalogueBench]:
     """The bench over the slot; the plan table is as the migration left it afterwards."""
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     snapshot = await fetch_value(connection, SNAPSHOT_SQL)
     subscribers = CountedSubscribers()
     ports = PortDirectory()
     ports.install([ADMIN_GATE.bind(BenchGate())])
     routers = (
         build_admin_plans_router(
-            Catalogue(homes.transactions, (subscribers, subscribers), clock=lambda: TODAY), ports
+            Catalogue(db.transactions, (subscribers, subscribers), clock=lambda: TODAY), ports
         ),
         build_admin_promo_codes_router(
-            PromoCodes(homes.transactions, clock=lambda: TODAY, business=MOSCOW), ports
+            PromoCodes(db.transactions, clock=lambda: TODAY, business=MOSCOW), ports
         ),
     )
     app = build_probe_app(extra=routers).app

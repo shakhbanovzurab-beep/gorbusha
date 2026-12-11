@@ -15,7 +15,7 @@ from uuid import UUID
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import ADDRESS, EmailKind, OutgoingEmail
 from gorbusha.core.email.port import EmailPort
 from gorbusha.core.events.outbox import EventOutbox
@@ -77,7 +77,7 @@ class AcceptedInvitation:
 class InvitationWiring:
     """The services an invitation needs; one argument keeps the constructor small."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     team: Team
     ports: PortDirectory
     outbox: EventOutbox
@@ -146,7 +146,7 @@ class Invitations:
             locale=profile.language if profile is not None else "en",
         )
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id, membership.org_id)
+            TenancyScope(principal.user_id, membership.org_id)
         ) as session:
             await self._ensure_capacity(session, membership.org_id, address, now)
             await self._issue(session, draft)
@@ -245,7 +245,7 @@ class Invitations:
         _require_team(membership.permissions)
         now = datetime.now(UTC)
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id, membership.org_id), read_only=True
+            TenancyScope(principal.user_id, membership.org_id), read_only=True
         ) as session:
             rows = (
                 await session.execute(
@@ -267,7 +267,7 @@ class Invitations:
         membership = await self._team.current(principal, role_hint)
         _require_team(membership.permissions)
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id, membership.org_id)
+            TenancyScope(principal.user_id, membership.org_id)
         ) as session:
             removed = await session.scalar(
                 delete(Invitation)
@@ -301,7 +301,7 @@ class Invitations:
         if profile is None or profile.email is None:
             raise AppError("forbidden", HTTPStatus.FORBIDDEN)
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
+            TenancyScope(principal.user_id), read_only=True
         ) as session:
             invitation = await session.scalar(
                 select(Invitation).where(Invitation.token_sha256 == token.digest())
@@ -321,17 +321,11 @@ class Invitations:
             org_id=invitation.org_id, membership_id=membership_id, job_title=job_title
         )
 
-    async def _accept_membership(
-        self,
-        principal: Principal,
-        invitation: Invitation,
-    ) -> UUID:
+    async def _accept_membership(self, principal: Principal, invitation: Invitation) -> UUID:
         """Lock the invitation, create or restore the membership and mark it accepted."""
         now = datetime.now(UTC)
         org_id = invitation.org_id
-        async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id, org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(principal.user_id, org_id)) as session:
             locked = await session.scalar(
                 select(Invitation).where(Invitation.id == invitation.id).with_for_update()
             )
@@ -369,14 +363,14 @@ class Invitations:
 
     async def _profile(self, principal: Principal) -> AccountProfile | None:
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
+            TenancyScope(principal.user_id), read_only=True
         ) as session:
             return await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, principal.user_id)
 
     async def _require_active(self, principal: Principal, org_id: UUID) -> None:
         """A frozen or pending account accepts no new member."""
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id, org_id), read_only=True
+            TenancyScope(principal.user_id, org_id), read_only=True
         ) as session:
             status = await session.scalar(
                 select(Organization.status).where(Organization.id == org_id)

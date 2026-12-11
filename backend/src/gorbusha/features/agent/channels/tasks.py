@@ -5,7 +5,7 @@ invariants, the hourly purge of departed workspaces' threads and the daily purge
 cases past their year.
 
 A turn is never retried by the queue (`application/turn_task.py`); the sweep and the purge are
-per-home ticks that are not retried either — the next tick repeats them, and a pass takes at
+ticks that are not retried either — the next tick repeats them, and a pass takes at
 most a batch.
 """
 
@@ -15,7 +15,7 @@ from typing import Any, Final
 
 from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler, TaskKind
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.agent.application.action_decisions import RUN_ACTION, ActionPayload
 from gorbusha.features.agent.application.action_execution import ActionExecution
@@ -32,12 +32,12 @@ from gorbusha.features.agent.application.thread_care import ThreadCare
 from gorbusha.features.agent.application.turn_task import RUN_TURN, TurnPayload
 
 
-def tick(name: str, deadline: timedelta) -> TaskDeclaration[HomeTaskPayload]:
-    """A per-home tick of the default queue, not retried: the next one repeats it."""
+def tick(name: str, deadline: timedelta) -> TaskDeclaration[ScopedTaskPayload]:
+    """A tick of the default queue, not retried: the next one repeats it."""
     return TaskDeclaration(
         name=name,
         queue=TaskQueue.DEFAULT,
-        payload=HomeTaskPayload,
+        payload=ScopedTaskPayload,
         deadline=deadline,
         retry=NO_RETRY,
         kind=TaskKind.TICK,
@@ -90,7 +90,7 @@ def agent_queue_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
         if payload.user_id is None:
             message = "действие Leo исполняется от имени человека"
             raise ValueError(message)
-        await execution.run(payload.home, payload.user_id, payload.action_id)
+        await execution.run(payload.user_id, payload.action_id)
 
     async def resume_run(payload: ResumePayload) -> None:
         await engine.resume(payload)
@@ -113,23 +113,23 @@ def upkeep_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
     async def compact_thread(payload: ThreadTask) -> None:
         await care.compact(payload)
 
-    async def purge_departed(payload: HomeTaskPayload) -> None:
-        await departures.purge(payload.home)
+    async def purge_departed(payload: ScopedTaskPayload) -> None:
+        await departures.purge()
 
-    async def sweep_lost_runs(payload: HomeTaskPayload) -> None:
-        await lost_runs.sweep(payload.home)
+    async def sweep_lost_runs(payload: ScopedTaskPayload) -> None:
+        await lost_runs.sweep()
 
-    async def sweep_actions(payload: HomeTaskPayload) -> None:
-        await sweeps.sweep(payload.home)
+    async def sweep_actions(payload: ScopedTaskPayload) -> None:
+        await sweeps.sweep()
 
-    async def check_actions(payload: HomeTaskPayload) -> None:
-        await invariants.check(payload.home)
+    async def check_actions(payload: ScopedTaskPayload) -> None:
+        await invariants.check()
 
-    async def purge_cases(payload: HomeTaskPayload) -> None:
-        await handlers.purges[0].purge(payload.home)
+    async def purge_cases(payload: ScopedTaskPayload) -> None:
+        await handlers.purges[0].purge()
 
-    async def release_images(payload: HomeTaskPayload) -> None:
-        await handlers.purges[1].release(payload.home)
+    async def release_images(payload: ScopedTaskPayload) -> None:
+        await handlers.purges[1].release()
 
     return (
         TaskHandler(PURGE_DEPARTED, purge_departed),

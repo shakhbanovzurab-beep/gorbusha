@@ -10,18 +10,13 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.http import IdempotencyKeyHeader
 from gorbusha.core.idempotency.ledger import fingerprint_of
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.api_access.application.authentication import (
-    ApiKeyPrincipal,
-)
-from gorbusha.features.api_access.application.idempotency import (
-    IdempotentWrite,
-    OpenIdempotency,
-)
+from gorbusha.features.api_access.application.authentication import ApiKeyPrincipal
+from gorbusha.features.api_access.application.idempotency import IdempotentWrite, OpenIdempotency
 from gorbusha.features.api_access.channels.http.logging import logged_route
 from gorbusha.features.api_access.channels.http.open_access import OpenGuard, require_scope
 from gorbusha.features.api_access.channels.http.open_reads import (
@@ -39,12 +34,7 @@ from gorbusha.features.orders.contracts.open import (
     OpenOrderDraft,
     OpenOrderLine,
 )
-from gorbusha.features.sales.contracts import (
-    SaleChannel,
-    SaleDraft,
-    SaleLine,
-    SaleStatus,
-)
+from gorbusha.features.sales.contracts import SaleChannel, SaleDraft, SaleLine, SaleStatus
 from gorbusha.features.sales.contracts.open import OPEN_SALES, OpenSale
 
 
@@ -122,10 +112,7 @@ def _sale_out(facts: OpenSale) -> OpenSaleOut:
     )
 
 
-def build_open_price_writes(
-    guard: OpenGuard,
-    ports: PortDirectory,
-) -> APIRouter:
+def build_open_price_writes(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
     """A supplier's price and stock updates."""
     router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
     prices_key = Annotated[ApiKeyPrincipal, Depends(require_scope(guard, ApiScope.PRICES_WRITE))]
@@ -135,7 +122,7 @@ def build_open_price_writes(
     async def set_price(key: prices_key, sku: str, body: PriceIn) -> PriceOut:
         if key.kind.value != "supplier":
             raise AppError("scope_denied", HTTPStatus.FORBIDDEN)
-        item = await ports.get(OPEN_CATALOG).set_price(key.home, key.account_id, sku, body.price)
+        item = await ports.get(OPEN_CATALOG).set_price(key.account_id, sku, body.price)
         return PriceOut(
             sku=item.sku,
             price=item.price,
@@ -147,7 +134,7 @@ def build_open_price_writes(
     async def set_stock(key: stock_key, sku: str, body: StockIn) -> StockOut:
         if key.kind.value != "supplier":
             raise AppError("scope_denied", HTTPStatus.FORBIDDEN)
-        item = await ports.get(OPEN_CATALOG).set_stock(key.home, key.account_id, sku, body.stock)
+        item = await ports.get(OPEN_CATALOG).set_stock(key.account_id, sku, body.stock)
         return StockOut(sku=item.sku, stock=item.stock, updated_at=item.updated_at)
 
     return router
@@ -156,7 +143,7 @@ def build_open_price_writes(
 def build_open_order_writes(
     guard: OpenGuard,
     ports: PortDirectory,
-    transactions: HomeTransactions,
+    transactions: Transactions,
 ) -> APIRouter:
     """Creating and moving an order from a key."""
     router = APIRouter(prefix="/v1/open", tags=["open-api"], route_class=logged_route(guard.logs))
@@ -173,13 +160,11 @@ def build_open_order_writes(
             raise AppError("scope_denied", HTTPStatus.FORBIDDEN)
         path = "/v1/open/orders"
         request_hash = fingerprint_of(body)
-        stored = await idempotency.get(
-            key.home, key.account_id, idempotency_key, path, request_hash
-        )
+        stored = await idempotency.get(key.account_id, idempotency_key, path, request_hash)
         if stored is not None:
             return JSONResponse(status_code=stored.status, content=stored.body)
         resolved = await ports.get(OPEN_CATALOG).skus(
-            key.home, body.supplier_id, tuple(item.sku for item in body.items)
+            body.supplier_id, tuple(item.sku for item in body.items)
         )
         lines = []
         for item in body.items:
@@ -192,7 +177,6 @@ def build_open_order_writes(
                 )
             lines.append(OpenOrderLine(found.product_id, item.quantity))
         order = await ports.get(OPEN_ORDERS).create(
-            key.home,
             key.account_id,
             OpenOrderDraft(
                 key.created_by,
@@ -206,7 +190,6 @@ def build_open_order_writes(
         )
         answer = _order_out(order).model_dump(mode="json")
         await idempotency.put(
-            key.home,
             IdempotentWrite(
                 key.account_id,
                 idempotency_key,
@@ -221,7 +204,6 @@ def build_open_order_writes(
     @router.patch("/orders/{order_id}")
     async def change_order(key: orders_key, order_id: UUID, body: StatusIn) -> OpenOrderOut:
         order = await ports.get(OPEN_ORDERS).transition(
-            key.home,
             key.account_id,
             key.kind.value,
             key.created_by,
@@ -246,7 +228,6 @@ def build_open_sale_writes(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
         if key.kind.value != "store":
             raise AppError("scope_denied", HTTPStatus.FORBIDDEN)
         sale = await ports.get(OPEN_SALES).record(
-            key.home,
             key.account_id,
             SaleDraft(
                 external_id=body.external_id,

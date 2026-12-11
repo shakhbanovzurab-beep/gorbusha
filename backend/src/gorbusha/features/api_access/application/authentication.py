@@ -1,7 +1,6 @@
 """Turning a presented `sk_…` secret into its account (G5.1).
 
-The key lives in one of the two homes; the token does not name it, so the lookup tries the
-homes in turn through the owner's SECURITY DEFINER function. A wrong secret, a revoked key,
+The key is found through the owner's SECURITY DEFINER function. A wrong secret, a revoked key,
 an expired key and a frozen account are different refusals because the operator sees them
 in the log. Each accepted call touches the key in its account's scope.
 """
@@ -16,9 +15,8 @@ from uuid import UUID
 
 from sqlalchemy import text, update
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.domain.keys import (
@@ -48,7 +46,6 @@ LOOKUP: Final = text(
 class ApiKeyPrincipal:
     """The key and account a machine call acts for."""
 
-    home: Home
     key_id: UUID
     account_id: UUID
     kind: AccountKind
@@ -60,7 +57,6 @@ class ApiKeyPrincipal:
 
 @dataclass(frozen=True, slots=True)
 class _Found:
-    home: Home
     key_id: UUID
     account_id: UUID
     secret_hash: str
@@ -77,7 +73,7 @@ class ApiKeyAuthenticator:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -107,7 +103,6 @@ class ApiKeyAuthenticator:
             raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
         name = await self._touch(found)
         return ApiKeyPrincipal(
-            home=found.home,
             key_id=found.key_id,
             account_id=found.account_id,
             kind=account.kind,
@@ -119,34 +114,30 @@ class ApiKeyAuthenticator:
 
     async def _find(self, secret: str) -> _Found | None:
         prefix = prefix_of(secret)
-        for home in active_homes():
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
-                row = (await session.execute(LOOKUP, {"prefix": prefix})).mappings().one_or_none()
-            if row is not None:
-                return _Found(
-                    home=home,
-                    key_id=row["key_id"],
-                    account_id=row["account_id"],
-                    secret_hash=row["secret_hash"],
-                    status=row["status"],
-                    environment=row["environment"],
-                    expires_at=row["expires_at"],
-                    scopes=tuple(row["scopes"]),
-                    rate_limit=row["rate_limit_per_minute"],
-                    created_by=row["created_by"],
-                )
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
+            row = (await session.execute(LOOKUP, {"prefix": prefix})).mappings().one_or_none()
+        if row is not None:
+            return _Found(
+                key_id=row["key_id"],
+                account_id=row["account_id"],
+                secret_hash=row["secret_hash"],
+                status=row["status"],
+                environment=row["environment"],
+                expires_at=row["expires_at"],
+                scopes=tuple(row["scopes"]),
+                rate_limit=row["rate_limit_per_minute"],
+                created_by=row["created_by"],
+            )
         return None
 
     async def _account(self, found: _Found) -> PublicAccount | None:
-        async with self._transactions.begin(TenancyScope(found.home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             return await self._ports.get(PUBLIC_ACCOUNT_READER).public_account(
                 session, found.account_id
             )
 
     async def _touch(self, found: _Found) -> str | None:
-        async with self._transactions.begin(
-            TenancyScope(found.home, org_id=found.account_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=found.account_id)) as session:
             return await session.scalar(
                 update(ApiKeyRecord)
                 .where(ApiKeyRecord.id == found.key_id)

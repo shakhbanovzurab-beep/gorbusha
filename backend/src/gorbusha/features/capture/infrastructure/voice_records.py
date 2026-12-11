@@ -1,6 +1,6 @@
 """Leo's voice conversations by month, for the plan's minutes (revision `d237c5ac833f`).
 
-A row per conversation in the person's home, personal by row-level security: its start, the
+A row per conversation in the database, personal by row-level security: its start, the
 seconds counted so far — written every minute, so a process that dies loses at most one —
 and its end. Partitioned by the month of the start; the current and the previous month are
 kept, as billing counts them.

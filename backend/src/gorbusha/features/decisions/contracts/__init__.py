@@ -15,7 +15,6 @@ from enum import StrEnum
 from typing import Final, Protocol
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.decisions.domain.outcomes import (
@@ -76,7 +75,7 @@ class DecisionCall[F, V]:
     the facts, the rule's own outcome and the person's interface language."""
 
     scope: TenancyScope
-    # Согласие на трансграничную передачу (nfr-14): без него в доме РФ Jev не спрашивают.
+    # Согласие на трансграничную передачу (nfr-14), как его прочёл ход.
     cross_border_consent: bool
     subject: Subject
     facts: F
@@ -131,10 +130,8 @@ class Decisions(Protocol):
         old); without one every call gets its rule."""
         ...
 
-    def observe[F, V, O](
-        self, point: DecisionPoint[F, V, O], home: Home, subject: Subject, seen: O
-    ) -> None:
-        """Report what followed a decided subject, in the person's home; never blocks and
+    def observe[F, V, O](self, point: DecisionPoint[F, V, O], subject: Subject, seen: O) -> None:
+        """Report what followed a decided subject, in the database; never blocks and
         never fails the caller."""
         ...
 

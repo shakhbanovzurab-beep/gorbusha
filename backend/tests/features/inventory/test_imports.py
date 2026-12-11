@@ -1,13 +1,12 @@
 """Bulk import of a store price list into its assortment (2026-12-08)."""
 
 import uuid
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import cast
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectInfo, ObjectStorage, ObjectStream
 from gorbusha.features.files.contracts import UPLOADS, ClaimedObject, UploadPurpose
@@ -20,9 +19,10 @@ from gorbusha.features.sales.contracts.inventory import STORE_SALES
 from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from tests.features.inventory.test_products import seed
 from tests.harness.database_access import DatabaseAccess
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
-def services(homes: DatabaseAccess) -> tuple[StoreProductImports, StoreProducts]:
+def services(db: DatabaseAccess) -> tuple[StoreProductImports, StoreProducts]:
     directory = PortDirectory()
     directory.install(
         [
@@ -30,17 +30,16 @@ def services(homes: DatabaseAccess) -> tuple[StoreProductImports, StoreProducts]
             STORE_SALES.bind(STORE_SALES_READER),
         ]
     )
-    imports = StoreProductImports(homes.transactions, directory, {})
-    return imports, StoreProducts(homes.transactions, directory)
+    imports = StoreProductImports(db.transactions, directory, UNUSED_OBJECTS)
+    return imports, StoreProducts(db.transactions, directory)
 
 
 async def test_an_import_creates_updates_and_skips_bought_and_duplicate_rows(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
-    store, _, _ = await seed(homes)
-    imports, products = services(homes)
+    store, _, _ = await seed(db)
+    imports, products = services(db)
     first = await imports.import_bytes(
-        Home.RU,
         store,
         "price.csv",
         "text/csv",
@@ -57,7 +56,7 @@ async def test_an_import_creates_updates_and_skips_bought_and_duplicate_rows(
 
     assert (first.created, first.updated, first.skipped) == (2, 0, 2)
     assert {item.code for item in first.problems} == {"sku_is_bought", "duplicate_sku"}
-    page = await products.list(Home.RU, store, AssortmentFilters())
+    page = await products.list(store, AssortmentFilters())
     case = next(item for item in page.items if item.sku == "B-2")
     assert (case.name, case.stock, case.purchase_price, case.retail_price) == (
         "Case",
@@ -67,7 +66,6 @@ async def test_an_import_creates_updates_and_skips_bought_and_duplicate_rows(
     )
 
     second = await imports.import_bytes(
-        Home.RU,
         store,
         "price.csv",
         "text/csv",
@@ -79,7 +77,7 @@ async def test_an_import_creates_updates_and_skips_bought_and_duplicate_rows(
             )
         ),
     )
-    page = await products.list(Home.RU, store, AssortmentFilters())
+    page = await products.list(store, AssortmentFilters())
     updated = next(item for item in page.items if item.sku == "B-2")
     preserved = next(item for item in page.items if item.sku == "C-3")
 
@@ -135,7 +133,7 @@ class Stream:
 
 
 class Objects:
-    """One home's bucket holding the uploaded bytes."""
+    """The bucket holding the uploaded bytes."""
 
     def __init__(self, data: bytes) -> None:
         self.data = data
@@ -150,10 +148,8 @@ class Objects:
         return streamed()
 
 
-async def test_an_upload_is_claimed_and_parsed_into_manual_products(
-    homes: DatabaseAccess,
-) -> None:
-    store, _, _ = await seed(homes)
+async def test_an_upload_is_claimed_and_parsed_into_manual_products(db: DatabaseAccess) -> None:
+    store, _, _ = await seed(db)
     upload = uuid.uuid4()
     directory = PortDirectory()
     directory.install(
@@ -164,20 +160,17 @@ async def test_an_upload_is_claimed_and_parsed_into_manual_products(
         ]
     )
     data = _csv(("Наименование,Артикул,Цена,Остаток", "Imported,B-2,100,4"))
-    imports = StoreProductImports(
-        homes.transactions, directory, cast(Mapping[Home, ObjectStorage], {Home.RU: Objects(data)})
-    )
+    imports = StoreProductImports(db.transactions, directory, cast(ObjectStorage, Objects(data)))
 
-    summary = await imports.from_upload(Home.RU, store, uuid.uuid4(), upload)
+    summary = await imports.from_upload(store, uuid.uuid4(), upload)
 
     assert (summary.created, summary.updated, summary.skipped) == (1, 0, 0)
 
 
-async def test_a_generated_sku_updates_a_manual_product_by_name(homes: DatabaseAccess) -> None:
-    store, _, _ = await seed(homes)
-    imports, products = services(homes)
+async def test_a_generated_sku_updates_a_manual_product_by_name(db: DatabaseAccess) -> None:
+    store, _, _ = await seed(db)
+    imports, products = services(db)
     await imports.import_bytes(
-        Home.RU,
         store,
         "price.csv",
         "text/csv",
@@ -185,13 +178,12 @@ async def test_a_generated_sku_updates_a_manual_product_by_name(homes: DatabaseA
     )
 
     summary = await imports.import_bytes(
-        Home.RU,
         store,
         "price.csv",
         "text/csv",
         _csv(("Наименование,Цена", "Case,300")),
     )
-    page = await products.list(Home.RU, store, AssortmentFilters())
+    page = await products.list(store, AssortmentFilters())
     cases = [item for item in page.items if item.name == "Case"]
 
     assert (summary.created, summary.updated) == (0, 1)
@@ -199,11 +191,10 @@ async def test_a_generated_sku_updates_a_manual_product_by_name(homes: DatabaseA
     assert (cases[0].sku, cases[0].purchase_price) == ("B-2", Decimal("300.00"))
 
 
-async def test_an_import_keeps_memory_colour_and_country(homes: DatabaseAccess) -> None:
-    store, _, _ = await seed(homes)
-    imports, products = services(homes)
+async def test_an_import_keeps_memory_colour_and_country(db: DatabaseAccess) -> None:
+    store, _, _ = await seed(db)
+    imports, products = services(db)
     await imports.import_bytes(
-        Home.RU,
         store,
         "price.csv",
         "text/csv",
@@ -214,24 +205,23 @@ async def test_an_import_keeps_memory_colour_and_country(homes: DatabaseAccess) 
             )
         ),
     )
-    page = await products.list(Home.RU, store, AssortmentFilters())
+    page = await products.list(store, AssortmentFilters())
 
     found = next(item for item in page.items if item.sku == "QA-1")
     assert (found.memory, found.color, found.country) == ("256 ГБ", "Синий", "Китай")
 
 
-async def test_an_unrelated_store_sees_no_imported_rows(homes: DatabaseAccess) -> None:
-    store, _, _ = await seed(homes)
-    imports, products = services(homes)
+async def test_an_unrelated_store_sees_no_imported_rows(db: DatabaseAccess) -> None:
+    store, _, _ = await seed(db)
+    imports, products = services(db)
     await imports.import_bytes(
-        Home.RU,
         store,
         "price.csv",
         "text/csv",
         _csv(("Наименование,Артикул,Цена", "Phone,B-2,100")),
     )
 
-    other = await products.list(Home.RU, uuid.uuid4(), AssortmentFilters())
+    other = await products.list(uuid.uuid4(), AssortmentFilters())
     assert all(item.sku != "B-2" for item in other.items)
 
 

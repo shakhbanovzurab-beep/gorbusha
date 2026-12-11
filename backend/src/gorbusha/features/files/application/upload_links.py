@@ -4,12 +4,11 @@ A link is signed for one part's exact length and lives 15 minutes (§4.3); a cli
 needs more time asks for the upload again and gets fresh links for the parts not done.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.storage.port import (
     MultipartUpload,
     MultipartUploads,
@@ -22,11 +21,11 @@ from gorbusha.features.files.infrastructure.upload_records import UploadRecord
 
 
 @dataclass(frozen=True, slots=True)
-class StorageOfHomes:
-    """Each home's bucket: its objects and its multipart uploads."""
+class FileStorage:
+    """the database's bucket: its objects and its multipart uploads."""
 
-    objects: Mapping[Home, ObjectStorage]
-    uploads: Mapping[Home, MultipartUploads]
+    objects: ObjectStorage
+    uploads: MultipartUploads
 
 
 @dataclass(frozen=True, slots=True)

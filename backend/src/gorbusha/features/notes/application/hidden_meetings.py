@@ -15,8 +15,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import USAGE_TOMBSTONES
@@ -38,7 +37,7 @@ class HiddenMeetings:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, RunObjects],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -46,7 +45,7 @@ class HiddenMeetings:
         self._ports, self._objects = collaborators
         self._clock = clock
 
-    async def purge(self, home: Home) -> int:
+    async def purge(self) -> int:
         """Remove meetings hidden for more than 7 days; how many went."""
         cutoff = purge_after(self._clock())
         due = (
@@ -55,15 +54,13 @@ class HiddenMeetings:
             .order_by(MeetingRecord.deleted_at)
             .limit(BATCH)
         )
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = (await session.execute(due)).all()
         gone = 0
         for meeting_id, user_id, org_id in rows:
-            gone += await self._purge_one(TenancyScope(home, user_id, org_id), meeting_id, cutoff)
+            gone += await self._purge_one(TenancyScope(user_id, org_id), meeting_id, cutoff)
         if gone:
-            log.info("Удалённые встречи стёрты окончательно", home=home.value, meetings=gone)
+            log.info("Удалённые встречи стёрты окончательно", meetings=gone)
         return gone
 
     async def _purge_one(self, scope: TenancyScope, meeting_id: UUID, cutoff: datetime) -> int:
@@ -83,5 +80,5 @@ class HiddenMeetings:
                 session, meeting.user_id, (meeting.id, meeting.started_at), meeting.seconds
             )
             await session.delete(meeting)
-        await self._objects.delete(scope.home, keys)
+        await self._objects.delete(keys)
         return 1

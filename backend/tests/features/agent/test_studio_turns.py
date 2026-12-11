@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.calls import CallClass, ModelRef, ModelRoute, Provider
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.ports.keys import PortBinding
 from gorbusha.features.agent.application.preferences import AgentPreferences
@@ -126,9 +125,8 @@ class Routes:
 class Plans:
     """Every person is on a paid plan without frontier models."""
 
-    async def snapshot(self, home: Home, user_id: uuid.UUID) -> EntitlementSnapshot:
+    async def snapshot(self, user_id: uuid.UUID) -> EntitlementSnapshot:
         """The person's plan."""
-        del home
         return replace(person().entitlements, user_id=user_id)
 
 
@@ -192,9 +190,7 @@ async def test_a_role_without_a_default_refuses_the_turn(
     assert (answer.status_code, answer.json()["error"]["code"]) == (503, "model_role_unconfigured")
 
 
-async def test_the_legacy_model_answers_while_the_role_has_no_default(
-    homes: DatabaseAccess,
-) -> None:
+async def test_the_legacy_model_answers_while_the_role_has_no_default(db: DatabaseAccess) -> None:
     studio, ports = Studio(route=None), PortDirectory()
     ports.install(
         [
@@ -203,11 +199,11 @@ async def test_the_legacy_model_answers_while_the_role_has_no_default(
             TOKEN_ALLOWANCE.bind(Terms()),
         ]
     )
-    me = Principal(uuid.uuid4(), Home.EU, 0)
+    me = Principal(uuid.uuid4(), 0)
 
-    legacy = await leo_route((ports, homes.transactions), me, "auto", pictures=True, legacy=True)
+    legacy = await leo_route((ports, db.transactions), me, "auto", pictures=True, legacy=True)
     with pytest.raises(ModelRoleUnconfiguredError):
-        await leo_route((ports, homes.transactions), me, "auto", pictures=False, legacy=False)
+        await leo_route((ports, db.transactions), me, "auto", pictures=False, legacy=False)
 
     assert legacy == (None, "within_allowance")
     assert studio.asked[0] == (ModelRole.LEO, None, frozenset({ModelCapability.VISION}))
@@ -225,10 +221,10 @@ class Offered:
         return model_id in self.models
 
 
-async def test_settings_save_only_a_model_the_catalogue_offers(homes: DatabaseAccess) -> None:
+async def test_settings_save_only_a_model_the_catalogue_offers(db: DatabaseAccess) -> None:
     offered = Offered({"flash"})
-    preferences = AgentPreferences(homes.transactions, offered)
-    me = Principal(uuid.uuid4(), Home.EU, 0)
+    preferences = AgentPreferences(db.transactions, offered)
+    me = Principal(uuid.uuid4(), 0)
 
     saved = await preferences.change(me, {"leo_model": "flash"})
     with pytest.raises(AppError) as refused:

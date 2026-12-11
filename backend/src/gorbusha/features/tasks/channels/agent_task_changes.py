@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.agent_tools.bindings import WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import PlannedEffect, Preview, ToolError, ToolResult
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
@@ -66,7 +66,7 @@ class TaskChanges:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         services: tuple[TaskEdits, ActionItems],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),

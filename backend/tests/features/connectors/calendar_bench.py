@@ -137,7 +137,7 @@ class CalendarBench:
     async def connected(self, person: Person, app: App = App.GOOGLE_CALENDAR) -> TenancyScope:
         """The person with the app connected."""
         await self.google.connect(person, app)
-        return TenancyScope(*person)
+        return TenancyScope(person)
 
 
 @pytest_asyncio.fixture

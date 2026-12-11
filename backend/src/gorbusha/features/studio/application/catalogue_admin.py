@@ -20,9 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.ai.listing import ListedModel, ModelListing, ModelListUnavailableError
 from gorbusha.core.ai.results import Unit
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.studio.contracts.events import DisabledBy, ModelDisabled
 from gorbusha.features.studio.domain.catalogue import (
@@ -51,7 +50,7 @@ from gorbusha.features.studio.infrastructure.platform_records import (
 )
 from gorbusha.features.studio.infrastructure.platform_snapshot import PlatformSnapshot
 
-EU = TenancyScope(Home.EU)
+EU = TenancyScope()
 
 
 def listing_of(model: ListedModel) -> Listing:
@@ -72,7 +71,7 @@ class CatalogueAdmin:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         sources: tuple[ModelListing, EventOutbox, PlatformSnapshot],
         line_usd_per_million: Decimal,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),

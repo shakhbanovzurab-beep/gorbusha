@@ -15,21 +15,17 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "519b43bd170b"
 down_revision: str | None = "c4d1f7a9e2b6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TIERS = "'standard', 'frontier'"
 MODEL_ROLES = "'leo', 'live_answers', 'screenshots', 'code', 'system_design', 'notes'"
@@ -261,17 +257,15 @@ def model_settings() -> None:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the platform tables in the EU home and a person's tables in each home."""
-    if scope.home is Home.EU:
-        catalogue()
-        defaults()
-        platform_layer()
-        grant_to_application(scope, "models_registry", ("SELECT", "INSERT", "UPDATE"))
-        grant_to_application(scope, "model_defaults", ("SELECT", "INSERT", "UPDATE"))
-        grant_to_application(scope, "platform_prompt_drafts", ("SELECT", "INSERT", "UPDATE"))
-        grant_to_application(scope, "platform_prompt_versions", ("SELECT", "INSERT"))
+    catalogue()
+    defaults()
+    platform_layer()
+    grant_to_application(scope, "models_registry", ("SELECT", "INSERT", "UPDATE"))
+    grant_to_application(scope, "model_defaults", ("SELECT", "INSERT", "UPDATE"))
+    grant_to_application(scope, "platform_prompt_drafts", ("SELECT", "INSERT", "UPDATE"))
+    grant_to_application(scope, "platform_prompt_versions", ("SELECT", "INSERT"))
     contexts_and_prompts()
     prompt_links()
     model_settings()
@@ -280,7 +274,6 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_application(scope, table)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the tables this revision created, in the reverse order."""
     for table in reversed(PERSON_TABLES):
@@ -293,10 +286,9 @@ def downgrade(scope: MigrationScope) -> None:
     op.drop_index("ix_prompt_templates_user_id_updated_at", table_name="prompt_templates")
     op.drop_table("prompt_templates")
     op.drop_table("user_contexts")
-    if scope.home is Home.EU:
-        for table in reversed(PLATFORM_TABLES):
-            revoke_from_application(scope, table)
-        op.drop_table("platform_prompt_versions")
-        op.drop_table("platform_prompt_drafts")
-        op.drop_table("model_defaults")
-        op.drop_table("models_registry")
+    for table in reversed(PLATFORM_TABLES):
+        revoke_from_application(scope, table)
+    op.drop_table("platform_prompt_versions")
+    op.drop_table("platform_prompt_drafts")
+    op.drop_table("model_defaults")
+    op.drop_table("models_registry")

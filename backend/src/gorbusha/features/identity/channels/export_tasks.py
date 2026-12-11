@@ -13,13 +13,13 @@ from gorbusha.core.tasks.declaration import (
     TaskHandler,
     TaskKind,
 )
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.identity.application.export_runner import ExportRunner
 
 
-class ExportPayload(HomeTaskPayload):
+class ExportPayload(ScopedTaskPayload):
     """The job whose archive the task makes."""
 
     job_id: UUID
@@ -28,7 +28,7 @@ class ExportPayload(HomeTaskPayload):
 EXPORT_DUE: Final = TaskDeclaration(
     name="identity.export_due",
     queue=TaskQueue.DEFAULT,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=1),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -44,7 +44,7 @@ MAKE_EXPORT: Final = TaskDeclaration(
 PURGE_EXPORTS: Final = TaskDeclaration(
     name="identity.purge_exports",
     queue=TaskQueue.BULK,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=10),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -56,15 +56,15 @@ EXPORT_JOBS: Final = (PeriodicJob(PURGE_EXPORTS, every=timedelta(hours=1)),)
 def export_task_handlers(runner: ExportRunner, tasks: TaskSender) -> tuple[TaskHandler[Any], ...]:
     """The export tasks bound to the process."""
 
-    async def export_due(payload: HomeTaskPayload) -> None:
-        for job_id in await runner.start_due(payload.home):
-            await tasks.send(MAKE_EXPORT, ExportPayload(home=payload.home, job_id=job_id))
+    async def export_due(payload: ScopedTaskPayload) -> None:
+        for job_id in await runner.start_due():
+            await tasks.send(MAKE_EXPORT, ExportPayload(job_id=job_id))
 
     async def make_export(payload: ExportPayload) -> None:
-        await runner.make(payload.home, payload.job_id)
+        await runner.make(payload.job_id)
 
-    async def purge_exports(payload: HomeTaskPayload) -> None:
-        await runner.purge(payload.home)
+    async def purge_exports(payload: ScopedTaskPayload) -> None:
+        await runner.purge()
 
     return (
         TaskHandler(EXPORT_DUE, export_due),

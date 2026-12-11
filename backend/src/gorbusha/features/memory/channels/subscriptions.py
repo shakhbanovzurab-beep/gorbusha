@@ -36,7 +36,7 @@ def subscriptions(queue: TurnQueue) -> tuple[EventSubscription[Any], ...]:
         event = received.event
         await queue.send(
             ADMIT_TURN,
-            turn_task(received.scope.home.value, event.user_id, event.run_id, received.occurred_at),
+            turn_task(event.user_id, event.run_id, received.occurred_at),
         )
 
     async def recollect(session: AsyncSession, received: ReceivedEvent[NotesReady]) -> None:
@@ -44,9 +44,7 @@ def subscriptions(queue: TurnQueue) -> tuple[EventSubscription[Any], ...]:
         event = received.event
         if event.revision != FIRST_NOTES or event.user_id is None:
             return
-        task = MeetingTask(
-            home=received.scope.home, user_id=event.user_id, meeting_id=event.meeting_id
-        )
+        task = MeetingTask(user_id=event.user_id, meeting_id=event.meeting_id)
         await queue.send(RECOLLECT, task)
 
     return (
@@ -67,8 +65,6 @@ def subscriptions(queue: TurnQueue) -> tuple[EventSubscription[Any], ...]:
     )
 
 
-def turn_task(home: str, user_id: UUID, run_id: UUID, ended_at: datetime) -> TurnTask:
+def turn_task(user_id: UUID, run_id: UUID, ended_at: datetime) -> TurnTask:
     """The admission task of one turn, with when it ended for the admission's lag."""
-    return TurnTask.model_validate(
-        {"home": home, "user_id": user_id, "run_id": run_id, "ended_at": ended_at}
-    )
+    return TurnTask.model_validate({"user_id": user_id, "run_id": run_id, "ended_at": ended_at})

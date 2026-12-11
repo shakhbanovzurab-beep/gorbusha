@@ -11,9 +11,8 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest, page_of
 from gorbusha.core.ports.directory import PortDirectory
@@ -147,16 +146,14 @@ class MarketDetailFacts:
 class MarketReads:
     """Reads the market view; the route checks that the caller is a store."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory | None = None) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory | None = None) -> None:
         self._transactions = transactions
         self._ports = ports
 
-    async def rows(
-        self, home: Home, filters: MarketFilters, request: PageRequest
-    ) -> MarketPageFacts:
+    async def rows(self, filters: MarketFilters, request: PageRequest) -> MarketPageFacts:
         """One page of supplier offers, filtered and keyset-paged."""
         statement = select(MARKET).where(*filters_of(filters))
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             rows = (
                 await session.execute(
                     page_statement(statement, filters.sort, request.cursor, request.limit)
@@ -173,19 +170,19 @@ class MarketReads:
             totals, facets = await _counts(session, filters)
         return MarketPageFacts(items, page.next_cursor, totals, facets)
 
-    async def facets(self, home: Home, filters: MarketFilters) -> MarketFacets:
+    async def facets(self, filters: MarketFilters) -> MarketFacets:
         """The filter values and price bounds of the filtered market."""
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             _, facets = await _counts(session, filters)
         return facets
 
-    async def suppliers(self, home: Home) -> tuple[MarketSupplierFacts, ...]:
+    async def suppliers(self) -> tuple[MarketSupplierFacts, ...]:
         """The real supplier directory: every active supplier that has market rows."""
-        return await supplier_directory(home, self._transactions, self._ports)
+        return await supplier_directory(self._transactions, self._ports)
 
-    async def detail(self, home: Home, listing_id: UUID) -> MarketDetailFacts:
+    async def detail(self, listing_id: UUID) -> MarketDetailFacts:
         """One supplier's market product with its offers."""
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             row = (
                 await session.execute(select(MARKET).where(MARKET.c.listing_id == listing_id))
             ).first()

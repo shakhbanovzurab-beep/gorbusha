@@ -1,8 +1,8 @@
-"""Uploads over the slot's homes and buckets, with guards that fail a storage call made
+"""Uploads over the slot's database and bucket, with guards that fail a storage call made
 while a transaction is open (§14 rules 1 and 8), and a plan the test sets.
 """
 
-from collections.abc import AsyncIterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -12,8 +12,7 @@ from uuid import UUID
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.errors import ObjectsNotDeletedError
@@ -36,7 +35,7 @@ from gorbusha.features.billing.contracts import (
     PlanLimits,
 )
 from gorbusha.features.files.application.upload_claims import UploadClaims
-from gorbusha.features.files.application.upload_links import StorageOfHomes
+from gorbusha.features.files.application.upload_links import FileStorage
 from gorbusha.features.files.application.upload_sweep import UploadSweep
 from gorbusha.features.files.application.uploads import UploadService
 from gorbusha.features.files.infrastructure.object_deleter import ObjectDeleter
@@ -68,9 +67,8 @@ class Plan:
     # Тариф не читается: Entitlements отвечает 503, как при недоступном кэше и доме.
     unavailable: bool = False
 
-    async def snapshot(self, home: Home, user_id: UUID) -> EntitlementSnapshot:
+    async def snapshot(self, user_id: UUID) -> EntitlementSnapshot:
         """A snapshot with the test's storage limit."""
-        del home
         if self.unavailable:
             raise EntitlementsUnavailableError
         return EntitlementSnapshot(
@@ -98,7 +96,7 @@ class Guard:
 class GuardedTransactions:
     """Transactions that tell the guard while they are open."""
 
-    def __init__(self, inner: HomeTransactions, guard: Guard) -> None:
+    def __init__(self, inner: Transactions, guard: Guard) -> None:
         self._inner, self._guard = inner, guard
 
     @asynccontextmanager
@@ -212,46 +210,38 @@ class UploadBench:
 
     service: UploadService
     claims: UploadClaims
-    storage: StorageOfHomes
-    transactions: HomeTransactions
+    storage: FileStorage
+    transactions: Transactions
     deleter: ObjectDeleter
     plan: Plan
     clock: Clock
     guard: Guard
-    objects: Mapping[Home, ObjectStorage]
+    objects: ObjectStorage
 
-    def sweep(self, transactions: HomeTransactions) -> UploadSweep:
+    def sweep(self, transactions: Transactions) -> UploadSweep:
         """The sweep over transactions that may run as the sweep role."""
         return UploadSweep(transactions, (self.storage.uploads, self.deleter), self.clock)
 
 
-def person(home: Home, user_id: UUID) -> Principal:
-    return Principal(user_id, home, 0)
+def person(user_id: UUID) -> Principal:
+    return Principal(user_id, 0)
 
 
 @pytest_asyncio.fixture
-async def upload_bench(
-    homes: DatabaseAccess, buckets: Mapping[Home, SlotBucket]
-) -> AsyncIterator[UploadBench]:
+async def upload_bench(db: DatabaseAccess, bucket: SlotBucket) -> AsyncIterator[UploadBench]:
     """Uploads over the slot, every storage call guarded."""
     guard = Guard()
-    storages = {home: slot_storage(bucket) for home, bucket in buckets.items()}
-    objects = {
-        home: cast("ObjectStorage", GuardedObjects(s.objects, guard))
-        for home, s in storages.items()
-    }
-    uploads = {
-        home: cast("MultipartUploads", GuardedUploads(s.uploads, guard))
-        for home, s in storages.items()
-    }
-    transactions = cast("HomeTransactions", GuardedTransactions(homes.transactions, guard))
+    storages = slot_storage(bucket)
+    objects = cast("ObjectStorage", GuardedObjects(storages.objects, guard))
+    uploads = cast("MultipartUploads", GuardedUploads(storages.uploads, guard))
+    transactions = cast("Transactions", GuardedTransactions(db.transactions, guard))
     plan, clock = Plan(), Clock()
     ports = PortDirectory()
     ports.install([ENTITLEMENTS.bind(plan)])
-    storage = StorageOfHomes(objects, uploads)
+    storage = FileStorage(objects, uploads)
     deleter = ObjectDeleter(transactions, objects)
     service = UploadService(transactions, storage, (ports, deleter), clock)
     yield UploadBench(
         service, UploadClaims(clock), storage, transactions, deleter, plan, clock, guard,
-        {home: s.objects for home, s in storages.items()},
+        storages.objects,
     )  # fmt: skip

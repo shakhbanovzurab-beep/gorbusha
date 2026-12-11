@@ -18,7 +18,6 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     FunctionArgument,
     MigrationScope,
     disable_company_isolation,
@@ -29,14 +28,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_application,
     open_function,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "c3e5a7b9d168"
 down_revision: str | None = "b7d1f3a9c524"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 COLORS = "'gray', 'red', 'orange', 'amber', 'green', 'teal', 'blue', 'violet', 'pink'"
 KEEP_VALUES = "tasks_keep_sticker_values"
@@ -102,7 +99,6 @@ def owner() -> tuple[sa.Column[UUID], sa.Column[UUID]]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create stickers, states, their places, values and the boards' field settings."""
     create_stickers()
@@ -241,7 +237,6 @@ def create_values() -> None:
     op.create_index("ix_task_sticker_values_user", "task_sticker_values", ["user_id"])
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop them."""
     drop_function(KEEP_VALUES, KEEP_VALUES_ARGUMENTS)

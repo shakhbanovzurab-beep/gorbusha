@@ -1,7 +1,7 @@
 """Email addresses as identity stores, compares and hashes them (ADR 0045).
 
 One normalised form is the input of the directory HMAC, the uniqueness of an account in
-its home and the comparison of a re-typed address before deletion. The draft lower-cased
+and the comparison of a re-typed address before deletion. The draft lower-cased
 and trimmed; v2 also encodes the domain in IDNA, so a Unicode domain and its punycode are
 one address (DATA_MAPPING R4 applies the same rule to migrated accounts).
 """

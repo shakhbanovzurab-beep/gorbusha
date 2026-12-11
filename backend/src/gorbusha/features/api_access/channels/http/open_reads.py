@@ -11,9 +11,7 @@ from pydantic import BaseModel, Field
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.api_access.application.authentication import (
-    ApiKeyPrincipal,
-)
+from gorbusha.features.api_access.application.authentication import ApiKeyPrincipal
 from gorbusha.features.api_access.channels.http.logging import logged_route
 from gorbusha.features.api_access.channels.http.open_access import OpenGuard, require_scope
 from gorbusha.features.api_access.domain.keys import ApiScope
@@ -146,7 +144,6 @@ def build_open_catalog_router(guard: OpenGuard, ports: PortDirectory) -> APIRout
         filters: Annotated[ProductQueryIn, Query()],
     ) -> ProductPageOut:
         page = await ports.get(OPEN_CATALOG).products(
-            key.home,
             key.account_id,
             key.kind.value,
             OpenProductFilter(
@@ -181,7 +178,6 @@ def build_open_catalog_router(guard: OpenGuard, ports: PortDirectory) -> APIRout
         sku: Annotated[str, Query(max_length=2000)] = "",
     ) -> StockPageOut:
         items = await ports.get(OPEN_CATALOG).stock(
-            key.home,
             key.account_id,
             key.kind.value,
             tuple(part for part in sku.split(",") if part.strip()),
@@ -211,7 +207,7 @@ def build_open_prices_router(guard: OpenGuard, ports: PortDirectory) -> APIRoute
         cursor: Annotated[str | None, Query(max_length=256)] = None,
     ) -> PricePageOut:
         items, next_cursor = await ports.get(OPEN_CATALOG).prices(
-            key.home, key.account_id, key.kind.value, limit=limit, cursor=cursor
+            key.account_id, key.kind.value, limit=limit, cursor=cursor
         )
         return PricePageOut(
             items=[
@@ -234,9 +230,7 @@ def build_open_prices_router(guard: OpenGuard, ports: PortDirectory) -> APIRoute
     ) -> PartnerPageOut:
         if key.kind.value != "store":
             raise AppError("scope_denied", HTTPStatus.FORBIDDEN)
-        items, next_cursor = await ports.get(OPEN_CATALOG).suppliers(
-            key.home, limit=limit, cursor=cursor
-        )
+        items, next_cursor = await ports.get(OPEN_CATALOG).suppliers(limit=limit, cursor=cursor)
         return PartnerPageOut(
             items=[
                 PartnerOut(
@@ -268,7 +262,7 @@ def build_open_stores_router(guard: OpenGuard, ports: PortDirectory) -> APIRoute
         if key.kind.value != "supplier":
             raise AppError("scope_denied", HTTPStatus.FORBIDDEN)
         items, next_cursor = await ports.get(OPEN_ORDERS).stores(
-            key.home, key.account_id, limit=limit, cursor=cursor
+            key.account_id, limit=limit, cursor=cursor
         )
         return StorePageOut(
             items=[
@@ -301,7 +295,6 @@ def build_open_orders_router(guard: OpenGuard, ports: PortDirectory) -> APIRoute
         cursor: Annotated[str | None, Query(max_length=256)] = None,
     ) -> OpenOrderPageOut:
         page = await ports.get(OPEN_ORDERS).list(
-            key.home,
             key.account_id,
             key.kind.value,
             OpenOrderFilter(status, since, limit, cursor),
@@ -342,7 +335,7 @@ def build_open_sales_router(guard: OpenGuard, ports: PortDirectory) -> APIRouter
         if key.kind.value != "store":
             raise AppError("scope_denied", HTTPStatus.FORBIDDEN)
         page = await ports.get(OPEN_SALES).list(
-            key.home, key.account_id, since=since, limit=limit, cursor=cursor
+            key.account_id, since=since, limit=limit, cursor=cursor
         )
         return OpenSalePageOut(
             items=[

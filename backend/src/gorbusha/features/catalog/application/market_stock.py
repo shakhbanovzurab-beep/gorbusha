@@ -8,9 +8,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MarketQuote
@@ -21,19 +20,19 @@ from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 class MarketStockService:
     """Reads sale listings and keeps their reserved stock in the supplier's scope."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 
     async def quotes(
-        self, home: Home, supplier_org_id: UUID, product_ids: Sequence[UUID]
+        self, supplier_org_id: UUID, product_ids: Sequence[UUID]
     ) -> Mapping[UUID, MarketQuote]:
         """The listings of these products, with the stock a store may still order."""
         if not product_ids:
             return {}
         reader = self._ports.get(ACCOUNT_READER)
         async with self._transactions.begin(
-            TenancyScope(home, org_id=supplier_org_id), read_only=True
+            TenancyScope(org_id=supplier_org_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
@@ -66,9 +65,9 @@ class MarketStockService:
             for row in rows
         }
 
-    async def reserve(self, home: Home, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
+    async def reserve(self, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
         """Hold the lines; one listing short of stock rolls the whole supplier back."""
-        async with self._transactions.begin(TenancyScope(home, org_id=supplier_org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=supplier_org_id)) as session:
             rows = await self._locked(session, supplier_org_id, lines)
             for product_id, quantity in lines.items():
                 row = rows.get(product_id)
@@ -86,16 +85,16 @@ class MarketStockService:
                     )
                 row.reserved_stock += quantity
 
-    async def release(self, home: Home, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
+    async def release(self, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
         """Give held stock back; an already released line adds nothing."""
-        async with self._transactions.begin(TenancyScope(home, org_id=supplier_org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=supplier_org_id)) as session:
             for row in (await self._locked(session, supplier_org_id, lines)).values():
                 row.reserved_stock = max(0, row.reserved_stock - lines[row.product_id])
 
-    async def consume(self, home: Home, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
+    async def consume(self, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
         """Deliver the held stock: decrement stock and the reservation together."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=supplier_org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=supplier_org_id)) as session:
             for row in (await self._locked(session, supplier_org_id, lines)).values():
                 quantity = lines[row.product_id]
                 row.reserved_stock = max(0, row.reserved_stock - quantity)

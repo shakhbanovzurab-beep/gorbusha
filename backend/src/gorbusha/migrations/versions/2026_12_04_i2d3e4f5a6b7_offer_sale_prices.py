@@ -3,17 +3,12 @@
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "i2d3e4f5a6b7"
 down_revision: str | None = "h1c2d3e4f5a6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 BACKFILL = """
 WITH chosen AS (
@@ -107,7 +102,6 @@ WHERE o.status = 'active' AND o.state = 'active'
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the sale price, fill it from the rules and show it in the store's offers view."""
     del scope
@@ -119,7 +113,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.execute(sa.text(OFFERS))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Show the purchase price in the store's offers view and drop the sale price."""
     del scope

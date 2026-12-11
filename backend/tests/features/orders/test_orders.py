@@ -6,7 +6,6 @@ import pytest
 import sqlalchemy as sa
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.infrastructure.records import MarketListing
 from gorbusha.features.orders.application.drafts import AddLine
@@ -20,30 +19,30 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-async def sent_order(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
+async def sent_order(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
     supplier, product = offers[0]
-    draft = await drafts.create(Home.RU, store, user)
-    added = await drafts.add_items(Home.RU, store, draft.id, [AddLine(supplier, product, 2)])
-    [order] = await sender.send(Home.RU, store, user, added.id)
+    draft = await drafts.create(store, user)
+    added = await drafts.add_items(store, draft.id, [AddLine(supplier, product, 2)])
+    [order] = await sender.send(store, user, added.id)
     return store, user, supplier, order.id
 
 
 def supplier_context(store: uuid.UUID, user: uuid.UUID, supplier: uuid.UUID) -> ActorContext:
     del store, user
-    return ActorContext(Home.RU, supplier, uuid.uuid4(), AccountKind.SUPPLIER)
+    return ActorContext(supplier, uuid.uuid4(), AccountKind.SUPPLIER)
 
 
 def store_context(store: uuid.UUID, user: uuid.UUID) -> ActorContext:
-    return ActorContext(Home.RU, store, user, AccountKind.STORE)
+    return ActorContext(store, user, AccountKind.STORE)
 
 
 async def test_the_supplier_moves_the_order_and_the_store_receives_it(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    store, user, supplier, order_id = await sent_order(homes)
-    _, _, orders = services(homes)
+    store, user, supplier, order_id = await sent_order(db)
+    _, _, orders = services(db)
     supplier_actor = supplier_context(store, user, supplier)
 
     for target in (OrderStatus.PROCESSING, OrderStatus.PACKED, OrderStatus.SHIPPED):
@@ -61,26 +60,24 @@ async def test_the_supplier_moves_the_order_and_the_store_receives_it(
         "shipped",
         "delivered",
     ]
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=supplier), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=supplier), read_only=True) as session:
         listing = await session.scalar(sa.select(MarketListing))
         [reservation] = list(await session.scalars(sa.select(OrderReservation)))
     assert listing is not None
     assert reservation.state == "consumed"
     assert (listing.stock, listing.reserved_stock) == (3, 0)
     events = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT event_type FROM outbox_messages WHERE event_type = %s",
         ("orders.order.status_changed",),
     )
     assert len(events) == 4
 
 
-async def test_an_illegal_transition_is_refused(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_an_illegal_transition_is_refused(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    store, user, supplier, order_id = await sent_order(homes)
-    _, _, orders = services(homes)
+    store, user, supplier, order_id = await sent_order(db)
+    _, _, orders = services(db)
 
     with pytest.raises(AppError) as raised:
         await orders.transition(store_context(store, user), order_id, OrderStatus.PROCESSING.value)
@@ -95,20 +92,16 @@ async def test_an_illegal_transition_is_refused(homes: DatabaseAccess, run_slot:
     assert supplier_refused.value.code == "order_transition_invalid"
 
 
-async def test_cancelling_releases_the_reservation(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_cancelling_releases_the_reservation(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    store, user, supplier, order_id = await sent_order(homes)
-    _, _, orders = services(homes)
+    store, user, supplier, order_id = await sent_order(db)
+    _, _, orders = services(db)
 
     cancelled = await orders.transition(
         supplier_context(store, user, supplier), order_id, OrderStatus.CANCELLED.value
     )
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=supplier), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=supplier), read_only=True) as session:
         listing = await session.scalar(sa.select(MarketListing))
         [reservation] = list(await session.scalars(sa.select(OrderReservation)))
     assert cancelled.status == "cancelled"
@@ -118,26 +111,24 @@ async def test_cancelling_releases_the_reservation(
 
 
 async def test_the_two_sides_read_only_their_own_orders(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    store, user, supplier, _ = await sent_order(homes)
-    _, _, orders = services(homes)
+    store, user, supplier, _ = await sent_order(db)
+    _, _, orders = services(db)
 
     assert len(await orders.list_orders(store_context(store, user))) == 1
     assert len(await orders.list_orders(supplier_context(store, user, supplier))) == 1
     assert (
-        await orders.list_orders(
-            ActorContext(Home.RU, uuid.uuid4(), uuid.uuid4(), AccountKind.STORE)
-        )
+        await orders.list_orders(ActorContext(uuid.uuid4(), uuid.uuid4(), AccountKind.STORE))
     ) == ()
 
 
 async def test_orders_search_their_number_or_a_company(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    store, user, _supplier, _ = await sent_order(homes)
-    _, _, orders = services(homes)
+    store, user, _supplier, _ = await sent_order(db)
+    _, _, orders = services(db)
     actor = store_context(store, user)
     [order] = await orders.list_orders(actor)
 

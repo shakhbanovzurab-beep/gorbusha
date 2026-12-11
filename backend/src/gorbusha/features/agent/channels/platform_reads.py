@@ -3,7 +3,7 @@
 AI spend comes from F6's reports and balance, plans and promo codes from billing's
 `CommerceFacts`, account counts from identity's `AccountCounts`, and ratings from the agent's
 own read-only count. Each result names its report as its source; a result that is a series —
-spend per group or per day, ratings per model, accounts per home, subscribers per plan — also
+spend per group or per day, ratings per model, accounts, subscribers per plan — also
 hands the cabinet a chart of it, computed here from the same rows.
 """
 
@@ -28,7 +28,6 @@ from gorbusha.features.agent.channels.platform_specs import (
     BalanceOut,
     DaysIn,
     ForecastOut,
-    HomeLine,
     NothingIn,
     PlanLine,
     PlansOut,
@@ -224,19 +223,16 @@ class PlatformReads:
         )
 
     async def accounts(self, arguments: DaysIn, context: ToolContext) -> ToolResult[Any]:
-        """Each data home's accounts by state, and those registered in the period."""
+        """The platform's accounts by state, and those registered in the period."""
         del context
         found = await self._ports.get(ACCOUNT_COUNTS).counts(arguments.days)
-        lines = [HomeLine(home=h.home.value, by_state=dict(h.by_state), registered=h.registered)
-                 for h in found]  # fmt: skip
-        series = (
-            Series("active", "Активные"),
-            Series("registered", f"Новые за {arguments.days} дн."),
-        )
-        drawn = chart(f"identity.accounts:{arguments.days}", "Аккаунты по домам данных",
-                      ("bar", "home", series),
-                      [{"home": line.home.upper(), "active": line.by_state.get("active", 0),
-                        "registered": line.registered} for line in lines])  # fmt: skip
-        title = f"Accounts by data home, last {arguments.days} days"
+        rows: list[dict[str, JsonValue]] = [
+            {"group": state, "accounts": count} for state, count in sorted(found.by_state.items())
+        ]
+        rows.append({"group": f"Новые за {arguments.days} дн.", "accounts": found.registered})
+        drawn = chart(f"identity.accounts:{arguments.days}", "Аккаунты платформы",
+                      ("bar", "group", (Series("accounts", "Аккаунты"),)), rows)  # fmt: skip
+        title = f"Accounts, last {arguments.days} days"
         source = report(f"identity.accounts:{arguments.days}", title)
-        return ToolResult(AccountsOut(homes=lines), sources=source, artifacts=drawn)
+        out = AccountsOut(by_state=dict(found.by_state), registered=found.registered)
+        return ToolResult(out, sources=source, artifacts=drawn)

@@ -5,7 +5,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -13,19 +12,16 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "t4c5d6e7f8a9"
 down_revision: str | None = "s3b4c5d6e7f8"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "store_product_categories"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the categories a store manages beside its imported product groups."""
     op.create_table(
@@ -57,7 +53,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_sweeper(TABLE, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the store's categories."""
     revoke_from_sweeper(TABLE)

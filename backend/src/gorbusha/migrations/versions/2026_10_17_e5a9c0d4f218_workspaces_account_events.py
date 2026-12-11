@@ -8,16 +8,14 @@ applies an event only if it is newer than the last one it applied.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "e5a9c0d4f218"
 down_revision: str | None = "d82f3b6c1e47"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the time of the last applied account event."""
     op.add_column(
@@ -25,7 +23,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the time of the last applied account event."""
     op.drop_column("memberships", "account_event_at")

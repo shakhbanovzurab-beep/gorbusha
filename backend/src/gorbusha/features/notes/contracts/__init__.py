@@ -18,7 +18,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.notes.domain.findings import FindingKind
 from gorbusha.features.notes.domain.meetings import MeetingStatus
@@ -122,8 +121,8 @@ class StoredLine:
 class TranscriptStore(Protocol):
     """The live transcript's store: the WS drain writes through it (§11.1, §14 rule 5)."""
 
-    async def append(self, home: Home, lines: Sequence[LiveLine]) -> AppendOutcome:
-        """Store a batch in the meetings' home; a replayed `seq` is ignored, never an error."""
+    async def append(self, lines: Sequence[LiveLine]) -> AppendOutcome:
+        """Store a batch in the database; a replayed `seq` is ignored, never an error."""
         ...
 
     async def tail(
@@ -201,7 +200,6 @@ class MeetingReader(Protocol):
 
     async def transcript(
         self,
-        home: Home,
         viewer: Viewer,
         meeting_id: UUID,
         cursor: str | None,

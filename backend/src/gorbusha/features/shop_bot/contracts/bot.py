@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
 
@@ -51,7 +50,6 @@ BotKeyboard = tuple[tuple[BotButton, ...], ...]
 class BotTarget:
     """Where a bot message goes: the account's bot in one chat."""
 
-    home: Home
     account_id: UUID
     chat_id: int
 
@@ -90,13 +88,7 @@ class BotSender(Protocol):
 class ShopBot(Protocol):
     """The account's public showcase, if it is enabled."""
 
-    async def handle(
-        self,
-        home: Home,
-        account_id: UUID,
-        update: BotUpdate,
-        sender: BotSender,
-    ) -> bool:
+    async def handle(self, account_id: UUID, update: BotUpdate, sender: BotSender) -> bool:
         """Handle a verified update; False leaves it to the staff commands."""
         ...
 

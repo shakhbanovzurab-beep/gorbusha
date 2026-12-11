@@ -23,10 +23,9 @@ from gorbusha.features.identity.domain.accounts import AccountState
 
 
 class AdminUser(BaseModel):
-    """A found account and the home it lives in."""
+    """A found account."""
 
     id: UUID
-    home: str
     email: str
     full_name: str
     display_name: str | None
@@ -96,7 +95,7 @@ def user_of(summary: UserSummary) -> AdminUser:
     """The answer of a found account."""
     account = summary.account
     return AdminUser(
-        id=summary.id, home=summary.home.value, email=summary.email,
+        id=summary.id, email=summary.email,
         full_name=summary.full_name, display_name=summary.display_name, state=summary.state,
         created_at=summary.created_at, last_login_at=summary.last_login_at,
         account_kind=None if account is None else account.kind.value,

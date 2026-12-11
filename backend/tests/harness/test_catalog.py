@@ -2,7 +2,6 @@
 
 import pytest
 
-from gorbusha.core.kernel.homes import Home
 from tests.harness.catalog import CatalogFingerprint, restore_prepared_state
 from tests.harness.connections import Connection
 from tests.harness.run_slot import RunSlot, prepare_run_slot
@@ -94,17 +93,16 @@ async def changes_inside_rolled_back(connection: Connection, ddl: str) -> list[s
 async def test_fingerprint_names_each_kind_of_schema_change(
     run_slot: RunSlot, ddl: str, expected: str
 ) -> None:
-    changes = await changes_inside_rolled_back(run_slot.claimed.connections[Home.RU], ddl)
+    changes = await changes_inside_rolled_back(run_slot.claimed.connection, ddl)
 
     assert any(expected in change for change in changes), changes
 
 
 async def test_extension_objects_are_not_part_of_the_fingerprint(run_slot: RunSlot) -> None:
-    for home, reference in run_slot.references.items():
-        identities = {entry.identity for entry in reference.entries}
+    identities = {entry.identity for entry in run_slot.references.entries}
 
-        assert "vector" in identities, home
-        assert not any(identity.startswith("vector(") for identity in identities), home
+    assert "vector" in identities
+    assert not any(identity.startswith("vector(") for identity in identities)
 
 
 async def test_a_prepared_slot_is_left_as_it_is(harness_settings: HarnessSettings) -> None:
@@ -112,10 +110,9 @@ async def test_a_prepared_slot_is_left_as_it_is(harness_settings: HarnessSetting
     claimed = await claim_slot(harness_settings, range(1, harness_settings.database_slots + 1))
     try:
         await prepare_run_slot(claimed)
-        for home, connection in claimed.connections.items():
-            application_role = harness_settings.homes[home].application.user
+        application_role = harness_settings.database.application.user
 
-            assert await restore_prepared_state(connection, application_role) == [], home
+        assert await restore_prepared_state(claimed.connection, application_role) == []
     finally:
         await claimed.release()
 
@@ -127,20 +124,17 @@ async def test_a_claim_restores_what_a_crashed_run_left(
     claimed = await claim_slot(harness_settings, range(1, harness_settings.database_slots + 1))
     try:
         await prepare_run_slot(claimed)
-        for connection in claimed.connections.values():
-            await connection.execute(LEFTOVERS_OF_A_CRASHED_RUN.encode())
+        await claimed.connection.execute(LEFTOVERS_OF_A_CRASHED_RUN.encode())
 
         next_run = await prepare_run_slot(claimed)
-
-        for home in Home:
-            restored = next_run.restored[home]
-            missing = [
-                change
-                for change in EXPECTED_RESTORATION
-                if not any(line.startswith(f"{change}:") for line in restored)
-            ]
-            assert missing == [], (home, restored)
-            assert next_run.references[home] == run_slot.references[home], home
+        restored = next_run.restored
+        missing = [
+            change
+            for change in EXPECTED_RESTORATION
+            if not any(line.startswith(f"{change}:") for line in restored)
+        ]
+        assert missing == [], restored
+        assert next_run.references == run_slot.references
         assert await next_run.catalog_changes() == []
         assert any("восстановлено после упавшего прогона" in line for line in next_run.summary())
     finally:

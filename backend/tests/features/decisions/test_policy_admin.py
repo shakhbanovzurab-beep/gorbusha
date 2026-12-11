@@ -1,4 +1,4 @@
-"""Revisions and version states in the EU home, the shadow counted in both homes (DL-D6)."""
+"""Revisions and version states in the database, the shadow counted (DL-D6)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -6,7 +6,6 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import insert
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.decisions.infrastructure.policy_admin import PolicyAdmin
 from gorbusha.features.decisions.infrastructure.records import DecisionRow
@@ -14,7 +13,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -22,8 +21,8 @@ DIGEST = "0123456789abcdef"
 FITTED = ({"matches": {"lower": 0.5, "upper": 0.6}}, {"ece": 0.02}, True)
 
 
-async def test_revisions_are_numbered_per_version(homes: DatabaseAccess) -> None:
-    admin = PolicyAdmin(homes.transactions)
+async def test_revisions_are_numbered_per_version(db: DatabaseAccess) -> None:
+    admin = PolicyAdmin(db.transactions)
 
     first = await admin.add_revision("action.friction", 1, DIGEST, FITTED)
     second = await admin.add_revision("action.friction", 1, DIGEST, FITTED)
@@ -36,8 +35,8 @@ async def test_revisions_are_numbered_per_version(homes: DatabaseAccess) -> None
     assert len(await admin.revisions("action.friction")) == 3
 
 
-async def test_a_new_active_version_retires_the_one_before(homes: DatabaseAccess) -> None:
-    admin = PolicyAdmin(homes.transactions)
+async def test_a_new_active_version_retires_the_one_before(db: DatabaseAccess) -> None:
+    admin = PolicyAdmin(db.transactions)
     for version in (1, 2):
         await admin.add_revision("turn.route", version, DIGEST, FITTED)
 
@@ -49,12 +48,10 @@ async def test_a_new_active_version_retires_the_one_before(homes: DatabaseAccess
     assert states == {1: "retired", 2: "active"}
 
 
-async def test_the_shadow_is_counted_in_both_homes(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_the_shadow_is_counted(db: DatabaseAccess, run_slot: RunSlot) -> None:
     now = datetime.now(UTC)
-    for home, shadow in ((Home.RU, True), (Home.EU, True), (Home.EU, False)):
-        async with homes.transactions.begin(TenancyScope(home)) as session:
+    for shadow in (True, True, False):
+        async with db.transactions.begin(TenancyScope()) as session:
             await session.execute(
                 insert(DecisionRow).values(
                     id=uuid.uuid4(), created_at=now, point="action.friction", version=2,
@@ -65,7 +62,7 @@ async def test_the_shadow_is_counted_in_both_homes(
             )  # fmt: skip
 
     shape = ProcessShape(role=ProcessRole.DECISIONS)
-    async with open_database_access(slot_urls(run_slot), shape) as operator:
+    async with open_database_access(slot_url(run_slot), shape) as operator:
         await operator.gate.verify_at_start()
         admin = PolicyAdmin(operator.transactions)
         counted = await admin.shadow_decisions("action.friction", 2, now - timedelta(minutes=1))

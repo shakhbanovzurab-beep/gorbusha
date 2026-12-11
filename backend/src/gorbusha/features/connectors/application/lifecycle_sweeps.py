@@ -1,6 +1,6 @@
-"""The due grants of a home: keep-alive refreshes and revocations (plan §3.5, CN-D11).
+"""The due grants of the database: keep-alive refreshes and revocations (plan §3.5, CN-D11).
 
-The sweep only reads, as the sweep role, across the home's people and workspaces; each
+The sweep only reads, as the sweep role, across the database's people and workspaces; each
 due grant becomes a task that claims it in its owner's own scope with a conditional update,
 so a grant swept twice before its task runs is still worked once. The sweep role never
 writes (ADR 0067).
@@ -13,8 +13,7 @@ from uuid import UUID
 
 from sqlalchemy import Select, func, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.domain.states import GrantStatus
 from gorbusha.features.connectors.infrastructure.store.records import GrantRecord, GrantSecretRecord
@@ -32,12 +31,12 @@ class DueGrant:
 
 
 class DueGrants:
-    """Reads the due grants of a home."""
+    """Reads the due grants of the database."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def keepalive(self, home: Home) -> Sequence[DueGrant]:
+    async def keepalive(self) -> Sequence[DueGrant]:
         """Grants whose refresh token must be used before the provider forgets it."""
         secrets = GrantSecretRecord
         query = (
@@ -46,9 +45,9 @@ class DueGrants:
             .order_by(secrets.keepalive_at, secrets.grant_id)
             .limit(SWEEP_LIMIT)
         )
-        return await self._due(home, query)
+        return await self._due(query)
 
-    async def revocations(self, home: Home) -> Sequence[DueGrant]:
+    async def revocations(self) -> Sequence[DueGrant]:
         """Grants left without an app, due for their provider's revocation."""
         query = (
             select(GrantRecord.id, GrantRecord.user_id, GrantRecord.org_id)
@@ -59,9 +58,9 @@ class DueGrants:
             .order_by(GrantRecord.revoke_at, GrantRecord.id)
             .limit(SWEEP_LIMIT)
         )
-        return await self._due(home, query)
+        return await self._due(query)
 
-    async def _due(self, home: Home, query: Select[UUID, UUID, UUID | None]) -> Sequence[DueGrant]:
-        async with self._transactions.begin(TenancyScope(home), read_only=True, sweep=True) as s:
+    async def _due(self, query: Select[UUID, UUID, UUID | None]) -> Sequence[DueGrant]:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as s:
             rows = (await s.execute(query)).all()
         return [DueGrant(row[0], row[1], row[2]) for row in rows]

@@ -6,20 +6,17 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "c9d0e1f2a3b4"
 down_revision: str | None = "b7c8d9e0f1a2"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "mailboxes"
 STATUSES = "'provisioning', 'ready', 'failed', 'disabled'"
@@ -34,7 +31,6 @@ def moment(name: str, *, default_now: bool = False) -> sa.Column[Any]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the mailbox table, its uniqueness and isolation."""
     op.create_table(
@@ -84,7 +80,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, TABLE)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the mailbox table."""
     revoke_from_application(scope, TABLE)

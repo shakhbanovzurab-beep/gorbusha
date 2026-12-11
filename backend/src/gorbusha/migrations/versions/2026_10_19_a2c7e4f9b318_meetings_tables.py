@@ -18,7 +18,6 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     FunctionArgument,
     MigrationScope,
     disable_company_isolation,
@@ -29,7 +28,6 @@ from gorbusha.core.db.migration_scope import (
     grant_to_application,
     open_function,
     revoke_from_application,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -42,7 +40,6 @@ revision: str = "a2c7e4f9b318"
 down_revision: str | None = "d8b3e6a0f914"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TRANSCRIPT: Final = MonthlyPartitions("transcript_segments", ahead_months=2, keep_months=None)
 COMPANY: Final = (
@@ -107,7 +104,6 @@ def owner_columns() -> tuple[sa.Column[UUID], sa.Column[UUID]]:
     return uuid_column("user_id"), uuid_column("org_id", nullable=True)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create meetings, transcript, speakers, participants, notes, runs, links and settings."""
     create_personal()
@@ -526,7 +522,6 @@ def create_links() -> None:
     op.create_index("ix_meeting_share_comments_user", "meeting_share_comments", ["user_id"])
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop meetings' tables, the transcript's partitions and the link lookup."""
     drop_function(SHARED_MEETING, SHARED_MEETING_ARGUMENTS)

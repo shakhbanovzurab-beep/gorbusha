@@ -1,18 +1,16 @@
 """Leo's voice conversations on the agent's threads (ADR 0070, LV-D4…LV-D6).
 
 A conversation opens on the person's thread of a space, or on a new one, after the same checks
-as a text turn: the thread is theirs and in that space, the cross-border consent of the RU
-home, and voice mode switched on in Settings > Leo. The voice model gets the instruction in
-English with the answer language, and the page's tools from the same routing — but every
-allowed toolset whole, and without loading toolsets or opening pages: a session is fixed at
-its start and cannot load a toolset later, so nothing may be left out. A tool call runs
-through the same round as a text turn's
-— reads under the access policy with their sources, a write as a card, never executed — and
-each exchange is recorded as a run of channel `voice`. A card is approved by voice only in a
-conversation that opened while a judge could find a yes; after a second reply that is not a
-clear yes, Leo sends the card to the screen. An operator has no voice conversation: the admin
-panel's Leo is text only.
-"""
+as a text turn: the thread is theirs and in that space, and voice mode is switched on in
+Settings > Leo. The voice model gets the instruction in English with the answer language, and
+the page's tools from the same routing — but every allowed toolset whole, and without loading
+toolsets or opening pages: a session is fixed at its start and cannot load a toolset later, so
+nothing may be left out. A tool call runs through the same round as a text turn's — reads under
+the access policy with their sources, a write as a card, never executed — and each exchange is
+recorded as a run of channel `voice`. A card is approved by voice only in a conversation that
+opened while a judge could find a yes; after a second reply that is not a clear yes, Leo sends
+the card to the screen. An operator has no voice conversation: the admin panel's Leo is text
+only."""
 
 import asyncio
 import json
@@ -24,10 +22,9 @@ from typing import Final
 from uuid import UUID
 
 from gorbusha.core.ai.requests import TextPart, ToolCall, ToolSchema
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.memory_context import memory_switches
@@ -84,7 +81,7 @@ CONFIRM_SCHEMA: Final = ToolSchema(
 class VoiceParts:
     """What voice conversations work with."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     threads: Threads
     routing: TurnRouting
@@ -254,8 +251,6 @@ class AgentVoiceTurns:
             preferences = preferences_of(await session.get(AgentSettingsRecord, principal.user_id))
             memory = await memory_switches(parts.ports, session, principal.user_id)
             studio = await voice_layers(parts.ports, session, principal.user_id)
-        if principal.home is Home.RU and not consent:
-            raise AppError("consent_required", HTTPStatus.FORBIDDEN)
         if not preferences.switched_on(Switch.VOICE_MODE):
             raise AppError("voice_mode_off", HTTPStatus.FORBIDDEN)
         route = (await standard_tokens(parts.ports, principal)).value
@@ -271,7 +266,7 @@ class AgentVoiceTurns:
             ),
         )
         terms = TurnPayload(
-            home=principal.home, user_id=principal.user_id, org_id=scope.org_id,
+            user_id=principal.user_id, org_id=scope.org_id,
             run_id=new_id(), thread_id=thread_id, started_at=self._clock(),
             question_id=new_id(), reply_id=new_id(), language=language,
             length=preferences.response_length, cross_border_consent=consent, token_route=route,

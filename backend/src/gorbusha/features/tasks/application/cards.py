@@ -21,7 +21,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
@@ -59,9 +59,7 @@ from gorbusha.features.tasks.domain.tasks import (
     TaskStatus,
     checked_title,
 )
-from gorbusha.features.tasks.infrastructure.board_records import (
-    TaskPlacementRecord,
-)
+from gorbusha.features.tasks.infrastructure.board_records import TaskPlacementRecord
 from gorbusha.features.tasks.infrastructure.sticker_records import TaskStickerValueRecord
 from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
 
@@ -94,7 +92,7 @@ class Cards:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         writers: tuple[TaskWrites, TaskEdits],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -209,10 +207,7 @@ async def _room(session: AsyncSession, viewer: UUID, board_id: UUID) -> None:
         select(func.count())
         .select_from(PLACED)
         .join(TaskRecord, TaskRecord.id == PLACED.task_id)
-        .where(
-            PLACED.board_id == board_id,
-            TaskRecord.status != TaskStatus.DONE.value,
-        )
+        .where(PLACED.board_id == board_id, TaskRecord.status != TaskStatus.DONE.value)
     )
     try:
         check_card_room(open_cards or 0)

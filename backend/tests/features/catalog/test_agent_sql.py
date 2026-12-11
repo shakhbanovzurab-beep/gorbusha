@@ -6,7 +6,6 @@ from typing import Any, cast
 
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.vendors import Vendors
@@ -15,13 +14,11 @@ from tests.features.orders.test_send import seed
 from tests.harness.database_access import DatabaseAccess
 
 
-async def test_a_sql_run_returns_its_rows_and_formatted_statement(
-    homes: DatabaseAccess,
-) -> None:
-    store, user, _ = await seed(homes)
-    await Vendors(homes.transactions).create(Home.RU, store, "ООО Тест")
+async def test_a_sql_run_returns_its_rows_and_formatted_statement(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
+    await Vendors(db.transactions).create(store, "ООО Тест")
     tools = catalog_tools(
-        homes.transactions,
+        db.transactions,
         PortDirectory(),
         cast("Any", None),
         cast("Any", None),
@@ -30,7 +27,7 @@ async def test_a_sql_run_returns_its_rows_and_formatted_statement(
     tool = next(item for item in tools if item.spec.name == "catalog.sql")
     assert isinstance(tool, ReadTool)
     context = ToolContext(
-        TenancyScope(Home.RU, user, store),
+        TenancyScope(user, store),
         uuid.uuid4(),
         datetime.now(UTC) + timedelta(seconds=10),
     )

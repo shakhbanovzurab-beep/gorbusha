@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "Guardar mensagens por",
-    "hint": "As mensagens dos chats conectados ficam {home, select, ru {na Rússia} other {na UE}}, com o resto dos dados deste espaço de trabalho. As mais antigas são excluídas.",
+    "hint": "As mensagens dos chats conectados ficam na UE, com o resto dos dados deste espaço de trabalho. As mais antigas são excluídas.",
     "days": "{count, plural, one {# dia} many {# dias} other {# dias}}",
     "shorterTitle": "Guardar mensagens por {days}?",
     "shorterBody": "Mensagens com mais de {days} são excluídas de todos os chats conectados. Isso não pode ser desfeito.",

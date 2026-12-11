@@ -10,7 +10,6 @@ import pytest
 from gorbusha.core.agent_tools.spec import Reversibility
 from gorbusha.core.ai.calls import CallClass, CallOrigin
 from gorbusha.core.ai.errors import AiFailure
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.decisions.contracts import (
     ACTION_FRICTION,
     CardFriction,
@@ -74,8 +73,8 @@ async def test_a_sure_answer_in_time_judges_and_is_recorded_without_text() -> No
     assert (context.feature, context.scope) == ("decisions.action.friction", call.scope)
     assert context.deadline == timedelta(milliseconds=1_200)
     assert set(request.questions) == {"matches_request", "reach"}
-    [(home, row)] = test.rows.decisions
-    assert (home, row["id"], row["subject_id"]) == (Home.EU, outcome.decision_id, call.subject.id)
+    [row] = test.rows.decisions
+    assert (row["id"], row["subject_id"]) == (outcome.decision_id, call.subject.id)
     assert (row["rule_outcome"], row["outcome"], row["source"]) == ("standard", "warning", "jev")
     assert row["probabilities"] == {"matches_request": 0.95, "reach": pytest.approx(0.9)}
     assert row["jev_snapshot"] == "typesafe/jev-1.13-20260917"
@@ -94,29 +93,19 @@ async def test_a_sure_match_that_stays_narrow_keeps_the_card_standard() -> None:
     assert (outcome.value, outcome.source) == (CardFriction.STANDARD, DecisionSource.JEV)
 
 
-# Дом, согласие, нулевое хранение у Jev — и причина, по которой его не спрашивают.
-BLOCKED = [
-    (Home.RU, False, True, DecisionReason.NO_CONSENT),
-    (Home.EU, True, False, DecisionReason.NOT_ZDR),
-]
-
-
-@pytest.mark.parametrize("case", BLOCKED)
-async def test_a_blocked_decision_is_the_rules_recorded_without_a_call(
-    case: tuple[Home, bool, bool, DecisionReason],
-) -> None:
-    home, consent, keeps_nothing, reason = case
+async def test_a_decision_without_zero_retention_is_the_rules_recorded_without_a_call() -> None:
+    reason = DecisionReason.NOT_ZDR
     test = bench(ACTIVE)
-    test.terms.keeps_nothing = keeps_nothing
+    test.terms.keeps_nothing = False
 
-    outcome = await test.engine.decide(ACTION_FRICTION, card_call(home=home, consent=consent))
+    outcome = await test.engine.decide(ACTION_FRICTION, card_call())
 
     assert (outcome.value, outcome.reason, outcome.source) == (
         CardFriction.STANDARD, reason, DecisionSource.FALLBACK,
     )  # fmt: skip
     assert test.jev.asked == []
-    [(written_in, row)] = test.rows.decisions
-    assert (written_in, row["reason"], row["source"]) == (home, reason.value, "fallback")
+    [row] = test.rows.decisions
+    assert (row["reason"], row["source"]) == (reason.value, "fallback")
 
 
 @pytest.mark.parametrize(
@@ -140,7 +129,7 @@ async def test_a_failed_call_is_the_rules_outcome_with_its_reason(
     assert (outcome.value, outcome.reason, outcome.source) == (
         CardFriction.STANDARD, reason, DecisionSource.FALLBACK,
     )  # fmt: skip
-    [(_, row)] = test.rows.decisions
+    [row] = test.rows.decisions
     assert (row["reason"], row["probabilities"]) == (reason.value, {})
 
 
@@ -156,7 +145,7 @@ async def test_a_late_answer_leaves_the_rule_and_is_recorded_when_it_lands() -> 
     )  # fmt: skip
     assert test.rows.decisions == []
     await test.engine.drain()
-    [(_, row)] = test.rows.decisions
+    [row] = test.rows.decisions
     assert (row["source"], row["reason"], row["outcome"]) == ("late", "deadline", "standard")
     assert row["probabilities"]["matches_request"] == 0.95
     assert test.sample("gorbusha_decision_late_total", point="action.friction") == 1
@@ -175,14 +164,14 @@ async def test_calls_in_flight_at_their_cap_answer_busy() -> None:
     await test.engine.drain()
 
 
-async def test_an_observation_is_kept_by_the_subject_in_its_home() -> None:
+async def test_an_observation_is_kept_by_its_subject() -> None:
     test = bench(ACTIVE)
     subject = Subject(SubjectKind.ACTION, uuid.uuid4())
 
-    test.engine.observe(ACTION_FRICTION, Home.RU, subject, CardResolution.REJECTED)
+    test.engine.observe(ACTION_FRICTION, subject, CardResolution.REJECTED)
 
-    [(home, row)] = test.rows.outcomes
-    assert (home, row["point"], row["subject_id"]) == (Home.RU, "action.friction", subject.id)
+    [row] = test.rows.outcomes
+    assert (row["point"], row["subject_id"]) == ("action.friction", subject.id)
     assert row["observation"] == {"resolution": "rejected"}
 
 

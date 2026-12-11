@@ -9,7 +9,6 @@ import sqlalchemy as sa
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.application.visibility import visible_meetings
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
@@ -35,28 +34,22 @@ def policy() -> WorkspaceAccessPolicy:
 
 
 @pytest.mark.isolation(resource="meeting")
-@pytest.mark.parametrize("home", list(Home))
 async def test_the_meetings_a_person_sees_obey_the_access_rules(
-    homes: DatabaseAccess, run_slot: RunSlot, home: Home
+    db: DatabaseAccess,
+    run_slot: RunSlot,
 ) -> None:
     async def path(viewer: Viewer) -> set[uuid.UUID]:
-        async with homes.transactions.begin(
-            TenancyScope(home, viewer.user_id), read_only=True
-        ) as session:
+        async with db.transactions.begin(TenancyScope(viewer.user_id), read_only=True) as session:
             rows = (await session.scalars(visible_meetings(policy(), viewer))).all()
             return {row.id for row in rows}
 
-    await assert_isolated(
-        run_slot.claimed.connections[home], MEETING_RESOURCE, path, MEETING_COLUMNS
-    )
+    await assert_isolated(run_slot.claimed.connection, MEETING_RESOURCE, path, MEETING_COLUMNS)
 
 
-async def test_a_deleted_meeting_is_seen_by_nobody_not_even_its_owner(
-    homes: DatabaseAccess,
-) -> None:
+async def test_a_deleted_meeting_is_seen_by_nobody_not_even_its_owner(db: DatabaseAccess) -> None:
     owner, shown, hidden = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    scope = TenancyScope(Home.RU, owner)
-    async with homes.transactions.begin(scope) as session:
+    scope = TenancyScope(owner)
+    async with db.transactions.begin(scope) as session:
         session.add_all(
             [
                 MeetingRecord(id=shown, user_id=owner, **MEETING_COLUMNS),
@@ -65,7 +58,7 @@ async def test_a_deleted_meeting_is_seen_by_nobody_not_even_its_owner(
                 ),
             ]
         )
-    async with homes.transactions.begin(scope, read_only=True) as session:
+    async with db.transactions.begin(scope, read_only=True) as session:
         seen = {
             row.id for row in (await session.scalars(visible_meetings(policy(), Viewer(owner))))
         }
@@ -74,9 +67,9 @@ async def test_a_deleted_meeting_is_seen_by_nobody_not_even_its_owner(
 
 
 async def test_a_seq_is_unique_in_a_meeting_across_the_months_end(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     month_end = await fetch_value(
         connection, "SELECT date_trunc('month', now()) + interval '1 month' - interval '1 minute'"
     )
@@ -96,11 +89,11 @@ async def test_a_seq_is_unique_in_a_meeting_across_the_months_end(
         await connection.execute(line, (meeting, month_end, month_end + timedelta(minutes=2)))
 
 
-@pytest.mark.parametrize("home", list(Home))
 async def test_a_links_token_answers_only_its_meeting_and_company_past_row_security(
-    homes: DatabaseAccess, run_slot: RunSlot, home: Home
+    db: DatabaseAccess,
+    run_slot: RunSlot,
 ) -> None:
-    connection = run_slot.claimed.connections[home]
+    connection = run_slot.claimed.connection
     meeting, owner, workspace = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     other = uuid.uuid4()
     for session_id, org in ((meeting, workspace), (other, None)):
@@ -115,7 +108,7 @@ async def test_a_links_token_answers_only_its_meeting_and_company_past_row_secur
         (meeting, owner, workspace, other, owner),
     )
 
-    async with homes.transactions.begin(TenancyScope(home), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(), read_only=True) as session:
         found = (await session.execute(SHARED_MEETING, {"token": "tok_en-1"})).all()
         unknown = (await session.execute(SHARED_MEETING, {"token": "nope"})).all()
         visible = await session.scalar(sa.select(sa.func.count()).select_from(MeetingRecord))
@@ -143,9 +136,9 @@ async def test_a_links_token_answers_only_its_meeting_and_company_past_row_secur
     ],
 )
 async def test_the_database_refuses_broken_rows(
-    homes: DatabaseAccess, run_slot: RunSlot, statement: str
+    db: DatabaseAccess, run_slot: RunSlot, statement: str
 ) -> None:
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
 
     with pytest.raises(psycopg.errors.CheckViolation):
         await connection.execute(statement, (uuid.uuid4(),))

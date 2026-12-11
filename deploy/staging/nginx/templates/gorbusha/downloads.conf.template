@@ -1,25 +1,15 @@
 # Скачивание файлов через edge (ADR 0055 п. 8, FL-D9). API отвечает ссылкой
-# https://{домен}/dl/{дом}{путь подписанной ссылки бакета}?{подпись}; edge передаёт бакету дома
+# https://{домен}/dl{путь подписанной ссылки бакета}?{подпись}; edge передаёт бакету
 # остаток запроса байт в байт ($gorbusha_download_path из nginx.conf: сырой $request_uri, без
-# декодирования и нормализации, иначе подпись не сойдётся). Бакеты домов:
-#   GORBUSHA_DOWNLOAD_RU_ORIGIN, GORBUSHA_DOWNLOAD_EU_ORIGIN — scheme://host[:port] хранилища.
+# декодирования и нормализации, иначе подпись не сойдётся). Бакет один (ADR 0094):
+#   GORBUSHA_DOWNLOAD_ORIGIN — scheme://host[:port] хранилища.
 # Без них файл удаляется до старта (25-gorbusha-optional-servers.sh), и ссылки идут прямо в бакет.
-location ^~ /dl/ru/ {
+location ^~ /dl/ {
     if ($gorbusha_download_path = "") {
         return 404;
     }
     otel_trace $gorbusha_otel_trace;
-    proxy_pass ${GORBUSHA_DOWNLOAD_RU_ORIGIN}$gorbusha_download_path;
-    include /etc/nginx/gorbusha/download-proxy.conf;
-    add_header X-Robots-Tag "${GORBUSHA_ROBOTS_TAG}" always;
-}
-
-location ^~ /dl/eu/ {
-    if ($gorbusha_download_path = "") {
-        return 404;
-    }
-    otel_trace $gorbusha_otel_trace;
-    proxy_pass ${GORBUSHA_DOWNLOAD_EU_ORIGIN}$gorbusha_download_path;
+    proxy_pass ${GORBUSHA_DOWNLOAD_ORIGIN}$gorbusha_download_path;
     include /etc/nginx/gorbusha/download-proxy.conf;
     add_header X-Robots-Tag "${GORBUSHA_ROBOTS_TAG}" always;
 }

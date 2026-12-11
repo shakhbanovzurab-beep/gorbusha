@@ -15,7 +15,7 @@ from gorbusha.features.agent.domain.charts import Series, chart
 from gorbusha.features.agent.domain.operator import OPERATOR_ID
 from gorbusha.features.agent.infrastructure.prompts import OPERATOR_POLICY
 from tests.features.agent.tool_doubles import calling, saying
-from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.agent.turn_doubles import ADMIN_SESSION
 from tests.features.billing.people_bench import bearer
 
@@ -49,7 +49,7 @@ def offered(request: ChatRequest) -> set[str]:
 
 async def test_the_admin_s_routes_open_to_the_admin_s_session_only(turn_bench: TurnBench) -> None:
     http = turn_bench.http
-    person = bearer((HOME, uuid.uuid4()))
+    person = bearer(uuid.uuid4())
 
     anonymous = await http.get(f"{ADMIN}/threads", params={"scope": "personal"})
     with_token = await http.get(f"{ADMIN}/threads", params={"scope": "personal"}, headers=person)

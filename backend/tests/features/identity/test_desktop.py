@@ -6,7 +6,6 @@ from base64 import urlsafe_b64encode
 
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.identity.infrastructure.desktop_codes import DesktopCodes, DesktopGrant
 from tests.features.identity.registration_bench import RegistrationBench, registration_bench
@@ -36,9 +35,9 @@ async def exchange(bench: RegistrationBench, body: dict[str, str]) -> tuple[int,
 
 
 async def test_the_windows_request_exchanges_a_code_once(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         code = await code_for(bench)
         # Windows 1.4.5 шлёт только код (contracts/draft/consumers.json, AuthClient.cs:153).
@@ -58,7 +57,7 @@ async def test_the_windows_request_exchanges_a_code_once(
 async def test_of_twenty_simultaneous_takes_exactly_one_gets_the_code(valkey: Redis) -> None:
     # HTTP-обмен ограничен 10 в минуту с адреса: атомарность проверяется там, где она есть.
     codes = DesktopCodes(valkey)
-    code = await codes.issue(DesktopGrant(new_id(), Home.RU, None))
+    code = await codes.issue(DesktopGrant(new_id(), None))
 
     grants = await asyncio.gather(*(codes.take(code) for _ in range(20)))
 
@@ -66,9 +65,9 @@ async def test_of_twenty_simultaneous_takes_exactly_one_gets_the_code(valkey: Re
 
 
 async def test_a_code_with_a_challenge_needs_its_verifier(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         without = await exchange(bench, {"code": await code_for(bench, CHALLENGE)})
         wrong = await exchange(
@@ -82,9 +81,9 @@ async def test_a_code_with_a_challenge_needs_its_verifier(
 
 
 async def test_a_challenge_must_be_s256(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         token = (await login(bench))["access_token"]
         answer = await bench.http.post(
@@ -97,14 +96,14 @@ async def test_a_challenge_must_be_s256(
 
 
 async def test_the_desktop_refresh_rotates_and_speaks_its_own_details(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         _, tokens = await exchange(bench, {"code": await code_for(bench)})
         first = str(tokens["refresh_token"])
         rotated = await bench.http.post("/v1/auth/desktop/refresh", json={"refresh_token": first})
-        await run_slot.claimed.connections[Home.RU].execute(
+        await run_slot.claimed.connection.execute(
             "UPDATE refresh_sessions SET rotated_at = now() - interval '11 seconds'"
         )
         replay = await bench.http.post("/v1/auth/desktop/refresh", json={"refresh_token": first})

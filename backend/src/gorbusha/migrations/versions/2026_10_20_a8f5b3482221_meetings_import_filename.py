@@ -8,18 +8,16 @@ can be renamed. Runs made before have none; their jobs answer the meeting's titl
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "a8f5b3482221"
 down_revision: str | None = "a7c3e9f2b158"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 LENGTH = "ck_meeting_processing_runs_source_filename_length"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the file's name."""
     del scope
@@ -29,7 +27,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop it; jobs then answer the meeting's title."""
     del scope

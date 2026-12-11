@@ -16,7 +16,6 @@ from typing import Any, Protocol
 import structlog
 
 from gorbusha.core.ai.decisions import DecisionRequest
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.decisions.application.asking import Answered
 from gorbusha.features.decisions.application.in_force import InForce
@@ -74,11 +73,11 @@ class Terms(Protocol):
 class Records(Protocol):
     """Where records and outcomes go, in batches."""
 
-    def add_decision(self, home: Home, row: dict[str, Any]) -> None:
+    def add_decision(self, row: dict[str, Any]) -> None:
         """Buffer a decision's record."""
         ...
 
-    def add_outcome(self, home: Home, row: dict[str, Any]) -> None:
+    def add_outcome(self, row: dict[str, Any]) -> None:
         """Buffer what followed a decided subject."""
         ...
 
@@ -165,13 +164,12 @@ class Recorder:
             )  # fmt: skip
         self._write(shadow, asked, settled, shadow=True)
 
-    def observed(self, point: str, home: Home, subject: Subject, seen: object) -> None:
+    def observed(self, point: str, subject: Subject, seen: object) -> None:
         """Buffer what followed a decided subject; nothing to keep for an empty observation."""
         observation = observation_json(seen)
         if observation is None:
             return
         self._records.add_outcome(
-            home,
             {"id": new_id(), "created_at": self._now(), "point": point,
              "subject_kind": subject.kind.value, "subject_id": subject.id, "part": subject.part,
              "observation": observation},
@@ -184,7 +182,6 @@ class Recorder:
         twin = Asked(
             new_id(),
             asked.subject,
-            asked.home,
             asked.language,
             asked.facts,
             asked.rule,
@@ -194,7 +191,7 @@ class Recorder:
 
     def _write(self, in_force: InForce, asked: Asked, settled: Settled, *, shadow: bool) -> None:
         record = record_of(in_force, asked, settled, shadow=shadow, at=self._now())
-        self._records.add_decision(asked.home, decision_row(record))
+        self._records.add_decision(decision_row(record))
 
 
 def observation_json(seen: object) -> dict[str, object] | None:

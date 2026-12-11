@@ -9,7 +9,6 @@ from redis.asyncio import Redis
 
 from gorbusha.core.events.delivery import EventDeliveryPayload, received_event
 from gorbusha.core.events.relay import OutboxRelay
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.tasks.errors import InvalidTaskPayloadError
 from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.events.bench import Applied, event_bench, insert_raw_event, recording, runs
@@ -22,14 +21,14 @@ INDEX = "search.index_note"
 
 
 async def test_a_consumer_this_worker_does_not_know_is_dead_lettered_and_counted(
-    valkey: Redis, homes: DatabaseAccess, run_slot: RunSlot
+    valkey: Redis, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     applied = Applied()
-    producer = event_bench(valkey, homes, [recording(INDEX, applied)])
-    worker = event_bench(valkey, homes)
-    event_id = await insert_raw_event(run_slot.claimed.connections[Home.RU], "probe.note.written")
+    producer = event_bench(valkey, db, [recording(INDEX, applied)])
+    worker = event_bench(valkey, db)
+    event_id = await insert_raw_event(run_slot.claimed.connection, "probe.note.written")
 
-    await OutboxRelay(producer.resources, producer.tasks.system.sender).relay(Home.RU)
+    await OutboxRelay(producer.resources, producer.tasks.system.sender).relay()
     async with running(worker.tasks.broker()):
         await eventually(counted(worker.tasks, "gorbusha_task_unknown_total", queue="default"))
 
@@ -41,17 +40,17 @@ async def test_a_consumer_this_worker_does_not_know_is_dead_lettered_and_counted
 
 
 async def test_an_event_its_consumer_cannot_read_is_dead_lettered_without_running(
-    valkey: Redis, homes: DatabaseAccess, run_slot: RunSlot
+    valkey: Redis, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     applied = Applied()
     subscription = recording(INDEX, applied)
-    bench = event_bench(valkey, homes, [subscription])
-    connection = run_slot.claimed.connections[Home.EU]
+    bench = event_bench(valkey, db, [subscription])
+    connection = run_slot.claimed.connection
     # Строка без record_id и state: так её оставил бы производитель с несовместимой схемой.
     await insert_raw_event(connection, "probe.note.written")
 
     async with running(bench.tasks.broker()):
-        await OutboxRelay(bench.resources, bench.tasks.system.sender).relay(Home.EU)
+        await OutboxRelay(bench.resources, bench.tasks.system.sender).relay()
         await eventually(runs(bench, TaskQueue.DEFAULT, subscription.task_name, "dead_lettered"))
 
     [entry] = await bench.tasks.dead_letters()
@@ -65,7 +64,6 @@ async def test_an_event_its_consumer_cannot_read_is_dead_lettered_without_runnin
 def test_a_delivery_of_another_event_type_is_refused_before_the_handler() -> None:
     subscription = recording(INDEX, Applied())
     payload = EventDeliveryPayload(
-        home=Home.RU,
         event_id=uuid.uuid7(),
         event_type="probe.note.archived",
         version=1,

@@ -106,11 +106,7 @@ BILLING_TOOLS: Final = (GET_PLAN, GET_USAGE)
 def person_of(context: ToolContext) -> Principal | None:
     """The person the run acts for, from the tool context's scope."""
     user_id = context.scope.user_id
-    return (
-        None
-        if user_id is None
-        else Principal(user_id, context.scope.home, 0, account_id=context.scope.org_id)
-    )
+    return None if user_id is None else Principal(user_id, 0, account_id=context.scope.org_id)
 
 
 def billing_tools(
@@ -148,8 +144,7 @@ def billing_tools(
         try:
             week = await views.usage(person)
             routes = {
-                use.tier: await standing.decision(person.home, person.user_id, use.tier)
-                for use in week.tiers
+                use.tier: await standing.decision(person.user_id, use.tier) for use in week.tiers
             }
         except EntitlementsUnavailableError:
             return ToolResult.failed(ToolErrorCode.UNAVAILABLE)

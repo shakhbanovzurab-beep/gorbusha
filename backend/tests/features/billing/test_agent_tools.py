@@ -6,7 +6,6 @@ from uuid import UUID, uuid4
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.minutes import MinutesMeter
@@ -34,7 +33,7 @@ def tools(
     """The plan and usage tools over the bench, or over a database out of reach."""
     ports = PortDirectory()
     ports.install([ACCOUNT_PROFILE_READER.bind(Countries())])
-    transactions = bench.unreachable() if transactions_down else bench.homes.transactions
+    transactions = bench.unreachable() if transactions_down else bench.db.transactions
     snapshots = bench.without_database() if transactions_down else bench.snapshots
     meter = MinutesMeter(transactions, (snapshots, ports), bench.clock, business=MOSCOW)
     views = PeopleViews(transactions, (snapshots, meter, ports), bench.clock, business=MOSCOW)
@@ -42,9 +41,9 @@ def tools(
     return billing_tools(views, standing)
 
 
-def context(home: Home, user_id: UUID) -> ToolContext:
+def context(user_id: UUID) -> ToolContext:
     return ToolContext(
-        scope=TenancyScope(home, user_id),
+        scope=TenancyScope(user_id),
         run_id=uuid4(),
         deadline=datetime.now(UTC) + timedelta(seconds=30),
     )
@@ -53,7 +52,7 @@ def context(home: Home, user_id: UUID) -> ToolContext:
 async def test_the_plan_and_usage_tools_read_the_run_s_person(
     entitlements: EntitlementBench,
 ) -> None:
-    person = (Home.EU, uuid4())
+    person = uuid4()
     plan = await created(
         entitlements.catalogue, "/v1/admin/plans", plan_draft("pro", limits=LIMITS)
     )
@@ -61,8 +60,8 @@ async def test_the_plan_and_usage_tools_read_the_run_s_person(
     await writer(entitlements).write(row(person, entitlements.clock.now, 1000))
     plan_tool, usage_tool = tools(entitlements)
 
-    planned = (await plan_tool.run(NoArguments(), context(*person))).output
-    used = (await usage_tool.run(NoArguments(), context(*person))).output
+    planned = (await plan_tool.run(NoArguments(), context(person))).output
+    used = (await usage_tool.run(NoArguments(), context(person))).output
 
     assert planned is not None
     assert used is not None
@@ -81,7 +80,7 @@ async def test_without_the_database_the_tools_say_unavailable(
 ) -> None:
     plan_tool, _ = tools(entitlements, transactions_down=True)
 
-    result = await plan_tool.run(NoArguments(), context(Home.RU, uuid4()))
+    result = await plan_tool.run(NoArguments(), context(uuid4()))
 
     assert result.error is not None
     assert result.error.code is ToolErrorCode.UNAVAILABLE

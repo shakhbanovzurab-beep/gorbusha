@@ -18,7 +18,7 @@
       "mentions": "Hanya pesan untuk Leo",
       "all": "Setiap pesan, untuk ringkasan"
     },
-    "notice": "{mode, select, all {Gorbusha menyimpan setiap pesan chat ini} other {Gorbusha menyimpan pesan yang ditujukan kepada Leo}} {home, select, ru {di Rusia} other {di UE}} selama {days, plural, other {# hari}}, termasuk pesan dari orang yang tidak memakai Gorbusha. Semua orang di chat melihat bahwa Leo ada di sana.",
+    "notice": "{mode, select, all {Gorbusha menyimpan setiap pesan chat ini} other {Gorbusha menyimpan pesan yang ditujukan kepada Leo}} di UE selama {days, plural, other {# hari}}, termasuk pesan dari orang yang tidak memakai Gorbusha. Semua orang di chat melihat bahwa Leo ada di sana.",
     "noticeRequired": "Setujui ini untuk menghubungkan chat.",
     "noticeRequiredChange": "Setujui ini untuk menyimpan perubahan."
   },

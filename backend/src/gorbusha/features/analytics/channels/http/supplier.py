@@ -11,7 +11,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.supplier import (
     SupplierDashboard,
@@ -132,7 +132,7 @@ def dashboard_of(facts: SupplierDashboard) -> SupplierDashboardOut:
 
 
 def build_supplier_router(
-    reads: SupplierDashboardReads, transactions: HomeTransactions, ports: PortDirectory
+    reads: SupplierDashboardReads, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The supplier's period dashboard, from its own projected days."""
     router = APIRouter(prefix="/v1/analytics", tags=["analytics"])
@@ -148,7 +148,7 @@ def build_supplier_router(
     ) -> SupplierDashboardOut:
         """Revenue, orders, margin and the catalogue of the period."""
         del employees, departments, directions
-        return dashboard_of(await reads.read(access.home, access.account_id, period))
+        return dashboard_of(await reads.read(access.account_id, period))
 
     return router
 

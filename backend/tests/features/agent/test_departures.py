@@ -13,7 +13,7 @@ from gorbusha.features.agent.application.departures import Departures, scope_of_
 from gorbusha.features.agent.channels.subscriptions import subscriptions
 from gorbusha.features.workspaces.contracts.events import MemberRemoved
 from gorbusha.features.workspaces.domain.memberships import RemovalReason
-from tests.features.agent.thread_bench import HOME, ThreadBench
+from tests.features.agent.thread_bench import ThreadBench
 from tests.features.agent.turn_doubles import SentTasks
 from tests.harness.connections import fetch_value
 
@@ -30,10 +30,10 @@ def departure(org: uuid.UUID, member: uuid.UUID) -> MemberRemoved:
 async def deliver(bench: ThreadBench, org: uuid.UUID, member: uuid.UUID, at: datetime) -> None:
     """The departure applied as its delivery applies it, twice: a redelivery changes nothing."""
     event = departure(org, member)
-    scope = scope_of_departure(event, TenancyScope(HOME, member, org))
+    scope = scope_of_departure(event, TenancyScope(member, org))
     for _ in range(2):
-        async with bench.homes.transactions.begin(scope) as session:
-            await Departures(bench.homes.transactions, bench.ports).follow(session, event, at)
+        async with bench.db.transactions.begin(scope) as session:
+            await Departures(bench.db.transactions, bench.ports).follow(session, event, at)
 
 
 async def visible(bench: ThreadBench, person: uuid.UUID, org: uuid.UUID) -> list[str]:
@@ -77,9 +77,7 @@ async def test_a_departed_workspace_s_threads_vanish_at_once_and_return_with_it(
     assert await visible(thread_bench, member, org) == [thread]
 
 
-async def test_threads_of_a_workspace_left_for_7_days_are_erased(
-    thread_bench: ThreadBench,
-) -> None:
+async def test_threads_of_a_workspace_left_for_7_days_are_erased(thread_bench: ThreadBench) -> None:
     owner, member, org = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     await thread_bench.workspace(org, owner, member)
     thread = await thread_bench.thread(member, org)
@@ -91,10 +89,10 @@ async def test_threads_of_a_workspace_left_for_7_days_are_erased(
     await deliver(thread_bench, org, member, left_at)
     async with thread_bench.departures() as departures:
         thread_bench.clock.advance(WEEK - timedelta(minutes=1))
-        early = await departures.purge(HOME)
+        early = await departures.purge()
         waiting = await stored(thread_bench, thread)
         thread_bench.clock.advance(timedelta(minutes=1))
-        erased = await departures.purge(HOME)
+        erased = await departures.purge()
 
     assert (early, waiting) == (0, (1, left_at + WEEK))
     assert erased == 1
@@ -112,7 +110,7 @@ async def test_a_member_back_within_7_days_keeps_the_threads(thread_bench: Threa
     await thread_bench.come_back(org, member)
     thread_bench.clock.advance(WEEK)
     async with thread_bench.departures() as departures:
-        erased = await departures.purge(HOME)
+        erased = await departures.purge()
 
     assert erased == 0
     assert await stored(thread_bench, thread) == (1, None)
@@ -146,9 +144,7 @@ async def test_a_later_departure_moves_the_mark_later_never_earlier(
     assert await stored(thread_bench, thread) == (1, second + WEEK)
 
 
-async def test_a_deleted_workspace_s_threads_are_erased_at_once(
-    thread_bench: ThreadBench,
-) -> None:
+async def test_a_deleted_workspace_s_threads_are_erased_at_once(thread_bench: ThreadBench) -> None:
     owner, member, org, other = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     await thread_bench.workspace(org, owner, member)
     await thread_bench.workspace(other, owner)
@@ -157,8 +153,8 @@ async def test_a_deleted_workspace_s_threads_are_erased_at_once(
     await thread_bench.message(member, gone[1], "user", thread_bench.clock.now)
 
     async with thread_bench.departures() as departures:
-        erased = await departures.erase_workspace(HOME, org)
-        again = await departures.erase_workspace(HOME, org)
+        erased = await departures.erase_workspace(org)
+        again = await departures.erase_workspace(org)
 
     assert (erased, again) == (2, 0)
     assert [await stored(thread_bench, thread) for thread in gone] == [(0, None)] * 2
@@ -169,7 +165,7 @@ async def test_the_consumers_keep_their_names_and_the_departed_person_s_scope(
     thread_bench: ThreadBench,
 ) -> None:
     org, member, actor = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    departures = Departures(thread_bench.homes.transactions, thread_bench.ports)
+    departures = Departures(thread_bench.db.transactions, thread_bench.ports)
     found = subscriptions(departures, AfterTurn(SentTasks()))
     scope = found[0].scope
 
@@ -181,6 +177,4 @@ async def test_the_consumers_keep_their_names_and_the_departed_person_s_scope(
         "agent.erase_with_workspace",
     ]
     assert scope is not None
-    assert scope(departure(org, member), TenancyScope(HOME, actor)) == TenancyScope(
-        HOME, member, org
-    )
+    assert scope(departure(org, member), TenancyScope(actor)) == TenancyScope(member, org)

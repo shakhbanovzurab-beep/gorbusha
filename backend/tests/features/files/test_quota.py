@@ -4,16 +4,14 @@ limit with three reminders, the removal of the newest files, the mark cleared, i
 
 import asyncio
 import uuid
-from collections.abc import Mapping
 from datetime import timedelta
 
 from sqlalchemy.dialects.postgresql import insert
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.files.application.quota_sweep import QuotaSweep
-from gorbusha.features.files.application.upload_links import StorageOfHomes
+from gorbusha.features.files.application.upload_links import FileStorage
 from gorbusha.features.files.application.upload_rules import UploadRequest
 from gorbusha.features.files.application.uploads import UploadService
 from gorbusha.features.files.domain.purposes import UploadPurpose
@@ -30,7 +28,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 from tests.harness.shared_services import SlotBucket
@@ -61,32 +59,32 @@ async def seed(bench: FileBench, who: Principal, sizes: list[int]) -> list[uuid.
     return ids
 
 
-async def sweep(bench: FileBench, run_slot: RunSlot, home: Home) -> int:
+async def sweep(bench: FileBench, run_slot: RunSlot) -> int:
     """The daily pass as the workers run it."""
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
-        return await QuotaSweep(workers.transactions, bench.watch, bench.uploads.clock).run(home)
+        return await QuotaSweep(workers.transactions, bench.watch, bench.uploads.clock).run()
 
 
-async def reminders(run_slot: RunSlot, home: Home) -> int:
-    count = await fetch_value(run_slot.claimed.connections[home], REMINDER_COUNT_SQL)
+async def reminders(run_slot: RunSlot) -> int:
+    count = await fetch_value(run_slot.claimed.connection, REMINDER_COUNT_SQL)
     assert isinstance(count, int)
     return count
 
 
 async def test_concurrent_uploads_never_pass_the_limit(
-    file_bench: FileBench, homes: DatabaseAccess, buckets: Mapping[Home, SlotBucket]
+    file_bench: FileBench, db: DatabaseAccess, bucket: SlotBucket
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     await seed(file_bench, who, [GIB - 1000])
     # Без охранников стенда: параллельные запросы делят их счётчик открытых транзакций.
-    storages = {home: slot_storage(bucket) for home, bucket in buckets.items()}
-    objects = {home: storage.objects for home, storage in storages.items()}
+    storages = slot_storage(bucket)
+    objects = storages.objects
     service = UploadService(
-        homes.transactions,
-        StorageOfHomes(objects, {home: s.uploads for home, s in storages.items()}),
-        (file_bench.ports, ObjectDeleter(homes.transactions, objects)),
+        db.transactions,
+        FileStorage(objects, storages.uploads),
+        (file_bench.ports, ObjectDeleter(db.transactions, objects)),
     )
     request = UploadRequest(UploadPurpose.FILE_MANAGER, "Part.pdf", "application/pdf", 400)
 
@@ -96,7 +94,7 @@ async def test_concurrent_uploads_never_pass_the_limit(
 
     refused = [r for r in results if isinstance(r, AppError) and r.code == "storage_limit"]
     assert (len(results) - len(refused), len(refused)) == (2, 3)
-    async with homes.transactions.begin(who.scope(), read_only=True) as session:
+    async with db.transactions.begin(who.scope(), read_only=True) as session:
         row = await session.get(StorageUsageRecord, who.user_id)
     assert row is not None
     assert (row.used_bytes, row.reserved_bytes) == (GIB - 1000, 800)
@@ -105,19 +103,19 @@ async def test_concurrent_uploads_never_pass_the_limit(
 async def test_over_the_limit_nothing_goes_for_90_days_and_each_reminder_goes_once(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     ids = await seed(file_bench, who, [400 * 1024**2] * 3)
     file_bench.uploads.plan.file_manager_gb = 1
     clock = file_bench.uploads.clock
     start = clock.now
 
-    marked = await sweep(file_bench, run_slot, Home.RU)
-    standing = await file_bench.watch.standing(Home.RU, who.user_id)
+    marked = await sweep(file_bench, run_slot)
+    standing = await file_bench.watch.standing(who.user_id)
     counted: list[int] = []
     for day in (59, 60, 60, 83, 89):
         clock.now = start + timedelta(days=day)
-        await sweep(file_bench, run_slot, Home.RU)
-        counted.append(await reminders(run_slot, Home.RU))
+        await sweep(file_bench, run_slot)
+        counted.append(await reminders(run_slot))
     _, kept = await file_bench.manager.listing(who)
     refused = None
     try:
@@ -136,17 +134,17 @@ async def test_over_the_limit_nothing_goes_for_90_days_and_each_reminder_goes_on
 async def test_on_day_90_exactly_the_newest_files_over_the_limit_go_and_the_mark_clears(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    who = person(Home.EU, uuid.uuid4())
+    who = person(uuid.uuid4())
     oldest, middle, newest = await seed(file_bench, who, [400 * 1024**2] * 3)
     clock = file_bench.uploads.clock
     start = clock.now
-    await sweep(file_bench, run_slot, Home.EU)
+    await sweep(file_bench, run_slot)
 
     clock.now = start + timedelta(days=90)
-    await sweep(file_bench, run_slot, Home.EU)
+    await sweep(file_bench, run_slot)
     _, kept = await file_bench.manager.listing(who)
-    standing = await file_bench.watch.standing(Home.EU, who.user_id)
-    [hidden] = await file_bench.support.of_person(Home.EU, who.user_id)
+    standing = await file_bench.watch.standing(who.user_id)
+    [hidden] = await file_bench.support.of_person(who.user_id)
 
     assert {view.id for view in kept} == {oldest, middle}
     assert hidden.file_id == newest
@@ -157,19 +155,19 @@ async def test_on_day_90_exactly_the_newest_files_over_the_limit_go_and_the_mark
 async def test_back_under_the_limit_the_mark_clears_and_a_restore_over_it_marks_again(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     *_, last = await seed(file_bench, who, [400 * 1024**2] * 3)
-    await sweep(file_bench, run_slot, Home.RU)
+    await sweep(file_bench, run_slot)
 
     await file_bench.manager.delete(who, last)
-    await sweep(file_bench, run_slot, Home.RU)
-    cleared = await file_bench.watch.standing(Home.RU, who.user_id)
-    await file_bench.support.restore(Home.RU, who.user_id, last)
-    restored = await file_bench.watch.standing(Home.RU, who.user_id)
+    await sweep(file_bench, run_slot)
+    cleared = await file_bench.watch.standing(who.user_id)
+    await file_bench.support.restore(who.user_id, last)
+    restored = await file_bench.watch.standing(who.user_id)
     file_bench.uploads.plan.file_manager_gb = 2
     async with file_bench.uploads.transactions.begin(who.scope()) as session:
         upgraded = await file_bench.watch.apply(
-            session, who.user_id, await file_bench.watch.limit(Home.RU, who.user_id)
+            session, who.user_id, await file_bench.watch.limit(who.user_id)
         )
 
     assert cleared.over_limit_since is None
@@ -180,14 +178,14 @@ async def test_back_under_the_limit_the_mark_clears_and_a_restore_over_it_marks_
 async def test_unknown_entitlements_answer_503_and_leave_the_person_for_tomorrow(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     await seed(file_bench, who, [2 * GIB])
     file_bench.uploads.plan.unavailable = True
 
-    taken = await sweep(file_bench, run_slot, Home.RU)
+    taken = await sweep(file_bench, run_slot)
     errors: list[tuple[str, int]] = []
     for call in (
-        file_bench.watch.standing(Home.RU, who.user_id),
+        file_bench.watch.standing(who.user_id),
         file_bench.manager.copy(who, (await file_bench.manager.listing(who))[1][0].id, None),
     ):
         try:

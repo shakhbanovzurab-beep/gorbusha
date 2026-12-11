@@ -6,7 +6,6 @@ from io import BytesIO
 import httpx
 from PIL import Image
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.tasks.infrastructure.attachment_records import TaskAttachmentRecord
 from tests.features.tasks.holding_bench import EDGE
@@ -128,7 +127,7 @@ async def test_a_repeated_upload_is_one_attachment_and_anything_else_is_refused(
 async def test_a_task_holds_fifty_attachments(task_bench: TaskBench) -> None:
     me = uuid.uuid4()
     task = await task_bench.task(me)
-    async with task_bench.homes.transactions.begin(TenancyScope(Home.EU, me)) as session:
+    async with task_bench.db.transactions.begin(TenancyScope(me)) as session:
         session.add_all(
             TaskAttachmentRecord(
                 id=uuid.uuid4(), task_id=task, user_id=me, held_object_id=uuid.uuid4(),

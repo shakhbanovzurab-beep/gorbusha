@@ -6,7 +6,6 @@ from datetime import UTC, datetime, timedelta
 
 import sqlalchemy as sa
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.billing.infrastructure.minutes_records import UsageEventRecord
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
@@ -32,7 +31,7 @@ async def started(bench: MeetingBench, person: uuid.UUID, device: str = "MacBook
     made = await bench.http.post(
         "/v1/sessions",
         json={"title": "Созвон с клиентом", "client_device_id": device},
-        headers=bearer(Home.RU, person),
+        headers=bearer(person),
     )
     assert made.status_code == 201, made.text
     body = made.json()
@@ -47,9 +46,9 @@ async def test_concurrent_ends_with_fresh_times_end_the_meeting_once_with_one_ru
     person = uuid.uuid4()
     meeting = await started(meeting_bench, person)
     began = (await meeting_bench.http.patch(
-        f"/v1/sessions/{meeting}", json={}, headers=bearer(Home.RU, person)
+        f"/v1/sessions/{meeting}", json={}, headers=bearer(person)
     )).json()["started_at"]  # fmt: skip
-    await meeting_bench.spoke(Home.RU, uuid.UUID(meeting), datetime.fromisoformat(began), 3)
+    await meeting_bench.spoke(uuid.UUID(meeting), datetime.fromisoformat(began), 3)
     meeting_bench.clock.advance(timedelta(minutes=30))
     path = f"/v1/sessions/{meeting.upper()}"
 
@@ -62,18 +61,16 @@ async def test_concurrent_ends_with_fresh_times_end_the_meeting_once_with_one_ru
                     "ended_at": stamp(meeting_bench.clock() + timedelta(seconds=n)),
                     "audio_lead_ms": 120,
                 },
-                headers=bearer(Home.RU, person),
+                headers=bearer(person),
             )
             for n in range(4)
         )
     )
-    ended = await meeting_bench.http.post(
-        f"/v1/me/sessions/{meeting}/end", headers=bearer(Home.RU, person)
-    )
+    ended = await meeting_bench.http.post(f"/v1/me/sessions/{meeting}/end", headers=bearer(person))
     run = await meeting_bench.http.get(
-        f"/v1/me/runs/{ended.json()['run_id']}", headers=bearer(Home.RU, person)
+        f"/v1/me/runs/{ended.json()['run_id']}", headers=bearer(person)
     )
-    async with meeting_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with meeting_bench.db.transactions.begin(TenancyScope(person)) as session:
         runs = (await session.scalars(sa.select(RunRecord))).all()
         record = await session.get(MeetingRecord, uuid.UUID(meeting))
 
@@ -92,7 +89,7 @@ async def test_concurrent_ends_with_fresh_times_end_the_meeting_once_with_one_ru
     # Время клиента без долей секунды: победивший запрос мог отрезать меньше секунды.
     assert record.line_count == 3
     assert 30 * 60 - 1 <= record.seconds <= 30 * 60
-    assert len(await meeting_bench.events(Home.RU, "notes.meeting.ended")) == 1
+    assert len(await meeting_bench.events("notes.meeting.ended")) == 1
 
 
 async def test_a_meeting_is_someone_elses_or_titled_empty_and_nothing_changes(
@@ -102,18 +99,16 @@ async def test_a_meeting_is_someone_elses_or_titled_empty_and_nothing_changes(
     meeting = await started(meeting_bench, owner)
 
     foreign = await meeting_bench.http.patch(
-        f"/v1/sessions/{meeting}", json={"status": "completed"}, headers=bearer(Home.RU, stranger)
+        f"/v1/sessions/{meeting}", json={"status": "completed"}, headers=bearer(stranger)
     )
     unnamed = await meeting_bench.http.patch(
-        f"/v1/sessions/{meeting}", json={"title": " "}, headers=bearer(Home.RU, owner)
+        f"/v1/sessions/{meeting}", json={"title": " "}, headers=bearer(owner)
     )
     paused = await meeting_bench.http.patch(
         f"/v1/sessions/{meeting}", json={"status": "paused", "title": "Новое"},
-        headers=bearer(Home.RU, owner),
+        headers=bearer(owner),
     )  # fmt: skip
-    silent = await meeting_bench.http.post(
-        f"/v1/me/sessions/{meeting}/end", headers=bearer(Home.RU, owner)
-    )
+    silent = await meeting_bench.http.post(f"/v1/me/sessions/{meeting}/end", headers=bearer(owner))
 
     assert (foreign.status_code, foreign.json()["detail"]) == (404, "meeting_not_found")
     assert (unnamed.status_code, unnamed.json()["error"]["code"]) == (422, "title_empty")
@@ -130,7 +125,7 @@ async def test_a_new_meeting_on_the_same_device_ends_the_previous_one(
     second = await started(meeting_bench, person, "Office-PC")
     other_device = await started(meeting_bench, person, "Laptop")
 
-    async with meeting_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with meeting_bench.db.transactions.begin(TenancyScope(person)) as session:
         states = {
             str(row.id): row.status for row in (await session.scalars(sa.select(MeetingRecord)))
         }
@@ -140,15 +135,15 @@ async def test_a_new_meeting_on_the_same_device_ends_the_previous_one(
 
 async def test_a_meeting_not_kept_leaves_only_its_minutes(meeting_bench: MeetingBench) -> None:
     person = uuid.uuid4()
-    async with meeting_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with meeting_bench.db.transactions.begin(TenancyScope(person)) as session:
         session.add(SettingsRecord(user_id=person, keep_meetings=False))
     meeting = await started(meeting_bench, person)
     meeting_bench.clock.advance(timedelta(minutes=12))
 
     ended = await meeting_bench.http.patch(
-        f"/v1/sessions/{meeting}", json={"status": "completed"}, headers=bearer(Home.RU, person)
+        f"/v1/sessions/{meeting}", json={"status": "completed"}, headers=bearer(person)
     )
-    async with meeting_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with meeting_bench.db.transactions.begin(TenancyScope(person)) as session:
         left = await session.get(MeetingRecord, uuid.UUID(meeting))
         tombstones = (await session.scalars(sa.select(UsageEventRecord.seconds))).all()
 
@@ -195,17 +190,17 @@ async def test_billing_counts_a_live_an_ended_and_a_hidden_meeting_exactly(
             seconds=60,
         ),
     ]
-    async with meeting_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with meeting_bench.db.transactions.begin(TenancyScope(person)) as session:
         session.add_all(rows)
 
-    used = await meeting_bench.meter.used_seconds(Home.RU, person, now)
+    used = await meeting_bench.meter.used_seconds(person, now)
 
     assert used == 10 * 60 + 1200 + 300
 
 
 async def test_the_month_s_minutes_refuse_a_new_meeting(meeting_bench: MeetingBench) -> None:
     person, now = uuid.uuid4(), meeting_bench.clock()
-    async with meeting_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with meeting_bench.db.transactions.begin(TenancyScope(person)) as session:
         session.add(
             MeetingRecord(
                 id=uuid.uuid4(),
@@ -221,7 +216,7 @@ async def test_the_month_s_minutes_refuse_a_new_meeting(meeting_bench: MeetingBe
     refused = await meeting_bench.http.post(
         "/v1/sessions",
         json={"title": "Ещё одна", "client_device_id": "MacBook"},
-        headers=bearer(Home.RU, person),
+        headers=bearer(person),
     )
 
     assert (refused.status_code, refused.json()["detail"]) == (402, "minutes_exhausted")

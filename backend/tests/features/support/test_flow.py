@@ -11,7 +11,6 @@ from gorbusha.core.email.messages import OutgoingEmail
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import Disposition, ObjectStorage, PresignedRequest
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile
@@ -92,25 +91,24 @@ def ports() -> PortDirectory:
     return directory
 
 
-def services(homes: DatabaseAccess) -> tuple[Tickets, OperatorTickets, MemoryObjects, MailSink]:
+def services(db: DatabaseAccess) -> tuple[Tickets, OperatorTickets, MemoryObjects, MailSink]:
     objects = MemoryObjects()
     mail = MailSink()
     notifier = SupportNotifier(mail, ports())  # type: ignore[arg-type]
     outbox = EventOutbox(EventTypes(SUPPORT_EVENTS))
-    storage = cast("dict[Home, ObjectStorage]", {Home.RU: objects, Home.EU: objects})
+    storage = cast("ObjectStorage", objects)
     return (
-        Tickets(homes.transactions, ports(), storage, notifier, outbox),
-        OperatorTickets(homes.transactions, storage, notifier, outbox),
+        Tickets(db.transactions, ports(), storage, notifier, outbox),
+        OperatorTickets(db.transactions, storage, notifier, outbox),
         objects,
         mail,
     )
 
 
-async def test_the_whole_support_flow(homes: DatabaseAccess) -> None:
-    store, user, _ = await seed(homes)
-    tickets, operator, objects, mail = services(homes)
+async def test_the_whole_support_flow(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
+    tickets, operator, objects, mail = services(db)
     detail = await tickets.create(
-        Home.RU,
         store,
         user,
         TicketDraft(
@@ -127,33 +125,29 @@ async def test_the_whole_support_flow(homes: DatabaseAccess) -> None:
     assert len(objects.objects) == 1
     assert len(mail.sent) == 1
 
-    reply = await operator.reply(
-        Home.RU, detail.ticket.id, OperatorMessage(body="Проверяем у поставщика.")
-    )
+    reply = await operator.reply(detail.ticket.id, OperatorMessage(body="Проверяем у поставщика."))
     assert reply.conversation.status == "pending"
     assert reply.conversation.unread_count == 0
     assert len(mail.sent) == 2
     note = await operator.reply(
-        Home.RU, detail.ticket.id, OperatorMessage(body="Внутренняя заметка", internal=True)
+        detail.ticket.id, OperatorMessage(body="Внутренняя заметка", internal=True)
     )
     assert note.messages[-1].kind == "note"
 
-    opened = await tickets.get(Home.RU, store, detail.ticket.id)
+    opened = await tickets.get(store, detail.ticket.id)
     assert opened.ticket.unread is False
     assert [message.author for message in opened.messages] == ["you", "system", "support"]
     assert "Внутренняя заметка" not in [message.body for message in opened.messages]
 
-    resolved = await tickets.update(
-        Home.RU, store, detail.ticket.id, TicketUpdate(status="resolved")
-    )
+    resolved = await tickets.update(store, detail.ticket.id, TicketUpdate(status="resolved"))
     assert resolved.ticket.status == "resolved"
-    rated = await tickets.update(Home.RU, store, detail.ticket.id, TicketUpdate(rating="good"))
+    rated = await tickets.update(store, detail.ticket.id, TicketUpdate(rating="good"))
     assert rated.ticket.rating == "good"
     with pytest.raises(AppError, match="ticket_rating_taken"):
-        await tickets.update(Home.RU, store, detail.ticket.id, TicketUpdate(rating="bad"))
+        await tickets.update(store, detail.ticket.id, TicketUpdate(rating="bad"))
 
     reopened = await tickets.reply(
-        Home.RU, store, user, detail.ticket.id, ReplyDraft(body="Проблема повторилась.")
+        store, user, detail.ticket.id, ReplyDraft(body="Проблема повторилась.")
     )
     assert reopened.ticket.status == "open"
     assert reopened.messages[-1].body == "Проблема повторилась."
@@ -164,14 +158,14 @@ async def test_the_whole_support_flow(homes: DatabaseAccess) -> None:
     assert await operator.canned()
 
 
-async def test_an_operator_note_is_not_in_the_person_s_thread(homes: DatabaseAccess) -> None:
-    store, user, _ = await seed(homes)
-    tickets, operator, _, _ = services(homes)
-    detail = await tickets.create(Home.RU, store, user, TicketDraft("Тема", "other", "Текст"))
+async def test_an_operator_note_is_not_in_the_person_s_thread(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
+    tickets, operator, _, _ = services(db)
+    detail = await tickets.create(store, user, TicketDraft("Тема", "other", "Текст"))
     await operator.reply(
-        Home.RU, detail.ticket.id, OperatorMessage(body="Только для команды", internal=True)
+        detail.ticket.id, OperatorMessage(body="Только для команды", internal=True)
     )
-    opened = await tickets.get(Home.RU, store, detail.ticket.id)
+    opened = await tickets.get(store, detail.ticket.id)
     assert "Только для команды" not in [message.body for message in opened.messages]
     admin = await operator.detail(detail.ticket.id)
     assert "Только для команды" in [message.body for message in admin.messages]

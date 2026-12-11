@@ -14,7 +14,6 @@ from typing import Final, Protocol
 from uuid import UUID
 
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.billing.application.entitlement_entries import (
     EntitlementEntry,
     SubscriptionCard,
@@ -35,7 +34,7 @@ BYTES_IN_GB: Final = 1024**3
 class MonthlyMinutes(Protocol):
     """Seconds of meetings a person recorded since a moment."""
 
-    async def used_seconds(self, home: Home, user_id: UUID, since: datetime) -> int:
+    async def used_seconds(self, user_id: UUID, since: datetime) -> int:
         """Recorded seconds from `since` on."""
         ...
 
@@ -59,7 +58,7 @@ class BillingMe:
     async def native_me(self, principal: Principal) -> Mapping[str, object]:
         """The person's subscription card, minutes and plan switches."""
         now = self._clock()
-        entry = await self._snapshots.entry(principal.home, principal.user_id)
+        entry = await self._snapshots.entry(principal.user_id)
         return {
             "subscription": None if entry.card is None else card_fields(entry.card, now),
             "quota": await self._quota(principal, entry, now),
@@ -76,7 +75,7 @@ class BillingMe:
                 "used_minutes": None, "remaining_minutes": None, "exhausted": False,
             }  # fmt: skip
         start, _ = self._business.month_window(now)
-        used = await self._minutes.used_seconds(principal.home, principal.user_id, start)
+        used = await self._minutes.used_seconds(principal.user_id, start)
         left = MinutesLeft(limit, used)
         remaining = max(limit * SECONDS_IN_MINUTE - used, 0) / SECONDS_IN_MINUTE
         return {

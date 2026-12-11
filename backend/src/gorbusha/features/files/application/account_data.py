@@ -9,8 +9,7 @@ the person's prefix, so nothing is ever deleted by prefix. Export gives the rows
 bytes of every personal file that is not hidden and of every personal held object.
 """
 
-import hashlib
-from collections.abc import AsyncIterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import replace
 from typing import Final
 from uuid import UUID
@@ -21,18 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
-from gorbusha.core.db.person_rows import (
-    PersonRows,
-    copy_person_rows,
-    person_digest,
-    person_lines,
-    tables_holding,
-    whole_rows,
-)
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.person_rows import PersonRows, person_lines, tables_holding, whole_rows
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.storage.copy import copy_object
 from gorbusha.core.storage.port import MultipartUploads, ObjectStorage
 from gorbusha.features.files.domain.uploads import UploadState
 from gorbusha.features.files.infrastructure import usage_store
@@ -92,8 +82,8 @@ class FilesAccountData:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        storage: tuple[Mapping[Home, ObjectStorage], Mapping[Home, MultipartUploads]],
+        transactions: Transactions,
+        storage: tuple[ObjectStorage, MultipartUploads],
     ) -> None:
         self._transactions = transactions
         self._objects, self._uploads = storage
@@ -105,7 +95,7 @@ class FilesAccountData:
 
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
         """The rows, then the bytes of each personal file that is not hidden."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         for rows in (*ROWS, SHARE_LINKS):
             lines = person_lines(self._transactions, scope, rows, account.user_id)
             yield ExportFile(f"{rows.table.name}.jsonl", lines)
@@ -121,7 +111,7 @@ class FilesAccountData:
         held = held.where(HeldObjectRecord.user_id == account.user_id, personal_held())
         async with self._transactions.begin(scope, read_only=True) as session:
             objects = (await session.execute(held)).all()
-        storage = self._objects[account.home]
+        storage = self._objects
         for file_id, name, key in files:
             yield ExportFile(f"files/{file_id}/{name}", _object_chunks(storage, key))
         for held_id, name, key in objects:
@@ -131,34 +121,10 @@ class FilesAccountData:
         """Delete the person's rows, then the objects no other row names."""
         await self.purge(account)
 
-    async def copy(self, account: AccountRef, to_home: Home) -> None:
-        """The rows to the other home, then every object they name, under the same key."""
-        for rows in ROWS:
-            await copy_person_rows(
-                self._transactions, rows, account.user_id, (account.home, to_home)
-            )
-        for key in await self._keys(account):
-            await copy_object(self._objects[account.home], self._uploads[to_home], key)
-
-    async def manifest(self, account: AccountRef) -> Mapping[str, str]:
-        """A digest of each table, and of every named object's key and size."""
-        scope = TenancyScope(account.home, account.user_id)
-        digests = {
-            rows.table.name: await person_digest(self._transactions, scope, rows, account.user_id)
-            for rows in ROWS
-        }
-        listing = hashlib.sha256()
-        storage = self._objects[account.home]
-        for key in await self._keys(account):
-            info = await storage.head(key)
-            listing.update(f"{key}:{None if info is None else info.size}\n".encode())
-        digests["objects"] = listing.hexdigest()
-        return digests
-
     async def purge(self, account: AccountRef) -> None:
-        """The person's rows in `account.home`, then the objects no remaining row names."""
+        """The person's rows in the database, then the objects no remaining row names."""
         keys = await self._keys(account)
-        async with self._transactions.begin(TenancyScope(account.home, account.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(account.user_id)) as session:
             await usage_store.lock(session, account.user_id)
             await session.execute(
                 delete(FileShareRecord).where(FileShareRecord.user_id == account.user_id)
@@ -173,11 +139,11 @@ class FilesAccountData:
                 await session.execute(delete(model).where(model.user_id == account.user_id))
             orphaned = await unnamed(session, keys)
         if orphaned:
-            await self._objects[account.home].delete_many(orphaned)
+            await self._objects.delete_many(orphaned)
 
     async def remains(self, account: AccountRef) -> tuple[str, ...]:
         """The tables still holding the person's rows."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         tables = [TABLES[name] for name in ("file_folders", "uploads", "storage_usage")]
         found = list(await tables_holding(self._transactions, scope, tables, account.user_id))
         async with self._transactions.begin(scope, read_only=True) as session:
@@ -204,7 +170,7 @@ class FilesAccountData:
 
     async def _keys(self, account: AccountRef) -> list[str]:
         """Every object key the person's files, uploads and held objects name, each once."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         files = select(StorageFileRecord.object_key).where(personal_files(account.user_id))
         held = select(HeldObjectRecord.object_key, HeldObjectRecord.preview_key).where(
             HeldObjectRecord.user_id == account.user_id, personal_held()

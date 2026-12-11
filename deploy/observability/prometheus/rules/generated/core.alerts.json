@@ -4,97 +4,49 @@
       "name": "core-slo",
       "rules": [
         {
-          "alert": "CabinetReadsLatencyEuBudgetBurnFast",
-          "expr": "slo:cabinet_reads_latency_eu:bad_ratio:rate1h > 0.72 and slo:cabinet_reads_latency_eu:bad_ratio:rate5m > 0.72",
+          "alert": "CabinetReadsLatencyBudgetBurnFast",
+          "expr": "slo:cabinet_reads_latency:bad_ratio:rate1h > 0.72 and slo:cabinet_reads_latency:bad_ratio:rate5m > 0.72",
           "for": "2m",
           "labels": {
             "severity": "page",
-            "slo": "cabinet_reads_latency_eu",
+            "slo": "cabinet_reads_latency",
             "journey": "cabinet_api"
           },
           "annotations": {
-            "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в ЕС",
-            "description": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев сейчас очень много: если так продолжится, обещание на этот месяц будет нарушено примерно через 2 дня.",
+            "summary": "Кабинет открывается медленно",
+            "description": "Мы обещаем, что 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев сейчас очень много: если так продолжится, обещание на этот месяц будет нарушено примерно через 2 дня.",
             "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
             "dashboard": "/d/journey-cabinet-api"
           }
         },
         {
-          "alert": "CabinetReadsLatencyEuBudgetBurnSlow",
-          "expr": "slo:cabinet_reads_latency_eu:bad_ratio:rate6h > 0.3 and slo:cabinet_reads_latency_eu:bad_ratio:rate30m > 0.3",
+          "alert": "CabinetReadsLatencyBudgetBurnSlow",
+          "expr": "slo:cabinet_reads_latency:bad_ratio:rate6h > 0.3 and slo:cabinet_reads_latency:bad_ratio:rate30m > 0.3",
           "for": "15m",
           "labels": {
             "severity": "page",
-            "slo": "cabinet_reads_latency_eu",
+            "slo": "cabinet_reads_latency",
             "journey": "cabinet_api"
           },
           "annotations": {
-            "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в ЕС",
-            "description": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев больше нормы уже несколько часов: если так продолжится, обещание на этот месяц будет нарушено примерно через 5 дней.",
+            "summary": "Кабинет открывается медленно",
+            "description": "Мы обещаем, что 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев больше нормы уже несколько часов: если так продолжится, обещание на этот месяц будет нарушено примерно через 5 дней.",
             "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
             "dashboard": "/d/journey-cabinet-api"
           }
         },
         {
-          "alert": "CabinetReadsLatencyEuBudgetBurnTicket",
-          "expr": "slo:cabinet_reads_latency_eu:bad_ratio:rate3d > 0.05 and slo:cabinet_reads_latency_eu:bad_ratio:rate6h > 0.05",
+          "alert": "CabinetReadsLatencyBudgetBurnTicket",
+          "expr": "slo:cabinet_reads_latency:bad_ratio:rate3d > 0.05 and slo:cabinet_reads_latency:bad_ratio:rate6h > 0.05",
           "for": "1h",
           "labels": {
             "severity": "ticket",
-            "slo": "cabinet_reads_latency_eu",
+            "slo": "cabinet_reads_latency",
             "journey": "cabinet_api"
           },
           "annotations": {
-            "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в ЕС",
-            "description": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев понемногу больше нормы уже три дня: если ничего не делать, обещание будет нарушено до конца месяца.",
-            "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
-            "dashboard": "/d/journey-cabinet-api"
-          }
-        },
-        {
-          "alert": "CabinetReadsLatencyRuBudgetBurnFast",
-          "expr": "slo:cabinet_reads_latency_ru:bad_ratio:rate1h > 0.72 and slo:cabinet_reads_latency_ru:bad_ratio:rate5m > 0.72",
-          "for": "2m",
-          "labels": {
-            "severity": "ticket",
-            "slo": "cabinet_reads_latency_ru",
-            "journey": "cabinet_api"
-          },
-          "annotations": {
-            "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в России",
-            "description": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев сейчас очень много: если так продолжится, обещание на этот месяц будет нарушено примерно через 2 дня.",
-            "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
-            "dashboard": "/d/journey-cabinet-api"
-          }
-        },
-        {
-          "alert": "CabinetReadsLatencyRuBudgetBurnSlow",
-          "expr": "slo:cabinet_reads_latency_ru:bad_ratio:rate6h > 0.3 and slo:cabinet_reads_latency_ru:bad_ratio:rate30m > 0.3",
-          "for": "15m",
-          "labels": {
-            "severity": "ticket",
-            "slo": "cabinet_reads_latency_ru",
-            "journey": "cabinet_api"
-          },
-          "annotations": {
-            "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в России",
-            "description": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев больше нормы уже несколько часов: если так продолжится, обещание на этот месяц будет нарушено примерно через 5 дней.",
-            "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
-            "dashboard": "/d/journey-cabinet-api"
-          }
-        },
-        {
-          "alert": "CabinetReadsLatencyRuBudgetBurnTicket",
-          "expr": "slo:cabinet_reads_latency_ru:bad_ratio:rate3d > 0.05 and slo:cabinet_reads_latency_ru:bad_ratio:rate6h > 0.05",
-          "for": "1h",
-          "labels": {
-            "severity": "ticket",
-            "slo": "cabinet_reads_latency_ru",
-            "journey": "cabinet_api"
-          },
-          "annotations": {
-            "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в России",
-            "description": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев понемногу больше нормы уже три дня: если ничего не делать, обещание будет нарушено до конца месяца.",
+            "summary": "Кабинет открывается медленно",
+            "description": "Мы обещаем, что 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев понемногу больше нормы уже три дня: если ничего не делать, обещание будет нарушено до конца месяца.",
             "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
             "dashboard": "/d/journey-cabinet-api"
           }

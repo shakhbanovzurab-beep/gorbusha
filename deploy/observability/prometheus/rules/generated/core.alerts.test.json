@@ -8,139 +8,40 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "slo:cabinet_reads_latency_eu:bad_ratio:rate5m{slo=\"cabinet_reads_latency_eu\",journey=\"cabinet_api\"}",
+          "series": "slo:cabinet_reads_latency:bad_ratio:rate5m{slo=\"cabinet_reads_latency\",journey=\"cabinet_api\"}",
           "values": "0x10 1x80 0x60"
         },
         {
-          "series": "slo:cabinet_reads_latency_eu:bad_ratio:rate30m{slo=\"cabinet_reads_latency_eu\",journey=\"cabinet_api\"}",
+          "series": "slo:cabinet_reads_latency:bad_ratio:rate30m{slo=\"cabinet_reads_latency\",journey=\"cabinet_api\"}",
           "values": "0x10 1x80 0x60"
         },
         {
-          "series": "slo:cabinet_reads_latency_eu:bad_ratio:rate1h{slo=\"cabinet_reads_latency_eu\",journey=\"cabinet_api\"}",
+          "series": "slo:cabinet_reads_latency:bad_ratio:rate1h{slo=\"cabinet_reads_latency\",journey=\"cabinet_api\"}",
           "values": "0x10 1x80 0x60"
         },
         {
-          "series": "slo:cabinet_reads_latency_eu:bad_ratio:rate6h{slo=\"cabinet_reads_latency_eu\",journey=\"cabinet_api\"}",
+          "series": "slo:cabinet_reads_latency:bad_ratio:rate6h{slo=\"cabinet_reads_latency\",journey=\"cabinet_api\"}",
           "values": "0x10 1x80 0x60"
         },
         {
-          "series": "slo:cabinet_reads_latency_eu:bad_ratio:rate3d{slo=\"cabinet_reads_latency_eu\",journey=\"cabinet_api\"}",
-          "values": "0x10 1x80 0x60"
-        }
-      ],
-      "alert_rule_test": [
-        {
-          "eval_time": "80m",
-          "alertname": "CabinetReadsLatencyEuBudgetBurnFast",
-          "exp_alerts": [
-            {
-              "exp_labels": {
-                "severity": "page",
-                "slo": "cabinet_reads_latency_eu",
-                "journey": "cabinet_api"
-              },
-              "exp_annotations": {
-                "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в ЕС",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев сейчас очень много: если так продолжится, обещание на этот месяц будет нарушено примерно через 2 дня.",
-                "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
-                "dashboard": "/d/journey-cabinet-api"
-              }
-            }
-          ]
-        },
-        {
-          "eval_time": "80m",
-          "alertname": "CabinetReadsLatencyEuBudgetBurnSlow",
-          "exp_alerts": [
-            {
-              "exp_labels": {
-                "severity": "page",
-                "slo": "cabinet_reads_latency_eu",
-                "journey": "cabinet_api"
-              },
-              "exp_annotations": {
-                "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в ЕС",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев больше нормы уже несколько часов: если так продолжится, обещание на этот месяц будет нарушено примерно через 5 дней.",
-                "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
-                "dashboard": "/d/journey-cabinet-api"
-              }
-            }
-          ]
-        },
-        {
-          "eval_time": "80m",
-          "alertname": "CabinetReadsLatencyEuBudgetBurnTicket",
-          "exp_alerts": [
-            {
-              "exp_labels": {
-                "severity": "ticket",
-                "slo": "cabinet_reads_latency_eu",
-                "journey": "cabinet_api"
-              },
-              "exp_annotations": {
-                "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в ЕС",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев понемногу больше нормы уже три дня: если ничего не делать, обещание будет нарушено до конца месяца.",
-                "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
-                "dashboard": "/d/journey-cabinet-api"
-              }
-            }
-          ]
-        },
-        {
-          "eval_time": "150m",
-          "alertname": "CabinetReadsLatencyEuBudgetBurnFast",
-          "exp_alerts": []
-        },
-        {
-          "eval_time": "150m",
-          "alertname": "CabinetReadsLatencyEuBudgetBurnSlow",
-          "exp_alerts": []
-        },
-        {
-          "eval_time": "150m",
-          "alertname": "CabinetReadsLatencyEuBudgetBurnTicket",
-          "exp_alerts": []
-        }
-      ]
-    },
-    {
-      "interval": "1m",
-      "input_series": [
-        {
-          "series": "slo:cabinet_reads_latency_ru:bad_ratio:rate5m{slo=\"cabinet_reads_latency_ru\",journey=\"cabinet_api\"}",
-          "values": "0x10 1x80 0x60"
-        },
-        {
-          "series": "slo:cabinet_reads_latency_ru:bad_ratio:rate30m{slo=\"cabinet_reads_latency_ru\",journey=\"cabinet_api\"}",
-          "values": "0x10 1x80 0x60"
-        },
-        {
-          "series": "slo:cabinet_reads_latency_ru:bad_ratio:rate1h{slo=\"cabinet_reads_latency_ru\",journey=\"cabinet_api\"}",
-          "values": "0x10 1x80 0x60"
-        },
-        {
-          "series": "slo:cabinet_reads_latency_ru:bad_ratio:rate6h{slo=\"cabinet_reads_latency_ru\",journey=\"cabinet_api\"}",
-          "values": "0x10 1x80 0x60"
-        },
-        {
-          "series": "slo:cabinet_reads_latency_ru:bad_ratio:rate3d{slo=\"cabinet_reads_latency_ru\",journey=\"cabinet_api\"}",
+          "series": "slo:cabinet_reads_latency:bad_ratio:rate3d{slo=\"cabinet_reads_latency\",journey=\"cabinet_api\"}",
           "values": "0x10 1x80 0x60"
         }
       ],
       "alert_rule_test": [
         {
           "eval_time": "80m",
-          "alertname": "CabinetReadsLatencyRuBudgetBurnFast",
+          "alertname": "CabinetReadsLatencyBudgetBurnFast",
           "exp_alerts": [
             {
               "exp_labels": {
-                "severity": "ticket",
-                "slo": "cabinet_reads_latency_ru",
+                "severity": "page",
+                "slo": "cabinet_reads_latency",
                 "journey": "cabinet_api"
               },
               "exp_annotations": {
-                "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в России",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев сейчас очень много: если так продолжится, обещание на этот месяц будет нарушено примерно через 2 дня.",
+                "summary": "Кабинет открывается медленно",
+                "description": "Мы обещаем, что 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев сейчас очень много: если так продолжится, обещание на этот месяц будет нарушено примерно через 2 дня.",
                 "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
                 "dashboard": "/d/journey-cabinet-api"
               }
@@ -149,17 +50,17 @@
         },
         {
           "eval_time": "80m",
-          "alertname": "CabinetReadsLatencyRuBudgetBurnSlow",
+          "alertname": "CabinetReadsLatencyBudgetBurnSlow",
           "exp_alerts": [
             {
               "exp_labels": {
-                "severity": "ticket",
-                "slo": "cabinet_reads_latency_ru",
+                "severity": "page",
+                "slo": "cabinet_reads_latency",
                 "journey": "cabinet_api"
               },
               "exp_annotations": {
-                "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в России",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев больше нормы уже несколько часов: если так продолжится, обещание на этот месяц будет нарушено примерно через 5 дней.",
+                "summary": "Кабинет открывается медленно",
+                "description": "Мы обещаем, что 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев больше нормы уже несколько часов: если так продолжится, обещание на этот месяц будет нарушено примерно через 5 дней.",
                 "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
                 "dashboard": "/d/journey-cabinet-api"
               }
@@ -168,17 +69,17 @@
         },
         {
           "eval_time": "80m",
-          "alertname": "CabinetReadsLatencyRuBudgetBurnTicket",
+          "alertname": "CabinetReadsLatencyBudgetBurnTicket",
           "exp_alerts": [
             {
               "exp_labels": {
                 "severity": "ticket",
-                "slo": "cabinet_reads_latency_ru",
+                "slo": "cabinet_reads_latency",
                 "journey": "cabinet_api"
               },
               "exp_annotations": {
-                "summary": "Кабинет открывается медленно у людей, чьи данные хранятся в России",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев понемногу больше нормы уже три дня: если ничего не делать, обещание будет нарушено до конца месяца.",
+                "summary": "Кабинет открывается медленно",
+                "description": "Мы обещаем, что 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды. Сбоев понемногу больше нормы уже три дня: если ничего не делать, обещание будет нарушено до конца месяца.",
                 "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
                 "dashboard": "/d/journey-cabinet-api"
               }
@@ -187,17 +88,17 @@
         },
         {
           "eval_time": "150m",
-          "alertname": "CabinetReadsLatencyRuBudgetBurnFast",
+          "alertname": "CabinetReadsLatencyBudgetBurnFast",
           "exp_alerts": []
         },
         {
           "eval_time": "150m",
-          "alertname": "CabinetReadsLatencyRuBudgetBurnSlow",
+          "alertname": "CabinetReadsLatencyBudgetBurnSlow",
           "exp_alerts": []
         },
         {
           "eval_time": "150m",
-          "alertname": "CabinetReadsLatencyRuBudgetBurnTicket",
+          "alertname": "CabinetReadsLatencyBudgetBurnTicket",
           "exp_alerts": []
         }
       ]

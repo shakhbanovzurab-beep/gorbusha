@@ -8,7 +8,6 @@ cost within a tenth of the baseline, and its answer within the budgets in all 16
 import pytest
 
 from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.application.eval_runner import EvalRunner
 from gorbusha.features.agent.application.eval_suites import scripted_languages, scripted_trajectory
 from gorbusha.features.agent.domain.eval_cases import EvalScenario
@@ -46,12 +45,12 @@ async def test_a_scenario_is_answered_within_its_budgets_in_every_language(
 
 
 async def test_the_people_an_evaluation_makes_up_leave_nothing_behind(
-    eval_runner: EvalRunner, homes: DatabaseAccess, run_slot: RunSlot
+    eval_runner: EvalRunner, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    del homes
+    del db
     for scenario in SCENARIOS[:3]:
         await scripted_trajectory(eval_runner, scenario)
 
-    left = await fetch_rows(run_slot.claimed.connections[Home.EU], LEFT_BEHIND, ())
+    left = await fetch_rows(run_slot.claimed.connection, LEFT_BEHIND, ())
 
     assert left[0]["n"] == 0

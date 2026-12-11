@@ -1,4 +1,4 @@
-"""The directory key: the only trace of an email outside its home (§6, nfr-4, inv-2)."""
+"""The directory key: the only trace of an email outside (§6, nfr-4, inv-2)."""
 
 import hashlib
 import hmac

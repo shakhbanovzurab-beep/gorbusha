@@ -3,7 +3,7 @@
 The case keeps the person's question, each round's calls with the digests the model read, the
 answer's sources by kind and title, and the answer — the person's name masked everywhere,
 attachments left out — with the run's model, tier, toolsets, the policy's version and the
-answer's language. It lives in the person's home beside the rating and never leaves it.
+answer's language. It lives in the database beside the rating and never leaves it.
 """
 
 import hashlib

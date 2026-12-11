@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.workspaces.application.admission import Admission
@@ -52,25 +51,23 @@ def ports_with(seats: FixedSeats | None) -> PortDirectory:
     return ports
 
 
-def services(homes: DatabaseAccess, seats: FixedSeats | None) -> Services:
+def services(db: DatabaseAccess, seats: FixedSeats | None) -> Services:
     outbox, audit, ports = (
         EventOutbox(EventTypes(list(WORKSPACES.events))),
         WorkspaceAuditLog(),
         ports_with(seats),
     )
     return Services(
-        Lifecycle(homes.transactions, outbox, audit, ports),
-        Admission(homes.transactions, outbox, audit, ports),
-        Members(homes.transactions, outbox, audit),
-        Teams(homes.transactions, outbox, audit),
+        Lifecycle(db.transactions, outbox, audit, ports),
+        Admission(db.transactions, outbox, audit, ports),
+        Members(db.transactions, outbox, audit),
+        Teams(db.transactions, outbox, audit),
     )
 
 
-async def created(
-    found: Services, home: Home, owner: uuid.UUID, name: str = "Acme"
-) -> CreatedWorkspace:
-    """A workspace the owner created in their home."""
-    return await found.lifecycle.create(TenancyScope(home, owner), name, seats=5)
+async def created(found: Services, owner: uuid.UUID, name: str = "Acme") -> CreatedWorkspace:
+    """A workspace the owner created in."""
+    return await found.lifecycle.create(TenancyScope(owner), name, seats=5)
 
 
 async def audit_actions(connection: Connection) -> list[str]:

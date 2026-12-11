@@ -5,7 +5,6 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from gorbusha.core.ai.errors import AiCallError, AiFailure
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.application.lost_runs import LostRuns
 from gorbusha.features.agent.infrastructure.run_keys import FLEET_WORKERS, lease_key, log_key
 from gorbusha.features.billing.contracts import TokenRoute
@@ -14,19 +13,17 @@ from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.harness.connections import fetch_rows
 
 
-def auth(person: uuid.UUID, home: Home = Home.EU) -> dict[str, str]:
+def auth(person: uuid.UUID) -> dict[str, str]:
     """The test's bearer of the person."""
-    return {"Authorization": f"Bearer person:{person}:{home.value}"}
+    return {"Authorization": f"Bearer person:{person}"}
 
 
 async def test_refusals_come_before_the_stream(turn_bench: TurnBench) -> None:
-    person, russian = uuid.uuid4(), uuid.uuid4()
+    person = uuid.uuid4()
     thread = await turn_bench.thread(person)
-    theirs = await turn_bench.thread(russian, Home.RU)
 
     empty = await turn_bench.ask(person, thread, "   ")
     stranger = await turn_bench.ask(uuid.uuid4(), thread)
-    unconsented = await turn_bench.ask(russian, theirs, home=Home.RU)
     turn_bench.terms.route = TokenRoute.STOP
     spent = await turn_bench.ask(person, thread)
     turn_bench.terms.route = TokenRoute.WITHIN_ALLOWANCE
@@ -37,10 +34,6 @@ async def test_refusals_come_before_the_stream(turn_bench: TurnBench) -> None:
         (422, "question_invalid"),
         (404, "thread_not_found"),
     ]
-    assert (unconsented.status_code, unconsented.json()["error"]["code"]) == (
-        403,
-        "consent_required",
-    )
     assert (spent.status_code, spent.json()["error"]["params"]) == (
         402,
         {"limit": "standard_daily_tokens"},
@@ -66,9 +59,7 @@ async def test_a_person_has_at_most_two_runs_at_once(turn_bench: TurnBench) -> N
     await asyncio.gather(*running, return_exceptions=True)
 
 
-async def test_a_failing_model_fails_the_run_once_and_keeps_its_text(
-    turn_bench: TurnBench,
-) -> None:
+async def test_a_failing_model_fails_the_run_once_and_keeps_its_text(turn_bench: TurnBench) -> None:
     person = uuid.uuid4()
     thread = await turn_bench.thread(person)
     turn_bench.model.failure = AiCallError(AiFailure.PROVIDER_ERROR)
@@ -103,7 +94,7 @@ async def test_a_lost_worker_s_run_is_swept_once(turn_bench: TurnBench) -> None:
             parts.telemetry.metrics,
             lambda: later,
         )
-        first, again = await swept.sweep(Home.EU), await swept.sweep(Home.EU)
+        first, again = await swept.sweep(), await swept.sweep()
     events = stream_of(await asked)
 
     assert (first, again) == (1, 0)

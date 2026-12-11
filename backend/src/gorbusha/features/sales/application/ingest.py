@@ -8,10 +8,9 @@ from uuid import UUID
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.sales.application.reads import SaleFacts, sale_facts
@@ -38,17 +37,15 @@ class IngestResult:
 class SalesIngest:
     """Records a sale and makes a repeat of the same request harmless."""
 
-    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox) -> None:
         self._transactions = transactions
         self._outbox = outbox
 
-    async def record(
-        self, home: Home, org_id: UUID, draft: SaleDraft, idempotency_key: str
-    ) -> IngestResult:
+    async def record(self, org_id: UUID, draft: SaleDraft, idempotency_key: str) -> IngestResult:
         """Insert the sale, or return/update the one the key or external id already names."""
         digest = request_hash(draft)
         _validate(draft)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             keyed = await session.scalar(
                 select(Sale).where(Sale.org_id == org_id, Sale.idempotency_key == idempotency_key)
             )

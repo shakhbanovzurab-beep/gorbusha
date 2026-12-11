@@ -1,4 +1,4 @@
-"""The cabinet's library over the slot's homes: its routes, a person's token, seeded meetings.
+"""The cabinet's library over the slot's database: its routes, a person's token, seeded meetings.
 
 `seed` writes a meeting the way the pipeline leaves it: its lines, participants and
 speakers, and — when it has notes — the write-up, the map and the findings of its run;
@@ -20,7 +20,6 @@ from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import AUTHENTICATOR
@@ -69,9 +68,8 @@ KIND_OF = {"key_points": "key_point", "decisions": "decision", "action_items": "
 
 @dataclass(frozen=True, slots=True)
 class Seeded:
-    """A seeded meeting: its owner's home and id, the meeting and its run."""
+    """A seeded meeting: its owner's id, the meeting and its run."""
 
-    home: Home
     owner: uuid.UUID
     meeting_id: uuid.UUID
     run_id: uuid.UUID
@@ -134,11 +132,11 @@ def notes_rows(seed: MeetingSeed, meeting_id: uuid.UUID, run_id: uuid.UUID) -> l
     return [note, *findings]
 
 
-async def seed_meeting(homes: DatabaseAccess, seed: MeetingSeed, home: Home = Home.EU) -> Seeded:
+async def seed_meeting(db: DatabaseAccess, seed: MeetingSeed) -> Seeded:
     """Write a meeting with its lines, people, notes and latest run."""
     meeting_id, run_id = uuid.uuid4(), uuid.uuid4()
     ended = seed.started_at + timedelta(seconds=seed.seconds)
-    async with homes.transactions.begin(TenancyScope(home, seed.owner)) as session:
+    async with db.transactions.begin(TenancyScope(seed.owner)) as session:
         session.add(
             MeetingRecord(
                 id=meeting_id, user_id=seed.owner, title=seed.title, status="completed",
@@ -156,7 +154,7 @@ async def seed_meeting(homes: DatabaseAccess, seed: MeetingSeed, home: Home = Ho
             )
         )  # fmt: skip
         session.add_all(meeting_children(seed, meeting_id, run_id))
-    return Seeded(home, seed.owner, meeting_id, run_id)
+    return Seeded(seed.owner, meeting_id, run_id)
 
 
 def meeting_children(seed: MeetingSeed, meeting_id: uuid.UUID, run_id: uuid.UUID) -> list[Any]:
@@ -187,26 +185,28 @@ def meeting_children(seed: MeetingSeed, meeting_id: uuid.UUID, run_id: uuid.UUID
 
 @dataclass
 class LibraryBench:
-    """The library's client and the slot's homes."""
+    """The library's client and the slot's database."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
 
-    async def seed(self, seed: MeetingSeed, home: Home = Home.EU) -> Seeded:
+    async def seed(self, seed: MeetingSeed) -> Seeded:
         """Write a meeting with its lines, people, notes and latest run."""
-        return await seed_meeting(self.homes, seed, home)
+        return await seed_meeting(self.db, seed)
 
     async def folder(
-        self, owner: uuid.UUID, name: str = "Клиенты", home: Home = Home.EU
+        self,
+        owner: uuid.UUID,
+        name: str = "Клиенты",
     ) -> uuid.UUID:
         """A folder of the person's."""
         folder_id = uuid.uuid4()
-        async with self.homes.transactions.begin(TenancyScope(home, owner)) as session:
+        async with self.db.transactions.begin(TenancyScope(owner)) as session:
             session.add(FolderRecord(id=folder_id, user_id=owner, name=name, color="green"))
         return folder_id
 
     async def get(self, who: uuid.UUID, path: str, **params: str | int) -> httpx.Response:
-        """A GET as the person, in the EU home."""
+        """A GET as the person, in the database."""
         return await self.http.get(path, params=params, headers=bearer(who))
 
     async def every(self, who: uuid.UUID, path: str, **params: str | int) -> list[Json]:
@@ -224,9 +224,9 @@ class LibraryBench:
                 return items
 
 
-def bearer(who: uuid.UUID, home: Home = Home.EU) -> dict[str, str]:
+def bearer(who: uuid.UUID) -> dict[str, str]:
     """The person's Authorization header."""
-    return {"Authorization": f"Bearer person:{who}:{home.value}"}
+    return {"Authorization": f"Bearer person:{who}"}
 
 
 OUTBOX = EventOutbox(EventTypes([*NOTES.events, *WORKSPACES.events]))
@@ -246,9 +246,9 @@ def library_ports() -> PortDirectory:
 
 
 @pytest_asyncio.fixture
-async def library_bench(homes: DatabaseAccess) -> AsyncIterator[LibraryBench]:
-    """The library and a meeting's content over the slot's homes."""
-    ports, transactions = library_ports(), homes.transactions
+async def library_bench(db: DatabaseAccess) -> AsyncIterator[LibraryBench]:
+    """The library and a meeting's content over the slot's database."""
+    ports, transactions = library_ports(), db.transactions
     effects = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
     # Порядок как в модуле: папки, счётчики и шаблоны раньше /v1/notes/{meeting_id}.
     routers = (
@@ -265,4 +265,4 @@ async def library_bench(homes: DatabaseAccess) -> AsyncIterator[LibraryBench]:
         ),
     )
     async with client_of(build_probe_app(extra=routers).app) as http:
-        yield LibraryBench(http, homes)
+        yield LibraryBench(http, db)

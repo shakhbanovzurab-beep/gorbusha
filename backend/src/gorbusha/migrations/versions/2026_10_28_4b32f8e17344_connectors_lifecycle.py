@@ -11,19 +11,17 @@ from typing import Final
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "4b32f8e17344"
 down_revision: str | None = "81bcb965a31c"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 GRANTS: Final = "connector_grants"
 SECRETS: Final = "connector_grant_secrets"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the revocation's due column and the due indexes."""
     del scope
@@ -47,7 +45,6 @@ def upgrade(scope: MigrationScope) -> None:
     )  # fmt: skip
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop what this revision added, the keep-alive's first index back."""
     del scope

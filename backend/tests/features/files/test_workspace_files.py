@@ -11,7 +11,6 @@ import pytest
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.files.channels.http.files import build_files_router
 from gorbusha.features.files.channels.subscriptions import subscriptions
@@ -26,8 +25,6 @@ from tests.features.workspaces.test_knowledge_transfer import join, share
 from tests.harness.connections import Connection, fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
-
-HOME = Home.EU
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,11 +41,11 @@ class Company:
     carol_in_b: uuid.UUID
 
 
-async def company(homes: DatabaseAccess) -> Company:
-    found = services(homes, FixedSeats(paid=10))
-    alice, bob, carol, frank = (person(HOME, uuid.uuid4()) for _ in range(4))
-    org_a = (await created(found, HOME, alice.user_id)).org_id
-    org_b = (await created(found, HOME, frank.user_id)).org_id
+async def company(db: DatabaseAccess) -> Company:
+    found = services(db, FixedSeats(paid=10))
+    alice, bob, carol, frank = (person(uuid.uuid4()) for _ in range(4))
+    org_a = (await created(found, alice.user_id)).org_id
+    org_b = (await created(found, frank.user_id)).org_id
     carol_in_a = await join(found, org_a, carol.user_id)
     await join(found, org_a, bob.user_id)
     carol_in_b = await join(found, org_b, carol.user_id)
@@ -92,10 +89,10 @@ async def items(connection: Connection) -> list[tuple[uuid.UUID, str]]:
 
 
 async def test_a_transferred_file_leaves_my_files_and_every_other_workspace(
-    file_bench: FileBench, homes: DatabaseAccess, run_slot: RunSlot
+    file_bench: FileBench, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[HOME]
-    people = await company(homes)
+    connection = run_slot.claimed.connection
+    people = await company(db)
     file_id = await shared_file(file_bench, connection, people, "Plan.pdf")
     unshared = await file_bench.file(people.carol, "Draft.pdf", b"%PDF" * 10)
     app = build_probe_app(
@@ -105,7 +102,7 @@ async def test_a_transferred_file_leaves_my_files_and_every_other_workspace(
             ),
         )
     ).app
-    headers = {"Authorization": f"Bearer person:{people.carol.user_id}:{HOME.value}"}
+    headers = {"Authorization": f"Bearer person:{people.carol.user_id}"}
     into_a = {"workspace_id": str(people.org_a)}
     async with client_of(app) as http:
         refused = await http.post(f"/v1/files/{unshared.id}/transfer", json=into_a, headers=headers)
@@ -143,10 +140,10 @@ async def test_a_transferred_file_leaves_my_files_and_every_other_workspace(
 
 
 async def test_a_transfer_and_a_deletion_of_one_file_never_deadlock(
-    file_bench: FileBench, homes: DatabaseAccess, run_slot: RunSlot
+    file_bench: FileBench, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[HOME]
-    people = await company(homes)
+    connection = run_slot.claimed.connection
+    people = await company(db)
     file_id = await shared_file(file_bench, connection, people, "Plan.pdf")
 
     outcomes = await asyncio.gather(
@@ -161,15 +158,15 @@ async def test_a_transfer_and_a_deletion_of_one_file_never_deadlock(
 
 
 async def test_a_departed_member_s_workspace_files_pass_to_the_owner_and_her_own_stay(
-    file_bench: FileBench, homes: DatabaseAccess, run_slot: RunSlot
+    file_bench: FileBench, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[HOME]
-    people = await company(homes)
+    connection = run_slot.claimed.connection
+    people = await company(db)
     given = await shared_file(file_bench, connection, people, "Plan.pdf")
     own = await shared_file(file_bench, connection, people, "Notes.pdf")
     await file_bench.transfers.transfer(people.carol, given, people.org_a)
-    found = services(homes, FixedSeats(paid=10))
-    as_alice = TenancyScope(HOME, people.alice.user_id, people.org_a)
+    found = services(db, FixedSeats(paid=10))
+    as_alice = TenancyScope(people.alice.user_id, people.org_a)
     await found.members.remove(as_alice, people.carol_in_a)
     removed = MemberRemoved.model_validate(
         await fetch_value(
@@ -195,10 +192,10 @@ async def test_a_departed_member_s_workspace_files_pass_to_the_owner_and_her_own
 
 
 async def test_a_deleted_workspace_s_files_go_and_only_their_orphaned_objects_with_them(
-    file_bench: FileBench, homes: DatabaseAccess, run_slot: RunSlot
+    file_bench: FileBench, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[HOME]
-    people = await company(homes)
+    connection = run_slot.claimed.connection
+    people = await company(db)
     kept = await shared_file(file_bench, connection, people, "Plan.pdf")
     lost = await shared_file(file_bench, connection, people, "Notes.pdf")
     copy = await file_bench.manager.copy(people.carol, kept, None)
@@ -209,15 +206,15 @@ async def test_a_deleted_workspace_s_files_go_and_only_their_orphaned_objects_wi
         for row in await fetch_rows(connection, "SELECT id, object_key FROM storage_files")
     }
     consumer = files_consumer(file_bench, "files.erase_with_workspace")
-    scope = TenancyScope(HOME, org_id=people.org_a)
+    scope = TenancyScope(org_id=people.org_a)
 
     await deliver(file_bench, consumer, WorkspaceDeleted(org_id=people.org_a), scope)
     await deliver(file_bench, consumer, WorkspaceDeleted(org_id=people.org_a), scope)
-    await file_bench.uploads.deleter.retry(HOME)
+    await file_bench.uploads.deleter.retry()
 
     left = await fetch_rows(connection, "SELECT id FROM storage_files")
     assert [row["id"] for row in left] == [copy.id]
-    objects = file_bench.uploads.objects[HOME]
+    objects = file_bench.uploads.objects
     assert await objects.head(keys[kept]) is not None
     assert await objects.head(keys[lost]) is None
     erased = await fetch_rows(
@@ -228,10 +225,10 @@ async def test_a_deleted_workspace_s_files_go_and_only_their_orphaned_objects_wi
 
 
 async def test_a_deleted_file_leaves_every_workspace_it_was_shared_in(
-    file_bench: FileBench, homes: DatabaseAccess, run_slot: RunSlot
+    file_bench: FileBench, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[HOME]
-    people = await company(homes)
+    connection = run_slot.claimed.connection
+    people = await company(db)
     file_id = await shared_file(file_bench, connection, people, "Plan.pdf")
     await file_bench.manager.delete(people.carol, file_id)
     deleted = await fetch_value(
@@ -239,7 +236,7 @@ async def test_a_deleted_file_leaves_every_workspace_it_was_shared_in(
     )
     [consumer] = DeletedFiles(file_bench.outbox).subscriptions()
     event = consumer.event.model_validate(deleted)
-    scope = TenancyScope(HOME, people.carol.user_id)
+    scope = TenancyScope(people.carol.user_id)
 
     await deliver(file_bench, consumer, event, scope)
     await deliver(file_bench, consumer, event, scope)

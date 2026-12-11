@@ -58,11 +58,9 @@ from gorbusha.features.identity.infrastructure.registration_routes import Regist
 from gorbusha.features.identity.infrastructure.session_records import SESSION_MODELS
 from gorbusha.features.identity.infrastructure.sign_in_failures import SignInFailures
 from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
-from gorbusha.features.identity.infrastructure.transfer_records import TRANSFER_MODELS
 from gorbusha.features.identity.objectives import IDENTITY_MONITORS, SIGN_IN_OBJECTIVES
 from gorbusha.features.identity.settings import IdentitySettings, identity_secrets_safe
 from gorbusha.features.identity.social_wiring import social_routers
-from gorbusha.features.identity.transfer_wiring import transfer_parts
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, REGISTRATION_ACCOUNTS
 
 # Страница кабинета, на которую ведёт ссылка сброса пароля (SM-7).
@@ -85,7 +83,6 @@ IDENTITY_ACCOUNT_DATA: Final = AccountDataSpec(
         TableCoverage("account_deletions", Treatment.ERASE),
         TableCoverage("data_export_jobs", Treatment.ERASE),
         # Журнал переноса — запись о нём; уходит через 30 дней после конца.
-        TableCoverage("home_transfers", Treatment.EXPIRES),
     ),
     prefixes=(AVATAR_PREFIX, EXPORT_PREFIX),
 )
@@ -114,7 +111,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     cookies = CookiePolicy(settings.identity_cookie_secure, settings.identity_cookie_domain)
     routes = RegistrationRoutes(services.valkey)
     sessions = Sessions(
-        services.transactions, directory, codec, keys[0].secret.get_secret_value().encode(),
+        services.transactions, codec, keys[0].secret.get_secret_value().encode(),
         DeletionWindow(services.outbox),
     )  # fmt: skip
     try:
@@ -130,7 +127,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 )
             )  # fmt: skip
             markers = AccountMarkers(services.valkey)
-            authenticator = TokenAuthenticator(codec, directory, markers)
+            authenticator = TokenAuthenticator(codec, markers)
             journal = ConsentJournal()
             profiles = Profiles(services.transactions, journal, services.objects, services.outbox)
             passwords = Passwords(
@@ -177,13 +174,12 @@ def _account_data_parts(
     markers: AccountMarkers,
     access: tuple[PasswordHasher, CookiePolicy],
 ) -> list[FeatureParts]:
-    """Deletion, export, the admin and transfers: the parts built on the account data."""
+    """Deletion, export and the admin: the parts built on the account data."""
     lookup = directory[0]
     return [
         deletion_parts(services, lookup, markers, access[1]),
         export_parts(services),
         admin_parts(services, directory, markers, access),
-        transfer_parts(services, lookup, markers),
     ]
 
 
@@ -232,7 +228,6 @@ IDENTITY: Final = FeatureModule(
         *DELETION_MODELS,
         *EXPORT_MODELS,
         *OPERATOR_MODELS,
-        *TRANSFER_MODELS,
     ),
     events=IDENTITY_EVENTS,
     production_checks=(identity_secrets_safe,),

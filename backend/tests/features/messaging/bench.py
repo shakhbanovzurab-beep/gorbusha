@@ -10,7 +10,6 @@ import pytest_asyncio
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.contracts.held_objects import (
@@ -25,9 +24,7 @@ from gorbusha.features.identity.contracts import (
     AccountProfileReader,
 )
 from gorbusha.features.identity.contracts.avatars import AVATAR_URLS, AvatarUrlReader
-from gorbusha.features.messaging.application.attachment_releases import (
-    MessageAttachmentReleases,
-)
+from gorbusha.features.messaging.application.attachment_releases import MessageAttachmentReleases
 from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import Messages
 from gorbusha.features.messaging.application.presence import PresenceReader
@@ -77,8 +74,8 @@ class Held:
         self.objects[held_id] = item
         return item
 
-    async def limit(self, home: Home, user_id: uuid.UUID) -> int | None:
-        del home, user_id
+    async def limit(self, user_id: uuid.UUID) -> int | None:
+        del user_id
         return None
 
     async def from_upload(
@@ -102,8 +99,8 @@ class Held:
         self.released.extend(held_ids)
         return ()
 
-    async def discard(self, home: Home, keys: Collection[str]) -> None:
-        del home, keys
+    async def discard(self, keys: Collection[str]) -> None:
+        del keys
 
     async def links(
         self, scope: object, held_ids: Collection[uuid.UUID]
@@ -117,8 +114,7 @@ class Held:
             for held_id in held_ids
         }
 
-    async def prepare(self, home: Home, held_ids: Collection[uuid.UUID]) -> None:
-        del home
+    async def prepare(self, held_ids: Collection[uuid.UUID]) -> None:
         self.prepared.extend(held_ids)
 
 
@@ -166,7 +162,7 @@ class NobodyOnline:
 
 @dataclass(frozen=True, slots=True)
 class Messaging:
-    homes: DatabaseAccess
+    db: DatabaseAccess
     ports: PortDirectory
     accounts: Accounts
     profiles: Profiles
@@ -180,7 +176,7 @@ class Messaging:
         self, store: uuid.UUID, supplier: uuid.UUID, user: uuid.UUID
     ) -> uuid.UUID:
         conversation_id = uuid.uuid4()
-        async with self.homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+        async with self.db.transactions.begin(TenancyScope(user, store)) as session:
             session.add(
                 Conversation(
                     id=conversation_id,
@@ -194,7 +190,7 @@ class Messaging:
 
 
 @pytest_asyncio.fixture
-async def messaging(homes: DatabaseAccess) -> Messaging:
+async def messaging(db: DatabaseAccess) -> Messaging:
     """The slice over the test's database, with fake account and profile readers."""
     ports = PortDirectory()
     accounts, profiles = Accounts(), Profiles()
@@ -214,15 +210,15 @@ async def messaging(homes: DatabaseAccess) -> Messaging:
     outbox = EventOutbox(EventTypes(MESSAGING_EVENTS))
     presence = cast("PresenceReader", NobodyOnline())
     topics = Topics()
-    releases = MessageAttachmentReleases(homes.transactions, ports)
+    releases = MessageAttachmentReleases(db.transactions, ports)
     return Messaging(
-        homes,
+        db,
         ports,
         accounts,
         profiles,
-        Conversations(homes.transactions, ports, outbox, presence, cast("MessageTopics", topics)),
+        Conversations(db.transactions, ports, outbox, presence, cast("MessageTopics", topics)),
         Messages(
-            homes.transactions,
+            db.transactions,
             ports,
             outbox,
             releases,

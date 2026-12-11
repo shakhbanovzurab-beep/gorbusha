@@ -1,8 +1,8 @@
-"""A TCP proxy in front of a home's PgBouncer for the database tests.
+"""A TCP proxy in front of's PgBouncer for the database tests.
 
 It counts request turns — a burst of bytes from the client after the server spoke — which
 is the number of round trips the client waited for. Without an upstream it accepts and
-drops every connection, as a home out of reach does; an upstream can be set later.
+drops every connection, as out of reach does; an upstream can be set later.
 """
 
 import asyncio
@@ -58,7 +58,7 @@ class CountingProxy:
             await self._server.wait_closed()
 
     async def cut(self) -> None:
-        """Cut every forwarded connection and drop new ones, as a home that went away does."""
+        """Cut every forwarded connection and drop new ones, as that went away does."""
         self.upstream = None
         for task in self._pipes:
             task.cancel()

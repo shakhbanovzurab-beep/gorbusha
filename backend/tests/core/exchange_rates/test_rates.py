@@ -1,4 +1,4 @@
-"""The Central Bank's rates: parsed strictly, stored in the EU home, read cached (ADR 0036)."""
+"""The Central Bank's rates: parsed strictly, stored in the database, read cached (ADR 0036)."""
 
 from decimal import Decimal
 
@@ -8,8 +8,7 @@ from prometheus_client import CollectorRegistry
 
 from gorbusha.core.exchange_rates.fetch import parse_rates, rate_fetch_handler
 from gorbusha.core.exchange_rates.rates import CurrencyPair, ExchangeRates
-from gorbusha.core.kernel.homes import Home
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -46,16 +45,16 @@ def test_an_answer_without_rates_gives_none(document: object) -> None:
 
 
 async def test_the_fetch_stores_both_pairs_and_the_port_reads_the_latest(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    fetch = rate_fetch_handler(homes.transactions, cbr(httpx.Response(200, json=DAILY)), CBR_URL)
-    rates = ExchangeRates(homes.transactions, CollectorRegistry())
+    fetch = rate_fetch_handler(db.transactions, cbr(httpx.Response(200, json=DAILY)), CBR_URL)
+    rates = ExchangeRates(db.transactions, CollectorRegistry())
     before = await rates.latest(CurrencyPair.USD_RUB)
 
-    await fetch.handle(HomeTaskPayload(home=Home.EU))
+    await fetch.handle(ScopedTaskPayload())
 
     stored = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT currency_pair, rate, source FROM exchange_rates ORDER BY currency_pair",
     )
     assert before is None
@@ -63,21 +62,21 @@ async def test_the_fetch_stores_both_pairs_and_the_port_reads_the_latest(
         ("EUR/RUB", Decimal("100.1234"), "cbr"),
         ("USD/RUB", Decimal("92.4512"), "cbr"),
     ]
-    fresh = ExchangeRates(homes.transactions, CollectorRegistry())
+    fresh = ExchangeRates(db.transactions, CollectorRegistry())
     latest = await fresh.latest(CurrencyPair.USD_RUB)
     assert latest is not None
     assert latest.value == Decimal("92.4512")
 
 
 async def test_a_failed_or_empty_answer_stores_nothing(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    empty = rate_fetch_handler(homes.transactions, cbr(httpx.Response(200, json={})), CBR_URL)
-    down = rate_fetch_handler(homes.transactions, cbr(httpx.Response(503)), CBR_URL)
+    empty = rate_fetch_handler(db.transactions, cbr(httpx.Response(200, json={})), CBR_URL)
+    down = rate_fetch_handler(db.transactions, cbr(httpx.Response(503)), CBR_URL)
 
-    await empty.handle(HomeTaskPayload(home=Home.EU))
+    await empty.handle(ScopedTaskPayload())
     with pytest.raises(httpx.HTTPStatusError):
-        await down.handle(HomeTaskPayload(home=Home.EU))
+        await down.handle(ScopedTaskPayload())
 
-    rows = await fetch_rows(run_slot.claimed.connections[Home.EU], "SELECT id FROM exchange_rates")
+    rows = await fetch_rows(run_slot.claimed.connection, "SELECT id FROM exchange_rates")
     assert rows == []

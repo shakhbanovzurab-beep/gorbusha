@@ -28,7 +28,7 @@ from gorbusha.core.tasks.declaration import (
     TaskHandler,
     TaskKind,
 )
-from gorbusha.core.tasks.payloads import HomeTaskPayload, TaskPayload, TaskSecret
+from gorbusha.core.tasks.payloads import ScopedTaskPayload, TaskPayload, TaskSecret
 from gorbusha.core.tasks.queues import STREAM_CAPACITY, TaskQueue, dead_letter_key, stream_key
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.core.tasks.stream import as_text
@@ -55,8 +55,8 @@ class Probe(TaskPayload):
     link: TaskSecret | None = None
 
 
-class HomeProbe(HomeTaskPayload):
-    """A home-scoped payload naming the row its task writes."""
+class HomeProbe(ScopedTaskPayload):
+    """A scoped payload naming the row its task writes."""
 
     record_id: UUID
 

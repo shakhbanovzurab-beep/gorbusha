@@ -1,22 +1,14 @@
 """Whiteboards' part of a person's data: boards and their scenes (G8.13)."""
 
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from typing import Final, cast
 
 from sqlalchemy import Table, delete
 
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
-from gorbusha.core.db.person_rows import (
-    PersonRows,
-    copy_person_rows,
-    person_digest,
-    person_lines,
-    tables_holding,
-    whole_rows,
-)
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.person_rows import PersonRows, person_lines, tables_holding
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.whiteboards.infrastructure.records import Scene, Whiteboard
 
@@ -49,16 +41,12 @@ SCENES: Final = PersonRows(
     ),
     key="whiteboard_id",
 )
-COPIED: Final = (
-    whole_rows(BOARD_TABLE, "id"),
-    whole_rows(SCENE_TABLE, "whiteboard_id"),
-)
 
 
 class WhiteboardsAccountData:
     """Exports, erases, copies and purges a person's boards and scenes."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     @property
@@ -67,7 +55,7 @@ class WhiteboardsAccountData:
 
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
         """The person's boards and scenes as JSON Lines files."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         yield ExportFile(
             "whiteboards.jsonl",
             person_lines(self._transactions, scope, BOARDS, account.user_id),
@@ -78,24 +66,9 @@ class WhiteboardsAccountData:
         )
 
     async def erase(self, account: AccountRef) -> None:
-        async with self._transactions.begin(TenancyScope(account.home, account.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(account.user_id)) as session:
             await session.execute(delete(Scene).where(Scene.user_id == account.user_id))
             await session.execute(delete(Whiteboard).where(Whiteboard.user_id == account.user_id))
-
-    async def copy(self, account: AccountRef, to_home: Home) -> None:
-        for rows in COPIED:
-            await copy_person_rows(
-                self._transactions, rows, account.user_id, (account.home, to_home)
-            )
-
-    async def manifest(self, account: AccountRef) -> Mapping[str, str]:
-        scope = TenancyScope(account.home, account.user_id)
-        return {
-            "whiteboards": await person_digest(self._transactions, scope, BOARDS, account.user_id),
-            "whiteboard_scenes": await person_digest(
-                self._transactions, scope, SCENES, account.user_id
-            ),
-        }
 
     async def purge(self, account: AccountRef) -> None:
         await self.erase(account)
@@ -103,7 +76,7 @@ class WhiteboardsAccountData:
     async def remains(self, account: AccountRef) -> tuple[str, ...]:
         return await tables_holding(
             self._transactions,
-            TenancyScope(account.home, account.user_id),
+            TenancyScope(account.user_id),
             (BOARD_TABLE, SCENE_TABLE),
             account.user_id,
         )

@@ -14,7 +14,6 @@ from enum import StrEnum
 from typing import Final
 
 from gorbusha.core.ai.requests import ReasoningEffort
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 FEATURE_NAME: Final = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
@@ -40,7 +39,7 @@ class CallOrigin(StrEnum):
 
 
 class PlatformAccount(StrEnum):
-    """Who pays for a call without a user (F6-C19); platform calls are recorded in the EU home."""
+    """Who pays for a call without a user (F6-C19); platform calls are recorded in the database."""
 
     LANDING_DEMO = "landing_demo"
     HELP_ASSISTANT = "help_assistant"
@@ -134,7 +133,7 @@ class CallContext:
     origin: CallOrigin
     scope: TenancyScope | None = None
     platform_account: PlatformAccount | None = None
-    # Согласие на передачу данных за границу: без него вызов из дома RU не уходит (nfr-14).
+    # Согласие на передачу данных провайдерам за границей (nfr-14); пишется в контекст вызова.
     cross_border_consent: bool = False
     deadline: timedelta | None = None
     # Потолки пользователя от вызывающего (тариф из billing); платформенные потолки — в настройках.
@@ -161,5 +160,5 @@ class CallContext:
 
     @property
     def payer_scope(self) -> TenancyScope:
-        """The scope the cost row is written in: the user's, or the EU home for the platform."""
-        return self.scope if self.scope is not None else TenancyScope(Home.EU)
+        """The scope the cost row is written in: the user's, or the database for the platform."""
+        return self.scope if self.scope is not None else TenancyScope()

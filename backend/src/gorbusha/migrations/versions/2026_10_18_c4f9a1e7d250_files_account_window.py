@@ -8,16 +8,14 @@ event applied, so events delivered out of order end where the latest one says.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "c4f9a1e7d250"
 down_revision: str | None = "b6e2d8f4a173"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the account's hiding to files and usage, and the time of its last event."""
     del scope
@@ -34,7 +32,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the account's hiding and the time of its last event."""
     del scope

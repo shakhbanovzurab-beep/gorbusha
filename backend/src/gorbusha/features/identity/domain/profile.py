@@ -1,9 +1,8 @@
 """Profile rules: names, work roles, time zones and which consents a person may change.
 
 Personal-data consent is not a switch: withdrawing it is deleting the account. Withdrawing
-cross-border consent stops every AI function for a Russian-home person, meeting
-transcription included, so it takes effect only after the cabinet showed exactly that
-and the person confirmed it (ID-D2).
+cross-border consent takes effect only after the cabinet showed what it means and the person
+confirmed it (ID-D2).
 """
 
 from enum import StrEnum

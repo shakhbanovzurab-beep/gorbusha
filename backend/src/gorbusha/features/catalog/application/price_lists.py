@@ -7,9 +7,8 @@ from uuid import UUID
 
 from sqlalchemy import delete, select, update
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -86,19 +85,17 @@ class PriceLists:
     """Creates, replaces, lists and deletes the account's price lists."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, tasks: ParseTaskSender
+        self, transactions: Transactions, ports: PortDirectory, tasks: ParseTaskSender
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._tasks = tasks
 
-    async def create(
-        self, home: Home, org_id: UUID, user_id: UUID, draft: PriceListDraft
-    ) -> PriceListFacts:
+    async def create(self, org_id: UUID, user_id: UUID, draft: PriceListDraft) -> PriceListFacts:
         """Claim the upload and queue its parse; the list waits in `processing`."""
         price_id = new_id()
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             name = await vendor_name(session, org_id, draft.vendor_id)
             claimed = await self._ports.get(UPLOADS).claim(
                 session, draft.upload_id, UploadPurpose.PRICE_LIST
@@ -123,19 +120,18 @@ class PriceLists:
                 )
             )
             facts = _facts(record, name)
-        await self._enqueue(home, org_id, user_id, price_id, claimed.object_key)
+        await self._enqueue(org_id, user_id, price_id, claimed.object_key)
         return facts
 
     async def replace(
         self,
-        home: Home,
         org_id: UUID,
         user_id: UUID,
         price_list_id: UUID,
         upload_id: UUID,
     ) -> PriceListFacts:
         """Replace the file; the old offers stay until the new file parses."""
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             record = await session.get(PriceList, price_list_id, with_for_update=True)
             if record is None:
                 raise AppError("price_list_not_found", HTTPStatus.NOT_FOUND)
@@ -159,12 +155,11 @@ class PriceLists:
                 )
             )
             facts = _facts(record, name)
-        await self._enqueue(home, org_id, user_id, price_list_id, claimed.object_key)
+        await self._enqueue(org_id, user_id, price_list_id, claimed.object_key)
         return facts
 
     async def reassign(
         self,
-        home: Home,
         org_id: UUID,
         user_id: UUID,
         price_list_id: UUID,
@@ -172,7 +167,7 @@ class PriceLists:
     ) -> PriceListFacts:
         """Move the list and its offers to another vendor; a running import is refused."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             record = await session.get(PriceList, price_list_id, with_for_update=True)
             if record is None:
                 raise AppError("price_list_not_found", HTTPStatus.NOT_FOUND)
@@ -200,11 +195,9 @@ class PriceLists:
                 await recompute_listings(session, org_id, product_ids, now)
             return _facts(record, name)
 
-    async def refresh(
-        self, home: Home, org_id: UUID, user_id: UUID, price_list_id: UUID
-    ) -> PriceListFacts:
+    async def refresh(self, org_id: UUID, user_id: UUID, price_list_id: UUID) -> PriceListFacts:
         """Parse the stored file again; the current offers stay until the new run succeeds."""
-        async with self._transactions.begin(TenancyScope(home, user_id, org_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             record = await session.get(PriceList, price_list_id, with_for_update=True)
             if record is None:
                 raise AppError("price_list_not_found", HTTPStatus.NOT_FOUND)
@@ -225,12 +218,11 @@ class PriceLists:
             )
             facts = _facts(record, name)
             file_key = record.file_key
-        await self._enqueue(home, org_id, user_id, price_list_id, file_key)
+        await self._enqueue(org_id, user_id, price_list_id, file_key)
         return facts
 
     async def list(
         self,
-        home: Home,
         org_id: UUID,
         *,
         kind: str | None = None,
@@ -250,25 +242,18 @@ class PriceLists:
             query = query.where(PriceList.vendor_id == vendor_id)
         if status is not None:
             query = query.where(PriceList.status == status)
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = await session.execute(query)
             return tuple(_facts(record, name) for record, name in rows)
 
-    async def detail(self, home: Home, org_id: UUID, price_list_id: UUID) -> PriceListDetail:
+    async def detail(self, org_id: UUID, price_list_id: UUID) -> PriceListDetail:
         """The list and its five latest parse runs."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             row = (
                 await session.execute(
                     select(PriceList, Vendor.name)
                     .join(Vendor, Vendor.id == PriceList.vendor_id)
-                    .where(
-                        PriceList.id == price_list_id,
-                        PriceList.org_id == org_id,
-                    )
+                    .where(PriceList.id == price_list_id, PriceList.org_id == org_id)
                 )
             ).one_or_none()
             if row is None:
@@ -296,10 +281,10 @@ class PriceLists:
                 ),
             )
 
-    async def delete(self, home: Home, org_id: UUID, price_list_id: UUID) -> None:
+    async def delete(self, org_id: UUID, price_list_id: UUID) -> None:
         """Remove the list, its offers and listings; products left without offers go too."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             record = await session.get(PriceList, price_list_id, with_for_update=True)
             if record is None:
                 raise AppError("price_list_not_found", HTTPStatus.NOT_FOUND)
@@ -325,7 +310,6 @@ class PriceLists:
 
     async def _enqueue(
         self,
-        home: Home,
         org_id: UUID,
         user_id: UUID,
         price_list_id: UUID,
@@ -333,7 +317,6 @@ class PriceLists:
     ) -> None:
         """Queue the parse after the commit; a refused queue marks the list failed."""
         payload = ParsePriceListPayload(
-            home=home,
             org_id=org_id,
             user_id=user_id,
             price_list_id=price_list_id,
@@ -342,12 +325,12 @@ class PriceLists:
         try:
             await self._tasks.send(PARSE_PRICE_LIST, payload)
         except TaskQueueUnavailableError:
-            await self._mark_failed(home, org_id, price_list_id, "queue_unavailable")
+            await self._mark_failed(org_id, price_list_id, "queue_unavailable")
             raise
 
-    async def _mark_failed(self, home: Home, org_id: UUID, price_list_id: UUID, code: str) -> None:
+    async def _mark_failed(self, org_id: UUID, price_list_id: UUID, code: str) -> None:
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             record = await session.get(PriceList, price_list_id, with_for_update=True)
             if record is not None:
                 record.status = "failed"

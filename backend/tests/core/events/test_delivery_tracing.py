@@ -11,11 +11,10 @@ from opentelemetry.trace import SpanKind
 from redis.asyncio import Redis
 
 from gorbusha.core.events.system import RELAY_OUTBOX
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.observability.log_context import log_context
 from gorbusha.core.observability.span_privacy import PrivateAttributesSampler
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.events.bench import Applied, NoteState, NoteWritten, event_bench, recording, runs
 from tests.core.observability.capture import captured_logs
@@ -41,22 +40,20 @@ def named(exporter: InMemorySpanExporter, name: str) -> ReadableSpan:
 
 @pytest.mark.usefixtures("probe_table")
 async def test_the_delivery_joins_the_producers_trace_and_request(
-    valkey: Redis, homes: DatabaseAccess, spans: tuple[TracerProvider, InMemorySpanExporter]
+    valkey: Redis, db: DatabaseAccess, spans: tuple[TracerProvider, InMemorySpanExporter]
 ) -> None:
     provider, exporter = spans
-    bench = event_bench(valkey, homes, [recording(INDEX, Applied())], tracer_provider=provider)
+    bench = event_bench(valkey, db, [recording(INDEX, Applied())], tracer_provider=provider)
     tracer = provider.get_tracer("tests")
 
     with tracer.start_as_current_span("request") as request, log_context(request_id="req-9"):
-        async with homes.transactions.begin(TenancyScope(Home.RU)) as session:
+        async with db.transactions.begin(TenancyScope()) as session:
             event_id = await bench.outbox.add(
                 session, NoteWritten(record_id=uuid.uuid4(), state=NoteState.DRAFT)
             )
     with captured_logs() as logs:
         async with running(bench.tasks.broker(TaskQueue.CRITICAL)), running(bench.tasks.broker()):
-            await bench.tasks.system.sender.send_tick(
-                RELAY_OUTBOX, HomeTaskPayload(home=Home.RU), Home.RU.value
-            )
+            await bench.tasks.system.sender.send_tick(RELAY_OUTBOX, ScopedTaskPayload())
             await eventually(runs(bench, TaskQueue.DEFAULT, f"events.{INDEX}", "succeeded"))
 
     producer = request.get_span_context()
@@ -83,4 +80,4 @@ async def test_the_delivery_joins_the_producers_trace_and_request(
         for line in logs.lines()
         if line["message"] == "Задача выполнена" and line["task_name"] == f"events.{INDEX}"
     ]
-    assert (line["request_id"], line["event_id"], line["home"]) == ("req-9", str(event_id), "ru")
+    assert (line["request_id"], line["event_id"]) == ("req-9", str(event_id))

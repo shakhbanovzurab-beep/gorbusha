@@ -8,7 +8,6 @@ from typing import Any
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.infrastructure.metrics import SummaryTrigger
 from tests.features.billing.people_bench import bearer
@@ -24,7 +23,7 @@ async def say(
     return await bench.http.post(
         "/v1/agent/memory/summary/messages",
         json={"message": message},
-        headers=bearer((Home.RU, person)) | {"Idempotency-Key": key or uuid.uuid4().hex},
+        headers=bearer(person) | {"Idempotency-Key": key or uuid.uuid4().hex},
     )
 
 
@@ -107,7 +106,7 @@ async def test_a_change_in_the_box_queues_the_summary_even_right_after_an_open_d
     summary_bench.writer.answers["memory.box"] = [
         NOTHING | {"remember": [{"statement": "Likes tea", "kind": "preference"}]}
     ]
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     await summary_bench.http.get("/v1/agent/memory/summary", headers=headers)
     await say(summary_bench, person, "Remember that I like tea")
@@ -119,9 +118,7 @@ async def test_a_change_in_the_box_queues_the_summary_even_right_after_an_open_d
     ]
 
 
-async def test_each_change_is_undone_by_restoring_within_a_day(
-    summary_bench: SummaryBench,
-) -> None:
+async def test_each_change_is_undone_by_restoring_within_a_day(summary_bench: SummaryBench) -> None:
     person = uuid.uuid4()
     summary_bench.consents.given.add(person)
     await summary_bench.add(person, [{"statement": "Smokes"}, {"statement": "Lives in Moscow"}])
@@ -130,7 +127,7 @@ async def test_each_change_is_undone_by_restoring_within_a_day(
     ]
     body = (await say(summary_bench, person, "I moved to Berlin and quit smoking")).json()
     forgotten, updated = body["changes"]
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     back = await summary_bench.http.post(
         f"/v1/agent/memory/{forgotten['fact']['id']}/restore", headers=headers
@@ -143,7 +140,7 @@ async def test_each_change_is_undone_by_restoring_within_a_day(
     )
     stranger = await summary_bench.http.post(
         f"/v1/agent/memory/{updated['replaced_id']}/restore",
-        headers=bearer((Home.RU, uuid.uuid4())),
+        headers=bearer(uuid.uuid4()),
     )
 
     assert (back.status_code, back.json()["status"]) == (200, "active")
@@ -156,17 +153,12 @@ async def test_each_change_is_undone_by_restoring_within_a_day(
     }  # fmt: skip
 
 
-async def test_the_box_refuses_with_memory_off_or_without_consent(
-    summary_bench: SummaryBench,
-) -> None:
-    off, refusing = uuid.uuid4(), uuid.uuid4()
+async def test_the_box_refuses_with_memory_off(summary_bench: SummaryBench) -> None:
+    off = uuid.uuid4()
     summary_bench.consents.given.add(off)
-    await summary_bench.switch.turn(Principal(off, Home.RU, 0), enabled=False)
+    await summary_bench.switch.turn(Principal(off, 0), enabled=False)
 
-    answers = [await say(summary_bench, person, "Forget everything") for person in (off, refusing)]
+    answer = await say(summary_bench, off, "Forget everything")
 
-    assert [(answer.status_code, answer.json()["error"]["code"]) for answer in answers] == [
-        (409, "memory_off"),
-        (403, "consent_required"),
-    ]
+    assert (answer.status_code, answer.json()["error"]["code"]) == (409, "memory_off")
     assert summary_bench.writer.asked == []

@@ -167,30 +167,23 @@ jobs:
     # 60: the suite alone takes about 47 minutes on a hosted runner (measured on
     # 2026-12-10: 95% done at 43 minutes), and the first run after a new ffmpeg version
     # also downloads its packages from the Ubuntu mirror (see Install ffmpeg).
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: backend
     env:
       # Tests read only TEST_* variables (ADR 0009). The values are the throwaway
       # local defaults of compose.dev.yaml, the same as .env.example section 3.
-      TEST_HOME_RU_DATABASE_URL: postgresql://gorbusha_app:local-app@127.0.0.1:16432/gorbusha_test
-      TEST_HOME_EU_DATABASE_URL: postgresql://gorbusha_app:local-app@127.0.0.1:16433/gorbusha_test
-      TEST_HOME_RU_MIGRATION_DATABASE_URL: postgresql://gorbusha_migrator:local-migrator@127.0.0.1:15432/gorbusha_test
-      TEST_HOME_EU_MIGRATION_DATABASE_URL: postgresql://gorbusha_migrator:local-migrator@127.0.0.1:15433/gorbusha_test
+      TEST_DATABASE_URL: postgresql://gorbusha_app:local-app@127.0.0.1:16433/gorbusha_test
+      TEST_MIGRATION_DATABASE_URL: postgresql://gorbusha_migrator:local-migrator@127.0.0.1:15433/gorbusha_test
       TEST_DATABASE_SLOTS: "8"
       TEST_VALKEY_URL: redis://:local-valkey@127.0.0.1:16379
       TEST_REDIS_CACHE_URL: redis://:local-redis-cache@127.0.0.1:16380
-      TEST_HOME_RU_S3_ENDPOINT_URL: http://127.0.0.1:18333
-      TEST_HOME_RU_S3_REGION: local
-      TEST_HOME_RU_S3_BUCKET: gorbusha-ru
-      TEST_HOME_RU_S3_ACCESS_KEY_ID: local-s3-access
-      TEST_HOME_RU_S3_SECRET_ACCESS_KEY: local-s3-secret
-      TEST_HOME_EU_S3_ENDPOINT_URL: http://127.0.0.1:18333
-      TEST_HOME_EU_S3_REGION: local
-      TEST_HOME_EU_S3_BUCKET: gorbusha-eu
-      TEST_HOME_EU_S3_ACCESS_KEY_ID: local-s3-access
-      TEST_HOME_EU_S3_SECRET_ACCESS_KEY: local-s3-secret
+      TEST_S3_ENDPOINT_URL: http://127.0.0.1:18333
+      TEST_S3_REGION: local
+      TEST_S3_BUCKET: gorbusha
+      TEST_S3_ACCESS_KEY_ID: local-s3-access
+      TEST_S3_SECRET_ACCESS_KEY: local-s3-secret
       # The local LiveKit of the `meetings` profile (meetings A2).
       TEST_LIVEKIT_URL: ws://127.0.0.1:17880
       TEST_LIVEKIT_API_URL: http://127.0.0.1:17880
@@ -205,7 +198,7 @@ jobs:
         working-directory: .
         run: >-
           docker compose --file compose.dev.yaml --profile meetings up --detach --wait
-          --wait-timeout 180 postgres-ru postgres-eu pgbouncer-ru pgbouncer-eu valkey redis-cache
+          --wait-timeout 180 postgres pgbouncer valkey redis-cache
           s3 livekit livekit-redis
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:

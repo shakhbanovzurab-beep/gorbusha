@@ -11,7 +11,6 @@ import sqlalchemy as sa
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import ObjectInfo, ObjectStorage, ObjectStream
 from gorbusha.features.catalog.application.importer import PriceListImporter
@@ -59,9 +58,9 @@ class Storage:
         yield Stream(self._data)
 
 
-async def seed(homes: DatabaseAccess, filename: str = "price.csv") -> tuple[uuid.UUID, uuid.UUID]:
+async def seed(db: DatabaseAccess, filename: str = "price.csv") -> tuple[uuid.UUID, uuid.UUID]:
     org, user, vendor, price_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(Vendor(id=vendor, org_id=org, name="Acme", normalized_name="acme"))
         await session.flush()
         session.add(
@@ -80,26 +79,24 @@ async def seed(homes: DatabaseAccess, filename: str = "price.csv") -> tuple[uuid
     return org, price_id
 
 
-def importer(homes: DatabaseAccess, data: bytes) -> PriceListImporter:
+def importer(db: DatabaseAccess, data: bytes) -> PriceListImporter:
     return PriceListImporter(
-        homes.transactions,
-        cast("dict[Home, ObjectStorage]", {Home.RU: Storage(data)}),
+        db.transactions,
+        cast("ObjectStorage", Storage(data)),
         EventOutbox(EventTypes([PriceListUpdated, PriceChanged])),
     )
 
 
 async def test_the_task_reads_the_object_parses_and_writes(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org, price_id = await seed(homes)
+    org, price_id = await seed(db)
     data = "Наименование;Цена;Остаток\niPhone 15;1000;4\n".encode()
 
-    await importer(homes, data).run(Home.RU, org, price_id, "k")
+    await importer(db, data).run(org, price_id, "k")
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         record = await session.get(PriceList, price_id)
         offer = await session.scalar(sa.select(ProductOffer))
         listing = await session.scalar(sa.select(MarketListing))
@@ -113,16 +110,14 @@ async def test_the_task_reads_the_object_parses_and_writes(
 
 
 async def test_an_unreadable_file_marks_the_list_failed(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org, price_id = await seed(homes, filename="price.pdf")
+    org, price_id = await seed(db, filename="price.pdf")
 
-    await importer(homes, b"%PDF").run(Home.RU, org, price_id, "k")
+    await importer(db, b"%PDF").run(org, price_id, "k")
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         record = await session.get(PriceList, price_id)
         offers = list(await session.scalars(sa.select(ProductOffer)))
 

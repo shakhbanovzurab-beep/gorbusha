@@ -9,16 +9,14 @@ says whether it carries the composite video and when it was published to Notes.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "e3f4a5b6c7d8"
 down_revision: str | tuple[str, str] | None = "b9c0d1e2f3a4"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Mark whether a recording has the composite video, and when it was published."""
     del scope
@@ -34,7 +32,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.execute(sa.text("UPDATE room_recordings SET ready_at = ended_at WHERE file_id IS NOT NULL"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Forget the two columns; the recording and its file stay."""
     del scope

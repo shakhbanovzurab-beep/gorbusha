@@ -41,7 +41,7 @@ class SpendLine(BaseModel):
 
 
 class SpendSummaryOut(BaseModel):
-    """AI spend of both homes, the largest first."""
+    """AI spend, the largest first."""
 
     total_usd: float
     rows: list[SpendLine]
@@ -141,18 +141,11 @@ class PromoCodesOut(BaseModel):
     promo_codes: list[PromoLine]
 
 
-class HomeLine(BaseModel):
-    """One data home's accounts: by state, and those registered in the period."""
+class AccountsOut(BaseModel):
+    """The platform's accounts, counts only: by state, and those registered in the period."""
 
-    home: str
     by_state: dict[str, int]
     registered: int
-
-
-class AccountsOut(BaseModel):
-    """Accounts of both data homes, counts only."""
-
-    homes: list[HomeLine]
 
 
 def platform_spec[I: BaseModel, O: BaseModel](
@@ -168,7 +161,7 @@ def platform_spec[I: BaseModel, O: BaseModel](
 
 SPEND_SUMMARY: Final = platform_spec(
     "spend_summary",
-    "AI spend of the whole platform (both homes) for today, this month or all time, grouped "
+    "AI spend of the whole platform for today, this month or all time, grouped "
     "by provider, model or feature, in USD and RUB.",
     (SpendSummaryIn, SpendSummaryOut), "period",
 )  # fmt: skip
@@ -203,7 +196,7 @@ PROMO_CODES: Final = platform_spec(
 )
 ACCOUNTS: Final = platform_spec(
     "accounts",
-    "How many accounts each data home holds, by state, and how many registered in the last "
+    "How many accounts the platform holds, by state, and how many registered in the last "
     "N days; counts only.",
     (DaysIn, AccountsOut),
 )

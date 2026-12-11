@@ -9,7 +9,6 @@ from pydantic import SecretStr
 from sqlalchemy import select
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.mail.application.provisioning import MailboxProvisioner
 from gorbusha.features.mail.contracts import MailboxRequest
@@ -30,8 +29,8 @@ def keys() -> FernetKeyRing:
     return FernetKeyRing(SecretStr(Fernet.generate_key().decode()))
 
 
-async def test_a_new_account_gets_a_connected_mailbox_once(homes: DatabaseAccess) -> None:
-    store, user, _ = await seed(homes)
+async def test_a_new_account_gets_a_connected_mailbox_once(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
     seen: dict[str, Any] = {}
     opened: list[MailboxTransport] = []
     ring = keys()
@@ -49,9 +48,9 @@ async def test_a_new_account_gets_a_connected_mailbox_once(homes: DatabaseAccess
     async with httpx.AsyncClient(
         base_url="https://timeweb.cloud", transport=httpx.MockTransport(handler)
     ) as client:
-        mailboxes = MailboxProvisioner(homes.transactions, settings(), ring, client, check)
-        await mailboxes.provision(MailboxRequest(Home.RU, store, user, "acme", "Acme", "supplier"))
-        facts = await mailboxes.facts(Home.RU, store)
+        mailboxes = MailboxProvisioner(db.transactions, settings(), ring, client, check)
+        await mailboxes.provision(MailboxRequest(store, user, "acme", "Acme", "supplier"))
+        facts = await mailboxes.facts(store)
 
     assert seen["path"] == "/api/v2/mail/domains/x-trajectory.ru"
     assert seen["body"]["login"] == "acme"
@@ -64,14 +63,14 @@ async def test_a_new_account_gets_a_connected_mailbox_once(homes: DatabaseAccess
     assert opened[0].address == "acme@x-trajectory.ru"
     assert opened[0].password == seen["body"]["password"]
 
-    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=store)) as session:
+    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
         row = await session.scalar(select(Mailbox).where(Mailbox.org_id == store))
     assert row is not None
     assert ring.decrypt(row.password_ciphertext) == opened[0].password
 
 
-async def test_a_refused_provider_leaves_a_retryable_failed_row(homes: DatabaseAccess) -> None:
-    store, user, _ = await seed(homes)
+async def test_a_refused_provider_leaves_a_retryable_failed_row(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
 
     async def handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(401, json={"message": "no"})
@@ -79,9 +78,9 @@ async def test_a_refused_provider_leaves_a_retryable_failed_row(homes: DatabaseA
     async with httpx.AsyncClient(
         base_url="https://timeweb.cloud", transport=httpx.MockTransport(handler)
     ) as client:
-        mailboxes = MailboxProvisioner(homes.transactions, settings(), keys(), client)
-        await mailboxes.provision(MailboxRequest(Home.RU, store, user, "acme", "Acme", "supplier"))
-        facts = await mailboxes.facts(Home.RU, store)
+        mailboxes = MailboxProvisioner(db.transactions, settings(), keys(), client)
+        await mailboxes.provision(MailboxRequest(store, user, "acme", "Acme", "supplier"))
+        facts = await mailboxes.facts(store)
 
     assert facts is not None
     assert (facts.status, facts.last_error) == ("failed", "provider_refused")

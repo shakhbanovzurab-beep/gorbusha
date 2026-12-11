@@ -10,14 +10,11 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.authorize import ConnectRequest
 from gorbusha.features.connectors.application.calendars import ConnectorCalendars
 from gorbusha.features.connectors.application.callback import ProviderAnswer
-from gorbusha.features.connectors.contracts.calendar_errors import (
-    CalendarCursorExpiredError,
-)
+from gorbusha.features.connectors.contracts.calendar_errors import CalendarCursorExpiredError
 from gorbusha.features.connectors.contracts.calendars import (
     AttendeeResponse,
     ChangesQuery,
@@ -38,7 +35,7 @@ async def consent(
 ) -> str:
     """Start Outlook Calendar's flow and come back with the given code or error."""
     handoff = await bench.authorizer.begin(
-        ConnectRequest(user_id, Home.RU, App.OUTLOOK_CALENDAR, ReturnTarget(ReturnKind.POPUP))
+        ConnectRequest(user_id, App.OUTLOOK_CALENDAR, ReturnTarget(ReturnKind.POPUP))
     )
     state = parse_qs(urlsplit(handoff.authorize_url).query)["state"][0]
     code, error, description = answer
@@ -63,9 +60,7 @@ async def test_a_connect_reads_entra_s_scopes_and_the_tenant(microsoft: Microsof
     done = await consent(microsoft, user_id, ("ok:anna", None, None))
 
     assert "status=connected" in done
-    async with microsoft.homes.transactions.begin(
-        TenancyScope(Home.RU, user_id), read_only=True
-    ) as s:
+    async with microsoft.db.transactions.begin(TenancyScope(user_id), read_only=True) as s:
         grant = await s.scalar(select(GrantRecord))
     assert grant is not None
     assert (grant.account_label, grant.provider_meta) == (
@@ -79,8 +74,8 @@ async def connected(bench: MicrosoftBench) -> tuple[TenancyScope, uuid.UUID]:
     """A person with Outlook Calendar connected, and the connection's id."""
     user_id = uuid.uuid4()
     await consent(bench, user_id, ("ok:anna", None, None))
-    scope = TenancyScope(Home.RU, user_id)
-    async with bench.homes.transactions.begin(scope, read_only=True) as session:
+    scope = TenancyScope(user_id)
+    async with bench.db.transactions.begin(scope, read_only=True) as session:
         found: uuid.UUID | None = await session.scalar(select(ConnectionRecord.id))
     assert found is not None
     return scope, found

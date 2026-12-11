@@ -1,4 +1,4 @@
-"""A probe table with company isolation in both homes, for tests that write rows.
+"""A probe table with company isolation, for tests that write rows.
 
 A pytest plugin of the root `conftest.py`: the database tests and the task tests share it.
 """
@@ -47,7 +47,7 @@ def drop_probe_table(_scope: MigrationScope) -> None:
 
 @pytest_asyncio.fixture
 async def probe_table(run_slot: RunSlot) -> AsyncIterator[sa.TableClause]:
-    """`probe_records` in both homes for one test; dropped after it."""
+    """`probe_records` for one test; dropped after it."""
     await run_step_everywhere(run_slot, create_probe_table)
     try:
         yield probe_records

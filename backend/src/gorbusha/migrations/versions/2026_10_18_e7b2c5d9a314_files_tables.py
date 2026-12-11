@@ -15,7 +15,6 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     FunctionArgument,
     MigrationScope,
     disable_company_isolation,
@@ -28,14 +27,12 @@ from gorbusha.core.db.migration_scope import (
     open_function,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "e7b2c5d9a314"
 down_revision: str | None = "d4a8b1f3e602"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 PURPOSES = (
     "'file_manager', 'recording', 'leo_attachment', 'ticket_attachment', 'workspace_upload', "
@@ -66,7 +63,6 @@ def moment(name: str, *, nullable: bool = False) -> sa.Column[datetime]:
     return sa.Column(name, sa.DateTime(timezone=True), server_default=default, nullable=nullable)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the folders, files, uploads, usage and pending object deletions."""
     op.create_table(
@@ -205,7 +201,6 @@ def create_uploads() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop files' tables and the key check."""
     drop_function(KEYS_IN_USE, KEYS_IN_USE_ARGUMENTS)

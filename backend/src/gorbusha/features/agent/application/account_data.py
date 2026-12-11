@@ -21,16 +21,8 @@ from sqlalchemy import Table, delete, select
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
 from gorbusha.core.db.model_base import ModelBase
-from gorbusha.core.db.person_rows import (
-    PersonRows,
-    copy_person_rows,
-    person_digest,
-    person_lines,
-    tables_holding,
-    whole_rows,
-)
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.person_rows import PersonRows, person_lines, tables_holding, whole_rows
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.infrastructure.image_records import (
     AgentImageRecord,
@@ -42,11 +34,7 @@ from gorbusha.features.agent.infrastructure.person_records import (
     AgentSettingsRecord,
     AgentSkillRecord,
 )
-from gorbusha.features.agent.infrastructure.run_keys import (
-    lease_key,
-    person_runs_key,
-    run_keys,
-)
+from gorbusha.features.agent.infrastructure.run_keys import lease_key, person_runs_key, run_keys
 from gorbusha.features.agent.infrastructure.run_records import (
     AgentActionRecord,
     AgentAuditRecord,
@@ -87,15 +75,6 @@ KEYS: Final[Mapping[type[ModelBase], str]] = {
     AgentSettingsRecord: "user_id",
     AgentFeedbackRecord: "message_id",
 }
-# Переезжают в порядке ссылок: треды раньше сообщений и оценок, оценки раньше случаев.
-MOVED: Final[tuple[type[ModelBase], ...]] = (
-    AgentThreadRecord,
-    AgentMessageRecord,
-    AgentFeedbackRecord,
-    AgentEvalCaseRecord,
-    AgentSettingsRecord,
-    AgentSkillRecord,
-)
 
 
 def _rows(model: type[ModelBase]) -> PersonRows:
@@ -103,13 +82,12 @@ def _rows(model: type[ModelBase]) -> PersonRows:
 
 
 EXPORTED: Final = tuple(_rows(model) for model in ERASED)
-COPIED: Final = tuple(_rows(model) for model in MOVED)
 
 
 class AgentAccountData:
     """The `core.account_data_handlers` binding of agent."""
 
-    def __init__(self, transactions: HomeTransactions, valkey: Redis) -> None:
+    def __init__(self, transactions: Transactions, valkey: Redis) -> None:
         self._transactions = transactions
         self._valkey = valkey
 
@@ -120,35 +98,20 @@ class AgentAccountData:
 
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
         """One JSON Lines file per table of the person's rows."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         for rows in EXPORTED:
             lines = person_lines(self._transactions, scope, rows, account.user_id)
             yield ExportFile(f"{rows.table.name}.jsonl", lines)
 
     async def erase(self, account: AccountRef) -> None:
-        """Delete the person's rows in their home and the in-flight keys of their runs."""
+        """Delete the person's rows and the in-flight keys of their runs."""
         await self.purge(account)
 
-    async def copy(self, account: AccountRef, to_home: Home) -> None:
-        """Copy the rows that move with the person to the other home, in reference order."""
-        for rows in COPIED:
-            await copy_person_rows(
-                self._transactions, rows, account.user_id, (account.home, to_home)
-            )
-
-    async def manifest(self, account: AccountRef) -> Mapping[str, str]:
-        """A digest of each moving table's rows of the person in `account.home`."""
-        scope = TenancyScope(account.home, account.user_id)
-        return {
-            rows.table.name: await person_digest(self._transactions, scope, rows, account.user_id)
-            for rows in COPIED
-        }
-
     async def purge(self, account: AccountRef) -> None:
-        """Delete the person's rows in `account.home` and their runs' keys in Valkey."""
+        """Delete the person's rows in the database and their runs' keys in Valkey."""
         user_id = account.user_id
         since = datetime.now(UTC) - LIVE_KEYS_WINDOW
-        async with self._transactions.begin(TenancyScope(account.home, user_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id)) as session:
             runs = (
                 await session.scalars(
                     select(AgentRunRecord.id).where(
@@ -188,6 +151,6 @@ class AgentAccountData:
 
     async def remains(self, account: AccountRef) -> tuple[str, ...]:
         """The tables still holding the person's rows."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         tables = [cast("Table", model.__table__) for model in ERASED]
         return await tables_holding(self._transactions, scope, tables, account.user_id)

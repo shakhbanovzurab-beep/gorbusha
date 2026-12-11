@@ -1,4 +1,4 @@
-"""The outbox and the delivery marks, in every home (target architecture §8.1, §12).
+"""The outbox and the delivery marks, (target architecture §8.1, §12).
 
 An outbox row is written in the transaction of the effect it reports, so the event
 exists exactly when the effect does. It keeps the tenancy of that transaction — the
@@ -9,8 +9,8 @@ after a backoff. Published rows stay 7 days, delivery marks 14 (F1 plan, F1-C5).
 
 A delivery mark `(consumer, event_id)` is written in the consumer's transaction together
 with its effect, so a redelivered event changes nothing. Both tables hold ids and codes
-only. They have no row-level security: the relay and the purge sweep every tenant of the
-home, and the application reaches them only through `core/events`.
+only. They have no row-level security: the relay and the purge sweep every tenant, and the
+application reaches them only through `core/events`.
 """
 
 from datetime import datetime

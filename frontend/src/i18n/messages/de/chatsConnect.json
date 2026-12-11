@@ -18,7 +18,7 @@
       "mentions": "Nur Nachrichten an Leo",
       "all": "Jede Nachricht, für Zusammenfassungen"
     },
-    "notice": "{mode, select, all {Gorbusha speichert jede Nachricht dieses Chats} other {Gorbusha speichert die Nachrichten an Leo}} {home, select, ru {in Russland} other {in der EU}} für {days, plural, one {# Tag} other {# Tage}}, auch Nachrichten von Personen, die Gorbusha nicht nutzen. Alle im Chat sehen, dass Leo dabei ist.",
+    "notice": "{mode, select, all {Gorbusha speichert jede Nachricht dieses Chats} other {Gorbusha speichert die Nachrichten an Leo}} in der EU für {days, plural, one {# Tag} other {# Tage}}, auch Nachrichten von Personen, die Gorbusha nicht nutzen. Alle im Chat sehen, dass Leo dabei ist.",
     "noticeRequired": "Stimme dem zu, um den Chat zu verbinden.",
     "noticeRequiredChange": "Stimme dem zu, um die Änderung zu speichern."
   },

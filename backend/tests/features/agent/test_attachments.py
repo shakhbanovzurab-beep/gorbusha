@@ -8,7 +8,7 @@ from gorbusha.core.ai.requests import ChatRequest, ImagePart, TextPart
 from gorbusha.core.ai.results import ChatDelta
 from gorbusha.features.agent.domain.attachments import DIGEST_CHARS
 from tests.features.agent.tool_doubles import calling, saying
-from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.billing.people_bench import bearer
 from tests.harness.connections import fetch_rows
 
@@ -37,7 +37,7 @@ async def test_images_go_beside_the_question_and_documents_are_noted_and_kept(
 
     events = stream_of(await turn_bench.ask(person, thread, "What is in these?", upload_ids=ids))
     history = await turn_bench.http.get(
-        f"/v1/agent/threads/{thread}/messages", headers=bearer((HOME, person))
+        f"/v1/agent/threads/{thread}/messages", headers=bearer(person)
     )
 
     text, images = question_of(turn_bench.model.calls[0])

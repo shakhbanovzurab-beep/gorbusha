@@ -12,15 +12,12 @@ from gorbusha.core.db.migration_scope import (
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "a4a15f84ccdc"
 down_revision: str | None = "e8a142594282"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 DIRECTORY_STATES = (
     "'claimed', 'active', 'frozen', 'banned', 'deletion_scheduled', 'transferring', 'deleted'"
@@ -32,7 +29,6 @@ def check(sql: str, name: str) -> sa.CheckConstraint:
     return sa.CheckConstraint(sql, name=op.f(f"ck_directory_entries_{name}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the directory; rows are claimed, updated and, 30 days after erasure, deleted."""
     op.create_table(
@@ -65,7 +61,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, "directory_entries", ("SELECT", "INSERT", "UPDATE", "DELETE"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the directory."""
     revoke_from_application(scope, "directory_entries")

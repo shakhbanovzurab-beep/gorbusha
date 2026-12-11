@@ -2,8 +2,7 @@
 model of the person's Studio role as a stream (agent plan §1.1, §3.3, step 14, studio step 11b).
 
 macOS and Windows 1.4.5 call it when their realtime connection is down. A request is the
-person's like a Leo turn and is refused before anything is sent: `consent_required` (403) in
-the Russian home without consent to cross-border transfer, `token_limit` (402) once the plan's
+person's like a Leo turn and is refused before anything is sent: `token_limit` (402) once the plan's
 standard tokens are spent, `rate_limited` (429) past 30 a minute, `model_role_unconfigured`
 (503) when the role has no default and no `AGENT_STANDARD_MODEL` stands in, `model_unavailable`
 (503) with neither. The model is studio's route of the role, and the prompt carries studio's
@@ -30,9 +29,8 @@ from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRout
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.ai.requests import ChatRequest
 from gorbusha.core.ai.results import ChatDelta
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
@@ -62,7 +60,7 @@ from gorbusha.features.agent.infrastructure.proxy_metrics import (
     ProxyOutcome,
     ProxyRoute,
 )
-from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER, Principal
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, Principal
 from gorbusha.features.studio.contracts import ModelRole, PromptRole, ResolvedRoute
 
 PROXY_LIMIT: Final = RateLimit("agent.proxy", 30, timedelta(minutes=1), 10)
@@ -145,7 +143,7 @@ class NativeProxy:
 
     def __init__(
         self,
-        parts: tuple[HomeTransactions, PortDirectory, ProxyModels, RateLimiter],
+        parts: tuple[Transactions, PortDirectory, ProxyModels, RateLimiter],
         route: Callable[[], ModelRoute | None],
         metrics: ProxyMetrics,
         limit: RateLimit = PROXY_LIMIT,
@@ -189,14 +187,11 @@ class NativeProxy:
 
     async def _admission(self, principal: Principal, role: PromptRole) -> Admitted:
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
-            consent = await self._ports.get(CONSENT_READER).cross_border(session, principal.user_id)
             stored = await session.get(AgentSettingsRecord, principal.user_id)
             profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(
                 session, principal.user_id
             )
             layers = await studio_layers(self._ports, session, principal.user_id, role)
-        if principal.home is Home.RU and not consent:
-            raise AppError("consent_required", HTTPStatus.FORBIDDEN)
         resolved, _ = await studio_route(
             (self._ports, self._transactions), principal,
             (ModelRole(role.value), None, frozenset()), legacy=self._route() is not None,
@@ -209,7 +204,7 @@ class NativeProxy:
             raise RateLimitedError(verdict.retry_after)
         interface = profile.language if profile is not None else None
         language = answer_language(preferences_of(stored), interface)
-        return Admitted(consent, language, resolved, layers)
+        return Admitted(consent=True, language=language, resolved=resolved, layers=layers)
 
     async def _answer(
         self, principal: Principal, admitted: Admitted, request: ChatRequest, route: ProxyRoute

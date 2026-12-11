@@ -76,7 +76,7 @@ def agent_voices(actions: ActionBench, judge: ApprovalJudge | None = None) -> Ag
     """The agent's voice turns over the bench, approving cards through its gateway; without a
     judge nothing is approved by voice."""
     turn = actions.turns
-    transactions, ports = turn.homes.transactions, turn.ports
+    transactions, ports = turn.db.transactions, turn.ports
     threads = Threads(transactions, (ports, EffectLedger(EffectKeyMetrics(CollectorRegistry()))))
     judges = PortDirectory()
     judges.install([VOICE_APPROVAL_JUDGE.bind(judge)] if judge is not None else [])

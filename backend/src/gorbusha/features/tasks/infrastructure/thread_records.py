@@ -1,4 +1,4 @@
-"""A task's checklist and its comments in each home (tasks plan §3.4, §3.8, §3.12).
+"""A task's checklist and its comments (tasks plan §3.4, §3.8, §3.12).
 
 Revision `d5f1b8c3e7a4`.
 

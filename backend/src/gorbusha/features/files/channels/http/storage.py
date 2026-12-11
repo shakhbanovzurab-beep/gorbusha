@@ -39,8 +39,8 @@ def build_storage_router(watches: tuple[QuotaWatch, LeoWatch], ports: PortDirect
     @router.get("/storage")
     async def read_storage(principal: Annotated[Principal, Depends(signed_in)]) -> StorageOut:
         """Used bytes, the plan's limits and, over them, the dates files over them go."""
-        standing = await watch.standing(principal.home, principal.user_id)
-        leo = await leo_watch.standing(principal.home, principal.user_id)
+        standing = await watch.standing(principal.user_id)
+        leo = await leo_watch.standing(principal.user_id)
         return StorageOut(
             used_bytes=standing.used_bytes, limit_bytes=standing.limit_bytes,
             over_limit_since=standing.over_limit_since, removal_at=standing.removal_at,

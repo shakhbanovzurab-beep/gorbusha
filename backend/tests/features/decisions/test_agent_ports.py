@@ -8,7 +8,6 @@ import uuid
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.spec import Reversibility
 from gorbusha.core.ai.decisions import NoulAnswer
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.contracts import (
     CardEnd,
@@ -44,7 +43,7 @@ def facts(rule: Friction = Friction.STANDARD) -> FrictionFacts:
         tool="tasks.create", toolset="tasks", reversibility=Reversibility.REVERSIBLE,
         taint=Taint.NONE, rule=rule, question="Создай две задачи на завтра",
         card="Создать задачи\nЗадачи: 2", items=2, other_space=False, rounds=1, language="ru",
-        scope=TenancyScope(Home.EU, uuid.uuid4()), cross_border_consent=True,
+        scope=TenancyScope(uuid.uuid4()), cross_border_consent=True,
         action_id=uuid.uuid4(),
     )  # fmt: skip
 
@@ -57,8 +56,8 @@ async def test_an_active_version_that_finds_the_change_wide_warns() -> None:
     judged = await AgentFrictionJudge(test.engine).judge(card)
 
     assert judged is Friction.WARNING
-    [(home, row)] = test.rows.decisions
-    assert (home, row["subject_kind"], row["subject_id"]) == (Home.EU, "action", card.action_id)
+    [row] = test.rows.decisions
+    assert (row["subject_kind"], row["subject_id"]) == ("action", card.action_id)
     [(_, request)] = test.jev.asked
     assert "Создай две задачи на завтра" in str(request.state)
 
@@ -84,15 +83,15 @@ async def test_a_card_the_rule_already_warns_is_never_asked() -> None:
     assert (test.jev.asked, test.rows.decisions) == ([], [])
 
 
-async def test_a_card_s_end_is_kept_by_its_subject_in_the_person_s_home() -> None:
+async def test_a_card_s_end_is_kept_by_its_subject() -> None:
     test = bench(ACTIVE)
     action_id = uuid.uuid4()
 
-    AgentFrictionJudge(test.engine).ended(Home.RU, action_id, CardEnd.EXPIRED)
+    AgentFrictionJudge(test.engine).ended(action_id, CardEnd.EXPIRED)
 
-    [(home, row)] = test.rows.outcomes
-    assert (home, row["point"], row["subject_kind"], row["subject_id"]) == (
-        Home.RU, "action.friction", "action", action_id,
+    [row] = test.rows.outcomes
+    assert (row["point"], row["subject_kind"], row["subject_id"]) == (
+        "action.friction", "action", action_id,
     )  # fmt: skip
     assert row["observation"] == {"resolution": "expired"}
 
@@ -102,7 +101,7 @@ def route_request(*names: str) -> RouteRequest:
     return RouteRequest(
         candidates=tuple((name, f"{name}.search: Find {name}.") for name in names), forced=1,
         room=900, question="What did we promise the client last week?", previous="",
-        section="", turn=2, language="en", scope=TenancyScope(Home.EU, uuid.uuid4()),
+        section="", turn=2, language="en", scope=TenancyScope(uuid.uuid4()),
         cross_border_consent=True, run_id=uuid.uuid4(),
     )  # fmt: skip
 
@@ -118,8 +117,8 @@ async def test_an_active_version_ranks_the_needed_toolsets_likeliest_first() -> 
     ranked = await AgentTurnRouter(test.engine).route(request)
 
     assert ranked == ("memory", "mail")
-    [(home, row)] = test.rows.decisions
-    assert (home, row["subject_kind"], row["subject_id"]) == (Home.EU, "run", request.run_id)
+    [row] = test.rows.decisions
+    assert (row["subject_kind"], row["subject_id"]) == ("run", request.run_id)
     [(_, asked)] = test.jev.asked
     assert set(asked.questions) == {"needs_mail", "needs_calendar", "needs_memory"}
 
@@ -142,11 +141,11 @@ async def test_what_a_routed_run_called_is_kept_by_the_run() -> None:
     test = bench(ROUTING)
     run_id = uuid.uuid4()
 
-    AgentTurnRouter(test.engine).ended(Home.RU, run_id, frozenset({"mail", "notes"}))
+    AgentTurnRouter(test.engine).ended(run_id, frozenset({"mail", "notes"}))
 
-    [(home, row)] = test.rows.outcomes
-    assert (home, row["point"], row["subject_kind"], row["subject_id"]) == (
-        Home.RU, "turn.route", "run", run_id,
+    [row] = test.rows.outcomes
+    assert (row["point"], row["subject_kind"], row["subject_id"]) == (
+        "turn.route", "run", run_id,
     )  # fmt: skip
     assert row["observation"] == {"called": ["mail", "notes"]}
 
@@ -157,7 +156,7 @@ def piece(
     """A piece of a meeting's speech entering a run."""
     return InjectionPiece(
         label="meeting:speech", tool="notes.search", text=text, part=part, language="en",
-        scope=TenancyScope(Home.EU, uuid.uuid4()), cross_border_consent=True,
+        scope=TenancyScope(uuid.uuid4()), cross_border_consent=True,
         run_id=uuid.uuid4(),
     )  # fmt: skip
 
@@ -170,7 +169,7 @@ async def test_an_active_version_that_finds_instructions_says_so_by_the_piece() 
     found = await AgentInjectionJudge(test.engine).judge(given)
 
     assert found is True
-    [(_, row)] = test.rows.decisions
+    [row] = test.rows.decisions
     assert (row["subject_kind"], row["subject_id"], row["part"]) == ("text", given.run_id, 3)
 
 

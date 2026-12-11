@@ -8,7 +8,7 @@ from gorbusha.core.ai.requests import ReasoningEffort
 from gorbusha.features.agent.domain.runs import ENDED_LOG
 from gorbusha.features.agent.infrastructure.run_keys import log_key
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
-from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.billing.people_bench import bearer
 from tests.harness.connections import fetch_rows, fetch_value
 from tests.support.access_model import MemberRow, WorkspaceRow, World
@@ -115,7 +115,7 @@ async def test_stop_keeps_the_text_written_so_far(turn_bench: TurnBench) -> None
     run_id = await started_run(turn_bench, thread)
     await asyncio.sleep(0.3)
 
-    headers = {"Authorization": f"Bearer person:{person}:eu"}
+    headers = {"Authorization": f"Bearer person:{person}"}
     stop = await turn_bench.http.post(f"/v1/agent/runs/{run_id}/cancel", headers=headers)
     again = await turn_bench.http.post(f"/v1/agent/runs/{run_id}/cancel", headers=headers)
     events = stream_of(await asked)
@@ -143,9 +143,7 @@ async def test_a_turn_asked_to_think_longer_reasons_at_the_highest_effort(
     assert [call.reasoning for call in turn_bench.model.calls] == [ReasoningEffort.HIGH, None]
 
 
-async def test_a_workspace_thread_carries_its_account_into_the_turn(
-    turn_bench: TurnBench,
-) -> None:
+async def test_a_workspace_thread_carries_its_account_into_the_turn(turn_bench: TurnBench) -> None:
     person, org = uuid.uuid4(), uuid.uuid4()
     await write_world(
         turn_bench.connection,
@@ -158,7 +156,7 @@ async def test_a_workspace_thread_carries_its_account_into_the_turn(
     made = await turn_bench.http.post(
         "/v1/agent/threads",
         json={"scope": {"kind": "workspace", "workspace_id": str(org)}},
-        headers=bearer((HOME, person)) | {"Idempotency-Key": uuid.uuid4().hex},
+        headers=bearer(person) | {"Idempotency-Key": uuid.uuid4().hex},
     )
     assert made.status_code == 201, made.text
     thread = str(made.json()["id"])

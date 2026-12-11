@@ -11,7 +11,6 @@ import pytest
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.ai.errors import AiCallError, AiFailure
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.application.switch import MemorySwitch
 from gorbusha.features.memory.domain.admission import Admission
@@ -29,8 +28,8 @@ async def test_an_explicit_request_is_saved_and_a_guess_is_asked(
     admission_bench.statements.found = [said("Is vegetarian", explicit=True), said("Works late")]
     run = admission_bench.turns.said("Remember I'm vegetarian. I work late a lot.", org_id=org)
 
-    outcomes = await admission_bench.admission.admit(Home.RU, person, run)
-    again = await admission_bench.admission.admit(Home.RU, person, run)
+    outcomes = await admission_bench.admission.admit(person, run)
+    again = await admission_bench.admission.admit(person, run)
     facts = await admission_bench.facts(person)
 
     assert outcomes == again == [Admission.ACTIVE, Admission.CANDIDATE]
@@ -53,7 +52,7 @@ async def test_no_more_than_three_new_candidates_a_day(admission_bench: Admissio
     for number in range(5):
         admission_bench.vectors.known[f"Guess {number}"] = axis(*([0.0] * number), 1)
         admission_bench.statements.found = [said(f"Guess {number}")]
-        await admission_bench.admission.admit(Home.RU, person, admission_bench.turns.said("..."))
+        await admission_bench.admission.admit(person, admission_bench.turns.said("..."))
 
     statuses = [fact.status for fact in await admission_bench.facts(person)]
     assert statuses == ["candidate"] * 3
@@ -66,10 +65,10 @@ async def test_the_same_words_confirm_and_the_same_subject_proposes_a_replacemen
     admission_bench.consents.given.add(person)
     admission_bench.vectors.known |= {"Lives in Moscow": axis(1), "Lives in Berlin": axis(1, 0.2)}
     admission_bench.statements.found = [said("Lives in Moscow", explicit=True)]
-    await admission_bench.admission.admit(Home.RU, person, admission_bench.turns.said("a"))
-    held = await admission_bench.admission.admit(Home.RU, person, admission_bench.turns.said("b"))
+    await admission_bench.admission.admit(person, admission_bench.turns.said("a"))
+    held = await admission_bench.admission.admit(person, admission_bench.turns.said("b"))
     admission_bench.statements.found = [said("Lives in Berlin")]
-    moved = await admission_bench.admission.admit(Home.RU, person, admission_bench.turns.said("c"))
+    moved = await admission_bench.admission.admit(person, admission_bench.turns.said("c"))
     moscow, berlin = await admission_bench.facts(person)
 
     assert held == [Admission.CONFIRMED]
@@ -78,28 +77,25 @@ async def test_the_same_words_confirm_and_the_same_subject_proposes_a_replacemen
     assert (berlin.status, berlin.replaces) == ("candidate", moscow.id)
 
 
-async def test_nothing_is_taken_with_memory_off_without_consent_or_from_a_suspicious_run(
+async def test_nothing_is_taken_with_memory_off_or_from_a_suspicious_run(
     admission_bench: AdmissionBench,
 ) -> None:
-    off, refusing, steered = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    off, steered = uuid.uuid4(), uuid.uuid4()
     admission_bench.consents.given |= {off, steered}
     admission_bench.statements.found = [said("Is vegetarian", explicit=True)]
-    await MemorySwitch(admission_bench.homes.transactions).turn(
-        Principal(off, Home.RU, 0), enabled=False
-    )
+    await MemorySwitch(admission_bench.db.transactions).turn(Principal(off, 0), enabled=False)
 
     outcomes = [
-        await admission_bench.admission.admit(Home.RU, off, admission_bench.turns.said("x")),
-        await admission_bench.admission.admit(Home.RU, refusing, admission_bench.turns.said("x")),
+        await admission_bench.admission.admit(off, admission_bench.turns.said("x")),
         await admission_bench.admission.admit(
-            Home.RU, steered, admission_bench.turns.said("x", taint=Taint.SUSPICIOUS)
+            steered, admission_bench.turns.said("x", taint=Taint.SUSPICIOUS)
         ),
-        await admission_bench.admission.admit(Home.RU, off, uuid.uuid4()),
+        await admission_bench.admission.admit(off, uuid.uuid4()),
     ]
 
-    assert outcomes == [[], [], [], []]
+    assert outcomes == [[], [], []]
     assert admission_bench.statements.calls == []
-    for person in (off, refusing, steered):
+    for person in (off, steered):
         assert await admission_bench.facts(person) == []
 
 
@@ -111,11 +107,11 @@ async def test_the_extraction_s_end_and_the_lag_after_the_turn_are_counted(
     admission_bench.vectors.known["Works late"] = axis(1)
     admission_bench.statements.found = [said("Works late")]
     ended = datetime.now(UTC) - timedelta(seconds=7)
-    await admission_bench.admission.admit(Home.RU, person, admission_bench.turns.said("a"), ended)
+    await admission_bench.admission.admit(person, admission_bench.turns.said("a"), ended)
     admission_bench.statements.failure = AiCallError(AiFailure.PROVIDER_ERROR, retryable=True)
 
     with pytest.raises(AiCallError):
-        await admission_bench.admission.admit(Home.RU, person, admission_bench.turns.said("b"))
+        await admission_bench.admission.admit(person, admission_bench.turns.said("b"))
 
     sample = admission_bench.registry.get_sample_value
     assert sample(EXTRACTIONS, {"source": "turn", "outcome": "ok"}) == 1
@@ -135,7 +131,7 @@ async def test_an_answer_with_more_than_three_statements_keeps_the_first_three(
     admission_bench.statements.found = [said(statement, explicit=True) for statement in told]
 
     outcomes = await admission_bench.admission.admit(
-        Home.RU, person, admission_bench.turns.said("Remember these five things about me.")
+        person, admission_bench.turns.said("Remember these five things about me.")
     )
 
     assert outcomes == [Admission.ACTIVE] * 3

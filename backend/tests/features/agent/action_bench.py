@@ -35,7 +35,7 @@ from gorbusha.features.agent.infrastructure.action_metrics import ActionMetrics
 from gorbusha.features.identity.contracts import AUTHENTICATOR
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.agent.tool_doubles import calling, saying
-from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.billing.people_bench import BearerOfTheTest, bearer
 from tests.harness.connections import fetch_rows
 
@@ -65,7 +65,7 @@ class InlineActions:
         del task
         self.sent.append(payload)
         if not self.hold and self.execution is not None and payload.user_id is not None:
-            run = self.execution.run(payload.home, payload.user_id, payload.action_id)
+            run = self.execution.run(payload.user_id, payload.action_id)
             self.running.append(asyncio.create_task(run))
         return str(uuid.uuid4())
 
@@ -77,7 +77,7 @@ class InlineActions:
 
 @dataclass(frozen=True, slots=True)
 class ActionBench:
-    """The turn bench with decisions, execution and sweeps over the same homes and log."""
+    """The turn bench with decisions, execution and sweeps over the same database and log."""
 
     turns: TurnBench
     http: httpx.AsyncClient
@@ -90,7 +90,7 @@ class ActionBench:
     async def sweep(self) -> int:
         """The minute's sweep, as a worker runs it."""
         async with self.turns.sweeping() as transactions:
-            return await ActionSweeps(transactions, self.parts, judging=self.judging).sweep(HOME)
+            return await ActionSweeps(transactions, self.parts, judging=self.judging).sweep()
 
     async def paused_turn(self, person: uuid.UUID, text: str = "Make the task.") -> dict[str, Any]:
         """A turn whose model proposes the probe's write: its thread, run and card."""
@@ -108,7 +108,7 @@ class ActionBench:
         return await self.http.post(
             f"/v1/agent/actions/{card['id']}/{verb}",
             json={"nonce": nonce or card["nonce"]},
-            headers=bearer((HOME, person)),
+            headers=bearer(person),
         )
 
     async def rows(self, sql: str, *params: object) -> list[dict[str, Any]]:
@@ -129,9 +129,9 @@ async def action_bench(turn_bench: TurnBench) -> AsyncIterator[ActionBench]:
     queue = InlineActions(engine=turn_bench.queue.engine)
     cards = ActionCards(turn_bench.catalog, turn_bench.ports)
     paused = PausedRuns(
-        (turn_bench.homes.transactions, parts.outbox), (parts.run_log, parts.frames), (queue, cards)
+        (turn_bench.db.transactions, parts.outbox), (parts.run_log, parts.frames), (queue, cards)
     )
-    transactions = turn_bench.homes.transactions
+    transactions = turn_bench.db.transactions
     egress = EgressCalls(ResultPages(transactions, turn_bench.ports))
     execution = ActionExecution(transactions, (turn_bench.catalog, paused, metrics, egress))
     queue.execution = execution

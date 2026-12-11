@@ -56,10 +56,9 @@ class MeetingsSettings(SettingsSection):
     # Видеозаписей одновременно на всю платформу и длина одной (MR-D14: на стейджинге 1 и 30 мин).
     meetings_recordings_concurrent: int = Field(default=1, ge=1, le=100)
     meetings_recording_max_minutes: int = Field(default=30, ge=1, le=600)
-    # Адрес бакета дома, каким его видит egress, если он не тот, что у API (в разработке —
-    # имя сервиса в сети Compose); пусто — адрес дома.
-    meetings_egress_s3_endpoint_ru: str | None = None
-    meetings_egress_s3_endpoint_eu: str | None = None
+    # Адрес бакета, каким его видит egress, если он не тот, что у API (в разработке —
+    # имя сервиса в сети Compose); пусто — адрес бакета из S3_ENDPOINT_URL.
+    meetings_egress_s3_endpoint: str | None = None
     # Prometheus стека наблюдаемости: история и узлы LiveKit на экране администратора (A8).
     meetings_prometheus_url: HttpUrl = HttpUrl("http://prometheus:9090")
     # Предел памяти контейнера LiveKit, как его задаёт выкладка; доля памяти узла считается от

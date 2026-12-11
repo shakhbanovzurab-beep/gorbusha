@@ -2,9 +2,9 @@
 
 A signed-in browser asks for a code and hands it to the desktop app through `gorbusha://auth`;
 the app exchanges it for its own tokens. The code is stored only as its SHA-256 with the
-account id, its home and the app's PKCE challenge, and GETDEL takes it atomically, so of
+account id, and the app's PKCE challenge, and GETDEL takes it atomically, so of
 twenty simultaneous exchanges exactly one succeeds (the draft read and then marked used).
-No personal data: ids, the home and a hash. No `desktop_auth_codes` table exists.
+No personal data: ids, the database and a hash. No `desktop_auth_codes` table exists.
 """
 
 import asyncio
@@ -17,7 +17,6 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.keys import build_key
 
@@ -33,10 +32,9 @@ class DesktopCodesUnavailableError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class DesktopGrant:
-    """What a code stands for: the account, its home and the app's challenge if any."""
+    """What a code stands for: the account, and the app's challenge if any."""
 
     user_id: UUID
-    home: Home
     challenge: str | None
 
 
@@ -49,7 +47,7 @@ class DesktopCodes:
     async def issue(self, grant: DesktopGrant) -> str:
         """A new code for the grant, valid 120 seconds."""
         code = secrets.token_urlsafe(CODE_BYTES)
-        value = SEPARATOR.join((str(grant.user_id), grant.home.value, grant.challenge or ""))
+        value = SEPARATOR.join((str(grant.user_id), grant.challenge or ""))
         try:
             async with asyncio.timeout(DEADLINE.total_seconds()):
                 await self._valkey.set(_key(code), value, ex=int(CODE_LIFETIME.total_seconds()))
@@ -67,8 +65,8 @@ class DesktopCodes:
         if value is None:
             return None
         text = value.decode("ascii") if isinstance(value, bytes) else str(value)
-        user_id, home, challenge = text.split(SEPARATOR)
-        return DesktopGrant(UUID(user_id), Home(home), challenge or None)
+        user_id, _, challenge = text.partition(SEPARATOR)
+        return DesktopGrant(UUID(user_id), challenge or None)
 
 
 def _key(code: str) -> str:

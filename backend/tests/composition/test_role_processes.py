@@ -1,4 +1,4 @@
-"""Each role starts as its own process against the local homes, answers, and drains on SIGTERM.
+"""Each role starts as its own process against the local database, answers, and drains on SIGTERM.
 
 The processes run over the run's slot (`tests/harness/process_environ.py`): they write
 tick markers and consumer groups into the slot's Valkey database, which the `valkey`
@@ -14,7 +14,6 @@ from typing import Any
 import pytest
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from tests.composition.role_process import RoleProcess, messages, role_process
 from tests.core.db.tcp_proxy import CountingProxy, Upstream, through
 from tests.harness.process_environ import slot_environ
@@ -28,7 +27,7 @@ ROLES = {
     "scheduler": ("scheduler",),
 }
 PUBLIC_ROLES = frozenset({"api", "ws"})
-CORE_DEPENDENCIES = ("homes.ru", "homes.eu", "valkey", "cache", "storage.ru", "storage.eu")
+CORE_DEPENDENCIES = ("database", "valkey", "cache", "storage")
 FAILURE_LEVELS = frozenset({"error", "critical"})
 WAIT_SECONDS = 15.0
 
@@ -75,22 +74,22 @@ async def test_each_role_starts_answers_its_probes_and_drains_on_sigterm(
     assert (lines[-1]["message"], lines[-1]["exit_code"]) == ("Процесс остановлен", 0)
 
 
-async def test_a_russian_home_out_of_reach_leaves_the_process_ready_and_is_reported(
+async def test_a_database_out_of_reach_leaves_the_process_ready_and_is_reported(
     run_slot: RunSlot, harness_settings: HarnessSettings, valkey: Redis, tmp_path: Path
 ) -> None:
     proxy = CountingProxy(None)
     port = await proxy.start()
-    russian = run_slot.claimed.targets(Home.RU).application
+    database = run_slot.claimed.targets().application
     environ = slot_environ(
         run_slot,
         harness_settings,
-        HOME_RU_DATABASE_URL=through(russian.url(), port).get_secret_value(),
+        DATABASE_URL=through(database.url(), port).get_secret_value(),
     )
     try:
         async with role_process(("api",), environ, tmp_path / "api.log") as running:
             unreachable_at_start = await running.wait_ready()
-            proxy.upstream = Upstream(russian.host, russian.port)
-            back = await readiness_until(running, lambda body: is_up(body, "homes.ru"))
+            proxy.upstream = Upstream(database.host, database.port)
+            back = await readiness_until(running, lambda body: is_up(body, "database"))
             await proxy.cut()
             gone = await running.get("OPS_PORT", "/readyz")
             code = await running.stop()
@@ -99,13 +98,12 @@ async def test_a_russian_home_out_of_reach_leaves_the_process_ready_and_is_repor
 
     assert unreachable_at_start["dependencies"] == {
         **dict.fromkeys(CORE_DEPENDENCIES, "ok"),
-        "homes.ru": "down",
+        "database": "down",
     }
     assert back["status"] == "ready"
     assert gone.status_code == 200
-    assert gone.json()["dependencies"]["homes.ru"] == "down"
-    assert gone.json()["dependencies"]["homes.eu"] == "ok"
-    assert "База дома не проверена: недоступна" in messages(running.lines())
+    assert gone.json()["dependencies"]["database"] == "down"
+    assert "База не проверена: недоступна" in messages(running.lines())
     assert code == 0
 
 

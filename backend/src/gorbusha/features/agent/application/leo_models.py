@@ -18,7 +18,7 @@ class CatalogueLeoModels:
 
     async def offers(self, principal: Principal, model_id: str) -> bool:
         """True when the catalogue offers the model to the person's plan for Leo."""
-        plan = await self._ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
-        person = RoutePerson(principal.home, principal.user_id, plan)
+        plan = await self._ports.get(ENTITLEMENTS).snapshot(principal.user_id)
+        person = RoutePerson(principal.user_id, plan)
         refusal = await self._ports.get(MODEL_CATALOGUE).refusal(person, model_id, ModelRole.LEO)
         return refusal is None

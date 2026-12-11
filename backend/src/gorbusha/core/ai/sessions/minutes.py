@@ -3,7 +3,7 @@
 A live session — streaming transcription, translation, voice — consumes for as long as it is
 open. Its meter adds up usage by minute of the session's own clock; each minute becomes one
 row keyed `<session effect key>:<minute>`. Every interval, and when a session closes, the
-batch takes the minutes that ended and writes them together: one transaction per home and
+batch takes the minutes that ended and writes them together: one transaction and
 company. A replayed flush finds its keys taken and writes nothing; a crash loses at most the
 minutes not yet flushed, which the reconciliation of §16.4 shows.
 """
@@ -106,7 +106,7 @@ class MinuteRows:
         await self.flush()
 
     async def flush(self) -> None:
-        """Write the minutes that ended; the writer defers or logs what its homes refuse."""
+        """Write the minutes that ended; the writer defers or logs what the database refuses."""
         records = []
         for meter in list(self._meters):
             records += meter.ended(everything=meter.closed)

@@ -13,8 +13,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import delete, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.files.application.account_data import unnamed
 from gorbusha.features.files.domain.quota import HIDDEN_FOR
@@ -32,7 +31,7 @@ class HiddenFiles:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         deleter: ObjectDeleter,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -40,21 +39,19 @@ class HiddenFiles:
         self._deleter = deleter
         self._clock = clock
 
-    async def purge(self, home: Home) -> int:
+    async def purge(self) -> int:
         """Remove files hidden for more than 7 days; how many went."""
         due = (
             select(StorageFileRecord.id, StorageFileRecord.user_id, StorageFileRecord.org_id)
             .where(StorageFileRecord.deleted_at <= self._clock() - HIDDEN_FOR)
             .limit(BATCH)
         )
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = (await session.execute(due)).all()
         for file_id, user_id, org_id in rows:
-            await self._purge_one(TenancyScope(home, user_id, org_id), file_id)
+            await self._purge_one(TenancyScope(user_id, org_id), file_id)
         if rows:
-            log.info("Скрытые файлы удалены окончательно", home=home.value, files=len(rows))
+            log.info("Скрытые файлы удалены окончательно", files=len(rows))
         return len(rows)
 
     async def _purge_one(self, scope: TenancyScope, file_id: UUID) -> None:
@@ -66,4 +63,4 @@ class HiddenFiles:
             )
             orphaned = [] if key is None else await unnamed(session, [key])
             await record_deletions(session, orphaned)
-        await self._deleter.discard(scope.home, orphaned)
+        await self._deleter.discard(orphaned)

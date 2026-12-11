@@ -10,7 +10,6 @@ from sqlalchemy import insert, select, text
 from sqlalchemy.exc import DBAPIError
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.memory.infrastructure.records import (
     EMBEDDING_DIMENSIONS,
@@ -22,7 +21,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -44,26 +43,26 @@ def row(person: uuid.UUID, **fields: object) -> dict[str, object]:
     } | fields  # fmt: skip
 
 
-async def add(homes: DatabaseAccess, person: uuid.UUID, *rows: Mapping[str, object]) -> None:
-    """Insert facts as the person in the Russian home."""
-    async with homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+async def add(db: DatabaseAccess, person: uuid.UUID, *rows: Mapping[str, object]) -> None:
+    """Insert facts as the person ."""
+    async with db.transactions.begin(TenancyScope(person)) as session:
         await session.execute(insert(MemoryFactRecord), [dict(item) for item in rows])
 
 
-async def test_a_person_reads_and_writes_only_their_own_rows(homes: DatabaseAccess) -> None:
+async def test_a_person_reads_and_writes_only_their_own_rows(db: DatabaseAccess) -> None:
     person, other = uuid.uuid4(), uuid.uuid4()
-    await add(homes, person, row(person))
-    async with homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    await add(db, person, row(person))
+    async with db.transactions.begin(TenancyScope(person)) as session:
         session.add(MemorySettingsRecord(user_id=person, enabled=False))
         session.add(MemorySummaryRecord(user_id=person, language="ru"))
-    async with homes.transactions.begin(TenancyScope(Home.RU, other), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(other), read_only=True) as session:
         seen = [
             (await session.scalars(select(model.user_id))).all()
             for model in (MemoryFactRecord, MemorySettingsRecord, MemorySummaryRecord)
         ]
     assert seen == [[], [], []]
     with pytest.raises(DBAPIError, match="row-level security"):
-        await add(homes, other, row(person))
+        await add(db, other, row(person))
 
 
 @pytest.mark.parametrize(
@@ -84,24 +83,22 @@ async def test_a_person_reads_and_writes_only_their_own_rows(homes: DatabaseAcce
     ],
 )
 async def test_the_database_keeps_a_facts_rules(
-    homes: DatabaseAccess, fields: dict[str, object], rule: str
+    db: DatabaseAccess, fields: dict[str, object], rule: str
 ) -> None:
     person = uuid.uuid4()
     with pytest.raises(DBAPIError, match=rule):
-        await add(homes, person, row(person, **fields))
+        await add(db, person, row(person, **fields))
 
 
-async def test_vectors_stay_inline_and_are_compared_in_the_database(
-    homes: DatabaseAccess,
-) -> None:
+async def test_vectors_stay_inline_and_are_compared_in_the_database(db: DatabaseAccess) -> None:
     person = uuid.uuid4()
     near, far = (
         row(person, embedding=vector(1), embedding_model=MODEL),
         row(person, statement="Lives in Berlin", embedding=vector(2), embedding_model=MODEL),
     )
-    await add(homes, person, near, far)
+    await add(db, person, near, far)
     query = vector(1)
-    async with homes.transactions.begin(TenancyScope(Home.RU, person), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(person), read_only=True) as session:
         distance = MemoryFactRecord.embedding.cosine_distance(query)
         ranked = (
             await session.execute(select(MemoryFactRecord.id, distance).order_by(distance).limit(2))
@@ -122,16 +119,16 @@ async def test_vectors_stay_inline_and_are_compared_in_the_database(
 
 
 async def test_the_sweep_role_reads_facts_and_summaries(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     person = uuid.uuid4()
-    await add(homes, person, row(person, status="candidate"))
-    async with homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    await add(db, person, row(person, status="candidate"))
+    async with db.transactions.begin(TenancyScope(person)) as session:
         session.add(MemorySummaryRecord(user_id=person, language="ru", stale=True))
     shape = ProcessShape(role=ProcessRole.WORKERS)
-    async with open_database_access(slot_urls(run_slot), shape) as workers:
+    async with open_database_access(slot_url(run_slot), shape) as workers:
         await workers.gate.verify_at_start()
-        scope = TenancyScope(Home.RU)
+        scope = TenancyScope()
         async with workers.transactions.begin(scope, read_only=True, sweep=True) as session:
             facts = (
                 await session.scalars(

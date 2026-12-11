@@ -23,9 +23,8 @@ from gorbusha.core.account_data.handlers import (
     AccountDataHandler,
     AccountRef,
 )
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.schedule.due_rows import DueRows, claim_due
@@ -35,7 +34,7 @@ from gorbusha.core.tasks.declaration import (
     TaskDeclaration,
     TaskKind,
 )
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.identity.contracts import AccountDeleted
 from gorbusha.features.identity.domain.accounts import AccountState
@@ -57,7 +56,7 @@ DUE: Final = DueRows(
 ERASE_ACCOUNT: Final = TaskDeclaration(
     name="identity.erase_account",
     queue=TaskQueue.BULK,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=20),
     retry=RetryPolicy(max_deliveries=5, retry_on=TRANSIENT_FAILURES),
     kind=TaskKind.WORK,
@@ -70,7 +69,7 @@ class Erasure:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         outbox: EventOutbox,
         metrics: DeletionMetrics,
@@ -80,10 +79,10 @@ class Erasure:
         self._outbox = outbox
         self._metrics = metrics
 
-    async def start_due(self, home: Home) -> list[UUID]:
-        """Begin the home's erasures whose window ended; the accounts to erase now."""
+    async def start_due(self) -> list[UUID]:
+        """Begin the database's erasures whose window ended; the accounts to erase now."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             claimed = await claim_due(session, DUE, limit=SWEEP_LIMIT, lease=SWEEP_LEASE)
             ready = [
                 row.user_id
@@ -95,7 +94,7 @@ class Erasure:
                     AccountDeletion.state == DeletionState.ERASING.value
                 )
             )
-        self._metrics.oldest(home, (now - oldest).total_seconds() if oldest else 0.0)
+        self._metrics.oldest((now - oldest).total_seconds() if oldest else 0.0)
         return ready
 
     async def erase(self, account: AccountRef) -> None:
@@ -122,11 +121,10 @@ class Erasure:
                     handler=handler.owner,
                     remains=list(remains),
                     user_id=str(account.user_id),
-                    home=account.home.value,
                 )
 
     async def _erased_owners(self, account: AccountRef) -> frozenset[str] | None:
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             deletion = await session.get(AccountDeletion, account.user_id)
         if deletion is None or deletion.state != DeletionState.ERASING:
@@ -142,7 +140,7 @@ class Erasure:
             self._metrics.step(handler.owner, "erased" if erased else "failed")
 
     async def _record(self, account: AccountRef, owner: str) -> None:
-        async with self._transactions.begin(TenancyScope(account.home, account.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(account.user_id)) as session:
             await session.execute(
                 update(AccountDeletion)
                 .where(
@@ -153,7 +151,7 @@ class Erasure:
             )
 
     async def _finish(self, account: AccountRef) -> None:
-        async with self._transactions.begin(TenancyScope(account.home, account.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(account.user_id)) as session:
             finished = await session.scalar(
                 delete(AccountDeletion)
                 .where(
@@ -165,7 +163,10 @@ class Erasure:
             if finished is not None:
                 await self._outbox.add(session, AccountDeleted(user_id=account.user_id))
         if finished is not None:
-            log.info("Аккаунт стёрт", user_id=str(account.user_id), home=account.home.value)
+            log.info(
+                "Аккаунт стёрт",
+                user_id=str(account.user_id),
+            )
 
 
 async def _begin(session: AsyncSession, user_id: UUID, now: datetime) -> bool:

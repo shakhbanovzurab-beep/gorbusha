@@ -9,7 +9,6 @@ import pytest
 import structlog
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.contracts import (
     NeedsReconnectError,
@@ -30,10 +29,10 @@ __all__ = ["connect_bench", "lifecycle", "transport"]
 
 async def connection_of(bench: TransportBench) -> tuple[TenancyScope, uuid.UUID]:
     """A person with Google Calendar connected, and the connection's id."""
-    person = (Home.RU, uuid.uuid4())
+    person = uuid.uuid4()
     await bench.lifecycle.connected(person, App.GOOGLE_CALENDAR)
-    scope = TenancyScope(*person)
-    async with bench.lifecycle.connect.homes.transactions.begin(scope) as session:
+    scope = TenancyScope(person)
+    async with bench.lifecycle.connect.db.transactions.begin(scope) as session:
         connection_id = await session.scalar(select(ConnectionRecord.id))
     assert connection_id is not None
     return scope, connection_id
@@ -149,7 +148,7 @@ async def test_a_stranger_s_connection_and_a_bad_call_are_refused(
     transport: TransportBench,
 ) -> None:
     _scope, connection_id = await connection_of(transport)
-    stranger = TenancyScope(Home.RU, uuid.uuid4())
+    stranger = TenancyScope(uuid.uuid4())
 
     with pytest.raises(NotConnectedError):
         async with transport.access.open(stranger, connection_id):

@@ -20,17 +20,12 @@ from gorbusha.features.billing.domain.entitlements import (
     entitled,
     next_change,
 )
-from gorbusha.features.billing.domain.plans import (
-    FREE_PLAN_ID,
-    BillingPeriod,
-    Capability,
-    Plan,
-)
+from gorbusha.features.billing.domain.plans import FREE_PLAN_ID, BillingPeriod, Capability, Plan
 
 
 @dataclass(frozen=True, slots=True)
 class SubscriptionRow:
-    """The subscription as its home stores it."""
+    """The subscription as stores it."""
 
     plan_id: UUID
     billing_period: BillingPeriod | None
@@ -43,7 +38,7 @@ class SubscriptionRow:
 
 @dataclass(frozen=True, slots=True)
 class QueuedRow:
-    """A queued plan as its home stores it, in queue order."""
+    """A queued plan as stores it, in queue order."""
 
     plan_id: UUID
     days: int

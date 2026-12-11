@@ -3,19 +3,12 @@
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    drop_function,
-    open_function,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope, drop_function, open_function
 
 revision: str = "v6e7f8a9b0c1"
 down_revision: str | None = "u5d6e7f8a9b0"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 FUNCTION = """
 CREATE FUNCTION workspaces_public_stores()
@@ -62,7 +55,6 @@ $$
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Store the handle and expose the fuller public store card."""
     op.add_column(
@@ -79,7 +71,6 @@ def upgrade(scope: MigrationScope) -> None:
     open_function("workspaces_public_stores", (), (scope.application_role,))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Return the older public store card and forget the handle."""
     drop_function("workspaces_public_stores", ())

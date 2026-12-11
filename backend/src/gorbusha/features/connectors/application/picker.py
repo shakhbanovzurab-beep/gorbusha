@@ -7,7 +7,7 @@ person chooses with the account they connected."""
 from dataclasses import dataclass
 from http import HTTPStatus
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.contracts import NotConnectedError
@@ -45,7 +45,7 @@ class PickerConfig:
 class DrivePicker:
     """The Picker's setup for a person's connected Drive."""
 
-    def __init__(self, transactions: HomeTransactions, setup: PickerSetup) -> None:
+    def __init__(self, transactions: Transactions, setup: PickerSetup) -> None:
         self._transactions = transactions
         self._setup = setup
 

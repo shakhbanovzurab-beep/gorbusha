@@ -5,7 +5,6 @@ from datetime import UTC, datetime
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
@@ -25,12 +24,10 @@ def ports() -> PortDirectory:
     return directory
 
 
-async def test_account_members_share_a_board_and_an_outsider_does_not(
-    homes: DatabaseAccess,
-) -> None:
-    store, user, _ = await seed(homes)
+async def test_account_members_share_a_board_and_an_outsider_does_not(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
     member = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+    async with db.transactions.begin(TenancyScope(user, store)) as session:
         session.add(
             Membership(
                 id=uuid.uuid4(), org_id=store, user_id=member, role="member", job_title="sales"
@@ -38,15 +35,15 @@ async def test_account_members_share_a_board_and_an_outsider_does_not(
         )
     directions = ports()
     writes = BoardWrites(
-        homes.transactions,
+        db.transactions,
         directions,
         EventOutbox(EventTypes(())),
         clock=lambda: datetime.now(UTC),
     )
-    reads = BoardReads(homes.transactions, directions)
-    owner = Principal(user_id=user, home=Home.RU, token_version=0, account_id=store)
-    teammate = Principal(user_id=member, home=Home.RU, token_version=0, account_id=store)
+    reads = BoardReads(db.transactions, directions)
+    owner = Principal(user_id=user, token_version=0, account_id=store)
+    teammate = Principal(user_id=member, token_version=0, account_id=store)
     board = await writes.create(owner, ("Команда", BoardIcon.BRIEFCASE, BoardTemplate.SIMPLE), "ru")
     assert [item.id for item in (await reads.boards(teammate)).items] == [board.id]
-    outsider = Principal(user_id=uuid.uuid4(), home=Home.RU, token_version=0)
+    outsider = Principal(user_id=uuid.uuid4(), token_version=0)
     assert (await reads.boards(outsider)).items == ()

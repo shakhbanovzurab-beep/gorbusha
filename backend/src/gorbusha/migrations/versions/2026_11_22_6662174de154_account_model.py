@@ -13,18 +13,15 @@ from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     enable_company_isolation,
     grant_to_application,
-    runs_in,
 )
 
 revision: str = "6662174de154"
 down_revision: str | None = "ef76607f9f9a"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 KINDS = "'supplier', 'store'"
 STATUSES = "'pending', 'active', 'paused', 'frozen'"
@@ -32,7 +29,6 @@ JOB_TITLES = "'head', 'buyer', 'analyst', 'assistant'"
 DIRECTORY_STATUSES = "'verified', 'new'"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the account fields, the profiles and the job titles."""
     add_account_columns()
@@ -41,7 +37,6 @@ def upgrade(scope: MigrationScope) -> None:
     add_invitation_field()
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Undo the account model in reverse order."""
     drop_invitation_field()

@@ -1,4 +1,4 @@
-"""A turn's admission over the slot's homes: the turn's words, the extraction model and the
+"""A turn's admission over the slot's database: the turn's words, the extraction model and the
 embeddings as doubles (memory step 5)."""
 
 import asyncio
@@ -21,7 +21,6 @@ from gorbusha.core.ai.requests import ChatRequest
 from gorbusha.core.ai.results import ChatResult, Usage
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.contracts.memory import PERSON_WORDS, TurnWords
@@ -99,7 +98,7 @@ class Turns:
 class AdmissionBench:
     """The admission and its doubles."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     admission: TurnAdmission
     statements: Statements
     turns: Turns
@@ -109,8 +108,8 @@ class AdmissionBench:
 
     async def embedded(self, person: uuid.UUID) -> int:
         """How many of the person's facts hold a vector."""
-        scope = TenancyScope(Home.RU, person)
-        async with self.homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(person)
+        async with self.db.transactions.begin(scope, read_only=True) as session:
             held = await session.scalar(
                 select(func.count()).where(
                     MemoryFactRecord.user_id == person, MemoryFactRecord.embedding.is_not(None)
@@ -120,8 +119,8 @@ class AdmissionBench:
 
     async def facts(self, person: uuid.UUID) -> Sequence[MemoryFactRecord]:
         """Every fact of the person, ended ones too, oldest first."""
-        scope = TenancyScope(Home.RU, person)
-        async with self.homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(person)
+        async with self.db.transactions.begin(scope, read_only=True) as session:
             return list(
                 await session.scalars(
                     select(MemoryFactRecord).order_by(MemoryFactRecord.created_at)
@@ -130,7 +129,7 @@ class AdmissionBench:
 
 
 @pytest_asyncio.fixture
-async def admission_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[AdmissionBench]:
+async def admission_bench(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[AdmissionBench]:
     statements, turns, vectors, consents = Statements(), Turns(), VectorModel(), Consents()
     ports = PortDirectory()
     ports.install(
@@ -142,8 +141,8 @@ async def admission_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator
     )
     registry = CollectorRegistry()
     admission = TurnAdmission(
-        homes.transactions,
+        db.transactions,
         (Extractor(statements, CHAT), Embedder(vectors, ROUTE)),
         (ports, EffectLedger(EffectKeyMetrics(registry)), valkey, MemoryMetrics(registry)),
     )
-    yield AdmissionBench(homes, admission, statements, turns, vectors, consents, registry)
+    yield AdmissionBench(db, admission, statements, turns, vectors, consents, registry)

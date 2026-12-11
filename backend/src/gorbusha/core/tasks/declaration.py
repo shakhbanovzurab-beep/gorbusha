@@ -17,7 +17,7 @@ from typing import Final
 from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 
-from gorbusha.core.db.errors import HomeUnavailableError
+from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.kv.locks import LockUnavailableError
 from gorbusha.core.storage.errors import StorageUnavailableError
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
@@ -34,10 +34,10 @@ MAX_DEADLINE: Final = timedelta(hours=1)
 # Сверх дедлайна: столько аренда сообщения ещё продлевается, пока задача завершается.
 HOLD_GRACE: Final = timedelta(seconds=60)
 
-# Сбои, после которых следующая выдача может пройти: база дома, хранилище, Valkey, сеть,
+# Сбои, после которых следующая выдача может пройти: база, хранилище, Valkey, сеть,
 # дедлайн. Ошибка в данных или в логике повтором не лечится.
 TRANSIENT_FAILURES: Final[tuple[type[Exception], ...]] = (
-    HomeUnavailableError,
+    DatabaseUnavailableError,
     StorageUnavailableError,
     LockUnavailableError,
     TaskQueueUnavailableError,

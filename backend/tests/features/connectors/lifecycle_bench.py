@@ -11,8 +11,7 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy import select, update
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.disconnect import Disconnector
 from gorbusha.features.connectors.application.grant_tokens import GrantTokens, TokenTools
@@ -22,10 +21,10 @@ from gorbusha.features.connectors.domain.catalogue import App
 from gorbusha.features.connectors.infrastructure.metrics import ConnectorsMetrics
 from gorbusha.features.connectors.infrastructure.store.records import GrantRecord, GrantSecretRecord
 from tests.features.connectors.connect_bench import ConnectBench
-from tests.harness.database_access import ProcessShape, open_database_access, slot_urls
+from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
 
-type Person = tuple[Home, UUID]
+type Person = UUID
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,8 +41,8 @@ class LifecycleBench:
     async def connected(self, person: Person, app: App, account: str = "anna") -> UUID:
         """Connect the app through the flow; the grant's id."""
         await self.connect.finish(await self.connect.start(person, app), f"ok:{account}")
-        home, user_id = person
-        async with self.connect.homes.transactions.begin(TenancyScope(home, user_id)) as s:
+        user_id = person
+        async with self.connect.db.transactions.begin(TenancyScope(user_id)) as s:
             found = await s.scalar(
                 select(GrantRecord.id).where(GrantRecord.external_account_id == account)
             )
@@ -52,8 +51,8 @@ class LifecycleBench:
 
     async def expire(self, person: Person, grant_id: UUID) -> None:
         """Make the grant's access token one that must be refreshed."""
-        home, user_id = person
-        async with self.connect.homes.transactions.begin(TenancyScope(home, user_id)) as s:
+        user_id = person
+        async with self.connect.db.transactions.begin(TenancyScope(user_id)) as s:
             await s.execute(
                 update(GrantSecretRecord)
                 .where(GrantSecretRecord.grant_id == grant_id)
@@ -61,13 +60,13 @@ class LifecycleBench:
             )
 
     @asynccontextmanager
-    async def workers(self) -> AsyncIterator[HomeTransactions]:
+    async def workers(self) -> AsyncIterator[Transactions]:
         """Transactions as the workers open them: sweeps take the sweep role."""
         shape = ProcessShape(role=ProcessRole.WORKERS)
-        async with open_database_access(slot_urls(self.run_slot), shape) as workers:
+        async with open_database_access(slot_url(self.run_slot), shape) as workers:
             yield workers.transactions
 
-    def due(self, transactions: HomeTransactions) -> DueGrants:
+    def due(self, transactions: Transactions) -> DueGrants:
         """The sweeps over the workers' transactions."""
         return DueGrants(transactions)
 
@@ -78,7 +77,7 @@ async def lifecycle(connect_bench: ConnectBench, run_slot: RunSlot) -> Lifecycle
     registry, http, outbox = connect_bench.wiring
     counters = CollectorRegistry()
     metrics = ConnectorsMetrics(counters)
-    transactions = connect_bench.homes.transactions
+    transactions = connect_bench.db.transactions
     tokens = GrantTokens(
         transactions, TokenTools(registry, http, connect_bench.keys, outbox, metrics)
     )

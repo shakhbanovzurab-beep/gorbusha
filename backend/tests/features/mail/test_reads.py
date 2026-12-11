@@ -5,7 +5,6 @@ from datetime import UTC, datetime
 
 from pydantic import SecretStr
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.mail.application.mail import FlagChange, Mail, MailParts
@@ -14,15 +13,14 @@ from gorbusha.features.mail.infrastructure.records import Mailbox
 from gorbusha.features.mail.settings import TimewebMailSettings
 from tests.features.orders.test_send import seed
 from tests.harness.database_access import DatabaseAccess
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
-async def test_a_folder_lists_its_messages_and_reading_marks_one_seen(
-    homes: DatabaseAccess,
-) -> None:
-    store, user, _ = await seed(homes)
+async def test_a_folder_lists_its_messages_and_reading_marks_one_seen(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
     folder_id, message_id = uuid.uuid4(), uuid.uuid4()
     now = datetime.now(UTC)
-    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=store)) as session:
+    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
         session.add(
             Mailbox(
                 id=uuid.uuid4(),
@@ -76,22 +74,22 @@ async def test_a_folder_lists_its_messages_and_reading_marks_one_seen(
             )
         )
     mail = Mail(
-        homes.transactions,
+        db.transactions,
         MailParts(
             TimewebMailSettings(
                 timeweb_token=SecretStr("t"), timeweb_mail_domain="x-trajectory.ru"
             ),
             None,
-            {},
+            UNUSED_OBJECTS,
             PortDirectory(),
             lambda: now,
         ),
     )
 
-    folders = await mail.folders(Home.RU, store)
-    rows = await mail.messages(Home.RU, store, folder_id=folder_id, query=None, limit=10)
-    detail = await mail.message(Home.RU, store, message_id)
-    changed = await mail.set_flags(Home.RU, store, message_id, FlagChange(seen=True, starred=True))
+    folders = await mail.folders(store)
+    rows = await mail.messages(store, folder_id=folder_id, query=None, limit=10)
+    detail = await mail.message(store, message_id)
+    changed = await mail.set_flags(store, message_id, FlagChange(seen=True, starred=True))
 
     assert [(item.role, item.unread) for item in folders] == [("inbox", 1)]
     assert [(item.subject, item.from_address) for item in rows] == [
@@ -100,12 +98,12 @@ async def test_a_folder_lists_its_messages_and_reading_marks_one_seen(
     assert detail.body_text == "Привет"
     assert (changed.seen, changed.starred) == (True, True)
 
-    insight = await mail.insight(Home.RU, store, message_id)
+    insight = await mail.insight(store, message_id)
     assert insight.waiting is False
     assert insight.summary == "Привет"
 
     archive_id = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=store)) as session:
+    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
         session.add(Folder(id=archive_id, org_id=store, name="Archive", role="archive"))
-    moved = await mail.move(Home.RU, store, message_id, archive_id)
+    moved = await mail.move(store, message_id, archive_id)
     assert moved.folder_id == archive_id

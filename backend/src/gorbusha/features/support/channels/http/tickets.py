@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.support.application.facts import (
@@ -39,7 +39,7 @@ class TicketPatch(BaseModel):
 
 
 def build_tickets_router(
-    tickets: Tickets, transactions: HomeTransactions, ports: PortDirectory
+    tickets: Tickets, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The person's list, new ticket, thread, reply and status."""
     router = APIRouter(prefix="/v1/support", tags=["support"])
@@ -54,7 +54,7 @@ def build_tickets_router(
     ) -> SupportTicketsPageOut:
         """The account's tickets, newest first."""
         rows, next_cursor = await tickets.list(
-            who.home, who.account_id, TicketQuery(status=status, limit=limit, cursor=cursor)
+            who.account_id, TicketQuery(status=status, limit=limit, cursor=cursor)
         )
         return SupportTicketsPageOut(
             items=[ticket_out(row) for row in rows], next_cursor=next_cursor
@@ -67,7 +67,6 @@ def build_tickets_router(
         """Open a ticket with its first message; support acknowledges it."""
         fields, files = await _form(request)
         detail = await tickets.create(
-            who.home,
             who.account_id,
             who.user_id,
             TicketDraft(
@@ -84,7 +83,7 @@ def build_tickets_router(
         who: Annotated[SupportAccess, Depends(access)], ticket_id: UUID
     ) -> SupportTicketDetailOut:
         """One ticket of the account; reading marks support's answer read."""
-        return detail_out(await tickets.get(who.home, who.account_id, ticket_id))
+        return detail_out(await tickets.get(who.account_id, ticket_id))
 
     @router.post("/tickets/{ticket_id}/messages", openapi_extra=reply_body())
     async def reply(
@@ -93,7 +92,6 @@ def build_tickets_router(
         """Reply in the thread; a resolved ticket reopens."""
         fields, files = await _form(request)
         detail = await tickets.reply(
-            who.home,
             who.account_id,
             who.user_id,
             ticket_id,
@@ -107,7 +105,6 @@ def build_tickets_router(
     ) -> SupportTicketDetailOut:
         """Resolve or reopen, rate once, mark read or unread."""
         detail = await tickets.update(
-            who.home,
             who.account_id,
             ticket_id,
             TicketUpdate(status=body.status, rating=body.rating, unread=body.unread),

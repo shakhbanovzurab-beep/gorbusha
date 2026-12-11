@@ -6,7 +6,6 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.billing.infrastructure.sales_records import SalesInquiryRecord
 from tests.doubles.business_calendar import MOSCOW
@@ -46,7 +45,7 @@ async def catalogue(people: PeopleBench) -> dict[str, str]:
     return {slug: await created(bench, PLANS, draft) for slug, draft in drafts.items()}
 
 
-async def plans_of(people: PeopleBench, person: tuple[Home, UUID]) -> dict[str, Any]:
+async def plans_of(people: PeopleBench, person: UUID) -> dict[str, Any]:
     answer = await people.http.get("/v1/billing/plans", headers=bearer(person))
     assert answer.status_code == 200, answer.text
     body: dict[str, Any] = answer.json()
@@ -58,9 +57,9 @@ async def test_plans_come_in_the_cabinet_s_shape_and_the_account_s_currency(
 ) -> None:
     ids = await catalogue(people)
     russian, german, unknown_eu, unknown_ru = (
-        (Home.RU, uuid4()), (Home.EU, uuid4()), (Home.EU, uuid4()), (Home.RU, uuid4()),
+        uuid4(), uuid4(), uuid4(), uuid4(),
     )  # fmt: skip
-    people.countries.by_person |= {russian[1]: "RU", german[1]: "DE"}
+    people.countries.by_person |= {russian: "RU", german: "DE"}
     await people.entitlements.subscribe(german, (ids["legacy"], "legacy"))
     minutes = meter(people.entitlements)
     await delete_meeting(people.entitlements, minutes, russian, people.entitlements.clock.now)
@@ -89,7 +88,7 @@ async def test_plans_come_in_the_cabinet_s_shape_and_the_account_s_currency(
     ]
     assert [plan["id"] for plan in de["plans"]][-1] == "legacy"
     currencies = {name: body["plans"][0]["price"]["currency"] for name, body in bodies.items()}
-    assert currencies == {"ru": "RUB", "de": "EUR", "eu": "USD", "rux": "RUB"}
+    assert currencies == {"ru": "RUB", "de": "EUR", "eu": "RUB", "rux": "RUB"}
     assert ru["plans"][0]["price"] == {
         "amount_cents": 149_000,
         "currency": "RUB",
@@ -108,7 +107,7 @@ async def test_plans_come_in_the_cabinet_s_shape_and_the_account_s_currency(
 
 
 async def test_usage_shows_the_week_s_tokens_packs_and_frontier_models(people: PeopleBench) -> None:
-    person = (Home.EU, uuid4())
+    person = uuid4()
     plan = await created(people.entitlements.catalogue, PLANS, plan_draft("pro", limits=LIMITS))
     await people.entitlements.subscribe(person, (plan, "pro"))
     costs, now = writer(people.entitlements), people.entitlements.clock.now
@@ -130,10 +129,10 @@ async def test_usage_shows_the_week_s_tokens_packs_and_frontier_models(people: P
     assert models == [("probe/frontier-big", 600), ("probe/chat", 300)]
 
 
-async def test_a_sales_inquiry_is_stored_in_the_person_s_home_with_its_event(
+async def test_a_sales_inquiry_is_stored_with_its_event(
     people: PeopleBench,
 ) -> None:
-    person = (Home.RU, uuid4())
+    person = uuid4()
     form = {"work_email": " anna@acme.example ", "company": "Acme", "team_size": "51-200",
             "message": "SSO and invoices"}  # fmt: skip
 
@@ -143,11 +142,11 @@ async def test_a_sales_inquiry_is_stored_in_the_person_s_home_with_its_event(
     refused = await people.http.post(
         "/v1/billing/sales-inquiry", json={**form, "team_size": "5"}, headers=bearer(person)
     )
-    transactions = people.entitlements.homes.transactions
+    transactions = people.entitlements.db.transactions
 
     assert (received.status_code, received.json()) == (202, {"status": "received"})
     assert refused.status_code == 422
-    async with transactions.begin(TenancyScope(*person), read_only=True) as session:
+    async with transactions.begin(TenancyScope(person), read_only=True) as session:
         stored = (
             await session.execute(
                 select(
@@ -169,7 +168,7 @@ async def test_a_sales_inquiry_is_stored_in_the_person_s_home_with_its_event(
 
 
 async def test_payments_are_refused_until_an_acquirer_is_configured(people: PeopleBench) -> None:
-    person = (Home.RU, uuid4())
+    person = uuid4()
     for path, body in (
         ("/v1/billing/checkout", {"plan_id": "pro"}),
         ("/v1/settings/usage/top-up", {"pack_id": "frontier-1m"}),

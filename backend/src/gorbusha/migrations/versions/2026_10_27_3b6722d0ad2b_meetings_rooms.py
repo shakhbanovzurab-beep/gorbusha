@@ -17,7 +17,6 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     FunctionArgument,
     MigrationScope,
     disable_company_isolation,
@@ -29,14 +28,12 @@ from gorbusha.core.db.migration_scope import (
     revoke_from_application,
     revoke_from_sweeper,
     run_ddl,
-    runs_in,
 )
 
 revision: str = "3b6722d0ad2b"
 down_revision: str | None = "0748ba07a625"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES: Final = (
     "rooms",
@@ -105,7 +102,6 @@ def owned(table: str) -> tuple[sa.Column[Any], ...]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the tables, their rules and the two lookups."""
     create_rooms()
@@ -310,7 +306,6 @@ def create_board() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the lookups and the tables with their rules."""
     for name, _function in LOOKUPS:

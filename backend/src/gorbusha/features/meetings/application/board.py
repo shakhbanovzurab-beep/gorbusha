@@ -25,9 +25,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.selectable import TypedReturnsRows
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
@@ -85,7 +84,7 @@ EMPTY: Final = BoardScene("[]", "{}", 0, None)
 
 def scope_of(holder: PassHolder) -> TenancyScope:
     """The room owner's scope in the room's space."""
-    return TenancyScope(holder.home, holder.owner_id, holder.org_id)
+    return TenancyScope(holder.owner_id, holder.org_id)
 
 
 def too_large() -> AppError:
@@ -109,12 +108,12 @@ def breaks_bounds(error: IntegrityError) -> bool:
 
 
 class Boards:
-    """The boards of rooms in every home."""
+    """The boards of rooms."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        services: tuple[PortDirectory, RateLimiter, Mapping[Home, ObjectStorage]],
+        transactions: Transactions,
+        services: tuple[PortDirectory, RateLimiter, ObjectStorage],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
@@ -171,7 +170,7 @@ class Boards:
         """A link to upload the board's picture of exactly this size into the owner's storage."""
         await self._admit(PICTURE_RATE, holder)
         written = self._ports.get(WRITTEN_FILES)
-        left = await written.bytes_left(holder.home, holder.owner_id)
+        left = await written.bytes_left(holder.owner_id)
         if left is not None and left < size_bytes:
             raise AppError("storage_limit", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         async with self._transactions.begin(scope_of(holder)) as session:
@@ -182,7 +181,7 @@ class Boards:
                 call.board_upload_id = new_id()
             picture_id = call.board_upload_id
         key = written.key_for(holder.owner_id, picture_id)
-        return await self._objects[holder.home].presign_put(
+        return await self._objects.presign_put(
             key, content_type=PICTURE_TYPE, content_length=size_bytes
         )
 
@@ -204,9 +203,7 @@ class Boards:
         if row is None or row.board_upload_id is None:
             return
         written = self._ports.get(WRITTEN_FILES)
-        info = await self._objects[task.home].head(
-            written.key_for(row.owner_id, row.board_upload_id)
-        )
+        info = await self._objects.head(written.key_for(row.owner_id, row.board_upload_id))
         if info is None:
             return
         picture = WrittenFile(

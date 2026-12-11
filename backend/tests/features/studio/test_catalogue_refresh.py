@@ -6,7 +6,6 @@ import httpx
 from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.studio.application.catalogue_refresh import CatalogueRefresh
 from gorbusha.features.studio.domain.roles import ModelRole
@@ -36,12 +35,12 @@ ALL = (FLASH, MINI, SONNET, HAIKU)
 def refresher(bench: CatalogueBench, registry: CollectorRegistry) -> CatalogueRefresh:
     """The refresh over the bench's list, outbox and snapshot."""
     sources = (bench.listing, bench.outbox, bench.snapshot, StudioMetrics(registry))
-    return CatalogueRefresh(bench.homes.transactions, sources, LINE)
+    return CatalogueRefresh(bench.db.transactions, sources, LINE)
 
 
-async def seeded(homes: DatabaseAccess) -> CatalogueBench:
+async def seeded(db: DatabaseAccess) -> CatalogueBench:
     """Four models listed and switched on; Leo's default is Flash."""
-    bench = catalogue_bench(homes)
+    bench = catalogue_bench(db)
     every = openrouter_list(*(entry(model, image=True) for model in ALL))
     for model in ALL:
         bench.lists(every)
@@ -51,16 +50,16 @@ async def seeded(homes: DatabaseAccess) -> CatalogueBench:
     return bench
 
 
-async def rows(homes: DatabaseAccess) -> Mapping[str, CatalogueRecord]:
+async def rows(db: DatabaseAccess) -> Mapping[str, CatalogueRecord]:
     """The catalogue's rows by id."""
-    async with homes.transactions.begin(TenancyScope(Home.EU), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(), read_only=True) as session:
         return {row.id: row for row in (await session.scalars(select(CatalogueRecord))).all()}
 
 
 async def events(run_slot: RunSlot) -> list[tuple[str, str]]:
     """The outbox's studio events: type and model."""
     found = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT event_type, payload->>'model_id' AS model FROM outbox_messages"
         " ORDER BY occurred_at",
         (),
@@ -74,16 +73,16 @@ def counted(registry: CollectorRegistry, name: str, **labels: str) -> float:
 
 
 async def test_a_vanished_model_is_switched_off_once_and_a_default_only_counted(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await seeded(homes)
+    bench = await seeded(db)
     registry = CollectorRegistry()
     refresh = refresher(bench, registry)
     without = openrouter_list(entry(SONNET, image=True), entry(HAIKU, image=True))
     bench.lists(without, without)
 
     outcomes = [await refresh.refresh(), await refresh.refresh()]
-    found = await rows(homes)
+    found = await rows(db)
 
     assert outcomes == [RefreshOutcome.DONE, RefreshOutcome.DONE]
     assert found["openai-gpt-6-mini"].enabled is False
@@ -94,9 +93,9 @@ async def test_a_vanished_model_is_switched_off_once_and_a_default_only_counted(
 
 
 async def test_a_list_missing_much_of_the_catalogue_switches_nothing_off(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await seeded(homes)
+    bench = await seeded(db)
     registry = CollectorRegistry()
     bench.lists(openrouter_list(entry(SONNET, image=True)), httpx.Response(500))
 
@@ -105,22 +104,22 @@ async def test_a_list_missing_much_of_the_catalogue_switches_nothing_off(
     unreadable = await refresh.refresh()
 
     assert (outcome, unreadable) == (RefreshOutcome.FUSED, RefreshOutcome.UNREADABLE)
-    assert all(row.enabled for row in (await rows(homes)).values())
+    assert all(row.enabled for row in (await rows(db)).values())
     assert await events(run_slot) == []
 
 
 async def test_a_price_across_the_line_proposes_a_tier_once_and_changes_nothing(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = await seeded(homes)
-    await price(homes, MINI, "0.00002")
+    bench = await seeded(db)
+    await price(db, MINI, "0.00002")
     refresh = refresher(bench, CollectorRegistry())
     every = openrouter_list(*(entry(model, image=True, reasoning=True) for model in ALL))
     bench.lists(every, every)
 
     await refresh.refresh()
     await refresh.refresh()
-    mini = (await rows(homes))["openai-gpt-6-mini"]
+    mini = (await rows(db))["openai-gpt-6-mini"]
 
     assert (mini.tier, mini.tier_proposed, mini.supports_reasoning) == (
         "standard",
@@ -130,8 +129,8 @@ async def test_a_price_across_the_line_proposes_a_tier_once_and_changes_nothing(
     assert await events(run_slot) == [("studio.model.tier_proposed", "openai-gpt-6-mini")]
 
 
-async def test_a_model_back_on_the_list_is_not_switched_on_again(homes: DatabaseAccess) -> None:
-    bench = await seeded(homes)
+async def test_a_model_back_on_the_list_is_not_switched_on_again(db: DatabaseAccess) -> None:
+    bench = await seeded(db)
     refresh = refresher(bench, CollectorRegistry())
     bench.lists(
         openrouter_list(*(entry(model, image=True) for model in (FLASH, SONNET, HAIKU))),
@@ -140,6 +139,6 @@ async def test_a_model_back_on_the_list_is_not_switched_on_again(homes: Database
 
     await refresh.refresh()
     await refresh.refresh()
-    mini = (await rows(homes))["openai-gpt-6-mini"]
+    mini = (await rows(db))["openai-gpt-6-mini"]
 
     assert (mini.enabled, mini.upstream_missing_since) == (False, None)

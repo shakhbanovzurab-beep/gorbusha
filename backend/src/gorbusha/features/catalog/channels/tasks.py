@@ -28,10 +28,10 @@ def task_handlers(
     async def parse(payload: ParsePriceListPayload) -> None:
         if payload.org_id is None:
             return
-        await importer.run(payload.home, payload.org_id, payload.price_list_id, payload.file_key)
+        await importer.run(payload.org_id, payload.price_list_id, payload.file_key)
         # Импорт уже зафиксирован: снимок перестраивается из нового состояния, а его
         # сбой не отменяет импорт — следующий читатель соберёт снимок сам.
-        await snapshots.after_import(payload.home, payload.org_id)
+        await snapshots.after_import(payload.org_id)
 
     async def rebuild(payload: RecomputePayload) -> None:
         await recompute.run(payload)
@@ -39,7 +39,7 @@ def task_handlers(
     async def build_export(payload: BuildExportPayload) -> None:
         if payload.org_id is None or payload.user_id is None:
             return
-        await exports.run(payload.home, payload.org_id, payload.user_id, payload.export_id)
+        await exports.run(payload.org_id, payload.user_id, payload.export_id)
 
     return (
         TaskHandler(PARSE_PRICE_LIST, parse),

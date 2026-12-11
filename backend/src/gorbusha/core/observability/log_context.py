@@ -14,14 +14,11 @@ from uuid import UUID
 from structlog.contextvars import bind_contextvars, bound_contextvars, get_contextvars
 from structlog.typing import EventDict, WrappedLogger
 
-from gorbusha.core.kernel.homes import Home
-
 
 class LogFields(TypedDict, total=False):
     """Fields a unit of work may add to its log lines; each is an id, never personal data."""
 
     request_id: str
-    home: Home
     org_id: UUID
     user_id: UUID
     session_id: UUID

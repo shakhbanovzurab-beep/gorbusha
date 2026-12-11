@@ -7,13 +7,12 @@ storage, land at their final key and are previewed when they are an image. The h
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "c7a8d9e0f1a2"
 down_revision: str | None = "b6f7a8c9d0e1"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 OLD_PURPOSES = (
     "'file_manager', 'recording', 'leo_attachment', 'ticket_attachment', 'workspace_upload', "
@@ -27,7 +26,6 @@ OLD_HOLDERS = "'task_attachment'"
 HOLDERS = "'task_attachment', 'message_attachment'"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Allow the new purpose and the new holder."""
     del scope
@@ -35,7 +33,6 @@ def upgrade(scope: MigrationScope) -> None:
     _holder(HOLDERS)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Remove the purpose and the holder again."""
     del scope

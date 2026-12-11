@@ -1,10 +1,10 @@
-"""The daily reliability pass of a home (decisions plan §3.5 "Online", ADR 0069 DL-D7).
+"""The daily reliability pass of the database (decisions plan §3.5 "Online", ADR 0069 DL-D7).
 
-Once a day per home, the pass reads the decisions of each of the last two full days — as the
+Once a day, the pass reads the decisions of each of the last two full days — as the
 sweep role, which alone may read them — with what followed them, grouped in the database by
-everything counted, so a day of a busy home is a few hundred rows, never its decisions one by
-one. The groups become counts per band (`domain/reliability.py`), and the EU home's rows of
-that day and home are replaced in one transaction: a pass run twice, or a day counted again
+everything counted, so a busy day is a few hundred rows, never its decisions one by
+one. The groups become counts per band (`domain/reliability.py`), and the database's rows of
+that day are replaced in one transaction: a pass run twice, or a day counted again
 once a late outcome has come in, leaves exactly the same rows.
 """
 
@@ -16,8 +16,7 @@ import structlog
 from sqlalchemy import and_, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.decisions.domain.policy import Policy
 from gorbusha.features.decisions.domain.reliability import DecisionGroup, tallied
@@ -37,11 +36,11 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class ReliabilityPass:
-    """Counts a home's recent days into the EU home's reliability rows."""
+    """Counts the database's recent days into the database's reliability rows."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         policies: Mapping[str, Policy[Any, Any]],
         clock: Callable[[], datetime],
     ) -> None:
@@ -49,39 +48,33 @@ class ReliabilityPass:
         self._policies = policies
         self._clock = clock
 
-    async def run(self, home: Home) -> int:
-        """Count the last full days of the home; how many band rows were kept."""
+    async def run(self) -> int:
+        """Count the last full days of the database; how many band rows were kept."""
         today = self._clock().astimezone(UTC).date()
         kept = 0
         for back in range(DAYS_COUNTED, 0, -1):
-            kept += await self.count_day(home, today - timedelta(days=back))
+            kept += await self.count_day(today - timedelta(days=back))
         return kept
 
-    async def count_day(self, home: Home, day: date) -> int:
-        """Replace one day's rows of the home; how many were kept."""
-        groups = await self._groups(home, day)
+    async def count_day(self, day: date) -> int:
+        """Replace one day's rows; how many were kept."""
+        groups = await self._groups(day)
         tallies = tallied(groups, self._policies)
         rows = [
-            {"day": day, "home": home.value, "point": key.point, "version": key.version,
+            {"day": day, "point": key.point, "version": key.version,
              "revision": key.revision or 0, "shadow": key.shadow, "band": key.band,
              "language": key.language, "source": key.source, "decisions": tally.decisions,
              "positives": tally.positives}
             for key, tally in tallies.items()
         ]  # fmt: skip
-        async with self._transactions.begin(TenancyScope(Home.EU)) as session:
-            await session.execute(
-                delete(ReliabilityRow).where(
-                    ReliabilityRow.day == day, ReliabilityRow.home == home.value
-                )
-            )
+        async with self._transactions.begin(TenancyScope()) as session:
+            await session.execute(delete(ReliabilityRow).where(ReliabilityRow.day == day))
             if rows:
                 await session.execute(insert(ReliabilityRow).values(rows))
-        log.info(
-            "Надёжность решений посчитана", home=home.value, day=day.isoformat(), bands=len(rows)
-        )
+        log.info("Надёжность решений посчитана", day=day.isoformat(), bands=len(rows))
         return len(rows)
 
-    async def _groups(self, home: Home, day: date) -> Sequence[DecisionGroup]:
+    async def _groups(self, day: date) -> Sequence[DecisionGroup]:
         """The day's decisions grouped by everything counted, with what followed them."""
         start = datetime.combine(day, time.min, tzinfo=UTC)
         end = start + timedelta(days=1)
@@ -104,7 +97,7 @@ class ReliabilityPass:
             .where(DECISION.created_at >= start, DECISION.created_at < end)
             .group_by(*counted)
         )
-        scope = TenancyScope(home)
+        scope = TenancyScope()
         async with self._transactions.begin(scope, read_only=True, sweep=True) as session:
             rows = (await session.execute(statement)).all()
         return [

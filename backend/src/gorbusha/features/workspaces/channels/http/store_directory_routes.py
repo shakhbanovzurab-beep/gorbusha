@@ -40,7 +40,7 @@ class PublicStorePageOut(BaseModel):
 def store_directory_routes(
     router: APIRouter, directories: StoreDirectory, ports: PortDirectory
 ) -> None:
-    """Every store of the person's data home, for the supplier directory."""
+    """Every store of the platform, for the supplier directory."""
     person_dependency = bearer_principal(ports)
 
     @router.get("/stores")
@@ -51,8 +51,8 @@ def store_directory_routes(
         city: Annotated[str | None, Query(max_length=120)] = None,
         status: AccountStatus | None = None,
     ) -> PublicStorePageOut:
-        """Every store of the person's data home, for the supplier directory."""
-        found = await directories.page(person.home, page, query=query, city=city, status=status)
+        """Every store of the platform, for the supplier directory."""
+        found = await directories.page(page, query=query, city=city, status=status)
         return PublicStorePageOut(
             items=[
                 PublicStoreOut(

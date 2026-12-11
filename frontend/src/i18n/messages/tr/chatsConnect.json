@@ -18,7 +18,7 @@
       "mentions": "Yalnızca Leo’ya yazılanlar",
       "all": "Her mesaj, özetler için"
     },
-    "notice": "{mode, select, all {Gorbusha bu sohbetin her mesajını} other {Gorbusha Leo’ya yazılan mesajları}} {home, select, ru {Rusya’da} other {AB’de}} {days, plural, one {# gün} other {# gün}} saklar; Gorbusha kullanmayan kişilerin mesajları da buna dahildir. Sohbetteki herkes Leo’nun orada olduğunu görür.",
+    "notice": "{mode, select, all {Gorbusha bu sohbetin her mesajını} other {Gorbusha Leo’ya yazılan mesajları}} AB’de {days, plural, one {# gün} other {# gün}} saklar; Gorbusha kullanmayan kişilerin mesajları da buna dahildir. Sohbetteki herkes Leo’nun orada olduğunu görür.",
     "noticeRequired": "Sohbeti bağlamak için bunu kabul edin.",
     "noticeRequiredChange": "Değişikliği kaydetmek için bunu kabul edin."
   },

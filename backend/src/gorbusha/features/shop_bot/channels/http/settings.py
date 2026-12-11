@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.shop_bot.application.settings import (
     SettingsFacts,
@@ -51,7 +51,7 @@ def settings_out(facts: SettingsFacts) -> SettingsOut:
 
 
 def build_settings_router(
-    settings: ShopSettingsService, transactions: HomeTransactions, ports: PortDirectory
+    settings: ShopSettingsService, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     router = APIRouter(prefix="/v1/shop-bot", tags=["shop-bot"])
     dependency = require_shop(transactions, ports, Permission.TEAM)
@@ -61,7 +61,7 @@ def build_settings_router(
         access: Annotated[ShopAccess, Depends(dependency)],
     ) -> SettingsOut:
         """The account's showcase settings; defaults before the first save."""
-        return settings_out(await settings.read(access.home, access.account_id))
+        return settings_out(await settings.read(access.account_id))
 
     @router.patch("")
     async def write_settings(
@@ -69,7 +69,6 @@ def build_settings_router(
     ) -> SettingsOut:
         """Change only the fields sent; enabling needs a manager chat."""
         facts = await settings.write(
-            access.home,
             access.account_id,
             SettingsPatch(
                 enabled=body.enabled,

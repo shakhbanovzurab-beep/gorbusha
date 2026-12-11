@@ -21,8 +21,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.errors import AiCallError
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.contracts.memory import ProfileCore, RecalledFact, RecallRequest
@@ -57,7 +56,7 @@ class Recall:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[FactLists, Embedder, Redis, MemoryMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -79,18 +78,16 @@ class Recall:
     async def _recall(
         self, request: RecallRequest
     ) -> tuple[RecallOutcome, tuple[RecalledFact, ...]]:
-        if request.home is Home.RU and not request.cross_border_consent:
-            return RecallOutcome.NO_CONSENT, ()
         if await self._valkey.get(has_memories_key(request.user_id)) == EMPTY:
             return RecallOutcome.EMPTY, ()
-        payer = Payer(TenancyScope(request.home, request.user_id), request.cross_border_consent)
+        payer = Payer(TenancyScope(request.user_id), request.cross_border_consent)
         try:
             vector = await self._embedder.question(
                 payer, request.query, str(new_id()), request.deadline
             )
         except AiCallError:
             return RecallOutcome.FAILED, ()
-        near, enabled, held = await self._nearest(request.home, request.user_id, vector)
+        near, enabled, held = await self._nearest(request.user_id, vector)
         if not enabled:
             return RecallOutcome.OFF, ()
         if not held:
@@ -101,10 +98,10 @@ class Recall:
         return outcome, tuple(recalled_fact(fact) for fact in facts)
 
     async def _nearest(
-        self, home: Home, user_id: UUID, vector: Sequence[float]
+        self, user_id: UUID, vector: Sequence[float]
     ) -> tuple[list[Near], bool, bool]:
         """The nearest current facts, whether memory is on, and whether any fact is held."""
-        async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as s:
+        async with self._transactions.begin(TenancyScope(user_id), read_only=True) as s:
             if not await memory_on(s, user_id):
                 return [], False, True
             spaces = await self._lists.spaces(s, user_id)

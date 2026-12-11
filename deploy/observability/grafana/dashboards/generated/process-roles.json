@@ -1221,19 +1221,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(sum by (instance) (gorbusha_db_pool_connections{home=\"ru\",state=\"in_use\"}) / sum by (instance) (gorbusha_db_pool_capacity{home=\"ru\"}))",
-          "legendFormat": "Россия",
-          "range": true,
-          "exemplar": false
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(sum by (instance) (gorbusha_db_pool_connections{home=\"eu\",state=\"in_use\"}) / sum by (instance) (gorbusha_db_pool_capacity{home=\"eu\"}))",
-          "legendFormat": "ЕС",
+          "expr": "max(sum by (instance) (gorbusha_db_pool_connections{state=\"in_use\"}) / sum by (instance) (gorbusha_db_pool_capacity))",
+          "legendFormat": "База",
           "range": true,
           "exemplar": false
         }
@@ -1267,8 +1256,8 @@
             "axisBorderShow": false,
             "lineWidth": 2,
             "lineInterpolation": "linear",
-            "fillOpacity": 0,
-            "gradientMode": "none",
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
             "showPoints": "never",
             "spanNulls": true,
             "thresholdsStyle": {
@@ -1291,27 +1280,12 @@
                 }
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
           }
         ]
       },
       "options": {
         "legend": {
-          "showLegend": true,
+          "showLegend": false,
           "displayMode": "list",
           "placement": "bottom"
         },

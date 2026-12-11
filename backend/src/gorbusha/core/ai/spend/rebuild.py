@@ -2,8 +2,8 @@
 
 The counters live in Valkey; `provider_costs` is the record. When Valkey lost its data — or
 at cutover (DATA_MAPPING E-3) — the counters of the current hour, day and month are summed
-again from the rows of both homes, each row counted as the writer counts it (its cost in
-micro-USD rounded up, into the same counters). The global counters span both homes, so
+again from the rows, each row counted as the writer counts it (its cost in
+micro-USD rounded up, into the same counters). The global counters span the database, so
 both are read before anything is written. Reservations are not rebuilt: they are leased.
 
 Rows keep being recorded while the rebuild runs, and the writer counts a row only after
@@ -11,7 +11,7 @@ its commit. Each row must reach the counters exactly once, so:
 
 1. The rebuild sets a mark in Valkey. While it stands, the writer's count script also puts
    the row — its id, payer and amount — on a waiting list.
-2. One statement per home reads the sums and, in the same snapshot, which waiting rows it
+2. One statement reads the sums and, in the same snapshot, which waiting rows it
    already holds; the waiting rows it does not hold are added to the sums.
 3. One script writes the counters, empties the list and lifts the mark — unless the list
    grew since it was read, and then the rebuild reads again.
@@ -42,9 +42,8 @@ from gorbusha.core.ai.spend.counters import (
     pending_payer,
     periods,
 )
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 MICRO_FACTOR: Final = 1_000_000
@@ -71,7 +70,7 @@ class CounterRebuild:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         valkey: Redis,
         at: datetime,
         business: BusinessCalendar,
@@ -120,17 +119,14 @@ class CounterRebuild:
         ttls: dict[str, int] = {}
         held: set[UUID] = set()
         statement = self._statement([UUID(hex=key) for key in waiting])
-        for home in active_homes():
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
-                for found, user, account, origin, call_class, hour, amount in (
-                    await session.execute(statement)
-                ).all():
-                    held |= set(found or ())
-                    if amount is not None:
-                        payer = Payer(
-                            user, account, CallOrigin(origin), CallClass(call_class), hour
-                        )
-                        self._add(payer, int(amount), sums, ttls)
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
+            for found, user, account, origin, call_class, hour, amount in (
+                await session.execute(statement)
+            ).all():
+                held |= set(found or ())
+                if amount is not None:
+                    payer = Payer(user, account, CallOrigin(origin), CallClass(call_class), hour)
+                    self._add(payer, int(amount), sums, ttls)
         for key, raw in waiting.items():
             if UUID(hex=key) not in held:
                 payer, amount = pending_payer(raw)
@@ -145,7 +141,7 @@ class CounterRebuild:
                 ttls[counter.key] = int(counter.ttl.total_seconds() * 1000)
 
     def _statement(self, ids: Sequence[UUID]) -> Select[Any]:
-        """Sums of the periods and the waiting rows the home holds, in one snapshot."""
+        """Sums of the periods and the waiting rows the database holds, in one snapshot."""
         hour = func.date_trunc("hour", ProviderCost.created_at, "UTC")
         columns = (ProviderCost.user_id, ProviderCost.platform_account, ProviderCost.origin,
                    ProviderCost.call_class, hour)  # fmt: skip
@@ -172,9 +168,9 @@ class CounterRebuild:
 
 
 async def rebuild_spend_counters(
-    transactions: HomeTransactions, valkey: Redis, at: datetime, business: BusinessCalendar
+    transactions: Transactions, valkey: Redis, at: datetime, business: BusinessCalendar
 ) -> int:
-    """Rewrite the current counters from the rows of both homes; return how many."""
+    """Rewrite the current counters from the rows; return how many."""
     rebuild = CounterRebuild(transactions, valkey, at, business)
     await rebuild.start()
     return await rebuild.finish()

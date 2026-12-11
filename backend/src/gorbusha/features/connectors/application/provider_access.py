@@ -10,7 +10,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.contracts import (
     ConnectionStatus,
@@ -32,7 +32,7 @@ class ConnectorProviderAccess:
     """Opens authorized sessions."""
 
     def __init__(
-        self, transactions: HomeTransactions, registry: ProviderRegistry, parts: SessionParts
+        self, transactions: Transactions, registry: ProviderRegistry, parts: SessionParts
     ) -> None:
         self._transactions = transactions
         self._registry = registry
@@ -52,6 +52,6 @@ class ConnectorProviderAccess:
         client = self._registry.client(found.client_key)
         if client is None:
             raise ProviderUnavailableError
-        owner = TenancyScope(scope.home, found.view.user_id, found.view.org_id)
+        owner = TenancyScope(found.view.user_id, found.view.org_id)
         target = SessionTarget(owner, found.view, found.grant_id, client.adapter.descriptor)
         yield AuthorizedSession(self._parts, target)

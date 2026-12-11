@@ -10,14 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import (
-    ACCOUNT_PROFILE_READER,
-    AccountProfile,
-    Principal,
-)
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile, Principal
 from gorbusha.features.workspaces.application.account_profiles import (
     StoreProfilePatch,
     SupplierProfilePatch,
@@ -57,24 +52,24 @@ class Outbox:
 
 
 def principal(user_id: uuid.UUID) -> Principal:
-    return Principal(user_id=user_id, home=Home.RU, token_version=1)
+    return Principal(user_id=user_id, token_version=1)
 
 
-def team(homes: DatabaseAccess) -> Team:
+def team(db: DatabaseAccess) -> Team:
     ports = PortDirectory()
     ports.install(
         [ACCOUNT_READER.bind(AccountDirectory()), ACCOUNT_PROFILE_READER.bind(Profiles())]
     )
     return Team(
-        homes.transactions,
+        db.transactions,
         ports,
-        Members(homes.transactions, cast(EventOutbox, Outbox()), WorkspaceAuditLog()),
+        Members(db.transactions, cast(EventOutbox, Outbox()), WorkspaceAuditLog()),
     )
 
 
-async def seed_store(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+async def seed_store(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     owner, org = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
+    async with db.transactions.begin(TenancyScope(owner, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -98,9 +93,9 @@ async def seed_store(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     return owner, org
 
 
-async def seed_supplier(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+async def seed_supplier(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     owner, org = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
+    async with db.transactions.begin(TenancyScope(owner, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -124,9 +119,9 @@ async def seed_supplier(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     return owner, org
 
 
-async def test_the_store_card_is_saved_and_read_back(homes: DatabaseAccess) -> None:
-    owner, _ = await seed_store(homes)
-    service = team(homes)
+async def test_the_store_card_is_saved_and_read_back(db: DatabaseAccess) -> None:
+    owner, _ = await seed_store(db)
+    service = team(db)
 
     changed = await service.change_store_profile(
         principal(owner),
@@ -148,12 +143,10 @@ async def test_the_store_card_is_saved_and_read_back(homes: DatabaseAccess) -> N
     assert changed.store.telegram_username == "anna_shop"
 
 
-async def test_the_supplier_card_contacts_are_saved_and_read_back(
-    homes: DatabaseAccess,
-) -> None:
-    owner, _ = await seed_supplier(homes)
+async def test_the_supplier_card_contacts_are_saved_and_read_back(db: DatabaseAccess) -> None:
+    owner, _ = await seed_supplier(db)
 
-    changed = await team(homes).change_supplier_profile(
+    changed = await team(db).change_supplier_profile(
         principal(owner),
         "supplier",
         SupplierProfilePatch(
@@ -169,11 +162,11 @@ async def test_the_supplier_card_contacts_are_saved_and_read_back(
     assert changed.supplier.telegram_username == "acme_shop"
 
 
-async def test_a_bad_telegram_handle_is_refused(homes: DatabaseAccess) -> None:
-    owner, _ = await seed_store(homes)
+async def test_a_bad_telegram_handle_is_refused(db: DatabaseAccess) -> None:
+    owner, _ = await seed_store(db)
 
     with pytest.raises(AppError) as refused:
-        await team(homes).change_store_profile(
+        await team(db).change_store_profile(
             principal(owner),
             "store",
             StoreProfilePatch(

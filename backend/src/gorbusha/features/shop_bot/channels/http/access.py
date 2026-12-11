@@ -7,8 +7,7 @@ from uuid import UUID
 
 from fastapi import Depends, Header
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
@@ -23,7 +22,6 @@ from gorbusha.features.workspaces.contracts import (
 
 @dataclass(frozen=True, slots=True)
 class ShopAccess:
-    home: Home
     account_id: UUID
     user_id: UUID
     kind: AccountKind
@@ -34,7 +32,7 @@ ShopDependency = Callable[..., Awaitable[ShopAccess]]
 
 
 def require_shop(
-    transactions: HomeTransactions, ports: PortDirectory, permission: Permission
+    transactions: Transactions, ports: PortDirectory, permission: Permission
 ) -> ShopDependency:
     """The person's active account with the permission the screen needs."""
     person_dependency = bearer_principal(ports)
@@ -44,13 +42,10 @@ def require_shop(
         person: Annotated[Principal, Depends(person_dependency)],
         portal_role: portal_role_header = None,
     ) -> ShopAccess:
-        async with transactions.begin(
-            TenancyScope(person.home, person.user_id), read_only=True
-        ) as session:
+        async with transactions.begin(TenancyScope(person.user_id), read_only=True) as session:
             memberships = await ports.get(ACCOUNT_READER).memberships(session, person.user_id)
         membership = choose_account(memberships, portal_role, permission)
         return ShopAccess(
-            home=person.home,
             account_id=membership.org_id,
             user_id=person.user_id,
             kind=membership.kind,

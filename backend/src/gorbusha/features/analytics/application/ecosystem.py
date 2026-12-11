@@ -8,9 +8,8 @@ from typing import Any
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.analytics.application.ecosystem_metrics import (
     finance_of,
@@ -49,7 +48,7 @@ EMPTY_ATTENTION = {
 
 @dataclass(frozen=True, slots=True)
 class EcosystemDashboard:
-    """The operator's combined view of both homes for a period."""
+    """The operator's combined view for a period."""
 
     period: EcosystemPeriod
     since: date | None
@@ -73,20 +72,17 @@ class EcosystemDashboard:
 class EcosystemDashboardReads:
     """Reads the operator's EU rows; nothing here crosses a tenant."""
 
-    def __init__(self, transactions: HomeTransactions, business: BusinessCalendar) -> None:
+    def __init__(self, transactions: Transactions, business: BusinessCalendar) -> None:
         self._transactions = transactions
         self._business = business
 
     async def read(self, period: EcosystemPeriod, today: date | None = None) -> EcosystemDashboard:
         window = ecosystem_window(period, today or self._business.date_of(datetime.now(UTC)))
-        async with self._transactions.begin(TenancyScope(Home.EU), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             rows = list(
                 await session.scalars(
                     select(EcosystemDaily)
-                    .where(
-                        EcosystemDaily.day >= window.start,
-                        EcosystemDaily.day <= window.end,
-                    )
+                    .where(EcosystemDaily.day >= window.start, EcosystemDaily.day <= window.end)
                     .order_by(EcosystemDaily.day)
                 )
             )

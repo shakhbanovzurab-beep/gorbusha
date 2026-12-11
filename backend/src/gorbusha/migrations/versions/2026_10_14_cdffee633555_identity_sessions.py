@@ -11,11 +11,9 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -28,7 +26,6 @@ revision: str = "cdffee633555"
 down_revision: str | None = "a4a15f84ccdc"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 LOGIN_EVENTS = MonthlyPartitions("login_events", ahead_months=2, keep_months=12)
 
@@ -44,7 +41,6 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     return sa.Column(name, sa.DateTime(timezone=True), server_default=default, nullable=nullable)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the refresh families and the partitioned sign-in log."""
     create_refresh_sessions(scope)
@@ -133,7 +129,6 @@ def create_login_events(scope: MigrationScope) -> None:
     register_monthly_partitions(LOGIN_EVENTS)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the sign-in log with its partitions and the refresh families."""
     unregister_monthly_partitions(LOGIN_EVENTS.table)

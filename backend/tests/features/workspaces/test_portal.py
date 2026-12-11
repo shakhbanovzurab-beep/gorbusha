@@ -6,7 +6,6 @@ from http import HTTPStatus
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
@@ -22,15 +21,15 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-def principal(user_id: uuid.UUID, home: Home = Home.RU) -> Principal:
-    return Principal(user_id=user_id, home=home, token_version=1)
+def principal(user_id: uuid.UUID) -> Principal:
+    return Principal(user_id=user_id, token_version=1)
 
 
 async def add_membership(
-    homes: DatabaseAccess, home: Home, user: uuid.UUID, kind: AccountKind, *, owner: bool
+    db: DatabaseAccess, user: uuid.UUID, kind: AccountKind, *, owner: bool
 ) -> uuid.UUID:
     org = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(home, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -53,20 +52,20 @@ async def add_membership(
     return org
 
 
-def portal(homes: DatabaseAccess) -> Portal:
+def portal(db: DatabaseAccess) -> Portal:
     ports = PortDirectory()
     ports.install([ACCOUNT_READER.bind(AccountDirectory())])
-    return Portal(homes.transactions, ports)
+    return Portal(db.transactions, ports)
 
 
 async def test_a_supplier_membership_opens_the_supplier_panel(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     user = uuid.uuid4()
-    await add_membership(homes, Home.RU, user, AccountKind.SUPPLIER, owner=True)
+    await add_membership(db, user, AccountKind.SUPPLIER, owner=True)
 
-    access = await portal(homes).access(principal(user))
+    access = await portal(db).access(principal(user))
 
     assert access.role == "supplier"
     assert access.roles == ("supplier",)
@@ -74,13 +73,13 @@ async def test_a_supplier_membership_opens_the_supplier_panel(
 
 
 async def test_a_store_membership_opens_the_store_panel(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     user = uuid.uuid4()
-    await add_membership(homes, Home.EU, user, AccountKind.STORE, owner=True)
+    await add_membership(db, user, AccountKind.STORE, owner=True)
 
-    access = await portal(homes).access(principal(user, Home.EU))
+    access = await portal(db).access(principal(user))
 
     assert access.role == "store"
     assert access.roles == ("store",)
@@ -88,62 +87,62 @@ async def test_a_store_membership_opens_the_store_panel(
 
 
 async def test_both_memberships_put_the_supplier_first(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     user = uuid.uuid4()
-    await add_membership(homes, Home.RU, user, AccountKind.STORE, owner=True)
-    await add_membership(homes, Home.RU, user, AccountKind.SUPPLIER, owner=True)
+    await add_membership(db, user, AccountKind.STORE, owner=True)
+    await add_membership(db, user, AccountKind.SUPPLIER, owner=True)
 
-    access = await portal(homes).access(principal(user))
+    access = await portal(db).access(principal(user))
 
     assert access.roles == ("supplier", "store")
     assert access.role == "supplier"
 
 
 async def test_a_person_without_accounts_gets_no_portal(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     with pytest.raises(AppError) as raised:
-        await portal(homes).access(principal(uuid.uuid4()))
+        await portal(db).access(principal(uuid.uuid4()))
 
     assert raised.value.status is HTTPStatus.FORBIDDEN
     assert raised.value.code == "no_portal_access"
 
 
-async def freeze(homes: DatabaseAccess, home: Home, user: uuid.UUID, org: uuid.UUID) -> None:
-    async with homes.transactions.begin(TenancyScope(home, user, org)) as session:
+async def freeze(db: DatabaseAccess, user: uuid.UUID, org: uuid.UUID) -> None:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         account = await session.get(Organization, org)
         assert account is not None
         account.status = AccountStatus.FROZEN.value
 
 
 async def test_a_blocked_account_leaves_the_persons_other_account_open(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     user = uuid.uuid4()
-    supplier = await add_membership(homes, Home.RU, user, AccountKind.SUPPLIER, owner=True)
-    await add_membership(homes, Home.RU, user, AccountKind.STORE, owner=True)
-    await freeze(homes, Home.RU, user, supplier)
+    supplier = await add_membership(db, user, AccountKind.SUPPLIER, owner=True)
+    await add_membership(db, user, AccountKind.STORE, owner=True)
+    await freeze(db, user, supplier)
 
-    access = await portal(homes).access(principal(user))
+    access = await portal(db).access(principal(user))
 
     assert access.roles == ("store",)
     assert access.home == "/store/dashboard"
 
 
 async def test_a_person_with_only_a_blocked_account_gets_account_blocked(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     user = uuid.uuid4()
-    org = await add_membership(homes, Home.RU, user, AccountKind.SUPPLIER, owner=True)
-    await freeze(homes, Home.RU, user, org)
+    org = await add_membership(db, user, AccountKind.SUPPLIER, owner=True)
+    await freeze(db, user, org)
 
     with pytest.raises(AppError) as raised:
-        await portal(homes).access(principal(user))
+        await portal(db).access(principal(user))
 
     assert raised.value.status is HTTPStatus.FORBIDDEN
     assert raised.value.code == "account_blocked"

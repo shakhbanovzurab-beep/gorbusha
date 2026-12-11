@@ -1,6 +1,6 @@
 """Leo's `stores` read: the platform's registered shops (the supplier's directory).
 
-The directory is the same one `/app/stores` shows: every store of the person's data home,
+The directory is the same one `/app/stores` shows: every store of the database,
 filtered by a name, a city and an account status. It names shops, never their private rows.
 """
 
@@ -13,7 +13,7 @@ from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
@@ -76,7 +76,7 @@ STORES_TOOLS: Final = (LIST,)
 
 
 def stores_tools(
-    transactions: HomeTransactions, ports: PortDirectory
+    transactions: Transactions, ports: PortDirectory
 ) -> tuple[ReadTool[ListStores, StoresOutput], ...]:
     """The bound store directory."""
     directory = StoreDirectory(transactions, ports)
@@ -87,7 +87,6 @@ def stores_tools(
         except ValueError:
             return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="status")
         found = await directory.page(
-            context.scope.home,
             PageRequest(arguments.limit),
             query=arguments.query,
             city=arguments.city,

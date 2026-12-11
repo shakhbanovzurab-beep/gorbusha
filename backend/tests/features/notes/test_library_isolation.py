@@ -12,7 +12,6 @@ from datetime import UTC, datetime
 
 import pytest
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from tests.features.notes.library_bench import LibraryBench, bearer
 from tests.harness.run_slot import RunSlot
@@ -24,9 +23,9 @@ ROUTES = ("", "/transcript", "/write-up", "/findings", "/map")
 
 
 async def world(run_slot: RunSlot) -> Canon:
-    """The canonical world of meetings in the EU home."""
+    """The canonical world of meetings in the database."""
     canon = canonical_world(MEETING_RESOURCE.kind)
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     await write_world(connection, MEETING_RESOURCE, canon.world, MEETING_COLUMNS)
     return canon
 

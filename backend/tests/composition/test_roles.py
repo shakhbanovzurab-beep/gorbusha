@@ -40,7 +40,7 @@ from tests.harness.run_slot import RunSlot
 from tests.harness.settings import HarnessSettings
 
 # Один тик на дом у relay и у развёртки почты: повторные отметки тика не ставят.
-EXPECTED_TICKS = Counter({"events.relay_outbox": 2, "email.sweep": 2})
+EXPECTED_TICKS = Counter({"events.relay_outbox": 1, "email.sweep": 1})
 WAIT_SECONDS = 10.0
 LOOP_SUCCESS = "gorbusha_loop_last_success_timestamp_seconds"
 
@@ -181,7 +181,7 @@ async def test_the_scheduler_runs_the_core_loops_and_the_slices_loops(
     run_slot: RunSlot, harness_settings: HarnessSettings, valkey: Redis
 ) -> None:
     lifecycle = Lifecycle()
-    core = ("events.relay_outbox.ru", "events.relay_outbox.eu", "tasks.queue_monitor")
+    core = ("events.relay_outbox", "tasks.queue_monitor")
 
     async with (
         platform_over_slot(
@@ -200,9 +200,8 @@ async def test_the_scheduler_runs_the_core_loops_and_the_slices_loops(
     assert {task.get_name() for task in tasks} >= {
         "loop:notes.sweep",
         "loop:events.outbox_monitor",
-        "loop:schedule.walk.ru",
-        "loop:schedule.walk.eu",
+        "loop:schedule.walk",
     }
-    assert not {task.get_name() for task in tasks} & {"loop:events.purge_outbox.ru"}
+    assert not {task.get_name() for task in tasks} & {"loop:events.purge_outbox"}
     assert all(task.done() for task in tasks)
     assert ticks == EXPECTED_TICKS

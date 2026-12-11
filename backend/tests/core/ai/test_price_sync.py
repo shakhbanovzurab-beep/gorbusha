@@ -12,8 +12,7 @@ from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.pricing.sync import listed_prices, price_sync_handler
 from gorbusha.core.ai.requests import ImageRequest
 from gorbusha.core.ai.results import Unit
-from gorbusha.core.kernel.homes import Home
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from tests.core.ai.bench import ai_bench, context, set_prices
 from tests.doubles.openrouter import image_answer, usage
 from tests.harness.connections import fetch_rows
@@ -89,7 +88,7 @@ def listing_client(answers: list[dict[str, Any]]) -> httpx.AsyncClient:
 async def synced(run_slot: RunSlot) -> list[tuple[str, str, Decimal, str]]:
     """OpenRouter's price rows, oldest first."""
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT model, unit, price_usd, source FROM provider_prices "
         "WHERE provider = 'openrouter' AND model LIKE 'probe/%' ORDER BY created_at, model, unit",
     )
@@ -97,20 +96,20 @@ async def synced(run_slot: RunSlot) -> list[tuple[str, str, Decimal, str]]:
 
 
 async def test_a_sync_appends_only_new_and_changed_prices(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     await set_prices(
-        homes.transactions, ModelRef(Provider.OPENROUTER, "probe/chat"), input_token="0.000001"
+        db.transactions, ModelRef(Provider.OPENROUTER, "probe/chat"), input_token="0.000001"
     )
     first = {"data": [model("probe/chat", {"prompt": "0.000001", "completion": "0.000004"})]}
     same = {"data": [model("probe/chat", {"prompt": "0.000001", "completion": "0.000004"})]}
     cheaper = {"data": [model("probe/chat", {"prompt": "0.0000008", "completion": "0.000004"})]}
     sync = price_sync_handler(
-        homes.transactions, listing_client([first, same, cheaper]), OPENROUTER_API
+        db.transactions, listing_client([first, same, cheaper]), OPENROUTER_API
     )
 
     for _ in range(3):
-        await sync.handle(HomeTaskPayload(home=Home.EU))
+        await sync.handle(ScopedTaskPayload())
 
     assert await synced(run_slot) == [
         ("probe/chat", "input_token", Decimal("0.000001000000"), "operator"),
@@ -119,10 +118,10 @@ async def test_a_sync_appends_only_new_and_changed_prices(
     ]
 
 
-async def test_a_failed_listing_writes_nothing(homes: DatabaseAccess, run_slot: RunSlot) -> None:
-    sync = price_sync_handler(homes.transactions, listing_client([{"data": []}]), OPENROUTER_API)
+async def test_a_failed_listing_writes_nothing(db: DatabaseAccess, run_slot: RunSlot) -> None:
+    sync = price_sync_handler(db.transactions, listing_client([{"data": []}]), OPENROUTER_API)
 
-    await sync.handle(HomeTaskPayload(home=Home.EU))
+    await sync.handle(ScopedTaskPayload())
 
     assert await synced(run_slot) == []
 
@@ -132,9 +131,9 @@ PNG = b"\x89PNG\r\n\x1a\n"
 
 
 async def test_a_picture_priced_by_image_tokens_is_made_after_the_sync(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = ai_bench(homes.transactions)
+    bench = ai_bench(db.transactions)
     refused = None
     try:
         await bench.providers.generate_image(context("picture:0"), PICTURE, ImageRequest("a study"))
@@ -142,12 +141,10 @@ async def test_a_picture_priced_by_image_tokens_is_made_after_the_sync(
         refused = error.failure
     priced = {"prompt": "0.000005", "image_token": "0.0000044", "image_output": "0.00003"}
     listing = {"data": [model("probe/picture", priced, ("image",))]}
-    await price_sync_handler(homes.transactions, listing_client([listing])).handle(
-        HomeTaskPayload(home=Home.EU)
-    )
+    await price_sync_handler(db.transactions, listing_client([listing])).handle(ScopedTaskPayload())
     used = usage(12, 1_300) | {"completion_tokens_details": {"image_tokens": 1_290}}
     # Новый процесс: прежний помнит «цен нет» до конца срока своего кэша цен.
-    bench = ai_bench(homes.transactions)
+    bench = ai_bench(db.transactions)
     bench.openrouter.answer("chat/completions", image_answer(PNG, "image/png", used))
 
     made = await bench.providers.generate_image(
@@ -155,7 +152,7 @@ async def test_a_picture_priced_by_image_tokens_is_made_after_the_sync(
     )
 
     [row] = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT output_tokens, output_image_tokens, unit, units, cost_usd, cost_source"
         " FROM provider_costs WHERE effect_key = 'picture:1'",
     )

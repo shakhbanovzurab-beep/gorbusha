@@ -39,7 +39,7 @@ from gorbusha.features.files.application.quota_watch import QuotaWatch
 from gorbusha.features.files.application.shares import Shares
 from gorbusha.features.files.application.support_files import SupportFiles
 from gorbusha.features.files.application.upload_claims import UploadClaims
-from gorbusha.features.files.application.upload_links import StorageOfHomes
+from gorbusha.features.files.application.upload_links import FileStorage
 from gorbusha.features.files.application.upload_sweep import UploadSweep
 from gorbusha.features.files.application.uploads import UploadService
 from gorbusha.features.files.application.written_files import WrittenFilesService
@@ -93,7 +93,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     base = services.settings.features.get(FilesSettings).files_download_base_url
     share_base = str(services.settings.email.public_base_url).rstrip("/")
     deleter = ObjectDeleter(transactions, services.objects)
-    storage = StorageOfHomes(services.objects, services.uploads)
+    storage = FileStorage(services.objects, services.uploads)
     claims = UploadClaims()
     metrics = QuotaMetrics(services.registry)
     watch = QuotaWatch(transactions, (ports, services.outbox, services.email, metrics))

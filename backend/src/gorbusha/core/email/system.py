@@ -1,7 +1,7 @@
-"""The mail tasks of a process: the sweep and the purge of each home, and the send.
+"""The mail tasks of a process: the sweep and the purge, and the send.
 
 Every role registers them, like every other task (§14 rule 9). The scheduler queues the
-sweep of each home every 2 s as a due-row source (F6-C10, F6-C14) and the purge once a day
+sweep every 2 s as a due-row source (F6-C10, F6-C14) and the purge once a day
 as a periodic job; the sweep queues one send task per due mail.
 """
 
@@ -14,7 +14,7 @@ from gorbusha.core.email.delivery import MailDelivery, SendEmailPayload, SendTas
 from gorbusha.core.schedule.jobs import DueRowSource, PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler, TaskKind
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.core.tasks.sender import TaskSender
 
@@ -23,7 +23,7 @@ SWEEP_EVERY: Final = timedelta(seconds=2)
 SWEEP_EMAIL: Final = TaskDeclaration(
     name="email.sweep",
     queue=TaskQueue.CRITICAL,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(seconds=30),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -48,7 +48,7 @@ SEND_TASKS: Final = SendTasks(
 PURGE_EMAIL: Final = TaskDeclaration(
     name="email.purge",
     queue=TaskQueue.BULK,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=10),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
@@ -61,24 +61,22 @@ log = structlog.stdlib.get_logger(__name__)
 def email_task_handlers(delivery: MailDelivery, sender: TaskSender) -> list[TaskHandler[Any]]:
     """The sweep, the two send tasks and the purge, bound to the process."""
 
-    async def sweep(payload: HomeTaskPayload) -> None:
-        for message_id, kind in await delivery.claim(payload.home):
+    async def sweep(payload: ScopedTaskPayload) -> None:
+        for message_id, kind in await delivery.claim():
             task = SEND_TASKS.of(kind)
             try:
-                await sender.send(task, SendEmailPayload(home=payload.home, message_id=message_id))
+                await sender.send(task, SendEmailPayload(message_id=message_id))
             except TaskQueueUnavailableError:
                 # Захват истечёт через минуту, и следующий обход поставит письмо снова.
-                log.warning(
-                    "Отправка письма не поставлена: очередь недоступна", home=payload.home.value
-                )
+                log.warning("Отправка письма не поставлена: очередь недоступна")
                 return
 
     async def send(payload: SendEmailPayload) -> None:
-        await delivery.send(payload.home, payload.message_id)
+        await delivery.send(payload.message_id)
 
-    async def purge(payload: HomeTaskPayload) -> None:
-        removed = await delivery.purge(payload.home)
-        log.info("Отправленные письма старше недели удалены", home=payload.home.value, rows=removed)
+    async def purge(payload: ScopedTaskPayload) -> None:
+        removed = await delivery.purge()
+        log.info("Отправленные письма старше недели удалены", rows=removed)
 
     return [
         TaskHandler(SWEEP_EMAIL, sweep),

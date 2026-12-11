@@ -17,16 +17,14 @@ from tests.harness.database_access import DatabaseAccess
 
 
 @pytest.fixture
-async def bench(homes: DatabaseAccess) -> Resolution:
-    """The resolver over the slot's homes."""
-    return await resolution(catalogue_bench(homes))
+async def bench(db: DatabaseAccess) -> Resolution:
+    """The resolver over the slot's database."""
+    return await resolution(catalogue_bench(db))
 
 
 async def prompt_of(bench: Resolution, who: RoutePerson, role: PromptRole) -> RolePrompt:
     """The role's prompt in the person's transaction."""
-    async with bench.catalogue.homes.transactions.begin(
-        TenancyScope(who.home, who.user_id)
-    ) as session:
+    async with bench.catalogue.db.transactions.begin(TenancyScope(who.user_id)) as session:
         return await bench.resolver.role_prompt(session, who.user_id, role)
 
 
@@ -57,9 +55,7 @@ async def test_an_uninstalled_skill_is_absent_and_the_budget_leaves_the_rest_out
         bench.catalogue, who, "x" * 9_000,
         [("gone", "Old."), ("big", "y" * 24_000), ("late", "z" * 3_000)],
     )  # fmt: skip
-    async with bench.catalogue.homes.transactions.begin(
-        TenancyScope(who.home, who.user_id)
-    ) as session:
+    async with bench.catalogue.db.transactions.begin(TenancyScope(who.user_id)) as session:
         await session.execute(delete(AgentSkillRecord).where(AgentSkillRecord.id == gone))
 
     found = await prompt_of(bench, who, PromptRole.CODE)
@@ -71,15 +67,13 @@ async def test_an_uninstalled_skill_is_absent_and_the_budget_leaves_the_rest_out
 
 async def test_the_personal_context_is_the_person_s_own_words(bench: Resolution) -> None:
     who, stranger = person(), person()
-    scope = TenancyScope(who.home, who.user_id)
-    async with bench.catalogue.homes.transactions.begin(scope) as session:
+    scope = TenancyScope(who.user_id)
+    async with bench.catalogue.db.transactions.begin(scope) as session:
         session.add(ContextRecord(user_id=who.user_id, content="I lead a design team."))
 
-    async with bench.catalogue.homes.transactions.begin(scope) as session:
+    async with bench.catalogue.db.transactions.begin(scope) as session:
         mine = await bench.resolver.personal_context(session, who.user_id)
-    async with bench.catalogue.homes.transactions.begin(
-        TenancyScope(stranger.home, stranger.user_id)
-    ) as session:
+    async with bench.catalogue.db.transactions.begin(TenancyScope(stranger.user_id)) as session:
         none = await bench.resolver.personal_context(session, stranger.user_id)
 
     assert (mine, none) == ("I lead a design team.", "")
@@ -89,14 +83,14 @@ async def test_an_answer_in_a_role_takes_the_words_only_when_they_are_sent_there
     bench: Resolution,
 ) -> None:
     who = person()
-    scope = TenancyScope(who.home, who.user_id)
-    async with bench.catalogue.homes.transactions.begin(scope) as session:
+    scope = TenancyScope(who.user_id)
+    async with bench.catalogue.db.transactions.begin(scope) as session:
         session.add(
             ContextRecord(user_id=who.user_id, content="Short answers.", all_roles=False,
                           roles=["code"])
         )  # fmt: skip
 
-    async with bench.catalogue.homes.transactions.begin(scope) as session:
+    async with bench.catalogue.db.transactions.begin(scope) as session:
         found = {
             role: await bench.resolver.personal_context(session, who.user_id, role)
             for role in (PromptRole.CODE, PromptRole.NOTES, None)

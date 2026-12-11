@@ -16,11 +16,10 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import EmailKind, OutgoingEmail
 from gorbusha.core.email.port import EmailPort
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import ENTITLEMENTS
@@ -57,11 +56,11 @@ class QuotaStanding:
 
 
 class QuotaWatch:
-    """Decides and takes a person's quota step in their home."""
+    """Decides and takes a person's quota step."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[PortDirectory, EventOutbox, EmailPort, QuotaMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -69,15 +68,15 @@ class QuotaWatch:
         self._ports, self._outbox, self._email, self._metrics = services
         self._clock = clock
 
-    async def limit(self, home: Home, user_id: UUID) -> int | None:
+    async def limit(self, user_id: UUID) -> int | None:
         """The person's storage limit in bytes; raises when entitlements cannot be read."""
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(home, user_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(user_id)
         return storage_limit(snapshot.limits.file_manager_gb)
 
-    async def standing(self, home: Home, user_id: UUID) -> QuotaStanding:
+    async def standing(self, user_id: UUID) -> QuotaStanding:
         """What the person holds against what the plan allows."""
-        limit = await self.limit(home, user_id)
-        async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as session:
+        limit = await self.limit(user_id)
+        async with self._transactions.begin(TenancyScope(user_id), read_only=True) as session:
             row = await session.get(StorageUsageRecord, user_id)
         if row is None:
             return QuotaStanding(0, limit, None, None)
@@ -85,9 +84,9 @@ class QuotaWatch:
         removal = None if since is None else removal_date(since)
         return QuotaStanding(row.used_bytes, limit, since, removal)
 
-    async def step(self, home: Home, user_id: UUID, limit: int | None) -> QuotaAction | None:
+    async def step(self, user_id: UUID, limit: int | None) -> QuotaAction | None:
         """The daily pass: take whatever step is due, in the person's transaction."""
-        async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id)) as session:
             return await self.apply(session, user_id, limit, frozenset(QuotaAction))
 
     async def apply(

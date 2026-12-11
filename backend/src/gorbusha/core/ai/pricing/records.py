@@ -1,4 +1,4 @@
-"""The price of each model per unit, in the EU home (ADR 0035 point 3).
+"""The price of each model per unit, in the database (ADR 0035 point 3).
 
 Append-only: a new price is a new row with a later `effective_from`, never an edit, so the
 cost of any past row can be recomputed from the prices in force when it was written. Rows
@@ -14,7 +14,6 @@ from sqlalchemy import CheckConstraint, DateTime, Index, Numeric, Text, UniqueCo
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
-from gorbusha.core.kernel.homes import Home
 
 # Аудиотокены живых моделей добавил шаг 3b F6 (миграция c3d8f1a0b6e4).
 UNITS_CHECK = (
@@ -36,7 +35,7 @@ class ProviderPrice(ModelBase):
         # Одна цена на модель, единицу и момент; имя — по соглашению проекта.
         UniqueConstraint("provider", "model", "unit", "effective_from"),
         Index("ix_provider_prices_lookup", "provider", "model", "unit", "effective_from"),
-        {"info": table_info(homes=(Home.EU,))},
+        {"info": table_info()},
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

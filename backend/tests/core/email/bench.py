@@ -9,7 +9,7 @@ from pydantic import HttpUrl, SecretStr
 
 from gorbusha.core.config.sections import EmailSettings, SmtpSecurity
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.check import MAIL_CHECK
 from gorbusha.core.email.delivery import MailDelivery
 from gorbusha.core.email.links import UnsubscribeLinks
@@ -65,7 +65,7 @@ def mail_settings(smtp_port: int) -> EmailSettings:
     )  # fmt: skip
 
 
-def mail_bench(transactions: HomeTransactions, smtp_port: int) -> MailBench:
+def mail_bench(transactions: Transactions, smtp_port: int) -> MailBench:
     """Mail of a process, sending to the given port."""
     registry = CollectorRegistry()
     metrics = EmailMetrics(registry)

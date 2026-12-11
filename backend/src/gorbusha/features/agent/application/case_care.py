@@ -16,8 +16,7 @@ import structlog
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.domain.feedback import CASE_RETENTION
 from gorbusha.features.agent.infrastructure.person_records import (
@@ -58,24 +57,22 @@ class CasePurge:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
         self._clock = clock
 
-    async def purge(self, home: Home) -> int:
-        """Erase the home's cases past their year; how many went."""
+    async def purge(self) -> int:
+        """Erase the database's cases past their year; how many went."""
         before = self._clock() - CASE_RETENTION
         due = select(CASE.user_id).where(CASE.created_at < before).distinct().limit(BATCH)
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             people = list(await session.scalars(due))
         erased = 0
         for user_id in people:
-            async with self._transactions.begin(TenancyScope(home, user_id)) as session:
+            async with self._transactions.begin(TenancyScope(user_id)) as session:
                 erased += await erase_cases(session, user_id, before)
         if erased:
-            log.info("Оценочные случаи старше года стёрты", home=home.value, cases=erased)
+            log.info("Оценочные случаи старше года стёрты", cases=erased)
         return erased

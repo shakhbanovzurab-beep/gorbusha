@@ -3,12 +3,9 @@
 import uuid
 from collections.abc import Collection
 
-from gorbusha.core.kernel.homes import Home
-
 
 class NoAvatars:
     """The order tests do not upload account photos."""
 
-    async def urls(self, home: Home, org_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, None]:
-        del home
+    async def urls(self, org_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, None]:
         return {org_id: None for org_id in org_ids}

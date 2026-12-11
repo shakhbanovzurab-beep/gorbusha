@@ -14,7 +14,7 @@ from uuid import UUID
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
@@ -31,9 +31,7 @@ from gorbusha.features.notes.domain.library import (
     removable,
 )
 from gorbusha.features.notes.domain.meetings import PRIVATE_MEETING
-from gorbusha.features.notes.infrastructure.meeting_records import (
-    ParticipantRecord,
-)
+from gorbusha.features.notes.infrastructure.meeting_records import ParticipantRecord
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY
 
 
@@ -48,7 +46,7 @@ class Added:
 class Participants:
     """Adds and removes a meeting's participants."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 

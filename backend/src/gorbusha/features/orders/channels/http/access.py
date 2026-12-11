@@ -8,9 +8,8 @@ from uuid import UUID
 
 from fastapi import Depends, Header
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
@@ -25,9 +24,8 @@ from gorbusha.features.workspaces.contracts import (
 
 @dataclass(frozen=True, slots=True)
 class OrderAccess:
-    """The panel's home and account; the kind decides the order projection."""
+    """The panel's start page and account; the kind decides the order projection."""
 
-    home: Home
     account_id: UUID
     user_id: UUID
     kind: AccountKind
@@ -37,18 +35,18 @@ class OrderAccess:
 AccountDependency = Callable[..., Awaitable[OrderAccess]]
 
 
-def require_store(transactions: HomeTransactions, ports: PortDirectory) -> AccountDependency:
+def require_store(transactions: Transactions, ports: PortDirectory) -> AccountDependency:
     """The store account with the `orders` right; a supplier is refused."""
     return _require(transactions, ports, AccountKind.STORE, Permission.ORDERS, "store_only")
 
 
-def require_orders(transactions: HomeTransactions, ports: PortDirectory) -> AccountDependency:
+def require_orders(transactions: Transactions, ports: PortDirectory) -> AccountDependency:
     """The supplier or store account with the `orders` right."""
     return _require(transactions, ports, None, Permission.ORDERS, "forbidden")
 
 
 def _require(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
     kind: AccountKind | None,
     permission: Permission,
@@ -61,15 +59,12 @@ def _require(
         person: Annotated[Principal, Depends(person_dependency)],
         portal_role: portal_role_header = None,
     ) -> OrderAccess:
-        async with transactions.begin(
-            TenancyScope(person.home, person.user_id), read_only=True
-        ) as session:
+        async with transactions.begin(TenancyScope(person.user_id), read_only=True) as session:
             memberships = await ports.get(ACCOUNT_READER).memberships(session, person.user_id)
         membership = choose_account(memberships, portal_role, permission)
         if kind is not None and membership.kind is not kind:
             raise AppError(refused, HTTPStatus.FORBIDDEN)
         return OrderAccess(
-            home=person.home,
             account_id=membership.org_id,
             user_id=person.user_id,
             kind=membership.kind,

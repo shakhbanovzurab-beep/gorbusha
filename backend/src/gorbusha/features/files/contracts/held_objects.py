@@ -16,7 +16,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.files.domain.purposes import UploadPurpose
@@ -46,7 +45,7 @@ class ObjectLink:
 class HeldObjects(Protocol):
     """Holding, releasing and linking the objects of another slice's rows."""
 
-    async def limit(self, home: Home, user_id: UUID) -> int | None:
+    async def limit(self, user_id: UUID) -> int | None:
         """The person's storage limit in bytes, read before the holder's transaction."""
         ...
 
@@ -79,7 +78,7 @@ class HeldObjects(Protocol):
         deletion is recorded and which `discard` deletes after the commit."""
         ...
 
-    async def discard(self, home: Home, keys: Collection[str]) -> None:
+    async def discard(self, keys: Collection[str]) -> None:
         """Delete released objects from the bucket; a failure is retried by files' sweep."""
         ...
 
@@ -95,7 +94,7 @@ class HeldObjects(Protocol):
         without one is absent."""
         ...
 
-    async def prepare(self, home: Home, held_ids: Collection[UUID]) -> None:
+    async def prepare(self, held_ids: Collection[UUID]) -> None:
         """Queue the previews of held images after the holder's commit; never raises."""
         ...
 

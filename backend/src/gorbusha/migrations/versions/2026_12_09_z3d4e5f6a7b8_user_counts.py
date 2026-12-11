@@ -7,13 +7,12 @@ returns only three aggregate counts, so a dashboard never sees a person's data.
 from alembic import op
 
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, open_function, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope, open_function
 
 revision: str = "z3d4e5f6a7b8"
 down_revision: str | None = "z2c3d4e5f6a7"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 FUNCTION = """
 CREATE FUNCTION analytics_user_counts(start_at timestamptz, end_at timestamptz)
@@ -27,7 +26,6 @@ $$
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the aggregate function and let the projection's role run it."""
     del scope
@@ -35,7 +33,6 @@ def upgrade(scope: MigrationScope) -> None:
     open_function("analytics_user_counts", ("timestamptz", "timestamptz"), (SWEEPER_ROLE,))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the aggregate function."""
     del scope

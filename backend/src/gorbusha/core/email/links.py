@@ -1,13 +1,13 @@
 """Unsubscribe links (F6-C21): who leaves which kind of mail, signed so nobody else can.
 
-A v2 token names the home, the kind and the person — `v2.<home>.<kind>.<user hex>.<mac>`,
+A v2 token names the kind and the person — `v2.eu.<kind>.<user hex>.<mac>`, the fixed `eu`
+segment kept from the earlier format so links already mailed keep working,
 the MAC the first 128 bits of HMAC-SHA256 under `EMAIL_LINK_SECRET`, base64url — and
 never expires: a person may leave a mailing from any mail they kept (38-FZ, GDPR).
 
-A token from mail the draft sent is `<user uuid>.<first 32 hex of HMAC-SHA256>` under the
-draft's JWT secret (`DRAFT_UNSUBSCRIBE_SECRET`). It stands for the draft's only opt-out,
-product news, so it suppresses `newsletter` in the RU home, where every migrated account
-starts (ADR 0004). Both are compared in constant time; anything else is no token.
+A token from mail the draft sent is `<user uuid>.<first 32 hex of HMAC-SHA256>` under the draft's
+JWT secret (`DRAFT_UNSUBSCRIBE_SECRET`). It stands for the draft's only opt-out, product news, so it
+suppresses `newsletter` (ADR 0004). Both are compared in constant time; anything else is no token.
 """
 
 import base64
@@ -21,9 +21,10 @@ from uuid import UUID
 from pydantic import SecretStr
 
 from gorbusha.core.email.messages import SUPPRESSIBLE, EmailKind
-from gorbusha.core.kernel.homes import Home
 
 V2: Final = "v2"
+# Бывший сегмент дома: в новых ссылках он постоянный, при чтении не значит ничего.
+LEGACY_SEGMENT: Final = "eu"
 MAC_BYTES: Final = 16
 DRAFT_MAC_HEX: Final = 32
 V2_PARTS: Final = 5
@@ -34,9 +35,8 @@ UNSUBSCRIBE_PATH: Final = "/v1/unsubscribe"
 
 @dataclass(frozen=True, slots=True)
 class Unsubscription:
-    """What a valid link asks: the person, their home and the kind they leave."""
+    """What a valid link asks: the person and the kind they leave."""
 
-    home: Home
     user_id: UUID
     kind: EmailKind
     from_draft: bool = False
@@ -74,11 +74,13 @@ class UnsubscribeLinks:
         """Whether links can be signed; only development runs without the secret."""
         return self._secret is not None
 
-    def url(self, home: Home, user_id: UUID, kind: EmailKind) -> str | None:
+    def url(self, user_id: UUID, kind: EmailKind) -> str | None:
         """The link of the mail; None for a kind nobody can leave or without the secret."""
         if self._secret is None or kind not in SUPPRESSIBLE:
             return None
-        payload = f"{V2}.{home.value}.{kind.value}.{user_id.hex}"
+        # Второй сегмент — бывший сегмент дома: формат ссылок из отправленных писем сохранён (ADR
+        # 0094).
+        payload = f"{V2}.{LEGACY_SEGMENT}.{kind.value}.{user_id.hex}"
         token = f"{payload}.{_v2_mac(self._secret, payload)}"
         return f"{self._base_url}{UNSUBSCRIBE_PATH}?{urlencode({'t': token})}"
 
@@ -99,8 +101,8 @@ class UnsubscribeLinks:
         if not _same(_v2_mac(self._secret, payload), mac):
             return None
         # Подпись верна — значит, части записали мы сами, и разбор не упадёт.
-        _, home, kind, user_hex = payload.split(".")
-        return Unsubscription(Home(home), UUID(hex=user_hex), EmailKind(kind))
+        _, _legacy, kind, user_hex = payload.split(".")
+        return Unsubscription(UUID(hex=user_hex), EmailKind(kind))
 
     def _read_draft(self, token: str) -> Unsubscription | None:
         raw, _, mac = token.partition(".")
@@ -112,4 +114,4 @@ class UnsubscribeLinks:
             user_id = UUID(raw)
         except ValueError:
             return None
-        return Unsubscription(Home.RU, user_id, EmailKind.NEWSLETTER, from_draft=True)
+        return Unsubscription(user_id, EmailKind.NEWSLETTER, from_draft=True)

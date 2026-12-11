@@ -13,19 +13,11 @@ from gorbusha.core.email.port import EmailPort
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import (
-    ACCOUNT_PROFILE_READER,
-    AccountProfile,
-    Principal,
-)
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile, Principal
 from gorbusha.features.identity.infrastructure.records import User
-from gorbusha.features.workspaces.application.invitations import (
-    Invitations,
-    InvitationWiring,
-)
+from gorbusha.features.workspaces.application.invitations import Invitations, InvitationWiring
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.team import Team
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
@@ -78,10 +70,10 @@ class Mail:
 
 
 def principal(user_id: uuid.UUID) -> Principal:
-    return Principal(user_id=user_id, home=Home.RU, token_version=1)
+    return Principal(user_id=user_id, token_version=1)
 
 
-def build(homes: DatabaseAccess) -> tuple[Invitations, Mail, Profiles]:
+def build(db: DatabaseAccess) -> tuple[Invitations, Mail, Profiles]:
     profiles, mail = Profiles(), Mail()
     ports = PortDirectory()
     ports.install(
@@ -90,11 +82,11 @@ def build(homes: DatabaseAccess) -> tuple[Invitations, Mail, Profiles]:
             ACCOUNT_PROFILE_READER.bind(profiles),
         ]
     )
-    members = Members(homes.transactions, cast(EventOutbox, Outbox()), WorkspaceAuditLog())
-    team = Team(homes.transactions, ports, members)
+    members = Members(db.transactions, cast(EventOutbox, Outbox()), WorkspaceAuditLog())
+    team = Team(db.transactions, ports, members)
     invitations = Invitations(
         InvitationWiring(
-            transactions=homes.transactions,
+            transactions=db.transactions,
             team=team,
             ports=ports,
             outbox=cast(EventOutbox, Outbox()),
@@ -106,9 +98,9 @@ def build(homes: DatabaseAccess) -> tuple[Invitations, Mail, Profiles]:
     return invitations, mail, profiles
 
 
-async def seed(homes: DatabaseAccess, owner: uuid.UUID, buyer: uuid.UUID) -> uuid.UUID:
+async def seed(db: DatabaseAccess, owner: uuid.UUID, buyer: uuid.UUID) -> uuid.UUID:
     org = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, buyer)) as session:
+    async with db.transactions.begin(TenancyScope(buyer)) as session:
         session.add(
             User(
                 id=buyer,
@@ -118,7 +110,7 @@ async def seed(homes: DatabaseAccess, owner: uuid.UUID, buyer: uuid.UUID) -> uui
                 language="en",
             )
         )
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
+    async with db.transactions.begin(TenancyScope(owner, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -145,13 +137,11 @@ def token_of(mail: Mail) -> str:
     return mail.sent[0].secrets["link"].rsplit("/", 1)[-1]
 
 
-async def test_an_invitation_is_mailed_and_accepted(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_an_invitation_is_mailed_and_accepted(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    org = await seed(homes, owner, buyer)
-    invitations, mail, profiles = build(homes)
+    org = await seed(db, owner, buyer)
+    invitations, mail, profiles = build(db)
     profiles.emails.setdefault(buyer, BUYER_EMAIL)
 
     created = await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.SALES)
@@ -162,18 +152,16 @@ async def test_an_invitation_is_mailed_and_accepted(
     accepted = await invitations.accept(principal(buyer), token_of(mail))
     assert (accepted.org_id, accepted.job_title) == (org, JobTitle.SALES)
 
-    facts = await Team(homes.transactions, _ports(profiles), _members(homes)).read(
-        principal(buyer), None
-    )
+    facts = await Team(db.transactions, _ports(profiles), _members(db)).read(principal(buyer), None)
     assert {item.user_id for item in facts.members} == {buyer, owner}
     assert await invitations.pending(principal(owner), None) == ()
 
 
-async def test_a_wrong_address_cannot_accept(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_wrong_address_cannot_accept(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     owner, buyer, stranger = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    await seed(homes, owner, buyer)
-    invitations, mail, profiles = build(homes)
+    await seed(db, owner, buyer)
+    invitations, mail, profiles = build(db)
     profiles.emails[buyer] = BUYER_EMAIL
     profiles.emails[stranger] = "stranger@example.test"
     await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.SALES)
@@ -183,11 +171,11 @@ async def test_a_wrong_address_cannot_accept(homes: DatabaseAccess, run_slot: Ru
     assert raised.value.code == "invitation_not_found"
 
 
-async def test_revoke_stops_the_link(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_revoke_stops_the_link(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    await seed(homes, owner, buyer)
-    invitations, mail, profiles = build(homes)
+    await seed(db, owner, buyer)
+    invitations, mail, profiles = build(db)
     profiles.emails[buyer] = BUYER_EMAIL
     created = await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.SALES)
 
@@ -199,15 +187,15 @@ async def test_revoke_stops_the_link(homes: DatabaseAccess, run_slot: RunSlot) -
 
 
 async def test_a_blocked_account_accepts_no_new_member(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    org = await seed(homes, owner, buyer)
-    invitations, mail, profiles = build(homes)
+    org = await seed(db, owner, buyer)
+    invitations, mail, profiles = build(db)
     profiles.emails[buyer] = BUYER_EMAIL
     await invitations.create(principal(owner), None, BUYER_EMAIL, JobTitle.SALES)
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
+    async with db.transactions.begin(TenancyScope(owner, org)) as session:
         account = await session.get(Organization, org)
         assert account is not None
         account.status = "frozen"
@@ -229,18 +217,16 @@ def _ports(profiles: Profiles) -> PortDirectory:
     return ports
 
 
-def _members(homes: DatabaseAccess) -> Members:
-    return Members(homes.transactions, cast(EventOutbox, Outbox()), WorkspaceAuditLog())
+def _members(db: DatabaseAccess) -> Members:
+    return Members(db.transactions, cast(EventOutbox, Outbox()), WorkspaceAuditLog())
 
 
-async def test_the_account_holds_at_most_five_people(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_the_account_holds_at_most_five_people(db: DatabaseAccess, run_slot: RunSlot) -> None:
     """The owner and four salespeople; a sixth invitation has no seat."""
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    org = await seed(homes, owner, buyer)
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner, org)) as session:
+    org = await seed(db, owner, buyer)
+    async with db.transactions.begin(TenancyScope(owner, org)) as session:
         for _ in range(4):
             session.add(
                 Membership(
@@ -251,7 +237,7 @@ async def test_the_account_holds_at_most_five_people(
                     job_title=JobTitle.SALES.value,
                 )
             )
-    invitations, mail, _ = build(homes)
+    invitations, mail, _ = build(db)
 
     with pytest.raises(AppError) as raised:
         await invitations.create(principal(owner), None, "sixth@example.test", JobTitle.SALES)
@@ -261,12 +247,12 @@ async def test_the_account_holds_at_most_five_people(
 
 
 async def test_an_invitation_carries_the_rights_it_was_sent_with(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     owner, buyer = uuid.uuid4(), uuid.uuid4()
-    org = await seed(homes, owner, buyer)
-    invitations, mail, profiles = build(homes)
+    org = await seed(db, owner, buyer)
+    invitations, mail, profiles = build(db)
     profiles.emails[buyer] = BUYER_EMAIL
     await invitations.create(
         principal(owner), None, BUYER_EMAIL, JobTitle.SALES, [Permission.CABINET]
@@ -274,9 +260,7 @@ async def test_an_invitation_carries_the_rights_it_was_sent_with(
 
     accepted = await invitations.accept(principal(buyer), token_of(mail))
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, buyer, org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(buyer, org), read_only=True) as session:
         permissions = await session.scalar(
             select(Membership.permissions).where(Membership.id == accepted.membership_id)
         )

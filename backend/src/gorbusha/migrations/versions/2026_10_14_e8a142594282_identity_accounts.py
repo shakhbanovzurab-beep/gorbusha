@@ -7,18 +7,15 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "e8a142594282"
 down_revision: str | None = "0dee1c02fdf7"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 ACCOUNT_STATES = (
     "'active', 'frozen', 'banned', 'deletion_scheduled', 'deleting', 'transferring', 'deleted'"
@@ -37,7 +34,6 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     return sa.Column(name, sa.DateTime(timezone=True), server_default=default, nullable=nullable)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the accounts, the consent journal and the pending registrations."""
     create_users(scope)
@@ -149,7 +145,6 @@ def create_pending(scope: MigrationScope) -> None:
     grant_to_application(scope, "pending_registrations", ("SELECT", "INSERT", "UPDATE", "DELETE"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the pending registrations, the consent journal and the accounts."""
     for table in ("pending_registrations", "user_consents", "users"):

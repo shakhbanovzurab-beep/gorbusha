@@ -1,7 +1,7 @@
 """The person's profile: names, work role, language, time zone, consents, avatar (§3.4).
 
 A change writes the account row and one consent-journal row per changed consent in one
-transaction. The avatar's bytes go to the home's bucket before the transaction that
+transaction. The avatar's bytes go to the bucket before the transaction that
 points at them (no transaction is held across a storage call, §14 rule 8); the old object
 is deleted after the commit. The profile also serves the `identity.account_profile_reader`
 port: how Leo and the mail of other slices address the person.
@@ -18,11 +18,10 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.i18n.locales import normalize_language
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.media.avatars import AvatarProblem, check_avatar
 from gorbusha.core.storage.errors import StorageRejectedError, StorageUnavailableError
@@ -52,7 +51,6 @@ class ProfileView:
     """The profile as Settings shows it."""
 
     user: User
-    home: Home
     consents: dict[ConsentKind, bool]
     avatar_url: str | None
 
@@ -77,9 +75,9 @@ class Profiles:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         journal: ConsentJournal,
-        objects: Mapping[Home, ObjectStorage],
+        objects: ObjectStorage,
         outbox: EventOutbox,
     ) -> None:
         self._transactions = transactions
@@ -92,8 +90,8 @@ class Profiles:
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
             user = await _user(session, principal.user_id)
             consents = await self._journal.current(session, user.id)
-        avatar = await self.avatar_url(principal.home, user)
-        return ProfileView(user, principal.home, consents, avatar)
+        avatar = await self.avatar_url(user)
+        return ProfileView(user, consents, avatar)
 
     async def change(
         self, principal: Principal, change: ProfileChange, client: ClientFacts
@@ -120,8 +118,8 @@ class Profiles:
                 event = ConsentChanged(user_id=user.id, kind=kind.value, granted=granted)
                 await self._outbox.add(session, event)
             consents.update(changed)
-        avatar = await self.avatar_url(principal.home, user)
-        return ProfileView(user, principal.home, consents, avatar)
+        avatar = await self.avatar_url(user)
+        return ProfileView(user, consents, avatar)
 
     async def set_avatar(self, principal: Principal, data: bytes) -> ProfileView:
         """Store a checked image as the person's avatar."""
@@ -137,19 +135,19 @@ class Profiles:
             raise AppError(problem.value, status)
         digest = hashlib.sha256(data).hexdigest()[:32]
         key = f"{AVATAR_PREFIX}{principal.user_id}/{digest}.{check.format.extension}"
-        await self._objects[principal.home].put(key, data, content_type=check.format.value)
+        await self._objects.put(key, data, content_type=check.format.value)
         return await self._point(principal, key)
 
     async def remove_avatar(self, principal: Principal) -> ProfileView:
         """Remove the avatar; the initials take its place."""
         return await self._point(principal, None)
 
-    async def avatar_url(self, home: Home, user: User) -> str | None:
+    async def avatar_url(self, user: User) -> str | None:
         """A 15-minute link to the avatar, or None."""
         if user.avatar_key is None:
             return None
         extension = user.avatar_key.rsplit(".", 1)[-1]
-        request = await self._objects[home].presign_get(
+        request = await self._objects.presign_get(
             user.avatar_key, filename=f"avatar.{extension}", disposition=Disposition.INLINE
         )
         return request.url
@@ -173,16 +171,14 @@ class Profiles:
         )
         return {user_id: display or full for user_id, display, full in rows}
 
-    async def avatar_urls(
-        self, home: Home, user_ids: Collection[UUID]
-    ) -> Mapping[UUID, str | None]:
+    async def avatar_urls(self, user_ids: Collection[UUID]) -> Mapping[UUID, str | None]:
         """A short-lived link to each person's uploaded avatar, or None when there is none."""
         wanted = tuple(dict.fromkeys(user_ids))
         if not wanted:
             return {}
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             users = list(await session.scalars(select(User).where(User.id.in_(wanted))))
-        return {user.id: await self.avatar_url(home, user) for user in users}
+        return {user.id: await self.avatar_url(user) for user in users}
 
     async def _point(self, principal: Principal, key: str | None) -> ProfileView:
         async with self._transactions.begin(principal.scope()) as session:
@@ -191,12 +187,12 @@ class Profiles:
             consents = await self._journal.current(session, user.id)
         if previous is not None and previous != key:
             try:
-                await self._objects[principal.home].delete(previous)
+                await self._objects.delete(previous)
             except STORAGE_FAILURES:
                 # Сирота в бакете безвредна: её подберёт стирание по префиксу аккаунта.
                 log.warning("Прежний аватар не удалён", user_id=str(principal.user_id))
-        avatar = await self.avatar_url(principal.home, user)
-        return ProfileView(user, principal.home, consents, avatar)
+        avatar = await self.avatar_url(user)
+        return ProfileView(user, consents, avatar)
 
 
 async def _user(session: AsyncSession, user_id: UUID, *, lock: bool = False) -> User:

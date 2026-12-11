@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.complaints.application.complaints import Complaints
@@ -21,7 +21,7 @@ from gorbusha.features.complaints.channels.http.views import (
 
 
 def build_tickets_router(
-    complaints: Complaints, transactions: HomeTransactions, ports: PortDirectory
+    complaints: Complaints, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """File, list and read the account's own complaints."""
     router = APIRouter(prefix="/v1/complaints", tags=["complaints"])
@@ -35,7 +35,6 @@ def build_tickets_router(
         fields, files = await _form(request)
         target = _uuid(fields.get("target_id", ""))
         detail = await complaints.create(
-            who.home,
             who.account_id,
             who.user_id,
             ComplaintDraft(
@@ -53,14 +52,14 @@ def build_tickets_router(
         who: Annotated[ComplaintAccess, Depends(access)],
     ) -> list[ComplaintOut]:
         """The account's complaints, newest first."""
-        return [complaint_out(item) for item in await complaints.list(who.home, who.account_id)]
+        return [complaint_out(item) for item in await complaints.list(who.account_id)]
 
     @router.get("/{complaint_id}")
     async def get_complaint(
         who: Annotated[ComplaintAccess, Depends(access)], complaint_id: UUID
     ) -> ComplaintDetailOut:
         """One complaint of the account with the visible history."""
-        return detail_out(await complaints.get(who.home, who.account_id, complaint_id))
+        return detail_out(await complaints.get(who.account_id, complaint_id))
 
     return router
 

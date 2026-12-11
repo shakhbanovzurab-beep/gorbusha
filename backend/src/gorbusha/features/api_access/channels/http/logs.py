@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.logs import ApiLogs, LogFacts
 from gorbusha.features.api_access.channels.http.access import ApiAccess, require_team
@@ -63,9 +63,7 @@ def log_out(facts: LogFacts) -> LogOut:
     )
 
 
-def build_logs_router(
-    logs: ApiLogs, transactions: HomeTransactions, ports: PortDirectory
-) -> APIRouter:
+def build_logs_router(logs: ApiLogs, transactions: Transactions, ports: PortDirectory) -> APIRouter:
     """The account's external activity; every route needs `team`."""
     router = APIRouter(prefix="/v1/api-access/{account}", tags=["api-access"])
     dependency = require_team(transactions, ports)

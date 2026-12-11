@@ -23,7 +23,7 @@ from gorbusha.core.agent_tools.results import (
     ToolResult,
 )
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.calendar.application.events import (
     CalendarEvents,
@@ -302,7 +302,7 @@ class CalendarTools:
     def __init__(
         self,
         events: CalendarEvents,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         items: ActionItems,
     ) -> None:
         self._events = events
@@ -332,9 +332,7 @@ class CalendarTools:
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         start = datetime.now(UTC)
-        found = await self._events.list(
-            context.scope.home, org, start, start + timedelta(days=arguments.days_ahead)
-        )
+        found = await self._events.list(org, start, start + timedelta(days=arguments.days_ahead))
         return ToolResult(
             EventsOutput(
                 events=[
@@ -379,7 +377,7 @@ class CalendarTools:
         if user is None:
             return ToolError(ToolErrorCode.FORBIDDEN)
         try:
-            await self._events.get(context.scope.home, org, user, arguments.event_id)
+            await self._events.get(org, user, arguments.event_id)
         except Exception:  # noqa: BLE001 — a missing or foreign event is the same refusal
             return ToolError(ToolErrorCode.NOT_FOUND)
         data = _data("update", arguments, arguments.event_id)
@@ -395,7 +393,7 @@ class CalendarTools:
         if user is None:
             return ToolError(ToolErrorCode.FORBIDDEN)
         try:
-            found = await self._events.get(context.scope.home, org, user, arguments.event_id)
+            found = await self._events.get(org, user, arguments.event_id)
         except Exception:  # noqa: BLE001
             return ToolError(ToolErrorCode.NOT_FOUND)
         fields = EventFields(
@@ -434,7 +432,7 @@ class CalendarTools:
         async with self._transactions.begin(context.scope) as session:
 
             async def effect() -> EventChanged:
-                made = await self._events.create(context.scope.home, org, user, _draft(fields))
+                made = await self._events.create(org, user, _draft(fields))
                 return EventChanged(
                     event_id=made.id,
                     title=made.title,
@@ -461,7 +459,6 @@ class CalendarTools:
 
             async def effect() -> EventChanged:
                 changed = await self._events.update(
-                    context.scope.home,
                     org,
                     user,
                     event_id,
@@ -489,7 +486,7 @@ class CalendarTools:
         async with self._transactions.begin(context.scope) as session:
 
             async def effect() -> EventDeleted:
-                await self._events.delete(context.scope.home, org, event_id)
+                await self._events.delete(org, event_id)
                 return EventDeleted(event_id=event_id)
 
             outcome = await self._items.once(session, (key, DELETE.name, 1), EventDeleted, effect)

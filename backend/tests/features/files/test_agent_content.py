@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.files.channels.agent_tools import ReadFile, WriteText
 from gorbusha.features.files.domain.keys import PersonOwner, file_key
 from gorbusha.features.identity.contracts import Principal
@@ -18,7 +17,7 @@ def context(who: Principal) -> ToolContext:
 
 
 async def test_an_uploaded_text_file_is_readable_and_counted(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     folder = await file_bench.folders.create(who, "Notes")
     text = "# План\n\n- первый шаг\n- второй шаг\n"
     writes = file_bench.content_writes
@@ -44,7 +43,7 @@ async def test_an_uploaded_text_file_is_readable_and_counted(file_bench: FileBen
 
 
 async def test_a_content_write_replaces_plain_text_only(file_bench: FileBench) -> None:
-    who, stranger = person(Home.EU, uuid.uuid4()), person(Home.EU, uuid.uuid4())
+    who, stranger = person(uuid.uuid4()), person(uuid.uuid4())
     notes = await file_bench.file(who, "Notes.txt", b"old words")
     picture = await file_bench.file(who, "Photo.png", b"png")
     writes = file_bench.content_writes
@@ -77,7 +76,7 @@ async def test_a_content_write_replaces_plain_text_only(file_bench: FileBench) -
 async def test_a_failed_upload_leaves_no_object_and_a_failed_write_restores_text(
     file_bench: FileBench,
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     notes = await file_bench.file(who, "Notes.txt", b"old words")
     writes = file_bench.content_writes
     file_bench.uploads.plan.file_manager_gb = 0
@@ -87,7 +86,7 @@ async def test_a_failed_upload_leaves_no_object_and_a_failed_write_restores_text
     file_id = uuid.UUID(str(upload.data["file_id"]))
     refused_upload = await writes.execute(upload, context(who), f"{uuid.uuid4()}:0")
     key = file_key(PersonOwner(who.user_id), file_id)
-    leftover = await file_bench.uploads.storage.objects[who.home].head(key)
+    leftover = await file_bench.uploads.storage.objects.head(key)
 
     write = await writes.plan(WriteText(file_id=notes.id, content="longer new words"), context(who))
     assert isinstance(write, PlannedEffect)
@@ -108,7 +107,7 @@ async def test_a_failed_upload_leaves_no_object_and_a_failed_write_restores_text
 async def test_an_upload_name_must_be_text_and_a_folder_must_be_the_person_s(
     file_bench: FileBench,
 ) -> None:
-    who, stranger = person(Home.RU, uuid.uuid4()), person(Home.RU, uuid.uuid4())
+    who, stranger = person(uuid.uuid4()), person(uuid.uuid4())
     foreign = await file_bench.folders.create(stranger, "Theirs")
     writes = file_bench.content_writes
 

@@ -30,7 +30,7 @@ def subscriptions(orders: ShopOrders, ports: PortDirectory) -> tuple[EventSubscr
             return
         sender = ports.get(BOT_SENDER)
         await sender.send(
-            BotTarget(received.scope.home, event.supplier_org_id, order.telegram_user_id),
+            BotTarget(event.supplier_org_id, order.telegram_user_id),
             status_message(order),
         )
 

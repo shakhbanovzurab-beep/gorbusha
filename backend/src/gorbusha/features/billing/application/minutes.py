@@ -18,9 +18,8 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions, transaction_info
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -54,7 +53,7 @@ class MinutesMeter:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         sources: tuple[Entitlements, PortDirectory],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         *,
@@ -101,9 +100,9 @@ class MinutesMeter:
             .on_conflict_do_nothing(index_elements=["meeting_id", "occurred_at"])
         )
 
-    async def used_seconds(self, home: Home, user_id: UUID, since: datetime) -> int:
+    async def used_seconds(self, user_id: UUID, since: datetime) -> int:
         """Seconds used in the month starting at `since`, in a transaction of its own."""
-        async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(user_id), read_only=True) as session:
             return await self.used_in(session, user_id, self._business.month_window(since))
 
     async def used_in(
@@ -124,8 +123,7 @@ class MinutesMeter:
         return int(tombstones or 0) + live
 
     async def _snapshot(self, session: AsyncSession, user_id: UUID) -> EntitlementSnapshot:
-        home = transaction_info(session).scope.home
-        return await self._entitlements.snapshot(home, user_id)
+        return await self._entitlements.snapshot(user_id)
 
     async def _left(
         self, session: AsyncSession, user_id: UUID, snapshot: EntitlementSnapshot

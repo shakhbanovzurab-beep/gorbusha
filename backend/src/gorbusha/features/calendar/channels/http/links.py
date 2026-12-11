@@ -6,12 +6,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.calendar.application.link_options import (
-    CalendarLinkOptions,
-    LinkChoice,
-)
+from gorbusha.features.calendar.application.link_options import CalendarLinkOptions, LinkChoice
 from gorbusha.features.calendar.channels.http.access import CalendarAccess, require_calendar
 
 
@@ -34,7 +31,7 @@ def _out(choice: LinkChoice) -> LinkOptionOut:
 
 
 def build_links_router(
-    options: CalendarLinkOptions, transactions: HomeTransactions, ports: PortDirectory
+    options: CalendarLinkOptions, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """List the platform objects an event may link to, by type."""
     router = APIRouter(prefix="/v1/calendar/links", tags=["calendar"])
@@ -46,7 +43,7 @@ def build_links_router(
         type: Annotated[str, Query(description="room, meeting, task, order…")],
     ) -> LinkOptionsOut:
         """Up to fifty recent choices; an unknown type is 422."""
-        choices = await options.list(who.home, who.viewer, who.account_id, who.account_kind, type)
+        choices = await options.list(who.viewer, who.account_id, who.account_kind, type)
         return LinkOptionsOut(items=[_out(choice) for choice in choices])
 
     return router

@@ -7,18 +7,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.messaging.application.conversation_models import (
-    Actor,
-    ConversationQuery,
-)
+from gorbusha.features.messaging.application.conversation_models import Actor, ConversationQuery
 from gorbusha.features.messaging.application.conversations import Conversations
-from gorbusha.features.messaging.channels.http.access import (
-    MessagingAccess,
-    require_member,
-)
+from gorbusha.features.messaging.channels.http.access import MessagingAccess, require_member
 from gorbusha.features.messaging.channels.http.out import ConversationOut, conversation_out
 
 
@@ -54,11 +48,11 @@ class ConversationPageOut(BaseModel):
 
 
 def _actor(access: MessagingAccess) -> Actor:
-    return Actor(access.home, access.account_id, access.user_id, access.kind)
+    return Actor(access.account_id, access.user_id, access.kind)
 
 
 def build_conversations_router(
-    conversations: Conversations, transactions: HomeTransactions, ports: PortDirectory
+    conversations: Conversations, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """List, open and update the account's conversations."""
     router = APIRouter(prefix="/v1/conversations", tags=["messaging"])
@@ -111,7 +105,7 @@ def build_conversations_router(
 
 
 def build_conversation_state_router(
-    conversations: Conversations, transactions: HomeTransactions, ports: PortDirectory
+    conversations: Conversations, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """Read receipts and blocks of one conversation."""
     router = APIRouter(prefix="/v1/conversations", tags=["messaging"])

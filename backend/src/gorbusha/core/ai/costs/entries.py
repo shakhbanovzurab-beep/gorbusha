@@ -4,13 +4,13 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 
 
-class CostEntry(HomeTaskPayload):
+class CostEntry(ScopedTaskPayload):
     """One paid call's row; also the payload of the deferred-record task (ids and numbers only).
 
-    `home`, `user_id` and `org_id` are the payer's scope; `created_at` is the moment of the
+    `user_id` and `org_id` are the payer's scope; `created_at` is the moment of the
     call, so a deferred row lands in the partition and at the prices of its call.
     """
 

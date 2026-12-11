@@ -1,6 +1,6 @@
-"""The 6-hourly fetch of the Central Bank's daily rates into the EU home (ADR 0036).
+"""The 6-hourly fetch of the Central Bank's daily rates into the database (ADR 0036).
 
-The scheduler queues it as a periodic job of the EU home; one GET with a 10 s deadline, its
+The scheduler queues it as a periodic job of the database; one GET with a 10 s deadline, its
 retry the next interval. Only the pairs the platform follows are stored, each as a new row.
 A malformed answer stores nothing and is logged; it never writes a guess.
 """
@@ -13,15 +13,14 @@ import httpx
 import structlog
 from sqlalchemy import func, insert
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.exchange_rates.rates import CurrencyPair
 from gorbusha.core.exchange_rates.records import ExchangeRate
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler, TaskKind
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 
 FETCH_DEADLINE: Final = timedelta(seconds=10)
@@ -29,12 +28,12 @@ CBR_CODES: Final = {"USD": CurrencyPair.USD_RUB, "EUR": CurrencyPair.EUR_RUB}
 FETCH_RATES: Final = TaskDeclaration(
     name="exchange_rates.fetch",
     queue=TaskQueue.DEFAULT,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=1),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
 )
-FETCH_RATES_JOB: Final = PeriodicJob(FETCH_RATES, timedelta(hours=6), homes=(Home.EU,))
+FETCH_RATES_JOB: Final = PeriodicJob(FETCH_RATES, timedelta(hours=6))
 log = structlog.stdlib.get_logger(__name__)
 
 
@@ -58,11 +57,11 @@ def parse_rates(document: object) -> dict[CurrencyPair, Decimal]:
 
 
 def rate_fetch_handler(
-    transactions: HomeTransactions, client: httpx.AsyncClient, url: str
-) -> TaskHandler[HomeTaskPayload]:
+    transactions: Transactions, client: httpx.AsyncClient, url: str
+) -> TaskHandler[ScopedTaskPayload]:
     """The fetch task bound to the process's HTTP client."""
 
-    async def fetch(_payload: HomeTaskPayload) -> None:
+    async def fetch(_payload: ScopedTaskPayload) -> None:
         response = await client.get(url, timeout=FETCH_DEADLINE.total_seconds())
         response.raise_for_status()
         rates = parse_rates(response.json())
@@ -74,7 +73,7 @@ def rate_fetch_handler(
              "fetched_at": func.now()}
             for pair, rate in rates.items()
         ]  # fmt: skip
-        async with transactions.begin(TenancyScope(Home.EU)) as session:
+        async with transactions.begin(TenancyScope()) as session:
             await session.execute(insert(ExchangeRate).values(rows))
         log.info("Курсы ЦБ записаны", pairs=sorted(pair.value for pair in rates))
 

@@ -9,9 +9,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -62,22 +61,20 @@ class PurchaseSettings:
 class StoreProducts:
     """One store's assortment over orders, sales and its own settings."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 
-    async def list(self, home: Home, org_id: UUID, filters: AssortmentFilters) -> AssortmentPage:
+    async def list(self, org_id: UUID, filters: AssortmentFilters) -> AssortmentPage:
         """The store's bought and manual goods, filtered and keyset paged."""
-        items = await self.assortment(home, org_id)
+        items = await self.assortment(org_id)
         visible = filter_items(items, filters)
         page, next_cursor = page_of(visible, filters)
         return AssortmentPage(page, next_cursor, totals_of(visible), len(items))
 
-    async def assortment(self, home: Home, org_id: UUID) -> tuple[AssortmentItem, ...]:
+    async def assortment(self, org_id: UUID) -> tuple[AssortmentItem, ...]:
         """Everything the store can sell, before the screen's filters."""
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             purchases = await self._purchases(session, org_id)
             sold = await self._sold(session, org_id)
             settings = await self._settings(session, org_id)
@@ -100,10 +97,10 @@ class StoreProducts:
                 markup,
             )
 
-    async def create_manual(self, home: Home, org_id: UUID, draft: ManualDraft) -> ProductFacts:
+    async def create_manual(self, org_id: UUID, draft: ManualDraft) -> ProductFacts:
         """Add an off-platform item with its own stock and prices."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             purchases = await self._purchases(session, org_id)
             settings = await self._settings(session, org_id)
             check_sku(draft.sku, settings, purchases)
@@ -131,14 +128,13 @@ class StoreProducts:
 
     async def set_purchase_settings(
         self,
-        home: Home,
         org_id: UUID,
         product_id: UUID,
         settings: PurchaseSettings,
     ) -> None:
         """Set the retail price, stock correction and category for a bought product."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             purchases = await self._purchases(session, org_id)
             if not any(line.product_id == product_id for line in purchases):
                 raise AppError("store_product_not_bought", HTTPStatus.UNPROCESSABLE_ENTITY)
@@ -172,10 +168,10 @@ class StoreProducts:
                 row.updated_at = now
             await session.flush()
 
-    async def update(self, home: Home, org_id: UUID, product_id: UUID, patch: ProductPatch) -> None:
+    async def update(self, org_id: UUID, product_id: UUID, patch: ProductPatch) -> None:
         """Change a manual item, or a bought product's retail price and stock correction."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.get(StoreProduct, product_id)
             if row is None or row.org_id != org_id:
                 raise AppError("store_product_not_found", HTTPStatus.NOT_FOUND)
@@ -195,21 +191,21 @@ class StoreProducts:
             await session.flush()
 
     async def bulk_update(
-        self, home: Home, org_id: UUID, targets: tuple[BulkTarget, ...], edit: BulkEdit
+        self, org_id: UUID, targets: tuple[BulkTarget, ...], edit: BulkEdit
     ) -> int:
         """Apply the same edit to several products; a bought good gets its settings row."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             lines = (await self._purchases(session, org_id), await self._sold(session, org_id))
             return await apply_bulk_edit(session, org_id, targets, edit, lines)
 
-    async def bulk_delete(self, home: Home, org_id: UUID, targets: tuple[BulkTarget, ...]) -> int:
+    async def bulk_delete(self, org_id: UUID, targets: tuple[BulkTarget, ...]) -> int:
         """Remove the settings rows of the selected products; bought goods stay in orders."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             return await remove_targets(session, org_id, targets)
 
-    async def delete(self, home: Home, org_id: UUID, product_id: UUID) -> None:
+    async def delete(self, org_id: UUID, product_id: UUID) -> None:
         """Delete a manual item, or clear a bought product's settings."""
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.get(StoreProduct, product_id)
             if row is None or row.org_id != org_id:
                 raise AppError("store_product_not_found", HTTPStatus.NOT_FOUND)

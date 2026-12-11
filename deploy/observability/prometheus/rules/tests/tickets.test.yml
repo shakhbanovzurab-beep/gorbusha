@@ -25,17 +25,17 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'gorbusha_db_pool_connections{state="in_use",home="ru",instance="a"}'
+      - series: 'gorbusha_db_pool_connections{state="in_use",instance="a"}'
         values: "1x5 8x20 1x20"
-      - series: 'gorbusha_db_pool_capacity{home="ru",instance="a"}'
+      - series: 'gorbusha_db_pool_capacity{instance="a"}'
         values: "10x45"
     alert_rule_test:
       - eval_time: 20m
         alertname: DatabasePoolBusy
         exp_alerts:
-          - exp_labels: {severity: ticket, home: ru}
+          - exp_labels: {severity: ticket}
             exp_annotations:
-              summary: "База данных в России перегружена подключениями"
+              summary: "База данных перегружена подключениями"
               description: "Сервер держит занятыми больше 70 % подключений к базе. Если они кончатся, запросы людей начнут ждать и падать."
               runbook: docs/runbooks/alerts.md#database-pool-busy
       - eval_time: 40m
@@ -61,16 +61,16 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'gorbusha_notes_oldest_open_run_seconds{home="ru"}'
+      - series: 'gorbusha_notes_oldest_open_run_seconds'
         values: "0x5 900x20 0x20"
     alert_rule_test:
       - eval_time: 20m
         alertname: MeetingRunOld
         exp_alerts:
-          - exp_labels: {severity: ticket, home: ru}
+          - exp_labels: {severity: ticket}
             exp_annotations:
               summary: "Обработка встречи идёт дольше 10 минут"
-              description: "Самый старый незаконченный прогон встречи в России идёт дольше 10 минут: заметки к встрече запаздывают."
+              description: "Самый старый незаконченный прогон встречи идёт дольше 10 минут: заметки к встрече запаздывают."
               runbook: docs/runbooks/alerts.md#meeting-run-old
       - eval_time: 40m
         alertname: MeetingRunOld
@@ -96,18 +96,18 @@ tests:
   # Отметка успеха идёт вровень со временем, с 6-й минуты стоит на 300 с, с 32-й снова идёт.
   - interval: 1m
     input_series:
-      - series: 'gorbusha_loop_last_success_timestamp_seconds{gorbusha_loop_name="email.sweep.ru"}'
+      - series: 'gorbusha_loop_last_success_timestamp_seconds{gorbusha_loop_name="email.sweep"}'
         values: "0+60x5 300x25 1920+60x20"
-      - series: 'gorbusha_loop_interval_seconds{gorbusha_loop_name="email.sweep.ru"}'
+      - series: 'gorbusha_loop_interval_seconds{gorbusha_loop_name="email.sweep"}'
         values: "5x52"
     alert_rule_test:
       - eval_time: 25m
         alertname: SchedulerLoopStalled
         exp_alerts:
-          - exp_labels: {severity: ticket, gorbusha_loop_name: email.sweep.ru}
+          - exp_labels: {severity: ticket, gorbusha_loop_name: email.sweep}
             exp_annotations:
               summary: "Регулярная внутренняя работа сервера остановилась"
-              description: "Повторяющаяся задача «email.sweep.ru» давно не завершалась успешно. То, что она делает (рассылки, очистка, синхронизация), сейчас не происходит."
+              description: "Повторяющаяся задача «email.sweep» давно не завершалась успешно. То, что она делает (рассылки, очистка, синхронизация), сейчас не происходит."
               runbook: docs/runbooks/alerts.md#scheduler-loop-stalled
       - eval_time: 40m
         alertname: SchedulerLoopStalled
@@ -115,19 +115,19 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'gorbusha_db_home_state{home="ru",gorbusha_db_home_state="unreachable"}'
+      - series: 'gorbusha_db_state{gorbusha_db_state="unreachable"}'
         values: "0x5 1x10 0x20"
     alert_rule_test:
       - eval_time: 14m
-        alertname: HomeUnreachableFromApp
+        alertname: DatabaseUnreachableFromApp
         exp_alerts:
-          - exp_labels: {severity: ticket, home: ru}
+          - exp_labels: {severity: ticket}
             exp_annotations:
-              summary: "Сервер не может связаться с базой данных в России"
-              description: "Люди, чьи данные хранятся в этой базе, сейчас получают ошибку при каждом действии."
-              runbook: docs/runbooks/alerts.md#home-unreachable-from-app
+              summary: "Сервер не может связаться с базой данных"
+              description: "Люди сейчас получают ошибку при каждом действии."
+              runbook: docs/runbooks/alerts.md#database-unreachable-from-app
       - eval_time: 30m
-        alertname: HomeUnreachableFromApp
+        alertname: DatabaseUnreachableFromApp
         exp_alerts: []
 
   - interval: 1m
@@ -219,9 +219,9 @@ tests:
         values: "1x5 0x10 1x20"
       - series: 'probe_ssl_earliest_cert_expiry{probe="edge_health",instance="https://edge"}'
         values: "2592000x5 864000x15 2592000x20"
-      - series: 'probe_success{probe="home_database",home="eu",instance="db:5432"}'
+      - series: 'probe_success{probe="database",instance="db:5432"}'
         values: "1x5 0x10 1x20"
-      - series: 'probe_duration_seconds{probe="home_database",home="ru",instance="db:5432"}'
+      - series: 'probe_duration_seconds{probe="database",instance="db:5432"}'
         values: "0.05x5 0.4x20 0.05x20"
     alert_rule_test:
       - eval_time: 12m
@@ -247,26 +247,26 @@ tests:
         alertname: CertificateExpiresSoon
         exp_alerts: []
       - eval_time: 12m
-        alertname: HomeDatabaseUnreachable
+        alertname: DatabaseProbeFailed
         exp_alerts:
-          - exp_labels: {severity: ticket, probe: home_database, home: eu, instance: "db:5432"}
+          - exp_labels: {severity: ticket, probe: database, instance: "db:5432"}
             exp_annotations:
-              summary: "База данных в ЕС не отвечает"
+              summary: "База данных не отвечает"
               description: "Сервер 5 минут не может даже установить с ней соединение."
-              runbook: docs/runbooks/alerts.md#home-database-unreachable
+              runbook: docs/runbooks/alerts.md#database-probe-failed
       - eval_time: 30m
-        alertname: HomeDatabaseUnreachable
+        alertname: DatabaseProbeFailed
         exp_alerts: []
       - eval_time: 22m
-        alertname: RussianHomeLinkSlow
+        alertname: DatabaseLinkSlow
         exp_alerts:
-          - exp_labels: {severity: ticket, probe: home_database, home: ru, instance: "db:5432"}
+          - exp_labels: {severity: ticket, probe: database, instance: "db:5432"}
             exp_annotations:
-              summary: "Связь с базой данных в России медленная"
-              description: "Соединение с ней 15 минут занимает больше 0,25 секунды, поэтому у людей, чьи данные хранятся в России, всё работает медленнее."
-              runbook: docs/runbooks/alerts.md#russian-home-link-slow
+              summary: "Связь с базой данных медленная"
+              description: "Соединение с ней по частной сети 15 минут занимает больше 0,25 секунды, поэтому у людей всё работает медленнее."
+              runbook: docs/runbooks/alerts.md#database-link-slow
       - eval_time: 40m
-        alertname: RussianHomeLinkSlow
+        alertname: DatabaseLinkSlow
         exp_alerts: []
 
   - interval: 1h

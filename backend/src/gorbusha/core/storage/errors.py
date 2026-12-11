@@ -1,6 +1,6 @@
 """Errors of the object storage that callers handle (target architecture §13.1, §14 rule 8).
 
-The bucket in Russia is one point of failure for the files of both homes: when it does
+The bucket in Russia is one point of failure for the files: when it does
 not answer within the client's timeouts and retries, the request gets 503 and the rest of
 the application keeps working. A missing object and a refused request are the caller's
 to decide on; neither carries the key, which may contain a file name.

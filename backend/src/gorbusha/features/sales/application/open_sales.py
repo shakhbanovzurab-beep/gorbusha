@@ -8,9 +8,8 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.features.sales.application.ingest import SalesIngest
@@ -24,13 +23,12 @@ MAX_LIMIT = 200
 class OpenSaleService:
     """Reads a store's sales by its external cursor."""
 
-    def __init__(self, transactions: HomeTransactions, outbox: EventOutbox | None = None) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox | None = None) -> None:
         self._transactions = transactions
         self._outbox = outbox
 
     async def list(
         self,
-        home: Home,
         org_id: UUID,
         *,
         since: datetime | None = None,
@@ -50,9 +48,7 @@ class OpenSaleService:
                     sa.and_(Sale.occurred_at == at, Sale.id < sale_id),
                 )
             )
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = list(
                 await session.scalars(
                     sa.select(Sale)
@@ -81,14 +77,12 @@ class OpenSaleService:
         row = await session.scalar(sa.select(Sale).where(Sale.id == sale_id, Sale.org_id == org_id))
         return None if row is None else _sale(row)
 
-    async def record(
-        self, home: Home, org_id: UUID, draft: SaleDraft, idempotency_key: str
-    ) -> OpenSale:
+    async def record(self, org_id: UUID, draft: SaleDraft, idempotency_key: str) -> OpenSale:
         """Record the sale through the same service as the cabinet's ingestion."""
         if self._outbox is None:
             raise NotImplementedError
         result = await SalesIngest(self._transactions, self._outbox).record(
-            home, org_id, draft, idempotency_key
+            org_id, draft, idempotency_key
         )
         sale = result.sale
         return OpenSale(

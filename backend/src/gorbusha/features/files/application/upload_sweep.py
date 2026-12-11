@@ -8,15 +8,14 @@ upload's object joins the deletions. The bucket rule aborts the same uploads aft
 hours, so the sweep and the rule agree.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Final
 
 import structlog
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.errors import StorageUnavailableError
 from gorbusha.core.storage.port import MultipartUpload, MultipartUploads
@@ -34,47 +33,43 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class UploadSweep:
-    """Closes expired uploads and retries pending object deletions in a home."""
+    """Closes expired uploads and retries pending object deletions in the database."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        storage: tuple[Mapping[Home, MultipartUploads], ObjectDeleter],
+        transactions: Transactions,
+        storage: tuple[MultipartUploads, ObjectDeleter],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
         self._uploads, self._deleter = storage
         self._clock = clock
 
-    async def run(self, home: Home) -> int:
-        """One pass in a home; how many uploads it closed."""
+    async def run(self) -> int:
+        """One pass in the database; how many uploads it closed."""
         due = select(UploadRecord).where(
             UploadRecord.state.in_((UploadState.PENDING.value, UploadState.READY.value)),
             UploadRecord.expires_at <= self._clock(),
         )
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             records = list(
                 await session.scalars(due.order_by(UploadRecord.expires_at).limit(BATCH))
             )
         closed = 0
         for record in records:
-            closed += await self._expire(home, record)
-        await self._deleter.retry(home)
+            closed += await self._expire(record)
+        await self._deleter.retry()
         return closed
 
-    async def _expire(self, home: Home, record: UploadRecord) -> int:
+    async def _expire(self, record: UploadRecord) -> int:
         state = UploadState(record.state)
         if state is UploadState.PENDING:
             try:
-                await self._uploads[home].abort(
-                    MultipartUpload(record.object_key, record.multipart_id)
-                )
+                await self._uploads.abort(MultipartUpload(record.object_key, record.multipart_id))
             except StorageUnavailableError:
-                log.warning("Загрузка не отменена: бакет недоступен", home=home.value)
+                log.warning("Загрузка не отменена: бакет недоступен")
                 return 0
-        scope = TenancyScope(home, record.user_id)
+        scope = TenancyScope(record.user_id)
         async with self._transactions.begin(scope) as session:
             moved = await move_state(session, record.id, state, UploadState.EXPIRED)
             if moved is not None:
@@ -83,5 +78,5 @@ class UploadSweep:
                 await record_deletions(session, [record.object_key])
         if moved is None:
             return 0
-        await self._deleter.discard(home, [record.object_key])
+        await self._deleter.discard([record.object_key])
         return 1

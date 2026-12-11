@@ -1,9 +1,8 @@
 """Identity's own event consumers: the directory and the operators' audit log (EU).
 
-The account changes in its home; the directory in the EU learns of it from the event, in
-an EU transaction with its delivery mark, since no transaction spans two homes. The
-erasure itself frees the address directly, as a step of the saga. The admin's action
-reaches the EU audit log the same way (SM-12).
+The account changes; the directory learns of it from the event, in a transaction with its
+delivery mark. The erasure itself frees the address directly, as a step of the saga. The
+admin's action reaches the audit log the same way (SM-12).
 """
 
 from datetime import timedelta
@@ -12,7 +11,6 @@ from typing import Any, Final
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.identity.application.account_states import AUDITED
 from gorbusha.features.identity.contracts import (
@@ -65,7 +63,6 @@ SUBSCRIPTIONS: Final[tuple[EventSubscription[Any], ...]] = (
         queue=TaskQueue.DEFAULT,
         deadline=DEADLINE,
         handle=hide_in_directory,
-        home=Home.EU,
     ),
     EventSubscription(
         consumer="identity.directory_shows_cancellation",
@@ -73,7 +70,6 @@ SUBSCRIPTIONS: Final[tuple[EventSubscription[Any], ...]] = (
         queue=TaskQueue.DEFAULT,
         deadline=DEADLINE,
         handle=show_in_directory,
-        home=Home.EU,
     ),
     EventSubscription(
         consumer="identity.operator_audit",
@@ -81,6 +77,5 @@ SUBSCRIPTIONS: Final[tuple[EventSubscription[Any], ...]] = (
         queue=TaskQueue.DEFAULT,
         deadline=DEADLINE,
         handle=audit_operator_action,
-        home=Home.EU,
     ),
 )

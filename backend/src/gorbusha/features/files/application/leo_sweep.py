@@ -1,4 +1,4 @@
-"""The daily pass over the knowledge limit per home (FL-D10): lapses reach every person.
+"""The daily pass over the knowledge limit (FL-D10): lapses reach every person.
 
 A lapse or an edit of a plan changes no row of files, so once a day the sweep role lists
 the people who hold bytes or carry Leo's mark, a page at a time, with the files Leo uses
@@ -17,8 +17,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import or_, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.billing.contracts import EntitlementsUnavailableError
 from gorbusha.features.files.application.leo_use import in_use_rows, rows_of
@@ -35,11 +34,11 @@ USAGE = StorageUsageRecord
 
 
 class LeoSweep:
-    """Walks a home's usage rows and takes each person's due FL-D10 step."""
+    """Walks the database's usage rows and takes each person's due FL-D10 step."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         watch: LeoWatch,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -47,38 +46,34 @@ class LeoSweep:
         self._watch = watch
         self._clock = clock
 
-    async def run(self, home: Home) -> int:
-        """One pass over the home; how many steps were taken."""
+    async def run(self) -> int:
+        """One pass over the database; how many steps were taken."""
         taken = unread = 0
         after: UUID | None = None
         while True:
-            rows, in_use = await self._page(home, after)
+            rows, in_use = await self._page(after)
             for row in rows:
                 used = in_use.get(row.user_id, 0)
                 if used == 0 and row.leo_over_limit_since is None:
                     continue
                 try:
-                    limit = await self._watch.limit(home, row.user_id)
+                    limit = await self._watch.limit(row.user_id)
                 except EntitlementsUnavailableError:
                     unread += 1
                     continue
                 mark = OverLimitMark(row.leo_over_limit_since, row.leo_reminders_sent)
                 if quota_action(Usage(used, 0), limit, mark, self._clock()) is None:
                     continue
-                if await self._watch.step(home, row.user_id, limit) is not None:
+                if await self._watch.step(row.user_id, limit) is not None:
                     taken += 1
             if len(rows) < PAGE:
                 break
             after = rows[-1].user_id
         if unread:
-            log.warning(
-                "Лимит знаний не проверен: тариф не прочитан", home=home.value, people=unread
-            )
+            log.warning("Лимит знаний не проверен: тариф не прочитан", people=unread)
         return taken
 
-    async def _page(
-        self, home: Home, after: UUID | None
-    ) -> tuple[list[StorageUsageRecord], dict[UUID, int]]:
+    async def _page(self, after: UUID | None) -> tuple[list[StorageUsageRecord], dict[UUID, int]]:
         """A page of usage rows and the bytes Leo uses for each of their people."""
         query = select(USAGE).where(
             or_(USAGE.used_bytes > 0, USAGE.leo_over_limit_since.is_not(None)),
@@ -87,9 +82,7 @@ class LeoSweep:
         if after is not None:
             query = query.where(USAGE.user_id > after)
         query = query.order_by(USAGE.user_id).limit(PAGE)
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = list(await session.scalars(query))
             people = [row.user_id for row in rows]
             files = in_use_rows(

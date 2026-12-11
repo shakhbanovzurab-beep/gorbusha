@@ -20,7 +20,7 @@ from gorbusha.core.ai.spend.reports import SpendReports
 from gorbusha.core.ai.spend.standing import OpenRouterCredits, SpendStanding, management_client
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.sections import AiGuardSettings, AiSettings, SpendSettings
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 
 
 def kill_switch(settings: SpendSettings, valkey: Redis) -> KillSwitch:
@@ -69,7 +69,7 @@ def spend_control(
     settings: Settings,
     valkey: Redis,
     registry: CollectorRegistry,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     stack: AsyncExitStack,
 ) -> tuple[SpendGuard, SpendOperator]:
     """Spend control and the operator's views over one kill switch."""

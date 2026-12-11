@@ -1,20 +1,18 @@
 """Metrics of the effect-key ledger: repeats per scope and expired keys removed (§16.7).
 
 Labels come from closed sets: the scope is a name some slice declared, the outcome one of
-two values, the home one of two.
+two values, the database one of two.
 """
 
 from typing import Literal
 
 from prometheus_client import CollectorRegistry, Counter
 
-from gorbusha.core.kernel.homes import Home
-
 type RepeatOutcome = Literal["replayed", "reused"]
 
 
 class EffectKeyMetrics:
-    """Repeated keys by scope and outcome, and purged keys by home."""
+    """Repeated keys by scope and outcome, and purged keys."""
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._repeats = Counter(
@@ -26,7 +24,7 @@ class EffectKeyMetrics:
         self._purged = Counter(
             "gorbusha_effect_keys_purged",
             "Ключи эффектов, удалённые по истечении срока",
-            ("home",),
+            (),
             registry=registry,
         )
 
@@ -34,6 +32,6 @@ class EffectKeyMetrics:
         """One repeat of a key that was already recorded."""
         self._repeats.labels(scope=scope, outcome=outcome).inc()
 
-    def count_purged(self, home: Home, count: int) -> None:
-        """Expired keys removed from a home."""
-        self._purged.labels(home=home.value).inc(count)
+    def count_purged(self, count: int) -> None:
+        """Expired keys removed from the database."""
+        self._purged.inc(count)

@@ -14,9 +14,8 @@ from http import HTTPStatus
 from typing import Final
 from uuid import UUID
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.offers import Offers
 from gorbusha.features.connectors.contracts import FlowCookie, Handoff
@@ -72,7 +71,6 @@ class ConnectRequest:
     """Who starts which flow, and where the browser comes back to."""
 
     user_id: UUID
-    home: Home
     app: App
     target: ReturnTarget
     org_id: UUID | None = None
@@ -96,7 +94,7 @@ class Authorizer:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         tools: AuthorizeTools,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -122,13 +120,13 @@ class Authorizer:
         descriptor = client.adapter.descriptor
         held: frozenset[str] = frozenset()
         if descriptor.union_scopes:
-            scope = TenancyScope(request.home, request.user_id, request.org_id)
+            scope = TenancyScope(request.user_id, request.org_id)
             async with self._transactions.begin(scope, read_only=True) as session:
                 held = await held_scopes(session, request.user_id, request.org_id, spec.client_key)
         scopes = requested_scopes(spec, owner, held=held, union_required=descriptor.union_scopes)
         nonce, verifier, binder = new_nonce(), new_verifier(), new_binder()
         flow = FlowRecord(
-            user_id=request.user_id, home=request.home, org_id=request.org_id, app=request.app,
+            user_id=request.user_id, org_id=request.org_id, app=request.app,
             client_key=spec.client_key, verifier=verifier, binder_digest=digest_of(binder),
             target=request.target, scopes=scopes, replaces=request.replaces,
         )  # fmt: skip

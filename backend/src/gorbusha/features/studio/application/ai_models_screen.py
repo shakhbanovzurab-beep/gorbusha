@@ -27,7 +27,7 @@ from gorbusha.core.ai.listing import ModelListing
 from gorbusha.core.ai.results import Unit
 from gorbusha.core.ai.spend.reports import ReportPeriod, SpendReports, SummaryGroup, SummaryRow
 from gorbusha.core.ai.spend.standing import Credits
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.features.studio.application.catalogue_admin import EU
 from gorbusha.features.studio.domain.catalogue import CatalogueModel
 from gorbusha.features.studio.domain.defaults import RoleDefault
@@ -121,7 +121,7 @@ class AiModelsScreen:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         sources: tuple[SpendReports, ModelListing],
         keys: ProviderKeyStore,
         credits: Callable[..., Awaitable[Credits | None]],

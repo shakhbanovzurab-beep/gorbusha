@@ -30,11 +30,14 @@ describe("createApiClient", () => {
   });
 
   it("turns the error envelope into an ApiError with its code and request id", async () => {
-    const envelope = { error: { code: "home_unavailable", request_id: "0199a3c2" }, detail: "home_unavailable" };
+    const envelope = {
+      error: { code: "database_unavailable", request_id: "0199a3c2" },
+      detail: "database_unavailable",
+    };
     server.use(http.get(`${BASE}/v1/health`, () => HttpResponse.json(envelope, { status: 503 })));
     const failure = await dataOf(createApiClient(BASE).GET("/v1/health")).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ApiError);
-    expect(failure).toMatchObject({ status: 503, code: "home_unavailable", requestId: "0199a3c2" });
+    expect(failure).toMatchObject({ status: 503, code: "database_unavailable", requestId: "0199a3c2" });
     expect((failure as ApiError).showsRequestId).toBe(true);
   });
 });

@@ -11,14 +11,13 @@ Every home.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 from gorbusha.core.db.partitions.policy import policies
 
 revision: str = "861ec10acf1d"
 down_revision: str | None = "bdeb91c94598"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "usage_events"
 # Партиции режутся по месяцам UTC, как у функции обслуживания.
@@ -48,7 +47,6 @@ def keep_months(months: int) -> sa.Update:
     return sa.update(policies).where(policies.c.table_name == TABLE).values(keep_months=months)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Keep two past months and bring back the older one if the upkeep dropped it."""
     del scope
@@ -56,7 +54,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.execute(TWO_MONTHS_BACK)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Keep one past month again; the next upkeep drops the older partition with its rows."""
     del scope

@@ -14,7 +14,6 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     disable_user_isolation,
@@ -24,14 +23,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "b3d9e5a7c142"
 down_revision: str | None = "7df9c7f7dc2e"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 STATUSES = "'todo', 'in_progress', 'done'"
 PRIORITIES = "'high', 'medium', 'low'"
@@ -57,7 +54,6 @@ def moment(name: str, *, nullable: bool = False) -> sa.Column[datetime]:
     return sa.Column(name, sa.DateTime(timezone=True), server_default=default, nullable=nullable)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create tasks, the meetings' sets, boards, columns, placements and settings."""
     create_tasks()
@@ -303,7 +299,6 @@ def create_placements() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop tasks' tables."""
     for table in reversed(PERSONAL):

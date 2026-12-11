@@ -14,7 +14,7 @@ from gorbusha.features.meetings.domain.wire import (
 )
 
 
-def test_the_metadata_carries_the_room_and_its_marks_but_not_the_home() -> None:
+def test_the_metadata_carries_the_room_and_its_marks() -> None:
     room_id, owner_id = uuid.uuid4(), uuid.uuid4()
     metadata = room_metadata(room_id, owner_id, RoomMarks(notes=True, recording=False))
 

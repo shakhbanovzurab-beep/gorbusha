@@ -9,7 +9,6 @@ import pytest
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.features.catalog.application.catalog_query import (
@@ -30,6 +29,7 @@ from gorbusha.features.catalog.infrastructure.records import (
 )
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 def row(  # noqa: PLR0913, PLR0917
@@ -53,11 +53,11 @@ def row(  # noqa: PLR0913, PLR0917
     )
 
 
-async def seed(homes: DatabaseAccess) -> uuid.UUID:
+async def seed(db: DatabaseAccess) -> uuid.UUID:
     org, user = uuid.uuid4(), uuid.uuid4()
     vendors = (uuid.uuid4(), uuid.uuid4())
     lists = (uuid.uuid4(), uuid.uuid4())
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             MarkupRule(
                 id=uuid.uuid4(),
@@ -100,10 +100,9 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
                 )
             )
     importer = PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )
     await importer._write(
-        Home.RU,
         org,
         lists[0],
         ParseResult(
@@ -116,7 +115,6 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
         ),
     )
     await importer._write(
-        Home.RU,
         org,
         lists[1],
         ParseResult((row("iPhone 15", "Apple", "950", 2, "B-IPHONE", "IN"),), ()),
@@ -124,12 +122,12 @@ async def seed(homes: DatabaseAccess) -> uuid.UUID:
     return org
 
 
-async def test_the_page_filters_sorts_and_counts(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_the_page_filters_sorts_and_counts(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed(homes)
-    reads = CatalogReads(homes.transactions)
+    org = await seed(db)
+    reads = CatalogReads(db.transactions)
 
-    page = await reads.products(Home.RU, org, CatalogFilters(), PageRequest(10))
+    page = await reads.products(org, CatalogFilters(), PageRequest(10))
 
     assert [item.name for item in page.items] == ["AirPods Pro", "Galaxy S24", "iPhone 15"]
     assert page.totals.products == 3
@@ -149,13 +147,13 @@ async def test_the_page_filters_sorts_and_counts(homes: DatabaseAccess, run_slot
     assert (iphone.markup_kind, iphone.markup_value) == ("percent", Decimal("10"))
 
 
-async def test_the_toolbar_narrows_the_rows(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_the_toolbar_narrows_the_rows(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed(homes)
-    reads = CatalogReads(homes.transactions)
+    org = await seed(db)
+    reads = CatalogReads(db.transactions)
 
     async def names(filters: CatalogFilters) -> list[str]:
-        page = await reads.products(Home.RU, org, filters, PageRequest(10))
+        page = await reads.products(org, filters, PageRequest(10))
         return [item.name for item in page.items]
 
     assert await names(CatalogFilters(query="iphone")) == ["iPhone 15"]
@@ -170,19 +168,16 @@ async def test_the_toolbar_narrows_the_rows(homes: DatabaseAccess, run_slot: Run
 
 
 async def test_the_sort_and_cursor_walk_the_catalogue(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
-    reads = CatalogReads(homes.transactions)
+    org = await seed(db)
+    reads = CatalogReads(db.transactions)
 
-    price = await reads.products(
-        Home.RU, org, CatalogFilters(sort=CatalogSort.PRICE_ASC), PageRequest(2)
-    )
+    price = await reads.products(org, CatalogFilters(sort=CatalogSort.PRICE_ASC), PageRequest(2))
     assert [item.purchase for item in price.items] == [Decimal("200"), Decimal("800")]
     assert price.next_cursor is not None
     second = await reads.products(
-        Home.RU,
         org,
         CatalogFilters(sort=CatalogSort.PRICE_ASC),
         PageRequest(2, price.next_cursor),
@@ -191,17 +186,17 @@ async def test_the_sort_and_cursor_walk_the_catalogue(
     assert second.next_cursor is None
 
     offers = await reads.products(
-        Home.RU, org, CatalogFilters(sort=CatalogSort.OFFERS_DESC), PageRequest(10)
+        org, CatalogFilters(sort=CatalogSort.OFFERS_DESC), PageRequest(10)
     )
     assert offers.items[0].name == "iPhone 15"
 
 
 async def test_the_card_shows_every_offer_and_the_best_one(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
-    detail = await CatalogReads(homes.transactions).product(Home.RU, org, "Apple|iphone 15")
+    org = await seed(db)
+    detail = await CatalogReads(db.transactions).product(org, "Apple|iphone 15")
 
     assert [offer.price for offer in detail.offers] == [Decimal("950"), Decimal("1000")]
     assert (detail.purchase, detail.sale, detail.margin) == (
@@ -213,22 +208,22 @@ async def test_the_card_shows_every_offer_and_the_best_one(
     assert {offer.price for offer in detail.history} == {Decimal("1000"), Decimal("950")}
 
 
-async def test_a_missing_product_is_not_found(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_missing_product_is_not_found(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed(homes)
+    org = await seed(db)
 
     with pytest.raises(AppError) as raised:
-        await CatalogReads(homes.transactions).product(Home.RU, org, "nobody|nothing")
+        await CatalogReads(db.transactions).product(org, "nobody|nothing")
 
     assert raised.value.code == "product_not_found"
 
 
 async def test_analytics_counts_offers_suppliers_and_the_price_spread(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed(homes)
-    facts = await CatalogReads(homes.transactions).analytics(Home.RU, org)
+    org = await seed(db)
+    facts = await CatalogReads(db.transactions).analytics(org)
 
     assert (facts.products, facts.offers, facts.suppliers) == (3, 4, 2)
     assert facts.in_stock == 2

@@ -1,7 +1,7 @@
 """A process that cannot start exits 1 with one critical line naming the failed step.
 
 Settings and the ops port fail before any database is touched, so those tests need no
-slot; the database step runs against the slot with the homes' addresses swapped.
+slot.
 """
 
 import socket
@@ -10,9 +10,7 @@ from typing import Any
 
 from tests.composition.role_process import run_command
 from tests.core.config.sample_environ import SAMPLE_SECRET, local_environ, production_environ
-from tests.harness.process_environ import LOOPBACK, slot_environ
-from tests.harness.run_slot import RunSlot
-from tests.harness.settings import HarnessSettings
+from tests.harness.process_environ import LOOPBACK
 
 EXIT_FAILED = 1
 
@@ -57,21 +55,3 @@ async def test_a_taken_ops_port_stops_the_start(tmp_path: Path) -> None:
     [line] = critical(lines)
     assert line["step"] == "ops"
     assert "Address already in use" in line["exception"]
-
-
-async def test_swapped_home_addresses_stop_the_start_at_the_database_step(
-    run_slot: RunSlot, harness_settings: HarnessSettings, tmp_path: Path
-) -> None:
-    environ = slot_environ(run_slot, harness_settings)
-    environ["HOME_RU_DATABASE_URL"], environ["HOME_EU_DATABASE_URL"] = (
-        environ["HOME_EU_DATABASE_URL"],
-        environ["HOME_RU_DATABASE_URL"],
-    )
-
-    code, lines = await run_command(("workers", "--queue", "bulk"), environ, tmp_path / "w.log")
-
-    assert code == EXIT_FAILED
-    failure = next(line for line in critical(lines) if line.get("step"))
-    assert failure["step"] == "databases"
-    assert "HOME_RU_DATABASE_URL: ведёт в базу дома eu" in failure["exception"]
-    assert "Процесс готов к работе" not in str(lines)

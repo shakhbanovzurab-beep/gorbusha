@@ -21,16 +21,12 @@ from gorbusha.core.agent_tools.results import (
     ToolResult,
 )
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.messaging.application.conversation_models import (
-    Actor,
-    ConversationQuery,
-)
+from gorbusha.features.messaging.application.conversation_models import Actor, ConversationQuery
 from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import (
     IncomingMessage,
@@ -196,10 +192,8 @@ DELETE_MESSAGES: Final = ToolSpec(
 MESSAGING_TOOLS: Final = (CONVERSATIONS, HISTORY, SEND, EDIT_MESSAGE, DELETE_MESSAGES)
 
 
-async def _kind(
-    transactions: HomeTransactions, ports: PortDirectory, home: Home, org: UUID
-) -> AccountKind | None:
-    async with transactions.begin(TenancyScope(home, org_id=org), read_only=True) as session:
+async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
+    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         facts = await ports.get(ACCOUNT_READER).account(session, org)
     return None if facts is None else facts.kind
 
@@ -210,7 +204,7 @@ class _Messaging:
 
     conversations: Conversations
     messages: Messages
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     items: ActionItems
 
@@ -220,7 +214,7 @@ async def _account_of(context: ToolContext, messenger: _Messaging) -> AccountKin
     org = context.scope.org_id
     if org is None:
         return None
-    return await _kind(messenger.transactions, messenger.ports, context.scope.home, org)
+    return await _kind(messenger.transactions, messenger.ports, org)
 
 
 async def _actor_of(context: ToolContext, messenger: _Messaging) -> Actor | None:
@@ -229,7 +223,7 @@ async def _actor_of(context: ToolContext, messenger: _Messaging) -> Actor | None
     if org is None or user is None:
         return None
     kind = await _account_of(context, messenger)
-    return None if kind is None else Actor(context.scope.home, org, user, kind)
+    return None if kind is None else Actor(org, user, kind)
 
 
 async def _list_conversations(
@@ -242,7 +236,7 @@ async def _list_conversations(
     kind = await _account_of(context, messenger)
     if kind is None:
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-    actor = Actor(context.scope.home, org, user, kind)
+    actor = Actor(org, user, kind)
     found = await messenger.conversations.list(
         actor, ConversationQuery(query=arguments.query, limit=arguments.limit)
     )
@@ -273,7 +267,7 @@ async def _history(
     kind = await _account_of(context, messenger)
     if kind is None:
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-    actor = Actor(context.scope.home, org, user, kind)
+    actor = Actor(org, user, kind)
     page = await messenger.messages.history(
         actor, arguments.conversation_id, MessagePage(limit=arguments.limit)
     )
@@ -424,7 +418,7 @@ def messaging_tools(
     conversations: Conversations,
     messages: Messages,
     ports: PortDirectory,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     items: ActionItems,
 ) -> tuple[AgentTool, ...]:
     """The bound reads and writes of Leo's `messages` toolset."""

@@ -3,17 +3,12 @@
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "j3e4f5a6b7c8"
 down_revision: str | None = "i2d3e4f5a6b7"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 CATALOG = """
 CREATE OR REPLACE VIEW public.market_catalog AS
@@ -136,7 +131,6 @@ WHERE o.status = 'active' AND o.state = 'active'
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Let the store read the supplier's per-country choices without a private table."""
     del scope
@@ -144,7 +138,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.execute(sa.text(OFFERS))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the extra columns from the market views."""
     del scope

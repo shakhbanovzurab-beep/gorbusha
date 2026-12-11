@@ -19,10 +19,10 @@ import structlog
 from pydantic import ValidationError
 from sqlalchemy import update
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.runs import RunStatus
@@ -37,7 +37,7 @@ RUN = AgentRunRecord
 log = structlog.stdlib.get_logger(__name__)
 
 
-class ResumePayload(HomeTaskPayload):
+class ResumePayload(ScopedTaskPayload):
     """A paused run whose card's action ended: the run, its thread and the action."""
 
     run_id: UUID
@@ -77,7 +77,7 @@ class RunResumption:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         frame: tuple[TurnGraph, TurnSaver, RunLog, ThreadLeases],
         metrics: RunMetrics,
     ) -> None:
@@ -126,8 +126,8 @@ class RunResumption:
         except ValidationError:
             log.exception("Условия хода Leo в кадре не читаются", run=resume.run_id)
             return None
-        same = (payload.run_id, payload.user_id, payload.home)
-        if same != (resume.run_id, resume.user_id, resume.home):
+        same = (payload.run_id, payload.user_id)
+        if same != (resume.run_id, resume.user_id):
             log.error("Кадр хода Leo не совпал с передачей", run=resume.run_id)
             return None
         return payload, last.seq

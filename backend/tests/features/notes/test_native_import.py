@@ -8,7 +8,6 @@ from typing import Any
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.channels.http.native_import_texts import FAILURE_TEXTS
 from gorbusha.features.notes.domain.native_import import IMPORT_MAX_BYTES
@@ -45,26 +44,24 @@ async def import_file(
         "/v1/me/sessions/import",
         content=sent_body(*file),
         headers={
-            **bearer((Home.EU, owner)),
+            **bearer(owner),
             "Content-Type": f"multipart/form-data; boundary={BOUNDARY}",
         },
     )
 
 
 async def job(bench: RecordingBench, owner: uuid.UUID, job_id: str) -> httpx.Response:
-    return await bench.http.get(
-        f"/v1/me/sessions/import/{job_id}", headers=bearer((Home.EU, owner))
-    )
+    return await bench.http.get(f"/v1/me/sessions/import/{job_id}", headers=bearer(owner))
 
 
 async def left_behind(bench: RecordingBench, people: list[uuid.UUID]) -> tuple[int, int, int]:
     """Meetings and runs of the people, and objects under the import's prefix."""
     found = [0, 0]
     for person in people:
-        async with bench.homes.transactions.begin(TenancyScope(Home.EU, person)) as session:
+        async with bench.db.transactions.begin(TenancyScope(person)) as session:
             found[0] += len((await session.scalars(MeetingRecord.__table__.select())).all())
             found[1] += len((await session.scalars(RunRecord.__table__.select())).all())
-    objects = [info async for info in bench.storage[Home.EU].list_objects("transient/import/")]
+    objects = [info async for info in bench.storage.list_objects("transient/import/")]
     return found[0], found[1], len(objects)
 
 
@@ -72,9 +69,9 @@ async def test_each_refusal_answers_in_the_draft_s_order_and_leaves_nothing(
     recording_bench: RecordingBench,
 ) -> None:
     private, spent, plain = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, private)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(private)) as session:
         session.add(SettingsRecord(user_id=private, keep_meetings=False))
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, spent)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(spent)) as session:
         await recording_bench.minutes.meeting_deleted(
             session, spent, (uuid.uuid4(), recording_bench.clock.now), 120 * 60
         )
@@ -111,13 +108,13 @@ async def test_a_streamed_recording_becomes_a_job_the_clients_poll_to_its_transc
     foreign = await job(recording_bench, stranger, job_id)
     unknown = await job(recording_bench, owner, str(uuid.uuid4()))
 
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
         run = await session.get(RunRecord, uuid.UUID(job_id))
         assert run is not None
         meeting = await session.get(MeetingRecord, run.session_id)
     assert meeting is not None
     assert run.audio_key is not None
-    stored = await recording_bench.storage[Home.EU].head(run.audio_key)
+    stored = await recording_bench.storage.head(run.audio_key)
     assert accepted.status_code == 202
     assert list(accepted.json()) == ["jobId"]
     assert waiting.json() == {
@@ -139,7 +136,7 @@ async def test_a_failed_import_says_why_in_the_person_s_language(
 ) -> None:
     owner = uuid.uuid4()
     recording_bench.languages.by_person[owner] = "ru"
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
         await recording_bench.minutes.meeting_deleted(
             session, owner, (uuid.uuid4(), recording_bench.clock.now), 115 * 60
         )
@@ -158,7 +155,7 @@ async def test_a_body_without_the_file_field_is_refused_and_ten_a_minute_are_tak
     recording_bench: RecordingBench,
 ) -> None:
     owner = uuid.uuid4()
-    headers = bearer((Home.EU, owner))
+    headers = bearer(owner)
 
     plain = await recording_bench.http.post(
         "/v1/me/sessions/import", json={"file": "x"}, headers=headers
@@ -193,7 +190,7 @@ async def test_a_client_gone_mid_body_leaves_no_object_and_no_rows(
     ]
     headers = [
         (b"host", b"testserver"),
-        (b"authorization", bearer((Home.EU, owner))["Authorization"].encode()),
+        (b"authorization", bearer(owner)["Authorization"].encode()),
         (b"content-type", f"multipart/form-data; boundary={BOUNDARY}".encode()),
     ]
     scope: Json = {

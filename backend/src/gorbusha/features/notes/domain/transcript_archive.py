@@ -1,7 +1,7 @@
 """The transcript archive's rules: which months go, where a meeting's lines live, and their form.
 
 A month's partition is archived once the month ended more than 12 months ago (§8.1): its
-meetings' lines move to the home's bucket as JSON lines, gzipped, one object per meeting
+meetings' lines move to the bucket as JSON lines, gzipped, one object per meeting
 under `archive/transcripts/`, never under `transient/`, which the bucket expires. A line keeps
 every column but the two its meeting already holds (the partition key and the company), so
 reads, the export and a copy see exactly what the table held. The digest is the SHA-256 of

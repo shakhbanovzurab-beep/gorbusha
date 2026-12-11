@@ -20,8 +20,8 @@ async def fails() -> None:
 
 
 PROBES = (
-    DependencyProbe("homes.ru", fails, (ProbeFailedError,)),
-    DependencyProbe("homes.eu", answers, ()),
+    DependencyProbe("database", fails, (ProbeFailedError,)),
+    DependencyProbe("valkey", answers, ()),
 )
 
 
@@ -40,7 +40,7 @@ async def test_a_ready_process_stays_ready_with_a_dependency_down() -> None:
     report = await readiness.report()
 
     assert report.ready
-    assert report.dependencies == {"homes.ru": "down", "homes.eu": "ok"}
+    assert report.dependencies == {"database": "down", "valkey": "ok"}
 
 
 async def test_a_draining_process_is_not_ready_and_never_ready_again() -> None:

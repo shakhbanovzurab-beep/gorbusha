@@ -10,7 +10,6 @@ from pydantic_settings import BaseSettings
 
 from gorbusha.core.config.loading import ConfigurationError, _SectionReader, load_settings
 from gorbusha.core.config.values import Environment, LogLevel
-from gorbusha.core.kernel.homes import Home
 from tests.core.config.sample_environ import (
     REQUIRED_VARIABLES,
     SAMPLE_FERNET_KEY,
@@ -19,8 +18,8 @@ from tests.core.config.sample_environ import (
 )
 
 SECRET_VARIABLES = (
-    "HOME_RU_DATABASE_URL",
-    "HOME_EU_MIGRATION_DATABASE_URL",
+    "DATABASE_URL",
+    "MIGRATION_DATABASE_URL",
     "VALKEY_URL",
     "REDIS_CACHE_URL",
     "FERNET_KEY",
@@ -42,14 +41,10 @@ def test_reads_every_section_of_a_local_environment() -> None:
     settings = load_settings(local_environ())
 
     assert settings.environment is Environment.DEVELOPMENT
-    assert set(settings.homes) == set(Home)
-    ru = settings.homes[Home.RU]
-    assert ru.database_url.get_secret_value().endswith("@127.0.0.1:16432/gorbusha")
-    assert {home: section.s3_bucket for home, section in settings.storage.items()} == {
-        Home.RU: "gorbusha-ru",
-        Home.EU: "gorbusha-eu",
-    }
-    assert settings.storage[Home.RU].s3_region == "local"
+    database = settings.database.database_url.get_secret_value()
+    assert database.endswith("@127.0.0.1:16433/gorbusha")
+    assert settings.storage.s3_bucket == "gorbusha"
+    assert settings.storage.s3_region == "local"
     assert settings.shared_services.valkey_url.get_secret_value().endswith(":16379/0")
     assert settings.web.api_docs_enabled is False
     assert settings.web.cors_allowed_origins == ()
@@ -87,8 +82,8 @@ def test_the_process_environment_is_never_read(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_an_empty_variable_counts_as_unset() -> None:
-    assert problems_of(local_environ(HOME_EU_S3_BUCKET="")) == (
-        "HOME_EU_S3_BUCKET: обязательная переменная не задана",
+    assert problems_of(local_environ(S3_BUCKET="")) == (
+        "S3_BUCKET: обязательная переменная не задана",
     )
 
 
@@ -124,11 +119,11 @@ def test_lists_are_comma_separated_and_normalized() -> None:
     ("variable", "value"),
     [
         ("ENVIRONMENT", "prod"),
-        ("HOME_RU_DATABASE_URL", "postgresql+asyncpg://gorbusha_app:x@127.0.0.1/gorbusha"),
-        ("HOME_EU_DATABASE_URL", "postgresql://gorbusha_app:x@127.0.0.1"),
-        ("HOME_EU_DATABASE_URL", "postgresql://u:x@127.0.0.1/gorbusha?application_name=x"),
-        ("HOME_RU_MIGRATION_DATABASE_URL", "postgresql://u:x@127.0.0.1/gorbusha#fragment"),
-        ("HOME_RU_S3_ENDPOINT_URL", "s3.example"),
+        ("DATABASE_URL", "postgresql+asyncpg://gorbusha_app:x@127.0.0.1/gorbusha"),
+        ("DATABASE_URL", "postgresql://gorbusha_app:x@127.0.0.1"),
+        ("DATABASE_URL", "postgresql://u:x@127.0.0.1/gorbusha?application_name=x"),
+        ("MIGRATION_DATABASE_URL", "postgresql://u:x@127.0.0.1/gorbusha#fragment"),
+        ("S3_ENDPOINT_URL", "s3.example"),
         ("VALKEY_URL", "http://127.0.0.1:16379"),
         ("CORS_ALLOWED_ORIGINS", "*"),
         ("CORS_ALLOWED_ORIGINS", "https://app.example.com/path"),

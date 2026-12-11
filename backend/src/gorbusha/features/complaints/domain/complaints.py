@@ -1,7 +1,7 @@
 """Complaints about a supplier or a store (moderation plan).
 
-A complaint names one target account and one reason. Its number is per home, so the public
-reference carries the home: `C-RU-000042`. A person may not keep two open complaints about
+A complaint names one target account and one reason. Its public reference carries its
+number: `C-000042`. A person may not keep two open complaints about
 the same target and reason; a rejected or closed one may be filed again.
 """
 
@@ -49,6 +49,6 @@ MAX_ATTACHMENT_BYTES: Final = 10 * 1024 * 1024
 MAX_TOTAL_ATTACHMENT_BYTES: Final = 25 * 1024 * 1024
 
 
-def reference(home: str, number: int) -> str:
-    """The public number, unique across both homes."""
-    return f"C-{home.upper()}-{number:06d}"
+def reference(number: int) -> str:
+    """The public number of a complaint."""
+    return f"C-{number:06d}"

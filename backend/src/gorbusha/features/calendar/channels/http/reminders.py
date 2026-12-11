@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.calendar.application.reminders import CalendarReminders, ReminderFacts
 from gorbusha.features.calendar.channels.http.access import CalendarAccess, require_calendar
@@ -36,7 +36,7 @@ def _out(facts: ReminderFacts) -> ReminderOut:
 
 
 def build_reminders_router(
-    reminders: CalendarReminders, transactions: HomeTransactions, ports: PortDirectory
+    reminders: CalendarReminders, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """Read what is due and acknowledge what the cabinet showed."""
     router = APIRouter(prefix="/v1/calendar/reminders", tags=["calendar"])
@@ -47,14 +47,14 @@ def build_reminders_router(
         who: Annotated[CalendarAccess, Depends(access)],
     ) -> list[ReminderOut]:
         """Reminders due now and not yet shown, earliest first."""
-        return [_out(item) for item in await reminders.pending(who.home, who.account_id)]
+        return [_out(item) for item in await reminders.pending(who.account_id)]
 
     @router.post("/{delivery_id}/ack", status_code=204)
     async def acknowledge_reminder(
         who: Annotated[CalendarAccess, Depends(access)], delivery_id: UUID
     ) -> Response:
         """Mark a reminder as shown so it is not delivered again."""
-        await reminders.acknowledge(who.home, who.account_id, delivery_id)
+        await reminders.acknowledge(who.account_id, delivery_id)
         return Response(status_code=204)
 
     return router

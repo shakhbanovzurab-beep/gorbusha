@@ -9,7 +9,6 @@ from redis.asyncio import Redis
 
 from gorbusha.core.ai.costs.entries import CostEntry
 from gorbusha.core.ai.spend.kill_switch import KILL_SWITCH_KEY
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from tests.composition.role_process import run_command
 from tests.core.ai.bench import ORG_ID, USER_ID, ai_bench
@@ -65,18 +64,18 @@ async def test_engaging_without_a_reason_is_refused(
 async def test_the_cli_rebuilds_the_spend_counters_from_the_cost_rows(
     run_slot: RunSlot,
     harness_settings: HarnessSettings,
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     valkey: Redis,
     tmp_path: Path,
 ) -> None:
     now = datetime.now(UTC)
     entry = CostEntry(
-        home=Home.EU, user_id=USER_ID, org_id=ORG_ID, cost_id=new_id(), created_at=now,
+        user_id=USER_ID, org_id=ORG_ID, cost_id=new_id(), created_at=now,
         effect_key="cli:rebuild", provider="openrouter", model="probe/chat", kind="chat",
         feature="probe.chat", call_class="standard", origin="interactive", outcome="ok",
         cost_usd=Decimal("0.42"), cost_source="reported",
     )  # fmt: skip
-    await ai_bench(homes.transactions).writer.write(entry)
+    await ai_bench(db.transactions).writer.write(entry)
 
     code, lines = await run_command(
         ["ai", "rebuild-spend-counters"], slot_environ(run_slot, harness_settings),

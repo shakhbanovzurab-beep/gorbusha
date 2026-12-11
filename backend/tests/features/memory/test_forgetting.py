@@ -7,7 +7,6 @@ from datetime import timedelta
 
 from sqlalchemy import insert
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.memory.domain.admission import Admission
 from gorbusha.features.memory.infrastructure.records import MemoryRefusalRecord
@@ -39,8 +38,8 @@ async def test_an_ended_fact_stays_its_day_then_goes_and_a_refusal_leaves_only_a
           "ended_reason": "forgot", "ended_at": YESTERDAY}],
     )  # fmt: skip
 
-    deleted = await upkeep_bench.forgetting.tidy(Home.RU)
-    again = await upkeep_bench.forgetting.tidy(Home.RU)
+    deleted = await upkeep_bench.forgetting.tidy()
+    again = await upkeep_bench.forgetting.tidy()
 
     assert deleted >= 5
     assert again == 0
@@ -58,7 +57,7 @@ async def test_a_statement_close_to_a_refusal_is_not_asked_again_unless_asked_fo
     admission_bench.consents.given.add(person)
     admission_bench.vectors.known |= {"Works late": axis(1), "Runs at dawn": axis(0, 1)}
     model = ROUTE.primary.model
-    async with admission_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as s:
+    async with admission_bench.db.transactions.begin(TenancyScope(person)) as s:
         await s.execute(
             insert(MemoryRefusalRecord),
             [{"id": uuid.uuid4(), "user_id": person, "embedding": axis(1),
@@ -71,6 +70,6 @@ async def test_a_statement_close_to_a_refusal_is_not_asked_again_unless_asked_fo
     for statement in (said("Works late"), said("Runs at dawn"), said("Works late", explicit=True)):
         admission_bench.statements.found = [statement]
         run = admission_bench.turns.said("...")
-        outcomes += await admission_bench.admission.admit(Home.RU, person, run)
+        outcomes += await admission_bench.admission.admit(person, run)
 
     assert outcomes == [Admission.SKIPPED_FORGOTTEN, Admission.CANDIDATE, Admission.ACTIVE]

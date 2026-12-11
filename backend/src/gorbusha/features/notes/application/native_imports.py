@@ -3,7 +3,7 @@
 The refusals come in the draft's order and before any row: a person who keeps no meetings
 (422 `import_unavailable_no_logs`, MT-D6), no minutes left (402 `minutes_exhausted`), a
 name off the list (422 `unsupported_audio_format`), an empty file (422 `empty_file`), one
-over 25 MiB (413 `file_too_large`). The file goes to the person's home bucket as it
+over 25 MiB (413 `file_too_large`). The file goes to the database bucket as it
 arrives, in parts of 5 MiB, under `transient/import/{id}`; at most sixteen imports stream
 at once per process, so memory stays bounded, and one that waits over ten seconds for its
 turn is 503 `imports_busy`. The meeting and its run are written once the object is
@@ -12,7 +12,7 @@ is sent after the commit; the import's job is its run.
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Final
@@ -20,9 +20,8 @@ from uuid import UUID
 
 import structlog
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.errors import StorageRejectedError, StorageUnavailableError
@@ -63,9 +62,9 @@ class NativeImports:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, RunStarter],
-        buckets: tuple[Mapping[Home, MultipartUploads], Mapping[Home, ObjectStorage]],
+        buckets: tuple[MultipartUploads, ObjectStorage],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
@@ -99,7 +98,7 @@ class NativeImports:
             log.warning("Импорт записи не дождался очереди", user_id=str(principal.user_id))
             raise AppError("imports_busy", HTTPStatus.SERVICE_UNAVAILABLE) from None
         try:
-            return await self._streamed(principal.home, filename, chunks)
+            return await self._streamed(filename, chunks)
         finally:
             self._turns.release()
 
@@ -109,10 +108,10 @@ class NativeImports:
             async with self._transactions.begin(principal.scope()) as session:
                 rows = await open_import(session, principal.user_id, recording, self._clock())
         except MeetingsNotKeptError:
-            await self._discard(principal.home, recording.object_key)
+            await self._discard(recording.object_key)
             raise AppError(NO_LOGS, HTTPStatus.UNPROCESSABLE_ENTITY) from None
         except BaseException:
-            await self._discard(principal.home, recording.object_key)
+            await self._discard(recording.object_key)
             raise
         await self._starter.kick(principal.scope(), rows.run_id, Stage.INTAKE)
         log.info(
@@ -123,12 +122,10 @@ class NativeImports:
         )
         return rows.run_id
 
-    async def _streamed(
-        self, home: Home, filename: str, chunks: AsyncIterator[bytes]
-    ) -> RecordingObject:
+    async def _streamed(self, filename: str, chunks: AsyncIterator[bytes]) -> RecordingObject:
         object_id = new_id()
         key, media_type = f"transient/import/{object_id}", media_type_of(filename)
-        uploads = self._uploads[home]
+        uploads = self._uploads
         upload: MultipartUpload | None = None
         parts: list[UploadedPart] = []
         pending, size = bytearray(), 0
@@ -161,8 +158,8 @@ class NativeImports:
         except CLEANUP_FAILURES:
             log.warning("Загрузка импорта не прервана: её уберёт правило бакета", exc_info=True)
 
-    async def _discard(self, home: Home, key: str) -> None:
+    async def _discard(self, key: str) -> None:
         try:
-            await self._objects[home].delete(key)
+            await self._objects.delete(key)
         except CLEANUP_FAILURES:
             log.warning("Объект импорта не удалён: его уберёт правило бакета", exc_info=True)

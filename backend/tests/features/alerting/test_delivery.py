@@ -17,7 +17,6 @@ from gorbusha.core.events.relay import OutboxRelay
 from gorbusha.core.events.relay_limits import RelayLimits
 from gorbusha.core.events.resources import EventResources
 from gorbusha.core.events.system import event_task_handlers
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
@@ -47,7 +46,7 @@ class QueuedTasks:
         return str(len(self.sent))
 
 
-def resources(homes: DatabaseAccess, alerts: BusinessAlerts) -> EventResources:
+def resources(db: DatabaseAccess, alerts: BusinessAlerts) -> EventResources:
     """The business events and alerting's consumers over the run's slot."""
     events: list[type[DomainEvent]] = [
         UserSpendExceeded,
@@ -58,7 +57,7 @@ def resources(homes: DatabaseAccess, alerts: BusinessAlerts) -> EventResources:
     ]
     return EventResources(
         catalog=EventCatalog(events, alerts.subscriptions()),
-        transactions=homes.transactions,
+        transactions=db.transactions,
         metrics=EventMetrics(CollectorRegistry()),
         tracer_provider=TracerProvider(),
         relay_limits=RelayLimits(),
@@ -66,14 +65,17 @@ def resources(homes: DatabaseAccess, alerts: BusinessAlerts) -> EventResources:
 
 
 async def deliver_twice(
-    valkey: Redis, homes: DatabaseAccess, alerts: BusinessAlerts, event: DomainEvent, home: Home
+    valkey: Redis,
+    db: DatabaseAccess,
+    alerts: BusinessAlerts,
+    event: DomainEvent,
 ) -> None:
     """Write the event, relay it and deliver each of its routes twice, as a redelivery would."""
-    events = resources(homes, alerts)
-    async with homes.transactions.begin(TenancyScope(home, USER_ID, None)) as session:
+    events = resources(db, alerts)
+    async with db.transactions.begin(TenancyScope(USER_ID, None)) as session:
         await EventOutbox(events.catalog).add(session, event)
-    captured = RecordingSender(homes.databases)
-    await OutboxRelay(events, captured).relay(home)
+    captured = RecordingSender(db.databases)
+    await OutboxRelay(events, captured).relay()
     registry = CollectorRegistry()
     bench = bound_workbench(valkey, lambda sender: event_task_handlers(events, sender), registry)
     async with running(bench.broker()):
@@ -85,7 +87,7 @@ async def deliver_twice(
 
 
 async def test_a_spend_event_delivered_twice_queues_one_ticket(
-    valkey: Redis, homes: DatabaseAccess
+    valkey: Redis, db: DatabaseAccess
 ) -> None:
     queued = QueuedTasks()
     event = UserSpendExceeded(
@@ -93,35 +95,50 @@ async def test_a_spend_event_delivered_twice_queues_one_ticket(
         threshold_micro_usd=20_000_000,
     )  # fmt: skip
 
-    await deliver_twice(valkey, homes, BusinessAlerts(queued, SITE, enabled=True), event, Home.RU)
+    await deliver_twice(
+        valkey,
+        db,
+        BusinessAlerts(queued, SITE, enabled=True),
+        event,
+    )
 
     [(task, payload)] = queued.sent
     assert task == POST_ALERT.name
     assert isinstance(payload, AlertPayload)
-    assert (payload.home, payload.user_id) == (Home.RU, USER_ID)
+    assert payload.user_id == USER_ID
     assert payload.alert.kind == "ai.user_spend.exceeded"
     assert payload.alert.admin_card == f"{SITE}/admin/users/{USER_ID}"
 
 
 async def test_a_deletion_delivered_twice_queues_one_notice(
-    valkey: Redis, homes: DatabaseAccess
+    valkey: Redis, db: DatabaseAccess
 ) -> None:
     queued = QueuedTasks()
     alerts = BusinessAlerts(queued, SITE, enabled=True)
 
-    await deliver_twice(valkey, homes, alerts, AccountDeleted(user_id=USER_ID), Home.EU)
+    await deliver_twice(
+        valkey,
+        db,
+        alerts,
+        AccountDeleted(user_id=USER_ID),
+    )
 
     [(_, payload)] = queued.sent
     assert isinstance(payload, AlertPayload)
-    assert (payload.alert.kind, payload.home) == ("identity.account.deleted", Home.EU)
+    assert payload.alert.kind == "identity.account.deleted"
 
 
 async def test_with_alerting_off_the_event_is_accepted_and_nothing_is_queued(
-    valkey: Redis, homes: DatabaseAccess
+    valkey: Redis, db: DatabaseAccess
 ) -> None:
     queued = QueuedTasks()
     alerts = BusinessAlerts(queued, SITE, enabled=False)
 
-    await deliver_twice(valkey, homes, alerts, AccountDeleted(user_id=USER_ID), Home.RU)
+    await deliver_twice(
+        valkey,
+        db,
+        alerts,
+        AccountDeleted(user_id=USER_ID),
+    )
 
     assert queued.sent == []

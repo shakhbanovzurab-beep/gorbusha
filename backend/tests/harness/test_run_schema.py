@@ -2,7 +2,6 @@
 
 from urllib.parse import unquote, urlsplit
 
-from gorbusha.core.kernel.homes import Home
 from tests.harness.connections import fetch_value
 from tests.harness.migrations import clear_tables, cleared_tables
 from tests.harness.run_slot import RunSlot
@@ -17,12 +16,10 @@ DROP_PROBE = "DROP TABLE harness_rows"
 
 
 def test_a_slot_address_round_trips_in_the_application_format() -> None:
-    url = "postgresql://who%40ever:p%2Fss%3A@[::1]:16432/gorbusha_test"
-    target = (
-        HarnessSettings.from_environ(sample_environ(TEST_HOME_RU_DATABASE_URL=url))
-        .homes[Home.RU]
-        .application.for_slot(4)
-    )
+    url = "postgresql://who%40ever:p%2Fss%3A@[::1]:16433/gorbusha_test"
+    target = HarnessSettings.from_environ(
+        sample_environ(TEST_DATABASE_URL=url)
+    ).database.application.for_slot(4)
 
     address = target.url().get_secret_value()
     parsed = parse_database_url(target.variable, address)
@@ -31,18 +28,20 @@ def test_a_slot_address_round_trips_in_the_application_format() -> None:
         "who@ever",
         "p/ss:",
         "::1",
-        16432,
+        16433,
     )
     assert unquote(urlsplit(address).path) == "/gorbusha_test_4"
 
 
 def test_tests_clear_every_application_table_but_the_seeded_ones() -> None:
-    for home in Home:
-        assert "home_identity" not in cleared_tables(home)
+    cleared = cleared_tables()
+
+    assert "partition_policies" not in cleared
+    assert "users" in cleared
 
 
 async def test_clearing_empties_the_tables_and_keeps_them(run_slot: RunSlot) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     await connection.execute(CREATE_PROBE)
     try:
         await connection.execute(FILL_PROBE)
@@ -55,4 +54,4 @@ async def test_clearing_empties_the_tables_and_keeps_them(run_slot: RunSlot) -> 
 
 
 async def test_clearing_no_tables_sends_nothing(run_slot: RunSlot) -> None:
-    await clear_tables(run_slot.claimed.connections[Home.RU], [])
+    await clear_tables(run_slot.claimed.connection, [])

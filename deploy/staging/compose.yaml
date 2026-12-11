@@ -1,13 +1,13 @@
 # Staging Gorbusha на gorbusha.tech (F4, docs/plan/packages/F4-delivery-staging.md).
 #
-# Одна плоскость на машине разработки (F4-D1): edge, роли бэкенда, Valkey (F4-D2), кэш, Qdrant
-# и PgBouncer каждого дома перед управляемым PostgreSQL Timeweb (F4-D3), видеозвонки LiveKit
+# Одна плоскость (F4-D1): edge, роли бэкенда, Valkey (F4-D2), кэш на Valkey, Qdrant и PgBouncer
+# перед единственной базой PostgreSQL в частной сети (ADR 0094), видеозвонки LiveKit
 # (meetings A15). Каталог проекта — /srv/gorbusha, владелец — пользователь deploy; секреты рендерит
 # deploy/staging/render-env.py, внутренний TLS — deploy/staging/internal-tls.sh. Снаружи открыты 80
 # и 443 у edge и порты медиа LiveKit (MR-D14).
 #
 #   cd /srv/gorbusha && docker compose up -d                      # плоскость
-#   docker compose --profile migrate run --rm migrate upgrade   # миграции обоих домов
+#   docker compose --profile migrate run --rm migrate upgrade   # миграции базы
 
 name: gorbusha-staging
 
@@ -56,9 +56,7 @@ x-backend: &backend
       condition: service_healthy
     redis-cache:
       condition: service_healthy
-    pgbouncer-ru:
-      condition: service_healthy
-    pgbouncer-eu:
+    pgbouncer:
       condition: service_healthy
   deploy:
     resources:
@@ -76,6 +74,10 @@ x-pgbouncer: &pgbouncer
     - ./deploy/pgbouncer/start.sh:/etc/pgbouncer/start.sh:ro
     - ./deploy/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
     - ./tls/shared:/run/gorbusha-tls:ro
+  # Имя сервера базы из её сертификата ведёт на адрес в частной сети: соединение не выходит
+  # в интернет, а sslmode=verify-full проверяет сертификат по этому имени (ADR 0094).
+  extra_hosts:
+    - "${DATABASE_HOST:?имя сервера базы не задано}:${DATABASE_PRIVATE_ADDRESS:?адрес базы в частной сети не задан}"
   healthcheck:
     test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --port=6432 --username=\"$$PGBOUNCER_APP_USER\" --dbname=\"$$PGBOUNCER_SERVER_DATABASE\""]
     interval: 30s
@@ -103,9 +105,8 @@ services:
       GORBUSHA_TURN_SERVER_NAME: ${GORBUSHA_TURN_SERVER_NAME:-}
       # Сигнализация LiveKit на своём имени того же 443 (meetings A15); пусто — сервера нет.
       GORBUSHA_RTC_SERVER_NAME: ${GORBUSHA_RTC_SERVER_NAME:-}
-      # Бакеты домов, из которых edge отдаёт скачивания с nosniff и песочницей (FL-D9).
-      GORBUSHA_DOWNLOAD_RU_ORIGIN: ${GORBUSHA_DOWNLOAD_RU_ORIGIN:?бакет RU для скачивания не задан}
-      GORBUSHA_DOWNLOAD_EU_ORIGIN: ${GORBUSHA_DOWNLOAD_EU_ORIGIN:?бакет EU для скачивания не задан}
+      # Бакет, из которого edge отдаёт скачивания с nosniff и песочницей (FL-D9).
+      GORBUSHA_DOWNLOAD_ORIGIN: ${GORBUSHA_DOWNLOAD_ORIGIN:?бакет для скачивания не задан}
       GORBUSHA_ROBOTS_TAG: "noindex, nofollow"
       # Корневой span каждого запроса — в коллектор стека наблюдаемости (F5); Grafana — на своём адресе
       # с тем же сертификатом (F5-D1).
@@ -186,19 +187,16 @@ services:
       - path: secrets/migrate.env
     entrypoint: ["gorbusha", "migrate"]
     command: ["current"]
+    extra_hosts:
+      - "${DATABASE_HOST:?имя сервера базы не задано}:${DATABASE_PRIVATE_ADDRESS:?адрес базы в частной сети не задан}"
     healthcheck:
       disable: true
     depends_on: {}
 
-  pgbouncer-ru:
+  pgbouncer:
     <<: *pgbouncer
     env_file:
-      - path: secrets/pgbouncer-ru.env
-
-  pgbouncer-eu:
-    <<: *pgbouncer
-    env_file:
-      - path: secrets/pgbouncer-eu.env
+      - path: secrets/pgbouncer.env
 
   # Замена управляемого Valkey до его появления (F4-D2): AOF, без вытеснения, ACL-пользователь.
   valkey:
@@ -237,9 +235,9 @@ services:
 
   redis-cache:
     <<: *service-defaults
-    image: redis:8.10.2-alpine
+    image: valkey/valkey:9.1.2-alpine
     command:
-      - redis-server
+      - valkey-server
       - --maxmemory
       - 128mb
       - --maxmemory-policy
@@ -255,7 +253,7 @@ services:
     volumes:
       - ./secrets/redis-cache.acl:/run/gorbusha-acl/users.acl:ro
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
+      test: ["CMD-SHELL", "valkey-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
       interval: 30s
       timeout: 3s
       retries: 3
@@ -311,9 +309,9 @@ services:
   # Redis LiveKit — координатор SFU и egress, отдельный от Valkey плоскости и эфемерный.
   livekit-redis:
     <<: *service-defaults
-    image: redis:8.10.2-alpine
+    image: valkey/valkey:9.1.2-alpine
     command:
-      - redis-server
+      - valkey-server
       - --save
       - ""
       - --appendonly
@@ -329,7 +327,7 @@ services:
     volumes:
       - ./secrets/livekit-redis.acl:/run/gorbusha-acl/users.acl:ro
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
+      test: ["CMD-SHELL", "valkey-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
       interval: 30s
       timeout: 3s
       retries: 3
@@ -342,7 +340,7 @@ services:
           memory: 64m
           cpus: "0.25"
 
-  # Egress — запись звонка в бакет дома владельца (A7). Живёт в сетевом пространстве LiveKit: сервер
+  # Egress — запись звонка в бакет (A7). Живёт в сетевом пространстве LiveKit: сервер
   # для него — localhost. Песочнице Chrome нужен SYS_ADMIN, корень записываемый: Chrome пишет профиль.
   egress:
     image: livekit/egress:v1.15.0
@@ -407,14 +405,11 @@ services:
 
 networks:
   plane:
-    # IPv6 нужен PgBouncer дома RU: у его кластера только публичный IPv6.
-    enable_ipv6: true
     ipam:
       config:
         # Динамические адреса — только из верхней половины: нижняя закреплена за edge и Valkey.
         - subnet: 172.30.42.0/24
           ip_range: 172.30.42.128/25
-        - subnet: fd42:5a05:a1:42::/64
 
 volumes:
   valkey-data:

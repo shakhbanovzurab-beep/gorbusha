@@ -1,7 +1,7 @@
 """Shared fixtures of the backend tests.
 
 The test database slot is claimed by the first test that needs it and held until the
-run ends (ADR 0009): both homes are migrated to the head after the claim and downgraded
+run ends (ADR 0009): its database is migrated to the head after the claim and downgraded
 to the base at the end, before the catalog check. The slot also names the run's Valkey
 and cache databases and its prefix in the bucket (`tests/harness/shared_services.py`).
 Tests without databases and services run without the local environment too.
@@ -123,7 +123,7 @@ def harness_settings() -> HarnessSettings:
 async def run_slot(
     pytestconfig: pytest.Config, harness_settings: HarnessSettings
 ) -> AsyncIterator[RunSlot]:
-    """The run's slot in both homes; at the end each home's catalog must match its reference."""
+    """The run's slot; at the end its catalog must match its reference."""
     numbers = range(1, harness_settings.database_slots + 1)
     try:
         slot = await open_run_slot(harness_settings, numbers)

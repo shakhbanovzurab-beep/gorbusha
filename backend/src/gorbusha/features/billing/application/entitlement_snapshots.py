@@ -1,8 +1,8 @@
 """The `Entitlements` port: a person's snapshot from Valkey, or from the database on a miss.
 
 A cached entry is read only while it is in time, of the current catalogue mark and not
-older than the subscription's version. On a miss the subscription is read in the
-person's home and the catalogue in the EU, at once; an outage of either is
+older than the subscription's version. On a miss the subscription and the catalogue are
+read at once; an outage is
 `EntitlementsUnavailableError` (503), never a guessed plan (inv-3). Valkey out of
 reach only costs the database read.
 """
@@ -17,9 +17,8 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.catalogue import CATALOGUE_SCOPE
@@ -40,8 +39,8 @@ from gorbusha.features.billing.infrastructure.subscription_records import (
 )
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 
-# Сбой базы, недоступный дом и оборванное соединение значат одно: права неизвестны.
-OUTAGES: Final = (SQLAlchemyError, HomeUnavailableError, OSError, TimeoutError)
+# Сбой базы, её недоступность и оборванное соединение значат одно: права неизвестны.
+OUTAGES: Final = (SQLAlchemyError, DatabaseUnavailableError, OSError, TimeoutError)
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -81,7 +80,7 @@ class EntitlementSnapshots:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         store: EntitlementStore,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         *,
@@ -92,11 +91,11 @@ class EntitlementSnapshots:
         self._clock = clock
         self._ports = ports
 
-    async def snapshot(self, home: Home, user_id: UUID) -> EntitlementSnapshot:
+    async def snapshot(self, user_id: UUID) -> EntitlementSnapshot:
         """The person's snapshot; `EntitlementsUnavailableError` when it cannot be read."""
-        return (await self.entry(home, user_id)).snapshot
+        return (await self.entry(user_id)).snapshot
 
-    async def entry(self, home: Home, user_id: UUID) -> EntitlementEntry:
+    async def entry(self, user_id: UUID) -> EntitlementEntry:
         """The person's whole entry: the snapshot and the native card."""
         now = self._clock()
         reading = await self._store.read(user_id)
@@ -105,27 +104,27 @@ class EntitlementSnapshots:
             return cached
         catalogue = await self._store.catalogue_mark(reading.catalogue)
         try:
-            held, plans = await asyncio.gather(self._subscription(home, user_id), self._catalogue())
-            seat = await self._seat_plan(home, user_id, plans)
+            held, plans = await asyncio.gather(self._subscription(user_id), self._catalogue())
+            seat = await self._seat_plan(user_id, plans)
             entry = build_entry(user_id, held, plans, (now, catalogue or ""), seat)
         except OUTAGES as error:
-            log.warning("Права не прочитаны: база недоступна", home=home.value)
+            log.warning("Права не прочитаны: база недоступна")
             raise EntitlementsUnavailableError from error
         except UnknownPlanError as error:
-            log.error("Подписка ссылается на тариф вне каталога", home=home.value)
+            log.error("Подписка ссылается на тариф вне каталога")
             raise EntitlementsUnavailableError from error
         await self._store.store(entry, now)
         return entry
 
     async def _subscription(
-        self, home: Home, user_id: UUID
+        self, user_id: UUID
     ) -> tuple[SubscriptionRow | None, Sequence[QueuedRow]]:
         queue = (
             select(SubscriptionSegmentRecord.plan_id, SubscriptionSegmentRecord.remaining_days)
             .where(SubscriptionSegmentRecord.user_id == user_id)
             .order_by(SubscriptionSegmentRecord.position)
         )
-        scope = TenancyScope(home, user_id)
+        scope = TenancyScope(user_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             record = await session.scalar(
                 select(SubscriptionRecord).where(SubscriptionRecord.user_id == user_id)
@@ -142,7 +141,7 @@ class EntitlementSnapshots:
         return row, tuple(QueuedRow(item.plan_id, item.remaining_days) for item in queued)
 
     async def _seat_plan(
-        self, home: Home, user_id: UUID, plans: Mapping[UUID, Plan]
+        self, user_id: UUID, plans: Mapping[UUID, Plan]
     ) -> tuple[Plan, UUID] | None:
         """The paid plan of the account the person belongs to, with that account's id.
 
@@ -152,7 +151,7 @@ class EntitlementSnapshots:
         if self._ports is None:
             return None
         reader = self._ports.get(ACCOUNT_READER)
-        async with self._transactions.begin(TenancyScope(home, user_id), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(user_id), read_only=True) as session:
             for membership in await reader.memberships(session, user_id):
                 account = await reader.account(session, membership.org_id)
                 if account is None:

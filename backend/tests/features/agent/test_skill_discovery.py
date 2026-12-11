@@ -5,13 +5,11 @@ person's skills read by id for studio, and nobody else's."""
 
 import uuid
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.application.installed_skills import InstalledSkills
 from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.skills_bench import Repo, SkillsBench, skill_files
 from tests.features.billing.people_bench import bearer
 
-HOME = Home.EU
 SKILLS = "/v1/agent/skills"
 HEAD = "d" * 40
 
@@ -25,7 +23,7 @@ def repo(
 
 async def test_a_scan_lists_the_repository_s_skills_by_name(skills_bench: SkillsBench) -> None:
     repo(skills_bench, skill_files("", "skills/pdf", "examples/demo"))
-    who = bearer((HOME, uuid.uuid4()))
+    who = bearer(uuid.uuid4())
 
     scanned = await skills_bench.http.post(
         f"{SKILLS}/scan", json={"repository": "https://github.com/acme/kit"}, headers=who
@@ -39,10 +37,8 @@ async def test_a_scan_lists_the_repository_s_skills_by_name(skills_bench: Skills
     assert (wrong.status_code, wrong.json()["detail"]) == (422, "repository_invalid")
 
 
-async def test_the_directory_is_searched_kept_and_fails_softly(
-    skills_bench: SkillsBench,
-) -> None:
-    who = bearer((HOME, uuid.uuid4()))
+async def test_the_directory_is_searched_kept_and_fails_softly(skills_bench: SkillsBench) -> None:
+    who = bearer(uuid.uuid4())
     skills_bench.directory.skills = [
         {
             "id": "acme/kit/pdf",
@@ -73,7 +69,7 @@ async def test_the_directory_is_searched_kept_and_fails_softly(
 
 
 async def test_github_s_refusals_are_the_store_s_codes(skills_bench: SkillsBench) -> None:
-    who = bearer((HOME, uuid.uuid4()))
+    who = bearer(uuid.uuid4())
     post = skills_bench.http.post
     repo(skills_bench, {"skills/pdf/SKILL.md": "# no front matter"})
     plain = await post(SKILLS, json={"reference": "acme/kit/skills/pdf"}, headers=who)
@@ -92,13 +88,13 @@ async def test_studio_reads_only_the_person_s_own_skills(skills_bench: SkillsBen
     repo(skills_bench, skill_files("skills/pdf"))
     person, stranger = uuid.uuid4(), uuid.uuid4()
     made = await skills_bench.http.post(
-        SKILLS, json={"reference": "acme/kit/skills/pdf"}, headers=bearer((HOME, person))
+        SKILLS, json={"reference": "acme/kit/skills/pdf"}, headers=bearer(person)
     )
     skill_id = uuid.UUID(made.json()["id"])
 
     reader = InstalledSkills()
-    async with skills_bench.homes.transactions.begin(
-        Principal(person, HOME, 0).scope(), read_only=True
+    async with skills_bench.db.transactions.begin(
+        Principal(person, 0).scope(), read_only=True
     ) as session:
         own = await reader.skills(session, person, [skill_id, uuid.uuid4()])
         theirs = await reader.skills(session, stranger, [skill_id])

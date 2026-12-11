@@ -1,5 +1,5 @@
 """The native proxy's routes over the turn bench (agent step 14): the people, terms, profiles
-and homes of the turn bench, a scripted provider stream, and the shipped clients' bodies."""
+and database of the turn bench, a scripted provider stream, and the shipped clients' bodies."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -95,7 +95,7 @@ def spoken(*texts: str) -> list[ChatDelta]:
 
 @dataclass(frozen=True, slots=True)
 class ProxyBench:
-    """The proxy's routes over the turn bench's people, terms and homes."""
+    """The proxy's routes over the turn bench's people, terms and database."""
 
     http: httpx.AsyncClient
     proxy: NativeProxy
@@ -111,7 +111,7 @@ async def proxy_bench(turn_bench: TurnBench) -> AsyncIterator[ProxyBench]:
     limiter = RateLimiter(turn_bench.valkey, KeyValueMetrics(registry))
     limit = RateLimit("agent.proxy_bench", 3, timedelta(minutes=1), 3)
     proxy = NativeProxy(
-        (turn_bench.homes.transactions, turn_bench.ports, model, limiter),
+        (turn_bench.db.transactions, turn_bench.ports, model, limiter),
         lambda: ROUTE, ProxyMetrics(registry), limit,
     )  # fmt: skip
     app = build_probe_app(extra=(build_native_proxy_router(proxy, turn_bench.ports),)).app

@@ -10,7 +10,7 @@ from gorbusha.core.ai.requests import ChatRequest, Role, TextPart
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.context import CABINET_PATH, clean_name, clean_path, clip
 from gorbusha.features.notes.contracts import MeetingFacts, MeetingStatus
-from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.agent.turn_bench import TurnBench, stream_of
 
 SEGMENT_RECENT = 5_000
 
@@ -103,7 +103,7 @@ async def test_regenerate_and_edit_replace_only_the_last_answer(turn_bench: Turn
     both = await turn_bench.ask(person, thread, "Q2", regenerate_of=last, edit_of=last)
     history = await turn_bench.http.get(
         f"/v1/agent/threads/{thread}/messages",
-        headers={"Authorization": f"Bearer person:{person}:{HOME.value}"},
+        headers={"Authorization": f"Bearer person:{person}"},
     )
 
     assert stream_of(again)[-1][2]["outcome"] == "answered"

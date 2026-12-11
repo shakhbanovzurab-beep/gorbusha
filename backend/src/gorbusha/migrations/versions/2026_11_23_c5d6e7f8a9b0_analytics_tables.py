@@ -14,7 +14,6 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -22,15 +21,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "c5d6e7f8a9b0"
 down_revision: str | None = "b3c4d5e6f7a8"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 STATUSES = "'sent', 'processing', 'packed', 'shipped', 'delivered', 'cancelled'"
 
@@ -58,7 +54,6 @@ def counter(name: str) -> sa.Column[Any]:
     return sa.Column(name, sa.Integer(), server_default="0", nullable=False)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the projection tables and record the order's purchase price."""
     op.add_column(
@@ -78,21 +73,18 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_sweeper(table, APPLICATION_WRITES)
     grant_to_application(scope, "analytics_projection_state", APPLICATION_WRITES)
     grant_to_sweeper("analytics_projection_state", APPLICATION_WRITES)
-    if scope.home is Home.EU:
-        _ecosystem_daily()
-        grant_to_application(scope, "analytics_ecosystem_daily", APPLICATION_WRITES)
-        grant_to_sweeper("analytics_ecosystem_daily", APPLICATION_WRITES)
+    _ecosystem_daily()
+    grant_to_application(scope, "analytics_ecosystem_daily", APPLICATION_WRITES)
+    grant_to_sweeper("analytics_ecosystem_daily", APPLICATION_WRITES)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the projection tables and the order's cost column."""
     for table in ("supplier_profiles", "store_profiles"):
         revoke_from_sweeper(table)
-    if scope.home is Home.EU:
-        revoke_from_sweeper("analytics_ecosystem_daily")
-        revoke_from_application(scope, "analytics_ecosystem_daily")
-        op.drop_table("analytics_ecosystem_daily")
+    revoke_from_sweeper("analytics_ecosystem_daily")
+    revoke_from_application(scope, "analytics_ecosystem_daily")
+    op.drop_table("analytics_ecosystem_daily")
     revoke_from_sweeper("analytics_projection_state")
     revoke_from_application(scope, "analytics_projection_state")
     op.drop_table("analytics_projection_state")

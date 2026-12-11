@@ -1,8 +1,8 @@
 """`gorbusha ai rebuild-spend-counters`: the spend counters summed again from the cost rows.
 
 Run at cutover (DATA_MAPPING E-3) and after Valkey came back empty (F6-D8). The command
-opens both homes over the application role, checks them as a process start does, reads
-the rows and rewrites the counters; a home out of reach stops it before anything is written.
+opens the database over the application role, checks them as a process start does, reads
+the rows and rewrites the counters; out of reach stops it before anything is written.
 """
 
 from collections.abc import Mapping
@@ -21,13 +21,12 @@ from gorbusha.core.ai.spend.rebuild import (
 )
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.db.engines import HomeDatabases
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.home_checks import HomeGate, HomeState
+from gorbusha.core.db.database_checks import DatabaseGate, DatabaseState
+from gorbusha.core.db.engines import Databases
+from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.db.metrics import DatabaseMetrics
 from gorbusha.core.db.migrations import MigrationHistory
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import active_homes
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kv.connection import REDIS_FAILURES, connect_redis
 from gorbusha.core.observability.logs import configure_logging
 from gorbusha.core.observability.metrics import ObservabilityMetrics, build_metrics_registry
@@ -54,28 +53,25 @@ async def run_rebuild(environ: Mapping[str, str]) -> int:
 
 async def _rebuilt(settings: Settings, stack: AsyncExitStack) -> int:
     registry = build_metrics_registry()
-    databases = HomeDatabases.create(
-        {home: settings.homes[home].database_url for home in active_homes()}, ProcessRole.AI
-    )
+    databases = Databases.create(settings.database.database_url, ProcessRole.AI)
     stack.push_async_callback(databases.dispose)
     metrics = DatabaseMetrics(registry)
-    gate = HomeGate(databases, MigrationHistory.load(), metrics)
-    checks = await gate.verify_at_start()
-    out_of_reach = [check.home.value for check in checks if check.state is not HomeState.VERIFIED]
-    if out_of_reach:
-        log.error("Пересборка не начата: дом недоступен", homes=out_of_reach)
+    gate = DatabaseGate(databases, MigrationHistory.load(), metrics)
+    check = await gate.verify_at_start()
+    if check.state is not DatabaseState.VERIFIED:
+        log.error("Пересборка не начата: база недоступна", state=check.state.value)
         return EXIT_FAILED
     valkey = connect_redis(settings.shared_services.valkey_url, "gorbusha-ai-cli")
     stack.push_async_callback(valkey.aclose)
     try:
         await rebuild_spend_counters(
-            HomeTransactions(databases, gate, metrics),
+            Transactions(databases, gate, metrics),
             valkey,
             datetime.now(UTC),
             settings.calendar.business,
         )
-    except HomeUnavailableError as error:
-        log.error("Пересборка прервана: дом недоступен", home=error.home.value)
+    except DatabaseUnavailableError:
+        log.error("Пересборка прервана: база недоступна")
         return EXIT_FAILED
     except RebuildBusyError:
         log.error("Пересборка не начата: идёт другая пересборка")

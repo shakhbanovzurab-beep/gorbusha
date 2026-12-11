@@ -14,7 +14,6 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.meetings.application.rooms import RoomBook
@@ -28,11 +27,11 @@ from tests.features.meetings.room_kit import add_room, room_row
 
 
 def tools(bench: RoomsBench) -> MeetingTools:
-    """The toolset's handlers over the bench's homes and SFU double."""
+    """The toolset's handlers over the bench's database and SFU double."""
     ports = PortDirectory()
     ports.install([MEMBERSHIP_READER.bind(bench.spaces)])
     ledger = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
-    transactions = bench.homes.transactions
+    transactions = bench.db.transactions
     book = RoomBook(transactions, (ledger, ports), bench.sfu, lambda: NOW)
     items = ActionItems(ledger, EventOutbox(EventTypes([ActionItemExecuted])))
     return MeetingTools(transactions, (book, items, bench.sfu), ORIGIN, lambda: NOW)
@@ -40,9 +39,7 @@ def tools(bench: RoomsBench) -> MeetingTools:
 
 def context(who: uuid.UUID) -> ToolContext:
     """A call of the person's run."""
-    return ToolContext(
-        TenancyScope(Home.RU, who), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
-    )
+    return ToolContext(TenancyScope(who), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30))
 
 
 async def test_a_call_starts_once_for_its_item_with_the_title_on_its_card(
@@ -65,7 +62,7 @@ async def test_a_call_starts_once_for_its_item_with_the_title_on_its_card(
     assert again.output == first.output
     assert first.output.invite_link.startswith(f"{ORIGIN}/meet/")
     assert first.output.join_path.startswith("/app/meet/")
-    async with rooms_bench.homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+    async with rooms_bench.db.transactions.begin(TenancyScope(owner)) as session:
         rooms = (await session.scalars(select(RoomRecord))).all()
     assert [(room.title, room.state) for room in rooms] == [("Design review", "open")]
     assert isinstance(too_long, ToolError)
@@ -73,7 +70,7 @@ async def test_a_call_starts_once_for_its_item_with_the_title_on_its_card(
 
 async def test_the_live_calls_and_a_call_ended_for_everyone(rooms_bench: RoomsBench) -> None:
     owner, stranger, meeting = uuid.uuid4(), uuid.uuid4(), tools(rooms_bench)
-    room = await add_room(rooms_bench.homes, room_row(owner, title="Standup"))
+    room = await add_room(rooms_bench.db, room_row(owner, title="Standup"))
     await rooms_bench.sfu.create_room(RoomSpec(room.lk_room_name, 4, "{}"))
     rooms_bench.sfu.seat(room.lk_room_name, ["guest-0a1b2c3d4e5f__0a1b2c3d", "EG_recorder"])
 

@@ -57,7 +57,6 @@ class BusinessAlerts:
             log.info("Оповещение не отправлено: ALERTING_ENABLED выключен", kind=alert.kind)
             return
         payload = AlertPayload(
-            home=received.scope.home,
             user_id=received.scope.user_id,
             event_id=received.event_id,
             occurred_at=received.occurred_at,

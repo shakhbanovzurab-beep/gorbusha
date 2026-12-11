@@ -9,19 +9,16 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     enable_company_isolation,
     grant_to_application,
     grant_to_sweeper,
-    runs_in,
 )
 
 revision: str = "d3e4f5a6b7c8"
 down_revision: str | None = "c2d3e4f5a6b7"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 CATEGORIES = "calendar_categories"
 REMINDERS = "calendar_reminders"
@@ -168,7 +165,6 @@ def _deliveries(scope: MigrationScope) -> None:
     grant_to_sweeper(DELIVERIES, ("SELECT",))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the planner fields and their account-scoped tables."""
     _categories(scope)
@@ -177,7 +173,6 @@ def upgrade(scope: MigrationScope) -> None:
     _deliveries(scope)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Remove the planner fields and their tables."""
     del scope

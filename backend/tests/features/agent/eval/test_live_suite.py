@@ -100,10 +100,10 @@ async def test_the_live_suite_scores_each_case_and_compares_the_run_with_its_bas
 
 
 async def test_a_turn_the_platform_refuses_is_a_failed_case(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
     # Без живого воркера агента в парке ход не допускается: 429 agent_busy.
-    idle = EvalRunner(eval_services(homes, valkey), SCRIPTED_ROUTE)
+    idle = EvalRunner(eval_services(db, valkey), SCRIPTED_ROUTE)
 
     (case,) = await LiveSuite(idle, Plain(), None, concurrency=1).run(SCENARIOS[:1], ["en"])
 

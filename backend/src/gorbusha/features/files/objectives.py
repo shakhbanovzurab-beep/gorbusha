@@ -1,6 +1,6 @@
 """Files' invariant monitors (§16.4): inv-11's counters and orphans, from the reconciliation.
 
-The daily reconciliation sets both gauges per home; anything above zero pages.
+The daily reconciliation sets both gauges; anything above zero pages.
 """
 
 from gorbusha.core.observability.objectives import InvariantMonitor, StaysAtMost
@@ -23,7 +23,7 @@ FILES_MONITORS = (
         invariant="inv-11",
         summary="В бакете есть файлы, на которые не указывает ни одна строка",
         explanation=(
-            "Сверка нашла в бакете дома объекты старше суток без строки файла и без ожидающего "
+            "Сверка нашла в бакете объекты старше суток без строки файла и без ожидающего "
             "удаления. Это байты, которые никто не видит и за которые платит сервис; они могли "
             "остаться после сбоя удаления. Нужно найти причину, прежде чем удалять объекты."
         ),

@@ -15,8 +15,7 @@ from uuid import UUID
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.application import native_errors
@@ -39,7 +38,6 @@ from gorbusha.features.identity.domain.tokens import (
     InvalidTokenError,
     RefreshClaims,
 )
-from gorbusha.features.identity.infrastructure.directory import Directory
 from gorbusha.features.identity.infrastructure.records import User
 from gorbusha.features.identity.infrastructure.session_records import RefreshSession
 from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
@@ -50,14 +48,13 @@ DEVICE_LABEL_LENGTH: Final = 128
 
 @dataclass(frozen=True, slots=True)
 class IssuedTokens:
-    """Tokens issued to one person in their home: access token, lifetime, family's refresh token."""
+    """Tokens issued to one person: access token, lifetime, family's refresh token."""
 
     access_token: str
     expires_in: int
     refresh_token: str
     family_id: UUID
     user_id: UUID
-    home: Home
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,20 +71,18 @@ class Sessions:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        directory: Directory,
+        transactions: Transactions,
         codec: TokenCodec,
         id_key: bytes,
         window: DeletionWindow,
     ) -> None:
         self._transactions = transactions
-        self._directory = directory
         self._codec = codec
         self._id_key = id_key
         self._window = window
 
     async def open(
-        self, session: AsyncSession, user: User, home: Home, kind: ClientKind, client: ClientFacts
+        self, session: AsyncSession, user: User, kind: ClientKind, client: ClientFacts
     ) -> IssuedTokens:
         """A new family for a proven person, written in the caller's transaction.
 
@@ -104,9 +99,7 @@ class Sessions:
                 ip=client.ip, user_agent=client.user_agent, device_label=_label(client.user_agent),
             )
         )  # fmt: skip
-        return self._issue(
-            user, home, FamilyToken(family_id, current, now + REFRESH_TOKEN_LIFETIME), now
-        )
+        return self._issue(user, FamilyToken(family_id, current, now + REFRESH_TOKEN_LIFETIME), now)
 
     async def refresh(
         self, refresh_token: str, errors: RefreshErrors = native_errors.unauthorized
@@ -117,10 +110,7 @@ class Sessions:
         and the desktop refresh of the draft spell them differently.
         """
         claims = self._claims(refresh_token, errors)
-        home = claims.home or await self._directory.home_of(claims.user_id)
-        if home is None:
-            raise errors("user_not_found")
-        async with self._transactions.begin(TenancyScope(home, claims.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(claims.user_id)) as session:
             user = await session.get(User, claims.user_id)
             if user is None:
                 raise errors("user_not_found")
@@ -135,7 +125,7 @@ class Sessions:
             now = datetime.now(UTC)
             verdict = judge(_state(family), claims.token_id, now)
             if verdict is not RotationVerdict.REUSE:
-                return self._advance(_Turn(user, home, family, verdict, now), errors)
+                return self._advance(_Turn(user, family, verdict, now), errors)
             # Старый токен вне окна — кража: семейство отзывается коммитом, и только потом 401.
             family.revoked_at, family.revoke_reason = now, "reuse"
         raise errors("refresh_invalid")
@@ -146,10 +136,7 @@ class Sessions:
             claims = self._codec.decode_refresh(refresh_token)
         except InvalidTokenError:
             return False
-        home = claims.home or await self._directory.home_of(claims.user_id)
-        if home is None:
-            return False
-        async with self._transactions.begin(TenancyScope(home, claims.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(claims.user_id)) as session:
             result = await session.execute(
                 update(RefreshSession)
                 .where(
@@ -162,9 +149,8 @@ class Sessions:
         return bool(getattr(result, "rowcount", 0))
 
     def _advance(self, turn: _Turn, errors: RefreshErrors) -> IssuedTokens:
-        user, home, family, verdict, now = (
+        user, family, verdict, now = (
             turn.user,
-            turn.home,
             turn.family,
             turn.verdict,
             turn.now,
@@ -176,7 +162,7 @@ class Sessions:
         current = token_id(self._id_key, family.id, family.generation)
         if verdict is RotationVerdict.GRACE and token_id_hash(current) == family.current_id_hash:
             # Вторая вкладка в окне 10 с получает текущий токен, вращения нет.
-            return self._issue(user, home, FamilyToken(family.id, current, family.expires_at), now)
+            return self._issue(user, FamilyToken(family.id, current, family.expires_at), now)
         family.generation += 1
         following = token_id(self._id_key, family.id, family.generation)
         family.previous_id_hash = family.current_id_hash
@@ -184,14 +170,14 @@ class Sessions:
         family.rotated_at = now
         family.last_used_at = now
         family.expires_at = now + REFRESH_TOKEN_LIFETIME
-        return self._issue(user, home, FamilyToken(family.id, following, family.expires_at), now)
+        return self._issue(user, FamilyToken(family.id, following, family.expires_at), now)
 
-    def _issue(self, user: User, home: Home, token: FamilyToken, now: datetime) -> IssuedTokens:
+    def _issue(self, user: User, token: FamilyToken, now: datetime) -> IssuedTokens:
         access = AccessClaims(
-            user.id, home, user.token_version, now, now + ACCESS_TOKEN_LIFETIME, token.family_id
+            user.id, user.token_version, now, now + ACCESS_TOKEN_LIFETIME, token.family_id
         )
         refresh = RefreshClaims(
-            user.id, home, user.token_version, token.family_id, token.current_id, now,
+            user.id, user.token_version, token.family_id, token.current_id, now,
             token.expires_at,
         )  # fmt: skip
         return IssuedTokens(
@@ -200,7 +186,6 @@ class Sessions:
             refresh_token=self._codec.encode_refresh(refresh),
             family_id=token.family_id,
             user_id=user.id,
-            home=home,
         )
 
     def _claims(self, refresh_token: str, errors: RefreshErrors) -> RefreshClaims:
@@ -216,7 +201,6 @@ class _Turn:
     """A refresh being judged: whose family, which verdict, at what time."""
 
     user: User
-    home: Home
     family: RefreshSession
     verdict: RotationVerdict
     now: datetime

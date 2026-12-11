@@ -1,4 +1,4 @@
-"""Promo codes and payment routes in the EU home (billing plan §3.4; revision `f1b7c3e9a05d`).
+"""Promo codes and payment routes in the database (billing plan §3.4; revision `f1b7c3e9a05d`).
 
 A promo code's plans are the catalogue's ids, or NULL for every plan including later
 ones; a fixed discount is a column per currency it names. Payment routes say which
@@ -28,7 +28,6 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
-from gorbusha.core.kernel.homes import Home
 
 
 class PromoCodeRecord(ModelBase):
@@ -70,7 +69,7 @@ class PromoCodeRecord(ModelBase):
             name="plan_ids_count",
         ),
         Index("uq_promo_codes_code", "code", unique=True),
-        {"info": table_info(homes=(Home.EU,))},
+        {"info": table_info()},
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -103,7 +102,7 @@ class PaymentRouteRecord(ModelBase):
             "method IN ('tbank', 'cloudpayments', 'lava', 'lava_paypal')", name="method_known"
         ),
         CheckConstraint("position BETWEEN 1 AND 100", name="position_range"),
-        {"info": table_info(homes=(Home.EU,), seeded_by_migration=True)},
+        {"info": table_info(seeded_by_migration=True)},
     )
 
     scope: Mapped[str] = mapped_column(Text)

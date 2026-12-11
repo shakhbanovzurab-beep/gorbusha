@@ -8,7 +8,6 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.events.subscriptions import ReceivedEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
@@ -33,32 +32,30 @@ from tests.support.isolation import canonical_world, write_world
 NOW = datetime(2026, 10, 17, 12, tzinfo=UTC)
 
 
-async def visible_to(homes: DatabaseAccess, home: Home, user: uuid.UUID) -> set[uuid.UUID]:
-    async with homes.transactions.begin(TenancyScope(home, user), read_only=True) as session:
+async def visible_to(db: DatabaseAccess, user: uuid.UUID) -> set[uuid.UUID]:
+    async with db.transactions.begin(TenancyScope(user), read_only=True) as session:
         query = sa.select(NOTES.table.c.id).where(policy().readable(NOTES, Viewer(user)))
         return set(await session.scalars(query))
 
 
 async def test_a_hidden_owner_s_shares_disappear_and_return_on_cancel(
-    homes: DatabaseAccess, probe_resources: None, run_slot: RunSlot
+    db: DatabaseAccess, probe_resources: None, run_slot: RunSlot
 ) -> None:
     canon = canonical_world("meeting")
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     await write_world(connection, NOTES, canon.world)
     alice, bob = canon.people["alice"], canon.people["bob"]
-    before = await visible_to(homes, Home.RU, bob)
+    before = await visible_to(db, bob)
 
+    await apply_account_event(db.transactions, AccountEvent(alice, hidden=True, occurred_at=NOW))
+    hidden = await visible_to(db, bob)
     await apply_account_event(
-        homes.transactions, AccountEvent(Home.RU, alice, hidden=True, occurred_at=NOW)
-    )
-    hidden = await visible_to(homes, Home.RU, bob)
-    await apply_account_event(
-        homes.transactions,
-        AccountEvent(Home.RU, alice, hidden=False, occurred_at=NOW + timedelta(days=1)),
+        db.transactions,
+        AccountEvent(alice, hidden=False, occurred_at=NOW + timedelta(days=1)),
     )
 
     assert hidden < before
-    assert await visible_to(homes, Home.RU, bob) == before
+    assert await visible_to(db, bob) == before
     assert (
         await fetch_value(connection, "SELECT state FROM memberships WHERE user_id = %s", (alice,))
         == "active"
@@ -66,23 +63,19 @@ async def test_a_hidden_owner_s_shares_disappear_and_return_on_cancel(
 
 
 async def test_an_older_event_delivered_late_changes_nothing(
-    homes: DatabaseAccess, probe_resources: None, run_slot: RunSlot
+    db: DatabaseAccess, probe_resources: None, run_slot: RunSlot
 ) -> None:
     canon = canonical_world("file")
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     await write_world(connection, NOTES, canon.world)
     bob = canon.people["bob"]
 
+    await apply_account_event(db.transactions, AccountEvent(bob, hidden=False, occurred_at=NOW))
     await apply_account_event(
-        homes.transactions, AccountEvent(Home.EU, bob, hidden=False, occurred_at=NOW)
+        db.transactions,
+        AccountEvent(bob, hidden=True, occurred_at=NOW - timedelta(hours=1)),
     )
-    await apply_account_event(
-        homes.transactions,
-        AccountEvent(Home.EU, bob, hidden=True, occurred_at=NOW - timedelta(hours=1)),
-    )
-    await apply_account_event(
-        homes.transactions, AccountEvent(Home.EU, bob, hidden=True, occurred_at=NOW)
-    )
+    await apply_account_event(db.transactions, AccountEvent(bob, hidden=True, occurred_at=NOW))
 
     assert (
         await fetch_value(connection, "SELECT state FROM memberships WHERE user_id = %s", (bob,))
@@ -102,7 +95,7 @@ class Queued:
 async def test_identity_s_events_queue_the_task_with_their_time() -> None:
     queued, user = Queued(), uuid.uuid4()
     window = AccountWindow(queued)
-    scope = TenancyScope(Home.RU, user)
+    scope = TenancyScope(user)
     erase_at = NOW + timedelta(days=7)
 
     scheduled = AccountDeletionScheduled(user_id=user, erase_at=erase_at)
@@ -114,8 +107,8 @@ async def test_identity_s_events_queue_the_task_with_their_time() -> None:
     await window.cancelled(session, ReceivedEvent(cancelled, uuid.uuid4(), 1, NOW, scope))
 
     expected = [
-        AccountVisibilityPayload(home=Home.RU, user_id=user, hidden=True, occurred_at=NOW),
-        AccountVisibilityPayload(home=Home.RU, user_id=user, hidden=False, occurred_at=NOW),
+        AccountVisibilityPayload(user_id=user, hidden=True, occurred_at=NOW),
+        AccountVisibilityPayload(user_id=user, hidden=False, occurred_at=NOW),
     ]
     assert queued.sent == [(APPLY_ACCOUNT_EVENT.name, payload) for payload in expected]
     assert {s.consumer for s in window.subscriptions()} == {

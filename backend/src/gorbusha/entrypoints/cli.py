@@ -4,15 +4,15 @@
     gorbusha ws                      WS gateway on HTTP_PORT
     gorbusha workers --queue QUEUE   worker of one task queue
     gorbusha scheduler               scheduled loops
-    gorbusha migrate upgrade         apply migrations to both homes, RU first
-    gorbusha migrate current         log each home's revision
+    gorbusha migrate upgrade         apply migrations to the database
+    gorbusha migrate current         log the database's revision
     gorbusha ai kill-switch ACTION   engage, release or report the AI kill switch
     gorbusha ai rebuild-spend-counters   sum the AI spend counters again from the cost rows
     gorbusha email check --to ADDRESS    send a check mail of each kind through SMTP
     gorbusha identity admin-password-hash   print the bcrypt hash of the admin's password
     gorbusha observability debug --user ID --reason TEXT   DEBUG lines of one account for a while
     gorbusha analytics rebuild --days N   rebuild and reconcile the dashboard projection
-    gorbusha files bucket-rules [--home ru|eu]   put ADR 0055's bucket lifecycle and CORS rules
+    gorbusha files bucket-rules   put ADR 0055's bucket lifecycle and CORS rules
     gorbusha agent eval [--scripted] [--scenario ID] [--language CODE] [--record REASON]
                                    Leo's evaluation suites, in development only
     gorbusha agent eval cases list|show ID|replay   donated cases on the host, every read audited
@@ -51,7 +51,6 @@ from gorbusha.composition.process import run_process
 from gorbusha.composition.roles import api_role, scheduler_role, workers_role, ws_role
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.observability.debug_logs import DebugScope
 from gorbusha.core.observability.debug_switches import LONGEST
 from gorbusha.core.tasks.queues import TaskQueue
@@ -71,7 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--queue", required=True, choices=[queue.value for queue in TaskQueue], help="task queue"
     )
     roles.add_parser(ProcessRole.SCHEDULER.value, help="run the scheduled loops")
-    migrate = roles.add_parser(ProcessRole.MIGRATE.value, help="migrate both data homes")
+    migrate = roles.add_parser(ProcessRole.MIGRATE.value, help="migrate the database")
     migrate.add_argument(
         "action", choices=[action.value for action in MigrateAction], help="what to do"
     )
@@ -102,11 +101,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_analytics(roles)
     files = roles.add_parser(ProcessRole.FILES.value, help="operator commands of the buckets")
     bucket_tools = files.add_subparsers(dest="tool", required=True, metavar="TOOL")
-    rules = bucket_tools.add_parser(
-        "bucket-rules", help="put the lifecycle and CORS rules on the homes' buckets"
-    )
-    home_choices = [home.value for home in active_homes()]
-    rules.add_argument("--home", choices=home_choices, help="one home; both when omitted")
+    bucket_tools.add_parser("bucket-rules", help="put the lifecycle and CORS rules on the bucket")
     return parser
 
 
@@ -183,7 +178,7 @@ def add_cases(evaluation: argparse.ArgumentParser) -> None:
     kinds = evaluation.add_subparsers(dest="cases", required=False, metavar="cases")
     cases = kinds.add_parser("cases", help="donated cases on the host; every read is audited")
     actions = cases.add_subparsers(dest="action", required=True, metavar="ACTION")
-    actions.add_parser("list", help="counts by home, rating, language and model")
+    actions.add_parser("list", help="counts by rating, language and model")
     show = actions.add_parser("show", help="one case as JSON")
     show.add_argument("case_id", type=UUID)
     replay = actions.add_parser("replay", help="ask today's model again and judge; scores only")
@@ -284,8 +279,7 @@ def one_shot(
     if role is ProcessRole.IDENTITY:
         return run_admin_password_hash()
     if role is ProcessRole.FILES:
-        homes = list(active_homes()) if arguments.home is None else [Home(arguments.home)]
-        return run_bucket_rules(environ, homes)
+        return run_bucket_rules(environ)
     if role is ProcessRole.ANALYTICS:
         return run_analytics_rebuild(environ, arguments.days)
     return ai_command(arguments, environ)

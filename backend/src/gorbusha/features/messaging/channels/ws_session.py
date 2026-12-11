@@ -20,7 +20,7 @@ from redis.asyncio import Redis
 from redis.asyncio.client import PubSub
 from redis.exceptions import RedisError
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -57,7 +57,7 @@ log = structlog.stdlib.get_logger(__name__)
 class SessionParts:
     """What a socket session reads and writes."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     conversations: Conversations
     messages: Messages
@@ -117,7 +117,7 @@ class MessagingSessions:
 
     async def _actor(self, principal: Principal, wanted: object) -> Actor:
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
+            TenancyScope(principal.user_id), read_only=True
         ) as session:
             memberships = list(
                 await self._ports.get(ACCOUNT_READER).memberships(session, principal.user_id)
@@ -132,12 +132,7 @@ class MessagingSessions:
             membership = choose_account(memberships, None, Permission.CABINET)
         except AppError as refused:
             raise SocketRefusedError(close_code_for(refused.status), refused.code) from refused
-        return Actor(
-            principal.home,
-            membership.org_id,
-            principal.user_id,
-            membership.kind,
-        )
+        return Actor(membership.org_id, principal.user_id, membership.kind)
 
     async def _frames(self, socket: GatewaySocket, actor: Actor, pubsub: PubSub) -> None:
         iterator = socket.frames()

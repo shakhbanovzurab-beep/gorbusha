@@ -6,13 +6,9 @@ import uuid
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.messaging.application.conversation_models import Actor
-from gorbusha.features.messaging.application.messages import (
-    IncomingMessage,
-    MessagePage,
-)
+from gorbusha.features.messaging.application.messages import IncomingMessage, MessagePage
 from gorbusha.features.messaging.domain.messages import MessageKind
 from gorbusha.features.messaging.infrastructure.records import Conversation
 from gorbusha.features.workspaces.contracts import AccountKind
@@ -22,20 +18,18 @@ from tests.harness.run_slot import RunSlot
 
 
 def store(org: uuid.UUID, user: uuid.UUID) -> Actor:
-    return Actor(Home.RU, org, user, AccountKind.STORE)
+    return Actor(org, user, AccountKind.STORE)
 
 
 def supplier(org: uuid.UUID, user: uuid.UUID) -> Actor:
-    return Actor(Home.RU, org, user, AccountKind.SUPPLIER)
+    return Actor(org, user, AccountKind.SUPPLIER)
 
 
 def text(client_id: str, value: str = "Здравствуйте") -> IncomingMessage:
     return IncomingMessage(client_id, MessageKind.TEXT, {"text": value})
 
 
-async def seeded(
-    messaging: Messaging,
-) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
+async def seeded(messaging: Messaging) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
     store_org = messaging.accounts.add("Техномир", AccountKind.STORE, "+7 495 1")
     supplier_org = messaging.accounts.add("Поставщик", AccountKind.SUPPLIER, "+7 812 2")
     store_user = uuid.uuid4()
@@ -55,7 +49,7 @@ async def test_a_send_is_gapless_and_a_retried_client_id_returns_one_message(
 
     page = await messaging.messages.history(actor, conversation, MessagePage())
     events = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT event_type FROM outbox_messages WHERE event_type = %s",
         ("messaging.message.sent",),
     )
@@ -217,9 +211,7 @@ async def test_a_stale_counter_still_takes_the_next_free_number(
     store_org, _, store_user, conversation = await seeded(messaging)
     actor = store(store_org, store_user)
     await messaging.messages.send(actor, conversation, text("s-1"))
-    async with messaging.homes.transactions.begin(
-        TenancyScope(Home.RU, store_user, store_org)
-    ) as session:
+    async with messaging.db.transactions.begin(TenancyScope(store_user, store_org)) as session:
         row = await session.get(Conversation, conversation)
         assert row is not None
         row.last_seq = 0

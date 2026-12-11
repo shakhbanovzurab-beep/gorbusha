@@ -2,7 +2,6 @@
 
 import io
 import zipfile
-from collections.abc import Mapping
 from uuid import UUID
 
 import httpx
@@ -14,7 +13,6 @@ from gorbusha.core.account_data.spec import Treatment
 from gorbusha.core.email.account_data import CoreAccountData
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.account_data import AgentAccountData
 from gorbusha.features.billing.application.account_data import BillingAccountData
@@ -53,65 +51,65 @@ OTHER_EMAIL = "someone.else@example.com"
 
 def runner_of(
     bench: RegistrationBench,
-    homes: DatabaseAccess,
-    buckets: Mapping[Home, SlotBucket],
+    db: DatabaseAccess,
+    bucket: SlotBucket,
     valkey: Redis,
 ) -> ExportRunner:
-    storages = {home: slot_storage(bucket) for home, bucket in buckets.items()}
-    objects = {home: storage.objects for home, storage in storages.items()}
-    uploads = {home: storage.uploads for home, storage in storages.items()}
-    identity = IdentityAccountData(homes.transactions, bench.services.directory, (objects, uploads))
+    storages = slot_storage(bucket)
+    objects = storages.objects
+    uploads = storages.uploads
+    identity = IdentityAccountData(db.transactions, bench.services.directory, (objects, uploads))
     ports = PortDirectory()
     ports.install(
         [
-            ACCOUNT_DATA_HANDLERS.bind(CoreAccountData(homes.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(CoreAccountData(db.transactions)),
             ACCOUNT_DATA_HANDLERS.bind(identity),
             ACCOUNT_DATA_HANDLERS.bind(
                 WorkspacesAccountData(
-                    homes.transactions, EventOutbox(EventTypes([])), WorkspaceAuditLog()
+                    db.transactions, EventOutbox(EventTypes([])), WorkspaceAuditLog()
                 )
             ),
-            ACCOUNT_DATA_HANDLERS.bind(BillingAccountData(homes.transactions)),
-            ACCOUNT_DATA_HANDLERS.bind(FilesAccountData(homes.transactions, (objects, uploads))),
-            ACCOUNT_DATA_HANDLERS.bind(NotesAccountData(homes.transactions, (objects, uploads))),
-            ACCOUNT_DATA_HANDLERS.bind(TasksAccountData(homes.transactions, ports)),
-            ACCOUNT_DATA_HANDLERS.bind(AgentAccountData(homes.transactions, valkey)),
-            ACCOUNT_DATA_HANDLERS.bind(CaptureAccountData(homes.transactions)),
-            ACCOUNT_DATA_HANDLERS.bind(MemoryAccountData(homes.transactions, valkey)),
-            ACCOUNT_DATA_HANDLERS.bind(MeetingsAccountData(homes.transactions)),
-            ACCOUNT_DATA_HANDLERS.bind(StudioAccountData(homes.transactions)),
-            ACCOUNT_DATA_HANDLERS.bind(ConnectorsAccountData(homes.transactions)),
-            ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(homes.transactions, objects)),
-            ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(homes.transactions)),
-            ACCOUNT_DATA_HANDLERS.bind(MessagingAccountData(homes.transactions, ports)),
-            ACCOUNT_DATA_HANDLERS.bind(CalendarAccountData(homes.transactions)),
-            ACCOUNT_DATA_HANDLERS.bind(WhiteboardsAccountData(homes.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(BillingAccountData(db.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(FilesAccountData(db.transactions, (objects, uploads))),
+            ACCOUNT_DATA_HANDLERS.bind(NotesAccountData(db.transactions, (objects, uploads))),
+            ACCOUNT_DATA_HANDLERS.bind(TasksAccountData(db.transactions, ports)),
+            ACCOUNT_DATA_HANDLERS.bind(AgentAccountData(db.transactions, valkey)),
+            ACCOUNT_DATA_HANDLERS.bind(CaptureAccountData(db.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(MemoryAccountData(db.transactions, valkey)),
+            ACCOUNT_DATA_HANDLERS.bind(MeetingsAccountData(db.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(StudioAccountData(db.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(ConnectorsAccountData(db.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(db.transactions, objects)),
+            ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(db.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(MessagingAccountData(db.transactions, ports)),
+            ACCOUNT_DATA_HANDLERS.bind(CalendarAccountData(db.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(WhiteboardsAccountData(db.transactions)),
         ]
     )
-    return ExportRunner(homes.transactions, ports, (objects, uploads), bench.services.email)
+    return ExportRunner(db.transactions, ports, (objects, uploads), bench.services.email)
 
 
 async def run_due(runner: ExportRunner) -> list[UUID]:
-    jobs = await runner.start_due(Home.RU)
+    jobs = await runner.start_due()
     for job_id in jobs:
-        await runner.make(Home.RU, job_id)
+        await runner.make(job_id)
     return jobs
 
 
 async def test_the_archive_has_every_covered_table_and_nothing_of_another_account(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis,
-    buckets: Mapping[Home, SlotBucket],
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis,
+    bucket: SlotBucket,
 ) -> None:  # fmt: skip
-    objects = {home: slot_storage(bucket).objects for home, bucket in buckets.items()}
+    objects = slot_storage(bucket).objects
     options = BenchOptions(objects=objects)
-    async with registration_bench(homes.transactions, valkey, redis_cache, options) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
         other = await account(bench, run_slot, email=OTHER_EMAIL)
         await account(bench, run_slot)
         headers = bearer((await login(bench))["access_token"])
         await bench.http.put("/v1/me/avatar", content=png(), headers=headers)
         first = (await bench.http.post("/v1/me/exports", headers=headers)).json()
         again = (await bench.http.post("/v1/me/exports", headers=headers)).json()
-        jobs = await run_due(runner_of(bench, homes, buckets, valkey))
+        jobs = await run_due(runner_of(bench, db, bucket, valkey))
         latest = (await bench.http.get("/v1/me/exports/latest", headers=headers)).json()
     async with httpx.AsyncClient() as http:
         archive = zipfile.ZipFile(io.BytesIO((await http.get(latest["download_url"])).content))
@@ -125,7 +123,7 @@ async def test_the_archive_has_every_covered_table_and_nothing_of_another_accoun
     names = set(archive.namelist())
     everything = b"".join(archive.read(name) for name in names)
     mailed = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT 1 FROM email_messages WHERE template = 'identity.export_ready'",
     )
     assert (first["state"], again["id"]) == ("queued", first["id"])
@@ -141,16 +139,16 @@ async def test_the_archive_has_every_covered_table_and_nothing_of_another_accoun
 
 
 async def test_a_fourth_request_in_a_day_is_refused(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         headers = bearer((await login(bench))["access_token"])
         missing = await bench.http.get("/v1/me/exports/latest", headers=headers)
         answers = []
         for _ in range(4):
             answers.append(await bench.http.post("/v1/me/exports", headers=headers))
-            await run_slot.claimed.connections[Home.RU].execute(
+            await run_slot.claimed.connection.execute(
                 "UPDATE data_export_jobs SET state = 'failed', error_code = 'export_failed' "
                 "WHERE state = 'queued'"
             )
@@ -161,28 +159,26 @@ async def test_a_fourth_request_in_a_day_is_refused(
 
 
 async def test_a_kept_archive_goes_after_7_days_and_a_stuck_job_is_given_up(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis,
-    buckets: Mapping[Home, SlotBucket],
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis,
+    bucket: SlotBucket,
 ) -> None:  # fmt: skip
-    connection = run_slot.claimed.connections[Home.RU]
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    connection = run_slot.claimed.connection
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         headers = bearer((await login(bench))["access_token"])
-        runner = runner_of(bench, homes, buckets, valkey)
+        runner = runner_of(bench, db, bucket, valkey)
         await bench.http.post("/v1/me/exports", headers=headers)
         await run_due(runner)
         await connection.execute(
             "UPDATE data_export_jobs SET expires_at = now() - interval '1 minute'"
         )
         expired = (await bench.http.get("/v1/me/exports/latest", headers=headers)).json()
-        purged = await runner.purge(Home.RU)
+        purged = await runner.purge()
         await bench.http.post("/v1/me/exports", headers=headers)
         await connection.execute("UPDATE data_export_jobs SET attempts = 3")
-        given_up = await runner.start_due(Home.RU)
+        given_up = await runner.start_due()
 
-    archives = [
-        item async for item in slot_storage(buckets[Home.RU]).objects.list_objects("exports/")
-    ]
+    archives = [item async for item in slot_storage(bucket).objects.list_objects("exports/")]
     [job] = await fetch_rows(connection, "SELECT state, error_code FROM data_export_jobs")
     assert expired["download_url"] is None
     assert purged == 1

@@ -10,7 +10,7 @@ import uuid
 
 from tests.features.agent.action_bench import WRITE, ActionBench
 from tests.features.agent.tool_doubles import calling, saying
-from tests.features.agent.turn_bench import HOME, stream_of
+from tests.features.agent.turn_bench import stream_of
 from tests.features.billing.people_bench import bearer
 
 ACTION_ROW = (
@@ -63,7 +63,7 @@ async def test_an_approved_card_takes_effect_once_and_tells_its_thread(
     await action_bench.queue.settle()
     tail = await action_bench.turns.http.get(
         f"/v1/agent/runs/{turn['run_id']}/events",
-        headers=bearer((HOME, person)) | {"Last-Event-ID": str(turn["events"][-1][1])},
+        headers=bearer(person) | {"Last-Event-ID": str(turn["events"][-1][1])},
     )
     note = (await action_bench.rows(NOTES, uuid.UUID(turn["run_id"])))[0]
     run = (await action_bench.rows(RUN_ROW, uuid.UUID(turn["run_id"])))[0]

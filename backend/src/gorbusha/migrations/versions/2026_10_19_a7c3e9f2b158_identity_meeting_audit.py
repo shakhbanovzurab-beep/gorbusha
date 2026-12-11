@@ -6,14 +6,12 @@ files' actions (`d8b3e6a0f914`); a row names the meeting it touched by its id.
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "a7c3e9f2b158"
 down_revision: str | None = "f2b6d1c9a473"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 CONSTRAINT = "ck_operator_audit_events_action_known"
 BEFORE = (
@@ -23,7 +21,6 @@ BEFORE = (
 AFTER = BEFORE + ", 'meetings_listed', 'meeting_restored'"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Admit the two meeting actions."""
     del scope
@@ -31,7 +28,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.create_check_constraint(op.f(CONSTRAINT), "operator_audit_events", f"action IN ({AFTER})")
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Admit the earlier actions only; meeting rows must be gone first."""
     del scope

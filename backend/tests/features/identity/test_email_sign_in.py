@@ -6,7 +6,6 @@ import httpx
 from redis.asyncio import Redis
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.kernel.homes import Home
 from tests.features.identity.registration_bench import registration_bench
 from tests.features.identity.test_sign_in import EMAIL, account
 from tests.harness.connections import fetch_rows
@@ -32,10 +31,10 @@ async def start(http: httpx.AsyncClient, email: str, headers: dict[str, str] | N
     return challenge
 
 
-async def codes(run_slot: RunSlot, key_ring: FernetKeyRing, home: Home) -> list[str]:
-    """The sign-in codes mailed from a home, oldest first."""
+async def codes(run_slot: RunSlot, key_ring: FernetKeyRing) -> list[str]:
+    """The sign-in codes mailed from oldest first."""
     rows = await fetch_rows(
-        run_slot.claimed.connections[home],
+        run_slot.claimed.connection,
         "SELECT secrets FROM email_messages WHERE template = 'identity.sign_in_code' "
         "ORDER BY created_at, id",
     )
@@ -47,12 +46,12 @@ async def verify(http: httpx.AsyncClient, challenge: str, code: str) -> httpx.Re
 
 
 async def test_a_known_person_signs_in_by_the_code(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
-        await account(bench, run_slot, Home.RU)
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+        await account(bench, run_slot)
         challenge = await start(bench.http, EMAIL, WORLD)
-        [code] = await codes(run_slot, bench.key_ring, Home.RU)
+        [code] = await codes(run_slot, bench.key_ring)
         signed_in = await verify(bench.http, challenge, code)
 
     assert signed_in.status_code == 200, signed_in.text
@@ -60,15 +59,14 @@ async def test_a_known_person_signs_in_by_the_code(
     assert (body["consent_ticket"], body["next"]) == (None, "/app/notes")
     assert body["session"]["access_token"]
     assert signed_in.cookies.get("meetassist_refresh")
-    assert await codes(run_slot, bench.key_ring, Home.EU) == []
 
 
-async def test_a_new_person_gets_an_account_in_the_home_of_the_confirmed_country(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+async def test_a_new_person_gets_an_account_in_the_confirmed_country(
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         challenge = await start(bench.http, NEWCOMER, WORLD)
-        [code] = await codes(run_slot, bench.key_ring, Home.EU)
+        [code] = await codes(run_slot, bench.key_ring)
         verified = await verify(bench.http, challenge, code)
         ticket = verified.json()["consent_ticket"]
         registered = await bench.http.post(
@@ -81,34 +79,30 @@ async def test_a_new_person_gets_an_account_in_the_home_of_the_confirmed_country
     assert registered.status_code == 200, registered.text
     assert registered.json()["next"] == "/app/notes"
     [user] = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT email, password_hash, email_verified_at IS NOT NULL AS verified, timezone "
         "FROM users",
     )
     assert (user["email"], user["password_hash"], user["verified"]) == (NEWCOMER, None, True)
     # Браузер, не знающий своего пояса, присылает Etc/Unknown: профиль остаётся без пояса.
     assert user["timezone"] is None
-    assert (
-        await fetch_rows(run_slot.claimed.connections[Home.EU], "SELECT 1 FROM user_identities")
-        == []
-    )
+    assert await fetch_rows(run_slot.claimed.connection, "SELECT 1 FROM user_identities") == []
 
 
-async def test_a_stranger_from_an_unknown_country_is_mailed_from_the_russian_home(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+async def test_a_stranger_from_an_unknown_country_is_mailed_a_code(
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         await start(bench.http, NEWCOMER)
 
-    assert len(await codes(run_slot, bench.key_ring, Home.RU)) == 1
-    assert await codes(run_slot, bench.key_ring, Home.EU) == []
+    assert len(await codes(run_slot, bench.key_ring)) == 1
 
 
 async def test_the_start_answer_does_not_tell_whether_an_account_exists(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
-        await account(bench, run_slot, Home.RU)
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+        await account(bench, run_slot)
         known = await bench.http.post("/v1/auth/email/start", json={"email": EMAIL})
         unknown = await bench.http.post("/v1/auth/email/start", json={"email": NEWCOMER})
 
@@ -118,11 +112,11 @@ async def test_the_start_answer_does_not_tell_whether_an_account_exists(
 
 
 async def test_five_wrong_codes_end_the_challenge(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         challenge = await start(bench.http, NEWCOMER, WORLD)
-        [code] = await codes(run_slot, bench.key_ring, Home.EU)
+        [code] = await codes(run_slot, bench.key_ring)
         wrong = [(await verify(bench.http, challenge, WRONG)).json() for _ in range(5)]
         late = await verify(bench.http, challenge, code)
 
@@ -131,12 +125,12 @@ async def test_five_wrong_codes_end_the_challenge(
 
 
 async def test_a_code_works_once(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
-        await account(bench, run_slot, Home.RU)
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+        await account(bench, run_slot)
         challenge = await start(bench.http, EMAIL)
-        [code] = await codes(run_slot, bench.key_ring, Home.RU)
+        [code] = await codes(run_slot, bench.key_ring)
         first = await verify(bench.http, challenge, code)
         second = await verify(bench.http, challenge, code)
         too_soon = await bench.http.post("/v1/auth/email/resend", json={"challenge": challenge})
@@ -147,9 +141,9 @@ async def test_a_code_works_once(
 
 
 async def test_a_new_code_comes_no_sooner_than_a_minute(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         challenge = await start(bench.http, NEWCOMER, WORLD)
         again = await bench.http.post("/v1/auth/email/resend", json={"challenge": challenge})
 
@@ -158,9 +152,9 @@ async def test_a_new_code_comes_no_sooner_than_a_minute(
 
 
 async def test_valkey_holds_no_address(
-    homes: DatabaseAccess, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         challenge = await start(bench.http, NEWCOMER, WORLD)
         keys = [key async for key in valkey.scan_iter(match="*email_challenge*")]
         values = [await valkey.hgetall(key) for key in keys]

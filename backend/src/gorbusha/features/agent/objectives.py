@@ -2,13 +2,12 @@
 
 A Leo turn ends without a failure of the platform — `failed`, `process_lost`, `turn_deadline`;
 the model's own unavailability is the provider's — in 99 % of turns, and the platform's own
-time on a turn of a person in the EU home stays under half a second in 95 % of turns (step 5b).
+time on a turn of a person in the database stays under half a second in 95 % of turns (step 5b).
 An approved action is carried out, or refused with a code, within 30 s in 99 % of approvals;
 an outcome nobody can tell counts against it (step 9a2). No item of an action is ever executed
 twice or without the person's approval (L-N5): the hourly check's two gauges stay at 0. The
-turn's dashboard also tracks, with no promise or alert, the platform's time for people of both
-homes — Russian ones' are measured and reported, not paged (L-N1) — and the worker's pickup
-of a turn (step 17).
+turn's dashboard also tracks, with no promise or alert, the platform's time on all turns and
+the worker's pickup of a turn (step 17).
 """
 
 from gorbusha.core.observability.objectives import (
@@ -52,9 +51,9 @@ AGENT_OBJECTIVES = (
         name="leo_turn_overhead",
         journey=LEO_TURN,
         summary="Платформа задерживает ходы Leo",
-        promise="платформа тратит на ход Leo человека из ЕС не больше 0,5 с в 95 % ходов",
+        promise="платформа тратит на ход Leo не больше 0,5 с в 95 % ходов",
         target=0.95,
-        indicator=LatencyRatio(OVERHEAD, 'home="eu"', OVERHEAD_THRESHOLD),
+        indicator=LatencyRatio(OVERHEAD, "", OVERHEAD_THRESHOLD),
     ),
     ServiceLevelObjective(
         name="leo_approved_actions",
@@ -100,12 +99,10 @@ AGENT_TRACKED = (
     TrackedLatency(
         LEO_TURN,
         "Время платформы на ходе Leo: 95 % ходов быстрее этой линии",
-        "Сколько своего времени платформа тратит на ход — без модели и инструментов — у людей, "
-        "чьи данные хранятся в ЕС и в России. Для ЕС обещаны 0,5 секунды (график выше). База "
-        "России дальше от сервера в ЕС, каждая транзакция там дольше: это время измеряется и "
-        "показывается здесь, но срочных сообщений не шлёт.",
+        "Сколько своего времени платформа тратит на ход — без модели и инструментов. Обещаны "
+        "0,5 секунды (график выше).",
         OVERHEAD,
-        (("ЕС", 'home="eu"'), ("Россия", 'home="ru"')),
+        (("Все ходы", ""),),
     ),
     TrackedLatency(
         LEO_TURN,

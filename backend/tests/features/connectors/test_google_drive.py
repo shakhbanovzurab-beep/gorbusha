@@ -13,7 +13,6 @@ import pytest_asyncio
 from redis.asyncio import Redis
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.connectors.application.file_sources import ConnectorFileSources
@@ -108,7 +107,7 @@ async def drive(google: GoogleBench, valkey: Redis) -> AsyncIterator[DriveBench]
         AUTHENTICATOR.bind(BearerOfTheTest()),
     ])  # fmt: skip
     picker = DrivePicker(
-        google.homes.transactions, PickerSetup("browser-key", "1234567890", "main-client")
+        google.db.transactions, PickerSetup("browser-key", "1234567890", "main-client")
     )
     app = build_probe_app(extra=(build_picker_router(picker, ports),)).app
     async with (
@@ -118,18 +117,18 @@ async def drive(google: GoogleBench, valkey: Redis) -> AsyncIterator[DriveBench]
         yield DriveBench(
             ConnectorFileSources(access, {App.GOOGLE_DRIVE: adapter}),
             Resources(
-                google.homes.transactions, access,
+                google.db.transactions, access,
                 {App.GOOGLE_DRIVE: GoogleDriveResources(adapter)},
             ),
             api, google, http,
         )  # fmt: skip
 
 
-async def connected(bench: DriveBench) -> tuple[tuple[Home, uuid.UUID], uuid.UUID]:
+async def connected(bench: DriveBench) -> tuple[uuid.UUID, uuid.UUID]:
     """A person with Drive connected, and the connection's id."""
-    person = (Home.RU, uuid.uuid4())
+    person = uuid.uuid4()
     await bench.google.connect(person, App.GOOGLE_DRIVE)
-    async with bench.google.homes.transactions.begin(TenancyScope(*person), read_only=True) as s:
+    async with bench.google.db.transactions.begin(TenancyScope(person), read_only=True) as s:
         found: uuid.UUID | None = await s.scalar(select(ConnectionRecord.id))
     assert found is not None
     return person, found
@@ -137,7 +136,7 @@ async def connected(bench: DriveBench) -> tuple[tuple[Home, uuid.UUID], uuid.UUI
 
 async def test_a_listing_a_changes_page_and_an_export(drive: DriveBench) -> None:
     person, connection_id = await connected(drive)
-    scope = TenancyScope(*person)
+    scope = TenancyScope(person)
 
     page = await drive.files.browse(
         scope, connection_id, FileQuery(folder_id="fold-1", text="Pl'an")
@@ -165,7 +164,7 @@ async def test_the_scope_picker_lists_picked_folders(drive: DriveBench) -> None:
     person, _connection_id = await connected(drive)
 
     folders = await drive.resources.browse(
-        TenancyScope(*person), App.GOOGLE_DRIVE, ResourceQuery(kind="folder", parent="root")
+        TenancyScope(person), App.GOOGLE_DRIVE, ResourceQuery(kind="folder", parent="root")
     )
 
     assert [(r.id, r.kind, r.has_children) for r in folders.items] == [("fold-1", "folder", True)]
@@ -173,7 +172,7 @@ async def test_the_scope_picker_lists_picked_folders(drive: DriveBench) -> None:
 
 async def test_the_picker_s_setup_names_the_account_and_never_a_token(drive: DriveBench) -> None:
     person, _connection_id = await connected(drive)
-    stranger = (Home.RU, uuid.uuid4())
+    stranger = uuid.uuid4()
 
     setup = await drive.http.get("/v1/connectors/google_drive/picker", headers=bearer(person))
     refused = await drive.http.get("/v1/connectors/google_drive/picker", headers=bearer(stranger))
@@ -189,8 +188,8 @@ async def test_the_picker_s_setup_names_the_account_and_never_a_token(drive: Dri
 
 async def test_an_unconfigured_picker_is_unavailable(drive: DriveBench) -> None:
     picker = DrivePicker(
-        drive.google.homes.transactions, PickerSetup(None, "1234567890", "main-client")
+        drive.google.db.transactions, PickerSetup(None, "1234567890", "main-client")
     )
 
     with pytest.raises(PickerUnavailableError):
-        await picker.config(TenancyScope(Home.RU, uuid.uuid4()))
+        await picker.config(TenancyScope(uuid.uuid4()))

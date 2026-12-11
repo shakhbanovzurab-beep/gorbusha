@@ -19,7 +19,6 @@ from typing import Any, Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import transaction_info
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
 from gorbusha.core.tasks.queues import TaskQueue
@@ -49,8 +48,7 @@ def subscriptions(
         user_id = received.event.user_id
         if user_id is None:
             return
-        home = transaction_info(session).scope.home
-        await watch.apply(session, user_id, await watch.limit(home, user_id))
+        await watch.apply(session, user_id, await watch.limit(user_id))
 
     async def leo_follows_plan(
         session: AsyncSession, received: ReceivedEvent[SubscriptionChanged]
@@ -58,8 +56,7 @@ def subscriptions(
         user_id = received.event.user_id
         if user_id is None:
             return
-        home = transaction_info(session).scope.home
-        await leo_watch.follow(session, user_id, await leo_watch.limit(home, user_id))
+        await leo_watch.follow(session, user_id, await leo_watch.limit(user_id))
 
     async def hide_with_account(
         session: AsyncSession, received: ReceivedEvent[AccountDeletionScheduled]

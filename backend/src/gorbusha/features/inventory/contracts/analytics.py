@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
 
@@ -20,7 +19,7 @@ class InventoryTotals:
 class InventoryAnalytics(Protocol):
     """Reads one store's current inventory for the dashboard."""
 
-    async def totals(self, home: Home, org_id: UUID) -> InventoryTotals:
+    async def totals(self, org_id: UUID) -> InventoryTotals:
         """The number of positions and the units on hand."""
         ...
 

@@ -1,9 +1,9 @@
-"""Alembic for both homes: one linear history applied home by home (ADR 0010, §17).
+"""Alembic: one linear history applied to the database (ADR 0010, 0094, §17).
 
 Migrations run under the migration role over a direct connection — PgBouncer is only for
-the application. A session advisory lock keeps two runs of the same home from
+the application. A session advisory lock keeps two runs from
 interleaving, and `lock_timeout` stops a DDL statement that would queue every query of
-a busy table behind it. The RU home goes first; the first failure stops the run.
+a busy table behind it; the first failure stops the run.
 """
 
 from collections.abc import Callable, Sequence
@@ -20,13 +20,12 @@ from sqlalchemy import Connection, MetaData, NullPool, make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from gorbusha.core.db.engines import CONNECT_TIMEOUT_SECONDS, DRIVER
-from gorbusha.core.kernel.homes import Home
 
 SCRIPT_LOCATION: Final = "gorbusha:migrations"
 TARGET_ATTRIBUTE: Final = "gorbusha.target"
 METADATA_ATTRIBUTE: Final = "gorbusha.metadata"
 CONNECTION_ATTRIBUTE: Final = "connection"
-# «GorbushaMg» в ASCII: один ключ у всех запусков миграций одного дома.
+# «ShosaiMg» в ASCII: один ключ у всех запусков миграций базы.
 MIGRATION_LOCK_KEY: Final = 0x5368_6F73_6169_4D67
 LOCK_TIMEOUT: Final = "5s"
 APPLICATION_NAME: Final = "gorbusha-migrate"
@@ -36,9 +35,8 @@ type AlembicCommand = Callable[[Config, str], None]
 
 @dataclass(frozen=True, slots=True)
 class MigrationTarget:
-    """One home's database as the migration role sees it, and the role of the application."""
+    """The database as the migration role sees it, and the role of the application."""
 
-    home: Home
     url: SecretStr
     application_role: str
 
@@ -89,19 +87,19 @@ def alembic_config() -> Config:
 async def upgrade(
     targets: Sequence[MigrationTarget], metadata: MetaData, revision: str = "head"
 ) -> None:
-    """Upgrade each home in turn; the first failure stops the run."""
+    """Upgrade the database in turn; the first failure stops the run."""
     for target in targets:
         await _run(target, metadata, command.upgrade, revision)
 
 
 async def downgrade(targets: Sequence[MigrationTarget], metadata: MetaData, revision: str) -> None:
-    """Downgrade each home in turn, in the order given."""
+    """Downgrade the database in turn, in the order given."""
     for target in targets:
         await _run(target, metadata, command.downgrade, revision)
 
 
 async def current_revision(target: MigrationTarget) -> str | None:
-    """The revision a home's database is stamped with, or None before the first migration."""
+    """The revision the database's database is stamped with, or None before the first migration."""
     engine = _migration_engine(target)
     try:
         async with engine.connect() as connection:

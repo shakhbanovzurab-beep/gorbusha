@@ -7,13 +7,12 @@ owner. The company policy underneath still refuses another account's rows.
 
 from typing import Final
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, run_ddl, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope, run_ddl
 
 revision: str = "1a2b3c4d5e6f"
 down_revision: str | None = "f8a9b0c1d2e3"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES: Final = (
     "rooms",
@@ -38,27 +37,15 @@ CREATE_OWNER: Final = (
 DROP_POLICY: Final = "DROP POLICY %(policy)s ON %(table)s"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Let an account's members into the account's rooms."""
     for table in TABLES:
         run_ddl(DROP_POLICY, table=table, policy=OWNER_POLICY)
-        run_ddl(
-            CREATE_SCOPE,
-            table=table,
-            policy=POLICY,
-            role=scope.application_role,
-        )
+        run_ddl(CREATE_SCOPE, table=table, policy=POLICY, role=scope.application_role)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Return the rooms to their owners."""
     for table in TABLES:
         run_ddl(DROP_POLICY, table=table, policy=POLICY)
-        run_ddl(
-            CREATE_OWNER,
-            table=table,
-            policy=OWNER_POLICY,
-            role=scope.application_role,
-        )
+        run_ddl(CREATE_OWNER, table=table, policy=OWNER_POLICY, role=scope.application_role)

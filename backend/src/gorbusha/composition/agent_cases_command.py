@@ -1,12 +1,12 @@
 """`gorbusha agent eval cases`: Leo's donated evaluation cases on the host (ADR 0068 AG-D13, AG-D8;
 agent step 11c).
 
-    gorbusha agent eval cases list          counts by home, rating, language and model — no text
+    gorbusha agent eval cases list          counts by rating, language and model — no text
     gorbusha agent eval cases show ID       one case as JSON on standard output
     gorbusha agent eval cases replay [--rating R] [--language CODE] [--limit N] [--judge-model M]
 
-Unlike the suites of made-up people, cases live in the people's homes, so the command runs where
-they live, in any environment. Every case shown or replayed leaves a row of the admin's audit
+Unlike the suites of made-up people, cases live in the people's database, so the command runs
+in any environment. Every case shown or replayed leaves a row of the admin's audit
 log. The replay asks today's model each case again and has a judge compare the answers: "Useful"
 cases are the guard set a change must not break — one that got worse fails the run — and "Not
 useful" ones the set it should improve. Its report keeps scores only: the case's id, rating,
@@ -80,7 +80,7 @@ async def run_agent_cases(
 async def listed(reads: CaseReads, out: TextIO) -> int:
     """The counts, one line each."""
     for count in await reads.counts():
-        values = (count.home.value, count.rating.value, count.language, count.model, count.cases)
+        values = (count.rating.value, count.language, count.model, count.cases)
         out.write("\t".join(str(value) for value in values) + "\n")
     return EXIT_OK
 

@@ -17,24 +17,24 @@ class FavoriteFlow:
 
     async def show(self, turn: Turn, data: str) -> None:
         del data
-        products = await self._favorites.list(turn.home, turn.account_id, turn.customer.id)
+        products = await self._favorites.list(turn.account_id, turn.customer.id)
         text, keyboard = favorites_screen(products)
         await reply(turn, text, keyboard)
 
     async def add(self, turn: Turn, data: str) -> None:
         ref = data.split(":", 2)[2]
-        product = await self._catalog.product(turn.home, turn.account_id, turn.kind, ref)
+        product = await self._catalog.product(turn.account_id, turn.kind, ref)
         if product is None:
             await reply(turn, "Товар не найден.", ())
             return
-        await self._favorites.add(turn.home, turn.account_id, turn.customer.id, product)
+        await self._favorites.add(turn.account_id, turn.customer.id, product)
         text, keyboard = product_card(product, favorite=True, back="favorites")
         await reply(turn, text, keyboard)
 
     async def remove(self, turn: Turn, data: str) -> None:
         ref = data.split(":", 2)[2]
-        await self._favorites.remove(turn.home, turn.account_id, turn.customer.id, ref)
-        product = await self._catalog.product(turn.home, turn.account_id, turn.kind, ref)
+        await self._favorites.remove(turn.account_id, turn.customer.id, ref)
+        product = await self._catalog.product(turn.account_id, turn.kind, ref)
         if product is None:
             await self.show(turn, "")
             return

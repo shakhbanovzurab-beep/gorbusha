@@ -1,5 +1,5 @@
-"""A meeting's recollection over the slot's homes: the meeting, its findings, the owner's profile,
-the model and the embeddings as doubles (memory step 9)."""
+"""A meeting's recollection over the slot's database: the meeting, its findings, the owner's
+profile, the model and the embeddings as doubles (memory step 9)."""
 
 import uuid
 from collections.abc import AsyncIterator, Collection, Mapping, Sequence
@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER
@@ -92,10 +91,10 @@ class Notes:
         )
 
     async def transcript(
-        self, home: Home, viewer: Viewer, meeting_id: uuid.UUID, cursor: str | None, limit: int
+        self, viewer: Viewer, meeting_id: uuid.UUID, cursor: str | None, limit: int
     ) -> TranscriptPage:
         """A recollection never reads the transcript."""
-        del home, viewer, meeting_id, cursor, limit
+        del viewer, meeting_id, cursor, limit
         raise MeetingNotFoundError
 
     async def readable(
@@ -117,7 +116,7 @@ class Notes:
 class RecollectionBench:
     """The recollection and its doubles."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     notes: Notes
     writer: Writer
     consents: Consents
@@ -126,8 +125,8 @@ class RecollectionBench:
 
     async def facts(self, person: uuid.UUID) -> list[MemoryFactRecord]:
         """The person's facts, oldest first."""
-        scope = TenancyScope(Home.RU, person)
-        async with self.homes.transactions.begin(scope, read_only=True) as session:
+        scope = TenancyScope(person)
+        async with self.db.transactions.begin(scope, read_only=True) as session:
             found = await session.scalars(
                 select(MemoryFactRecord)
                 .where(MemoryFactRecord.user_id == person)
@@ -137,7 +136,7 @@ class RecollectionBench:
 
 
 @pytest_asyncio.fixture
-async def recollection_bench(homes: DatabaseAccess) -> AsyncIterator[RecollectionBench]:
+async def recollection_bench(db: DatabaseAccess) -> AsyncIterator[RecollectionBench]:
     notes, writer, consents, vectors = Notes(), Writer(), Consents(), VectorModel()
     ports = PortDirectory()
     ports.install(
@@ -150,8 +149,8 @@ async def recollection_bench(homes: DatabaseAccess) -> AsyncIterator[Recollectio
     )
     registry = CollectorRegistry()
     recollection = MeetingRecollection(
-        homes.transactions,
+        db.transactions,
         (Recollector(writer, CHAT), Embedder(vectors, ROUTE)),
         (ports, EffectLedger(EffectKeyMetrics(registry)), MemoryMetrics(registry)),
     )
-    yield RecollectionBench(homes, notes, writer, consents, vectors, recollection)
+    yield RecollectionBench(db, notes, writer, consents, vectors, recollection)

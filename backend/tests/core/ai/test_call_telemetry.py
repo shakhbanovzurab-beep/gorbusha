@@ -19,12 +19,10 @@ ANSWER = "In the shared folder."
 CALL = {"provider": "openrouter", "kind": "chat", "call_class": "standard"}
 
 
-async def bench_of(homes: DatabaseAccess, valkey: Redis) -> AiBench:
+async def bench_of(db: DatabaseAccess, valkey: Redis) -> AiBench:
     """A priced chat model over the run's Valkey."""
-    await set_prices(
-        homes.transactions, CHAT_MODEL, input_token="0.000001", output_token="0.000004"
-    )
-    return ai_bench(homes.transactions, doubles=Doubles(valkey=valkey))
+    await set_prices(db.transactions, CHAT_MODEL, input_token="0.000001", output_token="0.000004")
+    return ai_bench(db.transactions, doubles=Doubles(valkey=valkey))
 
 
 def calls(bench: AiBench, outcome: str) -> float:
@@ -33,9 +31,9 @@ def calls(bench: AiBench, outcome: str) -> float:
 
 
 async def test_an_answered_call_is_counted_timed_and_traced_without_content(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await bench_of(homes, valkey)
+    bench = await bench_of(db, valkey)
     bench.openrouter.answer("chat/completions", chat_answer(ANSWER, usage(10, 2, cost=0.001)))
 
     await bench.providers.chat(context(), ROUTE, QUESTION)
@@ -55,9 +53,9 @@ async def test_an_answered_call_is_counted_timed_and_traced_without_content(
 
 
 async def test_a_provider_failure_is_its_code_on_the_metric_and_an_error_on_the_span(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await bench_of(homes, valkey)
+    bench = await bench_of(db, valkey)
     failure = httpx.Response(500, json={"error": {"message": f"Failed on: {ANSWER}"}})
     bench.openrouter.answer("chat/completions", failure)
 
@@ -72,9 +70,9 @@ async def test_a_provider_failure_is_its_code_on_the_metric_and_an_error_on_the_
 
 
 async def test_a_stream_reports_its_first_piece_and_ends_with_its_outcome(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    bench = await bench_of(homes, valkey)
+    bench = await bench_of(db, valkey)
     bench.openrouter.answer(
         "chat/completions", stream_answer(["In the ", "shared folder."], usage(10, 2, cost=0.001))
     )
@@ -93,10 +91,8 @@ async def test_a_stream_reports_its_first_piece_and_ends_with_its_outcome(
             if span.attributes] == ["ok"]  # fmt: skip
 
 
-async def test_a_stream_the_caller_left_ends_interrupted(
-    homes: DatabaseAccess, valkey: Redis
-) -> None:
-    bench = await bench_of(homes, valkey)
+async def test_a_stream_the_caller_left_ends_interrupted(db: DatabaseAccess, valkey: Redis) -> None:
+    bench = await bench_of(db, valkey)
     bench.openrouter.answer(
         "chat/completions", stream_answer(["In the ", "shared folder."], usage(10, 2, cost=0.001))
     )

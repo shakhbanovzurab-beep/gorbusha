@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "Giữ tin nhắn trong",
-    "hint": "Tin nhắn của các cuộc trò chuyện đã kết nối được lưu {home, select, ru {tại Nga} other {tại EU}}, cùng các dữ liệu khác của không gian làm việc này. Tin nhắn cũ hơn sẽ bị xóa.",
+    "hint": "Tin nhắn của các cuộc trò chuyện đã kết nối được lưu tại EU, cùng các dữ liệu khác của không gian làm việc này. Tin nhắn cũ hơn sẽ bị xóa.",
     "days": "{count, plural, other {# ngày}}",
     "shorterTitle": "Giữ tin nhắn trong {days}?",
     "shorterBody": "Tin nhắn cũ hơn {days} sẽ bị xóa khỏi mọi cuộc trò chuyện đã kết nối. Không thể hoàn tác.",

@@ -14,10 +14,9 @@ from pydantic import BaseModel
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -76,9 +75,9 @@ class Tickets:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
-        objects: Mapping[Home, ObjectStorage],
+        objects: ObjectStorage,
         notifier: SupportNotifier,
         outbox: EventOutbox,
     ) -> None:
@@ -89,12 +88,12 @@ class Tickets:
         self._outbox = outbox
 
     async def list(
-        self, home: Home, account_id: UUID, query: TicketQuery
+        self, account_id: UUID, query: TicketQuery
     ) -> tuple[tuple[TicketFacts, ...], str | None]:
         """The account's tickets, newest first, with a keyset cursor."""
         after = _cursor(query.cursor)
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             statement = select(Ticket).where(Ticket.account_id == account_id)
             if query.status == "open":
@@ -123,7 +122,6 @@ class Tickets:
 
     async def create(
         self,
-        home: Home,
         account_id: UUID,
         user_id: UUID,
         draft: TicketDraft,
@@ -133,9 +131,9 @@ class Tickets:
         body = _body(draft.body)
         _check_files(draft.files)
         ticket_id = new_id()
-        stored = await self._store(home, account_id, ticket_id, draft.files)
+        stored = await self._store(account_id, ticket_id, draft.files)
         try:
-            async with self._transactions.begin(TenancyScope(home, user_id, account_id)) as session:
+            async with self._transactions.begin(TenancyScope(user_id, account_id)) as session:
                 account = await self._ports.get(ACCOUNT_READER).account(session, account_id)
                 profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, user_id)
                 number = int(
@@ -192,17 +190,17 @@ class Tickets:
                     )
                 )
                 await self._notifier.acknowledged(session, user_id, number, subject)
-            detail = await self.get(home, account_id, ticket_id, mark_read=False)
+            detail = await self.get(account_id, ticket_id, mark_read=False)
         except Exception:
-            await self._forget(home, stored)
+            await self._forget(stored)
             raise
         return detail
 
     async def get(
-        self, home: Home, account_id: UUID, ticket_id: UUID, *, mark_read: bool = True
+        self, account_id: UUID, ticket_id: UUID, *, mark_read: bool = True
     ) -> TicketDetailFacts:
         """One ticket of the account with its visible thread; opening marks it read."""
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             ticket = await session.get(Ticket, ticket_id)
             if ticket is None or ticket.account_id != account_id:
                 raise not_found()
@@ -216,11 +214,10 @@ class Tickets:
                 )
             )
             attachments = await _attachments_of(session, [message.id for message in messages])
-        return await self._detail(home, ticket, messages, attachments)
+        return await self._detail(ticket, messages, attachments)
 
     async def reply(
         self,
-        home: Home,
         account_id: UUID,
         user_id: UUID,
         ticket_id: UUID,
@@ -229,10 +226,10 @@ class Tickets:
         """Add the person's reply; a resolved ticket reopens and the thread goes back to support."""
         body = _body(draft.body)
         _check_files(draft.files)
-        await self._assert_ticket(home, account_id, ticket_id)
-        stored = await self._store(home, account_id, ticket_id, draft.files)
+        await self._assert_ticket(account_id, ticket_id)
+        stored = await self._store(account_id, ticket_id, draft.files)
         try:
-            async with self._transactions.begin(TenancyScope(home, user_id, account_id)) as session:
+            async with self._transactions.begin(TenancyScope(user_id, account_id)) as session:
                 ticket = await session.get(Ticket, ticket_id, with_for_update=True)
                 if ticket is None or ticket.account_id != account_id:
                     raise not_found()
@@ -269,21 +266,20 @@ class Tickets:
                         author=Author.YOU.value,
                     ),
                 )
-            detail = await self.get(home, account_id, ticket_id, mark_read=False)
+            detail = await self.get(account_id, ticket_id, mark_read=False)
         except Exception:
-            await self._forget(home, stored)
+            await self._forget(stored)
             raise
         return detail
 
     async def update(
         self,
-        home: Home,
         account_id: UUID,
         ticket_id: UUID,
         change: TicketUpdate,
     ) -> TicketDetailFacts:
         """Resolve or reopen, rate once, or mark the ticket read or unread."""
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             ticket = await session.get(Ticket, ticket_id, with_for_update=True)
             if ticket is None or ticket.account_id != account_id:
                 raise not_found()
@@ -306,39 +302,38 @@ class Tickets:
             if change.unread is not None:
                 ticket.unread = change.unread
             ticket.updated_at = now
-        return await self.get(home, account_id, ticket_id, mark_read=False)
+        return await self.get(account_id, ticket_id, mark_read=False)
 
-    async def _assert_ticket(self, home: Home, account_id: UUID, ticket_id: UUID) -> None:
+    async def _assert_ticket(self, account_id: UUID, ticket_id: UUID) -> None:
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             ticket = await session.get(Ticket, ticket_id)
             if ticket is None or ticket.account_id != account_id:
                 raise not_found()
 
     async def _store(
-        self, home: Home, account_id: UUID, ticket_id: UUID, files: Sequence[IncomingFile]
+        self, account_id: UUID, ticket_id: UUID, files: Sequence[IncomingFile]
     ) -> tuple[tuple[str, IncomingFile], ...]:
         stored: list[tuple[str, IncomingFile]] = []
         for file in files:
             key = _key(account_id, ticket_id, file.name)
-            await self._objects[home].put(key, file.body, content_type=file.content_type)
+            await self._objects.put(key, file.body, content_type=file.content_type)
             stored.append((key, file))
         return tuple(stored)
 
-    async def _forget(self, home: Home, stored: Sequence[tuple[str, IncomingFile]]) -> None:
+    async def _forget(self, stored: Sequence[tuple[str, IncomingFile]]) -> None:
         for key, _ in stored:
             with suppress(Exception):
-                await self._objects[home].delete(key)
+                await self._objects.delete(key)
 
     async def _detail(
         self,
-        home: Home,
         ticket: Ticket,
         messages: Sequence[Message],
         attachments: Mapping[UUID, Sequence[Attachment]],
     ) -> TicketDetailFacts:
-        urls = await self._urls(home, attachments)
+        urls = await self._urls(attachments)
         return TicketDetailFacts(
             ticket=_ticket(ticket),
             messages=tuple(
@@ -347,14 +342,12 @@ class Tickets:
             ),
         )
 
-    async def _urls(
-        self, home: Home, attachments: Mapping[UUID, Sequence[Attachment]]
-    ) -> dict[UUID, str]:
+    async def _urls(self, attachments: Mapping[UUID, Sequence[Attachment]]) -> dict[UUID, str]:
         links: dict[UUID, str] = {}
         for rows in attachments.values():
             for row in rows:
                 links[row.id] = (
-                    await self._objects[home].presign_get(
+                    await self._objects.presign_get(
                         row.object_key, filename=row.name, disposition=Disposition.ATTACHMENT
                     )
                 ).url

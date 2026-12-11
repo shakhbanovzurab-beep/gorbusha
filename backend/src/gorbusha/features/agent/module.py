@@ -1,7 +1,7 @@
 """The agent slice as composition sees it (agent plan §3.1).
 
-Step 1 published the contract, the event and the domain; step 2 added the tables in each
-home and the handler of a person's data; step 3 Settings > Leo and its four switches of the
+Step 1 published the contract, the event and the domain; step 2 added the tables and the
+handler of a person's data; step 3 Settings > Leo and its four switches of the
 native `/v1/auth/me`; step 4 the threads and their history, with a workspace's threads
 following the person's membership; step 5a the run — admitted and streamed by the API, driven
 by the workers of the `agent` queue, swept when its worker is lost (AG-D12); step 5b its

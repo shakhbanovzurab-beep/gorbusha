@@ -9,7 +9,6 @@ import secrets
 
 import pytest
 
-from gorbusha.core.kernel.homes import Home
 from tests.harness.connections import (
     Connection,
     connect,
@@ -21,7 +20,6 @@ from tests.harness.run_slot import RunSlot
 from tests.harness.settings import HarnessConfigurationError, HarnessSettings
 from tests.harness.slots import NoFreeSlotError, claim_slot, release_all
 
-HOME_LABELS = {Home.RU: "of the Russian home", Home.EU: "of the EU home"}
 HELD_SLOT_LOCKS_SQL = (
     "SELECT count(*) FROM pg_locks "
     "WHERE locktype = 'advisory' AND pid = pg_backend_pid() AND granted"
@@ -45,15 +43,15 @@ def all_slots(settings: HarnessSettings) -> range:
     return range(1, settings.database_slots + 1)
 
 
-async def test_a_run_holds_one_slot_on_each_home_server(run_slot: RunSlot) -> None:
-    for home, connection in run_slot.claimed.connections.items():
-        database = await fetch_value(connection, "SELECT current_database()")
-        comment = await fetch_value(connection, DATABASE_COMMENT_SQL)
+async def test_a_run_holds_one_prepared_slot(run_slot: RunSlot) -> None:
+    connection = run_slot.claimed.connection
+    database = await fetch_value(connection, "SELECT current_database()")
+    comment = await fetch_value(connection, DATABASE_COMMENT_SQL)
 
-        assert database == f"gorbusha_test_{run_slot.claimed.number}"
-        assert isinstance(comment, str)
-        assert HOME_LABELS[home] in comment
-        assert await fetch_value(connection, HELD_SLOT_LOCKS_SQL) == 1
+    assert database == f"gorbusha_test_{run_slot.claimed.number}"
+    assert isinstance(comment, str)
+    assert comment.startswith("Prepared test database")
+    assert await fetch_value(connection, HELD_SLOT_LOCKS_SQL) == 1
 
 
 async def test_a_slot_held_by_a_run_is_not_claimed_by_another(
@@ -95,38 +93,32 @@ async def test_a_crashed_run_does_not_keep_its_slot(
     run_slot: RunSlot, harness_settings: HarnessSettings, private_key: int
 ) -> None:
     crashed = await claim_slot(harness_settings, all_slots(harness_settings), private_key)
-    backends = {
-        home: connection.info.backend_pid for home, connection in crashed.connections.items()
-    }
-    for connection in crashed.connections.values():
-        drop_without_goodbye(connection)
-    for home, pid in backends.items():
-        await wait_for_backend_exit(run_slot.claimed.connections[home], pid)
+    pid = crashed.connection.info.backend_pid
+    drop_without_goodbye(crashed.connection)
+    await wait_for_backend_exit(run_slot.claimed.connection, pid)
 
     reclaimed = await claim_slot(harness_settings, [crashed.number], private_key)
     await reclaimed.release()
-    for connection in crashed.connections.values():
-        await connection.close()
+    await crashed.connection.close()
 
     assert reclaimed.number == crashed.number
 
 
 async def test_application_role_reaches_the_slot_through_pgbouncer(run_slot: RunSlot) -> None:
-    for home in Home:
-        target = run_slot.claimed.targets(home).application
-        connection = await connect(target)
-        try:
-            [row] = await fetch_rows(
-                connection,
-                "SELECT current_database() AS database, current_user AS role, "
-                "rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user",
-            )
-        finally:
-            await release_all([connection])
+    target = run_slot.claimed.targets().application
+    connection = await connect(target)
+    try:
+        [row] = await fetch_rows(
+            connection,
+            "SELECT current_database() AS database, current_user AS role, "
+            "rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user",
+        )
+    finally:
+        await release_all([connection])
 
-        assert (row["database"], row["role"]) == (target.database, "gorbusha_app")
-        assert not row["rolsuper"]
-        assert not row["rolbypassrls"]
+    assert (row["database"], row["role"]) == (target.database, "gorbusha_app")
+    assert not row["rolsuper"]
+    assert not row["rolbypassrls"]
 
 
 async def wait_for_backend_exit(observer: Connection, pid: int) -> None:
@@ -141,7 +133,7 @@ async def wait_for_backend_exit(observer: Connection, pid: int) -> None:
 async def test_a_slot_beyond_the_prepared_databases_is_named(
     harness_settings: HarnessSettings,
 ) -> None:
-    target = harness_settings.homes[Home.RU].migration.for_slot(99)
+    target = harness_settings.database.migration.for_slot(99)
 
     with pytest.raises(HarnessConfigurationError, match="нет базы gorbusha_test_99") as raised:
         await connect(target)

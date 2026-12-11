@@ -16,8 +16,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import delete, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS
@@ -32,7 +31,7 @@ log = structlog.stdlib.get_logger(__name__)
 class AttachmentReleases:
     """Gives the held objects of deleted attachments back to files."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 
@@ -53,11 +52,9 @@ class AttachmentReleases:
         await self._give(scope, held_ids)
         return len(held_ids)
 
-    async def drain(self, home: Home) -> int:
+    async def drain(self) -> int:
         """The tick: every owner's waiting batch; how many went."""
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = (
                 await session.execute(
                     select(RELEASES.held_object_id, RELEASES.user_id, RELEASES.org_id)
@@ -69,11 +66,9 @@ class AttachmentReleases:
         for held_id, user_id, org_id in rows:
             owners[user_id, org_id].append(held_id)
         for (user_id, org_id), held_ids in owners.items():
-            await self._give(TenancyScope(home, user_id, org_id), held_ids)
+            await self._give(TenancyScope(user_id, org_id), held_ids)
         if rows:
-            log.info(
-                "Объекты удалённых вложений возвращены files", home=home.value, count=len(rows)
-            )
+            log.info("Объекты удалённых вложений возвращены files", count=len(rows))
         return len(rows)
 
     async def _give(self, scope: TenancyScope, held_ids: Collection[UUID]) -> None:
@@ -85,4 +80,4 @@ class AttachmentReleases:
             await session.execute(
                 delete(RELEASES).where(RELEASES.held_object_id.in_(list(held_ids)))
             )
-        await held.discard(scope.home, keys)
+        await held.discard(keys)

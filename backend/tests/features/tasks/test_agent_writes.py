@@ -40,7 +40,7 @@ from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
 from gorbusha.features.tasks.module import TASKS
 from gorbusha.features.workspaces.module import WORKSPACES
 from tests.features.tasks.board_helpers import board, cards_of, column_ids, made
-from tests.features.tasks.task_bench import HOME, TaskBench
+from tests.features.tasks.task_bench import TaskBench
 
 OUTBOX = EventOutbox(
     EventTypes([*TASKS.events, *NOTES.events, *WORKSPACES.events, ActionItemExecuted])
@@ -56,8 +56,8 @@ class Writes:
 
 
 def writes(bench: TaskBench) -> Writes:
-    """The write tools' handlers on the bench's homes and ports."""
-    transactions = bench.homes.transactions
+    """The write tools' handlers on the bench's database and ports."""
+    transactions = bench.db.transactions
     ledger = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
     items = ActionItems(ledger, OUTBOX)
     task_writes = TaskWrites(transactions, bench.ports, (OUTBOX, ledger), bench.clock)
@@ -74,9 +74,7 @@ def writes(bench: TaskBench) -> Writes:
 
 def context(who: uuid.UUID) -> ToolContext:
     """A call of the person's run."""
-    return ToolContext(
-        TenancyScope(HOME, who), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
-    )
+    return ToolContext(TenancyScope(who), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30))
 
 
 def planned(result: object) -> PlannedEffect:
@@ -87,7 +85,7 @@ def planned(result: object) -> PlannedEffect:
 
 async def rows(bench: TaskBench, who: uuid.UUID, org: uuid.UUID | None = None) -> list[TaskRecord]:
     """The person's tasks in the space, oldest first."""
-    async with bench.homes.transactions.begin(TenancyScope(HOME, who, org), read_only=True) as s:
+    async with bench.db.transactions.begin(TenancyScope(who, org), read_only=True) as s:
         return list(
             await s.scalars(
                 select(TaskRecord).where(TaskRecord.user_id == who).order_by(TaskRecord.created_at)
@@ -287,9 +285,7 @@ async def test_an_account_board_brings_its_workspace_into_the_batch(task_bench: 
     made = await rows(task_bench, me, org)
     (task,) = made
     assert (task.org_id, task.title) == (org, "Задача на аккаунтной доске")
-    async with task_bench.homes.transactions.begin(
-        TenancyScope(HOME, me, org), read_only=True
-    ) as session:
+    async with task_bench.db.transactions.begin(TenancyScope(me, org), read_only=True) as session:
         placement = await session.scalar(
             select(TaskPlacementRecord).where(TaskPlacementRecord.task_id == task.id)
         )
@@ -336,7 +332,7 @@ async def test_a_board_and_a_column_decide_each_task_column(task_bench: TaskBenc
         "В работе": "in_progress",
         "Готово": "done",
     }
-    async with task_bench.homes.transactions.begin(TenancyScope(HOME, me), read_only=True) as s:
+    async with task_bench.db.transactions.begin(TenancyScope(me), read_only=True) as s:
         placed = list(
             await s.scalars(
                 select(TaskPlacementRecord).where(

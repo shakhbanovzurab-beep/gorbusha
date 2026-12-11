@@ -11,7 +11,6 @@ from sqlalchemy.exc import DBAPIError
 
 from gorbusha.core.account_data.handlers import AccountRef
 from gorbusha.core.db.model_base import ModelBase
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.account_data import ConnectorsAccountData
 from gorbusha.features.connectors.infrastructure.store.records import (
@@ -48,57 +47,57 @@ def connection(row: dict[str, object], app: str = "google_calendar") -> dict[str
 
 
 async def write(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     scope: TenancyScope,
     model: type[ModelBase],
     rows: list[dict[str, object]],
 ) -> None:
     """Insert rows in one transaction of the scope."""
-    async with homes.transactions.begin(scope) as session:
+    async with db.transactions.begin(scope) as session:
         await session.execute(insert(model), rows)
 
 
-async def seed(homes: DatabaseAccess, scope: TenancyScope, row: dict[str, object]) -> None:
+async def seed(db: DatabaseAccess, scope: TenancyScope, row: dict[str, object]) -> None:
     """A grant, its secrets and one app on it."""
-    await write(homes, scope, GrantRecord, [row])
-    await write(homes, scope, GrantSecretRecord, [secret(row)])
-    await write(homes, scope, ConnectionRecord, [connection(row)])
+    await write(db, scope, GrantRecord, [row])
+    await write(db, scope, GrantSecretRecord, [secret(row)])
+    await write(db, scope, ConnectionRecord, [connection(row)])
 
 
-async def count(homes: DatabaseAccess, scope: TenancyScope, model: type[ModelBase]) -> int:
+async def count(db: DatabaseAccess, scope: TenancyScope, model: type[ModelBase]) -> int:
     """The rows of a table the scope sees."""
-    async with homes.transactions.begin(scope, read_only=True) as session:
+    async with db.transactions.begin(scope, read_only=True) as session:
         counted = await session.scalar(select(func.count()).select_from(model))
         return int(counted or 0)
 
 
-async def test_a_personal_grant_is_its_person_s_alone(homes: DatabaseAccess) -> None:
+async def test_a_personal_grant_is_its_person_s_alone(db: DatabaseAccess) -> None:
     person, other = uuid.uuid4(), uuid.uuid4()
-    mine, theirs = TenancyScope(Home.RU, person), TenancyScope(Home.RU, other)
+    mine, theirs = TenancyScope(person), TenancyScope(other)
     row = grant(person)
-    await seed(homes, mine, row)
+    await seed(db, mine, row)
 
-    assert await count(homes, mine, GrantRecord) == 1
+    assert await count(db, mine, GrantRecord) == 1
     for model in (GrantRecord, GrantSecretRecord, ConnectionRecord):
-        assert await count(homes, theirs, model) == 0
+        assert await count(db, theirs, model) == 0
     with pytest.raises(DBAPIError):
-        await write(homes, theirs, GrantRecord, [grant(person)])
-    async with homes.transactions.begin(theirs) as session:
+        await write(db, theirs, GrantRecord, [grant(person)])
+    async with db.transactions.begin(theirs) as session:
         await session.execute(update(GrantRecord).values(account_label="stolen"))
-    async with homes.transactions.begin(mine, read_only=True) as session:
+    async with db.transactions.begin(mine, read_only=True) as session:
         labels = (await session.execute(select(GrantRecord.account_label))).scalars().all()
     assert labels == ["anna@example.com"]
 
 
-async def test_an_installation_follows_its_workspace(homes: DatabaseAccess) -> None:
+async def test_an_installation_follows_its_workspace(db: DatabaseAccess) -> None:
     admin, org = uuid.uuid4(), uuid.uuid4()
-    workspace = TenancyScope(Home.RU, admin, org)
-    await seed(homes, workspace, grant(admin, org, provider="slack", client_key="slack"))
+    workspace = TenancyScope(admin, org)
+    await seed(db, workspace, grant(admin, org, provider="slack", client_key="slack"))
 
-    assert await count(homes, TenancyScope(Home.RU, uuid.uuid4(), org), ConnectionRecord) == 1
-    assert await count(homes, TenancyScope(Home.RU, admin), ConnectionRecord) == 0
+    assert await count(db, TenancyScope(uuid.uuid4(), org), ConnectionRecord) == 1
+    assert await count(db, TenancyScope(admin), ConnectionRecord) == 0
     with pytest.raises(DBAPIError):
-        await write(homes, TenancyScope(Home.RU, admin), GrantRecord, [grant(admin, uuid.uuid4())])
+        await write(db, TenancyScope(admin), GrantRecord, [grant(admin, uuid.uuid4())])
 
 
 @pytest.mark.parametrize(
@@ -113,47 +112,43 @@ async def test_an_installation_follows_its_workspace(homes: DatabaseAccess) -> N
     ],
 )
 async def test_the_database_keeps_the_closed_sets(
-    homes: DatabaseAccess, fields: dict[str, object]
+    db: DatabaseAccess, fields: dict[str, object]
 ) -> None:
     person = uuid.uuid4()
     with pytest.raises(DBAPIError):
-        await write(homes, TenancyScope(Home.RU, person), GrantRecord, [grant(person) | fields])
+        await write(db, TenancyScope(person), GrantRecord, [grant(person) | fields])
 
 
-async def test_one_account_per_app_and_apps_on_their_own_person_s_grant(
-    homes: DatabaseAccess,
-) -> None:
+async def test_one_account_per_app_and_apps_on_their_own_person_s_grant(db: DatabaseAccess) -> None:
     person, other = uuid.uuid4(), uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
     first, second = grant(person), grant(person)
-    await seed(homes, scope, first)
-    await write(homes, scope, GrantRecord, [second])
+    await seed(db, scope, first)
+    await write(db, scope, GrantRecord, [second])
 
     with pytest.raises(DBAPIError):
-        await write(homes, scope, ConnectionRecord, [connection(second)])
+        await write(db, scope, ConnectionRecord, [connection(second)])
     with pytest.raises(DBAPIError):
-        await write(
-            homes, scope, ConnectionRecord, [connection(first, app="notion") | {"app": "x"}]
-        )
+        await write(db, scope, ConnectionRecord, [connection(first, app="notion") | {"app": "x"}])
     foreign = connection(first, app="google_drive") | {"user_id": other}
     with pytest.raises(DBAPIError):
-        await write(homes, TenancyScope(Home.RU, other), ConnectionRecord, [foreign])
+        await write(db, TenancyScope(other), ConnectionRecord, [foreign])
     empty = secret(second) | {"access_token_enc": None, "refresh_token_enc": None}
     with pytest.raises(DBAPIError):
-        await write(homes, scope, GrantSecretRecord, [empty])
+        await write(db, scope, GrantSecretRecord, [empty])
 
 
-async def test_a_grant_s_secrets_go_with_it(homes: DatabaseAccess) -> None:
+async def test_a_grant_s_secrets_go_with_it(db: DatabaseAccess) -> None:
     person = uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
     row = grant(person)
-    await write(homes, scope, GrantRecord, [row])
-    await write(homes, scope, GrantSecretRecord, [secret(row)])
+    await write(db, scope, GrantRecord, [row])
+    await write(db, scope, GrantSecretRecord, [secret(row)])
 
-    async with homes.transactions.begin(scope) as session:
+    async with db.transactions.begin(scope) as session:
         await session.execute(delete(GrantRecord).where(GrantRecord.id == row["id"]))
 
-    assert await count(homes, scope, GrantSecretRecord) == 0
+    assert await count(db, scope, GrantSecretRecord) == 0
 
 
 async def export_text(handler: ConnectorsAccountData, account: AccountRef) -> dict[str, str]:
@@ -164,15 +159,13 @@ async def export_text(handler: ConnectorsAccountData, account: AccountRef) -> di
     return files
 
 
-async def test_the_person_s_part_moves_and_goes_but_installations_stay(
-    homes: DatabaseAccess,
-) -> None:
+async def test_the_person_s_part_moves_and_goes_but_installations_stay(db: DatabaseAccess) -> None:
     person, org = uuid.uuid4(), uuid.uuid4()
-    handler = ConnectorsAccountData(homes.transactions)
-    account = AccountRef(person, Home.RU)
-    await seed(homes, TenancyScope(Home.RU, person), grant(person))
+    handler = ConnectorsAccountData(db.transactions)
+    account = AccountRef(person)
+    await seed(db, TenancyScope(person), grant(person))
     installation = grant(person, org, provider="slack", client_key="slack")
-    await seed(homes, TenancyScope(Home.RU, person, org), installation)
+    await seed(db, TenancyScope(person, org), installation)
 
     exported = await export_text(handler, account)
     assert set(exported) == {
@@ -181,18 +174,15 @@ async def test_the_person_s_part_moves_and_goes_but_installations_stay(
     assert "cipher" not in json.dumps(exported)
     assert json.loads(exported["connector_grants.jsonl"])["account_label"] == "anna@example.com"
 
-    await handler.copy(account, Home.EU)
-    await handler.copy(account, Home.EU)
-    moved = AccountRef(person, Home.EU)
-    assert await handler.manifest(moved) == await handler.manifest(account)
-    eu = TenancyScope(Home.EU, person)
-    async with homes.transactions.begin(eu, read_only=True) as session:
+    moved = AccountRef(person)
+    eu = TenancyScope(person)
+    async with db.transactions.begin(eu, read_only=True) as session:
         kept = (await session.execute(select(GrantSecretRecord.refresh_token_enc))).scalars().all()
     assert kept == [b"refresh-cipher"]
 
     await handler.erase(account)
     await handler.erase(account)
     assert await handler.remains(account) == ()
-    assert await count(homes, TenancyScope(Home.RU, person, org), ConnectionRecord) == 1
+    assert await count(db, TenancyScope(person, org), ConnectionRecord) == 1
     await handler.purge(moved)
     assert await handler.remains(moved) == ()

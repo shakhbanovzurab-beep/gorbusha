@@ -7,7 +7,6 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 
 from gorbusha.core.account_data.handlers import AccountRef
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.account_data import AgentAccountData
 from gorbusha.features.agent.infrastructure.person_records import (
@@ -32,12 +31,12 @@ from tests.harness.database_access import DatabaseAccess
 NOW = datetime.now(UTC)
 
 
-async def seed(homes: DatabaseAccess, person: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
+async def seed(db: DatabaseAccess, person: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
     """A thread with a question and a rated answer, a tool result, a run, an action, settings
     and a skill."""
     thread, run = uuid.uuid4(), uuid.uuid4()
     answer = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with db.transactions.begin(TenancyScope(person)) as session:
         session.add(AgentThreadRecord(id=thread, user_id=person, scope_kind="personal", title="Т"))
         session.add(AgentSettingsRecord(user_id=person, response_length="concise"))
         session.add(
@@ -95,30 +94,23 @@ async def seed(homes: DatabaseAccess, person: uuid.UUID) -> tuple[uuid.UUID, uui
     return thread, run
 
 
-async def test_export_transfer_and_erasure_cover_every_row_and_live_key(
-    homes: DatabaseAccess, valkey: Redis
+async def test_export_and_erasure_cover_every_row_and_live_key(
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
     person = uuid.uuid4()
-    thread, run = await seed(homes, person)
+    thread, run = await seed(db, person)
     await valkey.set(log_key(run), "events")
     await valkey.set(lease_key(thread), "run")
-    handler = AgentAccountData(homes.transactions, valkey)
-    russian, european = AccountRef(person, Home.RU), AccountRef(person, Home.EU)
+    handler = AgentAccountData(db.transactions, valkey)
+    account = AccountRef(person)
 
     exported = {
         item.name: b"".join([chunk async for chunk in item.chunks])
-        async for item in handler.export(russian)
+        async for item in handler.export(account)
     }
-    await handler.copy(russian, Home.EU)
-    await handler.copy(russian, Home.EU)
-    same = await handler.manifest(russian) == await handler.manifest(european)
-    async with homes.transactions.begin(TenancyScope(Home.EU, person), read_only=True) as session:
-        moved_messages = len((await session.scalars(select(AgentMessageRecord.id))).all())
-        moved_actions = (await session.scalars(select(AgentActionRecord.id))).all()
-    await handler.erase(russian)
-    await handler.erase(russian)
-    await handler.purge(european)
-    async with homes.transactions.begin(TenancyScope(Home.RU, person), read_only=True) as session:
+    await handler.erase(account)
+    await handler.erase(account)
+    async with db.transactions.begin(TenancyScope(person), read_only=True) as session:
         runs_left = (await session.scalars(select(AgentRunRecord.id))).all()
 
     assert set(exported) == {
@@ -127,11 +119,7 @@ async def test_export_transfer_and_erasure_cover_every_row_and_live_key(
         "agent_feedback.jsonl", "agent_eval_cases.jsonl", "agent_images.jsonl",
     }  # fmt: skip
     assert b"assistant words" in exported["agent_messages.jsonl"]
-    assert same
-    assert moved_messages == 2
-    assert moved_actions == []
     # Прогоны — числа и коды: истекают сами, со стиранием не уходят.
     assert runs_left == [run]
     assert await valkey.exists(log_key(run), lease_key(thread)) == 0
-    assert await handler.remains(russian) == ()
-    assert await handler.remains(european) == ()
+    assert await handler.remains(account) == ()

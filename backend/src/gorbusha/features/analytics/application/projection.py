@@ -10,9 +10,8 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.projection_lists import (
@@ -20,9 +19,7 @@ from gorbusha.features.analytics.application.projection_lists import (
     attach_sales,
     brand_amounts,
 )
-from gorbusha.features.analytics.application.projection_lists import (
-    days as _days,
-)
+from gorbusha.features.analytics.application.projection_lists import days as _days
 from gorbusha.features.analytics.application.projection_rows import (
     DayAggregate,
     DayContext,
@@ -35,9 +32,7 @@ from gorbusha.features.analytics.infrastructure.records import (
     CatalogHealth,
     OrderFunnel,
 )
-from gorbusha.features.catalog.contracts.analytics import (
-    CATALOG_ANALYTICS,
-)
+from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
 from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS, OrderSnapshot
 from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS, StoreSalesTotals
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountFacts, AccountKind
@@ -57,16 +52,16 @@ class AnalyticsProjector:
     """Rebuilds daily account rows from the slices that own the facts."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, business: BusinessCalendar
+        self, transactions: Transactions, ports: PortDirectory, business: BusinessCalendar
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._business = business
 
-    async def rebuild_day(self, home: Home, day: date) -> RebuildResult:
+    async def rebuild_day(self, day: date) -> RebuildResult:
         """Replace one business day's rows with what the sources say now."""
         start, end = self._window(day)
-        async with self._transactions.begin(TenancyScope(home), sweep=True) as session:
+        async with self._transactions.begin(TenancyScope(), sweep=True) as session:
             orders = await self._ports.get(ORDERS_ANALYTICS).created_between(session, start, end)
             sales = await self._ports.get(SALES_ANALYTICS).totals_between(session, start, end)
             changed = await self._ports.get(CATALOG_ANALYTICS).supplier_ids_changed(
@@ -123,10 +118,10 @@ class AnalyticsProjector:
             session.add_all([*rows, *funnel, *health])
         return RebuildResult(day=day, accounts=len(rows), funnel=len(funnel), catalog=len(health))
 
-    async def rebuild_range(self, home: Home, start: date, end: date) -> list[RebuildResult]:
+    async def rebuild_range(self, start: date, end: date) -> list[RebuildResult]:
         """Rebuild every business day of the range, oldest first."""
         days = _days(start, end)
-        return [await self.rebuild_day(home, day) for day in days]
+        return [await self.rebuild_day(day) for day in days]
 
     def _window(self, day: date) -> tuple[datetime, datetime]:
         first = self._business.midnight(day)

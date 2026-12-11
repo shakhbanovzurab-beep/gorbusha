@@ -56,7 +56,6 @@ class AccountWindow:
         hidden: bool,
     ) -> None:
         payload = AccountVisibilityPayload(
-            home=received.scope.home,
             user_id=received.event.user_id,
             hidden=hidden,
             occurred_at=received.occurred_at,

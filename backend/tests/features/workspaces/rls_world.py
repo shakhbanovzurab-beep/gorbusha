@@ -2,7 +2,7 @@
 
 Person P belongs to A (as owner) and B (as member); C belongs to someone else. Each
 workspace has one team. Rows are written over the migration role's direct connection, so
-they exist whatever the policies say; the `homes` fixture empties the tables afterwards.
+they exist whatever the policies say; the `db` fixture empties the tables afterwards.
 """
 
 import uuid

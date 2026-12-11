@@ -7,7 +7,6 @@ import httpx
 import pytest
 from sqlalchemy import update
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord
 from tests.features.meetings.room_bench import NOW, PLATFORM_CEILING, RoomsBench
@@ -87,12 +86,12 @@ async def test_refusals_follow_the_domains_order(rooms_bench: RoomsBench) -> Non
     owner, person = uuid.uuid4(), uuid.uuid4()
     rooms_bench.people.named[person] = "Пётр"
     room_id, token = await open_room(rooms_bench, owner)
-    scope = TenancyScope(Home.RU, owner)
+    scope = TenancyScope(owner)
 
     unknown = await join(rooms_bench, "nosuchtoken00")
     malformed = await join(rooms_bench, "!")
     nameless = await join(rooms_bench, token, {})
-    async with rooms_bench.homes.transactions.begin(scope) as session:
+    async with rooms_bench.db.transactions.begin(scope) as session:
         session.add(
             RoomBanRecord(
                 id=uuid.uuid4(), room_id=room_id, owner_id=owner, principal=str(person),
@@ -105,12 +104,12 @@ async def test_refusals_follow_the_domains_order(rooms_bench: RoomsBench) -> Non
     name = next(iter(rooms_bench.sfu.rooms_held))
     rooms_bench.sfu.seat(name, ["guest-0123456789ab__0a1b2c3d", "guest-0123456789ac__0a1b2c3d"])
     full = await join(rooms_bench, token)
-    async with rooms_bench.homes.transactions.begin(scope) as session:
+    async with rooms_bench.db.transactions.begin(scope) as session:
         await session.execute(
             update(RoomRecord).values(state="closed", closed_at=NOW, closed_by="owner")
         )
     finished = await join(rooms_bench, token)
-    async with rooms_bench.homes.transactions.begin(scope) as session:
+    async with rooms_bench.db.transactions.begin(scope) as session:
         await session.execute(update(RoomRecord).values(closed_by="account"))
     hidden = await join(rooms_bench, token)
 

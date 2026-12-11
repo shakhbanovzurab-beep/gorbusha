@@ -2,7 +2,7 @@
 
 A holder queues it after its commit through `HeldObjects.prepare`; the upload sweep queues
 again an image whose preview is still to make, so a lost delivery only delays it. A failure
-the next delivery may cure — the bucket or the home out of reach — is retried.
+the next delivery may cure — the bucket or the database out of reach — is retried.
 """
 
 from datetime import timedelta
@@ -10,11 +10,11 @@ from typing import Final, Protocol
 from uuid import UUID
 
 from gorbusha.core.tasks.declaration import RETRY_TRANSIENT, TaskDeclaration
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 
 
-class PreviewPayload(HomeTaskPayload):
+class PreviewPayload(ScopedTaskPayload):
     """The held object whose preview to make."""
 
     held_id: UUID

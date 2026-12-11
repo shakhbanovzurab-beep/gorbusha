@@ -18,7 +18,7 @@
       "mentions": "Alleen berichten aan Leo",
       "all": "Elk bericht, voor samenvattingen"
     },
-    "notice": "{mode, select, all {Gorbusha bewaart elk bericht van deze chat} other {Gorbusha bewaart de berichten aan Leo}} {home, select, ru {in Rusland} other {in de EU}} gedurende {days, plural, one {# dag} other {# dagen}}, ook berichten van mensen die Gorbusha niet gebruiken. Iedereen in de chat ziet dat Leo erbij is.",
+    "notice": "{mode, select, all {Gorbusha bewaart elk bericht van deze chat} other {Gorbusha bewaart de berichten aan Leo}} in de EU gedurende {days, plural, one {# dag} other {# dagen}}, ook berichten van mensen die Gorbusha niet gebruiken. Iedereen in de chat ziet dat Leo erbij is.",
     "noticeRequired": "Ga hiermee akkoord om de chat te koppelen.",
     "noticeRequiredChange": "Ga akkoord om de wijziging op te slaan."
   },

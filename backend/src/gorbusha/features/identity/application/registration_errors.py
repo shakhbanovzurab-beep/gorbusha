@@ -59,7 +59,7 @@ def company_unavailable() -> AppError:
 
 
 def registration_unavailable() -> AppError:
-    """503: Valkey, which routes registrations to their home, did not answer."""
+    """503: Valkey, which routes registrations to did not answer."""
     return AppError(
         "registration_unavailable",
         HTTPStatus.SERVICE_UNAVAILABLE,

@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import recompute_listings
@@ -21,7 +21,7 @@ BATCH = 500
 class RecomputeListings:
     """Applies one markup scope to the listings in batches."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     outbox: EventOutbox | None = None
 
     async def run(self, payload: RecomputePayload) -> None:
@@ -29,15 +29,11 @@ class RecomputeListings:
         org_id = payload.org_id
         if org_id is None:
             return
-        async with self.transactions.begin(
-            TenancyScope(payload.home, org_id=org_id), read_only=True
-        ) as session:
+        async with self.transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             ids = await _product_ids(session, org_id, payload.markup_scope, payload.target)
         for start in range(0, len(ids), BATCH):
             batch = set(ids[start : start + BATCH])
-            async with self.transactions.begin(
-                TenancyScope(payload.home, org_id=org_id)
-            ) as session:
+            async with self.transactions.begin(TenancyScope(org_id=org_id)) as session:
                 await recompute_listings(session, org_id, batch, datetime.now(UTC), self.outbox)
 
 

@@ -14,7 +14,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.tasks.application.cards import CardChange, Cards, NewCard
@@ -55,7 +55,7 @@ def card_change_of(body: CardPatchBody) -> CardChange:
 
 
 def build_board_parts_router(
-    services: tuple[Columns, Cards], transactions: HomeTransactions, ports: PortDirectory
+    services: tuple[Columns, Cards], transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The routes of boards' columns and cards."""
     columns, cards = services

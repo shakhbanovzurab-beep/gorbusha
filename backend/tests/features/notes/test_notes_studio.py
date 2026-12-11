@@ -12,7 +12,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.calls import CallClass, ModelRef, ModelRoute, Provider
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import ENTITLEMENTS, EntitlementSnapshot, TokenRoute
@@ -115,9 +114,8 @@ class Studio:
 class Plans:
     """Every person's plan."""
 
-    async def snapshot(self, home: Home, user_id: uuid.UUID) -> EntitlementSnapshot:
+    async def snapshot(self, user_id: uuid.UUID) -> EntitlementSnapshot:
         """The person's plan."""
-        del home
         return replace(person().entitlements, user_id=user_id)
 
 
@@ -134,7 +132,7 @@ NO_SESSION = cast("AsyncSession", object())
 
 
 async def test_a_run_takes_studio_s_route_blocks_and_the_words_sent_to_notes() -> None:
-    scope = TenancyScope(Home.RU, uuid.uuid4())
+    scope = TenancyScope(uuid.uuid4())
     to_notes = Studio(sends_to=frozenset({None, PromptRole.NOTES}))
 
     kept = await notes_studio(ports_of(Studio()), NO_SESSION, scope, legacy=False)
@@ -154,7 +152,7 @@ async def test_a_run_takes_studio_s_route_blocks_and_the_words_sent_to_notes() -
 
 
 async def test_without_a_default_the_legacy_model_stands_in_or_the_run_fails() -> None:
-    scope, unset = TenancyScope(Home.RU, uuid.uuid4()), Studio(configured=False)
+    scope, unset = TenancyScope(uuid.uuid4()), Studio(configured=False)
 
     legacy = await notes_studio(ports_of(unset), NO_SESSION, scope, legacy=True)
     with pytest.raises(StageFailedError) as failed:

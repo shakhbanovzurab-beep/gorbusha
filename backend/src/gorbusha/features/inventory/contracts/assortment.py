@@ -5,7 +5,6 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
 
@@ -33,7 +32,6 @@ class StoreAssortment(Protocol):
 
     async def storefront(
         self,
-        home: Home,
         org_id: UUID,
         *,
         query: str = "",
@@ -43,11 +41,11 @@ class StoreAssortment(Protocol):
         """Items with a retail price and stock left, keyset paged."""
         ...
 
-    async def by_ref(self, home: Home, org_id: UUID, ref: str) -> StorefrontProduct | None:
+    async def by_ref(self, org_id: UUID, ref: str) -> StorefrontProduct | None:
         """One item of the storefront by its callback reference."""
         ...
 
-    async def categories(self, home: Home, org_id: UUID) -> tuple[str, ...]:
+    async def categories(self, org_id: UUID) -> tuple[str, ...]:
         """The categories of the storefront's sellable goods."""
         ...
 

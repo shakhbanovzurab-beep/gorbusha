@@ -12,14 +12,12 @@ from alembic import op
 from sqlalchemy import TableClause
 from sqlalchemy.dialects import postgresql
 
-from gorbusha.core.db.migration_scope import MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "b7c8d9e0f1a2"
 down_revision: str | None = "1a2b3c4d5e6f"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 BUSINESS_PLAN_ID = UUID("0199f2a0-0000-7000-8000-000000000002")
 BUSINESS_SLUG = "business"
@@ -68,7 +66,6 @@ def tariff_table() -> TableClause:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the Business plan unless a catalogue already holds it."""
     del scope
@@ -107,7 +104,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Undo: remove the Business plan by its slug."""
     del scope

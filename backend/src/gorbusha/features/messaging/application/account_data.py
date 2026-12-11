@@ -7,7 +7,7 @@ states, gives the held files back to files, and refreshes each conversation's la
 The release queue carries identifiers only and empties itself, so it expires.
 """
 
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from typing import Final, cast
 from uuid import UUID
 
@@ -17,8 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
 from gorbusha.core.db.person_rows import PersonRows, person_lines
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS
@@ -77,7 +76,7 @@ TABLES: Final = (
 class MessagingAccountData:
     """The `core.account_data_handlers` binding of messaging."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 
@@ -87,7 +86,7 @@ class MessagingAccountData:
 
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
         """One JSON Lines file per personal table."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         for rows in EXPORTED:
             yield ExportFile(
                 f"{rows.table.name}.jsonl",
@@ -104,20 +103,13 @@ class MessagingAccountData:
         for conversation_id, store_org_id in conversations:
             await self._refresh(account, store_org_id, conversation_id)
 
-    async def copy(self, account: AccountRef, to_home: Home) -> None:
-        """A member does not move between homes; identity refuses it first."""
-        del account, to_home
-
-    async def manifest(self, account: AccountRef) -> Mapping[str, str]:
-        return {}
-
     async def purge(self, account: AccountRef) -> None:
         del account
 
     async def remains(self, account: AccountRef) -> tuple[str, ...]:
         """The tables still holding a row of the person."""
         async with self._transactions.begin(
-            TenancyScope(account.home, account.user_id), read_only=True
+            TenancyScope(account.user_id), read_only=True
         ) as session:
             checks = [
                 exists().where(column == account.user_id).label(name) for name, column in TABLES
@@ -129,7 +121,7 @@ class MessagingAccountData:
         self, account: AccountRef
     ) -> tuple[set[UUID], set[tuple[UUID, UUID]], list[UUID]]:
         async with self._transactions.begin(
-            TenancyScope(account.home, account.user_id), read_only=True
+            TenancyScope(account.user_id), read_only=True
         ) as session:
             orgs = set(
                 await session.scalars(
@@ -165,11 +157,8 @@ class MessagingAccountData:
 
     async def _remove(self, account: AccountRef, org_id: UUID) -> None:
         user_id = account.user_id
-        async with self._transactions.begin(TenancyScope(account.home, user_id, org_id)) as session:
-            side = or_(
-                Message.store_org_id == org_id,
-                Message.supplier_org_id == org_id,
-            )
+        async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
+            side = or_(Message.store_org_id == org_id, Message.supplier_org_id == org_id)
             await session.execute(delete(Message).where(Message.sender_user_id == user_id, side))
             await session.execute(
                 delete(MessageReaction).where(
@@ -187,16 +176,14 @@ class MessagingAccountData:
 
     async def _release(self, account: AccountRef, held: list[UUID]) -> None:
         files = self._ports.get(HELD_OBJECTS)
-        async with self._transactions.begin(TenancyScope(account.home, account.user_id)) as session:
+        async with self._transactions.begin(TenancyScope(account.user_id)) as session:
             keys = await files.release(session, held)
-        await files.discard(account.home, keys)
+        await files.discard(keys)
 
     async def _refresh(
         self, account: AccountRef, store_org_id: UUID, conversation_id: UUID
     ) -> None:
-        async with self._transactions.begin(
-            TenancyScope(account.home, account.user_id, store_org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(account.user_id, store_org_id)) as session:
             await _refresh_last(session, conversation_id)
 
 

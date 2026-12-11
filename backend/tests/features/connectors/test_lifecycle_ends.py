@@ -12,7 +12,6 @@ from sqlalchemy import func, insert, select
 from gorbusha.core.account_data.handlers import AccountRef
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.events.subscriptions import ReceivedEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.account_data import ConnectorsAccountData
 from gorbusha.features.connectors.application.key_rotation import KeyRotation
@@ -32,52 +31,52 @@ __all__ = ["connect_bench", "lifecycle"]
 
 
 async def test_a_deleted_workspace_s_installations_end(lifecycle: LifecycleBench) -> None:
-    home, admin, org = Home.RU, uuid.uuid4(), uuid.uuid4()
+    admin, org = uuid.uuid4(), uuid.uuid4()
     lifecycle.connect.workspaces.admins[org] = {admin}
     await lifecycle.connect.finish(
-        await lifecycle.connect.start((home, admin), App.SLACK, org), "ok:team-1",
+        await lifecycle.connect.start(admin, App.SLACK, org), "ok:team-1",
         provider=Provider.SLACK,
     )  # fmt: skip
     _registry, _http, outbox = lifecycle.connect.wiring
     (subscription,) = subscriptions(outbox)
     event = WorkspaceDeleted(org_id=org)
-    received = ReceivedEvent(event, uuid.uuid4(), 1, datetime.now(UTC), TenancyScope(home))
-    scope = scope_of_workspace(event, TenancyScope(home))
+    received = ReceivedEvent(event, uuid.uuid4(), 1, datetime.now(UTC), TenancyScope())
+    scope = scope_of_workspace(event, TenancyScope())
 
     for _ in range(2):
-        async with lifecycle.connect.homes.transactions.begin(scope) as session:
+        async with lifecycle.connect.db.transactions.begin(scope) as session:
             await subscription.handle(session, received)
 
-    async with lifecycle.connect.homes.transactions.begin(scope, read_only=True) as session:
+    async with lifecycle.connect.db.transactions.begin(scope, read_only=True) as session:
         assert await session.scalar(select(func.count()).select_from(ConnectionRecord)) == 0
         statuses = (await session.execute(select(GrantRecord.status))).scalars().all()
     assert statuses == ["revoking"]
 
 
 async def test_an_erased_account_s_grants_are_revoked_first(lifecycle: LifecycleBench) -> None:
-    home, person, org = Home.RU, uuid.uuid4(), uuid.uuid4()
-    await lifecycle.connected((home, person), App.GOOGLE_CALENDAR)
+    person, org = uuid.uuid4(), uuid.uuid4()
+    await lifecycle.connected(person, App.GOOGLE_CALENDAR)
     lifecycle.connect.workspaces.admins[org] = {person}
     await lifecycle.connect.finish(
-        await lifecycle.connect.start((home, person), App.SLACK, org), "ok:team-2",
+        await lifecycle.connect.start(person, App.SLACK, org), "ok:team-2",
         provider=Provider.SLACK,
     )  # fmt: skip
-    handler = ConnectorsAccountData(lifecycle.connect.homes.transactions, lifecycle.revoker)
+    handler = ConnectorsAccountData(lifecycle.connect.db.transactions, lifecycle.revoker)
 
-    await handler.erase(AccountRef(person, home))
+    await handler.erase(AccountRef(person))
 
     assert lifecycle.connect.provider.revoked == ["refresh-anna"]
-    assert await handler.remains(AccountRef(person, home)) == ()
-    workspace = TenancyScope(home, person, org)
-    async with lifecycle.connect.homes.transactions.begin(workspace, read_only=True) as session:
+    assert await handler.remains(AccountRef(person)) == ()
+    workspace = TenancyScope(person, org)
+    async with lifecycle.connect.db.transactions.begin(workspace, read_only=True) as session:
         assert await session.scalar(select(func.count()).select_from(ConnectionRecord)) == 1
 
 
 async def seed_secret(lifecycle: LifecycleBench, person: uuid.UUID, ciphertext: bytes) -> uuid.UUID:
     """A personal grant whose refresh token is the given ciphertext."""
     grant_id = uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
-    async with lifecycle.connect.homes.transactions.begin(scope) as session:
+    scope = TenancyScope(person)
+    async with lifecycle.connect.db.transactions.begin(scope) as session:
         await session.execute(insert(GrantRecord).values(
             id=grant_id, user_id=person, provider="google", client_key="google",
             auth_kind="oauth2", external_account_id=str(grant_id),
@@ -100,10 +99,10 @@ async def test_the_key_pass_re_encrypts_and_counts_what_no_key_opens(
 
     async with lifecycle.workers() as workers:
         rotation = KeyRotation(workers, ring, rotating=True, metrics=ConnectorsMetrics(counters))
-        await rotation.run(Home.RU)
+        await rotation.run()
 
     only_new = FernetKeyRing(SecretStr(new))
-    async with lifecycle.connect.homes.transactions.begin(TenancyScope(Home.RU, person)) as s:
+    async with lifecycle.connect.db.transactions.begin(TenancyScope(person)) as s:
         kept = (await s.execute(select(GrantSecretRecord.refresh_token_enc))).scalars().all()
     opened = [
         only_new.decrypt(value)
@@ -111,4 +110,4 @@ async def test_the_key_pass_re_encrypts_and_counts_what_no_key_opens(
         if value is not None and value != b"not-a-fernet-token"
     ]
     assert opened == ["refresh-old"]
-    assert counters.get_sample_value(UNDECRYPTABLE, {"home": "ru"}) == 1
+    assert counters.get_sample_value(UNDECRYPTABLE, {}) == 1

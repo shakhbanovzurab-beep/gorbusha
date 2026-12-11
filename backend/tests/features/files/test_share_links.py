@@ -5,7 +5,6 @@ import uuid
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.files.application.shares import Shares
 from gorbusha.features.files.channels.http.files import build_files_router
 from gorbusha.features.files.channels.http.shares import build_shares_router
@@ -29,53 +28,51 @@ def token_of(url: str) -> str:
 
 
 async def test_a_share_without_a_password_opens_the_file(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     file = await file_bench.file(who, "Plan.pdf", BODY)
 
     link = await file_bench.shares.create(who, file.id, None)
     token = token_of(link.url)
-    card = await file_bench.shares.public(Home.RU, token)
-    download = await file_bench.shares.download(Home.RU, token, None)
+    card = await file_bench.shares.public(token)
+    download = await file_bench.shares.download(token, None)
 
     assert (link.url, link.short_url, link.password_required) == (
-        f"{SHARE_BASE}/app/share/ru/{token}",
+        f"{SHARE_BASE}/app/share/{token}",
         None,
         False,
     )
     assert (card.name, card.size_bytes, card.password_required) == ("Plan.pdf", len(BODY), False)
-    assert download.url.startswith(f"{EDGE}/ru/")
+    assert download.url.startswith(f"{EDGE}/")
 
 
 async def test_a_password_protects_the_share_and_its_bytes(file_bench: FileBench) -> None:
-    who = person(Home.EU, uuid.uuid4())
+    who = person(uuid.uuid4())
     file = await file_bench.file(who, "Budget.pdf", BODY)
     link = await file_bench.shares.create(who, file.id, "correct horse")
     token = token_of(link.url)
 
     assert link.password_required
-    assert (await file_bench.shares.public(Home.EU, token)).password_required
+    assert (await file_bench.shares.public(token)).password_required
     with pytest.raises(AppError, match="share_password_required"):
-        await file_bench.shares.download(Home.EU, token, None)
+        await file_bench.shares.download(token, None)
     with pytest.raises(AppError, match="share_password_invalid"):
-        await file_bench.shares.download(Home.EU, token, "wrong")
-    assert (await file_bench.shares.download(Home.EU, token, "correct horse")).url.startswith(
-        f"{EDGE}/eu/"
-    )
+        await file_bench.shares.download(token, "wrong")
+    assert (await file_bench.shares.download(token, "correct horse")).url.startswith(f"{EDGE}/")
 
 
 async def test_a_deleted_file_closes_its_share(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     file = await file_bench.file(who, "Old.pdf", BODY)
     token = token_of((await file_bench.shares.create(who, file.id, None)).url)
 
     await file_bench.manager.delete(who, file.id)
 
     with pytest.raises(AppError, match="share_not_found"):
-        await file_bench.shares.public(Home.RU, token)
+        await file_bench.shares.public(token)
 
 
 async def test_the_shortener_is_used_when_it_answers(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     file = await file_bench.file(who, "Short.pdf", BODY)
     shares = Shares(
         file_bench.uploads.transactions,
@@ -88,7 +85,7 @@ async def test_the_shortener_is_used_when_it_answers(file_bench: FileBench) -> N
 
 
 async def test_the_share_routes_answer_the_cabinet_and_the_public(file_bench: FileBench) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     file = await file_bench.file(who, "Shared.pdf", BODY)
     app = build_probe_app(
         extra=(
@@ -99,18 +96,16 @@ async def test_the_share_routes_answer_the_cabinet_and_the_public(file_bench: Fi
             ),
         )
     ).app
-    headers = {"Authorization": f"Bearer person:{who.user_id}:{Home.RU.value}"}
+    headers = {"Authorization": f"Bearer person:{who.user_id}"}
 
     async with client_of(app) as http:
         made = await http.post(
             f"/v1/files/{file.id}/share", json={"password": "secret"}, headers=headers
         )
         token = token_of(made.json()["url"])
-        card = await http.get(f"/v1/files/share/ru/{token}")
-        missing = await http.post(f"/v1/files/share/ru/{token}/download", json={})
-        opened = await http.post(
-            f"/v1/files/share/ru/{token}/download", json={"password": "secret"}
-        )
+        card = await http.get(f"/v1/files/share/{token}")
+        missing = await http.post(f"/v1/files/share/{token}/download", json={})
+        opened = await http.post(f"/v1/files/share/{token}/download", json={"password": "secret"})
 
     assert (made.status_code, made.json()["password_required"]) == (201, True)
     assert (card.status_code, card.json()["name"], card.json()["password_required"]) == (
@@ -122,4 +117,4 @@ async def test_the_share_routes_answer_the_cabinet_and_the_public(file_bench: Fi
         403,
         "share_password_required",
     )
-    assert (opened.status_code, opened.json()["url"].startswith(f"{EDGE}/ru/")) == (200, True)
+    assert (opened.status_code, opened.json()["url"].startswith(f"{EDGE}/")) == (200, True)

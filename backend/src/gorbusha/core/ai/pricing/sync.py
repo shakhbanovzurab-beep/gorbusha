@@ -1,4 +1,4 @@
-"""The daily sync of OpenRouter's prices into the price list of the EU home (ADR 0035).
+"""The daily sync of OpenRouter's prices into the price list of the database (ADR 0035).
 
 One GET of the public model list; a price that differs from the one in force is appended as
 a new row from now, an equal one writes nothing, a model gone from the list keeps its last
@@ -32,13 +32,12 @@ from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
 from gorbusha.core.ai.calls import Provider
 from gorbusha.core.ai.pricing.records import ProviderPrice
 from gorbusha.core.ai.results import Unit
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler, TaskKind
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 
 FETCH_DEADLINE: Final = timedelta(seconds=30)
@@ -57,12 +56,12 @@ FIELDS: Final = {
 SYNC_PRICES: Final = TaskDeclaration(
     name="ai.sync_prices",
     queue=TaskQueue.DEFAULT,
-    payload=HomeTaskPayload,
+    payload=ScopedTaskPayload,
     deadline=timedelta(minutes=2),
     retry=NO_RETRY,
     kind=TaskKind.TICK,
 )
-SYNC_PRICES_JOB: Final = PeriodicJob(SYNC_PRICES, timedelta(days=1), homes=(Home.EU,))
+SYNC_PRICES_JOB: Final = PeriodicJob(SYNC_PRICES, timedelta(days=1))
 LATEST = (
     select(ProviderPrice.model, ProviderPrice.unit, ProviderPrice.price_usd)
     .ext(distinct_on(ProviderPrice.model, ProviderPrice.unit))
@@ -127,12 +126,12 @@ def changed(listed: Prices, in_force: Prices) -> dict[tuple[str, Unit], Decimal]
 
 
 def price_sync_handler(
-    transactions: HomeTransactions, client: httpx.AsyncClient, base_url: str = OPENROUTER_API
-) -> TaskHandler[HomeTaskPayload]:
+    transactions: Transactions, client: httpx.AsyncClient, base_url: str = OPENROUTER_API
+) -> TaskHandler[ScopedTaskPayload]:
     """The sync task bound to the process's HTTP client."""
     url = base_url.rstrip("/") + "/models"
 
-    async def sync(_payload: HomeTaskPayload) -> None:
+    async def sync(_payload: ScopedTaskPayload) -> None:
         response = await client.get(
             url, params={"output_modalities": "all"}, timeout=FETCH_DEADLINE.total_seconds()
         )
@@ -141,7 +140,7 @@ def price_sync_handler(
         if not listed:
             log.error("Список моделей OpenRouter без цен: ничего не записано")
             return
-        async with transactions.begin(TenancyScope(Home.EU)) as session:
+        async with transactions.begin(TenancyScope()) as session:
             in_force = {
                 (model, Unit(unit)): value
                 for model, unit, value in (await session.execute(LATEST)).all()

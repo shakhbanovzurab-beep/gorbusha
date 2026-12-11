@@ -1,4 +1,4 @@
-"""Acquirer payments: the registration invoice and its provider state (EU home)."""
+"""Acquirer payments: the registration invoice and its provider state."""
 
 from datetime import datetime
 from typing import Final
@@ -17,7 +17,6 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
-from gorbusha.core.kernel.homes import Home
 
 STATUSES: Final = "'pending', 'paid', 'failed', 'refunded'"
 PROVIDERS: Final = "'tbank'"
@@ -35,13 +34,12 @@ class PaymentRecord(ModelBase):
         CheckConstraint("length(order_id) BETWEEN 1 AND 64", name="order_id_length"),
         UniqueConstraint("order_id", name="uq_payment_transactions_order"),
         Index("ix_payment_transactions_account", "account_id", "created_at"),
-        {"info": table_info(homes=(Home.EU,))},
+        {"info": table_info()},
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     user_id: Mapped[UUID] = mapped_column(Uuid)
     account_id: Mapped[UUID] = mapped_column(Uuid)
-    home: Mapped[str] = mapped_column(Text)
     provider: Mapped[str] = mapped_column(Text, server_default="tbank")
     order_id: Mapped[str] = mapped_column(Text)
     payment_id: Mapped[str | None] = mapped_column(Text)

@@ -1,4 +1,4 @@
-"""The thread routes over the slot's homes, with workspaces' membership reader (agent step 4).
+"""The thread routes over the slot's database, with workspaces' membership reader (agent step 4).
 
 Workspaces and memberships are written straight into the slot as workspaces keeps them;
 the purge and the erasure run as the workers run them, whose listings take the sweep role.
@@ -19,7 +19,6 @@ from gorbusha.core.agent_tools.catalog import AgentToolCatalog
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.action_cards import ActionCards
@@ -40,13 +39,12 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 from tests.support.access_model import MemberRow, WorkspaceRow, World
 from tests.support.isolation import write_world
 
-HOME: Final = Home.EU
 # Сейчас, а не фиксированная дата: разделы сообщений создаются от месяца прогона вперёд.
 START: Final = datetime.now(UTC).replace(microsecond=0)
 LEAVE: Final = (
@@ -75,18 +73,18 @@ class TestClock:
 
 @dataclass(frozen=True, slots=True)
 class ThreadBench:
-    """The routes, the slot's homes and the workers' purge, on one clock."""
+    """The routes, the slot's database and the workers' purge, on one clock."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
     run_slot: RunSlot
     ports: PortDirectory
     clock: TestClock = field(default_factory=TestClock)
 
     @property
     def connection(self) -> Connection:
-        """The slot's connection to the home, as the tables' owner."""
-        return self.run_slot.claimed.connections[HOME]
+        """The slot's connection to the database, as the tables' owner."""
+        return self.run_slot.claimed.connection
 
     async def call(
         self,
@@ -97,7 +95,7 @@ class ThreadBench:
         headers: Mapping[str, str] | None = None,
     ) -> httpx.Response:
         """A request of the person to the routes."""
-        sent = bearer((HOME, person)) | dict(headers or {})
+        sent = bearer(person) | dict(headers or {})
         return await self.http.request(method, path, json=json, headers=sent)
 
     async def thread(self, person: uuid.UUID, org: uuid.UUID | None = None) -> str:
@@ -108,7 +106,7 @@ class ThreadBench:
         answer = await self.http.post(
             "/v1/agent/threads",
             json={"scope": scope},
-            headers=bearer((HOME, person)) | {"Idempotency-Key": uuid.uuid4().hex},
+            headers=bearer(person) | {"Idempotency-Key": uuid.uuid4().hex},
         )
         assert answer.status_code == 201, answer.text
         return str(answer.json()["id"])
@@ -142,7 +140,7 @@ class ThreadBench:
         stored = "assistant" if role == "round" else role
         status = "done" if stored == "assistant" else None
         tool = ("call-1", "notes.search") if role == "tool" else (None, None)
-        async with self.homes.transactions.begin(TenancyScope(HOME, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             session.add(
                 AgentMessageRecord(
                     id=message_id, created_at=moment, thread_id=uuid.UUID(thread),
@@ -157,24 +155,24 @@ class ThreadBench:
     async def departures(self) -> AsyncIterator[Departures]:
         """Departures as the workers run them: their listings may take the sweep role."""
         shape = ProcessShape(role=ProcessRole.WORKERS)
-        async with open_database_access(slot_urls(self.run_slot), shape) as workers:
+        async with open_database_access(slot_url(self.run_slot), shape) as workers:
             yield Departures(workers.transactions, self.ports, self.clock)
 
 
 @pytest_asyncio.fixture
-async def thread_bench(homes: DatabaseAccess, run_slot: RunSlot) -> AsyncIterator[ThreadBench]:
-    """The thread routes over the slot's homes."""
+async def thread_bench(db: DatabaseAccess, run_slot: RunSlot) -> AsyncIterator[ThreadBench]:
+    """The thread routes over the slot's database."""
     ports = PortDirectory()
     ports.install(
         [AUTHENTICATOR.bind(BearerOfTheTest()), MEMBERSHIP_READER.bind(MembershipDirectory())]
     )
     clock = TestClock()
     effects = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
-    threads = Threads(homes.transactions, (ports, effects), clock)
+    threads = Threads(db.transactions, (ports, effects), clock)
     # Тредам без хода карточки не нужны: каталог инструментов пуст.
     cards = ActionCards(AgentToolCatalog(), ports)
     router = build_threads_router(
-        (threads, History(homes.transactions, threads, cards)), person_mount(ports)
+        (threads, History(db.transactions, threads, cards)), person_mount(ports)
     )
     async with client_of(build_probe_app(extra=(router,)).app) as http:
-        yield ThreadBench(http, homes, run_slot, ports, clock)
+        yield ThreadBench(http, db, run_slot, ports, clock)

@@ -52,13 +52,13 @@ PLACED = TaskPlacementRecord
 
 
 def scope_of_departure(event: MemberRemoved, scope: TenancyScope) -> TenancyScope:
-    """The departed person in the workspace they left, in the event's home."""
-    return TenancyScope(scope.home, event.user_id, event.org_id)
+    """The departed person in the workspace they left, in the database."""
+    return TenancyScope(event.user_id, event.org_id)
 
 
 def scope_of_workspace(event: ProjectDeleted, scope: TenancyScope) -> TenancyScope:
     """The event's person in the workspace whose project went."""
-    return TenancyScope(scope.home, scope.user_id, event.org_id)
+    return TenancyScope(scope.user_id, event.org_id)
 
 
 async def follow_departure(

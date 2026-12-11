@@ -3,7 +3,6 @@ person may see (memory plan §3.3, step 3)."""
 
 import uuid
 
-from gorbusha.core.kernel.homes import Home
 from tests.features.billing.people_bench import bearer
 from tests.features.memory.facts_api_bench import START, FactsBench
 
@@ -24,7 +23,7 @@ async def test_candidates_come_first_and_the_counts_cover_every_page(
             {"status": "forgotten", "ended_reason": "forgot", "ended_at": START},
         ],
     )
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     first = (await facts_bench.http.get(URL, params={"limit": 2}, headers=headers)).json()
     second = (
@@ -65,7 +64,7 @@ async def test_a_workspaces_fact_is_seen_only_while_the_person_is_in_it(
 ) -> None:
     person, org = uuid.uuid4(), uuid.uuid4()
     (fact,) = await facts_bench.add(person, [{"org_id": org}])
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     outside = (await facts_bench.http.get(URL, headers=headers)).json()
     facts_bench.spaces.of[person] = {org}
@@ -94,7 +93,7 @@ async def test_a_meetings_fact_names_the_meeting_as_titled_now(facts_bench: Fact
         ],
     )
 
-    items = (await facts_bench.http.get(URL, headers=bearer((Home.RU, person)))).json()["items"]
+    items = (await facts_bench.http.get(URL, headers=bearer(person))).json()["items"]
 
     sources = [item["source"] for item in reversed(items)]
     assert sources[0]["title"] == "Northwind pricing call"
@@ -107,7 +106,7 @@ async def test_another_persons_facts_are_never_listed_and_a_bad_cursor_is_refuse
 ) -> None:
     person, other = uuid.uuid4(), uuid.uuid4()
     await facts_bench.add(other, [{"statement": "Someone else's"}])
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     seen = (await facts_bench.http.get(URL, headers=headers)).json()
     broken = await facts_bench.http.get(URL, params={"cursor": "nope"}, headers=headers)

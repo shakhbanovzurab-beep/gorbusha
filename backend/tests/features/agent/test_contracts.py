@@ -7,7 +7,6 @@ import pytest
 
 from gorbusha.composition.features import FEATURES
 from gorbusha.core.events.domain_event import DomainEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.agent import contracts
@@ -72,11 +71,11 @@ def request(scope: TenancyScope, origin_key: str) -> ProposalRequest:
 
 
 def test_a_proposal_is_made_as_a_person_with_a_bounded_origin_key() -> None:
-    person = TenancyScope(Home.EU, user_id=uuid.uuid4())
+    person = TenancyScope(user_id=uuid.uuid4())
 
     assert request(person, "digest:1").origin_key == "digest:1"
     with pytest.raises(ValueError, match="от имени человека"):
-        request(TenancyScope(Home.EU), "digest:1")
+        request(TenancyScope(), "digest:1")
     with pytest.raises(ValueError, match="120"):
         request(person, "k" * 121)
 

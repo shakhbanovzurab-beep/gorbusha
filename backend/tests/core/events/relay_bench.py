@@ -6,28 +6,27 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.pool import QueuePool
 
-from gorbusha.core.db.engines import HomeDatabases
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.engines import Databases
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.delivery import EventDeliveryPayload
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
 from tests.core.events.bench import NoteState, NoteWritten
 
 
-def connections_in_use(databases: HomeDatabases) -> int:
-    """Connections the process holds in every home's pool right now."""
-    pools = [databases.engine(home).pool for home in Home]
-    return sum(pool.checkedout() for pool in pools if isinstance(pool, QueuePool))
+def connections_in_use(databases: Databases) -> int:
+    """Connections the process holds in its pool right now."""
+    pool = databases.engine().pool
+    return pool.checkedout() if isinstance(pool, QueuePool) else 0
 
 
 @dataclass
 class RecordingSender:
     """Records each send and the connections held at that moment; raises planned failures."""
 
-    databases: HomeDatabases
+    databases: Databases
     # Сбой по номеру попытки отправки, с единицы.
     failures: dict[int, Exception] = field(default_factory=dict)
     before_first_send: Callable[[], Awaitable[None]] | None = None
@@ -57,10 +56,10 @@ class RecordingSender:
 
 
 async def write_notes(
-    transactions: HomeTransactions, outbox: EventOutbox, home: Home, count: int
+    transactions: Transactions, outbox: EventOutbox, count: int
 ) -> list[uuid.UUID]:
-    """Write `count` probe events in one transaction of the home; return their ids."""
-    async with transactions.begin(TenancyScope(home)) as session:
+    """Write `count` probe events in one transaction of the database; return their ids."""
+    async with transactions.begin(TenancyScope()) as session:
         return [
             await outbox.add(session, NoteWritten(record_id=uuid.uuid4(), state=NoteState.DRAFT))
             for _ in range(count)

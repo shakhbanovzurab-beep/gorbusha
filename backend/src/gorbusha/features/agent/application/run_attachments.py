@@ -11,7 +11,7 @@ the bucket expires after three days.
 """
 
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any, Final
 
@@ -20,10 +20,9 @@ from sqlalchemy import select, update
 
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.ai.requests import MAX_IMAGE_BYTES, ImagePart
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.documents.extraction import DocumentReader, ExtractionError
 from gorbusha.core.documents.formats import FileKind, sniff
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.storage.errors import ObjectNotFoundError, StorageUnavailableError
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.agent.application.result_pages import ResultPages
@@ -63,8 +62,8 @@ class AttachmentReader:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        storage: tuple[Mapping[Home, ObjectStorage], DocumentReader, ResultPages],
+        transactions: Transactions,
+        storage: tuple[ObjectStorage, DocumentReader, ResultPages],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
@@ -146,7 +145,7 @@ class AttachmentReader:
         self, payload: TurnPayload, attached: Attached, room: int
     ) -> tuple[dict[str, JsonValue], ImagePart | None]:
         """What the attachment is, read: an image, or a document's text kept and noted."""
-        data = await self._bytes(payload.home, attached.key)
+        data = await self._bytes(attached.key)
         sniffed = sniff(attached.name, data)
         if sniffed.kind is FileKind.IMAGE and sniffed.media_type is not None:
             if len(data) > MAX_IMAGE_BYTES:
@@ -168,12 +167,12 @@ class AttachmentReader:
             note["ref"] = str(await self._pages.keep(context, ATTACHMENT_RESULT, read.text))
         return note, None
 
-    async def _bytes(self, home: Home, key: str) -> bytes:
+    async def _bytes(self, key: str) -> bytes:
         """The object's bytes, at most files' cap for an attachment."""
         chunks: list[bytes] = []
         size = 0
         try:
-            async with self._objects[home].open(key) as stream:
+            async with self._objects.open(key) as stream:
                 async for chunk in stream.chunks(CHUNK):
                     size += len(chunk)
                     if size > READ_BYTES:

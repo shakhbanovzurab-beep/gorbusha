@@ -1,8 +1,8 @@
-"""The outbox relay of one home: claim due events, queue their deliveries, mark them.
+"""The outbox relay of the database: claim due events, queue their deliveries, mark them.
 
-A tick runs as a periodic task per home (`events.relay_outbox`), so an outage of one home
+A tick runs as a periodic task (`events.relay_outbox`), so an outage of the database
 never stops the other (§13.2). A tick drains: it runs pass after pass while each pass
-claimed a full batch, until the home has no due rows, Valkey stops answering or the drain
+claimed a full batch, until the database has no due rows, Valkey stops answering or the drain
 budget runs out (F1 audit OD-4). A tick cut by the budget is counted: a lasting load above
 what a tick drains is the revisit trigger of §12. A pass takes three steps and holds no
 transaction while it talks to Valkey (§14 rule 1):
@@ -36,7 +36,6 @@ from gorbusha.core.events.delivery import EventDeliveryPayload
 from gorbusha.core.events.publishing import PublishSpans
 from gorbusha.core.events.records import OutboxMessage
 from gorbusha.core.events.resources import EventResources
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError, UnregisteredTaskError
@@ -70,10 +69,9 @@ class ClaimedEvent:
     request_id: str | None
     occurred_at: datetime
 
-    def delivery(self, home: Home) -> EventDeliveryPayload:
+    def delivery(self) -> EventDeliveryPayload:
         """The payload every subscriber's delivery task receives."""
         return EventDeliveryPayload(
-            home=home,
             user_id=self.user_id,
             org_id=self.org_id,
             event_id=self.id,
@@ -105,7 +103,7 @@ class RelayPass:
 
 
 class OutboxRelay:
-    """Passes the events of a home's outbox to the delivery tasks of their subscribers."""
+    """Passes the events of the database's outbox to the delivery tasks of their subscribers."""
 
     def __init__(self, resources: EventResources, sender: DeliverySender) -> None:
         self._catalog = resources.catalog
@@ -115,33 +113,31 @@ class OutboxRelay:
         self._limits = resources.relay_limits
         self._sender = sender
 
-    async def relay(self, home: Home) -> RelayPass:
-        """One tick over the home's due events: passes while each claims a full batch."""
+    async def relay(self) -> RelayPass:
+        """One tick over the database's due events: passes while each claims a full batch."""
         started = time.monotonic()
         tick, passes = RelayPass(), 0
-        while claimed := await self._claim(home):
+        while claimed := await self._claim():
             passes += 1
-            result, queue_down = await self._pass_on(home, claimed)
-            await self._settle(home, result)
+            result, queue_down = await self._pass_on(claimed)
+            await self._settle(result)
             tick.add(result)
             if queue_down or len(claimed) < self._limits.batch:
                 break
             if time.monotonic() - started >= self._limits.drain_budget.total_seconds():
-                self._metrics.count_budget_exhausted(home)
+                self._metrics.count_budget_exhausted()
                 log.warning(
                     "Relay исчерпал бюджет тика: в outbox остались готовые события",
-                    home=home.value,
                     passes=passes,
                 )
                 break
-        self._metrics.observe_tick(home, passes, tick.rows)
+        self._metrics.observe_tick(passes, tick.rows)
         if not passes:
             return tick
         if tick.published:
-            self._metrics.count_published(home, len(tick.published))
+            self._metrics.count_published(len(tick.published))
         log.info(
             "Relay передал события outbox",
-            home=home.value,
             passes=passes,
             published=len(tick.published),
             held_back=len(tick.held_back),
@@ -149,7 +145,7 @@ class OutboxRelay:
         )
         return tick
 
-    async def _claim(self, home: Home) -> list[ClaimedEvent]:
+    async def _claim(self) -> list[ClaimedEvent]:
         due = (
             select(OutboxMessage.id)
             .where(OutboxMessage.published_at.is_(None), OutboxMessage.available_at <= func.now())
@@ -174,38 +170,36 @@ class OutboxRelay:
             )
             .execution_options(**BULK)
         )
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             rows = (await session.execute(claim)).all()
         # UUIDv7 растёт со временем: события передаются в порядке записи.
         return sorted((ClaimedEvent(*row) for row in rows), key=lambda event: event.id)
 
-    async def _pass_on(self, home: Home, claimed: Sequence[ClaimedEvent]) -> tuple[RelayPass, bool]:
+    async def _pass_on(self, claimed: Sequence[ClaimedEvent]) -> tuple[RelayPass, bool]:
         """Queue the deliveries; True as well when Valkey stopped answering mid-pass."""
         result = RelayPass()
         for index, event in enumerate(claimed):
             routes = self._catalog.routes_of(event.event_type)
             if routes is None:
-                self._metrics.count_held_back(home, "unknown_event_type")
+                self._metrics.count_held_back("unknown_event_type")
                 log.error(
                     "Тип события outbox не известен этому образу: событие отложено",
-                    home=home.value,
                     event_type=event.event_type,
                     event_id=str(event.id),
                 )
                 result.held_back.append(event.id)
                 continue
             try:
-                await self._send(home, event, routes)
+                await self._send(event, routes)
             except TaskQueueUnavailableError:
-                self._metrics.count_held_back(home, "queue_unavailable")
+                self._metrics.count_held_back("queue_unavailable")
                 result.held_back.append(event.id)
                 result.released.extend(rest.id for rest in claimed[index + 1 :])
                 return result, True
             except UnregisteredTaskError:
-                self._metrics.count_held_back(home, "unregistered_delivery")
+                self._metrics.count_held_back("unregistered_delivery")
                 log.exception(
                     "Задача доставки не зарегистрирована в процессе: событие отложено",
-                    home=home.value,
                     event_type=event.event_type,
                     event_id=str(event.id),
                 )
@@ -214,18 +208,18 @@ class OutboxRelay:
             result.published.append(event.id)
         return result, False
 
-    async def _send(self, home: Home, event: ClaimedEvent, routes: Sequence[DeliveryRoute]) -> None:
+    async def _send(self, event: ClaimedEvent, routes: Sequence[DeliveryRoute]) -> None:
         if not routes:
             return
-        payload = event.delivery(home)
+        payload = event.delivery()
         with self._spans.publishing(
             event.id, event.event_type, event.traceparent, event.request_id
         ):
             for route in routes:
                 await self._sender.send(route.task, payload)
 
-    async def _settle(self, home: Home, result: RelayPass) -> None:
-        async with self._transactions.begin(TenancyScope(home)) as session:
+    async def _settle(self, result: RelayPass) -> None:
+        async with self._transactions.begin(TenancyScope()) as session:
             if result.published:
                 await self._mark_published(session, result.published)
             if result.held_back:

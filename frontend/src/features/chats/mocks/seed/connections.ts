@@ -122,10 +122,9 @@ const LUMEN_CHATS: [Seed, number, number][] = [
   ],
 ];
 
-function settings(home: ChatSettings["home"]): ChatSettings {
+function settings(): ChatSettings {
   return {
     retention_days: 90,
-    home,
     messengers: [
       { messenger: "telegram", bot_username: "GorbushaLeoBot" },
       { messenger: "slack", app_name: "Leo" },
@@ -135,8 +134,8 @@ function settings(home: ChatSettings["home"]): ChatSettings {
 }
 
 export function seedConnections(demo: ChatsDemo) {
-  demo.settings.set(LUMEN, settings("eu"));
-  demo.settings.set(NORTHWIND, settings("ru"));
+  demo.settings.set(LUMEN, settings());
+  demo.settings.set(NORTHWIND, settings());
   for (const [seed, days, messages] of LUMEN_CHATS)
     demo.connections.set(seed.id, connection(LUMEN, seed, days, messages));
   const pilot = connection(

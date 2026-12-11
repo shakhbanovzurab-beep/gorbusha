@@ -9,7 +9,6 @@ import sqlalchemy as sa
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.declaration import TaskDeclaration
@@ -30,6 +29,7 @@ from gorbusha.features.files.contracts import UPLOADS, ClaimedObject
 from gorbusha.features.files.domain.purposes import UploadPurpose
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 class Uploads:
@@ -64,30 +64,30 @@ class Tasks:
         return "task-1"
 
 
-async def seed_vendor(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
+async def seed_vendor(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
     user, org, vendor = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(Vendor(id=vendor, org_id=org, name="Acme", normalized_name="acme"))
     return user, org, vendor
 
 
-def service(homes: DatabaseAccess, tasks: Tasks, uploads: Uploads) -> PriceLists:
+def service(db: DatabaseAccess, tasks: Tasks, uploads: Uploads) -> PriceLists:
     ports = PortDirectory()
     ports.install([UPLOADS.bind(uploads)])
-    return PriceLists(homes.transactions, ports, tasks)
+    return PriceLists(db.transactions, ports, tasks)
 
 
 async def test_a_price_list_is_created_and_its_parse_queued(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    user, org, vendor = await seed_vendor(homes)
+    user, org, vendor = await seed_vendor(db)
     upload = uuid.uuid4()
     tasks = Tasks()
-    price_lists = service(homes, tasks, Uploads(upload))
+    price_lists = service(db, tasks, Uploads(upload))
 
     facts = await price_lists.create(
-        Home.RU, org, user, PriceListDraft(vendor, PriceListKind.PRICE, upload, "November")
+        org, user, PriceListDraft(vendor, PriceListKind.PRICE, upload, "November")
     )
 
     assert (facts.vendor_name, facts.kind, facts.status, facts.items_count) == (
@@ -100,11 +100,9 @@ async def test_a_price_list_is_created_and_its_parse_queued(
     assert task[0].name == "catalog.parse_price_list"
     payload = task[1]
     assert isinstance(payload, ParsePriceListPayload)
-    assert (payload.home, payload.org_id, payload.price_list_id) == (Home.RU, org, facts.id)
+    assert (payload.org_id, payload.price_list_id) == (org, facts.id)
     assert payload.file_key.startswith("transient/")
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         record = await session.get(PriceList, facts.id)
         run = await session.scalar(
             sa.select(PriceListImport).where(PriceListImport.price_list_id == facts.id)
@@ -120,54 +118,54 @@ async def test_a_price_list_is_created_and_its_parse_queued(
 
 
 async def test_a_replacement_keeps_the_list_and_queues_again(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    user, org, vendor = await seed_vendor(homes)
+    user, org, vendor = await seed_vendor(db)
     tasks = Tasks()
-    price_lists = service(homes, tasks, Uploads(uuid.uuid4()))
+    price_lists = service(db, tasks, Uploads(uuid.uuid4()))
     created = await price_lists.create(
-        Home.RU, org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
+        org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
     )
 
-    replaced = await price_lists.replace(Home.RU, org, user, created.id, uuid.uuid4())
+    replaced = await price_lists.replace(org, user, created.id, uuid.uuid4())
 
     assert replaced.id == created.id
     assert replaced.status == "processing"
     assert len(tasks.sent) == 2
 
 
-async def test_an_unknown_vendor_is_not_found(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_an_unknown_vendor_is_not_found(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    user, org, _ = await seed_vendor(homes)
-    price_lists = service(homes, Tasks(), Uploads(uuid.uuid4()))
+    user, org, _ = await seed_vendor(db)
+    price_lists = service(db, Tasks(), Uploads(uuid.uuid4()))
 
     with pytest.raises(AppError) as raised:
         await price_lists.create(
-            Home.RU, org, user, PriceListDraft(uuid.uuid4(), PriceListKind.PRICE, uuid.uuid4())
+            org, user, PriceListDraft(uuid.uuid4(), PriceListKind.PRICE, uuid.uuid4())
         )
 
     assert raised.value.code == "vendor_not_found"
 
 
 async def test_a_refresh_parses_the_stored_file_again(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    user, org, vendor = await seed_vendor(homes)
+    user, org, vendor = await seed_vendor(db)
     tasks = Tasks()
-    price_lists = service(homes, tasks, Uploads(uuid.uuid4()))
+    price_lists = service(db, tasks, Uploads(uuid.uuid4()))
     created = await price_lists.create(
-        Home.RU, org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
+        org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
     )
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         record = await session.get(PriceList, created.id)
         assert record is not None
         record.status = "ready"
         record.items_count = 3
         record.error_code = "no_rows"
 
-    refreshed = await price_lists.refresh(Home.RU, org, user, created.id)
+    refreshed = await price_lists.refresh(org, user, created.id)
 
     assert (refreshed.status, refreshed.items_count, refreshed.error_code) == (
         "processing",
@@ -181,39 +179,36 @@ async def test_a_refresh_parses_the_stored_file_again(
     assert second.file_key == first.file_key
 
 
-async def test_a_running_import_cannot_be_refreshed(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_a_running_import_cannot_be_refreshed(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    user, org, vendor = await seed_vendor(homes)
-    price_lists = service(homes, Tasks(), Uploads(uuid.uuid4()))
+    user, org, vendor = await seed_vendor(db)
+    price_lists = service(db, Tasks(), Uploads(uuid.uuid4()))
     created = await price_lists.create(
-        Home.RU, org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
+        org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
     )
 
     with pytest.raises(AppError) as raised:
-        await price_lists.refresh(Home.RU, org, user, created.id)
+        await price_lists.refresh(org, user, created.id)
 
     assert raised.value.code == "price_list_processing"
 
 
 async def test_a_list_and_its_offers_move_to_another_supplier(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    user, org, first = await seed_vendor(homes)
+    user, org, first = await seed_vendor(db)
     second = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(Vendor(id=second, org_id=org, name="Beta", normalized_name="beta"))
     tasks = Tasks()
-    price_lists = service(homes, tasks, Uploads(uuid.uuid4()))
+    price_lists = service(db, tasks, Uploads(uuid.uuid4()))
     created = await price_lists.create(
-        Home.RU, org, user, PriceListDraft(first, PriceListKind.PRICE, uuid.uuid4())
+        org, user, PriceListDraft(first, PriceListKind.PRICE, uuid.uuid4())
     )
     await PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
     )._write(
-        Home.RU,
         org,
         created.id,
         ParseResult(
@@ -234,12 +229,10 @@ async def test_a_list_and_its_offers_move_to_another_supplier(
         ),
     )
 
-    moved = await price_lists.reassign(Home.RU, org, user, created.id, second)
+    moved = await price_lists.reassign(org, user, created.id, second)
 
     assert (moved.vendor_id, moved.vendor_name) == (second, "Beta")
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         offer = await session.scalar(
             sa.select(ProductOffer).where(ProductOffer.price_list_id == created.id)
         )
@@ -252,23 +245,23 @@ async def test_a_list_and_its_offers_move_to_another_supplier(
 
 
 async def test_a_running_list_cannot_move_and_the_target_must_exist(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    user, org, vendor = await seed_vendor(homes)
-    price_lists = service(homes, Tasks(), Uploads(uuid.uuid4()))
+    user, org, vendor = await seed_vendor(db)
+    price_lists = service(db, Tasks(), Uploads(uuid.uuid4()))
     created = await price_lists.create(
-        Home.RU, org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
+        org, user, PriceListDraft(vendor, PriceListKind.PRICE, uuid.uuid4())
     )
 
     with pytest.raises(AppError) as running:
-        await price_lists.reassign(Home.RU, org, user, created.id, uuid.uuid4())
+        await price_lists.reassign(org, user, created.id, uuid.uuid4())
     assert running.value.code == "price_list_processing"
 
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         record = await session.get(PriceList, created.id)
         assert record is not None
         record.status = "ready"
     with pytest.raises(AppError) as unknown:
-        await price_lists.reassign(Home.RU, org, user, created.id, uuid.uuid4())
+        await price_lists.reassign(org, user, created.id, uuid.uuid4())
     assert unknown.value.code == "vendor_not_found"

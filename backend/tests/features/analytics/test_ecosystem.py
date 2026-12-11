@@ -1,4 +1,4 @@
-"""The operator's ecosystem projection: both homes once and its reconciliation (G6.4)."""
+"""The operator's ecosystem projection: the database once and its reconciliation (G6.4)."""
 
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -9,7 +9,6 @@ from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.ecosystem import EcosystemDashboardReads
@@ -39,7 +38,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -59,26 +58,23 @@ def ports() -> PortDirectory:
     return directory
 
 
-async def test_the_ecosystem_counts_both_homes_once(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
-    draft = await drafts.create(Home.RU, store, user)
+async def test_the_ecosystem_counts_each_order_once(db: DatabaseAccess, run_slot: RunSlot) -> None:
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
+    draft = await drafts.create(store, user)
     added = await drafts.add_items(
-        Home.RU,
         store,
         draft.id,
         [AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)],
     )
-    await sender.send(Home.RU, store, user, added.id)
+    await sender.send(store, user, added.id)
     day = BUSINESS.date_of(datetime.now(UTC))
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
         await workers.gate.verify_at_start()
         await EcosystemProjector(workers.transactions, ports(), BUSINESS).rebuild_day(day)
-    facts = await EcosystemDashboardReads(homes.transactions, BUSINESS).read(
+    facts = await EcosystemDashboardReads(db.transactions, BUSINESS).read(
         EcosystemPeriod.MONTH, today=day
     )
     contract = ecosystem_contract(facts)
@@ -108,26 +104,25 @@ async def test_the_ecosystem_counts_both_homes_once(
 
 
 async def test_reconciliation_detects_a_deleted_source_and_rebuilds_the_day(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    store, user, offers = await seed(homes)
-    drafts, sender, _ = services(homes)
-    draft = await drafts.create(Home.RU, store, user)
+    store, user, offers = await seed(db)
+    drafts, sender, _ = services(db)
+    draft = await drafts.create(store, user)
     added = await drafts.add_items(
-        Home.RU,
         store,
         draft.id,
         [AddLine(supplier, product, index + 1) for index, (supplier, product) in enumerate(offers)],
     )
-    await sender.send(Home.RU, store, user, added.id)
+    await sender.send(store, user, added.id)
     day = BUSINESS.date_of(datetime.now(UTC))
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
         await workers.gate.verify_at_start()
         projector = AnalyticsProjector(workers.transactions, ports(), BUSINESS)
-        await projector.rebuild_day(Home.RU, day)
-        async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+        await projector.rebuild_day(day)
+        async with db.transactions.begin(TenancyScope(user, store)) as session:
             await session.execute(delete(Order).where(Order.supplier_org_id == offers[0][0]))
         metrics = AnalyticsMetrics(workers.registry)
         reconciler = AnalyticsReconciler(
@@ -136,22 +131,20 @@ async def test_reconciliation_detects_a_deleted_source_and_rebuilds_the_day(
             ReconcilerParts(projector, EventOutbox(EventTypes((ProjectionDrift,))), metrics),
             BUSINESS,
         )
-        assert await reconciler.reconcile_range(Home.RU, 1) == 2
-        assert metrics.value(Home.RU) == 2
-        assert await reconciler.reconcile_range(Home.RU, 1) == 0
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, user, store), read_only=True
-    ) as session:
+        assert await reconciler.reconcile_range(1) == 2
+        assert metrics.value() == 2
+        assert await reconciler.reconcile_range(1) == 0
+    async with db.transactions.begin(TenancyScope(user, store), read_only=True) as session:
         row = await session.get(AccountDaily, (store, day))
         assert row is not None
         assert (row.orders, row.purchases) == (1, Decimal("2400.00"))
     events = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT event_type FROM outbox_messages WHERE event_type = %s",
         ("analytics.projection.drift",),
     )
     assert events == [{"event_type": "analytics.projection.drift"}]
-    async with homes.transactions.begin(TenancyScope(Home.RU), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(), read_only=True) as session:
         state = await session.get(ProjectionState, "analytics.reconcile")
         assert state is not None
         assert state.state == "ok"

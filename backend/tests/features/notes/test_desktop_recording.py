@@ -14,7 +14,6 @@ from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.notes.application.notes_model import NotesModel
@@ -39,7 +38,7 @@ from tests.features.notes.no_archive import NO_ARCHIVE
 from tests.features.notes.recording_bench import RecordingBench, ffmpeg
 from tests.features.notes.scribe_answers import scribe
 from tests.features.notes.test_imports import TRANSCRIPTIONS
-from tests.harness.database_access import ProcessShape, open_database_access, slot_urls
+from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
 
 ME, THEM = 0, 1
@@ -77,7 +76,7 @@ def recognised() -> httpx.Response:
 async def state_of(
     bench: RecordingBench, owner: uuid.UUID, meeting_id: uuid.UUID, run_id: uuid.UUID
 ) -> tuple[MeetingRecord, RunRecord, list[tuple[int, int | None, str, str]], list[str]]:
-    async with bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with bench.db.transactions.begin(TenancyScope(owner)) as session:
         meeting = await session.get(MeetingRecord, meeting_id)
         run = await session.get(RunRecord, run_id)
         rows = await session.execute(
@@ -105,7 +104,7 @@ async def test_a_longer_recording_counts_once_replaces_the_live_lines_and_finds_
 ) -> None:
     owner = uuid.uuid4()
     meeting_id = await live_meeting(recording_bench, owner, seconds=60, lines=LIVE)
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
         session.add(OwnNotesRecord(id=uuid.uuid4(), session_id=meeting_id, user_id=owner,
                                    markdown="My own words.", version=3, client="macos",
                                    updated_at=recording_bench.clock.now))  # fmt: skip
@@ -115,7 +114,7 @@ async def test_a_longer_recording_counts_once_replaces_the_live_lines_and_finds_
     ran = await recording_bench.drive()
 
     meeting, run, lines, roles = await state_of(recording_bench, owner, meeting_id, run_id)
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
         own = await session.scalar(select(OwnNotesRecord.markdown).where(
             OwnNotesRecord.session_id == meeting_id))  # fmt: skip
     assert ran == [Stage.INTAKE, Stage.TRANSCRIBE, Stage.ALIGN, Stage.FINDINGS, Stage.WRITE_UP]
@@ -133,7 +132,7 @@ async def test_a_recording_adding_more_than_the_minutes_left_is_not_processed(
     recording_bench: RecordingBench, call_recording: Path
 ) -> None:
     owner = uuid.uuid4()
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
         await recording_bench.minutes.meeting_deleted(
             session, owner, (uuid.uuid4(), recording_bench.clock.now), 119 * 60
         )
@@ -155,7 +154,7 @@ async def test_a_write_up_the_person_chose_is_left_as_it_was(
 ) -> None:
     owner, chosen = uuid.uuid4(), uuid.uuid4()
     meeting_id = await live_meeting(recording_bench, owner, seconds=60, lines=LIVE)
-    async with recording_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
         session.add(NotesRecord(session_id=meeting_id, user_id=owner, write_up={"sections": []},
                                 write_up_template="oneOnOne", write_up_run_id=chosen,
                                 write_up_automatic=False))  # fmt: skip
@@ -165,17 +164,17 @@ async def test_a_write_up_the_person_chose_is_left_as_it_was(
         NotesMetrics(CollectorRegistry()),
     )
     stage = WriteUpStage(
-        recording_bench.homes.transactions,
+        recording_bench.db.transactions,
         (PortDirectory(), EventOutbox(EventTypes(NOTES.events)), model, NO_ARCHIVE),
         10_000,
     )
-    scope = TenancyScope(Home.EU, owner)
+    scope = TenancyScope(owner)
 
     await stage.run(
         StageWork(scope, uuid.uuid4(), meeting_id, RunSource.RECORDING, Stage.WRITE_UP, 1)
     )
 
-    async with recording_bench.homes.transactions.begin(scope) as session:
+    async with recording_bench.db.transactions.begin(scope) as session:
         notes = await session.get(NotesRecord, meeting_id)
     assert notes is not None
     assert (notes.write_up_run_id, notes.write_up_template) == (chosen, "oneOnOne")
@@ -191,20 +190,18 @@ async def test_a_recording_waits_while_its_meeting_goes_on_and_starts_once_it_en
     shape = ProcessShape(role=ProcessRole.WORKERS)
 
     await uploaded(recording_bench, owner, meeting_id, call_recording)
-    async with open_database_access(slot_urls(run_slot), shape) as workers:
+    async with open_database_access(slot_url(run_slot), shape) as workers:
         recovery = RunRecovery(
             workers.transactions,
             (recording_bench.engine, PipelineMetrics(CollectorRegistry())),
             lambda: later,
         )
-        while_live = await recovery.run(Home.EU)
-        async with recording_bench.homes.transactions.begin(
-            TenancyScope(Home.EU, owner)
-        ) as session:
+        while_live = await recovery.run()
+        async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
             meeting = await session.get(MeetingRecord, meeting_id)
             assert meeting is not None
             meeting.status, meeting.ended_at = "completed", recording_bench.clock.now
-        after_end = await recovery.run(Home.EU)
+        after_end = await recovery.run()
 
     assert (while_live, after_end) == (0, 1)
     assert [p.stage for p in recording_bench.sent.payloads] == [Stage.INTAKE]

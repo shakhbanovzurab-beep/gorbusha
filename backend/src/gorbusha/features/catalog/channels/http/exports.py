@@ -7,13 +7,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.application.exports import (
-    CatalogExports,
-    ExportDraft,
-    ExportFacts,
-)
+from gorbusha.features.catalog.application.exports import CatalogExports, ExportDraft, ExportFacts
 from gorbusha.features.catalog.channels.http.access import AccountAccess, require_prices
 
 
@@ -54,7 +50,7 @@ def export_out(facts: ExportFacts) -> ExportOut:
 
 
 def build_exports_router(
-    exports: CatalogExports, transactions: HomeTransactions, ports: PortDirectory
+    exports: CatalogExports, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The supplier's export jobs."""
     router = APIRouter(prefix="/v1/catalog", tags=["catalog"])
@@ -66,7 +62,6 @@ def build_exports_router(
     ) -> ExportOut:
         """Queue the file; the worker writes it and the status answers the link."""
         facts = await exports.create(
-            access.home,
             access.account_id,
             access.user_id,
             ExportDraft(
@@ -84,8 +79,6 @@ def build_exports_router(
         export_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
     ) -> ExportOut:
         """The job's state, its size and a 15-minute download link when ready."""
-        return export_out(
-            await exports.status(access.home, access.account_id, access.user_id, export_id)
-        )
+        return export_out(await exports.status(access.account_id, access.user_id, export_id))
 
     return router

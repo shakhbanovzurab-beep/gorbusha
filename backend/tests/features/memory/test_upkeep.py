@@ -1,4 +1,4 @@
-"""Memory's upkeep, departures and invariant: the pass is idempotent per day and home, faded facts
+"""Memory's upkeep, departures and invariant: the pass is idempotent per day, faded facts
 and unanswered candidates expire but the draft's never do, ended rows go after their day and
 traces older than 90 days are dropped (MM-D9), a left workspace's facts vanish and are erased
 after 7 days unless the person is back, a deleted workspace's go at once, a deleted meeting's
@@ -8,7 +8,6 @@ MM-D4)."""
 import uuid
 from datetime import timedelta
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.application.switch import MemorySwitch
@@ -25,7 +24,7 @@ async def test_the_daily_pass_expires_deletes_traces_and_queues_once_a_day(
     upkeep_bench: UpkeepBench,
 ) -> None:
     person = uuid.uuid4()
-    await upkeep_bench.valkey.delete(cursor_key(Home.RU, NOW.date().isoformat()))
+    await upkeep_bench.valkey.delete(cursor_key(NOW.date().isoformat()))
     old_trace = await upkeep_bench.trace(person, NOW - timedelta(days=91))
     lately, *_ = await upkeep_bench.add(
         person,
@@ -51,9 +50,9 @@ async def test_the_daily_pass_expires_deletes_traces_and_queues_once_a_day(
         ],
     )  # fmt: skip
 
-    first = await upkeep_bench.upkeep.run(Home.RU)
-    again = await upkeep_bench.upkeep.run(Home.RU)
-    tended = await upkeep_bench.upkeep.tend(TenancyScope(Home.RU, person))
+    first = await upkeep_bench.upkeep.run()
+    again = await upkeep_bench.upkeep.run()
+    tended = await upkeep_bench.upkeep.tend(TenancyScope(person))
     rows = await upkeep_bench.rows(person)
 
     assert first >= 1
@@ -66,7 +65,7 @@ async def test_the_daily_pass_expires_deletes_traces_and_queues_once_a_day(
     }  # fmt: skip
     assert await upkeep_bench.traces(person) == {lately}
     assert old_trace not in await upkeep_bench.traces(person)
-    assert (TenancyScope(Home.RU, person), SummaryTrigger.UPKEEP) in upkeep_bench.queued
+    assert (TenancyScope(person), SummaryTrigger.UPKEEP) in upkeep_bench.queued
     expired = {"source": "user_statement", "answer": "expired"}
     assert upkeep_bench.registry.get_sample_value(CANDIDATES, expired) == 1
 
@@ -78,11 +77,11 @@ async def test_a_left_workspace_s_facts_are_erased_after_a_week_unless_the_perso
     await upkeep_bench.add(leaver, [{"statement": "Team's", "org_id": org}, {"statement": "Own"}])
     await upkeep_bench.add(returner, [{"statement": "Team's", "org_id": org}])
     for person in (leaver, returner):
-        async with upkeep_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as s:
+        async with upkeep_bench.db.transactions.begin(TenancyScope(person)) as s:
             await upkeep_bench.departures.left(s, person, org, NOW - timedelta(days=8))
     upkeep_bench.spaces.of[returner] = {org}
 
-    await upkeep_bench.departures.settle(Home.RU)
+    await upkeep_bench.departures.settle()
     left, back = await upkeep_bench.rows(leaver), await upkeep_bench.rows(returner)
 
     assert set(left) == {"Own"}
@@ -96,20 +95,18 @@ async def test_a_member_again_by_the_delivery_is_not_marked_and_a_deleted_worksp
     person, org = uuid.uuid4(), uuid.uuid4()
     await upkeep_bench.add(person, [{"statement": "Team's", "org_id": org}, {"statement": "Own"}])
     upkeep_bench.spaces.of[person] = {org}
-    async with upkeep_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with upkeep_bench.db.transactions.begin(TenancyScope(person)) as session:
         await upkeep_bench.departures.left(session, person, org, NOW)
     marked = (await upkeep_bench.rows(person))["Team's"].erase_after
 
-    erased = await upkeep_bench.departures.workspace_deleted(Home.RU, org)
+    erased = await upkeep_bench.departures.workspace_deleted(org)
 
     assert marked is None
     assert erased == 1
     assert set(await upkeep_bench.rows(person)) == {"Own"}
 
 
-async def test_a_deleted_meeting_s_facts_hide_and_return_with_it(
-    upkeep_bench: UpkeepBench,
-) -> None:
+async def test_a_deleted_meeting_s_facts_hide_and_return_with_it(upkeep_bench: UpkeepBench) -> None:
     first, second, meeting, purged = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     heard = {"source_kind": "meeting", "confirmed": False, "source_taint": "external"}
     for person in (first, second):
@@ -119,12 +116,12 @@ async def test_a_deleted_meeting_s_facts_hide_and_return_with_it(
              {"statement": "Heard elsewhere", "source_ref": {"meeting_id": str(purged)}} | heard],
         )  # fmt: skip
 
-    await upkeep_bench.departures.meeting_deleted(Home.RU, meeting, NOW)
-    await upkeep_bench.departures.meeting_deleted(Home.RU, purged, NOW - timedelta(days=8))
+    await upkeep_bench.departures.meeting_deleted(meeting, NOW)
+    await upkeep_bench.departures.meeting_deleted(purged, NOW - timedelta(days=8))
     hidden = await upkeep_bench.rows(first)
     upkeep_bench.meetings.titles[meeting] = "Design review"
-    await upkeep_bench.departures.meeting_restored(Home.RU, meeting)
-    await upkeep_bench.departures.settle(Home.RU)
+    await upkeep_bench.departures.meeting_restored(meeting)
+    await upkeep_bench.departures.settle()
 
     assert hidden["Heard"].erase_after is not None
     for person in (first, second):
@@ -138,10 +135,10 @@ async def test_a_fact_written_by_a_writer_while_memory_is_off_is_counted(
 ) -> None:
     person = uuid.uuid4()
     # Момент выключения — тот же NOW, что у фактов: в долгом прогоне часы ушли бы вперёд.
-    await MemorySwitch(upkeep_bench.homes.transactions, lambda: NOW).turn(
-        Principal(person, Home.RU, 0), enabled=False
+    await MemorySwitch(upkeep_bench.db.transactions, lambda: NOW).turn(
+        Principal(person, 0), enabled=False
     )
-    before = await upkeep_bench.invariants.check(Home.RU)
+    before = await upkeep_bench.invariants.check()
     later = NOW + timedelta(minutes=1)
     await upkeep_bench.add(
         person,
@@ -149,6 +146,6 @@ async def test_a_fact_written_by_a_writer_while_memory_is_off_is_counted(
          {"statement": "Edited", "source_kind": "user_edit", "created_at": later}],
     )  # fmt: skip
 
-    after = await upkeep_bench.invariants.check(Home.RU)
+    after = await upkeep_bench.invariants.check()
 
     assert after == before + 1

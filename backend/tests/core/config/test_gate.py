@@ -10,7 +10,6 @@ from gorbusha.core.config.gate import (
     enforce_production_gate,
 )
 from gorbusha.core.config.loading import ConfigurationError, Settings, load_settings
-from gorbusha.core.kernel.homes import Home
 from tests.core.config.sample_environ import (
     SAMPLE_SECRET,
     local_environ,
@@ -49,12 +48,11 @@ def test_a_safe_staging_configuration_starts() -> None:
     [
         ({"API_DOCS_ENABLED": "true"}, "API_DOCS_ENABLED"),
         ({"LOG_LEVEL": "DEBUG"}, "LOG_LEVEL"),
-        ({"HOME_RU_S3_ENDPOINT_URL": "http://s3.ru.example"}, "HOME_RU_S3_ENDPOINT_URL"),
-        ({"HOME_EU_S3_ENDPOINT_URL": "http://s3.eu.example"}, "HOME_EU_S3_ENDPOINT_URL"),
+        ({"S3_ENDPOINT_URL": "http://s3.eu.example"}, "S3_ENDPOINT_URL"),
         ({"VALKEY_URL": f"redis://:{SAMPLE_SECRET}@valkey.eu.example:6379/0"}, "VALKEY_URL"),
         (
-            {"HOME_RU_DATABASE_URL": f"postgresql://gorbusha_app:{SAMPLE_SECRET}@db.ru/gorbusha"},
-            "HOME_RU_DATABASE_URL",
+            {"DATABASE_URL": f"postgresql://gorbusha_app:{SAMPLE_SECRET}@db.eu/gorbusha"},
+            "DATABASE_URL",
         ),
     ],
 )
@@ -94,15 +92,13 @@ def test_staging_without_trusted_proxies_refuses_start() -> None:
         (without(production_environ(), "EMAIL_LINK_SECRET"), "EMAIL_LINK_SECRET"),
         (production_environ(EMAIL_LINK_SECRET="short-secret"), "EMAIL_LINK_SECRET"),
         (production_environ(CORS_ALLOWED_ORIGINS="*"), "CORS_ALLOWED_ORIGINS"),
-        (without(production_environ(), "HOME_RU_DATABASE_URL"), "HOME_RU_DATABASE_URL"),
-        (without(production_environ(), "HOME_EU_DATABASE_URL"), "HOME_EU_DATABASE_URL"),
-        (without(production_environ(), "HOME_RU_S3_BUCKET"), "HOME_RU_S3_BUCKET"),
-        (without(production_environ(), "HOME_EU_S3_BUCKET"), "HOME_EU_S3_BUCKET"),
+        (without(production_environ(), "DATABASE_URL"), "DATABASE_URL"),
+        (without(production_environ(), "S3_BUCKET"), "S3_BUCKET"),
         (without(production_environ(), "VALKEY_URL"), "VALKEY_URL"),
         (production_environ(LOG_LEVEL="debug"), "LOG_LEVEL"),
         (
-            production_environ(HOME_EU_S3_ENDPOINT_URL="http://s3.eu.example"),
-            "HOME_EU_S3_ENDPOINT_URL",
+            production_environ(S3_ENDPOINT_URL="http://s3.eu.example"),
+            "S3_ENDPOINT_URL",
         ),
         (
             production_environ(VALKEY_URL=f"redis://:{SAMPLE_SECRET}@valkey.eu.example:6379/0"),
@@ -111,25 +107,23 @@ def test_staging_without_trusted_proxies_refuses_start() -> None:
         (without(production_environ(), "ENVIRONMENT"), "ENVIRONMENT"),
         (
             production_environ(
-                HOME_RU_DATABASE_URL=production_database_url(Home.RU).replace(
-                    "verify-full", "require"
-                )
+                DATABASE_URL=production_database_url().replace("verify-full", "require")
             ),
-            "HOME_RU_DATABASE_URL",
+            "DATABASE_URL",
         ),
         (
             production_environ(
-                HOME_EU_DATABASE_URL=f"postgresql://gorbusha_app:{SAMPLE_SECRET}@db.eu/gorbusha"
+                DATABASE_URL=f"postgresql://gorbusha_app:{SAMPLE_SECRET}@db.eu/gorbusha"
             ),
-            "HOME_EU_DATABASE_URL",
+            "DATABASE_URL",
         ),
         (
             production_environ(
-                HOME_EU_MIGRATION_DATABASE_URL=(
+                MIGRATION_DATABASE_URL=(
                     f"postgresql://gorbusha_migrator:{SAMPLE_SECRET}@db.eu/gorbusha?sslmode=prefer"
                 )
             ),
-            "HOME_EU_MIGRATION_DATABASE_URL",
+            "MIGRATION_DATABASE_URL",
         ),
     ],
 )
@@ -168,7 +162,7 @@ def test_valkey_without_tls_at_any_other_address_refuses_start(host: str) -> Non
 
 def test_a_migration_address_with_verified_tls_passes() -> None:
     environ = production_environ(
-        HOME_RU_MIGRATION_DATABASE_URL=production_database_url(Home.RU, role="gorbusha_migrator")
+        MIGRATION_DATABASE_URL=production_database_url(role="gorbusha_migrator")
     )
 
     enforce_production_gate(load_settings(environ))

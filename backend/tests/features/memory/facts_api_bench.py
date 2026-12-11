@@ -1,4 +1,4 @@
-"""The facts' routes over the slot's homes, with the doubles of the readers they call."""
+"""The facts' routes over the slot's database, with the doubles of the readers they call."""
 
 import uuid
 from collections.abc import AsyncIterator, Collection, Mapping, Sequence
@@ -14,7 +14,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import AUTHENTICATOR
@@ -106,10 +105,10 @@ class Meetings:
         )
 
     async def transcript(
-        self, home: Home, viewer: Viewer, meeting_id: uuid.UUID, cursor: str | None, limit: int
+        self, viewer: Viewer, meeting_id: uuid.UUID, cursor: str | None, limit: int
     ) -> TranscriptPage:
         """No transcript is read by memory's lists."""
-        del home, viewer, meeting_id, cursor, limit
+        del viewer, meeting_id, cursor, limit
         raise MeetingNotFoundError
 
     async def readable(
@@ -122,16 +121,16 @@ class Meetings:
 
 @dataclass(frozen=True, slots=True)
 class FactsBench:
-    """The routes, the doubles behind them and the slot's homes."""
+    """The routes, the doubles behind them and the slot's database."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
     spaces: Spaces
     meetings: Meetings
     registry: CollectorRegistry
 
     async def add(self, person: uuid.UUID, rows: Sequence[Mapping[str, object]]) -> list[uuid.UUID]:
-        """Facts of the person in the Russian home, a minute apart in the given order."""
+        """Facts of the person , a minute apart in the given order."""
         ids = [uuid.uuid4() for _ in rows]
         values = [
             {
@@ -141,13 +140,13 @@ class FactsBench:
             } | dict(row)
             for index, (fact_id, row) in enumerate(zip(ids, rows, strict=True))
         ]  # fmt: skip
-        async with self.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+        async with self.db.transactions.begin(TenancyScope(person)) as session:
             await session.execute(insert(MemoryFactRecord), values)
         return ids
 
 
 @pytest_asyncio.fixture
-async def facts_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[FactsBench]:
+async def facts_bench(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[FactsBench]:
     spaces, meetings = Spaces(), Meetings()
     ports = PortDirectory()
     ports.install(
@@ -157,12 +156,12 @@ async def facts_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[Fac
             MEETING_READER.bind(meetings),
         ]
     )
-    lists = FactLists(homes.transactions, ports)
+    lists = FactLists(db.transactions, ports)
     registry = CollectorRegistry()
     effects = EffectLedger(EffectKeyMetrics(registry))
-    changes = FactChanges(homes.transactions, (lists, effects, valkey, MemoryMetrics(registry)))
-    switch = MemorySwitch(homes.transactions)
-    restore = FactRestore(homes.transactions, (lists, valkey))
+    changes = FactChanges(db.transactions, (lists, effects, valkey, MemoryMetrics(registry)))
+    switch = MemorySwitch(db.transactions)
+    restore = FactRestore(db.transactions, (lists, valkey))
     router = build_memory_router((lists, changes, switch, restore), ports)
     async with client_of(build_probe_app(extra=(router,)).app) as http:
-        yield FactsBench(http, homes, spaces, meetings, registry)
+        yield FactsBench(http, db, spaces, meetings, registry)

@@ -4,7 +4,6 @@ by reference, read by the admin through a short link, and released with their th
 
 import uuid
 import zlib
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
@@ -22,7 +21,6 @@ from gorbusha.core.ai.results import GeneratedImage, Usage
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage
@@ -46,7 +44,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 from tests.harness.shared_services import SlotBucket
@@ -90,30 +88,28 @@ class Painter:
 
 
 def images_of(
-    homes: DatabaseAccess,
-    buckets: Mapping[Home, SlotBucket],
+    db: DatabaseAccess,
+    bucket: SlotBucket,
     painter: Painter,
     *,
     routed: bool = True,
-) -> tuple[PlatformImages, Mapping[Home, ObjectStorage]]:
-    """The pictures over the slot's homes and buckets."""
-    objects = {home: slot_storage(bucket).objects for home, bucket in buckets.items()}
+) -> tuple[PlatformImages, ObjectStorage]:
+    """The pictures over the slot's database and bucket."""
+    objects = slot_storage(bucket).objects
     route = ROUTE if routed else None
-    return PlatformImages(homes.transactions, objects, (painter, lambda: route)), objects
+    return PlatformImages(db.transactions, objects, (painter, lambda: route)), objects
 
 
-async def operator_run(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+async def operator_run(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     """An operator's thread with one run: their ids."""
     ports = PortDirectory()
     ports.install([MEMBERSHIP_READER.bind(MembershipDirectory())])
-    threads = Threads(
-        homes.transactions, (ports, EffectLedger(EffectKeyMetrics(CollectorRegistry())))
-    )
+    threads = Threads(db.transactions, (ports, EffectLedger(EffectKeyMetrics(CollectorRegistry()))))
     scope = operator_scope()
-    principal = Principal(OPERATOR_ID, scope.home, 0)
+    principal = Principal(OPERATOR_ID, 0)
     thread = await threads.create(principal, ThreadScope(ScopeKind.PERSONAL), f"t:{uuid.uuid4()}")
     run_id = uuid.uuid4()
-    async with homes.transactions.begin(scope) as session:
+    async with db.transactions.begin(scope) as session:
         session.add(
             AgentRunRecord(
                 id=run_id, started_at=datetime.now(UTC), thread_id=thread.id,
@@ -131,11 +127,11 @@ def context_of(run_id: uuid.UUID, scope: TenancyScope | None = None) -> ToolCont
 
 
 async def test_a_picture_is_drawn_at_the_platform_s_cost_kept_by_reference_and_linked(
-    homes: DatabaseAccess, buckets: Mapping[Home, SlotBucket]
+    db: DatabaseAccess, bucket: SlotBucket
 ) -> None:
     painter = Painter()
-    images, objects = images_of(homes, buckets, painter)
-    _, run_id = await operator_run(homes)
+    images, objects = images_of(db, bucket, painter)
+    _, run_id = await operator_run(db)
 
     result = await images.draw(DRAW, context_of(run_id))
     assert result.output is not None
@@ -156,44 +152,44 @@ async def test_a_picture_is_drawn_at_the_platform_s_cost_kept_by_reference_and_l
     assert (call.platform_account, call.scope) == (PlatformAccount.ADMIN_ASSISTANT, None)
     assert (fetched.status_code, fetched.content) == (200, painter.picture.data)
     assert fetched.headers["content-type"] == "image/png"
-    assert await objects[Home.EU].head(f"platform/agent/images/{image_id}") is not None
-    assert await images.link(TenancyScope(Home.EU, uuid.uuid4()), image_id) is None
+    assert await objects.head(f"platform/agent/images/{image_id}") is not None
+    assert await images.link(TenancyScope(uuid.uuid4()), image_id) is None
 
 
 async def test_no_model_no_picture_or_a_person_leaves_nothing_behind(
-    homes: DatabaseAccess, buckets: Mapping[Home, SlotBucket]
+    db: DatabaseAccess, bucket: SlotBucket
 ) -> None:
-    _, run_id = await operator_run(homes)
-    unrouted, _ = images_of(homes, buckets, Painter(), routed=False)
+    _, run_id = await operator_run(db)
+    unrouted, _ = images_of(db, bucket, Painter(), routed=False)
     text = Painter(GeneratedImage(b"not a picture", "image/png", ROUTE.primary, Usage()))
     lying = Painter(GeneratedImage(png(), "image/jpeg", ROUTE.primary, Usage()))
     huge = Painter(GeneratedImage(claiming(10_000, 5_000), "image/png", ROUTE.primary, Usage()))
-    person = TenancyScope(Home.EU, uuid.uuid4())
+    person = TenancyScope(uuid.uuid4())
 
     codes = [
         (await images.draw(DRAW, context_of(run_id))).error
         for images in (
             unrouted,
-            images_of(homes, buckets, text)[0],
-            images_of(homes, buckets, lying)[0],
-            images_of(homes, buckets, huge)[0],
+            images_of(db, bucket, text)[0],
+            images_of(db, bucket, lying)[0],
+            images_of(db, bucket, huge)[0],
         )
     ]
-    guarded = operator_only(images_of(homes, buckets, Painter())[0].draw)
+    guarded = operator_only(images_of(db, bucket, Painter())[0].draw)
     refused = await guarded(DRAW, context_of(run_id, person))
 
     assert [error.code if error else None for error in codes] == [ToolErrorCode.UNAVAILABLE] * 4
     assert refused.error is not None
     assert refused.error.code is ToolErrorCode.FORBIDDEN
-    [objects] = [images_of(homes, buckets, Painter())[1]]
-    assert [info async for info in objects[Home.EU].list_objects("platform/agent/images/")] == []
+    [objects] = [images_of(db, bucket, Painter())[1]]
+    assert [info async for info in objects.list_objects("platform/agent/images/")] == []
 
 
 async def test_the_admin_reads_it_by_redirect_and_it_goes_with_its_thread(
-    homes: DatabaseAccess, buckets: Mapping[Home, SlotBucket], run_slot: RunSlot
+    db: DatabaseAccess, bucket: SlotBucket, run_slot: RunSlot
 ) -> None:
-    images, objects = images_of(homes, buckets, Painter())
-    thread_id, run_id = await operator_run(homes)
+    images, objects = images_of(db, bucket, Painter())
+    thread_id, run_id = await operator_run(db)
     drawn = await images.draw(DRAW, context_of(run_id))
     assert drawn.output is not None
     image_id = drawn.output.image_id
@@ -211,25 +207,23 @@ async def test_the_admin_reads_it_by_redirect_and_it_goes_with_its_thread(
             headers={"Cookie": f"gorbusha_admin={ADMIN_SESSION}"},
         )
 
-    threads = Threads(
-        homes.transactions, (ports, EffectLedger(EffectKeyMetrics(CollectorRegistry())))
-    )
-    await threads.delete(Principal(OPERATOR_ID, operator_scope().home, 0), thread_id)
+    threads = Threads(db.transactions, (ports, EffectLedger(EffectKeyMetrics(CollectorRegistry()))))
+    await threads.delete(Principal(OPERATOR_ID, 0), thread_id)
     shape = ProcessShape(role=ProcessRole.WORKERS)
-    async with open_database_access(slot_urls(run_slot), shape) as workers:
+    async with open_database_access(slot_url(run_slot), shape) as workers:
         released = await PlatformImages(
             workers.transactions, objects, (Painter(), lambda: ROUTE)
-        ).release(Home.EU)
+        ).release()
         again = await PlatformImages(
             workers.transactions, objects, (Painter(), lambda: ROUTE)
-        ).release(Home.EU)
+        ).release()
 
     assert (admitted.status_code, admitted.headers["cache-control"]) == (302, "no-store")
     assert admitted.headers["location"].startswith("http")
     assert (anonymous.status_code, missing.status_code) == (401, 404)
     assert missing.json()["detail"] == "image_not_found"
     assert (released, again) == (1, 0)
-    assert await objects[Home.EU].head(f"platform/agent/images/{image_id}") is None
+    assert await objects.head(f"platform/agent/images/{image_id}") is None
 
 
 def test_the_stream_and_the_history_carry_a_picture_with_its_size_in_pixels() -> None:

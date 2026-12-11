@@ -9,19 +9,12 @@ keys; the application signs the links itself.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    drop_function,
-    open_function,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope, drop_function, open_function
 
 revision: str = "o8d9e0f1a2b3"
 down_revision: str | None = "n7c8d9e0f1a2"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 BACKFILL = """
 UPDATE public.organizations AS o
@@ -47,7 +40,6 @@ $$
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the account avatar, copy the uploaded owner photos and expose the keys."""
     op.add_column("organizations", sa.Column("avatar_key", sa.Text(), nullable=True))
@@ -56,7 +48,6 @@ def upgrade(scope: MigrationScope) -> None:
     open_function("workspaces_public_avatar_keys", ("uuid[]",), (scope.application_role,))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the lookup and the account avatar."""
     del scope

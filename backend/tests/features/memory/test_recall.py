@@ -7,7 +7,6 @@ from datetime import timedelta
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.ai.errors import AiFailure
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.application.switch import MemorySwitch
@@ -49,7 +48,7 @@ async def test_the_nearest_current_facts_come_with_their_label_and_taint(
     context, texts, later = recall_bench.model.calls[0]
     assert texts == ("task: search result | query: Where do I live?",)
     assert later
-    assert context.scope == TenancyScope(Home.RU, person)
+    assert context.scope == TenancyScope(person)
 
 
 async def test_nothing_without_consent_with_memory_off_or_when_nothing_is_held(
@@ -62,9 +61,7 @@ async def test_nothing_without_consent_with_memory_off_or_when_nothing_is_held(
     await recall_bench.add(
         off, [{"statement": "Held", "embedding": axis(1), "embedding_model": MODEL}]
     )
-    await MemorySwitch(recall_bench.homes.transactions).turn(
-        Principal(off, Home.RU, 0), enabled=False
-    )
+    await MemorySwitch(recall_bench.db.transactions).turn(Principal(off, 0), enabled=False)
 
     refused = await recall_bench.recall.recall(recall_bench.ask(person, "q", consent=False))
     calls_before = len(recall_bench.model.calls)
@@ -105,14 +102,12 @@ async def test_the_profile_core_is_pinned_facts_then_preferences_or_memory_off(
             {"statement": "Waiting preference", "kind": "preference", "status": "candidate"},
         ],
     )
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
 
-    async with recall_bench.homes.transactions.begin(scope, read_only=True) as session:
+    async with recall_bench.db.transactions.begin(scope, read_only=True) as session:
         core = await recall_bench.recall.profile(session, person, 400)
-    await MemorySwitch(recall_bench.homes.transactions).turn(
-        Principal(person, Home.RU, 0), enabled=False
-    )
-    async with recall_bench.homes.transactions.begin(scope, read_only=True) as session:
+    await MemorySwitch(recall_bench.db.transactions).turn(Principal(person, 0), enabled=False)
+    async with recall_bench.db.transactions.begin(scope, read_only=True) as session:
         off = await recall_bench.recall.profile(session, person, 400)
 
     assert core.enabled

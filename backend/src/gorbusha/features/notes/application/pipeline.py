@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.errors import AiCallError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
@@ -100,7 +100,7 @@ class PipelineEngine:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[StageSender, PipelineMetrics, Mapping[Stage, StageHandler]],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -149,7 +149,7 @@ class PipelineEngine:
 
     async def _send(self, scope: TenancyScope, run_id: UUID, stage: Stage) -> None:
         payload = StagePayload(
-            home=scope.home, user_id=scope.user_id, org_id=scope.org_id, run_id=run_id, stage=stage
+            user_id=scope.user_id, org_id=scope.org_id, run_id=run_id, stage=stage
         )
         await self._sender.send(RUN_STAGE, payload)
 

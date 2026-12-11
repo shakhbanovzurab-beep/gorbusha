@@ -9,10 +9,9 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -25,19 +24,14 @@ from gorbusha.features.orders.domain.orders import (
     ReservationState,
     allows,
 )
-from gorbusha.features.orders.infrastructure.records import (
-    Order,
-    OrderEvent,
-    OrderReservation,
-)
+from gorbusha.features.orders.infrastructure.records import Order, OrderEvent, OrderReservation
 from gorbusha.features.workspaces.contracts import AccountKind
 
 
 @dataclass(frozen=True, slots=True)
 class ActorContext:
-    """Who acts, in which home and account."""
+    """Who acts, in which account."""
 
-    home: Home
     org_id: UUID
     user_id: UUID
     kind: AccountKind
@@ -47,7 +41,7 @@ class OrdersView:
     """The list, detail and transitions of one side's orders."""
 
     def __init__(
-        self, transactions: HomeTransactions, ports: PortDirectory, outbox: EventOutbox
+        self, transactions: Transactions, ports: PortDirectory, outbox: EventOutbox
     ) -> None:
         self._transactions = transactions
         self._ports = ports
@@ -58,7 +52,7 @@ class OrdersView:
     ) -> tuple[OrderFacts, ...]:
         """The account's orders, newest first; a store and a supplier see the same rows."""
         async with self._transactions.begin(
-            TenancyScope(actor.home, org_id=actor.org_id), read_only=True
+            TenancyScope(org_id=actor.org_id), read_only=True
         ) as session:
             statement = select(Order).where(
                 Order.org_id == actor.org_id
@@ -82,17 +76,17 @@ class OrdersView:
                 await session.scalars(statement.order_by(Order.created_at.desc(), Order.id))
             )
             found = [await order_facts(session, row) for row in rows]
-            return await live_orders(session, found, actor.home, self._ports)
+            return await live_orders(session, found, self._ports)
 
     async def get(self, actor: ActorContext, order_id: UUID) -> OrderFacts:
         """One order, visible only on the account's side."""
         async with self._transactions.begin(
-            TenancyScope(actor.home, org_id=actor.org_id), read_only=True
+            TenancyScope(org_id=actor.org_id), read_only=True
         ) as session:
             facts = await order_facts(
                 session, await self._order(session, actor.org_id, actor.kind, order_id)
             )
-            return (await live_orders(session, [facts], actor.home, self._ports))[0]
+            return (await live_orders(session, [facts], self._ports))[0]
 
     async def transition(self, actor: ActorContext, order_id: UUID, target: str) -> OrderFacts:
         """Move an order when this side may; delivery consumes, cancellation releases."""
@@ -101,9 +95,7 @@ class OrdersView:
         except ValueError as error:
             raise AppError("order_status_invalid", HTTPStatus.UNPROCESSABLE_ENTITY) from error
         side = ActorSide.SUPPLIER if actor.kind is AccountKind.SUPPLIER else ActorSide.STORE
-        async with self._transactions.begin(
-            TenancyScope(actor.home, actor.user_id, actor.org_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             order = await self._order(session, actor.org_id, actor.kind, order_id, lock=True)
             current = OrderStatus(order.status)
             if not allows(current, wanted, side):
@@ -117,9 +109,9 @@ class OrdersView:
                 )
             )
             if wanted is OrderStatus.DELIVERED:
-                await self._consume(actor.home, reservations)
+                await self._consume(reservations)
             if wanted is OrderStatus.CANCELLED:
-                await self._release(actor.home, reservations)
+                await self._release(reservations)
             order.status = wanted
             order.updated_at = datetime.now(UTC)
             if wanted is OrderStatus.DELIVERED:
@@ -160,17 +152,17 @@ class OrdersView:
             )
             await session.flush()
             facts = await order_facts(session, order)
-            return (await live_orders(session, [facts], actor.home, self._ports))[0]
+            return (await live_orders(session, [facts], self._ports))[0]
 
-    async def _consume(self, home: Home, reservations: list[OrderReservation]) -> None:
+    async def _consume(self, reservations: list[OrderReservation]) -> None:
         market = self._ports.get(MARKET_STOCK)
         for supplier_id, lines in _lines_by_supplier(reservations).items():
-            await market.consume(home, supplier_id, lines)
+            await market.consume(supplier_id, lines)
 
-    async def _release(self, home: Home, reservations: list[OrderReservation]) -> None:
+    async def _release(self, reservations: list[OrderReservation]) -> None:
         market = self._ports.get(MARKET_STOCK)
         for supplier_id, lines in _lines_by_supplier(reservations).items():
-            await market.release(home, supplier_id, lines)
+            await market.release(supplier_id, lines)
 
     @staticmethod
     async def _order(

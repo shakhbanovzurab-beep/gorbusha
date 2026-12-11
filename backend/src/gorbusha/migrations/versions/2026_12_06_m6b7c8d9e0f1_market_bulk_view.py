@@ -9,13 +9,12 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "m6b7c8d9e0f1"
 down_revision: str | None = "l5a6b7c8d9e0"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 MARKET_BULK = """
 CREATE OR REPLACE VIEW public.market_catalog_bulk AS
@@ -48,7 +47,6 @@ WHERE o.status = 'active' AND o.state = 'active'
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the count-free market view the bulk read selects from."""
     op.execute(sa.text(MARKET_BULK))
@@ -56,7 +54,6 @@ def upgrade(scope: MigrationScope) -> None:
         op.execute(sa.text(f"GRANT SELECT ON public.market_catalog_bulk TO {role}"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the bulk-only view; the page view is untouched."""
     del scope

@@ -22,7 +22,7 @@ from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing, UndecryptableCiphertextError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.domain.catalogue import Provider
 from gorbusha.features.connectors.domain.states import GrantStatus
@@ -68,7 +68,7 @@ class Claimed:
 class GrantRevoker:
     """Revokes grants at their providers and forgets them."""
 
-    def __init__(self, transactions: HomeTransactions, tools: RevokeTools) -> None:
+    def __init__(self, transactions: Transactions, tools: RevokeTools) -> None:
         self._transactions = transactions
         self._tools = tools
 

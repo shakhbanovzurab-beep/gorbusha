@@ -14,7 +14,6 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.locks import LockOutagePolicy
 from gorbusha.features.agent.infrastructure.person_records import AgentSettingsRecord
 from gorbusha.features.capture.application.voice_minutes import LOCK_TTL
-from tests.features.agent.turn_bench import HOME
 from tests.features.capture.voice_bench import CABINET, VoiceBench, hello
 from tests.features.capture.voice_scenario import ANSWER, QUESTION
 from tests.harness.connections import fetch_rows
@@ -108,7 +107,7 @@ async def test_a_conversation_is_refused_with_the_reason_the_cabinet_shows(
         f"capture.voice.{person}", ttl=LOCK_TTL, outage=LockOutagePolicy.FAIL_CLOSED
     ):
         busy = await refusal(voice_bench, hello(person))
-    async with voice_bench.turn.homes.transactions.begin(TenancyScope(HOME, person)) as session:
+    async with voice_bench.turn.db.transactions.begin(TenancyScope(person)) as session:
         session.add(AgentSettingsRecord(user_id=person, voice_mode=False))
     switched_off = await refusal(voice_bench, hello(person))
 

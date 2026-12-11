@@ -14,7 +14,6 @@ from alembic import op
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -24,15 +23,12 @@ from gorbusha.core.db.migration_scope import (
     revoke_from_application,
     revoke_from_sweeper,
     run_ddl,
-    runs_in,
 )
-from gorbusha.core.kernel.homes import Home
 
 revision: str = "d6e7f8a9b0c1"
 down_revision: str | None = "c5d6e7f8a9b0"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 STATUSES = "'open', 'awaiting_you', 'resolved'"
 CATEGORIES = "'billing', 'bug', 'account', 'feature', 'other'"
@@ -84,7 +80,6 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the support tables, the operator policy, the sequence and canned replies."""
     op.execute(sa.text(OPERATOR_FUNCTION))
@@ -106,17 +101,14 @@ def upgrade(scope: MigrationScope) -> None:
         sa.text("CREATE SEQUENCE support_ticket_number_seq START WITH 1 INCREMENT BY 1 NO CYCLE")
     )
     run_ddl(GRANT_SEQUENCE, sequence="support_ticket_number_seq", role=scope.application_role)
-    if scope.home is Home.EU:
-        _canned_replies(scope)
+    _canned_replies(scope)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the support tables, sequence and operator function."""
     op.execute(sa.text("DROP SEQUENCE support_ticket_number_seq"))
-    if scope.home is Home.EU:
-        revoke_from_application(scope, "support_canned_replies")
-        op.drop_table("support_canned_replies")
+    revoke_from_application(scope, "support_canned_replies")
+    op.drop_table("support_canned_replies")
     for table in reversed(ACCOUNT_TABLES):
         revoke_from_sweeper(table)
         revoke_from_application(scope, table)

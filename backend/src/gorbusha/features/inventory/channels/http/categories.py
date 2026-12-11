@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.channels.http.access import StoreAccess, require_store
@@ -33,7 +33,7 @@ class StoreProductCategoryIn(BaseModel):
 
 
 def build_categories_router(
-    categories: StoreCategories, transactions: HomeTransactions, ports: PortDirectory
+    categories: StoreCategories, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """List and create the categories used to file the store's products."""
     router = APIRouter(prefix="/v1/store/product-categories", tags=["inventory"])
@@ -44,7 +44,7 @@ def build_categories_router(
         access: Annotated[StoreAccess, Depends(dependency)],
     ) -> StoreProductCategoryList:
         """Every stored category and every category imported with a product."""
-        found = await categories.list(access.home, access.account_id)
+        found = await categories.list(access.account_id)
         return StoreProductCategoryList(
             items=[
                 StoreProductCategoryOut(name=item.name, products=item.products) for item in found
@@ -56,7 +56,7 @@ def build_categories_router(
         access: Annotated[StoreAccess, Depends(dependency)], body: StoreProductCategoryIn
     ) -> StoreProductCategoryOut:
         """Create an empty category the store can then file products into."""
-        found = await categories.create(access.home, access.account_id, body.name)
+        found = await categories.create(access.account_id, body.name)
         return StoreProductCategoryOut(name=found.name, products=found.products)
 
     return router

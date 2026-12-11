@@ -8,7 +8,6 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.studio.application.offers import CatalogueOffers
 from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
@@ -46,10 +45,10 @@ async def refused(rule: StudioRule, call: Awaitable[object]) -> None:
 
 
 async def test_a_model_is_described_by_openrouter_priced_into_its_tier_and_starts_off(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
-    bench = catalogue_bench(homes)
-    await price(homes, SONNET, "0.000015")
+    bench = catalogue_bench(db)
+    await price(db, SONNET, "0.000015")
     bench.lists(openrouter_list(entry(SONNET, image=True, reasoning=True)))
 
     model = await bench.admin.add(SONNET)
@@ -69,9 +68,9 @@ async def test_a_model_is_described_by_openrouter_priced_into_its_tier_and_start
 
 
 async def test_adding_refuses_what_openrouter_does_not_list_and_what_is_listed_already(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
-    bench = catalogue_bench(homes)
+    bench = catalogue_bench(db)
     bench.lists(openrouter_list(entry(FLASH)), openrouter_list(entry(FLASH)), httpx.Response(503))
 
     await bench.admin.add(FLASH)
@@ -82,8 +81,8 @@ async def test_adding_refuses_what_openrouter_does_not_list_and_what_is_listed_a
     await refused(StudioRule.MODEL_NOT_ON_OPENROUTER, bench.admin.add(SONNET))
 
 
-async def test_two_ids_with_one_plain_slug_both_get_listed(homes: DatabaseAccess) -> None:
-    bench = catalogue_bench(homes)
+async def test_two_ids_with_one_plain_slug_both_get_listed(db: DatabaseAccess) -> None:
+    bench = catalogue_bench(db)
     first, second = "maker/model.1", "maker/model-1"
     bench.lists(*(openrouter_list(entry(first), entry(second)) for _ in range(2)))
 
@@ -94,9 +93,9 @@ async def test_two_ids_with_one_plain_slug_both_get_listed(homes: DatabaseAccess
 
 
 async def test_a_default_holds_its_model_on_listed_standard_and_able(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = catalogue_bench(homes)
+    bench = catalogue_bench(db)
     await listed(bench, FLASH, SONNET)
     flash, sonnet = "google-gemini-3-8-flash", "anthropic-claude-sonnet-5"
 
@@ -110,7 +109,7 @@ async def test_a_default_holds_its_model_on_listed_standard_and_able(
     await bench.admin.retire(sonnet)
     await refused(StudioRule.MODEL_NOT_FOUND, bench.admin.set_default(ModelRole.CODE, sonnet))
     events = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT event_type, payload->>'model_id' AS model FROM outbox_messages",
         (),
     )
@@ -119,10 +118,8 @@ async def test_a_default_holds_its_model_on_listed_standard_and_able(
     ]
 
 
-async def test_concurrent_writes_never_leave_a_default_the_rules_refuse(
-    homes: DatabaseAccess,
-) -> None:
-    bench = catalogue_bench(homes)
+async def test_concurrent_writes_never_leave_a_default_the_rules_refuse(db: DatabaseAccess) -> None:
+    bench = catalogue_bench(db)
     await listed(bench, FLASH)
     flash = "google-gemini-3-8-flash"
 
@@ -133,7 +130,7 @@ async def test_concurrent_writes_never_leave_a_default_the_rules_refuse(
             return_exceptions=True,
         )
         defaults = await bench.admin.defaults()
-        async with homes.transactions.begin(TenancyScope(Home.EU), read_only=True) as session:
+        async with db.transactions.begin(TenancyScope(), read_only=True) as session:
             enabled = await session.scalar(
                 select(CatalogueRecord.enabled).where(CatalogueRecord.id == flash)
             )
@@ -143,15 +140,15 @@ async def test_concurrent_writes_never_leave_a_default_the_rules_refuse(
 
 
 async def test_a_tier_waits_for_the_admin_who_may_not_make_a_default_frontier(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
-    bench = catalogue_bench(homes)
+    bench = catalogue_bench(db)
     await listed(bench, FLASH)
     flash = "google-gemini-3-8-flash"
     await bench.admin.set_default(ModelRole.NOTES, flash)
 
     await refused(StudioRule.NO_TIER_PROPOSAL, bench.admin.decide_tier(flash, confirm=True))
-    async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+    async with db.transactions.begin(TenancyScope()) as session:
         record = await session.get(CatalogueRecord, flash)
         assert record is not None
         record.tier_proposed, record.tier_proposed_at = "frontier", record.updated_at
@@ -167,11 +164,11 @@ async def test_a_tier_waits_for_the_admin_who_may_not_make_a_default_frontier(
 
 
 async def test_another_process_reads_a_change_within_its_snapshot_and_offers_by_plan(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
-    bench = catalogue_bench(homes)
+    bench = catalogue_bench(db)
     other = bench.other_process()
-    await price(homes, SONNET, "0.000015")
+    await price(db, SONNET, "0.000015")
     await listed(bench, FLASH, SONNET)
     offers = CatalogueOffers(bench.snapshot)
     assert len((await other.catalogue()).models) == 2

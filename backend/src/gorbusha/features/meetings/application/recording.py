@@ -27,10 +27,9 @@ import structlog
 from sqlalchemy import case, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -107,7 +106,7 @@ class _RecordingBase:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[VideoServer, PortDirectory, EventOutbox, MeetingsMetrics],
         limits: RecordingLimits,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -125,14 +124,17 @@ class _RecordingPorts(_RecordingBase):
         raise NotImplementedError
 
     async def _capture_tracks(
-        self, scope: TenancyScope, recording_id: UUID, room_name: str, home: Home
+        self,
+        scope: TenancyScope,
+        recording_id: UUID,
+        room_name: str,
     ) -> None:
         raise NotImplementedError
 
     async def _active(self, session: AsyncSession, room_id: UUID) -> RoomRecordingRecord | None:
         raise NotImplementedError
 
-    def _target(self, home: Home, key: str | None) -> BucketTarget:
+    def _target(self, key: str | None) -> BucketTarget:
         raise NotImplementedError
 
     async def _settle(
@@ -181,7 +183,7 @@ class _RecordingStart(_RecordingPorts):
         await self._server.set_metadata(
             plan.room_name, room_metadata(room_id, person.user_id, marks)
         )
-        await self._capture_tracks(plan.scope, plan.record.id, plan.room_name, person.home)
+        await self._capture_tracks(plan.scope, plan.record.id, plan.room_name)
         log.info(
             "Запись звонка начата",
             room_id=str(room_id),
@@ -196,7 +198,7 @@ class _RecordingStart(_RecordingPorts):
         """Lock the room, check the refusal order and prepare the row before the egress."""
         async with self._transactions.begin(person.scope(), read_only=True) as session:
             room = await owned_room(session, person.user_id, room_id, account_id=person.account_id)
-        scope = TenancyScope(person.home, person.user_id, room.org_id)
+        scope = TenancyScope(person.user_id, room.org_id)
         async with self._transactions.begin(scope) as session:
             room = await owned_room(
                 session, person.user_id, room_id, account_id=person.account_id, lock=True
@@ -261,7 +263,7 @@ class _RecordingStart(_RecordingPorts):
 
     async def _start_video(self, plan: _StartPlan, person: Person) -> None:
         """Ask the SFU for the composite and record its egress id on the row."""
-        target = self._target(person.home, plan.record.s3_key)
+        target = self._target(plan.record.s3_key)
         try:
             egress_id = await self._server.record(plan.room_name, target)
         except AppError:
@@ -291,17 +293,12 @@ class _RecordingStart(_RecordingPorts):
         SFU's webhook; the next participant may retry it while the call is live.
         """
         async with self._transactions.begin(
-            TenancyScope(found.home, found.owner_id, found.org_id), read_only=True
+            TenancyScope(found.owner_id, found.org_id), read_only=True
         ) as session:
             room = await session.get(RoomRecord, room_id)
             if room is None or not room.notes_on:
                 return
-        owner = Person(
-            user_id=found.owner_id,
-            home=found.home,
-            token_version=0,
-            account_id=found.org_id,
-        )
+        owner = Person(user_id=found.owner_id, token_version=0, account_id=found.org_id)
         try:
             # Заметкам нужны только голоса: композитное видео — действие человека.
             await self.start(owner, room_id, video=False)
@@ -317,13 +314,13 @@ class _RecordingStart(_RecordingPorts):
             raise AppError("recording_not_active", HTTPStatus.CONFLICT)
         if active.egress_id is not None:
             await self._server.stop_egress(active.egress_id)
-        scope = TenancyScope(person.home, person.user_id, room.org_id)
+        scope = TenancyScope(person.user_id, room.org_id)
         await self._stop_channels(scope, active.id)
         return await self._settle(scope, active.id, RecordingState.ENDING, None)
 
     async def finish_capture(self, found: FoundRoom) -> None:
         """The room is over: stop every channel still writing and settle the capture."""
-        scope = TenancyScope(found.home, found.owner_id, found.org_id)
+        scope = TenancyScope(found.owner_id, found.org_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             record = await self._recent(session, found.room_id)
             if record is None:
@@ -342,7 +339,7 @@ class _ChannelCapture(_RecordingPorts):
         state = STATES.get(report.status)
         if state is None:
             return
-        scope = TenancyScope(found.home, found.owner_id, found.org_id)
+        scope = TenancyScope(found.owner_id, found.org_id)
         after: RecordingState | None = None
         failure: RecordingFailure | None = None
         async with self._transactions.begin(scope) as session:
@@ -394,7 +391,7 @@ class _ChannelCapture(_RecordingPorts):
             TrackKind.SCREEN,
         }:
             return
-        scope = TenancyScope(found.home, found.owner_id, found.org_id)
+        scope = TenancyScope(found.owner_id, found.org_id)
         capture = await self._capture_of(found)
         if capture is None:
             await self.start_automatically(found, found.room_id)
@@ -408,16 +405,15 @@ class _ChannelCapture(_RecordingPorts):
             scope,
             recording_id,
             room_name,
-            found.home,
             event.track_sid or "",
             event.identity or "",
             event.participant_name or "",
         )
-        await self._capture_tracks(scope, recording_id, room_name, found.home)
+        await self._capture_tracks(scope, recording_id, room_name)
 
     async def release_track(self, found: FoundRoom, track_sid: str) -> None:
         """Stop the channel of an unpublished track; its report settles the file."""
-        scope = TenancyScope(found.home, found.owner_id, found.org_id)
+        scope = TenancyScope(found.owner_id, found.org_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             record = await self._recent(session, found.room_id)
             if record is None:
@@ -431,7 +427,7 @@ class _ChannelCapture(_RecordingPorts):
 
     async def release_participant(self, found: FoundRoom, identity: str) -> None:
         """Stop every channel of a session that left; track events normally did already."""
-        scope = TenancyScope(found.home, found.owner_id, found.org_id)
+        scope = TenancyScope(found.owner_id, found.org_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             record = await self._recent(session, found.room_id)
             if record is None:
@@ -443,34 +439,31 @@ class _ChannelCapture(_RecordingPorts):
             ]
         await self._stop_egresses(egresses)
 
-    async def reconcile(self, home: Home, now: datetime) -> None:
+    async def reconcile(self, now: datetime) -> None:
         """Stop captures at their length limit and settle those whose webhook was lost."""
         try:
             running = {report.egress_id for report in await self._server.egresses()}
         except VideoUnavailableError:
             return
-        rows, stale = await self._open(home, now)
+        rows, stale = await self._open(now)
         for record, lk_room_name in rows:
             await self._capture_tracks(
-                TenancyScope(home, record.owner_id, record.org_id),
+                TenancyScope(record.owner_id, record.org_id),
                 record.id,
                 lk_room_name,
-                home,
             )
             if record.video:
-                await self._sweep_video(home, record, lk_room_name, running, now)
+                await self._sweep_video(record, lk_room_name, running, now)
             else:
-                await self._sweep_voices(home, record, lk_room_name, now)
+                await self._sweep_voices(record, lk_room_name, now)
         for record in stale:
-            await self._sweep_stale(home, record)
+            await self._sweep_stale(record)
 
     async def _open(
-        self, home: Home, now: datetime
+        self, now: datetime
     ) -> tuple[Sequence[tuple[RoomRecordingRecord, str]], Sequence[RoomRecordingRecord]]:
         """The captures still going and those whose channel reports never came."""
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = (
                 await session.execute(
                     select(RoomRecordingRecord, RoomRecord.lk_room_name)
@@ -492,10 +485,10 @@ class _ChannelCapture(_RecordingPorts):
         return rows, stale
 
     async def _sweep_voices(
-        self, home: Home, record: RoomRecordingRecord, lk_room_name: str, now: datetime
+        self, record: RoomRecordingRecord, lk_room_name: str, now: datetime
     ) -> None:
         """A capture without video ends with its room, not with an egress."""
-        owner = TenancyScope(home, record.owner_id, record.org_id)
+        owner = TenancyScope(record.owner_id, record.org_id)
         too_long = now - record.started_at >= self._limits.length
         emptied = now - record.started_at > SETTLING and not await self._occupied(lk_room_name)
         if too_long or emptied:
@@ -504,15 +497,14 @@ class _ChannelCapture(_RecordingPorts):
 
     async def _sweep_video(
         self,
-        home: Home,
         record: RoomRecordingRecord,
         lk_room_name: str,
         running: set[str],
         now: datetime,
     ) -> None:
         """A video recording settles by its egress: a lost one fails, a long one is stopped."""
-        found = FoundRoom(home, record.room_id, record.owner_id, record.org_id)
-        owner = TenancyScope(home, record.owner_id, record.org_id)
+        found = FoundRoom(record.room_id, record.owner_id, record.org_id)
+        owner = TenancyScope(record.owner_id, record.org_id)
         settled = now - record.started_at > SETTLING
         if record.egress_id is None:
             if settled:
@@ -532,10 +524,10 @@ class _ChannelCapture(_RecordingPorts):
             await self._stop_channels(owner, record.id)
             log.info("Запись остановлена на пределе длины", recording_id=str(record.id))
 
-    async def _sweep_stale(self, home: Home, record: RoomRecordingRecord) -> None:
+    async def _sweep_stale(self, record: RoomRecordingRecord) -> None:
         """A capture whose channels never reported: close it and publish what it has."""
-        found = FoundRoom(home, record.room_id, record.owner_id, record.org_id)
-        owner = TenancyScope(home, record.owner_id, record.org_id)
+        found = FoundRoom(record.room_id, record.owner_id, record.org_id)
+        owner = TenancyScope(record.owner_id, record.org_id)
         await self._stop_channels(owner, record.id)
         async with self._transactions.begin(owner) as session:
             locked = await session.get(RoomRecordingRecord, record.id, with_for_update=True)
@@ -550,7 +542,7 @@ class _ChannelCapture(_RecordingPorts):
 
     async def _capture_of(self, found: FoundRoom) -> tuple[UUID, str] | None:
         """The room's running capture and its SFU name, waiting out a capture being made."""
-        scope = TenancyScope(found.home, found.owner_id, found.org_id)
+        scope = TenancyScope(found.owner_id, found.org_id)
         for attempt in range(3):
             if attempt:
                 await asyncio.sleep(0.15)
@@ -688,7 +680,6 @@ class _ChannelCapture(_RecordingPorts):
         scope: TenancyScope,
         recording_id: UUID,
         room_name: str,
-        home: Home,
     ) -> None:
         """Start a channel for every microphone already published in the room."""
         try:
@@ -702,7 +693,6 @@ class _ChannelCapture(_RecordingPorts):
                         scope,
                         recording_id,
                         room_name,
-                        home,
                         track.sid,
                         participant.identity,
                         participant.name,
@@ -713,7 +703,6 @@ class _ChannelCapture(_RecordingPorts):
         scope: TenancyScope,
         recording_id: UUID,
         room_name: str,
-        home: Home,
         track_sid: str,
         identity: str,
         name: str,
@@ -723,9 +712,7 @@ class _ChannelCapture(_RecordingPorts):
         if key is None:
             return
         try:
-            egress_id = await self._server.record_track(
-                room_name, track_sid, self._target(home, key)
-            )
+            egress_id = await self._server.record_track(room_name, track_sid, self._target(key))
         except VideoUnavailableError:
             await self._channel_failed(scope, recording_id, track_sid)
             return
@@ -874,10 +861,10 @@ class _RecordingStore(_RecordingPorts):
             record.s3_key = None
             record.state = RecordingState.ACTIVE.value
 
-    def _target(self, home: Home, key: str | None) -> BucketTarget:
-        bucket = self._limits.buckets[home]
+    def _target(self, key: str | None) -> BucketTarget:
+        bucket = self._limits.buckets
         return BucketTarget(
-            endpoint=self._limits.endpoints.get(home) or str(bucket.s3_endpoint_url).rstrip("/"),
+            endpoint=self._limits.endpoint or str(bucket.s3_endpoint_url).rstrip("/"),
             region=bucket.s3_region, bucket=bucket.s3_bucket,
             access_key=bucket.s3_access_key_id,
             secret=bucket.s3_secret_access_key.get_secret_value(),

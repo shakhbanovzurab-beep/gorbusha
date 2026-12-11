@@ -1,7 +1,7 @@
 """Joining a room by its link (meetings plan §3.5 flow 2, MR-D2).
 
-The token is looked up in both homes at once, through the tables' owner's function, so the
-link reveals nothing and a room in either home is found in one round trip. The join then
+The token is looked up at once, through the tables' owner's function, so the
+link reveals nothing and a room is found in one round trip. The join then
 reads the room in its owner's scope and decides in the domain's order: unknown or a hidden
 owner, finished, removed, full. The first to join creates the SFU room with the owner's
 ceiling — the plan's value capped by the platform's — and its marks; anyone after counts the
@@ -9,7 +9,6 @@ people already in it. Each join is a new session of its principal: a LiveKit pas
 minutes and a room pass for meetings' own routes.
 """
 
-import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -20,10 +19,9 @@ from uuid import UUID
 import structlog
 from sqlalchemy import select, text
 
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import ENTITLEMENTS
@@ -107,18 +105,17 @@ class Admission:
 class FoundRoom:
     """Where a token's room lives."""
 
-    home: Home
     room_id: UUID
     owner_id: UUID
     org_id: UUID | None
 
 
 class JoinDesk:
-    """The public join of rooms in every home."""
+    """The public join of rooms."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[VideoServer, RoomPasses, PortDirectory],
         platform_ceiling: int,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -148,24 +145,17 @@ class JoinDesk:
         return Entrant(Principal.of_user(person.user_id), clean, device)
 
     async def find(self, token: str) -> FoundRoom:
-        """The token's room in whichever home holds it; `not_found` otherwise."""
+        """The token's room; `not_found` otherwise."""
         if not is_invite_token(token):
             raise JoinRefusedError(JoinRefusal.NOT_FOUND)
-        answers = await asyncio.gather(
-            *(self._lookup(home, token) for home in active_homes()), return_exceptions=True
-        )
-        found = [answer for answer in answers if isinstance(answer, FoundRoom)]
-        if found:
-            return found[0]
-        failures = [answer for answer in answers if isinstance(answer, BaseException)]
-        if failures:
-            # Комната может быть в недоступном доме: «не найдено» здесь было бы неправдой.
-            raise failures[0]
-        raise JoinRefusedError(JoinRefusal.NOT_FOUND)
+        found = await self._lookup(token)
+        if found is None:
+            raise JoinRefusedError(JoinRefusal.NOT_FOUND)
+        return found
 
     async def admit(self, found: FoundRoom, entrant: Entrant) -> Admission:
         """Let the entrant in, or refuse in the domain's order."""
-        scope = TenancyScope(found.home, found.owner_id, found.org_id)
+        scope = TenancyScope(found.owner_id, found.org_id)
         async with self._transactions.begin(scope, read_only=True) as session:
             record = await session.get(RoomRecord, found.room_id)
             # Комната трансляции — не звонок: её ссылка ведёт в эфир, а не в разговор.
@@ -210,7 +200,7 @@ class JoinDesk:
             people = await self._server.participants(room.lk_room_name)
             present = sum(1 for person in people if principal_of(person.identity) is not None)
             return held[0].max_participants or self._platform_ceiling, present
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(found.home, found.owner_id)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(found.owner_id)
         ceiling = room_ceiling(snapshot.limits.room_participants, self._platform_ceiling)
         spec = RoomSpec(room.lk_room_name, ceiling, room_metadata(room.id, room.owner_id, marks))
         await self._server.create_room(spec)
@@ -232,7 +222,7 @@ class JoinDesk:
             self._clock(),
         )
         holder = PassHolder(
-            room_id=room.id, home=found.home, owner_id=found.owner_id, org_id=found.org_id,
+            room_id=room.id, owner_id=found.owner_id, org_id=found.org_id,
             principal=entrant.principal.value, identity=identity, author=entrant.name,
         )  # fmt: skip
         room_pass = await self._passes.issue(holder)
@@ -244,13 +234,13 @@ class JoinDesk:
             role=call_role(room, entrant.principal), ceiling=ceiling,
         )  # fmt: skip
 
-    async def _lookup(self, home: Home, token: str) -> FoundRoom | None:
+    async def _lookup(self, token: str) -> FoundRoom | None:
         try:
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+            async with self._transactions.begin(TenancyScope(), read_only=True) as session:
                 row = (await session.execute(LOOKUP, {"token": token})).first()
-        except HomeUnavailableError:
-            log.warning("Дом не ответил на поиск комнаты по ссылке", home=home.value)
+        except DatabaseUnavailableError:
+            log.warning("База не ответила на поиск комнаты по ссылке")
             raise
         if row is None:
             return None
-        return FoundRoom(home=home, room_id=row.room_id, owner_id=row.owner_id, org_id=row.org_id)
+        return FoundRoom(room_id=row.room_id, owner_id=row.owner_id, org_id=row.org_id)

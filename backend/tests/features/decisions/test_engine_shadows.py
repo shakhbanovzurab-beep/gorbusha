@@ -11,9 +11,7 @@ from gorbusha.features.decisions.contracts import (
     DecisionReason,
     DecisionSource,
 )
-from gorbusha.features.decisions.domain.policies.action_friction import (
-    ACTION_FRICTION as POLICY,
-)
+from gorbusha.features.decisions.domain.policies.action_friction import ACTION_FRICTION as POLICY
 from gorbusha.features.decisions.domain.policies.action_friction import ActionFriction
 from gorbusha.features.decisions.domain.verdicts import Cut, Verdict
 from tests.features.decisions.engine_bench import FRICTION_CUTS, bench, card_call, matching, stored
@@ -70,7 +68,7 @@ async def test_a_shadow_with_the_same_questions_reuses_the_answer_and_changes_no
 
     assert (outcome.value, outcome.source) == (CardFriction.STANDARD, DecisionSource.JEV)
     assert len(test.jev.asked) == 1
-    rows = {row["version"]: row for _, row in test.rows.decisions}
+    rows = {row["version"]: row for row in test.rows.decisions}
     assert (rows[1]["shadow"], rows[1]["outcome"]) == (False, "standard")
     # Тень с более строгими порогами предупредила бы — и только записала это.
     assert (rows[2]["shadow"], rows[2]["outcome"]) == (True, "warning")
@@ -89,7 +87,7 @@ async def test_a_shadow_with_its_own_questions_asks_on_its_own() -> None:
     await test.engine.drain()
 
     assert len(test.jev.asked) == 2
-    assert sorted((row["version"], row["shadow"]) for _, row in test.rows.decisions) == [
+    assert sorted((row["version"], row["shadow"]) for row in test.rows.decisions) == [
         (1, False),
         (3, True),
     ]
@@ -108,7 +106,7 @@ async def test_a_shadow_alone_returns_the_rule_at_once_and_records_later() -> No
     )  # fmt: skip
     assert test.rows.decisions == []
     await test.engine.drain()
-    [(_, row)] = test.rows.decisions
+    [row] = test.rows.decisions
     assert (row["shadow"], row["outcome"], row["id"]) == (True, "warning", outcome.decision_id)
 
 
@@ -121,5 +119,5 @@ async def test_a_policy_softening_the_rule_is_overruled_and_counted() -> None:
 
     assert outcome.value is CardFriction.WARNING
     assert test.sample("gorbusha_decision_unsafe_outcomes_total", point="action.friction") == 1
-    [(_, row)] = test.rows.decisions
+    [row] = test.rows.decisions
     assert row["outcome"] == "warning"

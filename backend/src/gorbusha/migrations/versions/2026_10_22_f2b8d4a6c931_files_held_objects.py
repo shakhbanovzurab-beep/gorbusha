@@ -13,7 +13,6 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -21,14 +20,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "f2b8d4a6c931"
 down_revision: str | None = "d5f1b8c3e7a4"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 OLD_PURPOSES = (
     "'file_manager', 'recording', 'leo_attachment', 'ticket_attachment', 'workspace_upload', "
@@ -66,7 +63,6 @@ def moment(name: str) -> sa.Column[datetime]:
     return sa.Column(name, sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create held objects, name their keys in use and allow the new purpose."""
     op.create_table(
@@ -129,7 +125,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.execute(KEYS_IN_USE)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop held objects; the keys in use and the purposes go back to the files' alone."""
     op.execute(FILES_KEYS_IN_USE)

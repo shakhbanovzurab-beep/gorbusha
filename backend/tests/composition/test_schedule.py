@@ -11,7 +11,7 @@ from gorbusha.composition.schedule import CORE_JOBS, scheduled_jobs
 from gorbusha.core.features import FeatureParts
 from gorbusha.core.schedule.jobs import DueRowSource, PeriodicJob
 from gorbusha.core.tasks.declaration import TaskHandler
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.system import TaskSystem, build_task_system
 from tests.core.schedule.jobs_bench import tick
 
@@ -19,7 +19,7 @@ DIGEST = tick("probe.hourly_digest")
 SWEEP = tick("probe.sweep_due")
 
 
-async def nothing(_payload: HomeTaskPayload) -> None:
+async def nothing(_payload: ScopedTaskPayload) -> None:
     """A tick that does nothing."""
 
 

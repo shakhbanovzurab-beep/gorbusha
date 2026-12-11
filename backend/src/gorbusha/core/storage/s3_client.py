@@ -1,6 +1,6 @@
-"""The aiobotocore client of a home's bucket and how one request to it runs (ADR 0044, 0015).
+"""The aiobotocore client of the bucket and how one request to it runs (ADR 0044, 0015, 0094).
 
-One client per home's bucket and process: the homes may sit at different providers. Timeouts
+One client per process. Timeouts
 are explicit and retries bounded (§14 rule 8): connect 2 s, each socket read 20 s, the
 standard retry mode with at most 3 attempts, which backs off with jitter and repeats only
 throttling and transient failures. Path addressing works with every S3-compatible endpoint.
@@ -26,7 +26,6 @@ from opentelemetry.semconv.attributes import error_attributes
 from opentelemetry.trace import NoOpTracerProvider, SpanKind, Status, StatusCode
 
 from gorbusha.core.config.sections import StorageSettings
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.observability.outage_log import OutageLog
 from gorbusha.core.storage.errors import (
     ObjectNotFoundError,
@@ -68,7 +67,7 @@ def client_config() -> AioConfig:
 
 @asynccontextmanager
 async def open_s3_client(settings: StorageSettings) -> AsyncIterator[S3Client]:
-    """The process's client of a home's bucket endpoint; its connections close on exit."""
+    """The process's client of the bucket endpoint; its connections close on exit."""
     session = get_session()
     async with session.create_client(
         "s3",
@@ -86,12 +85,10 @@ class S3Calls:
 
     def __init__(
         self,
-        home: Home,
         bucket: str,
         metrics: StorageMetrics,
         tracer_provider: TracerProvider | None,
     ) -> None:
-        self.home = home
         self.bucket = bucket
         self._metrics = metrics
         self._tracer = (tracer_provider or NoOpTracerProvider()).get_tracer(__name__)
@@ -110,7 +107,6 @@ class S3Calls:
                 "rpc.service": "S3",
                 "rpc.method": operation,
                 "aws.s3.bucket": self.bucket,
-                "gorbusha.home": self.home.value,
             },
             # Текст ошибки хранилища может назвать ключ, а в ключе бывает имя файла.
             record_exception=False,
@@ -133,7 +129,7 @@ class S3Calls:
                 self._outages.failed(error, operation=operation)
                 raise StorageUnavailableError from error
             finally:
-                self._metrics.record(self.home, operation, outcome, time.perf_counter() - started)
+                self._metrics.record(operation, outcome, time.perf_counter() - started)
 
 
 def translate(error: ClientError) -> tuple[StorageOutcome, Exception, str]:

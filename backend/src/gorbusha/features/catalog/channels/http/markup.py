@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.markup import (
@@ -111,7 +111,7 @@ def rule_out(facts: MarkupRuleFacts) -> MarkupRuleOut:
 def build_markup_router(
     markups: Markup,
     reads: CatalogReads,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """The rules, their toggle, and the per-product overrides."""
@@ -128,7 +128,7 @@ def _rule_routes(router: APIRouter, markups: Markup, dependency: PricesDependenc
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> MarkupRuleList:
         """The account's rules, narrowest scope and highest priority first."""
-        found = await markups.rules(access.home, access.account_id)
+        found = await markups.rules(access.account_id)
         return MarkupRuleList(items=[rule_out(item) for item in found])
 
     @router.post("/markup-rules", status_code=HTTPStatus.CREATED)
@@ -137,7 +137,6 @@ def _rule_routes(router: APIRouter, markups: Markup, dependency: PricesDependenc
     ) -> MarkupRuleOut:
         """Create a rule; its scope is rebuilt by a bulk task."""
         facts = await markups.create_rule(
-            access.home,
             access.account_id,
             MarkupRuleDraft(
                 body.scope.value,
@@ -158,7 +157,6 @@ def _rule_routes(router: APIRouter, markups: Markup, dependency: PricesDependenc
     ) -> MarkupRuleOut:
         """Change a rule; the old and the new scope are rebuilt."""
         facts = await markups.update_rule(
-            access.home,
             access.account_id,
             rule_id,
             MarkupRulePatch(
@@ -177,7 +175,7 @@ def _rule_routes(router: APIRouter, markups: Markup, dependency: PricesDependenc
         rule_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
     ) -> Response:
         """Remove a rule and rebuild its scope."""
-        await markups.delete_rule(access.home, access.account_id, rule_id)
+        await markups.delete_rule(access.account_id, rule_id)
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
     @router.post("/markup-rules/{rule_id}/toggle")
@@ -185,7 +183,7 @@ def _rule_routes(router: APIRouter, markups: Markup, dependency: PricesDependenc
         rule_id: UUID, access: Annotated[AccountAccess, Depends(dependency)]
     ) -> MarkupRuleOut:
         """Flip a rule's active flag and rebuild its scope."""
-        return rule_out(await markups.toggle_rule(access.home, access.account_id, rule_id))
+        return rule_out(await markups.toggle_rule(access.account_id, rule_id))
 
 
 def _override_routes(
@@ -200,7 +198,6 @@ def _override_routes(
     ) -> BulkUpdated:
         """Set the same markup on up to 500 products."""
         updated = await markups.bulk_override(
-            access.home,
             access.account_id,
             body.keys,
             OverrideValue(body.kind.value, body.value),
@@ -212,7 +209,7 @@ def _override_routes(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> Response:
         """Remove every override; the whole account's listings are rebuilt."""
-        await markups.clear_all(access.home, access.account_id)
+        await markups.clear_all(access.account_id)
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
     @router.post("/products/by-key/override")
@@ -222,10 +219,8 @@ def _override_routes(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> CatalogRowOut:
         """Set one product's markup and return its row."""
-        await markups.override(
-            access.home, access.account_id, key, OverrideValue(body.kind.value, body.value)
-        )
-        return row_out(await reads.row(access.home, access.account_id, key))
+        await markups.override(access.account_id, key, OverrideValue(body.kind.value, body.value))
+        return row_out(await reads.row(access.account_id, key))
 
     @router.delete("/products/by-key/override")
     async def clear_override(
@@ -233,5 +228,5 @@ def _override_routes(
         access: Annotated[AccountAccess, Depends(dependency)],
     ) -> CatalogRowOut:
         """Remove one product's markup and return its row."""
-        await markups.clear_override(access.home, access.account_id, key)
-        return row_out(await reads.row(access.home, access.account_id, key))
+        await markups.clear_override(access.account_id, key)
+        return row_out(await reads.row(access.account_id, key))

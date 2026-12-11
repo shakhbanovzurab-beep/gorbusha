@@ -1,11 +1,8 @@
 """Sign-in by an emailed code (ADR 0048): one path for a known person and a new one.
 
-`start` mails a 6-digit code and returns the sealed challenge; the answer is the same
-whether or not the address has an account. The mail is written in the account's home, or —
-for an address without one — in the home of the visitor (Russia, an unknown country or a
-Russian interface: the Russian home), before the person names their country. `verify`
-signs a known person in, or hands a new one a consent ticket that the consent screen turns
-into an account in the home of the country they confirm.
+`start` mails a 6-digit code and returns the sealed challenge; the answer is the same whether or not
+the address has an account. The mail is written in the database. `verify` signs a known person in,
+or hands a new one a consent ticket that the consent screen turns into an account.
 """
 
 from collections.abc import Awaitable
@@ -14,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Final
 from uuid import UUID
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import EmailKind, OutgoingEmail
 from gorbusha.core.email.port import EmailPort
 from gorbusha.core.i18n.locales import normalize_language
@@ -39,7 +36,6 @@ from gorbusha.features.identity.domain.emails import (
     is_disposable,
     normalize_email,
 )
-from gorbusha.features.identity.domain.homes import home_for_visitor
 from gorbusha.features.identity.domain.registration import (
     MAX_RESENDS,
     NOT_ACCOUNTS,
@@ -105,7 +101,7 @@ class EmailVerified:
 class EmailSignInServices:
     """What sign-in by code works with, built once per process."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     directory: Directory
     seals: ChallengeSeals
     states: ChallengeStates
@@ -144,9 +140,8 @@ class EmailSignIn:
             seconds = int(decision.retry_after.total_seconds()) + 1
             raise errors.resend_refused("too_many_codes", seconds)
         account = _account(await services.directory.find_fresh(address_hmac))
-        home = account.home if account else home_for_visitor(form.country, language)
         nonce = new_nonce()
-        claim = ChallengeClaim(nonce, address.value, home, form.next_path, language)
+        claim = ChallengeClaim(nonce, address.value, form.next_path, language)
         if account is not None and account.state in SILENT_STATES:
             return ChallengeStarted(services.seals.seal(claim), RESEND_INTERVAL)
         code = new_code()
@@ -211,7 +206,7 @@ class EmailSignIn:
 
     async def _signed_in(self, account: DirectoryRecord, client: ClientFacts) -> IssuedTokens:
         services = self._services
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         async with services.transactions.begin(scope) as session:
             user = await session.get(User, account.user_id, with_for_update=True)
             if user is None:
@@ -225,7 +220,7 @@ class EmailSignIn:
             if user.email_verified_at is None:
                 user.email_verified_at = now
             session.add(_login(user.id, client))
-            return await services.sessions.open(session, user, account.home, ClientKind.WEB, client)
+            return await services.sessions.open(session, user, ClientKind.WEB, client)
 
     async def _mail(self, claim: ChallengeClaim, code: str, user_id: UUID | None) -> None:
         mail = OutgoingEmail(
@@ -234,7 +229,7 @@ class EmailSignIn:
             params={"minutes": int(CHALLENGE_LIFETIME.total_seconds() // 60)},
             secrets={"code": code},
         )  # fmt: skip
-        async with self._services.transactions.begin(TenancyScope(claim.home, user_id)) as session:
+        async with self._services.transactions.begin(TenancyScope(user_id)) as session:
             await self._services.email.enqueue(session, mail)
 
     @staticmethod

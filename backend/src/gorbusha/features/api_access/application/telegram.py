@@ -13,9 +13,8 @@ from uuid import UUID
 
 from sqlalchemy import select, text
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.telegram_commands import (
@@ -23,16 +22,10 @@ from gorbusha.features.api_access.application.telegram_commands import (
     TelegramCommands,
 )
 from gorbusha.features.api_access.channels.http.access import ApiAccess
-from gorbusha.features.api_access.domain.keys import (
-    TelegramMode,
-    WebhookEvent,
-)
+from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
 from gorbusha.features.api_access.infrastructure.records import TelegramConnectionRecord
 from gorbusha.features.api_access.infrastructure.secrets import SecretBox
-from gorbusha.features.api_access.infrastructure.telegram import (
-    TelegramBot,
-    TelegramRefusedError,
-)
+from gorbusha.features.api_access.infrastructure.telegram import TelegramBot, TelegramRefusedError
 from gorbusha.features.shop_bot.contracts.bot import (
     SHOP_BOT,
     BotKeyboard,
@@ -79,7 +72,6 @@ class TelegramFacts:
 
 @dataclass(frozen=True, slots=True)
 class _Found:
-    home: Home
     row: dict[str, Any]
 
 
@@ -87,7 +79,7 @@ class _Found:
 class TelegramParts:
     """What the Telegram service reads and calls."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     bot: TelegramBot
     secrets: SecretBox
     commands: TelegramCommands
@@ -113,7 +105,7 @@ class Telegram:
 
     async def get(self, access: ApiAccess) -> TelegramFacts:
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id), read_only=True
+            TenancyScope(access.user_id, access.account_id), read_only=True
         ) as session:
             row = await session.get(TelegramConnectionRecord, access.account_id)
         return _facts(row, access.account_id, self._base)
@@ -143,7 +135,7 @@ class Telegram:
         cipher = self._secrets.encrypt(token)
         secret_cipher = self._secrets.encrypt(secret)
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             row = await session.get(TelegramConnectionRecord, access.account_id)
             if row is None:
@@ -164,7 +156,7 @@ class Telegram:
 
     async def pause(self, access: ApiAccess, *, paused: bool) -> TelegramFacts:
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             row = await session.get(TelegramConnectionRecord, access.account_id)
             if row is None or row.status == "disconnected":
@@ -175,7 +167,7 @@ class Telegram:
 
     async def disconnect(self, access: ApiAccess) -> TelegramFacts:
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id), read_only=True
+            TenancyScope(access.user_id, access.account_id), read_only=True
         ) as session:
             row = await session.get(TelegramConnectionRecord, access.account_id)
             token = self._token(row)
@@ -183,7 +175,7 @@ class Telegram:
             with suppress(TelegramRefusedError):
                 await self._bot.delete_webhook(token)
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             row = await session.get(TelegramConnectionRecord, access.account_id)
             if row is not None:
@@ -212,12 +204,10 @@ class Telegram:
             raise AppError("telegram_secret_invalid", HTTPStatus.UNAUTHORIZED)
         if row["status"] != "active":
             return
-        await self._update(found.home, row, update)
+        await self._update(row, update)
 
-    async def poll(self, home: Home) -> int:
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+    async def poll(self) -> int:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             rows = list(
                 await session.scalars(
                     select(TelegramConnectionRecord).where(
@@ -236,11 +226,11 @@ class Telegram:
             except TelegramRefusedError:
                 continue
             for update in updates:
-                await self._update(home, _row_dict(row), update)
+                await self._update(_row_dict(row), update)
                 seen += 1
         return seen
 
-    async def _update(self, home: Home, row: dict[str, Any], update: dict[str, Any]) -> None:
+    async def _update(self, row: dict[str, Any], update: dict[str, Any]) -> None:
         update_id = update.get("update_id")
         if not isinstance(update_id, int) or update_id <= int(row["last_update_id"]):
             return
@@ -253,19 +243,18 @@ class Telegram:
         if token is None:
             return
         for shop in self._ports.all(SHOP_BOT):
-            if await shop.handle(home, org_id, parsed, self):
-                await self._remember(home, org_id, update_id)
+            if await shop.handle(org_id, parsed, self):
+                await self._remember(org_id, update_id)
                 return
         if user_id is None or str(parsed.chat_id) != row["chat_id"] or parsed.text is None:
-            await self._remember(home, org_id, update_id)
+            await self._remember(org_id, update_id)
             return
-        kind = await self._kind(home, org_id)
+        kind = await self._kind(org_id)
         if kind is None:
-            await self._remember(home, org_id, update_id)
+            await self._remember(org_id, update_id)
             return
         reply = await self._commands.execute(
             CommandRequest(
-                home,
                 org_id,
                 user_id,
                 parsed.text,
@@ -276,7 +265,7 @@ class Telegram:
         )
         with suppress(TelegramRefusedError):
             await self._bot.send_message(token, str(parsed.chat_id), reply)
-        await self._remember(home, org_id, update_id)
+        await self._remember(org_id, update_id)
 
     async def send(
         self,
@@ -349,17 +338,17 @@ class Telegram:
         with suppress(TelegramRefusedError):
             await self._bot.answer_callback(token, callback_id, text)
 
-    async def _remember(self, home: Home, org_id: UUID, update_id: int) -> None:
-        async with self._transactions.begin(TenancyScope(home, org_id=org_id)) as session:
+    async def _remember(self, org_id: UUID, update_id: int) -> None:
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             record = await session.get(TelegramConnectionRecord, org_id)
             if record is not None:
                 record.last_update_id = update_id
                 record.last_update_at = self._clock()
 
-    async def _kind(self, home: Home, account_id: UUID) -> AccountKind | None:
+    async def _kind(self, account_id: UUID) -> AccountKind | None:
         """The account kind a command may act for; a frozen account gets none."""
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             account: PublicAccount | None = await self._ports.get(
                 PUBLIC_ACCOUNT_READER
@@ -369,15 +358,12 @@ class Telegram:
         return account.kind
 
     async def _find(self, account_id: UUID) -> _Found | None:
-        for home in active_homes():
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
-                row = (
-                    (await session.execute(LOOKUP, {"account_id": account_id}))
-                    .mappings()
-                    .one_or_none()
-                )
-            if row is not None:
-                return _Found(home, dict(row))
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
+            row = (
+                (await session.execute(LOOKUP, {"account_id": account_id})).mappings().one_or_none()
+            )
+        if row is not None:
+            return _Found(dict(row))
         return None
 
     def _token(self, row: TelegramConnectionRecord | None) -> str | None:

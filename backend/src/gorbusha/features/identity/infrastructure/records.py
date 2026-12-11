@@ -1,8 +1,8 @@
 """Identity's tables (identity plan §3.5; DATA_MAPPING §5.1).
 
-`users`, `user_consents` and `pending_registrations` exist in every home and hold the
-person's data there; `directory_entries` exists only in the EU home and holds nothing
-personal: the address's HMAC, the account id, its home and its state (§6, nfr-4).
+`users`, `user_consents` and `pending_registrations` exist and hold the
+person's data there; `directory_entries` exists only in the database and holds nothing
+personal: the address's HMAC, the account id, and its state (§6, nfr-4).
 """
 
 from datetime import datetime
@@ -27,20 +27,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
 from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
-from gorbusha.core.kernel.homes import Home
 
-ACCOUNT_STATES = (
-    "'active', 'frozen', 'banned', 'deletion_scheduled', 'deleting', 'transferring', 'deleted'"
-)
-DIRECTORY_STATES = (
-    "'claimed', 'active', 'frozen', 'banned', 'deletion_scheduled', 'transferring', 'deleted'"
-)
+ACCOUNT_STATES = "'active', 'frozen', 'banned', 'deletion_scheduled', 'deleting', 'deleted'"
+DIRECTORY_STATES = "'claimed', 'active', 'frozen', 'banned', 'deletion_scheduled', 'deleted'"
 CONSENT_KINDS = "'personal_data', 'cross_border', 'marketing', 'improve_models', 'share_location'"
 LANGUAGES = ", ".join(f"'{code}'" for code in SUPPORTED_LANGUAGES)
 
 
 class User(ModelBase):
-    """An account in its home: who the person is and how they sign in."""
+    """An account: who the person is and how they sign in."""
 
     __tablename__ = "users"
     __table_args__ = (
@@ -118,7 +113,7 @@ class UserConsent(ModelBase):
 
 
 class PendingRegistration(ModelBase):
-    """A registration waiting for its code, in the home of the country the person chose."""
+    """A registration waiting for its code, in the database of the country the person chose."""
 
     __tablename__ = "pending_registrations"
     __table_args__ = (
@@ -171,24 +166,22 @@ class PendingRegistration(ModelBase):
 
 
 class DirectoryEntry(ModelBase):
-    """Where an address's account lives: the only trace of it outside its home (§6)."""
+    """Which account an address belongs to, and its state (§6)."""
 
     __tablename__ = "directory_entries"
     __table_args__ = (
         CheckConstraint(f"state IN ({DIRECTORY_STATES})", name="state_known"),
-        CheckConstraint("home IN ('ru', 'eu')", name="home_known"),
         CheckConstraint("length(email_hmac) = 32", name="email_hmac_length"),
         CheckConstraint("version >= 1", name="version_positive"),
         Index("uq_directory_entries_user", "user_id", unique=True),
         Index(
             "ix_directory_entries_claimed", "updated_at", postgresql_where=text("state = 'claimed'")
         ),
-        {"info": table_info(homes=(Home.EU,))},
+        {"info": table_info()},
     )
 
     email_hmac: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
     user_id: Mapped[UUID] = mapped_column(Uuid)
-    home: Mapped[str] = mapped_column(Text)
     state: Mapped[str] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer, server_default="1")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

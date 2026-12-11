@@ -7,17 +7,14 @@ process's Fernet ring. It never appears in logs, API answers or this migration.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import MigrationScope, grant_to_application, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope, grant_to_application
 
 revision: str = "z5a6b7c8d9e0"
 down_revision: str | None = "z4e5f6a7b8c9"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the encrypted token table and let the application keep it current."""
     op.create_table(
@@ -37,7 +34,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, "ai_provider_keys", ("SELECT", "INSERT", "UPDATE", "DELETE"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the token table."""
     del scope

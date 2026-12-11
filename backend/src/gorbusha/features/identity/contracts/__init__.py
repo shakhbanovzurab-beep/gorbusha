@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.account_data.handlers import AccountRef
 from gorbusha.core.events.domain_event import DomainEvent, EventCode
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.ports.keys import Cardinality, PortKey
@@ -32,7 +31,6 @@ class Principal:
     """The person a request or a WebSocket acts for, from a verified access token."""
 
     user_id: UUID
-    home: Home
     token_version: int
     # Сессия (семейство refresh) устройства; None у токенов черновика.
     family_id: UUID | None = None
@@ -40,8 +38,8 @@ class Principal:
     account_id: UUID | None = None
 
     def scope(self) -> TenancyScope:
-        """The tenancy scope of the person's own transactions, in their home."""
-        return TenancyScope(home=self.home, user_id=self.user_id, org_id=self.account_id)
+        """The tenancy scope of the person's own transactions."""
+        return TenancyScope(user_id=self.user_id, org_id=self.account_id)
 
 
 class AdminGate(Protocol):
@@ -128,7 +126,7 @@ class OperatorAudit(Protocol):
         action: OperatorAction,
         subject_id: UUID | None = None,
     ) -> None:
-        """Record the action in the caller's transaction of the person's home; `subject_id`
+        """Record the action in the caller's transaction of the database; `subject_id`
         names what it touched (a file), never its content."""
         ...
 
@@ -161,7 +159,7 @@ def bearer_principal(ports: PortDirectory) -> Callable[..., Awaitable[Principal]
 
     Missing or malformed, the header is 401 `Missing Bearer token`, the draft's `detail`
     that native clients read; everything else is the authenticator's answer. The person's
-    home and id go to the request's metrics, span and log lines (`note_caller`).
+    id goes to the request's metrics, span and log lines (`note_caller`).
     """
 
     async def authenticated(
@@ -170,8 +168,8 @@ def bearer_principal(ports: PortDirectory) -> Callable[..., Awaitable[Principal]
         if not authorization or not authorization.startswith(BEARER):
             raise AppError("unauthorized", HTTPStatus.UNAUTHORIZED, detail="Missing Bearer token")
         principal = await ports.get(AUTHENTICATOR).principal(authorization.removeprefix(BEARER))
-        # Дом и человек запроса — метке home HTTP-метрики, строке доступа и логам (§16.2).
-        note_caller(request, principal.home, principal.user_id)
+        # Человек запроса — строке доступа и логам (§16.2).
+        note_caller(request, principal.user_id)
         return principal
 
     return authenticated
@@ -201,7 +199,7 @@ def require_admin(ports: PortDirectory) -> Callable[..., Awaitable[None]]:
 
 
 class AccountRegistered(DomainEvent):
-    """A person verified their email and the account exists in its home."""
+    """A person verified their email and the account exists."""
 
     event_type: ClassVar[str] = "identity.account.registered"
     version: ClassVar[int] = 1
@@ -231,16 +229,6 @@ class AccountDeleted(DomainEvent):
     event_type: ClassVar[str] = "identity.account.deleted"
     version: ClassVar[int] = 1
     user_id: UUID
-
-
-class AccountTransferred(DomainEvent):
-    """The account and its data now live in another home."""
-
-    event_type: ClassVar[str] = "identity.account.transferred"
-    version: ClassVar[int] = 1
-    user_id: UUID
-    from_home: Home
-    to_home: Home
 
 
 class AccountBlocked(DomainEvent):
@@ -286,7 +274,6 @@ class OperatorActed(DomainEvent):
     # журнала, записанных до этого решения.
     operator_id: UUID | None = None
     target_user_id: UUID
-    target_home: Home
     action: OperatorAction
     reason_code: EventCode | None = None
     # Что именно затронуто в другом срезе (файл), если действие не над самим аккаунтом.
@@ -298,7 +285,6 @@ IDENTITY_EVENTS: Final[tuple[type[DomainEvent], ...]] = (
     AccountDeletionScheduled,
     AccountDeletionCancelled,
     AccountDeleted,
-    AccountTransferred,
     AccountBlocked,
     AccountUnblocked,
     SessionsRevoked,

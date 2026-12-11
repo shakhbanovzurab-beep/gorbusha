@@ -107,139 +107,40 @@
       "interval": "1m",
       "input_series": [
         {
-          "series": "slo:sign_in_latency_eu:bad_ratio:rate5m{slo=\"sign_in_latency_eu\",journey=\"sign_in\"}",
+          "series": "slo:sign_in_latency:bad_ratio:rate5m{slo=\"sign_in_latency\",journey=\"sign_in\"}",
           "values": "0x10 1x80 0x60"
         },
         {
-          "series": "slo:sign_in_latency_eu:bad_ratio:rate30m{slo=\"sign_in_latency_eu\",journey=\"sign_in\"}",
+          "series": "slo:sign_in_latency:bad_ratio:rate30m{slo=\"sign_in_latency\",journey=\"sign_in\"}",
           "values": "0x10 1x80 0x60"
         },
         {
-          "series": "slo:sign_in_latency_eu:bad_ratio:rate1h{slo=\"sign_in_latency_eu\",journey=\"sign_in\"}",
+          "series": "slo:sign_in_latency:bad_ratio:rate1h{slo=\"sign_in_latency\",journey=\"sign_in\"}",
           "values": "0x10 1x80 0x60"
         },
         {
-          "series": "slo:sign_in_latency_eu:bad_ratio:rate6h{slo=\"sign_in_latency_eu\",journey=\"sign_in\"}",
+          "series": "slo:sign_in_latency:bad_ratio:rate6h{slo=\"sign_in_latency\",journey=\"sign_in\"}",
           "values": "0x10 1x80 0x60"
         },
         {
-          "series": "slo:sign_in_latency_eu:bad_ratio:rate3d{slo=\"sign_in_latency_eu\",journey=\"sign_in\"}",
-          "values": "0x10 1x80 0x60"
-        }
-      ],
-      "alert_rule_test": [
-        {
-          "eval_time": "80m",
-          "alertname": "SignInLatencyEuBudgetBurnFast",
-          "exp_alerts": [
-            {
-              "exp_labels": {
-                "severity": "page",
-                "slo": "sign_in_latency_eu",
-                "journey": "sign_in"
-              },
-              "exp_annotations": {
-                "summary": "Вход в аккаунт работает медленно у людей, чьи данные хранятся в ЕС",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % входов занимают меньше 0,3 секунды. Сбоев сейчас очень много: если так продолжится, обещание на этот месяц будет нарушено примерно через 2 дня.",
-                "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
-                "dashboard": "/d/journey-sign-in"
-              }
-            }
-          ]
-        },
-        {
-          "eval_time": "80m",
-          "alertname": "SignInLatencyEuBudgetBurnSlow",
-          "exp_alerts": [
-            {
-              "exp_labels": {
-                "severity": "page",
-                "slo": "sign_in_latency_eu",
-                "journey": "sign_in"
-              },
-              "exp_annotations": {
-                "summary": "Вход в аккаунт работает медленно у людей, чьи данные хранятся в ЕС",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % входов занимают меньше 0,3 секунды. Сбоев больше нормы уже несколько часов: если так продолжится, обещание на этот месяц будет нарушено примерно через 5 дней.",
-                "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
-                "dashboard": "/d/journey-sign-in"
-              }
-            }
-          ]
-        },
-        {
-          "eval_time": "80m",
-          "alertname": "SignInLatencyEuBudgetBurnTicket",
-          "exp_alerts": [
-            {
-              "exp_labels": {
-                "severity": "ticket",
-                "slo": "sign_in_latency_eu",
-                "journey": "sign_in"
-              },
-              "exp_annotations": {
-                "summary": "Вход в аккаунт работает медленно у людей, чьи данные хранятся в ЕС",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % входов занимают меньше 0,3 секунды. Сбоев понемногу больше нормы уже три дня: если ничего не делать, обещание будет нарушено до конца месяца.",
-                "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
-                "dashboard": "/d/journey-sign-in"
-              }
-            }
-          ]
-        },
-        {
-          "eval_time": "150m",
-          "alertname": "SignInLatencyEuBudgetBurnFast",
-          "exp_alerts": []
-        },
-        {
-          "eval_time": "150m",
-          "alertname": "SignInLatencyEuBudgetBurnSlow",
-          "exp_alerts": []
-        },
-        {
-          "eval_time": "150m",
-          "alertname": "SignInLatencyEuBudgetBurnTicket",
-          "exp_alerts": []
-        }
-      ]
-    },
-    {
-      "interval": "1m",
-      "input_series": [
-        {
-          "series": "slo:sign_in_latency_ru:bad_ratio:rate5m{slo=\"sign_in_latency_ru\",journey=\"sign_in\"}",
-          "values": "0x10 1x80 0x60"
-        },
-        {
-          "series": "slo:sign_in_latency_ru:bad_ratio:rate30m{slo=\"sign_in_latency_ru\",journey=\"sign_in\"}",
-          "values": "0x10 1x80 0x60"
-        },
-        {
-          "series": "slo:sign_in_latency_ru:bad_ratio:rate1h{slo=\"sign_in_latency_ru\",journey=\"sign_in\"}",
-          "values": "0x10 1x80 0x60"
-        },
-        {
-          "series": "slo:sign_in_latency_ru:bad_ratio:rate6h{slo=\"sign_in_latency_ru\",journey=\"sign_in\"}",
-          "values": "0x10 1x80 0x60"
-        },
-        {
-          "series": "slo:sign_in_latency_ru:bad_ratio:rate3d{slo=\"sign_in_latency_ru\",journey=\"sign_in\"}",
+          "series": "slo:sign_in_latency:bad_ratio:rate3d{slo=\"sign_in_latency\",journey=\"sign_in\"}",
           "values": "0x10 1x80 0x60"
         }
       ],
       "alert_rule_test": [
         {
           "eval_time": "80m",
-          "alertname": "SignInLatencyRuBudgetBurnFast",
+          "alertname": "SignInLatencyBudgetBurnFast",
           "exp_alerts": [
             {
               "exp_labels": {
-                "severity": "ticket",
-                "slo": "sign_in_latency_ru",
+                "severity": "page",
+                "slo": "sign_in_latency",
                 "journey": "sign_in"
               },
               "exp_annotations": {
-                "summary": "Вход в аккаунт работает медленно у людей, чьи данные хранятся в России",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % входов занимают меньше 0,3 секунды. Сбоев сейчас очень много: если так продолжится, обещание на этот месяц будет нарушено примерно через 2 дня.",
+                "summary": "Вход в аккаунт работает медленно",
+                "description": "Мы обещаем, что 95 % успешных входов занимают меньше 0,3 секунды. Сбоев сейчас очень много: если так продолжится, обещание на этот месяц будет нарушено примерно через 2 дня.",
                 "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
                 "dashboard": "/d/journey-sign-in"
               }
@@ -248,17 +149,17 @@
         },
         {
           "eval_time": "80m",
-          "alertname": "SignInLatencyRuBudgetBurnSlow",
+          "alertname": "SignInLatencyBudgetBurnSlow",
           "exp_alerts": [
             {
               "exp_labels": {
-                "severity": "ticket",
-                "slo": "sign_in_latency_ru",
+                "severity": "page",
+                "slo": "sign_in_latency",
                 "journey": "sign_in"
               },
               "exp_annotations": {
-                "summary": "Вход в аккаунт работает медленно у людей, чьи данные хранятся в России",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % входов занимают меньше 0,3 секунды. Сбоев больше нормы уже несколько часов: если так продолжится, обещание на этот месяц будет нарушено примерно через 5 дней.",
+                "summary": "Вход в аккаунт работает медленно",
+                "description": "Мы обещаем, что 95 % успешных входов занимают меньше 0,3 секунды. Сбоев больше нормы уже несколько часов: если так продолжится, обещание на этот месяц будет нарушено примерно через 5 дней.",
                 "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
                 "dashboard": "/d/journey-sign-in"
               }
@@ -267,17 +168,17 @@
         },
         {
           "eval_time": "80m",
-          "alertname": "SignInLatencyRuBudgetBurnTicket",
+          "alertname": "SignInLatencyBudgetBurnTicket",
           "exp_alerts": [
             {
               "exp_labels": {
                 "severity": "ticket",
-                "slo": "sign_in_latency_ru",
+                "slo": "sign_in_latency",
                 "journey": "sign_in"
               },
               "exp_annotations": {
-                "summary": "Вход в аккаунт работает медленно у людей, чьи данные хранятся в России",
-                "description": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % входов занимают меньше 0,3 секунды. Сбоев понемногу больше нормы уже три дня: если ничего не делать, обещание будет нарушено до конца месяца.",
+                "summary": "Вход в аккаунт работает медленно",
+                "description": "Мы обещаем, что 95 % успешных входов занимают меньше 0,3 секунды. Сбоев понемногу больше нормы уже три дня: если ничего не делать, обещание будет нарушено до конца месяца.",
                 "runbook": "docs/runbooks/alerts.md#slo-budget-burn",
                 "dashboard": "/d/journey-sign-in"
               }
@@ -286,17 +187,17 @@
         },
         {
           "eval_time": "150m",
-          "alertname": "SignInLatencyRuBudgetBurnFast",
+          "alertname": "SignInLatencyBudgetBurnFast",
           "exp_alerts": []
         },
         {
           "eval_time": "150m",
-          "alertname": "SignInLatencyRuBudgetBurnSlow",
+          "alertname": "SignInLatencyBudgetBurnSlow",
           "exp_alerts": []
         },
         {
           "eval_time": "150m",
-          "alertname": "SignInLatencyRuBudgetBurnTicket",
+          "alertname": "SignInLatencyBudgetBurnTicket",
           "exp_alerts": []
         }
       ]
@@ -321,7 +222,7 @@
               },
               "exp_annotations": {
                 "summary": "В каталоге есть адреса, за которыми нет аккаунта",
-                "description": "Каталог говорит, в каком доме живёт аккаунт с этой почтой, но в том доме аккаунта нет уже больше 10 минут. Человек с этой почтой не может ни войти, ни зарегистрироваться заново.",
+                "description": "В каталоге есть почта, но аккаунта за ней нет уже больше 10 минут. Человек с этой почтой не может ни войти, ни зарегистрироваться заново.",
                 "runbook": "docs/runbooks/alerts.md#directory-entry-without-account",
                 "dashboard": "/d/invariant-monitors"
               }

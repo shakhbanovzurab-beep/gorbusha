@@ -1,4 +1,4 @@
-"""Client spans for the statements of a home's engine (target architecture §16.1, §16.8).
+"""Client spans for the statements of the database engine (target architecture §16.1, §16.8).
 
 One span per statement, a child of whatever span is current: the request, the task or
 the loop iteration. The query text is SQLAlchemy's parametrised SQL — placeholders, never
@@ -15,10 +15,7 @@ from sqlalchemy import event
 from sqlalchemy.engine import Connection, ExceptionContext, ExecutionContext
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from gorbusha.core.kernel.homes import Home
-
 POSTGRESQL: Final = "postgresql"
-HOME_ATTRIBUTE: Final = "gorbusha.home"
 QUERY_TEXT_LIMIT: Final = 2048
 SPAN_KEY: Final = "gorbusha.db_span"
 # Первое слово выражения — имя операции; CTE (WITH …) так и называется, без разбора.
@@ -28,7 +25,7 @@ UNKNOWN_OPERATION: Final = "QUERY"
 type Parameters = object
 
 
-def trace_statements(engine: AsyncEngine, home: Home, tracer_provider: TracerProvider) -> None:
+def trace_statements(engine: AsyncEngine, tracer_provider: TracerProvider) -> None:
     """Record a client span around every statement the engine executes."""
     tracer = tracer_provider.get_tracer(__name__)
     sync_engine = engine.sync_engine
@@ -37,7 +34,6 @@ def trace_statements(engine: AsyncEngine, home: Home, tracer_provider: TracerPro
         db_attributes.DB_NAMESPACE: sync_engine.url.database or "",
         server_attributes.SERVER_ADDRESS: sync_engine.url.host or "",
         server_attributes.SERVER_PORT: sync_engine.url.port or 0,
-        HOME_ATTRIBUTE: home.value,
     }
     listener = StatementSpans(tracer, attributes)
     event.listen(sync_engine, "before_cursor_execute", listener.started)

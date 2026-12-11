@@ -1,6 +1,6 @@
 import type { AccountState } from "../domain/contract";
 
-/* Слова админки (только русский): состояния аккаунта, дома, исходы входов и причины действий. */
+/* Слова админки (только русский): состояния аккаунта, исходы входов и причины действий. */
 
 export const STATE_LABEL: Record<AccountState, string> = {
   active: "Активен",
@@ -8,7 +8,6 @@ export const STATE_LABEL: Record<AccountState, string> = {
   banned: "Закрыт навсегда",
   deletion_scheduled: "Удаление запланировано",
   deleting: "Удаляется",
-  transferring: "Переносится",
   deleted: "Удалён",
 };
 
@@ -18,9 +17,6 @@ export const ACCOUNT_STATUS_LABEL: Record<string, string> = {
   paused: "Приостановлен",
   frozen: "Заблокирован",
 };
-
-const HOME_LABEL: Record<string, string> = { ru: "Россия", eu: "ЕС" };
-export const homeLabel = (home: string) => HOME_LABEL[home] ?? home.toUpperCase();
 
 const OUTCOME_LABEL: Record<string, string> = {
   success: "Успешно",

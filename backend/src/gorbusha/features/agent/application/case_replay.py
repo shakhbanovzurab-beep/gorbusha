@@ -55,7 +55,7 @@ class Verdict(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class StoredCase:
-    """A case as its home keeps it."""
+    """A case as keeps it."""
 
     id: UUID
     rating: Rating

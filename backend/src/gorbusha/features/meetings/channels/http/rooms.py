@@ -16,7 +16,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.http import IdempotencyKeyHeader
 from gorbusha.core.pagination.page import PageParameters
 from gorbusha.core.ports.directory import PortDirectory
@@ -109,7 +109,7 @@ def room_out(view: RoomView, origin: str) -> RoomOut:
 
 def build_rooms_router(
     services: tuple[RoomBook, Removals],
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
     origin: str,
 ) -> APIRouter:

@@ -1,7 +1,7 @@
 """The support slice as composition sees it (G7.2-G7.3).
 
 The person's routes read only their account's tickets. The operator routes use the admin
-session and the `app_operator()` transaction flag to read and write both homes. Mail is
+session and the `app_operator()` transaction flag to read and write the database. Mail is
 written in the same transaction as the message; the core relay sends it.
 """
 

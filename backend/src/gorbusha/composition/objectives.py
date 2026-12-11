@@ -9,7 +9,6 @@ from collections.abc import Mapping, Sequence
 
 from gorbusha.core.features import FeatureModule
 from gorbusha.core.observability.objectives import (
-    AlertClass,
     InvariantMonitor,
     Journey,
     LatencyRatio,
@@ -24,29 +23,17 @@ CORE = "core"
 CABINET_API = Journey("cabinet_api", "Кабинет: скорость открытия страниц")
 # Порог цели задержки §16.3 — граница корзины HTTP-гистограммы (core/web/http_metrics.py).
 LATENCY_THRESHOLD = "0.3"
-# Чтения кабинета — GET человека, вошедшего в свой дом: у анонимных запросов home пуст.
-CABINET_READS = 'http_request_method="GET",home="{home}"'
+# Чтения кабинета — GET-запросы API (§16.3).
+CABINET_READS = 'http_request_method="GET"'
 
 CORE_OBJECTIVES: tuple[ServiceLevelObjective, ...] = (
     ServiceLevelObjective(
-        name="cabinet_reads_latency_eu",
+        name="cabinet_reads_latency",
         journey=CABINET_API,
-        summary="Кабинет открывается медленно у людей, чьи данные хранятся в ЕС",
-        promise="у людей, чьи данные хранятся в ЕС, 95 % страниц и данных кабинета загружаются "
-        "быстрее 0,3 секунды",
+        summary="Кабинет открывается медленно",
+        promise="95 % страниц и данных кабинета загружаются быстрее 0,3 секунды",
         target=0.95,
-        indicator=LatencyRatio(DURATION_METRIC, CABINET_READS.format(home="eu"), LATENCY_THRESHOLD),
-    ),
-    # Российский дом — отслеживается, не будит (§16.3, §20): данные в 180 мс от плоскости.
-    ServiceLevelObjective(
-        name="cabinet_reads_latency_ru",
-        journey=CABINET_API,
-        summary="Кабинет открывается медленно у людей, чьи данные хранятся в России",
-        promise="у людей, чьи данные хранятся в России, 95 % страниц и данных кабинета "
-        "загружаются быстрее 0,3 секунды",
-        target=0.95,
-        indicator=LatencyRatio(DURATION_METRIC, CABINET_READS.format(home="ru"), LATENCY_THRESHOLD),
-        alerting=AlertClass.TICKET,
+        indicator=LatencyRatio(DURATION_METRIC, CABINET_READS, LATENCY_THRESHOLD),
     ),
 )
 

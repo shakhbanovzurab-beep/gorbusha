@@ -13,7 +13,7 @@ from gorbusha.core.ai.requests import ChatMessage, Role
 from gorbusha.features.agent.application.run_context import text_of
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import ProbeTools, calling, saying
-from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.billing.people_bench import bearer
 
 READ: Final = ("notes__search", '{"query": "budget"}')
@@ -69,7 +69,7 @@ async def test_a_tainted_run_asks_first_and_the_epilogue_reads_the_result(
     tail = stream_of(
         await turns.http.get(
             f"/v1/agent/runs/{events[0][2]['run_id']}/events",
-            headers=bearer((HOME, person)) | {"Last-Event-ID": str(events[-1][1])},
+            headers=bearer(person) | {"Last-Event-ID": str(events[-1][1])},
         )
     )
     epilogue = turns.model.calls[-1].messages

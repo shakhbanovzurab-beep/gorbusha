@@ -11,15 +11,13 @@ from decimal import Decimal
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 from gorbusha.core.kernel.ids import new_id
 
 revision: str = "f2b8d6e3a5c7"
 down_revision: str | None = "e7a1c4d9b2f6"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 SEEDS = (
     ("openrouter", "typesafe/jev-1.13", "input_token", Decimal("0.000000042")),
@@ -38,7 +36,6 @@ PRICES = sa.table(
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Append the seed prices, in force from now."""
     op.execute(
@@ -52,7 +49,6 @@ def upgrade(scope: MigrationScope) -> None:
     )  # fmt: skip
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Remove the seed prices this revision appended."""
     for provider, model, unit, _ in SEEDS:

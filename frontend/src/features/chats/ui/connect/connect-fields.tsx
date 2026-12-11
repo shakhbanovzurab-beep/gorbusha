@@ -133,7 +133,7 @@ export function DataNotice({
       />
       <FieldContent>
         <FieldLabel htmlFor="chat-data-notice" className="font-normal">
-          {t("fields.notice", { mode, home: settings.home, days: settings.retention_days })}
+          {t("fields.notice", { mode, days: settings.retention_days })}
         </FieldLabel>
         {invalid ? (
           <FieldDescription id="chat-data-notice-required" className="text-destructive">

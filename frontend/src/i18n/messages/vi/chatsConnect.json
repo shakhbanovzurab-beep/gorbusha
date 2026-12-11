@@ -18,7 +18,7 @@
       "mentions": "Chỉ tin nhắn gửi Leo",
       "all": "Mọi tin nhắn, để tóm tắt"
     },
-    "notice": "{mode, select, all {Gorbusha lưu mọi tin nhắn của cuộc trò chuyện này} other {Gorbusha lưu các tin nhắn gửi Leo}} {home, select, ru {tại Nga} other {tại EU}} trong {days, plural, other {# ngày}}, kể cả tin nhắn của những người không dùng Gorbusha. Mọi người trong cuộc trò chuyện đều thấy Leo ở đó.",
+    "notice": "{mode, select, all {Gorbusha lưu mọi tin nhắn của cuộc trò chuyện này} other {Gorbusha lưu các tin nhắn gửi Leo}} tại EU trong {days, plural, other {# ngày}}, kể cả tin nhắn của những người không dùng Gorbusha. Mọi người trong cuộc trò chuyện đều thấy Leo ở đó.",
     "noticeRequired": "Hãy đồng ý điều này để kết nối cuộc trò chuyện.",
     "noticeRequiredChange": "Hãy đồng ý để lưu thay đổi."
   },

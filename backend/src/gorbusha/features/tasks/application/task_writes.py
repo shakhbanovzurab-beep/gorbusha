@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.ledger import (
     EffectKey,
@@ -133,7 +133,7 @@ class TaskWrites:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         writers: tuple[EventOutbox, EffectLedger],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),

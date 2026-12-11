@@ -5,18 +5,15 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "a4c2e8f1d903"
 down_revision: str | None = "f2b8d6e3a5c7"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
 def check(table: str, sql: str, name: str) -> sa.CheckConstraint:
@@ -24,7 +21,6 @@ def check(table: str, sql: str, name: str) -> sa.CheckConstraint:
     return sa.CheckConstraint(sql, name=op.f(f"ck_{table}_{name}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the mail and the unsubscriptions."""
     create_messages(scope)
@@ -120,7 +116,6 @@ def create_suppressions(scope: MigrationScope) -> None:
     grant_to_application(scope, "email_suppressions", ("SELECT", "INSERT", "DELETE"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the unsubscriptions and the mail."""
     revoke_from_application(scope, "email_suppressions")

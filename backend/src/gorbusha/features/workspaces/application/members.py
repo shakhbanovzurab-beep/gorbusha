@@ -11,23 +11,14 @@ from uuid import UUID
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.workspaces.application.acting import (
-    acting_member,
-    refuse_unless,
-)
+from gorbusha.features.workspaces.application.acting import acting_member, refuse_unless
 from gorbusha.features.workspaces.application.departures import Ending, end_membership
-from gorbusha.features.workspaces.contracts import (
-    AuditAction,
-    AuditEntry,
-    AuditLog,
-)
-from gorbusha.features.workspaces.contracts.events import (
-    MemberRoleChanged,
-)
+from gorbusha.features.workspaces.contracts import AuditAction, AuditEntry, AuditLog
+from gorbusha.features.workspaces.contracts.events import MemberRoleChanged
 from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission, job_title_of
 from gorbusha.features.workspaces.domain.memberships import STANDING, MembershipState, RemovalReason
 from gorbusha.features.workspaces.domain.roles import (
@@ -49,9 +40,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
 class Members:
     """Roles, teams, removals and departures of members."""
 
-    def __init__(
-        self, transactions: HomeTransactions, outbox: EventOutbox, audit: AuditLog
-    ) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox, audit: AuditLog) -> None:
         self._transactions = transactions
         self._outbox = outbox
         self._audit = audit

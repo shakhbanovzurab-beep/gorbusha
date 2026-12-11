@@ -5,11 +5,7 @@ import uuid
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
-from gorbusha.features.messaging.application.conversation_models import (
-    Actor,
-    ConversationQuery,
-)
+from gorbusha.features.messaging.application.conversation_models import Actor, ConversationQuery
 from gorbusha.features.messaging.application.messages import IncomingMessage
 from gorbusha.features.messaging.domain.messages import MessageKind
 from gorbusha.features.workspaces.contracts import AccountKind
@@ -18,11 +14,11 @@ from tests.harness.run_slot import RunSlot
 
 
 def store(org: uuid.UUID, user: uuid.UUID) -> Actor:
-    return Actor(Home.RU, org, user, AccountKind.STORE)
+    return Actor(org, user, AccountKind.STORE)
 
 
 def supplier(org: uuid.UUID, user: uuid.UUID) -> Actor:
-    return Actor(Home.RU, org, user, AccountKind.SUPPLIER)
+    return Actor(org, user, AccountKind.SUPPLIER)
 
 
 async def test_opening_the_same_conversation_twice_returns_one_row(
@@ -121,9 +117,7 @@ async def test_reading_empties_the_counter_and_a_foreign_reader_is_refused(
     assert raised.value.code == "conversation_not_found"
 
 
-async def seeded(
-    messaging: Messaging,
-) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
+async def seeded(messaging: Messaging) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID]:
     store_org = messaging.accounts.add("Техномир", AccountKind.STORE, "+7 495 1")
     supplier_org = messaging.accounts.add("Поставщик", AccountKind.SUPPLIER, "+7 812 2")
     store_user = uuid.uuid4()

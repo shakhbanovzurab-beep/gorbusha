@@ -3,10 +3,10 @@
 Step A1 published the contract — the ports calendar binds and uses, and the slice's events —
 and the domain. Step A2 added LiveKit: the `LIVEKIT_*` settings with their production check,
 the SFU behind the `VideoServer` port, opened with the process and closed with it, and its
-readiness probe when it is configured. Step A3 added the tables of each home and their
+readiness probe when it is configured. Step A3 added the tables and their
 account data handler. Step A4 added the owner's rooms on `/v1/meetings/rooms`, the public
 join with its room passes in Valkey and their renewal, removal with bans, hands and the
-account's rooms. Step A5 added LiveKit's webhook, calls and the sweep of each home; A6 the
+account's rooms. Step A5 added LiveKit's webhook, calls and the sweep; A6 the
 call's chat; A7 its video recording. Step A8 added the admin's LiveKit screen over LiveKit's
 API and Prometheus, A13 Leo's `meetings` toolset, A11b the room's board and A12b broadcasts;
 A15c counts recordings by their outcome.
@@ -21,7 +21,6 @@ from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.health.probes import DependencyProbe
 from gorbusha.core.idempotency.action_items import ActionItems
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.meetings.application.account_data import (
     ACCOUNT_DATA,
     MODELS,
@@ -42,9 +41,7 @@ from gorbusha.features.meetings.application.event_rooms import EventRooms
 from gorbusha.features.meetings.application.joining import JoinDesk
 from gorbusha.features.meetings.application.passes import PassCheck
 from gorbusha.features.meetings.application.recording import Recordings
-from gorbusha.features.meetings.application.recording_channel_reader import (
-    RecordingChannelReader,
-)
+from gorbusha.features.meetings.application.recording_channel_reader import RecordingChannelReader
 from gorbusha.features.meetings.application.recording_rules import RecordingLimits
 from gorbusha.features.meetings.application.removals import Removals
 from gorbusha.features.meetings.application.rooms import RoomBook
@@ -184,15 +181,11 @@ def _parts(
 def recording_limits(services: CoreServices) -> RecordingLimits:
     """The platform's recording bounds and the buckets as egress reaches them."""
     meetings = services.settings.features.get(MeetingsSettings)
-    endpoints = {
-        Home.RU: meetings.meetings_egress_s3_endpoint_ru,
-        Home.EU: meetings.meetings_egress_s3_endpoint_eu,
-    }
     return RecordingLimits(
         concurrent=meetings.meetings_recordings_concurrent,
         length=timedelta(minutes=meetings.meetings_recording_max_minutes),
         buckets=services.settings.storage,
-        endpoints=endpoints,
+        endpoint=meetings.meetings_egress_s3_endpoint,
     )
 
 

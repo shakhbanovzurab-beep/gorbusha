@@ -13,7 +13,6 @@ from sqlalchemy.dialects.postgresql import insert
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.files.application.file_edits import FileChanges
 from gorbusha.features.files.application.leo_sweep import LeoSweep
 from gorbusha.features.files.domain.quota import QuotaAction
@@ -23,7 +22,7 @@ from gorbusha.features.identity.contracts import Principal
 from tests.features.files.file_bench import FileBench
 from tests.features.files.upload_bench import person
 from tests.harness.connections import fetch_value
-from tests.harness.database_access import ProcessShape, open_database_access, slot_urls
+from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
 
 KB: Final = 1000
@@ -68,16 +67,16 @@ async def seed(bench: FileBench, who: Principal, files: list[Seeded]) -> list[uu
     return ids
 
 
-async def sweep(bench: FileBench, run_slot: RunSlot, home: Home) -> int:
+async def sweep(bench: FileBench, run_slot: RunSlot) -> int:
     """The daily knowledge pass as the workers run it."""
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as workers:
-        return await LeoSweep(workers.transactions, bench.leo_watch, bench.uploads.clock).run(home)
+        return await LeoSweep(workers.transactions, bench.leo_watch, bench.uploads.clock).run()
 
 
-async def reminders(run_slot: RunSlot, home: Home) -> int:
-    count = await fetch_value(run_slot.claimed.connections[home], REMINDER_COUNT_SQL)
+async def reminders(run_slot: RunSlot) -> int:
+    count = await fetch_value(run_slot.claimed.connection, REMINDER_COUNT_SQL)
     assert isinstance(count, int)
     return count
 
@@ -90,20 +89,20 @@ async def in_use(bench: FileBench, who: Principal) -> set[uuid.UUID]:
 async def test_over_the_knowledge_limit_nothing_stops_for_90_days_and_each_reminder_goes_once(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     parts = [Seeded(f"Part {n}.txt", 400 * KB) for n in range(3)]
     *ids, extra = await seed(file_bench, who, [*parts, Seeded("Extra.txt", 10 * KB, own=False)])
     file_bench.uploads.plan.knowledge_base_mb = 1
     clock = file_bench.uploads.clock
     start = clock.now
 
-    marked = await sweep(file_bench, run_slot, Home.RU)
-    standing = await file_bench.leo_watch.standing(Home.RU, who.user_id)
+    marked = await sweep(file_bench, run_slot)
+    standing = await file_bench.leo_watch.standing(who.user_id)
     counted: list[int] = []
     for day in (59, 60, 60, 83, 89):
         clock.now = start + timedelta(days=day)
-        await sweep(file_bench, run_slot, Home.RU)
-        counted.append(await reminders(run_slot, Home.RU))
+        await sweep(file_bench, run_slot)
+        counted.append(await reminders(run_slot))
     with pytest.raises(AppError, match="leo_limit"):
         await file_bench.manager.update(who, extra, FileChanges(leo=True))
 
@@ -118,7 +117,7 @@ async def test_over_the_knowledge_limit_nothing_stops_for_90_days_and_each_remin
 async def test_on_day_90_exactly_the_newest_files_over_the_limit_stop_and_stay_in_my_files(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    who = person(Home.EU, uuid.uuid4())
+    who = person(uuid.uuid4())
     oldest, middle, newest = await seed(
         file_bench, who,
         [Seeded("Old.txt", 900 * KB), Seeded("Mid.md", 200 * KB, own=False, in_folder=True),
@@ -127,12 +126,12 @@ async def test_on_day_90_exactly_the_newest_files_over_the_limit_stop_and_stay_i
     file_bench.uploads.plan.knowledge_base_mb = 1
     clock = file_bench.uploads.clock
     start = clock.now
-    await sweep(file_bench, run_slot, Home.EU)
+    await sweep(file_bench, run_slot)
 
     clock.now = start + timedelta(days=90)
-    await sweep(file_bench, run_slot, Home.EU)
+    await sweep(file_bench, run_slot)
     used_after = await in_use(file_bench, who)
-    standing = await file_bench.leo_watch.standing(Home.EU, who.user_id)
+    standing = await file_bench.leo_watch.standing(who.user_id)
     _, files = await file_bench.manager.listing(who)
     await file_bench.manager.update(who, oldest, FileChanges(leo=False))
     chosen = await file_bench.manager.update(who, middle, FileChanges(leo=True))
@@ -149,7 +148,7 @@ async def test_on_day_90_exactly_the_newest_files_over_the_limit_stop_and_stay_i
 async def test_a_held_file_stays_out_of_its_folder_until_the_person_switches_it_on(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     kept, held = await seed(
         file_bench, who,
         [Seeded("Kept.txt", 900 * KB), Seeded("Held.md", 300 * KB, own=False, in_folder=True)],
@@ -157,9 +156,9 @@ async def test_a_held_file_stays_out_of_its_folder_until_the_person_switches_it_
     file_bench.uploads.plan.knowledge_base_mb = 1
     clock = file_bench.uploads.clock
     start = clock.now
-    await sweep(file_bench, run_slot, Home.RU)
+    await sweep(file_bench, run_slot)
     clock.now = start + timedelta(days=90)
-    await sweep(file_bench, run_slot, Home.RU)
+    await sweep(file_bench, run_slot)
 
     file_bench.uploads.plan.knowledge_base_mb = 100
     await file_bench.manager.update(who, held, FileChanges(name="Held v2.md"))
@@ -173,23 +172,23 @@ async def test_a_held_file_stays_out_of_its_folder_until_the_person_switches_it_
 async def test_back_under_the_limit_the_mark_clears_and_a_plan_change_or_restore_marks_at_once(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    who = person(Home.EU, uuid.uuid4())
+    who = person(uuid.uuid4())
     first, second = await seed(
         file_bench, who, [Seeded("First.txt", 600 * KB), Seeded("Second.txt", 600 * KB)]
     )
     file_bench.uploads.plan.knowledge_base_mb = 1
     watch = file_bench.leo_watch
-    limit = await watch.limit(Home.EU, who.user_id)
+    limit = await watch.limit(who.user_id)
     async with file_bench.uploads.transactions.begin(who.scope()) as session:
         followed = await watch.follow(session, who.user_id, limit)
 
     await file_bench.manager.update(who, second, FileChanges(leo=False))
-    cleared = await sweep(file_bench, run_slot, Home.EU)
-    after_clear = await watch.standing(Home.EU, who.user_id)
+    cleared = await sweep(file_bench, run_slot)
+    after_clear = await watch.standing(who.user_id)
     await file_bench.manager.delete(who, first)
     await file_bench.manager.update(who, second, FileChanges(leo=True))
-    await file_bench.support.restore(Home.EU, who.user_id, first)
-    restored = await watch.standing(Home.EU, who.user_id)
+    await file_bench.support.restore(who.user_id, first)
+    restored = await watch.standing(who.user_id)
 
     assert followed is QuotaAction.MARK
     assert (cleared, after_clear.over_limit_since) == (1, None)
@@ -200,22 +199,22 @@ async def test_back_under_the_limit_the_mark_clears_and_a_plan_change_or_restore
 async def test_day_90_and_a_person_s_switch_at_once_never_pass_the_limit_or_deadlock(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
-    who = person(Home.RU, uuid.uuid4())
+    who = person(uuid.uuid4())
     files = [Seeded("Old.txt", 900 * KB), Seeded("New.txt", 300 * KB)]
     *_, idle = await seed(file_bench, who, [*files, Seeded("Idle.txt", 50 * KB, own=False)])
     file_bench.uploads.plan.knowledge_base_mb = 1
     limit = 1024**2
     clock = file_bench.uploads.clock
     start = clock.now
-    await sweep(file_bench, run_slot, Home.RU)
+    await sweep(file_bench, run_slot)
     clock.now = start + timedelta(days=90)
 
     removed, switched = await asyncio.gather(
-        file_bench.leo_watch.step(Home.RU, who.user_id, limit),
+        file_bench.leo_watch.step(who.user_id, limit),
         file_bench.manager.update(who, idle, FileChanges(leo=True)),
         return_exceptions=True,
     )
-    standing = await file_bench.leo_watch.standing(Home.RU, who.user_id)
+    standing = await file_bench.leo_watch.standing(who.user_id)
 
     assert removed is QuotaAction.REMOVE
     assert not isinstance(switched, BaseException) or (

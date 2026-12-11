@@ -1,20 +1,19 @@
 """The transient objects of a meeting's runs: named for deletion with their rows, then deleted.
 
-A run points at its recording, its raw recognition and its speaker turns in the home's
+A run points at its recording, its raw recognition and its speaker turns in the database's
 bucket. Whoever removes runs — the purge of a deleted meeting, an account's erasure —
 names their keys in `meeting_object_deletions` in the transaction that removes the rows,
 deletes the objects after that commit, and then forgets the keys; a deletion that fails
 leaves its keys named for the next attempt.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
 from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.notes.infrastructure.run_records import ObjectDeletionRecord, RunRecord
@@ -52,20 +51,18 @@ async def record_deletions(session: AsyncSession, keys: Sequence[str]) -> None:
 
 
 class RunObjects:
-    """Deletes the named objects of each home and forgets them."""
+    """Deletes the named objects and forgets them."""
 
-    def __init__(
-        self, transactions: HomeTransactions, objects: Mapping[Home, ObjectStorage]
-    ) -> None:
+    def __init__(self, transactions: Transactions, objects: ObjectStorage) -> None:
         self._transactions = transactions
         self._objects = objects
 
-    async def delete(self, home: Home, keys: Sequence[str]) -> None:
+    async def delete(self, keys: Sequence[str]) -> None:
         """Delete the objects after their rows' commit, then forget them; a failure waits."""
         if not keys:
             return
-        await self._objects[home].delete_many(list(keys))
-        async with self._transactions.begin(TenancyScope(home)) as session:
+        await self._objects.delete_many(list(keys))
+        async with self._transactions.begin(TenancyScope()) as session:
             await session.execute(
                 delete(ObjectDeletionRecord).where(ObjectDeletionRecord.object_key.in_(keys))
             )

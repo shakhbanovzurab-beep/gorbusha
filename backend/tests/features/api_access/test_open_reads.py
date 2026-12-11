@@ -8,7 +8,6 @@ from typing import cast
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.rate_limits import RateDecision, RateLimit
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
@@ -61,28 +60,24 @@ class Accounts:
 
 
 def access(org: uuid.UUID, user: uuid.UUID, kind: AccountKind) -> ApiAccess:
-    return ApiAccess(Home.RU, org, user, kind, Viewer(user_id=user, account_id=org))
+    return ApiAccess(org, user, kind, Viewer(user_id=user, account_id=org))
 
 
-async def test_products_and_stock_are_scoped_by_side(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_products_and_stock_are_scoped_by_side(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     supplier = await seed_supplier(
-        homes,
+        db,
         (
             row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),
             row("Samsung S24", "Samsung", "69990", "SAM-S24", 4),
         ),
     )
-    _, store = await seed_store(homes)
-    catalog = OpenCatalogService(homes.transactions)
+    _, store = await seed_store(db)
+    catalog = OpenCatalogService(db.transactions)
 
-    for_store = await catalog.products(Home.RU, store, "store", OpenProductFilter())
-    for_supplier = await catalog.products(
-        Home.RU, supplier, "supplier", OpenProductFilter(query="Apple")
-    )
-    stock = await catalog.stock(Home.RU, store, "store", ("APL-15", "SAM-S24", "NONE"))
+    for_store = await catalog.products(store, "store", OpenProductFilter())
+    for_supplier = await catalog.products(supplier, "supplier", OpenProductFilter(query="Apple"))
+    stock = await catalog.stock(store, "store", ("APL-15", "SAM-S24", "NONE"))
 
     assert {item.name for item in for_store.items} == {"Apple iPhone 15", "Samsung S24"}
     assert [item.name for item in for_supplier.items] == ["Apple iPhone 15"]
@@ -90,63 +85,61 @@ async def test_products_and_stock_are_scoped_by_side(
 
 
 async def test_a_store_sees_the_chosen_supplier_row_not_only_the_cheapest(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    pricey = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
-    cheap = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "69990", "SAM-15", 4),))
-    _, store = await seed_store(homes)
-    catalog = OpenCatalogService(homes.transactions)
+    pricey = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
+    cheap = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "69990", "SAM-15", 4),))
+    _, store = await seed_store(db)
+    catalog = OpenCatalogService(db.transactions)
 
-    chosen = await catalog.products(Home.RU, store, "store", OpenProductFilter(supplier_id=pricey))
-    best = await catalog.products(Home.RU, store, "store", OpenProductFilter())
+    chosen = await catalog.products(store, "store", OpenProductFilter(supplier_id=pricey))
+    best = await catalog.products(store, "store", OpenProductFilter())
 
     assert [item.supplier_id for item in chosen.items] == [pricey]
     assert [item.supplier_id for item in best.items] == [cheap]
 
 
-async def test_a_store_never_reads_purchase_prices(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_a_store_never_reads_purchase_prices(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    supplier = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
-    _, store = await seed_store(homes)
-    catalog = OpenCatalogService(homes.transactions)
+    supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
+    _, store = await seed_store(db)
+    catalog = OpenCatalogService(db.transactions)
 
     with pytest.raises(AppError) as refused:
-        await catalog.prices(Home.RU, store, "store")
+        await catalog.prices(store, "store")
 
-    own = await catalog.prices(Home.RU, supplier, "supplier")
+    own = await catalog.prices(supplier, "supplier")
     assert refused.value.code == "scope_denied"
     assert own[0][0].price == Decimal("74990")
 
 
-async def test_a_foreign_cursor_is_a_422(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_foreign_cursor_is_a_422(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    catalog = OpenCatalogService(homes.transactions)
+    catalog = OpenCatalogService(db.transactions)
 
     with pytest.raises(AppError) as refused:
-        await catalog.products(Home.RU, uuid.uuid4(), "store", OpenProductFilter(cursor="@@@"))
+        await catalog.products(uuid.uuid4(), "store", OpenProductFilter(cursor="@@@"))
 
     assert refused.value.code == "invalid_cursor"
 
 
-async def test_suppliers_are_a_keyset_page(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_suppliers_are_a_keyset_page(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
-    catalog = OpenCatalogService(homes.transactions)
+    await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
+    catalog = OpenCatalogService(db.transactions)
 
-    first, _ = await catalog.suppliers(Home.RU, limit=1)
+    first, _ = await catalog.suppliers(limit=1)
 
     assert len(first) == 1
     assert first[0].name == "Supplier"
 
 
 async def test_the_route_checks_the_key_scope_and_answers_the_projection(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    supplier = await seed_supplier(homes, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
+    supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     user = uuid.uuid4()
     accounts = Accounts()
     accounts.add(supplier, AccountKind.SUPPLIER)
@@ -154,15 +147,15 @@ async def test_the_route_checks_the_key_scope_and_answers_the_projection(
     ports.install(
         [
             PUBLIC_ACCOUNT_READER.bind(cast("PublicAccountReader", accounts)),
-            OPEN_CATALOG.bind(OpenCatalogService(homes.transactions)),
+            OPEN_CATALOG.bind(OpenCatalogService(db.transactions)),
         ]
     )
-    keys = ApiKeys(homes.transactions)
+    keys = ApiKeys(db.transactions)
     key = await keys.create(
         access(supplier, user, AccountKind.SUPPLIER), KeyDraft("ERP", [ApiScope.CATALOG_READ])
     )
-    authenticator = ApiKeyAuthenticator(homes.transactions, ports)
-    guard = OpenGuard(authenticator, ApiLogs(homes.transactions), Allow())
+    authenticator = ApiKeyAuthenticator(db.transactions, ports)
+    guard = OpenGuard(authenticator, ApiLogs(db.transactions), Allow())
     app = build_probe_app(
         extra=(
             build_open_catalog_router(guard, ports),

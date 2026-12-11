@@ -17,7 +17,6 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -26,14 +25,12 @@ from gorbusha.core.db.migration_scope import (
     revoke_from_application,
     revoke_from_sweeper,
     run_ddl,
-    runs_in,
 )
 
 revision: str = "81bcb965a31c"
 down_revision: str | None = "383e717ceccb"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES: Final = ("connector_grants", "connector_grant_secrets", "connections")
 SWEPT: Final = ("connector_grants", "connector_grant_secrets")
@@ -205,7 +202,6 @@ def connections() -> None:
     op.create_index("ix_connections_grant_id", table, ["grant_id"])
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the tables and their row-level security in each home."""
     grants()
@@ -222,7 +218,6 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_sweeper(table, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the tables this revision created, in the reverse order."""
     for table in reversed(SWEPT):

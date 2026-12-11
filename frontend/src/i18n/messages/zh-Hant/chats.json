@@ -42,7 +42,7 @@
   },
   "retention": {
     "title": "訊息保存期限",
-    "hint": "已連接對話的訊息會和這個工作空間的其他資料一起存放在{home, select, ru {俄羅斯} other {歐盟}}。較舊的訊息會被清除。",
+    "hint": "已連接對話的訊息會和這個工作空間的其他資料一起存放在歐盟。較舊的訊息會被清除。",
     "days": "{count, plural, other {# 天}}",
     "shorterTitle": "要將訊息保存 {days} 嗎？",
     "shorterBody": "超過 {days} 的訊息會從所有已連接的對話中清除。此動作無法復原。",

@@ -4,7 +4,6 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.contracts.open import OpenOrderFilter
@@ -16,12 +15,12 @@ from tests.harness.run_slot import RunSlot
 
 
 async def test_orders_are_listed_for_each_side_and_stores_summarised(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     store, supplier, user = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     now = datetime.now(UTC)
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+    async with db.transactions.begin(TenancyScope(user, store)) as session:
         order = Order(
             id=uuid.uuid4(),
             number="ЗК-00001",
@@ -47,11 +46,11 @@ async def test_orders_are_listed_for_each_side_and_stores_summarised(
                 price=Decimal("1000"),
             )
         )
-    service = OpenOrderService(homes.transactions)
+    service = OpenOrderService(db.transactions)
 
-    store_page = await service.list(Home.RU, store, "store", OpenOrderFilter())
-    supplier_page = await service.list(Home.RU, supplier, "supplier", OpenOrderFilter())
-    stores, _ = await service.stores(Home.RU, supplier)
+    store_page = await service.list(store, "store", OpenOrderFilter())
+    supplier_page = await service.list(supplier, "supplier", OpenOrderFilter())
+    stores, _ = await service.stores(supplier)
 
     assert [item.number for item in store_page.items] == ["ЗК-00001"]
     assert store_page.items[0].total == Decimal("2000")
@@ -59,11 +58,11 @@ async def test_orders_are_listed_for_each_side_and_stores_summarised(
     assert (stores[0].orders_30d, stores[0].total_30d) == (1, Decimal("2000"))
 
 
-async def test_sales_are_listed_since_and_page(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_sales_are_listed_since_and_page(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     store, user = uuid.uuid4(), uuid.uuid4()
     now = datetime.now(UTC)
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, store)) as session:
+    async with db.transactions.begin(TenancyScope(user, store)) as session:
         for index in range(3):
             sale_id = uuid.uuid4()
             at = now - timedelta(days=index)
@@ -94,11 +93,11 @@ async def test_sales_are_listed_since_and_page(homes: DatabaseAccess, run_slot: 
                     cost=Decimal("700"),
                 )
             )
-    service = OpenSaleService(homes.transactions)
+    service = OpenSaleService(db.transactions)
 
-    first = await service.list(Home.RU, store, limit=2)
-    second = await service.list(Home.RU, store, limit=2, cursor=first.next_cursor)
-    recent = await service.list(Home.RU, store, since=now - timedelta(days=1))
+    first = await service.list(store, limit=2)
+    second = await service.list(store, limit=2, cursor=first.next_cursor)
+    recent = await service.list(store, since=now - timedelta(days=1))
 
     assert [item.number for item in first.items] == ["ПР-00001", "ПР-00002"]
     assert second.items[0].number == "ПР-00003"

@@ -27,12 +27,9 @@ x-backend: &backend
   env_file:
     - path: ../../.env.example
   environment:
-    HOME_RU_DATABASE_URL: postgresql://gorbusha_app:${LOCAL_APP_PASSWORD:-local-app}@pgbouncer-ru:6432/gorbusha
-    HOME_RU_MIGRATION_DATABASE_URL: postgresql://gorbusha_migrator:${LOCAL_MIGRATOR_PASSWORD:-local-migrator}@postgres-ru:5432/gorbusha
-    HOME_EU_DATABASE_URL: postgresql://gorbusha_app:${LOCAL_APP_PASSWORD:-local-app}@pgbouncer-eu:6432/gorbusha
-    HOME_EU_MIGRATION_DATABASE_URL: postgresql://gorbusha_migrator:${LOCAL_MIGRATOR_PASSWORD:-local-migrator}@postgres-eu:5432/gorbusha
-    HOME_RU_S3_ENDPOINT_URL: http://s3:8333
-    HOME_EU_S3_ENDPOINT_URL: http://s3:8333
+    DATABASE_URL: postgresql://gorbusha_app:${LOCAL_APP_PASSWORD:-local-app}@pgbouncer:6432/gorbusha
+    MIGRATION_DATABASE_URL: postgresql://gorbusha_migrator:${LOCAL_MIGRATOR_PASSWORD:-local-migrator}@postgres:5432/gorbusha
+    S3_ENDPOINT_URL: http://s3:8333
     VALKEY_URL: redis://:${LOCAL_VALKEY_PASSWORD:-local-valkey}@valkey:6379/0
     REDIS_CACHE_URL: redis://:${LOCAL_REDIS_CACHE_PASSWORD:-local-redis-cache}@redis-cache:6379/0
     QDRANT_URL: http://qdrant:6333

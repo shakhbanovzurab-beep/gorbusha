@@ -2262,199 +2262,6 @@
         }
       }
     },
-    "/v1/admin/users/{user_id}/transfers": {
-      "post": {
-        "tags": [
-          "admin"
-        ],
-        "summary": "Request Transfer",
-        "description": "Queue the account's move to the other home; one open transfer per account.",
-        "operationId": "request_transfer_v1_admin_users__user_id__transfers_post",
-        "parameters": [
-          {
-            "name": "user_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "User Id"
-            }
-          },
-          {
-            "name": "gorbusha_admin",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 256
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Gorbusha Admin"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TransferRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Transfer"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/admin/transfers/{transfer_id}": {
-      "get": {
-        "tags": [
-          "admin"
-        ],
-        "summary": "Read Transfer",
-        "description": "The transfer and the step it is at.",
-        "operationId": "read_transfer_v1_admin_transfers__transfer_id__get",
-        "parameters": [
-          {
-            "name": "transfer_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Transfer Id"
-            }
-          },
-          {
-            "name": "gorbusha_admin",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 256
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Gorbusha Admin"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Transfer"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/admin/transfers/{transfer_id}/cancel": {
-      "post": {
-        "tags": [
-          "admin"
-        ],
-        "summary": "Cancel Transfer",
-        "description": "Cancel before the directory switch; 409 `transfer_not_cancellable` after it.",
-        "operationId": "cancel_transfer_v1_admin_transfers__transfer_id__cancel_post",
-        "parameters": [
-          {
-            "name": "transfer_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Transfer Id"
-            }
-          },
-          {
-            "name": "gorbusha_admin",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 256
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Gorbusha Admin"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Transfer"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/access/role": {
       "get": {
         "tags": [
@@ -2791,7 +2598,7 @@
           "accounts"
         ],
         "summary": "List Stores",
-        "description": "Every store of the person's data home, for the supplier directory.",
+        "description": "Every store of the platform, for the supplier directory.",
         "operationId": "list_stores_v1_stores_get",
         "parameters": [
           {
@@ -15698,7 +15505,7 @@
           "admin"
         ],
         "summary": "Conversations",
-        "description": "Every ticket of both homes with per-status counts.",
+        "description": "Every ticket with per-status counts.",
         "operationId": "conversations_v1_admin_support_conversations_get",
         "parameters": [
           {
@@ -18441,23 +18248,15 @@
         }
       }
     },
-    "/v1/files/share/{home}/{token}": {
+    "/v1/files/share/{token}": {
       "get": {
         "tags": [
           "files"
         ],
         "summary": "Public Share",
         "description": "The card a visitor sees before opening a shared file.",
-        "operationId": "public_share_v1_files_share__home___token__get",
+        "operationId": "public_share_v1_files_share__token__get",
         "parameters": [
-          {
-            "name": "home",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Home"
-            }
-          },
           {
             "name": "token",
             "in": "path",
@@ -18494,23 +18293,15 @@
         }
       }
     },
-    "/v1/files/share/{home}/{token}/download": {
+    "/v1/files/share/{token}/download": {
       "post": {
         "tags": [
           "files"
         ],
         "summary": "Download Shared",
         "description": "Open a protected share and return its signed download link.",
-        "operationId": "download_shared_v1_files_share__home___token__download_post",
+        "operationId": "download_shared_v1_files_share__token__download_post",
         "parameters": [
-          {
-            "name": "home",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Home"
-            }
-          },
           {
             "name": "token",
             "in": "path",
@@ -19554,14 +19345,6 @@
             }
           },
           {
-            "name": "home",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Home"
-            }
-          },
-          {
             "name": "gorbusha_admin",
             "in": "cookie",
             "required": false,
@@ -19650,16 +19433,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RestoreBody"
-              }
-            }
-          }
-        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -22559,14 +22332,6 @@
             }
           },
           {
-            "name": "home",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Home"
-            }
-          },
-          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -22688,16 +22453,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MeetingRestoreIn"
-              }
-            }
-          }
-        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -35071,11 +34826,10 @@
           "banned",
           "deletion_scheduled",
           "deleting",
-          "transferring",
           "deleted"
         ],
         "title": "AccountState",
-        "description": "Where an account is in its life; the directory mirrors it in the EU home."
+        "description": "Where an account is in its life; the directory mirrors it in the database."
       },
       "AccountStatus": {
         "type": "string",
@@ -36308,10 +36062,6 @@
             "format": "uuid",
             "title": "Id"
           },
-          "home": {
-            "type": "string",
-            "title": "Home"
-          },
           "email": {
             "type": "string",
             "title": "Email"
@@ -36422,7 +36172,6 @@
         "type": "object",
         "required": [
           "id",
-          "home",
           "email",
           "full_name",
           "display_name",
@@ -36431,7 +36180,7 @@
           "last_login_at"
         ],
         "title": "AdminUser",
-        "description": "A found account and the home it lives in."
+        "description": "A found account."
       },
       "AdminUserCard": {
         "properties": {
@@ -39964,10 +39713,6 @@
             "type": "integer",
             "title": "Number"
           },
-          "home": {
-            "type": "string",
-            "title": "Home"
-          },
           "account_id": {
             "type": "string",
             "format": "uuid",
@@ -40038,7 +39783,6 @@
           "id",
           "reference",
           "number",
-          "home",
           "account_id",
           "submitted_by",
           "reporter_name",
@@ -42251,7 +41995,7 @@
           "categories"
         ],
         "title": "EcosystemCatalogOut",
-        "description": "The live catalogue of both homes."
+        "description": "The live catalogue."
       },
       "EcosystemDashboardOut": {
         "properties": {
@@ -44978,15 +44722,6 @@
         ],
         "title": "HistoryRole",
         "description": "Who wrote a row the history lists: the person, Leo, or the server's note."
-      },
-      "Home": {
-        "type": "string",
-        "enum": [
-          "ru",
-          "eu"
-        ],
-        "title": "Home",
-        "description": "A data home identifier, kept compatible with historical tokens and migrations.\n\nProduction has one physical home, the EU (ADR 0090): one PostgreSQL cluster and one\nS3 bucket. The historical `ru` value remains readable so old tokens and task payloads\nbecome the effective EU home instead of breaking. `active_homes()` is the only list\nruntime code may open; `Home` itself is not an iteration source any more."
       },
       "ImageArtifactOut": {
         "properties": {
@@ -49223,10 +48958,6 @@
             ],
             "title": "Country"
           },
-          "home": {
-            "type": "string",
-            "title": "Home"
-          },
           "consents": {
             "$ref": "#/components/schemas/Consents-Output"
           },
@@ -49256,7 +48987,6 @@
           "timezone",
           "timezone_auto",
           "country",
-          "home",
           "consents",
           "created_at"
         ],
@@ -49993,20 +49723,6 @@
         ],
         "title": "MeetingOut",
         "description": "A meeting's page: its card and what only the page shows."
-      },
-      "MeetingRestoreIn": {
-        "properties": {
-          "home": {
-            "$ref": "#/components/schemas/Home"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "home"
-        ],
-        "title": "MeetingRestoreIn",
-        "description": "The person's home, as the account's card shows it."
       },
       "MeetingSettingsIn": {
         "properties": {
@@ -53457,7 +53173,7 @@
           "home"
         ],
         "title": "PortalAccessView",
-        "description": "The role the cabinet opens and the home of the first one."
+        "description": "The role the cabinet opens and the start page of the first one."
       },
       "PreviewOut": {
         "properties": {
@@ -55574,20 +55290,6 @@
         ],
         "title": "ResponseLength",
         "description": "How much Leo says by default."
-      },
-      "RestoreBody": {
-        "properties": {
-          "home": {
-            "$ref": "#/components/schemas/Home"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "home"
-        ],
-        "title": "RestoreBody",
-        "description": "The person's home, as the account's card shows it."
       },
       "RewriteAccepted": {
         "properties": {
@@ -60730,15 +60432,6 @@
             "minLength": 1,
             "pattern": "\\S",
             "title": "Company Name"
-          },
-          "home": {
-            "type": "string",
-            "enum": [
-              "ru",
-              "eu"
-            ],
-            "title": "Home",
-            "default": "ru"
           }
         },
         "additionalProperties": false,
@@ -63903,100 +63596,6 @@
         ],
         "title": "TranscriptLineOut",
         "description": "A line of the transcript: its number, offset, length, speaker and text."
-      },
-      "Transfer": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "user_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "User Id"
-          },
-          "from_home": {
-            "$ref": "#/components/schemas/Home"
-          },
-          "to_home": {
-            "$ref": "#/components/schemas/Home"
-          },
-          "step": {
-            "$ref": "#/components/schemas/TransferStep"
-          },
-          "requested_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Requested At"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "error_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error Code"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "user_id",
-          "from_home",
-          "to_home",
-          "step",
-          "requested_at",
-          "finished_at",
-          "error_code"
-        ],
-        "title": "Transfer",
-        "description": "A transfer and the step it is at."
-      },
-      "TransferRequest": {
-        "properties": {
-          "to_home": {
-            "$ref": "#/components/schemas/Home"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "to_home"
-        ],
-        "title": "TransferRequest",
-        "description": "The home the account moves to."
-      },
-      "TransferStep": {
-        "type": "string",
-        "enum": [
-          "freeze",
-          "copy",
-          "verify",
-          "switch",
-          "bump",
-          "purge",
-          "cancelling",
-          "done",
-          "cancelled"
-        ],
-        "title": "TransferStep",
-        "description": "The next step of a transfer, or how it ended."
       },
       "TransitionIn": {
         "properties": {

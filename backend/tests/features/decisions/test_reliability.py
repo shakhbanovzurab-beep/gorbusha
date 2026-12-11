@@ -1,4 +1,4 @@
-"""Reliability per band: a home's day counted into the EU home, idempotently (decisions step 8b;
+"""Reliability per band:'s day counted into the database, idempotently (decisions step 8b;
 ADR 0069 DL-D7)."""
 
 import uuid
@@ -8,7 +8,6 @@ from typing import Any
 from sqlalchemy import insert, select
 
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.decisions.application.reliability import ReliabilityPass
 from gorbusha.features.decisions.domain.policies import policies_by_key
@@ -22,7 +21,7 @@ from tests.harness.database_access import (
     DatabaseAccess,
     ProcessShape,
     open_database_access,
-    slot_urls,
+    slot_url,
 )
 from tests.harness.run_slot import RunSlot
 
@@ -84,12 +83,12 @@ def test_each_point_counts_the_careful_case_its_own_way() -> None:
     }
 
 
-async def seed(homes: DatabaseAccess, now: datetime) -> None:
-    """Three friction cards and a routed run in the Russian home, with what followed."""
+async def seed(db: DatabaseAccess, now: datetime) -> None:
+    """Three friction cards and a routed run, with what followed."""
     cards = [("warning", "rejected"), ("warning", "approved"), ("standard", None)]
     subjects = [(uuid.uuid4(), outcome, end) for outcome, end in cards]
     run = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU)) as session:
+    async with db.transactions.begin(TenancyScope()) as session:
         for subject, outcome, _ in subjects:
             await session.execute(
                 insert(DecisionRow).values(
@@ -136,21 +135,21 @@ def observed(
     }  # fmt: skip
 
 
-async def test_the_pass_counts_a_home_s_day_into_the_eu_home_and_twice_is_once(
-    homes: DatabaseAccess, run_slot: RunSlot
+async def test_the_pass_counts_a_day_and_twice_is_once(
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     now = datetime.now(UTC)
-    await seed(homes, now)
+    await seed(db, now)
     tomorrow = now + timedelta(days=1)
 
     async with open_database_access(
-        slot_urls(run_slot), ProcessShape(role=ProcessRole.WORKERS)
+        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
     ) as worker:
         await worker.gate.verify_at_start()
         counting = ReliabilityPass(worker.transactions, policies_by_key(), lambda: tomorrow)
-        first = await counting.run(Home.RU)
-        second = await counting.run(Home.RU)
-        async with worker.transactions.begin(TenancyScope(Home.EU), read_only=True) as session:
+        first = await counting.run()
+        second = await counting.run()
+        async with worker.transactions.begin(TenancyScope(), read_only=True) as session:
             rows = (await session.scalars(select(ReliabilityRow))).all()
 
     counted = {(r.point, r.band, r.decisions, r.positives) for r in rows}
@@ -160,4 +159,4 @@ async def test_the_pass_counts_a_home_s_day_into_the_eu_home_and_twice_is_once(
         ("action.friction", "standard", 1, 0),
         ("turn.route", "ranked", 1, 1),
     }
-    assert {(r.day, r.home, r.language, r.revision) for r in rows} == {(now.date(), "ru", "ru", 1)}
+    assert {(r.day, r.language, r.revision) for r in rows} == {(now.date(), "ru", 1)}

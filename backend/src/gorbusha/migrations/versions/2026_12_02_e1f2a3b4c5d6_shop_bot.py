@@ -12,7 +12,6 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -21,14 +20,12 @@ from gorbusha.core.db.migration_scope import (
     revoke_from_application,
     revoke_from_sweeper,
     run_ddl,
-    runs_in,
 )
 
 revision: str = "e1f2a3b4c5d6"
 down_revision: str | None = "d4e5f6a7b8c9"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 CART_STATES = "'open', 'ordered'"
 ORDER_STATES = "'new', 'confirmed', 'packed', 'shipped', 'done', 'cancelled'"
@@ -58,7 +55,6 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the showcase tables with company isolation and one request sequence."""
     _tables()
@@ -253,7 +249,6 @@ def _sessions_table() -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the showcase tables and their sequence."""
     op.execute(sa.text("DROP SEQUENCE shop_order_number_seq"))

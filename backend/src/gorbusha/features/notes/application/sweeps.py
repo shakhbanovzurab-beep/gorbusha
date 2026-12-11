@@ -1,6 +1,6 @@
 """The meetings' sweeps: the forgotten ones ended, the ended ones settled (MT-D2, inv-6, inv-7).
 
-Every minute per home, the live sweep ends an active meeting 5 minutes after its last
+Every minute, the live sweep ends an active meeting 5 minutes after its last
 audio as capture reports it (its last line until capture binds the port), and every
 meeting at 6 hours. The settle sweep takes each meeting ended at least a minute ago and not
 settled: it compares the stored live lines with the highest line capture showed (inv-6),
@@ -18,8 +18,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import func, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.notes.application.lifecycle import MeetingLifecycle
@@ -53,7 +52,7 @@ class MeetingSweeps:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, MeetingLifecycle, TranscriptMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -65,8 +64,8 @@ class MeetingSweeps:
         bound = self._ports.all(LIVE_SIGNAL)
         return bound[0] if bound else None
 
-    async def end_forgotten(self, home: Home) -> int:
-        """End the home's meetings silent for 5 minutes or 6 hours long; how many ended."""
+    async def end_forgotten(self) -> int:
+        """End the database's meetings silent for 5 minutes or 6 hours long; how many ended."""
         now = self._clock()
         last_line = (
             select(func.max(TranscriptLineRecord.start_ms + TranscriptLineRecord.duration_ms))
@@ -88,7 +87,7 @@ class MeetingSweeps:
             .order_by(MeetingRecord.started_at)
             .limit(BATCH)
         )
-        async with self._transactions.begin(TenancyScope(home), read_only=True, sweep=True) as s:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as s:
             rows = (await s.execute(due)).all()
         signal = self._signal()
         audio: Mapping[UUID, datetime] = (
@@ -104,14 +103,14 @@ class MeetingSweeps:
             cause = sweep_cause(clock, audio.get(meeting_id), now)
             if ending is None or cause is None:
                 continue
-            scope = TenancyScope(home, user_id, org_id)
+            scope = TenancyScope(user_id, org_id)
             ended += await self._lifecycle.close_swept(scope, meeting_id, cause, ending.ended_at)
         if ended:
-            log.info("Забытые встречи закрыты", home=home.value, meetings=ended)
+            log.info("Забытые встречи закрыты", meetings=ended)
         return ended
 
-    async def settle(self, home: Home) -> int:
-        """Settle the home's meetings ended a minute ago or more; how many were settled."""
+    async def settle(self) -> int:
+        """Settle the database's meetings ended a minute ago or more; how many were settled."""
         now = self._clock()
         unsettled = (
             MeetingRecord.status != MeetingStatus.ACTIVE.value,
@@ -127,14 +126,14 @@ class MeetingSweeps:
         late = select(func.count()).where(
             *unsettled, MeetingRecord.ended_at <= now - UNSETTLED_AFTER
         )
-        async with self._transactions.begin(TenancyScope(home), read_only=True, sweep=True) as s:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as s:
             rows = (await s.execute(due)).all()
         signal = self._signal()
         for meeting_id, user_id, org_id in rows:
             shown = await signal.highest_shown(meeting_id) if signal else None
-            await self._settle_one(TenancyScope(home, user_id, org_id), meeting_id, shown)
-        async with self._transactions.begin(TenancyScope(home), read_only=True, sweep=True) as s:
-            self._metrics.unsettled(home, int(await s.scalar(late) or 0))
+            await self._settle_one(TenancyScope(user_id, org_id), meeting_id, shown)
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as s:
+            self._metrics.unsettled(int(await s.scalar(late) or 0))
         return len(rows)
 
     async def _settle_one(self, scope: TenancyScope, meeting_id: UUID, shown: int | None) -> None:

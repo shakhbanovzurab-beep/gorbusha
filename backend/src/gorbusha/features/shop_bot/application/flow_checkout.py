@@ -51,9 +51,7 @@ class CheckoutFlow:
                 await send(turn, "Напишите имя.")
                 return
             payload["name"] = name
-            await self._sessions.set(
-                turn.home, turn.account_id, turn.update.user.id, "phone", payload
-            )
+            await self._sessions.set(turn.account_id, turn.update.user.id, "phone", payload)
             text, keyboard = ask_phone()
         elif session.state == "phone":
             try:
@@ -62,17 +60,13 @@ class CheckoutFlow:
                 await send(turn, "Проверьте номер телефона.")
                 return
             payload["phone"] = phone
-            await self._customers.set_phone(turn.home, turn.account_id, turn.customer.id, phone)
-            await self._sessions.set(
-                turn.home, turn.account_id, turn.update.user.id, "address", payload
-            )
+            await self._customers.set_phone(turn.account_id, turn.customer.id, phone)
+            await self._sessions.set(turn.account_id, turn.update.user.id, "address", payload)
             text, keyboard = ask_address()
         elif session.state == "address":
             payload["address"] = clean_text(turn.update.text or "", 500)
-            await self._sessions.set(
-                turn.home, turn.account_id, turn.update.user.id, "confirm", payload
-            )
-            lines = await self._carts.lines(turn.home, turn.account_id, turn.customer.id)
+            await self._sessions.set(turn.account_id, turn.update.user.id, "confirm", payload)
+            lines = await self._carts.lines(turn.account_id, turn.customer.id)
             text, keyboard = confirm(
                 str(payload.get("name", "")),
                 str(payload.get("phone", "")),
@@ -87,15 +81,15 @@ class CheckoutFlow:
 
     async def place(self, turn: Turn, data: str) -> None:
         del data
-        session = await self._sessions.get(turn.home, turn.account_id, turn.update.user.id)
+        session = await self._sessions.get(turn.account_id, turn.update.user.id)
         if session is None or session.state != "confirm":
             await send(turn, "Начните оформление заново.")
             return
         payload = session.payload
-        lines = await self._carts.lines(turn.home, turn.account_id, turn.customer.id)
-        min_order = await self._catalog.min_order(turn.home, turn.account_id, turn.kind)
+        lines = await self._carts.lines(turn.account_id, turn.customer.id)
+        min_order = await self._catalog.min_order(turn.account_id, turn.kind)
         if cart_total(lines) < min_order:
-            await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
+            await self._sessions.clear(turn.account_id, turn.update.user.id)
             await notify(
                 turn,
                 f"Минимальная сумма заказа — {money(Decimal(min_order))} ₽. "
@@ -104,7 +98,6 @@ class CheckoutFlow:
             return
         try:
             order = await self._orders.place(
-                turn.home,
                 turn.account_id,
                 turn.customer,
                 Checkout(
@@ -117,7 +110,7 @@ class CheckoutFlow:
         except AppError as error:
             await send(turn, f"Не удалось: {error.code}")
             return
-        await self._sessions.clear(turn.home, turn.account_id, turn.update.user.id)
+        await self._sessions.clear(turn.account_id, turn.update.user.id)
         await send(turn, order_accepted(order))
         manager_chat_id = turn.settings.manager_chat_id
         if manager_chat_id is not None and int(manager_chat_id) != turn.update.chat_id:

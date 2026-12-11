@@ -1,7 +1,7 @@
 """Connectors' metrics (plan §3.11): refreshes, lost tokens, revocations, broken apps.
 
 Labels are closed sets — a provider, an app, a problem, an outcome, an OAuth application's
-key, a home — never an id, an account or an address. Counters start at zero for their known
+key, — never an id, an account or an address. Counters start at zero for their known
 series, so the monitors' `increase` sees the first event after a restart.
 """
 
@@ -10,7 +10,6 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.features.connectors.domain.catalogue import App, Provider
 from gorbusha.features.connectors.domain.refresh import RefreshOutcome
 from gorbusha.features.connectors.domain.states import Problem
@@ -53,7 +52,7 @@ class ConnectorsMetrics:
             registry=registry,
         )  # fmt: skip
         self._undecryptable = Gauge(
-            UNDECRYPTABLE, "Secrets no key of the ring decrypts, per home", ["home"],
+            UNDECRYPTABLE, "Secrets no key of the ring decrypts", [],
             registry=registry,
         )  # fmt: skip
         self._calls = Counter(
@@ -79,8 +78,7 @@ class ConnectorsMetrics:
             self._revoke_failures.labels(provider=provider.value)
             for outcome in RefreshOutcome:
                 self._refreshes.labels(provider=provider.value, outcome=outcome.value)
-        for home in active_homes():
-            self._undecryptable.labels(home=home.value).set(0)
+        self._undecryptable.set(0)
 
     def refreshed(self, provider: Provider, outcome: RefreshOutcome) -> None:
         """Count one refresh's outcome."""
@@ -103,9 +101,9 @@ class ConnectorsMetrics:
         if count:
             self._broken.labels(app=app.value, problem=problem.value).inc(count)
 
-    def undecryptable(self, home: Home, count: int) -> None:
-        """Set how many secrets of a home no key decrypts."""
-        self._undecryptable.labels(home=home.value).set(count)
+    def undecryptable(self, count: int) -> None:
+        """Set how many secrets no key decrypts."""
+        self._undecryptable.set(count)
 
     def called(self, provider: Provider, operation: str, outcome: str, seconds: float) -> None:
         """Count one provider call by its outcome: a status class, busy or unavailable."""

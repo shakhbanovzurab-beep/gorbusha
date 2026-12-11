@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.calls import CallClass, ModelRoute
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.billing.contracts import EntitlementSnapshot, TokenRoute
 from gorbusha.features.studio.domain.platform_layer import PlatformFeature
@@ -54,7 +53,6 @@ __all__ = [
 class RoutePerson:
     """Whom a route is for: the caller already holds their plan's snapshot."""
 
-    home: Home
     user_id: UUID
     entitlements: EntitlementSnapshot
 

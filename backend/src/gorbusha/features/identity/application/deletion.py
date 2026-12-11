@@ -1,7 +1,7 @@
 """Asking for deletion, and cancelling it by signing in during the window (ID-D5).
 
 The request needs the account's address typed again and a session started by a sign-in
-less than 15 minutes ago. One home transaction then hides the account: its state, a new
+less than 15 minutes ago. One transaction then hides the account: its state, a new
 token version, every session ended, the deletion row, the events and the mail naming the
 date. A correct sign-in during the 7 days reverses the state in its own transaction, so
 the data, hidden but unchanged, is shown again.
@@ -15,7 +15,7 @@ from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import EmailKind, OutgoingEmail
 from gorbusha.core.email.port import EmailPort
 from gorbusha.core.events.outbox import EventOutbox
@@ -80,7 +80,7 @@ class Deletions:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         markers: AccountMarkers,
         outbox: EventOutbox,
         email: EmailPort,

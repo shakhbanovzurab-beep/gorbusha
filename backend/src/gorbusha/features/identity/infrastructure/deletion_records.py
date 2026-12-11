@@ -1,4 +1,4 @@
-"""Deletion requests and the erasure saga's journal, in the account's home (identity plan §3.5).
+"""Deletion requests and the erasure saga's journal, in the database (identity plan §3.5).
 
 One row per account: the window while the deletion is scheduled, then the owners whose
 handlers already erased their part. `run_at` is the due column the sweep claims; it starts

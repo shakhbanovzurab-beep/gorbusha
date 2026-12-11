@@ -18,7 +18,7 @@ templates:
 
 route:
   receiver: __TELEGRAM__-ticket
-  group_by: [alertname, home]
+  group_by: [alertname]
   group_wait: 30s
   group_interval: 5m
   repeat_interval: 24h
@@ -44,12 +44,11 @@ route:
       receiver: __TELEGRAM__-ticket
 
 inhibit_rules:
-  # Дом недоступен — молчат тикеты того же дома, которые из этого следуют (пулы, задержка канала).
-  - source_matchers: [alertname=~"HomeUnreachableFromApp|HomeDatabaseUnreachable"]
+  # База недоступна — молчат тикеты, которые из этого следуют (пулы, задержка канала).
+  - source_matchers: [alertname=~"DatabaseUnreachableFromApp|DatabaseProbeFailed"]
     target_matchers:
       - severity="ticket"
-      - alertname!~"HomeUnreachableFromApp|HomeDatabaseUnreachable"
-    equal: [home]
+      - alertname!~"DatabaseUnreachableFromApp|DatabaseProbeFailed"
   # Расход бюджета будит — тикет медленного расхода того же SLO лишний.
   - source_matchers: [severity="page", slo=~".+"]
     target_matchers: [severity="ticket", slo=~".+"]

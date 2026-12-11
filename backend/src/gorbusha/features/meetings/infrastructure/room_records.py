@@ -1,6 +1,6 @@
-"""Rooms, their calls and their bans in each home (meetings plan §3.4).
+"""Rooms, their calls and their bans (meetings plan §3.4).
 
-A room lives in its owner's home with the owner and the space it was opened in; every child
+A room lives with the owner and the space it was opened in; every child
 row repeats both, so row-level security reads them without a join. A room and its children
 are visible to their owner only, within the owner's spaces (inv-14): a link's guest acts
 through meetings' routes, which open the owner's scope for that room. PostgreSQL keeps every

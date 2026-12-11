@@ -18,7 +18,7 @@
       "mentions": "只限給 Leo 的訊息",
       "all": "所有訊息（用於摘要）"
     },
-    "notice": "{mode, select, all {Gorbusha 會把這個對話的所有訊息} other {Gorbusha 會把給 Leo 的訊息}}存放在{home, select, ru {俄羅斯} other {歐盟}} {days, plural, other {# 天}}，也包括不使用 Gorbusha 的人的訊息。對話中的每個人都看得到 Leo 在裡面。",
+    "notice": "{mode, select, all {Gorbusha 會把這個對話的所有訊息} other {Gorbusha 會把給 Leo 的訊息}}存放在歐盟 {days, plural, other {# 天}}，也包括不使用 Gorbusha 的人的訊息。對話中的每個人都看得到 Leo 在裡面。",
     "noticeRequired": "請同意此項才能連接對話。",
     "noticeRequiredChange": "請同意才能儲存變更。"
   },

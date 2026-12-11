@@ -33,7 +33,7 @@ def person(context: ToolContext) -> Principal:
     if user_id is None:
         message = "контекст инструмента без человека"
         raise ValueError(message)
-    return Principal(user_id, context.scope.home, 0)
+    return Principal(user_id, 0)
 
 
 def tool_error(error: AppError) -> ToolError:

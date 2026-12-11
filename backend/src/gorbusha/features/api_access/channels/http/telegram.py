@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.telegram import (
     Telegram,
@@ -59,7 +59,7 @@ def telegram_out(facts: TelegramFacts) -> TelegramOut:
 
 
 def build_telegram_router(
-    telegram: Telegram, transactions: HomeTransactions, ports: PortDirectory
+    telegram: Telegram, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     router = APIRouter(prefix="/v1/api-access/{account}/telegram", tags=["api-access"])
     dependency = require_team(transactions, ports)

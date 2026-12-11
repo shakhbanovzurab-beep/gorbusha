@@ -1,6 +1,6 @@
-"""The last run of each periodic job, in every home (§12, F6-C13).
+"""The last run of each periodic job, (§12, F6-C13).
 
-One row per job and home, created when the job is first seen and never deleted by the code:
+One row per job, created when the job is first seen and never deleted by the code:
 a job removed from the code keeps its row, and a job unknown to the code is left alone. The
 application role reads, creates and claims rows; nothing else touches them.
 """
@@ -14,7 +14,7 @@ from gorbusha.core.db.model_base import ModelBase
 
 
 class ScheduleRun(ModelBase):
-    """When a periodic job was last queued in this home; NULL before its first run."""
+    """When a periodic job was last queued in the database; NULL before its first run."""
 
     __tablename__ = "schedule_runs"
     __table_args__ = (

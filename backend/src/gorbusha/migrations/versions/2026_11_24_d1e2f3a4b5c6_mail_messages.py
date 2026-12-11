@@ -7,20 +7,17 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "d1e2f3a4b5c6"
 down_revision: str | None = "c9d0e1f2a3b4"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES = ("mail_folders", "mail_messages", "mail_attachments")
 ROLES = "'inbox', 'sent', 'drafts', 'trash', 'spam', 'archive', 'other'"
@@ -35,7 +32,6 @@ def moment(name: str, *, default_now: bool = False) -> sa.Column[Any]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the mail tables, their isolation and grants."""
     _folders()
@@ -46,7 +42,6 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_application(scope, table)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the mail tables."""
     for table in reversed(TABLES):

@@ -40,7 +40,7 @@ class ConversationPatch(BaseModel):
 
 
 def build_operator_router(tickets: OperatorTickets, ports: PortDirectory) -> APIRouter:
-    """The one inbox over both homes, behind the admin session."""
+    """The one inbox, behind the admin session."""
     router = APIRouter(
         prefix="/v1/admin/support",
         tags=["support", "admin"],
@@ -56,7 +56,7 @@ def build_operator_router(tickets: OperatorTickets, ports: PortDirectory) -> API
         priority: Annotated[str | None, Query(max_length=16)] = None,
         q: Annotated[str | None, Query(max_length=120)] = None,
     ) -> SupportConversationsOut:
-        """Every ticket of both homes with per-status counts."""
+        """Every ticket with per-status counts."""
         page = await tickets.list(
             OperatorQuery(
                 status=status,
@@ -77,7 +77,6 @@ def build_operator_router(tickets: OperatorTickets, ports: PortDirectory) -> API
         ticket_id: UUID, body: ConversationPatch
     ) -> SupportConversationDetailOut:
         """Move the status, assign the ticket or change its priority."""
-        home = await tickets.find_home(ticket_id)
         change = OperatorChange(status=body.status, priority=body.priority)
         if "assignee" in body.model_fields_set:
             change = OperatorChange(
@@ -85,16 +84,14 @@ def build_operator_router(tickets: OperatorTickets, ports: PortDirectory) -> API
                 priority=change.priority,
                 assignee=body.assignee or "",
             )
-        return detail_out(await tickets.update(home, ticket_id, change))
+        return detail_out(await tickets.update(ticket_id, change))
 
     @router.post("/conversations/{ticket_id}/messages", openapi_extra=operator_body())
     async def send_message(ticket_id: UUID, request: Request) -> SupportConversationDetailOut:
         """Reply to the person or keep an internal note."""
         fields, files = await _form(request)
-        home = await tickets.find_home(ticket_id)
         return detail_out(
             await tickets.reply(
-                home,
                 ticket_id,
                 OperatorMessage(
                     body=_text(fields, "body"),

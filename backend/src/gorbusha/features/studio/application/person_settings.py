@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.contracts import ENTITLEMENTS
 from gorbusha.features.identity.contracts import Principal
@@ -67,7 +67,7 @@ class PersonSettings:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         sources: tuple[PlatformSnapshot, PortDirectory],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -151,5 +151,5 @@ class PersonSettings:
 
     async def _person(self, principal: Principal) -> RoutePerson:
         """The person with their plan; an unreadable plan is 503, never a guess (inv-3)."""
-        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
-        return RoutePerson(principal.home, principal.user_id, snapshot)
+        snapshot = await self._ports.get(ENTITLEMENTS).snapshot(principal.user_id)
+        return RoutePerson(principal.user_id, snapshot)

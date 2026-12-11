@@ -1,4 +1,4 @@
-"""The prices in force, read from the EU home and cached 60 s per process (ADR 0035).
+"""The prices in force, read from the database and cached 60 s per process (ADR 0035).
 
 Every call needs the prices of its model before it is sent: for the reservation estimate,
 and for the cost of a call whose provider reports no money. A model without a price for each
@@ -20,8 +20,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.ai.pricing.records import ProviderPrice
 from gorbusha.core.ai.results import Unit
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 PRICES_TTL: Final = timedelta(seconds=60)
@@ -50,7 +49,7 @@ class _Snapshot:
 class PriceBook:
     """The prices of every model in force, refreshed at most once a minute per process."""
 
-    def __init__(self, transactions: HomeTransactions, ttl: timedelta = PRICES_TTL) -> None:
+    def __init__(self, transactions: Transactions, ttl: timedelta = PRICES_TTL) -> None:
         self._transactions = transactions
         self._ttl = ttl.total_seconds()
         self._snapshot: _Snapshot | None = None
@@ -74,7 +73,7 @@ class PriceBook:
         return snapshot
 
     async def _read(self) -> _Snapshot:
-        async with self._transactions.begin(TenancyScope(Home.EU), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             rows = (await session.execute(IN_FORCE)).all()
         prices: dict[ModelRef, dict[Unit, Decimal]] = {}
         for provider, model, unit, price in rows:

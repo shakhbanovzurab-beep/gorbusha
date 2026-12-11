@@ -12,7 +12,7 @@ from gorbusha.features.agent.domain.spaces import PERSONAL_SPACE, personal_space
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from tests.features.agent.test_tool_loop import unwrapped
 from tests.features.agent.tool_doubles import calling, saying
-from tests.features.agent.turn_bench import HOME, TurnBench, stream_of
+from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.billing.people_bench import bearer
 from tests.harness.connections import fetch_rows
 from tests.support.access_model import MemberRow, WorkspaceRow, World
@@ -70,7 +70,7 @@ async def test_an_answer_cites_the_sources_its_tools_named_in_their_spaces(
         (uuid.UUID(events[0][2]["reply_id"]),),
     )
     history = await turn_bench.http.get(
-        f"/v1/agent/threads/{thread}/messages", headers=bearer((HOME, person))
+        f"/v1/agent/threads/{thread}/messages", headers=bearer(person)
     )
     turn_bench.model.scripts = [saying("Yes.")]
     await turn_bench.ask(person, thread, "Sure?")

@@ -1,4 +1,4 @@
-"""The native library, the person's notes and settings over the slot's homes (step 12).
+"""The native library, the person's notes and settings over the slot's database (step 12).
 
 `meeting` writes a person's meeting as the pipeline leaves it — lines, speakers, Leo's
 write-up with its findings and map — so the native answers are read from real rows.
@@ -15,7 +15,6 @@ import httpx
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import (
@@ -71,10 +70,10 @@ class People:
 
 @dataclass(frozen=True, slots=True)
 class NativeBench:
-    """The routes, the homes and the people behind them."""
+    """The routes, the database and the people behind them."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
     people: People
     settings: MeetingSettings
 
@@ -89,7 +88,7 @@ class Written:
 
 
 async def meeting(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     owner: uuid.UUID,
     named: tuple[str, datetime],
     written: Written | None = None,
@@ -99,7 +98,7 @@ async def meeting(
     title, started = named
     written = written or Written()
     status, kept = state
-    async with homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with db.transactions.begin(TenancyScope(owner)) as session:
         record = MeetingRecord(
             id=uuid.uuid4(), user_id=owner, title=title, status=status, source="live",
             started_at=started, kept=kept, line_count=len(written.lines), seconds=1800,
@@ -155,8 +154,8 @@ async def write_up(
 
 
 @pytest_asyncio.fixture
-async def native_bench(homes: DatabaseAccess) -> AsyncIterator[NativeBench]:
-    """The native routes and the settings over the slot's homes."""
+async def native_bench(db: DatabaseAccess) -> AsyncIterator[NativeBench]:
+    """The native routes and the settings over the slot's database."""
     ports, people = PortDirectory(), People()
     ports.install(
         [
@@ -165,15 +164,15 @@ async def native_bench(homes: DatabaseAccess) -> AsyncIterator[NativeBench]:
             ACCOUNT_PROFILE_READER.bind(people),
         ]
     )
-    notes = MyNotes(homes.transactions, ports, lambda: datetime.now(UTC))
-    settings = MeetingSettings(homes.transactions)
+    notes = MyNotes(db.transactions, ports, lambda: datetime.now(UTC))
+    settings = MeetingSettings(db.transactions)
     routers = (
         build_settings_router(settings, ports),
         build_native_library_router(
-            (NativeLibrary(homes.transactions, ports, NO_ARCHIVE), notes, load_native_words()),
+            (NativeLibrary(db.transactions, ports, NO_ARCHIVE), notes, load_native_words()),
             ports,
         ),
-        build_my_notes_router((notes, Participants(homes.transactions, ports)), ports),
+        build_my_notes_router((notes, Participants(db.transactions, ports)), ports),
     )
     async with client_of(build_probe_app(extra=routers).app) as http:
-        yield NativeBench(http, homes, people, settings)
+        yield NativeBench(http, db, people, settings)

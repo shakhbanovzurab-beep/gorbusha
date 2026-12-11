@@ -7,8 +7,7 @@ from uuid import UUID
 
 from fastapi import Depends, Header
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
@@ -23,9 +22,8 @@ from gorbusha.features.workspaces.contracts import (
 
 @dataclass(frozen=True, slots=True)
 class ComplaintAccess:
-    """The panel's home and account, with its kind."""
+    """The panel's start page and account, with its kind."""
 
-    home: Home
     account_id: UUID
     user_id: UUID
     kind: AccountKind
@@ -35,7 +33,7 @@ class ComplaintAccess:
 ComplaintDependency = Callable[..., Awaitable[ComplaintAccess]]
 
 
-def require_complaints(transactions: HomeTransactions, ports: PortDirectory) -> ComplaintDependency:
+def require_complaints(transactions: Transactions, ports: PortDirectory) -> ComplaintDependency:
     """The account with the cabinet right; suppliers and stores both may complain."""
     person_dependency = bearer_principal(ports)
     portal_role_header = Annotated[str | None, Header(alias="X-Portal-Role")]
@@ -44,13 +42,10 @@ def require_complaints(transactions: HomeTransactions, ports: PortDirectory) -> 
         person: Annotated[Principal, Depends(person_dependency)],
         portal_role: portal_role_header = None,
     ) -> ComplaintAccess:
-        async with transactions.begin(
-            TenancyScope(person.home, person.user_id), read_only=True
-        ) as session:
+        async with transactions.begin(TenancyScope(person.user_id), read_only=True) as session:
             memberships = await ports.get(ACCOUNT_READER).memberships(session, person.user_id)
         membership = choose_account(memberships, portal_role, Permission.CABINET)
         return ComplaintAccess(
-            home=person.home,
             account_id=membership.org_id,
             user_id=person.user_id,
             kind=membership.kind,

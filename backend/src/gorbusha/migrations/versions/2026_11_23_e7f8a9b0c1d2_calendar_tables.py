@@ -7,7 +7,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -15,14 +14,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "e7f8a9b0c1d2"
 down_revision: str | None = "d6e7f8a9b0c1"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES = (
     "calendars",
@@ -46,7 +43,6 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the account calendar tables, their grants and isolation."""
     _calendars()
@@ -60,7 +56,6 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_sweeper(table, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the calendar tables."""
     for table in reversed(TABLES):

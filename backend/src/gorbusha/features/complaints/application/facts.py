@@ -56,7 +56,6 @@ class ComplaintFacts:
     id: UUID
     reference: str
     number: int
-    home: str
     account_id: UUID
     submitted_by: UUID
     reporter_name: str

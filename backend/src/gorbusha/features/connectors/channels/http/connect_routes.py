@@ -125,9 +125,7 @@ def build_connect_router(
         response: Response,
     ) -> ConnectorAuthorizeOut:
         """Start connecting an app: the provider's consent page and the browser binder."""
-        request = ConnectRequest(
-            user_id=principal.user_id, home=principal.home, app=app_of(app), target=target_of(body)
-        )
+        request = ConnectRequest(user_id=principal.user_id, app=app_of(app), target=target_of(body))
         handoff = await authorizer.begin(request)
         response.headers.append("set-cookie", handoff.cookie.header())
         return ConnectorAuthorizeOut(

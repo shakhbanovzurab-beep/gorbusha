@@ -8,13 +8,12 @@ replaced by this single call.
 from alembic import op
 
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, open_function, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope, open_function
 
 revision: str = "z4e5f6a7b8c9"
 down_revision: str | None = "z3d4e5f6a7b8"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 FUNCTION = """
 CREATE FUNCTION analytics_ecosystem_metrics(
@@ -89,7 +88,6 @@ $$
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the aggregate function, grant it to the projection, drop the old count helper."""
     del scope
@@ -102,7 +100,6 @@ def upgrade(scope: MigrationScope) -> None:
     op.execute("DROP FUNCTION if EXISTS analytics_user_counts(timestamptz, timestamptz)")
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the aggregate function."""
     del scope

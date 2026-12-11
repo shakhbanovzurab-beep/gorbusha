@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.markup import MarkupFacts, StoreMarkups
 from gorbusha.features.inventory.channels.http.access import StoreAccess, require_store
@@ -33,7 +33,7 @@ def markup_out(facts: MarkupFacts) -> StoreMarkupOut:
 
 
 def build_markup_router(
-    markups: StoreMarkups, transactions: HomeTransactions, ports: PortDirectory
+    markups: StoreMarkups, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """Read and change the markup every bought good without a retail price follows."""
     router = APIRouter(prefix="/v1/store", tags=["inventory"])
@@ -44,13 +44,13 @@ def build_markup_router(
         access: Annotated[StoreAccess, Depends(dependency)],
     ) -> StoreMarkupOut:
         """The store's markup; a store that never set one gets percent 0."""
-        return markup_out(await markups.get(access.home, access.account_id))
+        return markup_out(await markups.get(access.account_id))
 
     @router.put("/markup")
     async def change_markup(
         body: StoreMarkupIn, access: Annotated[StoreAccess, Depends(dependency)]
     ) -> StoreMarkupOut:
         """Set the markup; the Telegram showcase and the cabinet read the same value."""
-        return markup_out(await markups.set(access.home, access.account_id, body.kind, body.value))
+        return markup_out(await markups.set(access.account_id, body.kind, body.value))
 
     return router

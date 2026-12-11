@@ -5,7 +5,6 @@ from http import HTTPStatus
 
 import pytest
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.infrastructure.meeting_records import (
     MEETING_RESOURCE,
@@ -46,7 +45,7 @@ async def calendar_participant(
     bench: LibraryBench, owner: uuid.UUID, meeting_id: uuid.UUID
 ) -> None:
     """A participant the calendar brought, whom no person may remove."""
-    async with bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with bench.db.transactions.begin(TenancyScope(owner)) as session:
         session.add(
             ParticipantRecord(
                 id=uuid.uuid4(), session_id=meeting_id, user_id=owner, name="Календарь",
@@ -89,7 +88,7 @@ async def test_participants_are_added_once_by_address_and_only_added_ones_remove
 async def test_a_meeting_takes_at_most_a_hundred_participants(library_bench: LibraryBench) -> None:
     owner = uuid.uuid4()
     meeting = await library_bench.seed(MeetingSeed(owner))
-    async with library_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with library_bench.db.transactions.begin(TenancyScope(owner)) as session:
         session.add_all(
             ParticipantRecord(
                 id=uuid.uuid4(), session_id=meeting.meeting_id, user_id=owner,
@@ -114,9 +113,7 @@ async def test_everyone_who_may_read_keeps_notes_of_their_own_that_nobody_else_s
     library_bench: LibraryBench, run_slot: RunSlot
 ) -> None:
     canon = canonical_world(MEETING_RESOURCE.kind)
-    await write_world(
-        run_slot.claimed.connections[Home.EU], MEETING_RESOURCE, canon.world, MEETING_COLUMNS
-    )
+    await write_world(run_slot.claimed.connection, MEETING_RESOURCE, canon.world, MEETING_COLUMNS)
     kind = MEETING_RESOURCE.kind
 
     for name, person in canon.people.items():
@@ -139,9 +136,7 @@ async def test_participants_change_only_for_those_who_may_manage(
     library_bench: LibraryBench, run_slot: RunSlot
 ) -> None:
     canon = canonical_world(MEETING_RESOURCE.kind)
-    await write_world(
-        run_slot.claimed.connections[Home.EU], MEETING_RESOURCE, canon.world, MEETING_COLUMNS
-    )
+    await write_world(run_slot.claimed.connection, MEETING_RESOURCE, canon.world, MEETING_COLUMNS)
 
     for name, person in canon.people.items():
         people = set()

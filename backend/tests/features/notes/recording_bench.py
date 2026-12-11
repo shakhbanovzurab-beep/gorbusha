@@ -1,4 +1,4 @@
-"""Recordings over the slot's homes and buckets: a real ffmpeg, files' claim, recorded answers.
+"""Recordings over the slot's database and bucket: a real ffmpeg, files' claim, recorded answers.
 
 `video` makes, once per run, a 24 MiB video of 6 min 20 s whose sound pauses 4 seconds in
 every 30: one part, or two ending in a pause when a test shortens the parts to 5 minutes;
@@ -33,7 +33,6 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
@@ -151,11 +150,11 @@ class RecordingBench:
     """The import route, the engine, the AI double and the slot's buckets."""
 
     http: httpx.AsyncClient
-    homes: DatabaseAccess
+    db: DatabaseAccess
     engine: PipelineEngine
     sent: Sent
     ai: AiBench
-    storage: Mapping[Home, ObjectStorage]
+    storage: ObjectStorage
     minutes: MinutesMeter
     clock: Clock
     languages: Languages
@@ -166,9 +165,9 @@ class RecordingBench:
         upload_id = uuid.uuid4()
         key = f"transient/recording/{upload_id}"
         body = await asyncio.to_thread(path.read_bytes)
-        await self.storage[Home.EU].put(key, body, content_type=content_type)
+        await self.storage.put(key, body, content_type=content_type)
         now = datetime.now(UTC)
-        async with self.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+        async with self.db.transactions.begin(TenancyScope(owner)) as session:
             session.add(
                 UploadRecord(
                     id=upload_id, user_id=owner, purpose="recording", object_key=key,
@@ -224,19 +223,19 @@ class Languages:
 
 
 def stages(
-    homes: DatabaseAccess,
-    collaborators: tuple[PortDirectory, Mapping[Home, ObjectStorage]],
+    db: DatabaseAccess,
+    collaborators: tuple[PortDirectory, ObjectStorage],
     providers: AiBench,
 ) -> dict[Stage, StageHandler]:
     """The recording's stages over the real tools; the notes' stages finish at once."""
     ports, storage = collaborators
     tools, ai = MediaTools(LIMITS), providers.providers
     return {
-        Stage.INTAKE: IntakeStage(homes.transactions, (ports, storage, tools)),
+        Stage.INTAKE: IntakeStage(db.transactions, (ports, storage, tools)),
         Stage.TRANSCRIBE: TranscribeStage(
-            homes.transactions, (ports, storage, tools), (ai, ModelRoute(TRANSCRIBE_MODEL))
+            db.transactions, (ports, storage, tools), (ai, ModelRoute(TRANSCRIBE_MODEL))
         ),
-        Stage.ALIGN: AlignStage(homes.transactions, storage),
+        Stage.ALIGN: AlignStage(db.transactions, storage),
         Stage.FINDINGS: NotesSkipped(),
         Stage.WRITE_UP: NotesSkipped(),
     }
@@ -244,17 +243,15 @@ def stages(
 
 @pytest_asyncio.fixture
 async def recording_bench(
-    entitlements: EntitlementBench, buckets: Mapping[Home, SlotBucket], valkey: Redis
+    entitlements: EntitlementBench, bucket: SlotBucket, valkey: Redis
 ) -> AsyncIterator[RecordingBench]:
-    """Imports of recordings over the slot's homes and buckets."""
-    homes, clock = entitlements.homes, entitlements.clock
-    await set_prices(homes.transactions, TRANSCRIBE_MODEL, audio_second="0.0000075")
-    await set_rate(homes.transactions, "92.5000")
-    providers = ai_bench(homes.transactions, doubles=Doubles())
+    """Imports of recordings over the slot's database and bucket."""
+    db, clock = entitlements.db, entitlements.clock
+    await set_prices(db.transactions, TRANSCRIBE_MODEL, audio_second="0.0000075")
+    await set_rate(db.transactions, "92.5000")
+    providers = ai_bench(db.transactions, doubles=Doubles())
     ports, sent, languages = PortDirectory(), Sent(), Languages()
-    minutes = MinutesMeter(
-        homes.transactions, (entitlements.snapshots, ports), clock, business=MOSCOW
-    )
+    minutes = MinutesMeter(db.transactions, (entitlements.snapshots, ports), clock, business=MOSCOW)
     ports.install(
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),
@@ -265,31 +262,29 @@ async def recording_bench(
             ACCOUNT_PROFILE_READER.bind(languages),
         ]
     )
-    slots = {home: slot_storage(bucket) for home, bucket in buckets.items()}
-    storage: dict[Home, ObjectStorage] = {home: slot.objects for home, slot in slots.items()}
-    uploads: dict[Home, MultipartUploads] = {home: slot.uploads for home, slot in slots.items()}
-    handlers = stages(homes, (ports, storage), providers)
+    slots = slot_storage(bucket)
+    storage: ObjectStorage = slots.objects
+    uploads: MultipartUploads = slots.uploads
+    handlers = stages(db, (ports, storage), providers)
     engine = PipelineEngine(
-        homes.transactions, (sent, PipelineMetrics(CollectorRegistry()), handlers), clock
+        db.transactions, (sent, PipelineMetrics(CollectorRegistry()), handlers), clock
     )
-    router = build_imports_router(
-        RecordingImports(homes.transactions, (ports, engine), clock), ports
-    )
+    router = build_imports_router(RecordingImports(db.transactions, (ports, engine), clock), ports)
     native = build_native_import_router(
         (
-            NativeImports(homes.transactions, (ports, engine), (uploads, storage), clock),
-            ImportJobs(homes.transactions, ports),
+            NativeImports(db.transactions, (ports, engine), (uploads, storage), clock),
+            ImportJobs(db.transactions, ports),
         ),
         ports,
         RateLimiter(valkey, KeyValueMetrics(CollectorRegistry())),
     )
     async with part_client() as part_http:
         recordings = RecordingUploads(
-            homes.transactions, (ports, engine, PartLinks(part_http)), (uploads, storage), clock
+            db.transactions, (ports, engine, PartLinks(part_http)), (uploads, storage), clock
         )
         audio = build_native_audio_router(recordings, ports)
         app = build_probe_app(extra=(native, audio, router)).app
         async with client_of(app) as http:
             yield RecordingBench(
-                http, homes, engine, sent, providers, storage, minutes, clock, languages, app
+                http, db, engine, sent, providers, storage, minutes, clock, languages, app
             )

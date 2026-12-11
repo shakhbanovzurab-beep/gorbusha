@@ -35,7 +35,7 @@
         "w": 24,
         "h": 1
       },
-      "title": "Мы обещаем, что у людей, чьи данные хранятся в ЕС, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды",
+      "title": "Мы обещаем, что 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды",
       "collapsed": false,
       "panels": [],
       "id": 1
@@ -61,7 +61,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "1 - slo:cabinet_reads_latency_eu:bad_ratio:rate3d",
+          "expr": "1 - slo:cabinet_reads_latency:bad_ratio:rate3d",
           "range": true
         }
       ],
@@ -129,7 +129,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_request_method=\"GET\",home=\"eu\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_request_method=\"GET\"}[5m])))",
           "legendFormat": "95 % быстрее",
           "range": true,
           "exemplar": true
@@ -225,7 +225,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "slo:cabinet_reads_latency_eu:bad_ratio:rate1h",
+          "expr": "slo:cabinet_reads_latency:bad_ratio:rate1h",
           "legendFormat": "за час",
           "range": true,
           "exemplar": false
@@ -236,7 +236,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "slo:cabinet_reads_latency_eu:bad_ratio:rate5m",
+          "expr": "slo:cabinet_reads_latency:bad_ratio:rate5m",
           "legendFormat": "за 5 минут",
           "range": true,
           "exemplar": false
@@ -347,7 +347,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_request_duration_seconds_count{http_request_method=\"GET\",home=\"eu\"}[5m])) * 60",
+          "expr": "sum(rate(http_server_request_duration_seconds_count{http_request_method=\"GET\"}[5m])) * 60",
           "legendFormat": "всего",
           "range": true,
           "exemplar": false
@@ -417,397 +417,6 @@
         }
       },
       "id": 5
-    },
-    {
-      "type": "row",
-      "gridPos": {
-        "x": 0,
-        "y": 19,
-        "w": 24,
-        "h": 1
-      },
-      "title": "Мы обещаем, что у людей, чьи данные хранятся в России, 95 % страниц и данных кабинета загружаются быстрее 0,3 секунды",
-      "collapsed": false,
-      "panels": [],
-      "id": 6
-    },
-    {
-      "type": "stat",
-      "gridPos": {
-        "x": 0,
-        "y": 20,
-        "w": 6,
-        "h": 9
-      },
-      "title": "Выполнено за 3 дня",
-      "description": "Какая доля событий за последние 3 дня уложилась в обещание: зелёная плитка — обещание выполняется, красная — нарушается.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "1 - slo:cabinet_reads_latency_ru:bad_ratio:rate3d",
-          "range": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "нет данных",
-          "unit": "percentunit",
-          "decimals": 2,
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "#d03b3b",
-                "value": -1000000000000000.0
-              },
-              {
-                "color": "#0ca30c",
-                "value": 0.95
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "area",
-        "textMode": "value",
-        "justifyMode": "center",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "id": 7
-    },
-    {
-      "type": "timeseries",
-      "gridPos": {
-        "x": 6,
-        "y": 20,
-        "w": 18,
-        "h": 9
-      },
-      "title": "Время ответа: 95 % быстрее этой линии",
-      "description": "Пунктир — обещанное время. Точки — отдельные медленные или неудачные запросы: щелчок открывает их путь через систему и их журнал.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{http_request_method=\"GET\",home=\"ru\"}[5m])))",
-          "legendFormat": "95 % быстрее",
-          "range": true,
-          "exemplar": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: с",
-          "decimals": null,
-          "min": 0,
-          "noValue": "нет данных",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "#d03b3b",
-                "value": 0.3
-              }
-            ]
-          },
-          "custom": {
-            "axisLabel": "секунды",
-            "axisSoftMax": 0.375,
-            "axisBorderShow": false,
-            "lineWidth": 2,
-            "lineInterpolation": "linear",
-            "fillOpacity": 18,
-            "gradientMode": "opacity",
-            "showPoints": "never",
-            "spanNulls": true,
-            "thresholdsStyle": {
-              "mode": "dashed+area"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": false,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 8
-    },
-    {
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 29,
-        "w": 12,
-        "h": 9
-      },
-      "title": "Доля сбоев",
-      "description": "Какая часть событий заканчивается плохо — за последний час и за последние 5 минут. Пунктир — сколько сбоев допускает обещание.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "slo:cabinet_reads_latency_ru:bad_ratio:rate1h",
-          "legendFormat": "за час",
-          "range": true,
-          "exemplar": false
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "slo:cabinet_reads_latency_ru:bad_ratio:rate5m",
-          "legendFormat": "за 5 минут",
-          "range": true,
-          "exemplar": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "decimals": null,
-          "min": 0,
-          "noValue": "нет данных",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "#d03b3b",
-                "value": 0.05
-              }
-            ]
-          },
-          "custom": {
-            "axisLabel": "доля",
-            "axisSoftMax": 0.0625,
-            "axisBorderShow": false,
-            "lineWidth": 2,
-            "lineInterpolation": "linear",
-            "fillOpacity": 0,
-            "gradientMode": "none",
-            "showPoints": "never",
-            "spanNulls": true,
-            "thresholdsStyle": {
-              "mode": "dashed+area"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d95926"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 9
-    },
-    {
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 29,
-        "w": 12,
-        "h": 9
-      },
-      "title": "Событий в минуту",
-      "description": "Сколько раз люди проходили этот путь.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(rate(http_server_request_duration_seconds_count{http_request_method=\"GET\",home=\"ru\"}[5m])) * 60",
-          "legendFormat": "всего",
-          "range": true,
-          "exemplar": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: в мин",
-          "decimals": null,
-          "min": 0,
-          "noValue": "нет данных",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          },
-          "custom": {
-            "axisLabel": "в минуту",
-            "axisSoftMax": null,
-            "axisBorderShow": false,
-            "lineWidth": 2,
-            "lineInterpolation": "linear",
-            "fillOpacity": 18,
-            "gradientMode": "opacity",
-            "showPoints": "never",
-            "spanNulls": true,
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": false,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 10
     }
   ]
 }

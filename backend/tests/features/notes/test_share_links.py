@@ -8,7 +8,6 @@ from typing import Any
 import httpx
 from sqlalchemy import func, select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
@@ -34,7 +33,7 @@ async def turned_on(
     bench: ShareBench, owner: uuid.UUID, meeting_id: uuid.UUID, **settings: bool | str
 ) -> Json:
     answer = await bench.http.put(
-        f"/v1/notes/{meeting_id}/share-link", json=settings, headers=bearer((Home.EU, owner))
+        f"/v1/notes/{meeting_id}/share-link", json=settings, headers=bearer(owner)
     )
     assert answer.status_code == 200, answer.text
     link: Json = answer.json()["link"]
@@ -52,8 +51,8 @@ async def test_a_link_is_turned_on_changed_and_off_and_the_next_has_a_new_token(
     share_bench: ShareBench,
 ) -> None:
     owner, stranger = uuid.uuid4(), uuid.uuid4()
-    meeting_id = await meeting(share_bench.homes, owner, ("Budget", START), Written(LINES))
-    headers = bearer((Home.EU, owner))
+    meeting_id = await meeting(share_bench.db, owner, ("Budget", START), Written(LINES))
+    headers = bearer(owner)
     url = f"/v1/notes/{meeting_id}/share-link"
 
     first = await turned_on(share_bench, owner, meeting_id, expiry="7d", allow_comments=True)
@@ -65,9 +64,9 @@ async def test_a_link_is_turned_on_changed_and_off_and_the_next_has_a_new_token(
     after = await share_bench.http.get(url, headers=headers)
     old = await share_bench.http.get(f"/v1/shared/{first['token']}")
     again = await turned_on(share_bench, owner, meeting_id)
-    foreign = await share_bench.http.get(url, headers=bearer((Home.EU, stranger)))
+    foreign = await share_bench.http.get(url, headers=bearer(stranger))
 
-    async with share_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with share_bench.db.transactions.begin(TenancyScope(owner)) as session:
         comments = await session.scalar(select(func.count()).select_from(ShareCommentRecord))
     assert first["path"] == f"/s/{first['token']}"
     assert (changed["token"], changed["expires_at"]) == (first["token"], first["expires_at"])
@@ -81,21 +80,21 @@ async def test_a_link_is_turned_on_changed_and_off_and_the_next_has_a_new_token(
 
 async def test_every_link_that_does_not_open_answers_the_same(share_bench: ShareBench) -> None:
     owner, hidden_owner = uuid.uuid4(), uuid.uuid4()
-    expiring = await meeting(share_bench.homes, owner, ("Soon", START))
-    deleted = await meeting(share_bench.homes, owner, ("Gone", START))
-    unkept = await meeting(share_bench.homes, owner, ("Private", START), state=("active", False))
-    away = await meeting(share_bench.homes, hidden_owner, ("Away", START))
+    expiring = await meeting(share_bench.db, owner, ("Soon", START))
+    deleted = await meeting(share_bench.db, owner, ("Gone", START))
+    unkept = await meeting(share_bench.db, owner, ("Private", START), state=("active", False))
+    away = await meeting(share_bench.db, hidden_owner, ("Away", START))
     tokens = {
         "expired": (await turned_on(share_bench, owner, expiring, expiry="7d"))["token"],
         "hidden": (await turned_on(share_bench, owner, deleted))["token"],
         "away": (await turned_on(share_bench, hidden_owner, away))["token"],
     }
-    async with share_bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with share_bench.db.transactions.begin(TenancyScope(owner)) as session:
         session.add(ShareLinkRecord(session_id=unkept, user_id=owner, token="draft-unkept_1"))
         hidden = await session.get(MeetingRecord, deleted)
         assert hidden is not None
         hidden.deleted_at = share_bench.clock.now
-    async with share_bench.homes.transactions.begin(TenancyScope(Home.EU, hidden_owner)) as s:
+    async with share_bench.db.transactions.begin(TenancyScope(hidden_owner)) as s:
         s.add(SettingsRecord(user_id=hidden_owner, account_hidden=True))
     share_bench.clock.advance(timedelta(days=8))
     unknown = "x" * 43
@@ -118,7 +117,7 @@ async def test_names_hidden_never_leak_a_name_or_an_address(share_bench: ShareBe
     share_bench.people.by_person[owner] = ("Мария Соколова", "ru")
     findings = [("action_item", "Send the estimate.", 13_000)]
     meeting_id = await meeting(
-        share_bench.homes,
+        share_bench.db,
         owner,
         ("Budget", START),
         Written(LINES, write_up=("enhanced", SECTIONS, findings)),
@@ -156,7 +155,7 @@ async def test_names_hidden_never_leak_a_name_or_an_address(share_bench: ShareBe
 
 async def test_a_hidden_transcript_and_closed_comments(share_bench: ShareBench) -> None:
     owner = uuid.uuid4()
-    meeting_id = await meeting(share_bench.homes, owner, ("Budget", START), Written(LINES))
+    meeting_id = await meeting(share_bench.db, owner, ("Budget", START), Written(LINES))
     link = await turned_on(share_bench, owner, meeting_id, show_transcript=False)
     page = (await share_bench.http.get(f"/v1/shared/{link['token']}")).json()
     closed = await share_bench.http.post(
@@ -176,7 +175,7 @@ async def test_a_hidden_transcript_and_closed_comments(share_bench: ShareBench) 
 
 async def test_comments_keep_a_name_or_a_guest_and_six_a_minute(share_bench: ShareBench) -> None:
     owner = uuid.uuid4()
-    meeting_id = await meeting(share_bench.homes, owner, ("Budget", START), Written(LINES))
+    meeting_id = await meeting(share_bench.db, owner, ("Budget", START), Written(LINES))
     token = (await turned_on(share_bench, owner, meeting_id, allow_comments=True))["token"]
     url = f"/v1/shared/{token}/comments"
 
@@ -201,14 +200,14 @@ async def test_comments_keep_a_name_or_a_guest_and_six_a_minute(share_bench: Sha
     assert [c["text"] for c in listed] == ["Thanks!", "Me too.", "Note 0", "Note 1", "Note 2"]
 
 
-async def test_a_link_resolves_from_its_own_home_and_a_draft_token_still_opens(
+async def test_a_link_resolves_and_a_draft_token_still_opens(
     share_bench: ShareBench,
 ) -> None:
     owner = uuid.uuid4()
-    eu = await meeting(share_bench.homes, owner, ("EU meeting", START))
+    eu = await meeting(share_bench.db, owner, ("EU meeting", START))
     eu_token = (await turned_on(share_bench, owner, eu))["token"]
     ru = uuid.uuid4()
-    async with share_bench.homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+    async with share_bench.db.transactions.begin(TenancyScope(owner)) as session:
         session.add(
             MeetingRecord(
                 id=ru, user_id=owner, title="RU meeting", status="completed", started_at=START,

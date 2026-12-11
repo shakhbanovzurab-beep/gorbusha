@@ -9,9 +9,9 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 async def test_the_icon_is_served_with_long_caching_and_its_tag(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    async with link_app(homes.transactions, valkey) as app:
+    async with link_app(db.transactions, valkey) as app:
         icon = await app.http.get("/email/gorbusha-icon.png")
         again = await app.http.get(
             "/email/gorbusha-icon.png", headers={"If-None-Match": icon.headers["ETag"]}
@@ -26,9 +26,9 @@ async def test_the_icon_is_served_with_long_caching_and_its_tag(
 
 
 async def test_the_draft_images_of_mail_already_sent_are_kept(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    async with link_app(homes.transactions, valkey) as app:
+    async with link_app(db.transactions, valkey) as app:
         found = [
             await app.http.get(f"/email/{name}")
             for name in ("apple.png", "windows.png", "hazard.png")
@@ -38,8 +38,8 @@ async def test_the_draft_images_of_mail_already_sent_are_kept(
     assert all(image.content.startswith(PNG_SIGNATURE) for image in found)
 
 
-async def test_a_name_outside_the_list_is_not_found(homes: DatabaseAccess, valkey: Redis) -> None:
-    async with link_app(homes.transactions, valkey) as app:
+async def test_a_name_outside_the_list_is_not_found(db: DatabaseAccess, valkey: Redis) -> None:
+    async with link_app(db.transactions, valkey) as app:
         answers = [
             await app.http.get(path)
             for path in ("/email/logo.svg", "/email/..%2F..%2Fpyproject.toml", "/email/assets")

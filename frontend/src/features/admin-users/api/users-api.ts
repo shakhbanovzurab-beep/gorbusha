@@ -31,7 +31,6 @@ export interface SupplierDraft {
   password: string;
   full_name: string;
   company_name: string;
-  home: "ru" | "eu";
 }
 
 /** The operator opens a supplier login and its account; no email code is involved. */
@@ -41,11 +40,7 @@ export async function createSupplier(draft: SupplierDraft): Promise<{ account_id
 }
 
 /** Block or unblock the person's account; the answer is 204 and one audit record. */
-export async function actOnAccount(
-  accountId: string,
-  action: AccountAction,
-  reasonCode: string,
-): Promise<void> {
+export async function actOnAccount(accountId: string, action: AccountAction, reasonCode: string): Promise<void> {
   const params = { path: { account_id: accountId } };
   const body = { reason_code: reasonCode };
   await dataOf(
@@ -54,4 +49,3 @@ export async function actOnAccount(
       : apiClient.POST("/v1/admin/accounts/{account_id}/unblock", { params, body }),
   );
 }
-

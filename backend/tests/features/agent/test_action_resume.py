@@ -18,7 +18,7 @@ from gorbusha.features.agent.application.run_resumption import ResumePayload
 from gorbusha.features.agent.infrastructure.run_keys import checkpoint_key
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import saying
-from tests.features.agent.turn_bench import HOME, stream_of
+from tests.features.agent.turn_bench import stream_of
 from tests.features.billing.people_bench import bearer
 
 RUN_ROW: Final = "SELECT status, outcome_code, rounds FROM agent_runs WHERE id = %s"
@@ -45,7 +45,7 @@ async def test_an_approved_card_resumes_its_run_and_the_model_writes_the_epilogu
     await action_bench.queue.settle()
     tail = await action_bench.turns.http.get(
         f"/v1/agent/runs/{run_id}/events",
-        headers=bearer((HOME, person)) | {"Last-Event-ID": str(turn["events"][-1][1])},
+        headers=bearer(person) | {"Last-Event-ID": str(turn["events"][-1][1])},
     )
     events = stream_of(tail)
     epilogue_call = action_bench.turns.model.calls[calls_before]

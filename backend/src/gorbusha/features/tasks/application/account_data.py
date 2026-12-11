@@ -1,16 +1,15 @@
 """Tasks' handler of a person's data: personal tasks, boards, stickers and what hangs on them.
 
-The person's rows are their personal tasks with their checklists, comments, attachments
-(files keeps the attachments' bytes, ADR 0064), values and stopwatch spans, the sets of
-their personal meetings, their boards with columns and stickers, where tasks sit on them,
-their own stickers and their settings. A workspace's task stays with the workspace, whoever
-made it (nfr-16): it is neither exported nor erased with the person, and the workspace
-passes it to a successor when the member goes (step 6); the person's stickers' values on it
-stay as lines of its description when the stickers go (§3.15). The person's placements of a
-workspace's tasks are their own rows: exported and erased with them, never copied to another
-home, where those tasks are not. Erasing deletes boards, personal tasks and stickers, and
-what hangs on them goes by the database's cascades; the attachments' held objects then go
-back to files, so nothing of them remains; a repeat deletes nothing more.
+The person's rows are their personal tasks with their checklists, comments, attachments (files keeps
+the attachments' bytes, ADR 0064), values and stopwatch spans, the sets of their personal meetings,
+their boards with columns and stickers, where tasks sit on them, their own stickers and their
+settings. A workspace's task stays with the workspace, whoever made it (nfr-16): it is neither
+exported nor erased with the person, and the workspace passes it to a successor when the member goes
+(step 6); the person's stickers' values on it stay as lines of its description when the stickers go
+(§3.15). The person's placements of a workspace's tasks are their own rows: exported and erased with
+them. Erasing deletes boards, personal tasks and stickers, and what hangs on them goes by the
+database's cascades; the attachments' held objects then go back to files, so nothing of them
+remains; a repeat deletes nothing more.
 """
 
 from collections.abc import AsyncIterator, Callable, Mapping
@@ -23,16 +22,8 @@ from sqlalchemy import ColumnElement, Table, and_, delete, exists, select, text
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
 from gorbusha.core.db.model_base import ModelBase
-from gorbusha.core.db.person_rows import (
-    PersonRows,
-    copy_person_rows,
-    person_digest,
-    person_lines,
-    tables_holding,
-    whole_rows,
-)
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.person_rows import PersonRows, person_lines, tables_holding, whole_rows
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.tasks.application.attachment_releases import AttachmentReleases
@@ -150,10 +141,6 @@ def _of_personal_tasks(model: Spaced) -> Callable[[UUID], ColumnElement[bool]]:
     return only
 
 
-def _placements_of_personal_tasks(user_id: UUID) -> ColumnElement[bool]:
-    return TaskPlacementRecord.task_id.in_(select(TaskRecord.id).where(personal_tasks(user_id)))
-
-
 NARROWED: Final[Mapping[type[ModelBase], Callable[[UUID], ColumnElement[bool]]]] = {
     TaskRecord: _personal_tasks_only,
     TaskSubtaskRecord: _of_personal_tasks(TaskSubtaskRecord),
@@ -189,19 +176,12 @@ def _rows(model: type[ModelBase]) -> PersonRows:
 EXPORTED: Final = tuple(
     _rows(model) for model in MODELS if model is not TaskAttachmentReleaseRecord
 )
-# Переезжают только личные задачи, поэтому и места — только у них.
-COPIED: Final = tuple(
-    replace(rows, only=_placements_of_personal_tasks)
-    if rows.table.name == TaskPlacementRecord.__tablename__
-    else rows
-    for rows in EXPORTED
-)
 
 
 class TasksAccountData:
     """The `core.account_data_handlers` binding of tasks."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._releases = AttachmentReleases(transactions, ports)
 
@@ -212,34 +192,19 @@ class TasksAccountData:
 
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
         """One JSON Lines file per table."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         for rows in EXPORTED:
             lines = person_lines(self._transactions, scope, rows, account.user_id)
             yield ExportFile(f"{rows.table.name}.jsonl", lines)
 
     async def erase(self, account: AccountRef) -> None:
-        """Delete the person's boards, personal tasks and sets in their home."""
+        """Delete the person's boards, personal tasks and sets."""
         await self.purge(account)
 
-    async def copy(self, account: AccountRef, to_home: Home) -> None:
-        """Copy the rows that move with the person to the other home, in reference order."""
-        for rows in COPIED:
-            await copy_person_rows(
-                self._transactions, rows, account.user_id, (account.home, to_home)
-            )
-
-    async def manifest(self, account: AccountRef) -> Mapping[str, str]:
-        """A digest of each table's moving rows in the person's home."""
-        scope = TenancyScope(account.home, account.user_id)
-        return {
-            rows.table.name: await person_digest(self._transactions, scope, rows, account.user_id)
-            for rows in COPIED
-        }
-
     async def purge(self, account: AccountRef) -> None:
-        """Delete the person's rows in `account.home`; a workspace's tasks stay."""
+        """Delete the person's rows in the database; a workspace's tasks stay."""
         user_id = account.user_id
-        async with self._transactions.begin(TenancyScope(account.home, user_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id)) as session:
             await session.execute(
                 delete(TaskSettingsRecord).where(TaskSettingsRecord.user_id == user_id)
             )
@@ -260,12 +225,12 @@ class TasksAccountData:
                     MeetingTaskSetRecord.user_id == user_id, MeetingTaskSetRecord.org_id.is_(None)
                 )
             )
-        while await self._releases.owner(TenancyScope(account.home, user_id)):
+        while await self._releases.owner(TenancyScope(user_id)):
             pass
 
     async def remains(self, account: AccountRef) -> tuple[str, ...]:
         """The tables still holding the person's rows; a workspace's tasks are not remains."""
-        scope = TenancyScope(account.home, account.user_id)
+        scope = TenancyScope(account.user_id)
         tables = [cast("Table", model.__table__) for model in PERSONAL_MODELS]
         found = list(await tables_holding(self._transactions, scope, tables, account.user_id))
         user_id = account.user_id

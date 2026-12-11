@@ -13,18 +13,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { useCreateSupplier } from "../model/users";
 
 /** The operator's supplier form: email login, password and company; no email code is sent. */
-export function CreateSupplierDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+export function CreateSupplierDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
@@ -40,13 +33,9 @@ function SupplierForm({ onClose }: { onClose: () => void }) {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
-  const [home, setHome] = useState<"ru" | "eu">("ru");
 
   const valid =
-    email.trim().length >= 3 &&
-    password.length >= 8 &&
-    fullName.trim().length > 0 &&
-    company.trim().length > 0;
+    email.trim().length >= 3 && password.length >= 8 && fullName.trim().length > 0 && company.trim().length > 0;
 
   const submit = () => {
     create.mutate(
@@ -55,7 +44,6 @@ function SupplierForm({ onClose }: { onClose: () => void }) {
         password,
         full_name: fullName.trim(),
         company_name: company.trim(),
-        home,
       },
       { onSuccess: onClose },
     );
@@ -66,8 +54,7 @@ function SupplierForm({ onClose }: { onClose: () => void }) {
       <DialogHeader>
         <DialogTitle>Новый поставщик</DialogTitle>
         <DialogDescription>
-          Аккаунт создаётся сразу активным. Логин — email; пароль передайте поставщику. Код на почту не
-          отправляется.
+          Аккаунт создаётся сразу активным. Логин — email; пароль передайте поставщику. Код на почту не отправляется.
         </DialogDescription>
       </DialogHeader>
 
@@ -117,19 +104,6 @@ function SupplierForm({ onClose }: { onClose: () => void }) {
             placeholder="ТехноСнаб"
             maxLength={60}
           />
-        </label>
-
-        <label className="flex flex-col gap-1.5">
-          <Label>Дом данных</Label>
-          <Select value={home} onValueChange={(value) => setHome(value as "ru" | "eu")}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ru">Россия</SelectItem>
-              <SelectItem value="eu">Европа</SelectItem>
-            </SelectContent>
-          </Select>
         </label>
       </div>
 

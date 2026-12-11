@@ -18,7 +18,6 @@ from gorbusha.core.ai.resilience.streams import StreamCap
 from gorbusha.core.ai.spend.alert import SpendAlert
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.keys import build_key
 from tests.core.ai.bench import (
     CHAT_MODEL,
@@ -84,12 +83,10 @@ async def test_without_valkey_the_cap_stops_no_call(call_class: CallClass) -> No
 
 
 async def test_a_stream_over_the_cap_is_refused_before_the_provider_is_asked(
-    homes: DatabaseAccess, valkey: Redis
+    db: DatabaseAccess, valkey: Redis
 ) -> None:
-    await set_prices(
-        homes.transactions, CHAT_MODEL, input_token="0.000001", output_token="0.000002"
-    )
-    bench = ai_bench(homes.transactions, doubles=Doubles(valkey=valkey))
+    await set_prices(db.transactions, CHAT_MODEL, input_token="0.000001", output_token="0.000002")
+    bench = ai_bench(db.transactions, doubles=Doubles(valkey=valkey))
     bench.openrouter.answer("chat/completions", stream_answer(["Hi."], usage(1, 1, cost=0.0)))
     cap = StreamCap(valkey, cap=2, deadline=COUNTING_DEADLINE)
 
@@ -112,9 +109,9 @@ async def test_a_stream_over_the_cap_is_refused_before_the_provider_is_asked(
     ids=["seven images", "long context"],
 )
 async def test_an_input_over_a_cap_is_refused_before_any_provider_is_called(
-    homes: DatabaseAccess, request_: ChatRequest
+    db: DatabaseAccess, request_: ChatRequest
 ) -> None:
-    bench = ai_bench(homes.transactions)
+    bench = ai_bench(db.transactions)
 
     with pytest.raises(AiCallError) as refused:
         await bench.providers.chat(context(), ROUTE, request_)
@@ -124,8 +121,8 @@ async def test_an_input_over_a_cap_is_refused_before_any_provider_is_called(
     assert bench.openrouter.requests == []
 
 
-async def test_a_decision_state_over_the_context_cap_is_refused(homes: DatabaseAccess) -> None:
-    bench = ai_bench(homes.transactions)
+async def test_a_decision_state_over_the_context_cap_is_refused(db: DatabaseAccess) -> None:
+    bench = ai_bench(db.transactions)
     huge = DecisionRequest(state="x" * 130_000, questions={"q": NoulQuestion("Is it urgent?")})
 
     with pytest.raises(AiCallError) as refused:
@@ -138,19 +135,19 @@ async def test_a_decision_state_over_the_context_cap_is_refused(homes: DatabaseA
 
 
 async def test_a_user_passing_the_threshold_yields_one_alert_a_day(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis
 ) -> None:
-    writer = ai_bench(homes.transactions, doubles=Doubles(valkey=valkey)).writer
+    writer = ai_bench(db.transactions, doubles=Doubles(valkey=valkey)).writer
     outbox = EventOutbox(EventTypes([UserSpendExceeded]))
-    writer.observe(SpendAlert(valkey, homes.transactions, outbox, 500_000, MOSCOW).observe)
+    writer.observe(SpendAlert(valkey, db.transactions, outbox, 500_000, MOSCOW).observe)
     now = datetime.now(UTC)
 
     for cost in ("0.30", "0.25", "0.40"):
-        await writer.write(row(Home.EU, now, cost))
-    await writer.write(row(Home.EU, now, "0.45", user_id=OTHER_USER))
+        await writer.write(row(now, cost))
+    await writer.write(row(now, "0.45", user_id=OTHER_USER))
 
     events = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT event_type, payload, user_id FROM outbox_messages ORDER BY id",
     )
     [alert] = [dict(event) for event in events if event["event_type"] == "ai.user_spend.exceeded"]
@@ -162,14 +159,14 @@ async def test_a_user_passing_the_threshold_yields_one_alert_a_day(
 
 
 async def test_an_alert_marker_set_after_the_deadline_is_taken_back(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis
 ) -> None:
     outbox = EventOutbox(EventTypes([UserSpendExceeded]))
     alerts = [
-        SpendAlert(client, homes.transactions, outbox, 500_000, MOSCOW)
+        SpendAlert(client, db.transactions, outbox, 500_000, MOSCOW)
         for client in (LateAnswerValkey(connection_pool=valkey.connection_pool), valkey)
     ]
-    writer = ai_bench(homes.transactions, doubles=Doubles(valkey=valkey)).writer
+    writer = ai_bench(db.transactions, doubles=Doubles(valkey=valkey)).writer
 
     async def current_alert(entries: Sequence[CostEntry]) -> None:
         await alerts[0].observe(entries)
@@ -178,13 +175,13 @@ async def test_an_alert_marker_set_after_the_deadline_is_taken_back(
     now = datetime.now(UTC)
 
     for cost in ("0.30", "0.25"):
-        await writer.write(row(Home.EU, now, cost))
+        await writer.write(row(now, cost))
     # Тревога первого порога потерялась с ответом; её пометка не должна съесть сутки.
     alerts.pop(0)
-    await writer.write(row(Home.EU, now, "0.40"))
+    await writer.write(row(now, "0.40"))
 
     events = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT payload FROM outbox_messages WHERE event_type = 'ai.user_spend.exceeded'",
     )
     assert [event["payload"]["spend_micro_usd"] for event in events] == [950_000]

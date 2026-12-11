@@ -32,11 +32,11 @@ SAFETY = {
 
 
 @pytest_asyncio.fixture
-async def admin(homes: DatabaseAccess) -> AsyncIterator[httpx.AsyncClient]:
-    """The admin's client over the slot's EU home."""
-    snapshot = PlatformSnapshot(homes.transactions, CollectorRegistry())
+async def admin(db: DatabaseAccess) -> AsyncIterator[httpx.AsyncClient]:
+    """The admin's client over the slot's database."""
+    snapshot = PlatformSnapshot(db.transactions, CollectorRegistry())
     effects = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
-    prompts = PlatformPrompts(homes.transactions, (effects, snapshot))
+    prompts = PlatformPrompts(db.transactions, (effects, snapshot))
     ports = PortDirectory()
     ports.install([ADMIN_GATE.bind(BenchGate())])
     app = build_probe_app(extra=(build_admin_platform_prompts_router(prompts, ports),)).app
@@ -139,9 +139,9 @@ async def test_versions_page_newest_first_and_a_restore_is_a_new_version(
 
 
 async def test_the_consumers_read_the_published_layer_from_the_snapshot(
-    admin: httpx.AsyncClient, homes: DatabaseAccess
+    admin: httpx.AsyncClient, db: DatabaseAccess
 ) -> None:
-    reader = PlatformPromptReader(PlatformSnapshot(homes.transactions, CollectorRegistry()))
+    reader = PlatformPromptReader(PlatformSnapshot(db.transactions, CollectorRegistry()))
     before = await reader.platform_layer()
     features = {
         "meeting_summary": {"content": "Lead with decisions.", "enabled": True},
@@ -152,7 +152,7 @@ async def test_the_consumers_read_the_published_layer_from_the_snapshot(
         json={"system_prompt": "Answer plainly.", "safety": SAFETY, "features": features},
     )
     await publish(admin, "layer")
-    fresh = PlatformPromptReader(PlatformSnapshot(homes.transactions, CollectorRegistry()))
+    fresh = PlatformPromptReader(PlatformSnapshot(db.transactions, CollectorRegistry()))
 
     layer = await fresh.platform_layer()
 

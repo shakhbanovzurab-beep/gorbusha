@@ -12,7 +12,6 @@ import sqlalchemy as sa
 from hypothesis import given
 from hypothesis import strategies as st
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.workspaces.legacy_predicates import legacy_manageable, legacy_readable
@@ -24,21 +23,21 @@ from tests.support.isolation import write_world
 
 
 async def admitted(
-    homes: DatabaseAccess, table: sa.Table, viewer: uuid.UUID, predicate: sa.ColumnElement[bool]
+    db: DatabaseAccess, table: sa.Table, viewer: uuid.UUID, predicate: sa.ColumnElement[bool]
 ) -> set[uuid.UUID]:
     """The rows a predicate admits for the viewer, in their scope."""
-    async with homes.transactions.begin(TenancyScope(Home.EU, viewer), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(viewer), read_only=True) as session:
         return set(await session.scalars(sa.select(table.c.id).where(predicate)))
 
 
 @POLICY_PROPERTY
 @given(data=st.data(), kind=st.sampled_from(["meeting", "file"]))
 async def test_the_any_form_admits_exactly_what_the_in_form_admitted(
-    homes: DatabaseAccess, probe_resources: None, run_slot: RunSlot, data: st.DataObject, kind: str
+    db: DatabaseAccess, probe_resources: None, run_slot: RunSlot, data: st.DataObject, kind: str
 ) -> None:
     world, people = data.draw(worlds(kind))
     resource = RESOURCES[kind]
-    await write_world(run_slot.claimed.connections[Home.EU], resource, world)
+    await write_world(run_slot.claimed.connection, resource, world)
     spaces = [None, *(workspace.id for workspace in world.workspaces)]
 
     for person in people:
@@ -53,5 +52,5 @@ async def test_the_any_form_admits_exactly_what_the_in_form_admitted(
             )
             for current, former in pairs:
                 table = resource.table
-                now = await admitted(homes, table, person, current)
-                assert now == await admitted(homes, table, person, former), (kind, within)
+                now = await admitted(db, table, person, current)
+                assert now == await admitted(db, table, person, former), (kind, within)

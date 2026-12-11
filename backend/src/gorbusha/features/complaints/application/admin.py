@@ -1,4 +1,4 @@
-"""The admin's complaint queue across both homes (moderation plan)."""
+"""The admin's complaint queue (moderation plan)."""
 
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
@@ -9,9 +9,8 @@ from uuid import UUID
 from sqlalchemy import Select, Text, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -29,11 +28,7 @@ from gorbusha.features.complaints.application.facts import (
     StatusChange,
 )
 from gorbusha.features.complaints.application.notify import ComplaintNotifier
-from gorbusha.features.complaints.domain.complaints import (
-    EventKind,
-    Status,
-    reference,
-)
+from gorbusha.features.complaints.domain.complaints import EventKind, Status, reference
 from gorbusha.features.complaints.infrastructure.records import (
     Complaint,
     ComplaintAttachment,
@@ -57,9 +52,9 @@ class AdminComplaints:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
-        objects: Mapping[Home, ObjectStorage],
+        objects: ObjectStorage,
         notifier: ComplaintNotifier,
     ) -> None:
         self._transactions = transactions
@@ -68,44 +63,42 @@ class AdminComplaints:
         self._notifier = notifier
 
     async def list(self, query: AdminQuery) -> ComplaintPage:
-        """Every matching complaint of both homes, newest first, with counts."""
-        rows: list[tuple[Home, Complaint]] = []
+        """Every matching complaint, newest first, with counts."""
+        rows: list[Complaint] = []
         counts = {status: 0 for status in (*STATUSES, "all")}
-        for home in active_homes():
-            async with self._transactions.begin(
-                TenancyScope(home), read_only=True, operator=True
-            ) as session:
-                statement = self._filter(select(Complaint), query)
-                found = list(
-                    await session.scalars(
-                        statement.order_by(Complaint.created_at.desc(), Complaint.id.desc()).limit(
-                            LIMIT
-                        )
+        async with self._transactions.begin(
+            TenancyScope(), read_only=True, operator=True
+        ) as session:
+            statement = self._filter(select(Complaint), query)
+            found = list(
+                await session.scalars(
+                    statement.order_by(Complaint.created_at.desc(), Complaint.id.desc()).limit(
+                        LIMIT
                     )
                 )
-                rows.extend((home, row) for row in found)
-                for status in counts:
-                    counts[status] += int(
-                        await session.scalar(
-                            self._filter(
-                                select(func.count(Complaint.id)),
-                                query,
-                                status=status,
-                            )
+            )
+            rows.extend(found)
+            for status in counts:
+                counts[status] += int(
+                    await session.scalar(
+                        self._filter(
+                            select(func.count(Complaint.id)),
+                            query,
+                            status=status,
                         )
-                        or 0
                     )
-        rows.sort(key=lambda item: item[1].created_at, reverse=True)
+                    or 0
+                )
         return ComplaintPage(
-            items=tuple(_facts(home, row) for home, row in rows[:LIMIT]),
+            items=tuple(_facts(row) for row in rows[:LIMIT]),
             counts=counts,
         )
 
     async def detail(self, complaint_id: UUID) -> ComplaintDetailFacts:
         """One complaint with every event, evidence, the target and its earlier complaints."""
-        home = await self.find_home(complaint_id)
+        await self.ensure_exists(complaint_id)
         async with self._transactions.begin(
-            TenancyScope(home), read_only=True, operator=True
+            TenancyScope(), read_only=True, operator=True
         ) as session:
             row = await session.get(Complaint, complaint_id)
             if row is None:
@@ -132,21 +125,21 @@ class AdminComplaints:
                     .limit(PAST)
                 )
             )
-        urls = await self._urls(home, attachments)
+        urls = await self._urls(attachments)
         return ComplaintDetailFacts(
-            complaint=_facts(home, row, attachments.get(row.id, ()), urls),
+            complaint=_facts(row, attachments.get(row.id, ()), urls),
             events=tuple(_event(event) for event in events),
             target_status=None if target is None else target.status.value,
             target_owner_id=_owner(members),
-            target_history=tuple(_facts(home, item) for item in past),
+            target_history=tuple(_facts(item) for item in past),
         )
 
     async def change_status(self, complaint_id: UUID, change: StatusChange) -> ComplaintDetailFacts:
         """Move the status, write the resolution and tell the reporter."""
         status = _checked_status(change.status)
         resolution = (change.resolution or "").strip()[:5000]
-        home = await self.find_home(complaint_id)
-        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
+        await self.ensure_exists(complaint_id)
+        async with self._transactions.begin(TenancyScope(), operator=True) as session:
             row = await session.get(Complaint, complaint_id, with_for_update=True)
             if row is None:
                 raise not_found()
@@ -158,7 +151,7 @@ class AdminComplaints:
             await self._notifier.status_changed(
                 session,
                 row.submitted_by,
-                reference(home.value, row.number),
+                reference(row.number),
                 status.value,
                 row.resolution,
             )
@@ -169,8 +162,8 @@ class AdminComplaints:
         body = entry.body.strip()
         if not 1 <= len(body) <= 5000:
             raise AppError("complaint_event_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        home = await self.find_home(complaint_id)
-        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
+        await self.ensure_exists(complaint_id)
+        async with self._transactions.begin(TenancyScope(), operator=True) as session:
             row = await session.get(Complaint, complaint_id, with_for_update=True)
             if row is None:
                 raise not_found()
@@ -181,10 +174,10 @@ class AdminComplaints:
             if kind is EventKind.REQUEST_INFO:
                 row.status = Status.REVIEWING.value
                 await self._notifier.requested(
-                    session, row.submitted_by, reference(home.value, row.number), body
+                    session, row.submitted_by, reference(row.number), body
                 )
             if kind is EventKind.WARNING:
-                await self._warn_target(session, row, home, body)
+                await self._warn_target(session, row, body)
         return await self.detail(complaint_id)
 
     async def sanction(self, complaint_id: UUID, sanction: Sanction) -> ComplaintDetailFacts:
@@ -192,8 +185,8 @@ class AdminComplaints:
         reason = sanction.reason.strip()
         if not 1 <= len(reason) <= 500:
             raise AppError("complaint_sanction_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        home = await self.find_home(complaint_id)
-        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
+        await self.ensure_exists(complaint_id)
+        async with self._transactions.begin(TenancyScope(), operator=True) as session:
             row = await session.get(Complaint, complaint_id, with_for_update=True)
             if row is None:
                 raise not_found()
@@ -205,24 +198,23 @@ class AdminComplaints:
                 await moderation.block(row.target_id, reason)
             case "unblock":
                 await moderation.unblock(row.target_id, reason)
-        async with self._transactions.begin(TenancyScope(home), operator=True) as session:
+        async with self._transactions.begin(TenancyScope(), operator=True) as session:
             row = await session.get(Complaint, complaint_id, with_for_update=True)
             if row is None:
                 raise not_found()
             now = datetime.now(UTC)
             _append(session, row, EventKind(sanction.kind), reason, internal=False, now=now)
             row.updated_at = now
-            await self._warn_target(session, row, home, reason)
+            await self._warn_target(session, row, reason)
         return await self.detail(complaint_id)
 
-    async def find_home(self, complaint_id: UUID) -> Home:
-        """The home that holds a complaint."""
-        for home in active_homes():
-            async with self._transactions.begin(
-                TenancyScope(home), read_only=True, operator=True
-            ) as session:
-                if await session.scalar(select(Complaint.id).where(Complaint.id == complaint_id)):
-                    return home
+    async def ensure_exists(self, complaint_id: UUID) -> None:
+        """Refuse an unknown complaint with 404."""
+        async with self._transactions.begin(
+            TenancyScope(), read_only=True, operator=True
+        ) as session:
+            if await session.scalar(select(Complaint.id).where(Complaint.id == complaint_id)):
+                return
         raise not_found()
 
     def _filter(
@@ -246,9 +238,7 @@ class AdminComplaints:
             )
         return statement
 
-    async def _warn_target(
-        self, session: AsyncSession, row: Complaint, home: Home, body: str
-    ) -> None:
+    async def _warn_target(self, session: AsyncSession, row: Complaint, body: str) -> None:
         members = await self._ports.get(ACCOUNT_READER).members_for_operator(session, row.target_id)
         owners = [member.user_id for member in members if member.is_owner] or [
             member.user_id for member in members[:1]
@@ -257,19 +247,19 @@ class AdminComplaints:
             await self._notifier.warning(
                 session,
                 user_id,
-                reference(home.value, row.number),
+                reference(row.number),
                 row.target_name,
                 body,
             )
 
     async def _urls(
-        self, home: Home, attachments: Mapping[UUID, Sequence[ComplaintAttachment]]
+        self, attachments: Mapping[UUID, Sequence[ComplaintAttachment]]
     ) -> dict[UUID, str]:
         links: dict[UUID, str] = {}
         for rows in attachments.values():
             for row in rows:
                 links[row.id] = (
-                    await self._objects[home].presign_get(
+                    await self._objects.presign_get(
                         row.object_key, filename=row.name, disposition=Disposition.ATTACHMENT
                     )
                 ).url
@@ -315,16 +305,14 @@ def _owner(members: Sequence[AccountMember]) -> UUID | None:
 
 
 def _facts(
-    home: Home,
     row: Complaint,
     attachments: Sequence[ComplaintAttachment] = (),
     urls: Mapping[UUID, str] | None = None,
 ) -> ComplaintFacts:
     return ComplaintFacts(
         id=row.id,
-        reference=reference(home.value, row.number),
+        reference=reference(row.number),
         number=row.number,
-        home=home.value,
         account_id=row.account_id,
         submitted_by=row.submitted_by,
         reporter_name=row.reporter_name,

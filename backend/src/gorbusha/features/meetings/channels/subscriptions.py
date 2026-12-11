@@ -1,6 +1,6 @@
 """Meetings follows identity: a scheduled deletion or a block closes the person's rooms (A4c).
 
-Each event queues the closing task for the person's home; the task does the work outside the
+Each event queues the closing task for the database; the task does the work outside the
 delivery's transaction, and a redelivered event queues a task that closes nothing more.
 """
 
@@ -10,7 +10,7 @@ from typing import Any, Final
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.identity.contracts import AccountBlocked, AccountDeletionScheduled
@@ -26,14 +26,14 @@ def subscriptions(tasks: TaskSender) -> tuple[EventSubscription[Any], ...]:
         session: AsyncSession, received: ReceivedEvent[AccountDeletionScheduled]
     ) -> None:
         del session
-        payload = HomeTaskPayload(home=received.scope.home, user_id=received.event.user_id)
+        payload = ScopedTaskPayload(user_id=received.event.user_id)
         await tasks.send(CLOSE_ACCOUNT_ROOMS, payload)
 
     async def close_for_block(
         session: AsyncSession, received: ReceivedEvent[AccountBlocked]
     ) -> None:
         del session
-        payload = HomeTaskPayload(home=received.scope.home, user_id=received.event.user_id)
+        payload = ScopedTaskPayload(user_id=received.event.user_id)
         await tasks.send(CLOSE_ACCOUNT_ROOMS, payload)
 
     return (

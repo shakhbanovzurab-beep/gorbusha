@@ -10,15 +10,11 @@ import sqlalchemy as sa
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_query import StockFilter
-from gorbusha.features.catalog.application.importer import (
-    PriceListImporter,
-    recompute_listings,
-)
+from gorbusha.features.catalog.application.importer import PriceListImporter, recompute_listings
 from gorbusha.features.catalog.application.market_query import MarketFilters, MarketSort
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.channels.http.access import require_store
@@ -42,6 +38,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 def row(name: str, brand: str, price: str, sku: str, stock: int) -> ParsedRow:
@@ -58,9 +55,9 @@ def row(name: str, brand: str, price: str, sku: str, stock: int) -> ParsedRow:
     )
 
 
-async def seed_supplier(homes: DatabaseAccess, rows: tuple[ParsedRow, ...]) -> uuid.UUID:
+async def seed_supplier(db: DatabaseAccess, rows: tuple[ParsedRow, ...]) -> uuid.UUID:
     org, user, vendor, price_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -101,14 +98,14 @@ async def seed_supplier(homes: DatabaseAccess, rows: tuple[ParsedRow, ...]) -> u
             )
         )
     await PriceListImporter(
-        homes.transactions, {}, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
-    )._write(Home.RU, org, price_id, ParseResult(rows, ()))
+        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+    )._write(org, price_id, ParseResult(rows, ()))
     return org
 
 
-async def seed_store(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
+async def seed_store(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
     user, org = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -132,25 +129,25 @@ async def seed_store(homes: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
 
 
 async def test_the_market_shows_both_suppliers_and_only_sale_prices(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     first = await seed_supplier(
-        homes,
+        db,
         (
             row("iPhone 15", "Apple", "1000", "A-IPHONE", 5),
             row("AirPods Pro", "Apple", "200", "A-AIRPODS", 10),
         ),
     )
     second = await seed_supplier(
-        homes,
+        db,
         (
             row("iPhone 15", "Apple", "900", "B-IPHONE", 0),
             row("Galaxy S24", "Samsung", "700", "B-GALAXY", 3),
         ),
     )
 
-    page = await MarketReads(homes.transactions).rows(Home.RU, MarketFilters(), PageRequest(10))
+    page = await MarketReads(db.transactions).rows(MarketFilters(), PageRequest(10))
 
     assert len(page.items) == 4
     assert {item.supplier.id for item in page.items} == {first, second}
@@ -169,11 +166,11 @@ async def test_the_market_shows_both_suppliers_and_only_sale_prices(
 
 
 async def test_every_offer_shows_its_sale_price_with_markup(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    org = await seed_supplier(homes, (row("iPhone 15", "Apple", "1000", "A-IPHONE", 5),))
-    async with homes.transactions.begin(TenancyScope(Home.RU, uuid.uuid4(), org)) as session:
+    org = await seed_supplier(db, (row("iPhone 15", "Apple", "1000", "A-IPHONE", 5),))
+    async with db.transactions.begin(TenancyScope(uuid.uuid4(), org)) as session:
         session.add(
             MarkupRule(
                 id=uuid.uuid4(),
@@ -190,32 +187,32 @@ async def test_every_offer_shows_its_sale_price_with_markup(
         assert product_id is not None
         await recompute_listings(session, org, {product_id}, datetime.now(UTC))
 
-    page = await MarketReads(homes.transactions).rows(Home.RU, MarketFilters(), PageRequest(10))
+    page = await MarketReads(db.transactions).rows(MarketFilters(), PageRequest(10))
 
     assert page.items[0].price == Decimal("1200")
     assert [offer.price for offer in page.items[0].offers] == [Decimal("1200")]
 
 
-async def test_the_market_filters_sort_and_cursor(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_the_market_filters_sort_and_cursor(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     await seed_supplier(
-        homes,
+        db,
         (
             row("iPhone 15", "Apple", "1000", "A-IPHONE", 5),
             row("AirPods Pro", "Apple", "200", "A-AIRPODS", 10),
         ),
     )
     await seed_supplier(
-        homes,
+        db,
         (
             row("iPhone 15", "Apple", "900", "B-IPHONE", 0),
             row("Galaxy S24", "Samsung", "700", "B-GALAXY", 3),
         ),
     )
-    reads = MarketReads(homes.transactions)
+    reads = MarketReads(db.transactions)
 
     async def names(filters: MarketFilters) -> list[str]:
-        page = await reads.rows(Home.RU, filters, PageRequest(10))
+        page = await reads.rows(filters, PageRequest(10))
         return [item.name for item in page.items]
 
     assert await names(MarketFilters(query="iphone")) == ["iPhone 15", "iPhone 15"]
@@ -226,11 +223,10 @@ async def test_the_market_filters_sort_and_cursor(homes: DatabaseAccess, run_slo
         "Galaxy S24",
     ]
 
-    first = await reads.rows(Home.RU, MarketFilters(sort=MarketSort.PRICE_ASC), PageRequest(2))
+    first = await reads.rows(MarketFilters(sort=MarketSort.PRICE_ASC), PageRequest(2))
     assert [item.price for item in first.items] == [Decimal("200"), Decimal("700")]
     assert first.next_cursor is not None
     second = await reads.rows(
-        Home.RU,
         MarketFilters(sort=MarketSort.PRICE_ASC),
         PageRequest(2, first.next_cursor),
     )
@@ -238,27 +234,23 @@ async def test_the_market_filters_sort_and_cursor(homes: DatabaseAccess, run_slo
 
 
 async def test_the_detail_shows_the_supplier_and_its_offers(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    await seed_supplier(homes, (row("iPhone 15", "Apple", "1000", "A-IPHONE", 5),))
-    org = await seed_supplier(homes, (row("iPhone 15", "Apple", "900", "B-IPHONE", 2),))
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    await seed_supplier(db, (row("iPhone 15", "Apple", "1000", "A-IPHONE", 5),))
+    org = await seed_supplier(db, (row("iPhone 15", "Apple", "900", "B-IPHONE", 2),))
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         listing_id = await session.scalar(sa.select(MarketListing.id))
     assert listing_id is not None
 
-    detail = await MarketReads(homes.transactions).detail(Home.RU, listing_id)
+    detail = await MarketReads(db.transactions).detail(listing_id)
 
     assert detail.name == "iPhone 15"
     assert detail.supplier.id == org
     assert [offer.price for offer in detail.offers] == [Decimal("900")]
 
 
-async def test_the_view_never_exposes_purchase_or_markup(
-    run_slot: RunSlot,
-) -> None:
+async def test_the_view_never_exposes_purchase_or_markup(run_slot: RunSlot) -> None:
     columns = await fetch_columns(run_slot)
     assert "purchase_price" not in columns
     assert "markup" not in columns
@@ -267,46 +259,42 @@ async def test_the_view_never_exposes_purchase_or_markup(
 
 async def fetch_columns(run_slot: RunSlot) -> set[str]:
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT column_name FROM information_schema.columns WHERE table_name = 'market_catalog'",
     )
     return {row["column_name"] for row in rows}
 
 
-async def test_a_supplier_cannot_enter_the_market(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_supplier_cannot_enter_the_market(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    org = await seed_supplier(homes, (row("iPhone 15", "Apple", "1000", "A-IPHONE", 5),))
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    org = await seed_supplier(db, (row("iPhone 15", "Apple", "1000", "A-IPHONE", 5),))
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         user = await session.scalar(sa.select(Membership.user_id))
     assert user is not None
     ports = PortDirectory()
     ports.install([ACCOUNT_READER.bind(AccountDirectory())])
-    dependency = require_store(homes.transactions, ports)
+    dependency = require_store(db.transactions, ports)
 
     with pytest.raises(AppError) as raised:
-        await dependency(
-            person=Principal(user_id=user, home=Home.RU, token_version=1), portal_role=None
-        )
+        await dependency(person=Principal(user_id=user, token_version=1), portal_role=None)
 
     assert raised.value.code == "store_only"
 
 
 async def test_the_directory_lists_every_supplier_with_its_range(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     supplier = await seed_supplier(
-        homes,
+        db,
         (
             row("iPhone 15", "Apple", "1000", "A-1", 5),
             row("AirPods Pro", "Apple", "200", "A-2", 10),
         ),
     )
-    reads = MarketReads(homes.transactions)
+    reads = MarketReads(db.transactions)
 
-    found = await reads.suppliers(Home.RU)
+    found = await reads.suppliers()
 
     assert [(item.id, item.products, item.offers, item.min_price) for item in found] == [
         (supplier, 2, 2, Decimal("200"))

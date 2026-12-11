@@ -13,13 +13,12 @@ from typing import Any
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "a9b8c7d6e5f4"
 down_revision: str | None = "e2f3a4b5c6d7"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
 def moment(name: str, *, default_now: bool = False) -> sa.Column[Any]:
@@ -31,7 +30,6 @@ def moment(name: str, *, default_now: bool = False) -> sa.Column[Any]:
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Keep the product's colour and the offer's source in the catalogue."""
     del scope
@@ -75,7 +73,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the source columns; the catalogue keeps its products and offers."""
     del scope

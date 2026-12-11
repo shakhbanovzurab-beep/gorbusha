@@ -8,7 +8,6 @@ import sqlalchemy as sa
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
@@ -25,6 +24,7 @@ from gorbusha.features.catalog.infrastructure.records import (
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
+from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 def row(name: str, price: str, *, brand: str = "Apple", stock: int = 5) -> ParsedRow:
@@ -56,11 +56,11 @@ def stock_row(name: str, stock: int) -> ParsedRow:
 
 
 async def seed_list(
-    homes: DatabaseAccess, org: uuid.UUID, *, kind: str = "price", vendor_name: str = "Acme"
+    db: DatabaseAccess, org: uuid.UUID, *, kind: str = "price", vendor_name: str = "Acme"
 ) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
     user, vendor = uuid.uuid4(), uuid.uuid4()
     price_id = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Vendor(id=vendor, org_id=org, name=vendor_name, normalized_name=vendor_name.casefold())
         )
@@ -82,28 +82,25 @@ async def seed_list(
     return user, vendor, price_id
 
 
-def importer(homes: DatabaseAccess) -> PriceListImporter:
+def importer(db: DatabaseAccess) -> PriceListImporter:
     outbox = EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
-    return PriceListImporter(homes.transactions, {}, outbox)
+    return PriceListImporter(db.transactions, UNUSED_OBJECTS, outbox)
 
 
 async def test_a_price_list_creates_products_offers_and_listings(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     org = uuid.uuid4()
-    _, _, price_id = await seed_list(homes, org)
+    _, _, price_id = await seed_list(db, org)
 
-    await importer(homes)._write(
-        Home.RU,
+    await importer(db)._write(
         org,
         price_id,
         ParseResult((row("iPhone 15", "1000"), row("iPhone 16", "1200")), ()),
     )
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         price = await session.get(PriceList, price_id)
         products = list(await session.scalars(sa.select(CatalogProduct)))
         offers = list(await session.scalars(sa.select(ProductOffer)))
@@ -124,12 +121,10 @@ async def test_a_price_list_creates_products_offers_and_listings(
     assert outbox == 1
 
 
-async def test_a_product_keeps_one_offer_per_place(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
+async def test_a_product_keeps_one_offer_per_place(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     org = uuid.uuid4()
-    _, _, price_id = await seed_list(homes, org)
+    _, _, price_id = await seed_list(db, org)
     rows = (
         ParsedRow(
             row=2,
@@ -155,11 +150,9 @@ async def test_a_product_keeps_one_offer_per_place(
         ),
     )
 
-    await importer(homes)._write(Home.RU, org, price_id, ParseResult(rows, ()))
+    await importer(db)._write(org, price_id, ParseResult(rows, ()))
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         offers = list(await session.scalars(sa.select(ProductOffer)))
         listing = await session.scalar(sa.select(MarketListing))
 
@@ -172,24 +165,21 @@ async def test_a_product_keeps_one_offer_per_place(
 
 
 async def test_a_replacement_removes_the_previous_offers(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     org = uuid.uuid4()
-    _, _, price_id = await seed_list(homes, org)
-    service = importer(homes)
+    _, _, price_id = await seed_list(db, org)
+    service = importer(db)
 
     await service._write(
-        Home.RU,
         org,
         price_id,
         ParseResult((row("iPhone 15", "1000"), row("iPhone 16", "1200")), ()),
     )
-    await service._write(Home.RU, org, price_id, ParseResult((row("iPhone 17", "1500"),), ()))
+    await service._write(org, price_id, ParseResult((row("iPhone 17", "1500"),), ()))
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         offers = list(await session.scalars(sa.select(ProductOffer)))
         listings = list(await session.scalars(sa.select(MarketListing)))
 
@@ -198,15 +188,15 @@ async def test_a_replacement_removes_the_previous_offers(
 
 
 async def test_a_stock_list_updates_the_existing_offer(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     org = uuid.uuid4()
-    _, vendor, price_id = await seed_list(homes, org)
-    service = importer(homes)
-    await service._write(Home.RU, org, price_id, ParseResult((row("iPhone 15", "1000"),), ()))
+    _, vendor, price_id = await seed_list(db, org)
+    service = importer(db)
+    await service._write(org, price_id, ParseResult((row("iPhone 15", "1000"),), ()))
     stock_id = uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, org_id=org)) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org)) as session:
         session.add(
             PriceList(
                 id=stock_id,
@@ -223,15 +213,12 @@ async def test_a_stock_list_updates_the_existing_offer(
         session.add(PriceListImport(id=uuid.uuid4(), org_id=org, price_list_id=stock_id))
 
     await service._write(
-        Home.RU,
         org,
         stock_id,
         ParseResult((stock_row("iPhone 15", 9),), ()),
     )
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         offer = await session.scalar(sa.select(ProductOffer))
         listing = await session.scalar(sa.select(MarketListing))
 
@@ -241,15 +228,15 @@ async def test_a_stock_list_updates_the_existing_offer(
     assert (listing.stock, listing.sale_price) == (9, Decimal("1000"))
 
 
-async def test_a_changed_price_writes_an_event(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_changed_price_writes_an_event(db: DatabaseAccess, run_slot: RunSlot) -> None:
     org = uuid.uuid4()
-    _, _, price_id = await seed_list(homes, org)
-    service = importer(homes)
-    await service._write(Home.RU, org, price_id, ParseResult((row("iPhone 15", "1000"),), ()))
-    await service._write(Home.RU, org, price_id, ParseResult((row("iPhone 15", "1200"),), ()))
+    _, _, price_id = await seed_list(db, org)
+    service = importer(db)
+    await service._write(org, price_id, ParseResult((row("iPhone 15", "1000"),), ()))
+    await service._write(org, price_id, ParseResult((row("iPhone 15", "1200"),), ()))
 
     rows = await fetch_rows(
-        run_slot.claimed.connections[Home.RU],
+        run_slot.claimed.connection,
         "SELECT payload FROM outbox_messages WHERE event_type = 'catalog.price.changed'",
     )
 
@@ -259,30 +246,26 @@ async def test_a_changed_price_writes_an_event(homes: DatabaseAccess, run_slot: 
 
 
 async def test_two_vendors_spellings_join_one_product_and_the_cheapest_wins(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
     org = uuid.uuid4()
-    _, _, first_list = await seed_list(homes, org)
-    _, _, second_list = await seed_list(homes, org, vendor_name="Beta")
-    service = importer(homes)
+    _, _, first_list = await seed_list(db, org)
+    _, _, second_list = await seed_list(db, org, vendor_name="Beta")
+    service = importer(db)
 
     await service._write(
-        Home.RU,
         org,
         first_list,
         ParseResult((row("iPhone 15 128Gb Black", "1000"),), ()),
     )
     await service._write(
-        Home.RU,
         org,
         second_list,
         ParseResult((row("15 128GB Black", "900"),), ()),
     )
 
-    async with homes.transactions.begin(
-        TenancyScope(Home.RU, org_id=org), read_only=True
-    ) as session:
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         products = list(await session.scalars(sa.select(CatalogProduct)))
         offers = list(await session.scalars(sa.select(ProductOffer)))
         listing = await session.scalar(sa.select(MarketListing))

@@ -10,7 +10,7 @@
 from dataclasses import dataclass
 from http import HTTPStatus
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.application import native_errors
@@ -40,9 +40,7 @@ class IssuedCode:
 class DesktopSignIn:
     """Codes for the desktop app and their exchange."""
 
-    def __init__(
-        self, transactions: HomeTransactions, codes: DesktopCodes, sessions: Sessions
-    ) -> None:
+    def __init__(self, transactions: Transactions, codes: DesktopCodes, sessions: Sessions) -> None:
         self._transactions = transactions
         self._codes = codes
         self._sessions = sessions
@@ -53,7 +51,7 @@ class DesktopSignIn:
         """A code for the signed-in person, bound to the app's challenge if it sent one."""
         if challenge is not None and (method != S256 or not valid_challenge(challenge)):
             raise AppError("invalid_code_challenge", HTTPStatus.UNPROCESSABLE_ENTITY)
-        grant = DesktopGrant(principal.user_id, principal.home, challenge)
+        grant = DesktopGrant(principal.user_id, challenge)
         try:
             code = await self._codes.issue(grant)
         except DesktopCodesUnavailableError as error:
@@ -70,7 +68,7 @@ class DesktopSignIn:
             raise native_errors.invalid_desktop_code()
         if grant.challenge is not None and not verifier_matches(grant.challenge, verifier):
             raise native_errors.invalid_desktop_code()
-        scope = TenancyScope(grant.home, grant.user_id)
+        scope = TenancyScope(grant.user_id)
         async with self._transactions.begin(scope) as session:
             user = await session.get(User, grant.user_id)
             if user is None:
@@ -78,7 +76,7 @@ class DesktopSignIn:
             refusal = sign_in_refusal(AccountState(user.state))
             if refusal is not None:
                 raise native_errors.refused(refusal)
-            return await self._sessions.open(session, user, grant.home, ClientKind.DESKTOP, client)
+            return await self._sessions.open(session, user, ClientKind.DESKTOP, client)
 
     async def refresh(self, refresh_token: str) -> IssuedTokens:
         """Rotate the app's family; refusals carry the desktop refresh's `detail`."""

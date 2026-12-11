@@ -1,6 +1,6 @@
-"""The notes' stages over the slot's homes, the real AI port and a recorded model.
+"""The notes' stages over the slot's database, the real AI port and a recorded model.
 
-The port records each call's cost in the person's home, so a test reads the cost rows
+The port records each call's cost in the database, so a test reads the cost rows
 back; the rewrite route runs over the slot's Valkey for its rate limit.
 """
 
@@ -25,7 +25,6 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.events.records import OutboxMessage
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
@@ -124,7 +123,7 @@ def spoken_lines(meeting: Json) -> list[tuple[int, int, str]]:
 class NotesBench:
     """The stages, the engine, the rewrite route and what tests read back."""
 
-    homes: DatabaseAccess
+    db: DatabaseAccess
     run_slot: RunSlot
     model: RecordedModel
     ports: PortDirectory
@@ -139,7 +138,7 @@ class NotesBench:
 
     def stages(self, budget: int = LARGE_BUDGET) -> dict[Stage, StageHandler]:
         """The two stages over a transcript budget."""
-        transactions = self.homes.transactions
+        transactions = self.db.transactions
         return {
             Stage.FINDINGS: FindingsStage(
                 transactions, (self.ports, self.notes_model, NO_ARCHIVE), budget
@@ -155,17 +154,20 @@ class NotesBench:
     def with_budget(self, budget: int) -> None:
         """Run the stages over another budget."""
         self.engine = PipelineEngine(
-            self.homes.transactions,
+            self.db.transactions,
             (self.sent, PipelineMetrics(CollectorRegistry()), self.stages(budget)),
             self.clock,
         )
 
-    async def meeting(self, lines: list[tuple[int, int, str]], home: Home = Home.EU) -> Meeting:
+    async def meeting(
+        self,
+        lines: list[tuple[int, int, str]],
+    ) -> Meeting:
         """An ended meeting of `(speaker, second, text)` lines and its pending live run."""
         person, meeting_id, run_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-        started, scope = self.clock() - timedelta(hours=1), TenancyScope(home, person)
+        started, scope = self.clock() - timedelta(hours=1), TenancyScope(person)
         length = lines[-1][1] + 10 if lines else 60
-        async with self.homes.transactions.begin(scope) as session:
+        async with self.db.transactions.begin(scope) as session:
             session.add(
                 MeetingRecord(
                     id=meeting_id, user_id=person, title="Запуск приложения", status="completed",
@@ -189,7 +191,7 @@ class NotesBench:
                     created_at=self.clock(), updated_at=self.clock(),
                 )
             )  # fmt: skip
-        first = StagePayload(home=home, user_id=person, run_id=run_id, stage=Stage.FINDINGS)
+        first = StagePayload(user_id=person, run_id=run_id, stage=Stage.FINDINGS)
         return Meeting(scope, meeting_id, run_id, started, first)
 
     async def drive(self, payload: StagePayload) -> bool:
@@ -207,7 +209,7 @@ class NotesBench:
 
     async def findings(self, meeting: Meeting) -> list[FindingRecord]:
         """The meeting's findings by run and position."""
-        async with self.homes.transactions.begin(meeting.scope, read_only=True) as session:
+        async with self.db.transactions.begin(meeting.scope, read_only=True) as session:
             rows = await session.scalars(
                 select(FindingRecord)
                 .where(FindingRecord.session_id == meeting.meeting_id)
@@ -219,7 +221,7 @@ class NotesBench:
         self, meeting: Meeting
     ) -> tuple[NotesRecord | None, MeetingRecord, RunRecord]:
         """The meeting's notes if written, the meeting and its live run."""
-        async with self.homes.transactions.begin(meeting.scope, read_only=True) as session:
+        async with self.db.transactions.begin(meeting.scope, read_only=True) as session:
             notes = await session.get(NotesRecord, meeting.meeting_id)
             record = await session.get(MeetingRecord, meeting.meeting_id)
             run = await session.get(RunRecord, meeting.run_id)
@@ -233,9 +235,9 @@ class NotesBench:
         assert notes is not None
         return notes, record, run
 
-    async def ready_events(self, home: Home = Home.EU) -> list[Json]:
-        """The `notes.meeting.notes_ready` payloads of a home, oldest first."""
-        async with self.homes.transactions.begin(TenancyScope(home), read_only=True) as session:
+    async def ready_events(self) -> list[Json]:
+        """The `notes.meeting.notes_ready` payloads of oldest first."""
+        async with self.db.transactions.begin(TenancyScope(), read_only=True) as session:
             rows = await session.scalars(
                 select(OutboxMessage)
                 .where(OutboxMessage.event_type == "notes.meeting.notes_ready")
@@ -243,10 +245,10 @@ class NotesBench:
             )
             return [dict(row.payload) for row in rows.all()]
 
-    async def cost_keys(self, home: Home = Home.EU) -> list[str]:
-        """The effect keys of the home's cost rows, in order."""
+    async def cost_keys(self) -> list[str]:
+        """The effect keys of the database's cost rows, in order."""
         rows = await fetch_rows(
-            self.run_slot.claimed.connections[home],
+            self.run_slot.claimed.connection,
             "SELECT effect_key FROM provider_costs ORDER BY effect_key",
         )
         return [str(row["effect_key"]) for row in rows]
@@ -261,15 +263,13 @@ class NotesBench:
 
 @pytest_asyncio.fixture
 async def notes_bench(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis
 ) -> AsyncIterator[NotesBench]:
     """The notes' stages, priced, over a recorded model."""
-    await set_prices(
-        homes.transactions, NOTES_MODEL, input_token="0.000001", output_token="0.000004"
-    )
-    await set_rate(homes.transactions, "92.5000")
+    await set_prices(db.transactions, NOTES_MODEL, input_token="0.000001", output_token="0.000004")
+    await set_rate(db.transactions, "92.5000")
     model, registry, clock = RecordedModel(), CollectorRegistry(), Clock()
-    ai = ai_bench(homes.transactions, doubles=Doubles(openrouter=model.client()))
+    ai = ai_bench(db.transactions, doubles=Doubles(openrouter=model.client()))
     outbox = EventOutbox(EventTypes([*NOTES.events, *WORKSPACES.events]))
     ports, consents = PortDirectory(), Consents()
     ports.install(
@@ -281,15 +281,15 @@ async def notes_bench(
     )
     notes_model = NotesModel(ai.providers, ModelRoute(NOTES_MODEL), NotesMetrics(registry))
     sent = Sent()
-    bench_engine = PipelineEngine(homes.transactions, (sent, PipelineMetrics(registry), {}), clock)
+    bench_engine = PipelineEngine(db.transactions, (sent, PipelineMetrics(registry), {}), clock)
     rewrites = WriteUpRewrites(
-        homes.transactions, (ports, EffectLedger(EffectKeyMetrics(registry)), bench_engine), clock
+        db.transactions, (ports, EffectLedger(EffectKeyMetrics(registry)), bench_engine), clock
     )
     limiter = RateLimiter(valkey, KeyValueMetrics(registry))
     router = build_write_up_router(rewrites, ports, limiter)
     async with client_of(build_probe_app(extra=(router,)).app) as http:
         bench = NotesBench(
-            homes, run_slot, model, ports, outbox, registry, notes_model, sent, clock, http,
+            db, run_slot, model, ports, outbox, registry, notes_model, sent, clock, http,
             consents, bench_engine,
         )  # fmt: skip
         bench.with_budget(LARGE_BUDGET)

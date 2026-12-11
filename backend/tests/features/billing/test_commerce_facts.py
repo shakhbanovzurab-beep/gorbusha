@@ -19,14 +19,14 @@ from tests.harness.database_access import DatabaseAccess
 
 
 async def test_plans_and_promo_codes_come_with_prices_subscribers_and_status(
-    catalogue: CatalogueBench, homes: DatabaseAccess
+    catalogue: CatalogueBench, db: DatabaseAccess
 ) -> None:
     plan_id = await created(catalogue, "/v1/admin/plans", plan_draft("pro"))
     await created(catalogue, "/v1/admin/promo-codes", promo_draft("OLD", valid_until="2026-01-01"))
     catalogue.subscribers.by_plan[UUID(plan_id)] = 7
     facts = CommerceFactsReader(
-        Catalogue(homes.transactions, (catalogue.subscribers, catalogue.subscribers)),
-        PromoCodes(homes.transactions, clock=lambda: TODAY, business=MOSCOW),
+        Catalogue(db.transactions, (catalogue.subscribers, catalogue.subscribers)),
+        PromoCodes(db.transactions, clock=lambda: TODAY, business=MOSCOW),
     )
 
     plans = {plan.slug: plan for plan in await facts.plans()}

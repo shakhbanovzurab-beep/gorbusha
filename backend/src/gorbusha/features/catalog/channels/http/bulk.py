@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Response
 from pydantic import BaseModel
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.bulk_snapshot import CatalogSnapshots, Snapshot
 from gorbusha.features.catalog.application.catalog_reads import CatalogPageFacts
@@ -70,7 +70,7 @@ class HttpBulkSerializer:
 
 def build_bulk_router(
     snapshots: CatalogSnapshots,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """The supplier's catalogue and the store's market as one prepared body each."""
@@ -85,7 +85,7 @@ def build_bulk_router(
         if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
     ) -> Response:
         """Every product of the supplier's catalogue, gzipped when the client asks."""
-        snapshot = await snapshots.supplier(access.home, access.account_id)
+        snapshot = await snapshots.supplier(access.account_id)
         return _snapshot_response(snapshot, accept_encoding, if_none_match)
 
     @router.get("/market/bulk", response_model=MarketBulkOut)
@@ -95,7 +95,7 @@ def build_bulk_router(
         if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
     ) -> Response:
         """Every supplier offer of the store's market, gzipped when the client asks."""
-        snapshot = await snapshots.market(access.home)
+        snapshot = await snapshots.market()
         return _snapshot_response(snapshot, accept_encoding, if_none_match)
 
     return router

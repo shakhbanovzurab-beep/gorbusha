@@ -1,6 +1,6 @@
 """A person's order drafts, for export and erasure (G2.1)."""
 
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator
 from typing import Final, cast
 
 from sqlalchemy import Table, delete, select
@@ -8,8 +8,7 @@ from sqlalchemy import Table, delete, select
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
 from gorbusha.core.db.person_rows import PersonRows, person_lines, tables_holding
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.orders.infrastructure.records import OrderDraft
 
@@ -27,7 +26,7 @@ ORDERS_ACCOUNT_DATA: Final = AccountDataSpec(
 class OrdersAccountData:
     """Exports and erases the drafts a person made in their store accounts."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     @property
@@ -40,7 +39,7 @@ class OrdersAccountData:
             "order_drafts.jsonl",
             person_lines(
                 self._transactions,
-                TenancyScope(account.home, account.user_id),
+                TenancyScope(account.user_id),
                 DRAFTS,
                 account.user_id,
             ),
@@ -49,7 +48,7 @@ class OrdersAccountData:
     async def erase(self, account: AccountRef) -> None:
         """Delete the person's drafts in every store account; a repeat changes nothing."""
         async with self._transactions.begin(
-            TenancyScope(account.home, account.user_id), read_only=True
+            TenancyScope(account.user_id), read_only=True
         ) as session:
             orgs = list(
                 await session.scalars(
@@ -59,22 +58,13 @@ class OrdersAccountData:
                 )
             )
         for org_id in orgs:
-            async with self._transactions.begin(
-                TenancyScope(account.home, account.user_id, org_id)
-            ) as session:
+            async with self._transactions.begin(TenancyScope(account.user_id, org_id)) as session:
                 await session.execute(
                     delete(OrderDraft).where(
                         OrderDraft.org_id == org_id,
                         OrderDraft.user_id == account.user_id,
                     )
                 )
-
-    async def copy(self, account: AccountRef, to_home: Home) -> None:
-        """A member does not move between homes; identity refuses it first."""
-        del account, to_home
-
-    async def manifest(self, account: AccountRef) -> Mapping[str, str]:
-        return {}
 
     async def purge(self, account: AccountRef) -> None:
         del account
@@ -83,7 +73,7 @@ class OrdersAccountData:
         """`order_drafts` while the person still holds one."""
         return await tables_holding(
             self._transactions,
-            TenancyScope(account.home, account.user_id),
+            TenancyScope(account.user_id),
             (cast("Table", OrderDraft.__table__),),
             account.user_id,
         )

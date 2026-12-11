@@ -19,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.provenance import Provenance
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
 # `ToolSpec.switch` набора памяти: ход несёт его, пока память человека включена.
@@ -58,7 +57,6 @@ class RecallRequest:
     previous answer, their consent, the budget and the deadline. Memory reads the workspaces
     the person is in itself."""
 
-    home: Home
     user_id: UUID
     query: str
     # Без согласия на трансграничную передачу вопрос не уходит в модель эмбеддингов (nfr-14).

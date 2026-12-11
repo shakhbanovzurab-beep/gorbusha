@@ -1,7 +1,7 @@
 """The tasks slice as composition sees it (tasks plan §3.1).
 
-Step 1 published the contract, the events and the domain; step 2 added the tables in each
-home, the shareable `task` with its parent and named-reader rules (TK-D2), and the handler
+Step 1 published the contract, the events and the domain; step 2 added the tables, the
+shareable `task` with its parent and named-reader rules (TK-D2), and the handler
 of a person's data; step 3a the one task API (`/v1/tasks*`) and the task reader, step 3b
 a task's checklist and comments, step 3c its attachments and cover through files' held
 objects, step 4 boards with their columns and cards, and step 4s stickers and values. Time, the

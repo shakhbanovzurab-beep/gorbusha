@@ -14,7 +14,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy.dialects.postgresql import Insert, insert
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -69,9 +69,7 @@ async def disconnect(
 class Removals:
     """Removals and hands in the owner's rooms."""
 
-    def __init__(
-        self, transactions: HomeTransactions, server: VideoServer, passes: RoomPasses
-    ) -> None:
+    def __init__(self, transactions: Transactions, server: VideoServer, passes: RoomPasses) -> None:
         self._transactions = transactions
         self._server = server
         self._passes = passes
@@ -85,7 +83,7 @@ class Removals:
         owner = Principal.of_user(person.user_id)
         if not may_remove(room_of(record), owner, target):
             raise AppError("cannot_remove_owner", HTTPStatus.CONFLICT)
-        scope = TenancyScope(person.home, person.user_id, record.org_id)
+        scope = TenancyScope(person.user_id, record.org_id)
         async with self._transactions.begin(scope) as session:
             await session.execute(ban(record, target, owner.value))
         revoked = await disconnect((self._server, self._passes), record, target)

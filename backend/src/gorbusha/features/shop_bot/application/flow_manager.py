@@ -28,7 +28,7 @@ class ManagerFlow:
         if parsed is None:
             return
         order = await self._orders.change_status(
-            turn.home, turn.account_id, UUID(parsed.group(1)), parsed.group(2)
+            turn.account_id, UUID(parsed.group(1)), parsed.group(2)
         )
         if turn.update.message_id is not None:
             text, keyboard = manager_card(order)

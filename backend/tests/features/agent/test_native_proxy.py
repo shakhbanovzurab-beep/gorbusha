@@ -11,7 +11,6 @@ import uuid
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ImagePart, Role, TextPart
 from gorbusha.core.ai.results import ChatDelta
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.application.proxy_requests import ChatAsk
 from gorbusha.features.agent.domain.proxy_input import Said
 from gorbusha.features.agent.infrastructure.prompts import PROXY_RESPONSES, VISION_TASK
@@ -27,14 +26,13 @@ from tests.features.agent.proxy_bench import (
     ProxyBench,
     profiles_of,
 )
-from tests.features.agent.turn_bench import HOME
 from tests.features.billing.people_bench import bearer
 
 
 async def test_the_stream_is_the_draft_s_byte_for_byte(proxy_bench: ProxyBench) -> None:
     person = uuid.uuid4()
 
-    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer((HOME, person)))
+    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person))
 
     assert answer.status_code == 200
     assert answer.headers["content-type"] == "text/event-stream; charset=utf-8"
@@ -56,8 +54,8 @@ async def test_the_clients_bodies_reach_the_model_under_the_proxy_s_rules(
     person = uuid.uuid4()
     proxy_bench.turns.terms.consenting.add(person)
 
-    mac = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer((HOME, person)))
-    win = await proxy_bench.http.post(CHAT, json=WINDOWS, headers=bearer((Home.RU, person)))
+    mac = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person))
+    win = await proxy_bench.http.post(CHAT, json=WINDOWS, headers=bearer(person))
 
     assert (mac.status_code, win.status_code) == (200, 200)
     sent = proxy_bench.model.calls
@@ -72,21 +70,20 @@ async def test_the_clients_bodies_reach_the_model_under_the_proxy_s_rules(
 async def test_every_refusal_comes_before_the_stream_with_a_detail_string(
     proxy_bench: ProxyBench,
 ) -> None:
-    person, stranger = uuid.uuid4(), uuid.uuid4()
+    person = uuid.uuid4()
     post = proxy_bench.http.post
 
     unsigned = await post(CHAT, json=MACOS)
-    no_consent = await post(CHAT, json=MACOS, headers=bearer((Home.RU, stranger)))
-    other_role = await post(CHAT, json=MACOS | {"role": "recap"}, headers=bearer((HOME, person)))
-    empty = await post(CHAT, json={"messages": []}, headers=bearer((HOME, person)))
-    no_image = await post(VISION, json={"images": ["%%%"]}, headers=bearer((HOME, person)))
+    other_role = await post(CHAT, json=MACOS | {"role": "recap"}, headers=bearer(person))
+    empty = await post(CHAT, json={"messages": []}, headers=bearer(person))
+    no_image = await post(VISION, json={"images": ["%%%"]}, headers=bearer(person))
     proxy_bench.turns.terms.route = TokenRoute.STOP
-    spent = await post(CHAT, json=MACOS, headers=bearer((HOME, person)))
+    spent = await post(CHAT, json=MACOS, headers=bearer(person))
 
     assert [(r.status_code, r.json()["detail"]) for r in (
-        unsigned, no_consent, other_role, empty, no_image, spent,
+        unsigned, other_role, empty, no_image, spent,
     )] == [
-        (401, "Missing Bearer token"), (403, "consent_required"), (400, "role_not_supported"),
+        (401, "Missing Bearer token"), (400, "role_not_supported"),
         (400, "conversation_empty"), (400, "no_valid_image"), (402, "token_limit"),
     ]  # fmt: skip
     assert proxy_bench.model.calls == []
@@ -98,7 +95,7 @@ async def test_a_refusal_of_the_port_before_the_first_piece_is_the_status(
     proxy_bench.model.failure = AiCallError(AiFailure.RATE_LIMITED, retryable=True)
     proxy_bench.model.fail_at_once = True
 
-    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer((HOME, uuid.uuid4())))
+    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(uuid.uuid4()))
 
     assert (answer.status_code, answer.json()["detail"]) == (429, "rate_limited")
 
@@ -111,7 +108,7 @@ async def test_a_failure_after_the_first_byte_ends_with_a_note_in_the_person_s_l
     proxy_bench.model.pieces = [ChatDelta(text="Сейчас", model=MODEL)]
     proxy_bench.model.failure = AiCallError(AiFailure.PROVIDER_ERROR)
 
-    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer((HOME, person)))
+    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person))
 
     events = [line for line in answer.content.decode().split("\n\n") if line]
     assert answer.status_code == 200
@@ -129,8 +126,7 @@ async def test_a_failure_after_the_first_byte_ends_with_a_note_in_the_person_s_l
 async def test_past_the_limit_a_person_waits(proxy_bench: ProxyBench) -> None:
     person = uuid.uuid4()
     answers = [
-        await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer((HOME, person)))
-        for _ in range(4)
+        await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person)) for _ in range(4)
     ]
 
     assert [a.status_code for a in answers] == [200, 200, 200, 429]
@@ -145,10 +141,10 @@ async def test_screenshots_go_with_the_question_or_the_proxy_s_task(
     frame = base64.b64encode(PNG).decode()
     body = {"images": [frame, f"data:image/png;base64,{frame}"], "prompt": "", "use_kb": False}
 
-    first = await proxy_bench.http.post(VISION, json=body, headers=bearer((HOME, person)))
+    first = await proxy_bench.http.post(VISION, json=body, headers=bearer(person))
     asked = await proxy_bench.http.post(
         VISION, json={"image_base64": frame, "prompt": "What is 2+2?"},
-        headers=bearer((HOME, person)),
+        headers=bearer(person),
     )  # fmt: skip
 
     assert (first.status_code, asked.status_code) == (200, 200)
@@ -164,7 +160,7 @@ async def test_an_answer_is_read_to_its_end_when_the_client_has_left(
 ) -> None:
     model = proxy_bench.model
     model.gate.clear()
-    who = Principal(uuid.uuid4(), HOME, token_version=0)
+    who = Principal(uuid.uuid4(), token_version=0)
 
     answer = await proxy_bench.proxy.chat(who, ChatAsk((Said("user", "Hi?"),)))
     pieces = answer.pieces()

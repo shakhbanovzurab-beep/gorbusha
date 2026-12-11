@@ -16,7 +16,7 @@ from uuid import UUID
 from pydantic import BaseModel, JsonValue
 from sqlalchemy import Select, select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
@@ -50,7 +50,7 @@ class ActionInbox:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         cards: ActionCards,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

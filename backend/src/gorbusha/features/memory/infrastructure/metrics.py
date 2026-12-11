@@ -8,7 +8,7 @@ counts the facts it gave vectors to and those it could not (`gorbusha_memory_emb
 stale open, a refresh, a box message, the upkeep — and how they ended. The upkeep counts the
 facts it expired, purged, erased with their source and brought back
 (`gorbusha_memory_upkeep_facts_total{part}`); the hourly check sets the facts a writer created
-after their person switched memory off (`gorbusha_memory_written_while_off{home}`, must stay 0).
+after their person switched memory off (`gorbusha_memory_written_while_off`, must stay 0).
 A turn's or a meeting's extraction counts how its model call ended
 (`gorbusha_memory_extractions_total{source, outcome}`); a turn's admission how long after the turn
 it was written (`gorbusha_memory_admission_lag_seconds`); the person's answers to candidates —
@@ -20,8 +20,6 @@ from enum import StrEnum
 from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
-
-from gorbusha.core.kernel.homes import Home
 
 RECALL_SECONDS: Final = "gorbusha_memory_recall_seconds"
 RECALL_BUCKETS: Final = (0.01, 0.025, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.5, 1)
@@ -141,8 +139,8 @@ class MemoryMetrics:
         )
         self._while_off = Gauge(
             WRITTEN_WHILE_OFF,
-            "Факты, записанные после выключения памяти человеком, по дому; должно быть 0",
-            ("home",),
+            "Факты, записанные после выключения памяти человеком, должно быть 0",
+            (),
             registry=registry,
         )
         self._embedded = Counter(
@@ -180,9 +178,9 @@ class MemoryMetrics:
         if facts:
             self._upkeep.labels(part.value).inc(facts)
 
-    def written_while_off(self, home: Home, facts: int) -> None:
-        """The hourly check's count of one home."""
-        self._while_off.labels(home.value).set(facts)
+    def written_while_off(self, facts: int) -> None:
+        """The hourly check's count of the database."""
+        self._while_off.set(facts)
 
     def embedded(self, outcome: EmbedOutcome, facts: int) -> None:
         """Facts the embedding pass handled one way."""

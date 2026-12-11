@@ -1,6 +1,6 @@
-"""The plan catalogue in the EU home (billing plan §3.4; revision `f1b7c3e9a05d`).
+"""The plan catalogue in the database (billing plan §3.4; revision `f1b7c3e9a05d`).
 
-Platform data without an owning account: one copy that both homes read through the
+Platform data without an owning account: one copy that the database read through the
 catalogue. Prices are minor units per currency and period; a NULL limit is unlimited.
 The Free plan comes from the migration, so tests keep the table and restore its rows.
 """
@@ -27,7 +27,6 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
-from gorbusha.core.kernel.homes import Home
 
 CURRENCY_COLUMNS: Final = ("rub", "usd", "eur")
 CAPABILITIES: Final = (
@@ -95,7 +94,7 @@ class TariffRecord(ModelBase):
             "archived_at IS NULL OR (NOT is_active AND NOT is_featured)", name="archived_off_sale"
         ),
         Index("uq_tariffs_slug", "slug", unique=True),
-        {"info": table_info(homes=(Home.EU,), seeded_by_migration=True)},
+        {"info": table_info(seeded_by_migration=True)},
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

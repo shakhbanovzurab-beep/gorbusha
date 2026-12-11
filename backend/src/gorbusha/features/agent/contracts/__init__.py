@@ -23,7 +23,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.spec import Reversibility
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.keys import PortKey
 from gorbusha.features.agent.domain.actions import ProposalOrigin, PublicStatus
@@ -153,7 +152,7 @@ class TurnRouter(Protocol):
         """The candidates the turn surely needs, likeliest first; None leaves the rule's order."""
         ...
 
-    def ended(self, home: Home, run_id: UUID, called: frozenset[str]) -> None:
+    def ended(self, run_id: UUID, called: frozenset[str]) -> None:
         """The toolsets a routed run called; never blocks, never fails."""
         ...
 
@@ -190,7 +189,7 @@ class FrictionJudge(Protocol):
         """The friction asked for, or None when the judge has nothing to add."""
         ...
 
-    def ended(self, home: Home, action_id: UUID, end: CardEnd) -> None:
+    def ended(self, action_id: UUID, end: CardEnd) -> None:
         """How a card ended — approved, rejected or expired; never blocks, never fails."""
         ...
 

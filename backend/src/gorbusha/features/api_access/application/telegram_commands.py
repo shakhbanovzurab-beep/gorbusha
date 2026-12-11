@@ -6,16 +6,10 @@ from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderFilter
-from gorbusha.features.sales.contracts import (
-    SaleChannel,
-    SaleDraft,
-    SaleLine,
-    SaleStatus,
-)
+from gorbusha.features.sales.contracts import SaleChannel, SaleDraft, SaleLine, SaleStatus
 from gorbusha.features.sales.contracts.open import OPEN_SALES
 from gorbusha.features.workspaces.contracts import AccountKind
 
@@ -30,7 +24,6 @@ HELP_STORE = "Команды магазина:\n/orders — последние �
 
 @dataclass(frozen=True, slots=True)
 class CommandRequest:
-    home: Home
     org_id: UUID
     user_id: UUID
     text: str
@@ -74,21 +67,18 @@ class TelegramCommands:
     async def _price(self, request: CommandRequest, args: list[str]) -> str:
         sku, value = _two(args)
         price_item = await self._ports.get(OPEN_CATALOG).set_price(
-            request.home, request.org_id, sku, _decimal(value)
+            request.org_id, sku, _decimal(value)
         )
         return f"{price_item.sku}: цена {_money(price_item.price)}"
 
     async def _stock(self, request: CommandRequest, args: list[str]) -> str:
         sku, value = _two(args)
-        stock = await self._ports.get(OPEN_CATALOG).set_stock(
-            request.home, request.org_id, sku, int(value)
-        )
+        stock = await self._ports.get(OPEN_CATALOG).set_stock(request.org_id, sku, int(value))
         return f"{stock.sku}: остаток {stock.stock}"
 
     async def _orders(self, request: CommandRequest, args: list[str]) -> str:
         del args
         page = await self._ports.get(OPEN_ORDERS).list(
-            request.home,
             request.org_id,
             request.kind.value,
             OpenOrderFilter(limit=5),
@@ -102,7 +92,6 @@ class TelegramCommands:
     async def _sale(self, request: CommandRequest, args: list[str]) -> str:
         sku, quantity, price_text = _three(args)
         sale = await self._ports.get(OPEN_SALES).record(
-            request.home,
             request.org_id,
             SaleDraft(
                 external_id=f"telegram:{request.update_id}",

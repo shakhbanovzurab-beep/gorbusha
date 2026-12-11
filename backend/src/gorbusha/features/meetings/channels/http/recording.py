@@ -14,7 +14,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.meetings.application.recording import Recordings
@@ -45,7 +45,7 @@ def recording_out(record: RoomRecordingRecord) -> RecordingOut:
 
 
 def build_recording_router(
-    recordings: Recordings, transactions: HomeTransactions, ports: PortDirectory
+    recordings: Recordings, transactions: Transactions, ports: PortDirectory
 ) -> APIRouter:
     """The recording of a room's call, for the person or their account."""
     router = APIRouter(prefix="/v1/meetings/rooms/{room_id}/recording", tags=["meetings"])

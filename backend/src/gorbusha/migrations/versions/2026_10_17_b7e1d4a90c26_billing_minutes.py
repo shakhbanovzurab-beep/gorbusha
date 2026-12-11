@@ -13,13 +13,11 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -32,7 +30,6 @@ revision: str = "b7e1d4a90c26"
 down_revision: str | None = "a4c2e8f61b93"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 USAGE = MonthlyPartitions("usage_events", ahead_months=2, keep_months=1)
 TABLES = ("usage_events", "free_plan_devices")
@@ -61,7 +58,6 @@ def check(table: str, sql: str, name: str) -> sa.CheckConstraint:
     return sa.CheckConstraint(sql, name=op.f(f"ck_{table}_{name}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the tombstones by month and the device claims, personal by row-level security."""
     op.create_table(
@@ -100,7 +96,6 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_application(scope, table)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the device claims and the tombstones with their partitions."""
     for table in reversed(TABLES):

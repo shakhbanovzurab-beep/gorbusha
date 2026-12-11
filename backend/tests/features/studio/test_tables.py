@@ -12,7 +12,6 @@ from sqlalchemy.exc import DBAPIError
 
 from gorbusha.core.account_data.handlers import AccountRef
 from gorbusha.core.db.model_base import ModelBase
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.studio.application.account_data import StudioAccountData
 from gorbusha.features.studio.infrastructure.person_records import (
@@ -64,22 +63,22 @@ def catalogue_row(model_id: str) -> dict[str, object]:
 
 
 async def write(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     scope: TenancyScope,
     model: type[ModelBase],
     rows: list[dict[str, object]],
 ) -> None:
     """Insert rows in one transaction of the scope."""
-    async with homes.transactions.begin(scope) as session:
+    async with db.transactions.begin(scope) as session:
         await session.execute(insert(model), rows)
 
 
-async def test_a_person_reads_and_writes_only_their_own_rows(homes: DatabaseAccess) -> None:
+async def test_a_person_reads_and_writes_only_their_own_rows(db: DatabaseAccess) -> None:
     person, other = uuid.uuid4(), uuid.uuid4()
-    mine = TenancyScope(Home.RU, person)
-    await write(homes, mine, ContextRecord, [{"user_id": person, "content": "I lead product."}])
-    await write(homes, mine, PromptRecord, [prompt(person)])
-    async with homes.transactions.begin(TenancyScope(Home.RU, other), read_only=True) as session:
+    mine = TenancyScope(person)
+    await write(db, mine, ContextRecord, [{"user_id": person, "content": "I lead product."}])
+    await write(db, mine, PromptRecord, [prompt(person)])
+    async with db.transactions.begin(TenancyScope(other), read_only=True) as session:
         seen = [
             (await session.scalars(select(model.user_id))).all()
             for model in (ContextRecord, PromptRecord)
@@ -87,7 +86,7 @@ async def test_a_person_reads_and_writes_only_their_own_rows(homes: DatabaseAcce
 
     assert seen == [[], []]
     with pytest.raises(DBAPIError, match="row-level security"):
-        await write(homes, TenancyScope(Home.RU, other), PromptRecord, [prompt(person)])
+        await write(db, TenancyScope(other), PromptRecord, [prompt(person)])
 
 
 @pytest.mark.parametrize(
@@ -102,7 +101,7 @@ async def test_a_person_reads_and_writes_only_their_own_rows(homes: DatabaseAcce
     ],
 )
 async def test_the_database_keeps_each_rule(
-    homes: DatabaseAccess, model: type[ModelBase], fields: Mapping[str, object], rule: str
+    db: DatabaseAccess, model: type[ModelBase], fields: Mapping[str, object], rule: str
 ) -> None:
     person = uuid.uuid4()
     base: dict[str, object] = {
@@ -112,27 +111,25 @@ async def test_the_database_keeps_each_rule(
     }[model]
 
     with pytest.raises(DBAPIError, match=rule):
-        await write(homes, TenancyScope(Home.RU, person), model, [{**base, **fields}])
+        await write(db, TenancyScope(person), model, [{**base, **fields}])
 
 
-async def test_an_active_prompt_keeps_its_role_and_goes_with_its_prompt(
-    homes: DatabaseAccess,
-) -> None:
+async def test_an_active_prompt_keeps_its_role_and_goes_with_its_prompt(db: DatabaseAccess) -> None:
     person = uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
     row = prompt(person)
-    await write(homes, scope, PromptRecord, [row])
+    await write(db, scope, PromptRecord, [row])
     pointer = {"user_id": person, "role": "code", "prompt_id": row["id"]}
     skill = linked_skill(person, row["id"])
-    await write(homes, scope, RolePromptRecord, [pointer])
-    await write(homes, scope, PromptSkillRecord, [skill])
+    await write(db, scope, RolePromptRecord, [pointer])
+    await write(db, scope, PromptSkillRecord, [skill])
 
     with pytest.raises(DBAPIError, match="fk_role_prompts"):
-        await write(homes, scope, RolePromptRecord, [{**pointer, "role": "notes"}])
+        await write(db, scope, RolePromptRecord, [{**pointer, "role": "notes"}])
     with pytest.raises(DBAPIError, match="fk_role_prompts"):
-        async with homes.transactions.begin(scope) as session:
+        async with db.transactions.begin(scope) as session:
             await session.execute(update(PromptRecord).values(role="notes"))
-    async with homes.transactions.begin(scope) as session:
+    async with db.transactions.begin(scope) as session:
         await session.execute(delete(PromptRecord))
         left = [
             (await session.scalars(select(model.user_id))).all()
@@ -142,14 +139,12 @@ async def test_an_active_prompt_keeps_its_role_and_goes_with_its_prompt(
     assert left == [[], []]
 
 
-async def test_the_platform_tables_live_in_the_eu_home_and_keep_their_history(
-    homes: DatabaseAccess,
-) -> None:
-    eu = TenancyScope(Home.EU)
-    await write(homes, eu, CatalogueRecord, [catalogue_row("a"), catalogue_row("b")])
-    await write(homes, eu, RoleDefaultRecord, [{"role": "leo", "model_id": "a"}])
+async def test_the_platform_tables_keep_their_history(db: DatabaseAccess) -> None:
+    platform = TenancyScope()
+    await write(db, platform, CatalogueRecord, [catalogue_row("a"), catalogue_row("b")])
+    await write(db, platform, RoleDefaultRecord, [{"role": "leo", "model_id": "a"}])
     version = {"id": uuid.uuid4(), "number": 1, "config": {}, "comment": "First."}
-    await write(homes, eu, PlatformVersionRecord, [version])
+    await write(db, platform, PlatformVersionRecord, [version])
 
     for statement in (
         delete(CatalogueRecord),
@@ -158,39 +153,32 @@ async def test_the_platform_tables_live_in_the_eu_home_and_keep_their_history(
         delete(PlatformVersionRecord),
     ):
         with pytest.raises(DBAPIError, match="permission denied"):
-            async with homes.transactions.begin(eu) as session:
+            async with db.transactions.begin(platform) as session:
                 await session.execute(statement)
     with pytest.raises(DBAPIError, match="fallback_differs"):
-        async with homes.transactions.begin(eu) as session:
+        async with db.transactions.begin(platform) as session:
             await session.execute(update(RoleDefaultRecord).values(fallback_model_id="a"))
-    with pytest.raises(DBAPIError, match="does not exist"):
-        async with homes.transactions.begin(TenancyScope(Home.RU), read_only=True) as session:
-            await session.execute(select(CatalogueRecord.id))
 
 
-async def test_export_transfer_and_erasure_cover_every_row(homes: DatabaseAccess) -> None:
+async def test_export_and_erasure_cover_every_row(db: DatabaseAccess) -> None:
     person = uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
     row = prompt(person)
-    await write(homes, scope, ContextRecord, [{"user_id": person, "content": "I lead product."}])
-    await write(homes, scope, PromptRecord, [row])
+    await write(db, scope, ContextRecord, [{"user_id": person, "content": "I lead product."}])
+    await write(db, scope, PromptRecord, [row])
     pointer = {"user_id": person, "role": "code", "prompt_id": row["id"]}
-    await write(homes, scope, PromptSkillRecord, [linked_skill(person, row["id"])])
-    await write(homes, scope, RolePromptRecord, [pointer])
-    await write(homes, scope, RoleModelRecord, [settings_row(person, model_id="a")])
-    handler = StudioAccountData(homes.transactions)
-    russian, european = AccountRef(person, Home.RU), AccountRef(person, Home.EU)
+    await write(db, scope, PromptSkillRecord, [linked_skill(person, row["id"])])
+    await write(db, scope, RolePromptRecord, [pointer])
+    await write(db, scope, RoleModelRecord, [settings_row(person, model_id="a")])
+    handler = StudioAccountData(db.transactions)
+    russian = AccountRef(person)
 
     exported = {
         item.name: b"".join([chunk async for chunk in item.chunks])
         async for item in handler.export(russian)
     }
-    await handler.copy(russian, Home.EU)
-    await handler.copy(russian, Home.EU)
-    same = await handler.manifest(russian) == await handler.manifest(european)
     await handler.erase(russian)
     await handler.erase(russian)
-    await handler.purge(european)
 
     assert set(exported) == {
         "user_contexts.jsonl", "prompt_templates.jsonl", "prompt_skills.jsonl",
@@ -198,6 +186,4 @@ async def test_export_transfer_and_erasure_cover_every_row(homes: DatabaseAccess
     }  # fmt: skip
     prompts = [json.loads(line) for line in exported["prompt_templates.jsonl"].splitlines()]
     assert [item["name"] for item in prompts] == ["Interview"]
-    assert same
     assert await handler.remains(russian) == ()
-    assert await handler.remains(european) == ()

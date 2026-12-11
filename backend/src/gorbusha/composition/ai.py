@@ -57,7 +57,7 @@ from gorbusha.core.ai.telemetry import CallTelemetry
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.sections import AiSettings
 from gorbusha.core.crypto.key_ring import FernetKeyRing
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.exchange_rates.fetch import rate_fetch_handler
 from gorbusha.core.exchange_rates.rates import ExchangeRates
@@ -78,7 +78,7 @@ class PlatformAi:
     rates: ExchangeRates
     settlements: CostSettlements
     writer: CostWriter
-    transactions: HomeTransactions
+    transactions: Transactions
     outbound: httpx.AsyncClient
     cbr_url: str
     openrouter_url: str
@@ -97,9 +97,9 @@ class PlatformAi:
 
 @dataclass(frozen=True, slots=True)
 class AiDependencies:
-    """What the port is built on: the homes, the task sender, the ledger, the registry."""
+    """What the port is built on: the database, the task sender, the ledger, the registry."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     sender: WorkSender
     effects: EffectLedger
     batch: EffectBatch
@@ -144,7 +144,7 @@ def provider_client(
 
 
 def spend_alert(
-    settings: Settings, dependencies: AiDependencies, transactions: HomeTransactions
+    settings: Settings, dependencies: AiDependencies, transactions: Transactions
 ) -> SpendAlert:
     """The operator's alert on a user's spend in the business day."""
     return SpendAlert(

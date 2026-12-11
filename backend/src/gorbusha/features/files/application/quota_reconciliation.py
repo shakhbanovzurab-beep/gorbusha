@@ -1,15 +1,15 @@
-"""inv-11's daily reconciliation per home: counters against files, objects against rows.
+"""inv-11's daily reconciliation: counters against files, objects against rows.
 
 The sweep role compares each person's `used_bytes` with the sum of their visible personal
 files and of the objects files holds for them (ADR 0064) in one statement, so a claim or a
-deletion never shows half done. The home's bucket is then listed under the v2 prefixes a
+deletion never shows half done. the database's bucket is then listed under the v2 prefixes a
 page at a time, outside any transaction; an object older than a day (uploads expire within
 24 hours) whose key no file row or held object names and no deletion waits for is an
 orphan. Both counts become the monitors' gauges and are logged with the first ids; nothing
-is fixed silently. A home or bucket out of reach keeps its gauge.
+is fixed silently. The database or the bucket out of reach keeps its gauge.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Final
 from uuid import UUID
@@ -17,8 +17,7 @@ from uuid import UUID
 import structlog
 from sqlalchemy import select, text
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.files.application.account_data import unnamed
@@ -45,58 +44,56 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class QuotaReconciliation:
-    """Counts drifted counters and orphaned objects of a home and reports them."""
+    """Counts drifted counters and orphaned objects of the database and reports them."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        storage: tuple[Mapping[Home, ObjectStorage], QuotaMetrics],
+        transactions: Transactions,
+        storage: tuple[ObjectStorage, QuotaMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
         self._objects, self._metrics = storage
         self._clock = clock
 
-    async def run(self, home: Home) -> tuple[int, int]:
-        """The drifted owners and the orphaned objects of the home."""
-        drifted = await self._drifted(home)
-        self._metrics.drift(home, len(drifted))
+    async def run(self) -> tuple[int, int]:
+        """The drifted owners and the orphaned objects of the database."""
+        drifted = await self._drifted()
+        self._metrics.drift(len(drifted))
         if drifted:
             log.error(
-                "Счётчик места расходится с файлами", home=home.value, owners=len(drifted),
+                "Счётчик места расходится с файлами", owners=len(drifted),
                 user_ids=[str(user_id) for user_id in drifted[:LOGGED_IDS]],
             )  # fmt: skip
-        orphans = await self._orphans(home)
-        self._metrics.orphans(home, orphans)
+        orphans = await self._orphans()
+        self._metrics.orphans(orphans)
         if orphans:
-            log.error("В бакете есть объекты без строки", home=home.value, objects=orphans)
+            log.error("В бакете есть объекты без строки", objects=orphans)
         return len(drifted), orphans
 
-    async def _drifted(self, home: Home) -> list[UUID]:
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+    async def _drifted(self) -> list[UUID]:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             return list(await session.scalars(DRIFT_SQL))
 
-    async def _orphans(self, home: Home) -> int:
+    async def _orphans(self) -> int:
         cutoff = self._clock() - ORPHAN_AGE
         found = 0
         for prefix in PREFIXES:
             batch: list[str] = []
-            async for info in self._objects[home].list_objects(prefix):
+            async for info in self._objects.list_objects(prefix):
                 if info.last_modified < cutoff:
                     batch.append(info.key)
                 if len(batch) == BATCH:
-                    found += await self._unnamed(home, batch)
+                    found += await self._unnamed(batch)
                     batch = []
-            found += await self._unnamed(home, batch)
+            found += await self._unnamed(batch)
         return found
 
-    async def _unnamed(self, home: Home, keys: Sequence[str]) -> int:
+    async def _unnamed(self, keys: Sequence[str]) -> int:
         """How many of the keys no row names and no deletion waits for."""
         if not keys:
             return 0
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             free = await unnamed(session, keys)
             waiting = set(
                 await session.scalars(

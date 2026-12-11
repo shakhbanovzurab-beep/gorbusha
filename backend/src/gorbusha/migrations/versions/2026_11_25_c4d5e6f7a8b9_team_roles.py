@@ -6,19 +6,17 @@ and buyer titles are gone. Existing members keep their access and become salespe
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "c4d5e6f7a8b9"
 down_revision: str | tuple[str, str] | None = ("b7c8d9e0f1a2", "b2c3d4e5f6a7")
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 OLD_TITLES = "'head', 'buyer', 'analyst', 'assistant'"
 NEW_TITLES = "'head', 'sales'"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Merge the three non-head titles into `sales` and tighten both checks."""
     del scope
@@ -39,7 +37,6 @@ def upgrade(scope: MigrationScope) -> None:
         )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Undo: every salesperson becomes a buyer again; analyst and assistant cannot return."""
     del scope

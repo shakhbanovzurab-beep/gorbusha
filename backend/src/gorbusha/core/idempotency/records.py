@@ -1,13 +1,13 @@
-"""The effect-key ledger, in every home (target architecture §10, inv-9; F1 audit A9).
+"""The effect-key ledger, (target architecture §10, inv-9; F1 audit A9).
 
-A row says that the effect named by `(scope, key)` was applied in this home and keeps a
+A row says that the effect named by `(scope, key)` was applied in the database and keeps a
 small reference to its outcome — a run id, a cost id, a membership — so a repeat returns
 that outcome instead of applying the effect again. The row is written in the effect's own
 transaction: both commit or neither does. It keeps the account and company of that
 transaction for the deletion of an account, and expires after the time its scope declares.
 
-Like the outbox, the table has no row-level security: the purge sweeps every tenant of the
-home, and the application reaches it only through `core/idempotency`, by the full key,
+Like the outbox, the table has no row-level security: the purge sweeps every tenant, and the
+application reaches it only through `core/idempotency`, by the full key,
 which the caller derives from its principal (an account id, an action id).
 """
 

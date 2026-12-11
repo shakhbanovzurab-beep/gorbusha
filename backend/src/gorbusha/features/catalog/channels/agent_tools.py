@@ -25,10 +25,9 @@ from gorbusha.core.agent_tools.results import (
     ToolResult,
 )
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
@@ -37,11 +36,7 @@ from gorbusha.features.catalog.application.catalog_query import CatalogFilters
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.market_query import MarketFilters
 from gorbusha.features.catalog.application.market_reads import MarketReads
-from gorbusha.features.catalog.application.markup import (
-    Markup,
-    MarkupRuleDraft,
-    MarkupRulePatch,
-)
+from gorbusha.features.catalog.application.markup import Markup, MarkupRuleDraft, MarkupRulePatch
 from gorbusha.features.catalog.application.schema import CatalogSchema
 from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
@@ -387,11 +382,9 @@ def _matches_name(name: str, query: str | None) -> bool:
     return query is None or query.casefold() in name.casefold()
 
 
-async def _kind(
-    transactions: HomeTransactions, ports: PortDirectory, home: Home, org: UUID
-) -> AccountKind | None:
+async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
     """The account's side of the market, or None when it is not an account."""
-    async with transactions.begin(TenancyScope(home, org_id=org), read_only=True) as session:
+    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         facts = await ports.get(ACCOUNT_READER).account(session, org)
     return None if facts is None else facts.kind
 
@@ -400,7 +393,7 @@ async def _kind(
 class _Catalog:
     """The catalogue services one bound toolset shares."""
 
-    transactions: HomeTransactions
+    transactions: Transactions
     ports: PortDirectory
     markup: Markup
     automation: Automation
@@ -416,10 +409,9 @@ async def _search_products(
     org = context.scope.org_id
     if org is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    kind = await _kind(catalog.transactions, catalog.ports, context.scope.home, org)
+    kind = await _kind(catalog.transactions, catalog.ports, org)
     if kind is AccountKind.SUPPLIER:
         own = await catalog.reads.products(
-            context.scope.home,
             org,
             CatalogFilters(query=arguments.query),
             PageRequest(arguments.limit),
@@ -441,7 +433,6 @@ async def _search_products(
         return ToolResult(FoundProducts(products=mine, more=own.next_cursor is not None))
     if kind is AccountKind.STORE:
         offers = await catalog.market.rows(
-            context.scope.home,
             MarketFilters(query=arguments.query),
             PageRequest(arguments.limit),
         )
@@ -470,7 +461,7 @@ async def _query_products(
     org = context.scope.org_id
     if org is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    answer = await SqlRunner(catalog.transactions).run(context.scope.home, org, arguments.sql)
+    answer = await SqlRunner(catalog.transactions).run(org, arguments.sql)
     rows = [
         {column: cast(JsonValue, value) for column, value in zip(answer.columns, row, strict=True)}
         for row in answer.rows
@@ -494,9 +485,9 @@ async def _suppliers(
     org = context.scope.org_id
     if org is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    kind = await _kind(catalog.transactions, catalog.ports, context.scope.home, org)
+    kind = await _kind(catalog.transactions, catalog.ports, org)
     if kind is AccountKind.SUPPLIER:
-        vendors = await Vendors(catalog.transactions).list(context.scope.home, org)
+        vendors = await Vendors(catalog.transactions).list(org)
         matched = [item for item in vendors if _matches_name(item.name, arguments.query)]
         return ToolResult(
             SuppliersOutput(
@@ -519,7 +510,7 @@ async def _suppliers(
             )
         )
     if kind is AccountKind.STORE:
-        market_suppliers = await catalog.market.suppliers(context.scope.home)
+        market_suppliers = await catalog.market.suppliers()
         market_matched = [
             item for item in market_suppliers if _matches_name(item.name, arguments.query)
         ]
@@ -555,7 +546,7 @@ async def _schema(
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
     try:
         tables = await CatalogSchema(catalog.transactions).read(
-            context.scope.home, org, arguments.table, arguments.sample_rows
+            org, arguments.table, arguments.sample_rows
         )
     except AppError as error:
         code = ToolErrorCode.NOT_FOUND if error.status == 404 else ToolErrorCode.FAILED
@@ -599,9 +590,7 @@ async def _sql_editor(
     if org is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
     statement = format_sql(arguments.sql)
-    answer = await SqlRunner(catalog.transactions, max_rows=50).run(
-        context.scope.home, org, statement
-    )
+    answer = await SqlRunner(catalog.transactions, max_rows=50).run(org, statement)
     rows = [
         {column: cast(JsonValue, value) for column, value in zip(answer.columns, row, strict=True)}
         for row in answer.rows
@@ -692,7 +681,6 @@ async def _settings_execute(
                 raw = data.get("automation")
                 automation_change = AutomationChange.model_validate(raw)
                 await catalog.automation.update(
-                    context.scope.home,
                     org,
                     AutomationPatch(
                         schedule=automation_change.schedule,
@@ -707,7 +695,6 @@ async def _settings_execute(
             markup_change = MarkupChange.model_validate(data.get("markup"))
             if markup_change.action == "create":
                 made = await catalog.markup.create_rule(
-                    context.scope.home,
                     org,
                     MarkupRuleDraft(
                         scope=markup_change.scope or "all",
@@ -722,15 +709,12 @@ async def _settings_execute(
             if markup_change.rule_id is None:
                 raise AppError("markup_rule_not_found", HTTPStatus.NOT_FOUND)
             if markup_change.action == "toggle":
-                made = await catalog.markup.toggle_rule(
-                    context.scope.home, org, markup_change.rule_id
-                )
+                made = await catalog.markup.toggle_rule(org, markup_change.rule_id)
                 return SettingsChanged(action="markup_toggle", rule_id=made.id)
             if markup_change.action == "delete":
-                await catalog.markup.delete_rule(context.scope.home, org, markup_change.rule_id)
+                await catalog.markup.delete_rule(org, markup_change.rule_id)
                 return SettingsChanged(action="markup_delete", rule_id=markup_change.rule_id)
             changed = await catalog.markup.update_rule(
-                context.scope.home,
                 org,
                 markup_change.rule_id,
                 MarkupRulePatch(
@@ -796,7 +780,7 @@ def _catalog_writes(catalog: _Catalog) -> tuple[AgentTool, ...]:
 
 
 def catalog_tools(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
     markup: Markup,
     automation: Automation,

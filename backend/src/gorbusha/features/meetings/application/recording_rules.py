@@ -3,14 +3,12 @@ answers over HTTP, how LiveKit's egress statuses map to the recording's states, 
 recording's limits and file name.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import Final
 
 from gorbusha.core.config.sections import StorageSettings
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.meetings.domain.recordings import (
     RecordingFailure,
     RecordingRefusal,
@@ -47,8 +45,8 @@ class RecordingLimits:
 
     concurrent: int
     length: timedelta
-    buckets: Mapping[Home, StorageSettings]
-    endpoints: Mapping[Home, str | None]
+    buckets: StorageSettings
+    endpoint: str | None
 
 
 def recording_file_name(title: str | None, started_at: datetime) -> str:

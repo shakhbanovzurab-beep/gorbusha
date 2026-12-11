@@ -2,7 +2,7 @@
 
 Each consumer writes its effect — one row of the probe table, which has company
 isolation — in the delivery's transaction, so a test sees what was applied, how often,
-in which home and under which tenancy scope.
+and under which tenancy scope.
 """
 
 import uuid
@@ -27,7 +27,6 @@ from gorbusha.core.events.relay_limits import RelayLimits
 from gorbusha.core.events.resources import EventResources
 from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
 from gorbusha.core.events.system import event_task_handlers
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.tasks.queues import TaskQueue
 from tests.core.db.probe_table import probe_records
 from tests.core.tasks.workbench import Check, Workbench, bound_workbench
@@ -86,12 +85,8 @@ def recording(
     *,
     queue: TaskQueue = TaskQueue.DEFAULT,
     failures: list[Exception] | None = None,
-    home: Home | None = None,
 ) -> EventSubscription[NoteWritten]:
-    """A consumer that writes its probe row; it raises the given failures first, one per run.
-
-    With `home`, the row and the delivery mark go to that home whatever the event's home.
-    """
+    """A consumer that writes its probe row; it raises the given failures first, one per run."""
     pending = failures if failures is not None else []
 
     async def handle(session: AsyncSession, received: ReceivedEvent[NoteWritten]) -> None:
@@ -110,7 +105,6 @@ def recording(
         queue=queue,
         deadline=DEADLINE,
         handle=handle,
-        home=home,
     )
 
 
@@ -129,7 +123,7 @@ class EventBench:
 
 def event_bench(
     valkey: Redis,
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     subscriptions: Sequence[EventSubscription[Any]] = (),
     *,
     tracer_provider: TracerProvider | None = None,
@@ -139,7 +133,7 @@ def event_bench(
     registry = CollectorRegistry()
     resources = EventResources(
         catalog=EventCatalog([NoteWritten, NoteArchived], subscriptions),
-        transactions=homes.transactions,
+        transactions=db.transactions,
         metrics=EventMetrics(registry),
         tracer_provider=tracer_provider or TracerProvider(),
         relay_limits=relay_limits or RelayLimits(),
@@ -166,7 +160,7 @@ def runs(bench: EventBench, queue: TaskQueue, task: str, outcome: str, at_least:
 
 
 async def outbox_rows(connection: Connection) -> list[dict[str, Any]]:
-    """Every outbox row of a home with its relay state, oldest first."""
+    """Every outbox row of with its relay state, oldest first."""
     rows = await fetch_rows(
         connection,
         "SELECT id, event_type, attempts, published_at IS NOT NULL AS published, "

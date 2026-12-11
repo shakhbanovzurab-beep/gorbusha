@@ -5,10 +5,7 @@ from collections.abc import AsyncIterator, Mapping
 import pytest
 from sqlalchemy import Column, ForeignKey, MetaData, Table, Uuid
 
-from gorbusha.composition.account_data import (
-    account_data_problems,
-    check_account_handlers,
-)
+from gorbusha.composition.account_data import account_data_problems, check_account_handlers
 from gorbusha.composition.features import FEATURES, account_data_specs
 from gorbusha.composition.metadata import application_metadata
 from gorbusha.core.account_data.handlers import (
@@ -18,7 +15,6 @@ from gorbusha.core.account_data.handlers import (
     handler_problems,
 )
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 
 
@@ -81,8 +77,8 @@ class Handler:
     async def erase(self, account: AccountRef) -> None:
         del account
 
-    async def copy(self, account: AccountRef, to_home: Home) -> None:
-        del account, to_home
+    async def copy(self, account: AccountRef) -> None:
+        del account
 
     async def manifest(self, account: AccountRef) -> Mapping[str, str]:
         return {str(account.user_id): ""}

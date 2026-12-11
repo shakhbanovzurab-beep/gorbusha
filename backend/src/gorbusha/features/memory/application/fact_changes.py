@@ -21,7 +21,7 @@ from redis.asyncio import Redis
 from sqlalchemy import Update, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import (
     EffectKey,
     EffectLedger,
@@ -91,7 +91,7 @@ class FactChanges:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[FactLists, EffectLedger, Redis, MemoryMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

@@ -23,7 +23,7 @@ from gorbusha.core.agent_tools.results import (
     ToolErrorCode,
     ToolResult,
 )
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.files.application.file_edits import FileChanges, FileEdits
@@ -63,7 +63,7 @@ def person(context: ToolContext) -> Principal:
     if user_id is None:
         message = "контекст инструмента без человека"
         raise ValueError(message)
-    return Principal(user_id, context.scope.home, 0)
+    return Principal(user_id, 0)
 
 
 def tool_error(error: AppError) -> ToolError:
@@ -86,7 +86,7 @@ class FileWrites:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         services: tuple[FileEdits, Folders, LeoUse, ActionItems],
     ) -> None:
         self._transactions = transactions

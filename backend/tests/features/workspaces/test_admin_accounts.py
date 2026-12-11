@@ -8,7 +8,6 @@ import pytest
 from fastapi import FastAPI
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ADMIN_GATE
@@ -32,13 +31,12 @@ class AdmittingGate:
 
 
 async def seed(
-    homes: DatabaseAccess,
-    home: Home,
+    db: DatabaseAccess,
     *,
     status: AccountStatus = AccountStatus.ACTIVE,
 ) -> tuple[uuid.UUID, uuid.UUID]:
     user, org = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(home, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -62,8 +60,8 @@ async def seed(
     return user, org
 
 
-def service(homes: DatabaseAccess) -> AdminAccounts:
-    return AdminAccounts(homes.transactions, WorkspaceAuditLog())
+def service(db: DatabaseAccess) -> AdminAccounts:
+    return AdminAccounts(db.transactions, WorkspaceAuditLog())
 
 
 async def status_of(connection: Connection, org: uuid.UUID) -> str:
@@ -76,22 +74,22 @@ async def status_of(connection: Connection, org: uuid.UUID) -> str:
     return value
 
 
-@pytest.mark.parametrize("home", list(Home))
-async def test_block_and_unblock_find_the_home_and_write_one_audit_row_each(
-    homes: DatabaseAccess, run_slot: RunSlot, home: Home
+async def test_block_and_unblock_write_one_audit_row_each(
+    db: DatabaseAccess,
+    run_slot: RunSlot,
 ) -> None:
-    _, org = await seed(homes, home)
-    accounts = service(homes)
+    _, org = await seed(db)
+    accounts = service(db)
 
     await accounts.block(org, "abuse")
-    frozen = await status_of(run_slot.claimed.connections[home], org)
+    frozen = await status_of(run_slot.claimed.connection, org)
     await accounts.block(org, "abuse")
     await accounts.unblock(org, "appeal")
-    active = await status_of(run_slot.claimed.connections[home], org)
+    active = await status_of(run_slot.claimed.connection, org)
 
     assert (frozen, active) == ("frozen", "active")
     rows = await fetch_rows(
-        run_slot.claimed.connections[home],
+        run_slot.claimed.connection,
         "SELECT action, actor_membership_id, target_kind, target_id, value "
         "FROM org_audit_events WHERE org_id = %s ORDER BY created_at",
         (org,),
@@ -105,35 +103,35 @@ async def test_block_and_unblock_find_the_home_and_write_one_audit_row_each(
 
 
 async def test_an_account_in_another_state_is_a_conflict(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    _, org = await seed(homes, Home.RU, status=AccountStatus.PAUSED)
+    _, org = await seed(db, status=AccountStatus.PAUSED)
 
     with pytest.raises(AppError) as raised:
-        await service(homes).block(org, "abuse")
+        await service(db).block(org, "abuse")
 
     assert raised.value.status is HTTPStatus.CONFLICT
     assert raised.value.code == "account_state_conflict"
 
 
-async def test_an_unknown_account_is_not_found(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_an_unknown_account_is_not_found(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     with pytest.raises(AppError) as raised:
-        await service(homes).block(uuid.uuid4(), "abuse")
+        await service(db).block(uuid.uuid4(), "abuse")
 
     assert raised.value.status is HTTPStatus.NOT_FOUND
     assert raised.value.code == "account_not_found"
 
 
 async def test_the_admin_routes_block_and_unblock_with_a_reason(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    _, org = await seed(homes, Home.RU)
+    _, org = await seed(db)
     ports = PortDirectory()
     ports.install([ADMIN_GATE.bind(AdmittingGate())])
     app = FastAPI()
-    app.include_router(build_admin_accounts_router(service(homes), ports))
+    app.include_router(build_admin_accounts_router(service(db), ports))
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="https://admin.example"
     ) as client:
@@ -147,4 +145,4 @@ async def test_the_admin_routes_block_and_unblock_with_a_reason(
 
     assert (blocked.status_code, unblocked.status_code) == (204, 204)
     assert invalid.status_code == 422
-    assert await status_of(run_slot.claimed.connections[Home.RU], org) == "active"
+    assert await status_of(run_slot.claimed.connection, org) == "active"

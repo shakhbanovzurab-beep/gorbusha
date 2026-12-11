@@ -10,7 +10,6 @@ from gorbusha.core.email.delivery import MAX_ATTEMPTS, pause_after
 from gorbusha.core.email.messages import EmailKind, OutgoingEmail
 from gorbusha.core.email.records import EmailMessage as MailRow
 from gorbusha.core.email.records import EmailSuppression
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from tests.core.email.bench import (
     ACCOUNT_MAILBOX,
@@ -24,7 +23,7 @@ from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
-EU = TenancyScope(Home.EU, USER_ID)
+EU = TenancyScope(USER_ID)
 CODE = OutgoingEmail(
     recipient="person@example.org", kind=EmailKind.ACCOUNT, template="probe.code", locale="ru",
     params={"name": "Анна"}, secrets={"code": "482 913"}, user_id=USER_ID,
@@ -36,9 +35,9 @@ class RolledBackError(Exception):
 
 
 async def rows(run_slot: RunSlot) -> list[dict[str, object]]:
-    """The mail rows of the EU home."""
+    """The mail rows of the database."""
     found = await fetch_rows(
-        run_slot.claimed.connections[Home.EU],
+        run_slot.claimed.connection,
         "SELECT id, kind, status, attempts, smtp_code, secrets, "
         "run_at BETWEEN now() + interval '25 seconds' AND now() + interval '30 seconds' AS paused "
         "FROM email_messages ORDER BY created_at",
@@ -47,27 +46,27 @@ async def rows(run_slot: RunSlot) -> list[dict[str, object]]:
 
 
 async def sweep_and_send(bench: MailBench) -> int:
-    """One sweep of the EU home and every send it queued, done in this process."""
-    claimed = await bench.delivery.claim(Home.EU)
+    """One sweep of the database and every send it queued, done in this process."""
+    claimed = await bench.delivery.claim()
     for message_id, _kind in claimed:
-        await bench.delivery.send(Home.EU, message_id)
+        await bench.delivery.send(message_id)
     return len(claimed)
 
 
-async def enqueue_and_fail(bench: MailBench, homes: DatabaseAccess) -> None:
+async def enqueue_and_fail(bench: MailBench, db: DatabaseAccess) -> None:
     """Write a mail, then fail the caller's effect in the same transaction."""
-    async with homes.transactions.begin(EU) as session:
+    async with db.transactions.begin(EU) as session:
         await bench.port.enqueue(session, CODE)
         raise RolledBackError
 
 
 async def test_a_rolled_back_transaction_sends_nothing(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     with captured_email() as captured:
-        bench = mail_bench(homes.transactions, captured.port)
+        bench = mail_bench(db.transactions, captured.port)
         with pytest.raises(RolledBackError):
-            await enqueue_and_fail(bench, homes)
+            await enqueue_and_fail(bench, db)
         sent = await sweep_and_send(bench)
 
     assert sent == 0
@@ -76,16 +75,16 @@ async def test_a_rolled_back_transaction_sends_nothing(
 
 
 async def test_a_committed_mail_is_delivered_once_from_its_mailbox(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     with captured_email() as captured:
-        bench = mail_bench(homes.transactions, captured.port)
-        async with homes.transactions.begin(EU) as session:
+        bench = mail_bench(db.transactions, captured.port)
+        async with db.transactions.begin(EU) as session:
             mail_id = await bench.port.enqueue(session, CODE)
         assert mail_id is not None
         await sweep_and_send(bench)
         # Задача, поставленная второй раз, письмо уже отправленным не шлёт.
-        await bench.delivery.send(Home.EU, mail_id)
+        await bench.delivery.send(mail_id)
 
     [(sender, message)] = captured.received
     [row] = await rows(run_slot)
@@ -111,9 +110,9 @@ def plain_text(message: EmailMessage) -> str:
     return str(part.get_content())
 
 
-async def test_a_secret_is_encrypted_in_the_row(homes: DatabaseAccess, run_slot: RunSlot) -> None:
-    bench = mail_bench(homes.transactions, 1)
-    async with homes.transactions.begin(EU) as session:
+async def test_a_secret_is_encrypted_in_the_row(db: DatabaseAccess, run_slot: RunSlot) -> None:
+    bench = mail_bench(db.transactions, 1)
+    async with db.transactions.begin(EU) as session:
         await bench.port.enqueue(session, CODE)
 
     [row] = await rows(run_slot)
@@ -131,12 +130,12 @@ async def test_a_secret_is_encrypted_in_the_row(homes: DatabaseAccess, run_slot:
     ],
 )
 async def test_a_4xx_answer_is_tried_again_and_a_5xx_one_is_final(
-    homes: DatabaseAccess, run_slot: RunSlot, answer: str, outcome: tuple[str, int, bool]
+    db: DatabaseAccess, run_slot: RunSlot, answer: str, outcome: tuple[str, int, bool]
 ) -> None:
     with captured_email() as captured:
         captured.answers.append(answer)
-        bench = mail_bench(homes.transactions, captured.port)
-        async with homes.transactions.begin(EU) as session:
+        bench = mail_bench(db.transactions, captured.port)
+        async with db.transactions.begin(EU) as session:
             await bench.port.enqueue(session, CODE)
         await sweep_and_send(bench)
 
@@ -147,15 +146,15 @@ async def test_a_4xx_answer_is_tried_again_and_a_5xx_one_is_final(
 
 
 async def test_a_suppressed_newsletter_is_skipped_and_account_mail_still_goes(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = mail_bench(homes.transactions, 1)
+    bench = mail_bench(db.transactions, 1)
     news = OutgoingEmail(
         recipient="person@example.org", kind=EmailKind.NEWSLETTER, template="core.mail_check",
         locale="en", params={"sample_code": "1", "url": "https://gorbusha.example"},
         user_id=USER_ID,
     )  # fmt: skip
-    async with homes.transactions.begin(EU) as session:
+    async with db.transactions.begin(EU) as session:
         await session.execute(
             sa.insert(EmailSuppression).values(user_id=USER_ID, kind="newsletter", source="link")
         )
@@ -168,10 +167,8 @@ async def test_a_suppressed_newsletter_is_skipped_and_account_mail_still_goes(
     assert bench.sample("newsletter", "suppressed") == 1
 
 
-async def test_a_repeated_campaign_writes_one_mail(
-    homes: DatabaseAccess, run_slot: RunSlot
-) -> None:
-    bench = mail_bench(homes.transactions, 1)
+async def test_a_repeated_campaign_writes_one_mail(db: DatabaseAccess, run_slot: RunSlot) -> None:
+    bench = mail_bench(db.transactions, 1)
     news = OutgoingEmail(
         recipient="person@example.org", kind=EmailKind.NEWSLETTER, template="core.mail_check",
         locale="en", params={"sample_code": "1", "url": "https://gorbusha.example"},
@@ -179,7 +176,7 @@ async def test_a_repeated_campaign_writes_one_mail(
     )  # fmt: skip
 
     for _ in range(2):
-        async with homes.transactions.begin(EU) as session:
+        async with db.transactions.begin(EU) as session:
             await bench.port.enqueue(session, news)
 
     assert len(await rows(run_slot)) == 1
@@ -187,7 +184,7 @@ async def test_a_repeated_campaign_writes_one_mail(
 
 
 async def test_a_newsletter_carries_one_click_unsubscribe_and_leaves_the_notification_box(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
     news = OutgoingEmail(
         recipient="person@example.org", kind=EmailKind.NEWSLETTER, template="core.mail_check",
@@ -195,8 +192,8 @@ async def test_a_newsletter_carries_one_click_unsubscribe_and_leaves_the_notific
         user_id=USER_ID,
     )  # fmt: skip
     with captured_email() as captured:
-        bench = mail_bench(homes.transactions, captured.port)
-        async with homes.transactions.begin(EU) as session:
+        bench = mail_bench(db.transactions, captured.port)
+        async with db.transactions.begin(EU) as session:
             await bench.port.enqueue(session, news)
         await sweep_and_send(bench)
 
@@ -212,11 +209,11 @@ async def test_a_newsletter_carries_one_click_unsubscribe_and_leaves_the_notific
 
 
 async def test_a_lapsed_sending_lease_is_sent_again_and_a_live_one_is_not(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     with captured_email() as captured:
-        bench = mail_bench(homes.transactions, captured.port)
-        async with homes.transactions.begin(EU) as session:
+        bench = mail_bench(db.transactions, captured.port)
+        async with db.transactions.begin(EU) as session:
             mail_id = await bench.port.enqueue(session, CODE)
             # Отправитель взял письмо и умер: аренда ещё жива — второй не берёт.
             await session.execute(
@@ -224,9 +221,9 @@ async def test_a_lapsed_sending_lease_is_sent_again_and_a_live_one_is_not(
                 .values(status="sending", sending_until=sa.func.now() + timedelta(minutes=5))
             )  # fmt: skip
         assert mail_id is not None
-        await bench.delivery.send(Home.EU, mail_id)
+        await bench.delivery.send(mail_id)
         held = len(captured.messages)
-        async with homes.transactions.begin(EU) as session:
+        async with db.transactions.begin(EU) as session:
             await session.execute(
                 sa.update(MailRow).where(MailRow.id == mail_id)
                 .values(sending_until=sa.func.now() - timedelta(seconds=1),
@@ -237,9 +234,9 @@ async def test_a_lapsed_sending_lease_is_sent_again_and_a_live_one_is_not(
     assert (held, sent_again, len(captured.messages)) == (0, 1, 1)
 
 
-async def test_mail_finished_a_week_ago_is_purged(homes: DatabaseAccess, run_slot: RunSlot) -> None:
-    bench = mail_bench(homes.transactions, 1)
-    async with homes.transactions.begin(EU) as session:
+async def test_mail_finished_a_week_ago_is_purged(db: DatabaseAccess, run_slot: RunSlot) -> None:
+    bench = mail_bench(db.transactions, 1)
+    async with db.transactions.begin(EU) as session:
         old = await bench.port.enqueue(session, CODE)
         await bench.port.enqueue(session, CODE)
         await session.execute(
@@ -247,17 +244,17 @@ async def test_mail_finished_a_week_ago_is_purged(homes: DatabaseAccess, run_slo
             .values(status="sent", finished_at=sa.func.now() - timedelta(days=8))
         )  # fmt: skip
 
-    removed = await bench.delivery.purge(Home.EU)
+    removed = await bench.delivery.purge()
 
     assert removed == 1
     assert [row["status"] for row in await rows(run_slot)] == ["queued"]
 
 
-async def test_the_eighth_deferral_is_final(homes: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_the_eighth_deferral_is_final(db: DatabaseAccess, run_slot: RunSlot) -> None:
     with captured_email() as captured:
         captured.answers.append("421 4.7.0 Too many connections")
-        bench = mail_bench(homes.transactions, captured.port)
-        async with homes.transactions.begin(EU) as session:
+        bench = mail_bench(db.transactions, captured.port)
+        async with db.transactions.begin(EU) as session:
             mail_id = await bench.port.enqueue(session, CODE)
             await session.execute(
                 sa.update(MailRow).where(MailRow.id == mail_id).values(attempts=MAX_ATTEMPTS - 1)

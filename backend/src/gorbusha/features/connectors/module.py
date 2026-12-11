@@ -1,6 +1,6 @@
 """The connectors slice as composition sees it (connectors plan §3.1, ADR 0075).
 
-Step 1 published the contracts and the domain. Step 2 the tables in each home — grants, their
+Step 1 published the contracts and the domain. Step 2 the tables — grants, their
 secrets, the apps on them — with row-level security that keeps a personal row its person's
 alone, and the handler of what connectors holds of a person. Step 3 the OAuth core: a flow
 started by `POST /v1/connectors/{app}/authorize` with PKCE, a one-time state in Valkey and a
@@ -85,9 +85,7 @@ from gorbusha.features.connectors.infrastructure.providers.google_drive import (
 from gorbusha.features.connectors.infrastructure.providers.outlook_calendar import OutlookCalendar
 from gorbusha.features.connectors.infrastructure.store.records import CONNECTOR_MODELS
 from gorbusha.features.connectors.infrastructure.transport.guards import ProviderGuards
-from gorbusha.features.connectors.infrastructure.transport.http_client import (
-    open_connectors_http,
-)
+from gorbusha.features.connectors.infrastructure.transport.http_client import open_connectors_http
 from gorbusha.features.connectors.infrastructure.transport.session import SessionParts
 from gorbusha.features.connectors.objectives import MONITORS
 from gorbusha.features.connectors.settings import ConnectorsSettings

@@ -2,10 +2,10 @@
 
 A flow (10 minutes) keeps the provider, the PKCE verifier, where to return and the
 language, keyed by the nonce the signed `state` carries; GETDEL takes it once, so a
-replayed callback finds nothing. A session ticket (2 minutes) names the account and its
-home for the cabinet's `complete`; GETDEL again. A consent ticket travels encrypted in
+replayed callback finds nothing. A session ticket (2 minutes) names the account for
+the cabinet's `complete`; GETDEL again. A consent ticket travels encrypted in
 the URL instead (`consent_tickets.py`); here only its hash is marked spent. Nothing
-personal is written: ids, a home, a path, a language code.
+personal is written: ids, a path, a language code.
 """
 
 import asyncio
@@ -18,7 +18,6 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.keys import build_key
 from gorbusha.features.identity.domain.social import Provider
@@ -47,7 +46,6 @@ class SessionTicket:
     """An account proven by a provider, waiting for the cabinet to open its session."""
 
     user_id: UUID
-    home: Home
     next_path: str
 
 
@@ -76,9 +74,7 @@ class SocialStates:
 
     async def issue_ticket(self, ticket: str, session: SessionTicket) -> None:
         """Keep a session ticket for 2 minutes."""
-        value = json.dumps(
-            {"user_id": str(session.user_id), "home": session.home.value, "next": session.next_path}
-        )
+        value = json.dumps({"user_id": str(session.user_id), "next": session.next_path})
         await self._set(_key("social_ticket", _digest(ticket)), value, TICKET_LIFETIME)
 
     async def take_ticket(self, ticket: str) -> SessionTicket | None:
@@ -86,7 +82,7 @@ class SocialStates:
         payload = await self._getdel(_key("social_ticket", _digest(ticket)))
         if payload is None:
             return None
-        return SessionTicket(UUID(payload["user_id"]), Home(payload["home"]), payload["next"])
+        return SessionTicket(UUID(payload["user_id"]), payload["next"])
 
     async def spend(self, ticket: str, lifetime: timedelta) -> bool:
         """Mark a consent ticket used; False when it was used before."""

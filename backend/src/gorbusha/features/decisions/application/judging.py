@@ -15,7 +15,6 @@ from typing import Any
 from uuid import UUID
 
 from gorbusha.core.ai.decisions import Decision
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.decisions.application.in_force import InForce
 from gorbusha.features.decisions.domain.outcomes import DecisionReason, DecisionSource, Subject
 from gorbusha.features.decisions.domain.records import DecisionRecord
@@ -44,12 +43,11 @@ def judge(in_force: InForce, facts: object, rule: object, decision: Decision) ->
 
 @dataclass(frozen=True, slots=True)
 class Asked:
-    """What a decision was about and asked as: its id, subject, home, language, the facts,
+    """What a decision was about and asked as: its id, subject, language, the facts,
     the rule's outcome and the state's hash."""
 
     decision_id: UUID
     subject: Subject
-    home: Home
     language: str
     facts: object
     rule: object

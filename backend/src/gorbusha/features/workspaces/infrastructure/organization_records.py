@@ -1,6 +1,6 @@
 """Workspaces, memberships, teams and projects (workspaces plan §3.4; revision `c41d7e9a2b85`).
 
-Every table lives in the workspace's home and carries company isolation; a membership
+Every table lives in the database and carries company isolation; a membership
 references the person's global user id without a foreign key across slices (§5).
 """
 

@@ -2,19 +2,12 @@
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
-    MigrationScope,
-    drop_function,
-    open_function,
-    runs_in,
-)
+from gorbusha.core.db.migration_scope import MigrationScope, drop_function, open_function
 
 revision: str = "b3c4d5e6f7a8"
 down_revision: str | None = "a2b3c4d5e6f7"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 FUNCTION = """
 CREATE FUNCTION api_access_telegram_by_account(target uuid)
@@ -33,13 +26,11 @@ $$
 """
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     op.execute(FUNCTION)
     open_function("api_access_telegram_by_account", ("uuid",), (scope.application_role,))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     del scope
     drop_function("api_access_telegram_by_account", ("uuid",))

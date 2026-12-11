@@ -17,7 +17,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.tasks.application.attachment_views import with_cover_previews
@@ -69,7 +69,7 @@ class BoardReads:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -133,10 +133,10 @@ class BoardReads:
     async def detail(self, principal: Principal, board_id: UUID) -> BoardDetailView:
         """The board with its cards, set right first.
 
-        Four statements when nothing moves — the transaction's settings, the board with the
-        person's incoming board and whether work waits for it, under its lock, the columns, the
-        cards with their counts and covers — as a Russian home is a 45 ms round trip from the
-        plane (§3.11); the incoming board reads what lands only when something waits.
+        Four statements when nothing moves — the transaction's settings, the board with the person's
+        incoming board and whether work waits for it, under its lock, the columns, the cards with
+        their counts and covers (§3.11); the incoming board reads what lands only when something
+        waits.
         """
         viewer, now = principal.user_id, self._clock()
         account = principal.account_id

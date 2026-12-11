@@ -1,14 +1,11 @@
 """Sign-in's objectives (§16.3) and identity's invariant monitors (§16.4).
 
-Availability counts every sign-in route; latency counts successful password sign-ins, the
-only ones that know the person's home (`note_caller`), per home: the EU's pages, the Russian
-home's is measured separately as a ticket. The monitors guard inv-1 — every address in
-the directory leads to an account in its home — and nfr-13 — nothing of an erased person
-is left behind.
+Availability counts every sign-in route; latency counts the successful ones. The monitors guard
+inv-1 — every address in the directory leads to an account — and nfr-13 — nothing of an erased
+person is left behind.
 """
 
 from gorbusha.core.observability.objectives import (
-    AlertClass,
     EventRatio,
     InvariantMonitor,
     Journey,
@@ -39,21 +36,12 @@ SIGN_IN_OBJECTIVES = (
         ),
     ),
     ServiceLevelObjective(
-        name="sign_in_latency_eu",
+        name="sign_in_latency",
         journey=SIGN_IN_JOURNEY,
-        summary="Вход в аккаунт работает медленно у людей, чьи данные хранятся в ЕС",
-        promise="у людей, чьи данные хранятся в ЕС, 95 % входов занимают меньше 0,3 секунды",
+        summary="Вход в аккаунт работает медленно",
+        promise="95 % успешных входов занимают меньше 0,3 секунды",
         target=0.95,
-        indicator=LatencyRatio(DURATION_METRIC, f'{SIGN_IN},home="eu"', LATENCY_THRESHOLD),
-    ),
-    ServiceLevelObjective(
-        name="sign_in_latency_ru",
-        journey=SIGN_IN_JOURNEY,
-        summary="Вход в аккаунт работает медленно у людей, чьи данные хранятся в России",
-        promise="у людей, чьи данные хранятся в России, 95 % входов занимают меньше 0,3 секунды",
-        target=0.95,
-        indicator=LatencyRatio(DURATION_METRIC, f'{SIGN_IN},home="ru"', LATENCY_THRESHOLD),
-        alerting=AlertClass.TICKET,
+        indicator=LatencyRatio(DURATION_METRIC, f'{SIGN_IN},error_type=""', LATENCY_THRESHOLD),
     ),
 )
 
@@ -63,9 +51,8 @@ IDENTITY_MONITORS = (
         invariant="inv-1",
         summary="В каталоге есть адреса, за которыми нет аккаунта",
         explanation=(
-            "Каталог говорит, в каком доме живёт аккаунт с этой почтой, но в том доме "
-            "аккаунта нет уже больше 10 минут. Человек с этой почтой не может ни войти, ни "
-            "зарегистрироваться заново."
+            "В каталоге есть почта, но аккаунта за ней нет уже больше 10 минут. Человек с "
+            "этой почтой не может ни войти, ни зарегистрироваться заново."
         ),
         condition=StaysAtMost("gorbusha_identity_directory_orphans"),
     ),

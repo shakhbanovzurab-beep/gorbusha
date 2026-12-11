@@ -1,4 +1,4 @@
-"""Sessions, sign-in events and reset links, in the account's home (identity plan §3.5).
+"""Sessions, sign-in events and reset links, in the database (identity plan §3.5).
 
 A refresh family is one signed-in device. The sign-in log is a high-volume table with
 monthly partitions kept 12 months; failures of existing accounts are recorded too (the

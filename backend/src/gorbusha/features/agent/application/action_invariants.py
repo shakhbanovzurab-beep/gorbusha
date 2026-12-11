@@ -1,7 +1,7 @@
 """The hourly check of Leo's two invariants on actions (Leo L-N5, §16.4; agent step 9a2).
 
 An item's effect is audited once per delivery of its slice's `agent.action_item.executed`, so
-the audit trail tells what really ran. Every hour, per home and as the sweep role, the check
+the audit trail tells what really ran. Every hour, and as the sweep role, the check
 reads the `executed` rows of the last two hours — each row is read twice, so a missed tick
 loses nothing — and counts the items executed more than once under their key and those whose
 action was never `approved`. Both counts must stay 0: their gauges page (`StaysAtMost`), and
@@ -16,8 +16,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import aliased
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.domain.actions import AuditEvent
 from gorbusha.features.agent.infrastructure.action_metrics import ActionMetrics
@@ -31,11 +30,11 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class ActionInvariants:
-    """Counts the home's items executed twice or without an approval."""
+    """Counts the database's items executed twice or without an approval."""
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         metrics: ActionMetrics,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
@@ -43,8 +42,8 @@ class ActionInvariants:
         self._metrics = metrics
         self._clock = clock
 
-    async def check(self, home: Home) -> tuple[int, int]:
-        """The home's items executed twice and executed without `approved`, in the window."""
+    async def check(self) -> tuple[int, int]:
+        """the database's items executed twice and executed without `approved`, in the window."""
         since = self._clock() - WINDOW
         earlier, approval = aliased(AUDIT), aliased(AUDIT)
         executed = (AUDIT.event == AuditEvent.EXECUTED.value, AUDIT.created_at >= since)
@@ -67,21 +66,19 @@ class ActionInvariants:
             )
             .exists(),
         )
-        async with self._transactions.begin(
-            TenancyScope(home), read_only=True, sweep=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
             doubled = (await session.execute(twice)).all()
             unasked = (await session.execute(unapproved)).all()
         doubled_items = {item for _, item in doubled}
-        self._metrics.invariants(home, len(doubled_items), len(unasked))
+        self._metrics.invariants(len(doubled_items), len(unasked))
         if doubled_items:
             log.error(
-                "Пункты действий Leo исполнены дважды", home=home.value,
-                items=len(doubled_items), actions=sorted({str(a) for a, _ in doubled})[:LOGGED],
+                "Пункты действий Leo исполнены дважды", items=len(doubled_items),
+                actions=sorted({str(a) for a, _ in doubled})[:LOGGED],
             )  # fmt: skip
         if unasked:
             log.error(
-                "Пункты действий Leo исполнены без одобрения", home=home.value,
-                items=len(unasked), actions=sorted({str(a) for a, _ in unasked})[:LOGGED],
+                "Пункты действий Leo исполнены без одобрения", items=len(unasked),
+                actions=sorted({str(a) for a, _ in unasked})[:LOGGED],
             )  # fmt: skip
         return len(doubled_items), len(unasked)

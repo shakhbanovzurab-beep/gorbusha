@@ -15,7 +15,6 @@ nothing again.
 
 import asyncio
 import json
-from collections.abc import Mapping
 from datetime import timedelta
 from pathlib import Path
 from typing import Any, Final
@@ -27,8 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute
 from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.ai.requests import AudioFile, TranscriptionRequest
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.billing.contracts import ENTITLEMENTS
@@ -74,8 +72,8 @@ class TranscribeStage:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        collaborators: tuple[PortDirectory, Mapping[Home, ObjectStorage], MediaTools],
+        transactions: Transactions,
+        collaborators: tuple[PortDirectory, ObjectStorage, MediaTools],
         model: tuple[AiProviders, ModelRoute | None],
         enhancer: EnhanceStage | None = None,
     ) -> None:
@@ -104,7 +102,7 @@ class TranscribeStage:
         )
         key = raw_key(work.run_id)
         body = json.dumps({"channelized": channelized, "parts": parts}, ensure_ascii=False).encode()
-        await self._storage[work.scope.home].put(key, body, content_type="application/json")
+        await self._storage.put(key, body, content_type="application/json")
         async with self._transactions.begin(work.scope) as session:
             locked = await session.get(RunRecord, work.run_id, with_for_update=True)
             if locked is None:
@@ -150,10 +148,10 @@ class TranscribeStage:
         """The operator's transcript role; the environment's model while it has no default."""
         routes = self._ports.all(MODEL_ROUTES)
         if routes:
-            plan = await self._ports.get(ENTITLEMENTS).snapshot(work.scope.home, user_id)
+            plan = await self._ports.get(ENTITLEMENTS).snapshot(user_id)
             try:
                 resolved = await routes[0].route(
-                    session, RoutePerson(work.scope.home, user_id, plan), ModelRole.TRANSCRIPT
+                    session, RoutePerson(user_id, plan), ModelRole.TRANSCRIPT
                 )
                 return resolved.route
             except ModelRoleUnconfiguredError:
@@ -172,7 +170,7 @@ class TranscribeStage:
         key, duration_ms = recording
         try:
             async with scratch() as directory:
-                path = await fetched(self._storage, work.scope.home, key, directory)
+                path = await fetched(self._storage, key, directory)
                 cuts = parts_of(duration_ms, await self._tools.silences(path))
                 heard = [part.heard(duration_ms) for part in cuts]
                 files = [
@@ -238,7 +236,7 @@ class TranscribeStage:
         place = directory / f"channel-{number}"
         try:
             place.mkdir()
-            path = await fetched(self._storage, work.scope.home, channel.object_key, place)
+            path = await fetched(self._storage, channel.object_key, place)
             facts = await self._tools.probe(path)
             if not readable(facts) or facts.duration_ms <= 0:
                 log.warning(

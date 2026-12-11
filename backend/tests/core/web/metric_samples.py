@@ -11,7 +11,7 @@ from gorbusha.core.web.http_metrics import (
     STATUS_LABEL,
 )
 
-# Метки исхода запроса; home проверяет свой тест (test_request_facts.py).
+# Метки исхода запроса.
 OUTCOME_LABELS = (METHOD_LABEL, ROUTE_LABEL, STATUS_LABEL, SCHEME_LABEL, ERROR_LABEL)
 
 type RequestLabels = tuple[str, str, str, str, str]

@@ -15,7 +15,7 @@ from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.features.sales.application.reads import SalesQuery, SalesReads
 
 TOOLSET: Final = "sales"
@@ -85,9 +85,7 @@ SALES: Final = ToolSpec(
 SALES_TOOLS: Final = (SALES,)
 
 
-def sales_tools(
-    transactions: HomeTransactions,
-) -> tuple[ReadTool[SalesArgs, SalesOutput], ...]:
+def sales_tools(transactions: Transactions) -> tuple[ReadTool[SalesArgs, SalesOutput], ...]:
     reads = SalesReads(transactions)
 
     async def report(arguments: SalesArgs, context: ToolContext) -> ToolResult[SalesOutput]:
@@ -95,7 +93,6 @@ def sales_tools(
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         found = await reads.page(
-            context.scope.home,
             org,
             SalesQuery(
                 period=arguments.days,

@@ -34,7 +34,6 @@ class ComplaintOut(BaseModel):
     id: UUID
     reference: str
     number: int
-    home: str
     account_id: UUID
     submitted_by: UUID
     reporter_name: str
@@ -82,7 +81,6 @@ def complaint_out(facts: ComplaintFacts) -> ComplaintOut:
         id=facts.id,
         reference=facts.reference,
         number=facts.number,
-        home=facts.home,
         account_id=facts.account_id,
         submitted_by=facts.submitted_by,
         reporter_name=facts.reporter_name,

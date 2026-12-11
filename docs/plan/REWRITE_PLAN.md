@@ -34,7 +34,7 @@ How Gorbusha is built in `/root/gorbusha`, with the draft (`/root/whisperer`) as
 | Draft | `/root/whisperer` — read only. Production today runs the draft at `whisperer.one`. |
 | Final version | `/root/gorbusha` — the only place that changes. |
 | Domain of v2 | **https://gorbusha.tech** — today the test environment (staging): its own databases, storage and secrets, separate from the draft's production on `whisperer.one` ([ADR 0040](../adr/0040-shosai-tech-is-the-domain.md)). |
-| Hosting now | RU/EU data homes and EU Valkey are not available yet. Develop and test on local containers; the code stays home-aware (CLAUDE.md, "Hosting constraints now"). |
+| Hosting now | One PostgreSQL database and one bucket in the EU, Valkey ([ADR 0094](../adr/0094-one-database-one-bucket-no-homes.md)). Develop and test on local containers. |
 | Local tooling | uv 0.12.21, Python 3.14.7 (uv-managed), Node.js 26.10.0, npm 11, Docker 29.8 with Compose 5.5, ffmpeg. |
 | Production data | Never read or write the draft's production database or storage. `backend/.env` of v2 holds production values of the draft — do not use them. |
 

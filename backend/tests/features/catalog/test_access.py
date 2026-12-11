@@ -5,7 +5,6 @@ import uuid
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.channels.http.access import require_prices
@@ -21,9 +20,9 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-async def seed_store(homes: DatabaseAccess) -> uuid.UUID:
+async def seed_store(db: DatabaseAccess) -> uuid.UUID:
     user, org = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, user, org)) as session:
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -47,17 +46,15 @@ async def seed_store(homes: DatabaseAccess) -> uuid.UUID:
 
 
 async def test_a_store_is_refused_by_the_supplier_catalogue(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    user = await seed_store(homes)
+    user = await seed_store(db)
     ports = PortDirectory()
     ports.install([ACCOUNT_READER.bind(AccountDirectory())])
-    dependency = require_prices(homes.transactions, ports)
+    dependency = require_prices(db.transactions, ports)
 
     with pytest.raises(AppError) as raised:
-        await dependency(
-            person=Principal(user_id=user, home=Home.RU, token_version=1), portal_role=None
-        )
+        await dependency(person=Principal(user_id=user, token_version=1), portal_role=None)
 
     assert raised.value.code == "supplier_only"

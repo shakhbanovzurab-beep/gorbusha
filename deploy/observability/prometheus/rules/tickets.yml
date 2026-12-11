@@ -36,15 +36,15 @@ groups:
     rules:
       - alert: DatabasePoolBusy
         expr: |
-          max by (home) (
-            sum by (home, instance) (gorbusha_db_pool_connections{state="in_use"})
-              / sum by (home, instance) (gorbusha_db_pool_capacity)
+          max(
+            sum by (instance) (gorbusha_db_pool_connections{state="in_use"})
+              / sum by (instance) (gorbusha_db_pool_capacity)
           ) > 0.7
         for: 10m
         labels:
           severity: ticket
         annotations:
-          summary: 'База данных {{ if eq $labels.home "ru" }}в России{{ else }}в ЕС{{ end }} перегружена подключениями'
+          summary: 'База данных перегружена подключениями'
           description: 'Сервер держит занятыми больше 70 % подключений к базе. Если они кончатся, запросы людей начнут ждать и падать.'
           runbook: docs/runbooks/alerts.md#database-pool-busy
 
@@ -68,13 +68,13 @@ groups:
           runbook: docs/runbooks/alerts.md#task-queue-old
 
       - alert: MeetingRunOld
-        expr: max by (home) (gorbusha_notes_oldest_open_run_seconds) > 600
+        expr: max(gorbusha_notes_oldest_open_run_seconds) > 600
         for: 5m
         labels:
           severity: ticket
         annotations:
           summary: 'Обработка встречи идёт дольше 10 минут'
-          description: 'Самый старый незаконченный прогон встречи {{ if eq $labels.home "ru" }}в России{{ else }}в ЕС{{ end }} идёт дольше 10 минут: заметки к встрече запаздывают.'
+          description: 'Самый старый незаконченный прогон встречи идёт дольше 10 минут: заметки к встрече запаздывают.'
           runbook: docs/runbooks/alerts.md#meeting-run-old
 
       - alert: SchedulerLoopStalled
@@ -89,15 +89,15 @@ groups:
           description: 'Повторяющаяся задача «{{ $labels.gorbusha_loop_name }}» давно не завершалась успешно. То, что она делает (рассылки, очистка, синхронизация), сейчас не происходит.'
           runbook: docs/runbooks/alerts.md#scheduler-loop-stalled
 
-      - alert: HomeUnreachableFromApp
-        expr: max by (home) (gorbusha_db_home_state{gorbusha_db_home_state="unreachable"}) == 1
+      - alert: DatabaseUnreachableFromApp
+        expr: max(gorbusha_db_state{gorbusha_db_state="unreachable"}) == 1
         for: 5m
         labels:
           severity: ticket
         annotations:
-          summary: 'Сервер не может связаться с базой данных {{ if eq $labels.home "ru" }}в России{{ else }}в ЕС{{ end }}'
-          description: 'Люди, чьи данные хранятся в этой базе, сейчас получают ошибку при каждом действии.'
-          runbook: docs/runbooks/alerts.md#home-unreachable-from-app
+          summary: 'Сервер не может связаться с базой данных'
+          description: 'Люди сейчас получают ошибку при каждом действии.'
+          runbook: docs/runbooks/alerts.md#database-unreachable-from-app
 
       - alert: TelemetryDropped
         expr: |
@@ -357,22 +357,22 @@ groups:
           description: 'До конца сертификата меньше 21 дня, а автоматическое продление его не обновило. После истечения браузеры покажут предупреждение, что сайт небезопасен.'
           runbook: docs/runbooks/alerts.md#certificate-expires-soon
 
-      - alert: HomeDatabaseUnreachable
-        expr: probe_success{probe="home_database"} == 0
+      - alert: DatabaseProbeFailed
+        expr: probe_success{probe="database"} == 0
         for: 5m
         labels:
           severity: ticket
         annotations:
-          summary: 'База данных {{ if eq $labels.home "ru" }}в России{{ else }}в ЕС{{ end }} не отвечает'
+          summary: 'База данных не отвечает'
           description: 'Сервер 5 минут не может даже установить с ней соединение.'
-          runbook: docs/runbooks/alerts.md#home-database-unreachable
+          runbook: docs/runbooks/alerts.md#database-probe-failed
 
-      - alert: RussianHomeLinkSlow
-        expr: probe_duration_seconds{probe="home_database",home="ru"} > 0.25
+      - alert: DatabaseLinkSlow
+        expr: probe_duration_seconds{probe="database"} > 0.25
         for: 15m
         labels:
           severity: ticket
         annotations:
-          summary: 'Связь с базой данных в России медленная'
-          description: 'Соединение с ней 15 минут занимает больше 0,25 секунды, поэтому у людей, чьи данные хранятся в России, всё работает медленнее.'
-          runbook: docs/runbooks/alerts.md#russian-home-link-slow
+          summary: 'Связь с базой данных медленная'
+          description: 'Соединение с ней по частной сети 15 минут занимает больше 0,25 секунды, поэтому у людей всё работает медленнее.'
+          runbook: docs/runbooks/alerts.md#database-link-slow

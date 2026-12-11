@@ -16,8 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.db.model_base import ModelBase, table_info
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 OPENROUTER: Final = "openrouter"
@@ -27,10 +26,10 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 class ProviderKeyRecord(ModelBase):
-    """One provider's token, ciphertext only, in the EU platform home."""
+    """One provider's token, ciphertext only, in the database."""
 
     __tablename__ = "ai_provider_keys"
-    __table_args__ = ({"info": table_info(homes=(Home.EU,))},)
+    __table_args__ = ({"info": table_info()},)
 
     provider: Mapped[str] = mapped_column(Text, primary_key=True)
     ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
@@ -43,7 +42,7 @@ class ProviderKeyStore:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ring: FernetKeyRing | None,
         fallback: SecretStr | None = None,
     ) -> None:
@@ -58,7 +57,7 @@ class ProviderKeyStore:
         if cached is not None and time.monotonic() - cached[1] < CACHE_SECONDS:
             return cached[0]
         try:
-            async with self._transactions.begin(TenancyScope(Home.EU), read_only=True) as session:
+            async with self._transactions.begin(TenancyScope(), read_only=True) as session:
                 row = await session.get(ProviderKeyRecord, OPENROUTER)
         except Exception:  # noqa: BLE001 — a missing table or DB must not disable the fallback
             log.warning("Ключ провайдера не прочитан из базы", provider=OPENROUTER)
@@ -79,7 +78,7 @@ class ProviderKeyStore:
             raise ValueError(message)
         ciphertext = self._ring.encrypt(token)
         hint = "…" + token[-HINT_CHARACTERS:] if len(token) > 2 * HINT_CHARACTERS else "…"
-        async with self._transactions.begin(TenancyScope(Home.EU)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             statement = (
                 insert(ProviderKeyRecord)
                 .values(provider=OPENROUTER, ciphertext=ciphertext, hint=hint)
@@ -99,7 +98,7 @@ class ProviderKeyStore:
 
     async def clear_openrouter(self) -> None:
         """Remove the stored token; the fallback applies again."""
-        async with self._transactions.begin(TenancyScope(Home.EU)) as session:
+        async with self._transactions.begin(TenancyScope()) as session:
             await session.execute(
                 delete(ProviderKeyRecord).where(ProviderKeyRecord.provider == OPENROUTER)
             )

@@ -9,7 +9,6 @@ import pytest
 
 from gorbusha.core.email.messages import OutgoingEmail
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import Disposition, ObjectStorage, PresignedRequest
 from gorbusha.features.complaints.application.admin import AdminComplaints
@@ -88,7 +87,7 @@ class Moderation:
 
 
 def services(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> tuple[Complaints, AdminComplaints, MemoryObjects, MailSink, Moderation]:
     objects, mail, moderation = MemoryObjects(), MailSink(), Moderation()
     ports = PortDirectory()
@@ -102,22 +101,21 @@ def services(
         ]
     )
     notifier = ComplaintNotifier(mail, ports)  # type: ignore[arg-type]
-    storage = cast("dict[Home, ObjectStorage]", {Home.RU: objects, Home.EU: objects})
+    storage = cast("ObjectStorage", objects)
     return (
-        Complaints(homes.transactions, ports, storage, notifier),
-        AdminComplaints(homes.transactions, ports, storage, notifier),
+        Complaints(db.transactions, ports, storage, notifier),
+        AdminComplaints(db.transactions, ports, storage, notifier),
         objects,
         mail,
         moderation,
     )
 
 
-async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:  # noqa: PLR0915
-    store, user, suppliers = await seed(homes)
+async def test_the_whole_complaint_flow(db: DatabaseAccess) -> None:  # noqa: PLR0915
+    store, user, suppliers = await seed(db)
     supplier, _ = suppliers[0]
-    complaints, admin, objects, mail, moderation = services(homes)
+    complaints, admin, objects, mail, moderation = services(db)
     detail = await complaints.create(
-        Home.RU,
         store,
         user,
         ComplaintDraft(
@@ -129,7 +127,7 @@ async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:  # noqa:
         ),
     )
     complaint = detail.complaint
-    assert complaint.reference.startswith("C-RU-")
+    assert complaint.reference.startswith("C-")
     assert complaint.status == "new"
     assert complaint.target_name
     assert complaint.attachments[0].url is not None
@@ -138,14 +136,12 @@ async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:  # noqa:
 
     with pytest.raises(AppError, match="complaint_already_open"):
         await complaints.create(
-            Home.RU,
             store,
             user,
             ComplaintDraft("supplier", supplier, "fraud", "Повторная жалоба."),
         )
     with pytest.raises(AppError, match="attachments_total_too_large"):
         await complaints.create(
-            Home.RU,
             store,
             user,
             ComplaintDraft(
@@ -160,9 +156,7 @@ async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:  # noqa:
             ),
         )
     with pytest.raises(AppError, match="complaint_own_account"):
-        await complaints.create(
-            Home.RU, store, user, ComplaintDraft("store", store, "other", "На себя.")
-        )
+        await complaints.create(store, user, ComplaintDraft("store", store, "other", "На себя."))
 
     page = await admin.list(AdminQuery())
     assert page.counts["new"] == 1
@@ -181,7 +175,7 @@ async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:  # noqa:
 
     noted = await admin.history(complaint.id, HistoryEntry("comment", "Проверить оплату по счёту."))
     assert noted.events[-1].internal is True
-    own = await complaints.get(Home.RU, store, complaint.id)
+    own = await complaints.get(store, complaint.id)
     assert all(not event.internal for event in own.events)
     assert "Проверить оплату" not in [event.body for event in own.events]
 
@@ -211,7 +205,7 @@ async def test_the_whole_complaint_flow(homes: DatabaseAccess) -> None:  # noqa:
     assert decided.complaint.resolution == "Нарушение подтверждено."
     assert decided.complaint.status == "confirmed"
 
-    listed = await complaints.list(Home.RU, store)
+    listed = await complaints.list(store)
     assert [item.reference for item in listed] == [complaint.reference]
 
     closed = await admin.change_status(complaint.id, StatusChange("closed"))

@@ -19,7 +19,7 @@ from typing import Any, Final
 from sqlalchemy import delete, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.agent.application.run_sources import kept
@@ -56,7 +56,7 @@ KEPT: Final = frozenset({"ttft_ms"})
 
 
 async def record_end(
-    writers: tuple[HomeTransactions, EventOutbox],
+    writers: tuple[Transactions, EventOutbox],
     payload: TurnPayload,
     result: tuple[Ending, str, ModelAnswer | None],
     clocked: tuple[TurnTimes, datetime, bool],

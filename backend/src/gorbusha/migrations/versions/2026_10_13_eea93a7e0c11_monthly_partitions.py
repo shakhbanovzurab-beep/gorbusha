@@ -4,20 +4,17 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     quote,
     revoke_from_application,
     run_ddl,
-    runs_in,
 )
 
 revision: str = "eea93a7e0c11"
 down_revision: str | None = "72310e0e62f3"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 # Функция работает с правами роли миграций (владельца таблиц), но только по политике
 # зарегистрированной таблицы. Часы и границы — в UTC при любой зоне сессии. Новая партиция
@@ -98,7 +95,6 @@ DROP_FUNCTION = "DROP FUNCTION %(function)s(text)"
 FUNCTION = "maintain_monthly_partitions"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the partition policies and the upkeep function the application may call."""
     op.create_table(
@@ -126,7 +122,6 @@ def upgrade(scope: MigrationScope) -> None:
     run_ddl(GRANT_EXECUTE, function=FUNCTION, role=scope.application_role)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the upkeep function and the partition policies."""
     run_ddl(DROP_FUNCTION, function=FUNCTION)

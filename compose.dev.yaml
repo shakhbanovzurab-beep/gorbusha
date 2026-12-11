@@ -1,10 +1,9 @@
-# Локальное окружение Gorbusha: замена управляемых сервисов, которых у
-# хостинга пока нет (CLAUDE.md, «Hosting constraints now»). Топология повторяет
-# target architecture §4: два дома данных — два отдельных сервера PostgreSQL,
-# каждый за своим PgBouncer, и бакет S3 у каждого дома (ADR 0044), плюс общие
-# для плоскости Valkey, кэш Redis и Qdrant; Mailpit вместо SMTP-сервера.
+# Локальное окружение Gorbusha: замена управляемых сервисов для разработки и тестов
+# (CLAUDE.md, «Hosting now»). Топология повторяет
+# target architecture §4: одна база PostgreSQL за PgBouncer и один бакет S3
+# (ADR 0094), плюс Valkey, кэш на Valkey и Qdrant; Mailpit вместо SMTP-сервера.
 #
-# Запуск, остановка, сброс и соответствие домов серверам — docs/development.md.
+# Запуск, остановка и сброс — docs/development.md.
 # Все порты слушают только 127.0.0.1. Пароли ниже — локальные значения по
 # умолчанию, только для этой машины; переопределяются в .env (см. .env.example).
 
@@ -76,53 +75,28 @@ x-pgbouncer: &pgbouncer
         memory: 64m
 
 services:
-  # Российский дом: источник истины для пользователей и компаний с домом RU.
-  postgres-ru:
+  # Единственная база: источник истины для всех аккаунтов и справочника (§6, ADR 0094).
+  postgres:
     <<: *postgres
     environment:
       <<: *postgres-environment
-      GORBUSHA_HOME: ru
     volumes:
-      - postgres-ru-data:/var/lib/postgresql
-      - ./deploy/local/postgres/init-home.sh:/docker-entrypoint-initdb.d/10-init-home.sh:ro
+      - postgres-data:/var/lib/postgresql
+      - ./deploy/local/postgres/init-database.sh:/docker-entrypoint-initdb.d/10-init-database.sh:ro
     ports:
-      - "127.0.0.1:${LOCAL_POSTGRES_RU_PORT:-15432}:5432"
+      - "127.0.0.1:${LOCAL_POSTGRES_PORT:-15433}:5432"
 
-  # Европейский дом: источник истины для дома EU и таблицы справочника (§6).
-  postgres-eu:
-    <<: *postgres
-    environment:
-      <<: *postgres-environment
-      GORBUSHA_HOME: eu
-    volumes:
-      - postgres-eu-data:/var/lib/postgresql
-      - ./deploy/local/postgres/init-home.sh:/docker-entrypoint-initdb.d/10-init-home.sh:ro
-    ports:
-      - "127.0.0.1:${LOCAL_POSTGRES_EU_PORT:-15433}:5432"
-
-  pgbouncer-ru:
+  pgbouncer:
     <<: *pgbouncer
     volumes:
       - ./deploy/local/pgbouncer/start.sh:/etc/pgbouncer/start.sh:ro
       - ./deploy/local/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
-      - ./deploy/local/pgbouncer/databases-ru.ini:/etc/pgbouncer/databases.ini:ro
+      - ./deploy/local/pgbouncer/databases.ini:/etc/pgbouncer/databases.ini:ro
     depends_on:
-      postgres-ru:
+      postgres:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${LOCAL_PGBOUNCER_RU_PORT:-16432}:6432"
-
-  pgbouncer-eu:
-    <<: *pgbouncer
-    volumes:
-      - ./deploy/local/pgbouncer/start.sh:/etc/pgbouncer/start.sh:ro
-      - ./deploy/local/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
-      - ./deploy/local/pgbouncer/databases-eu.ini:/etc/pgbouncer/databases.ini:ro
-    depends_on:
-      postgres-eu:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:${LOCAL_PGBOUNCER_EU_PORT:-16433}:6432"
+      - "127.0.0.1:${LOCAL_PGBOUNCER_PORT:-16433}:6432"
 
   # Замена управляемого Valkey: потоки задач, очередь транскрипта, блокировки,
   # состояние встреч. Как у управляемого сервиса: AOF каждую секунду и
@@ -161,13 +135,14 @@ services:
           # Выше maxmemory: сверх данных процесс держит буферы и перезапись AOF.
           memory: 768m
 
-  # Кэш с вытеснением по LRU (§4.2): потеря безвредна по определению роли,
-  # поэтому без диска — ни RDB, ни AOF, ни тома; рестарт даёт холодный кэш.
+  # Кэш с вытеснением по LRU (§4.2) на образе Valkey (ADR 0094): потеря безвредна по
+  # определению роли, поэтому без диска — ни RDB, ни AOF, ни тома; рестарт даёт холодный кэш.
+  # Отдельный от Valkey задач: вытеснение по LRU не должно трогать потоки задач.
   redis-cache:
     <<: *service-defaults
-    image: redis:8.10.2-alpine
+    image: valkey/valkey:9.1.2-alpine
     command:
-      - redis-server
+      - valkey-server
       - --maxmemory
       - 256mb
       - --maxmemory-policy
@@ -179,13 +154,13 @@ services:
       - --requirepass
       - ${LOCAL_REDIS_CACHE_PASSWORD:-local-redis-cache}
     environment:
-      REDISCLI_AUTH: ${LOCAL_REDIS_CACHE_PASSWORD:-local-redis-cache}
+      VALKEYCLI_AUTH: ${LOCAL_REDIS_CACHE_PASSWORD:-local-redis-cache}
     tmpfs:
       - /data
     ports:
       - "127.0.0.1:${LOCAL_REDIS_CACHE_PORT:-16380}:6379"
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      test: ["CMD-SHELL", "valkey-cli ping | grep -qx PONG"]
       interval: 30s
       timeout: 3s
       retries: 3
@@ -233,8 +208,7 @@ services:
         limits:
           memory: 1g
 
-  # S3-совместимое хранилище: бакет у каждого дома свой — gorbusha-ru и gorbusha-eu
-  # (§4.1, ADR 0044). SeaweedFS выбран вместо MinIO, чьи образы больше не
+  # S3-совместимое хранилище: один бакет gorbusha (§4.1, ADR 0094). SeaweedFS выбран вместо MinIO, чьи образы больше не
   # публикуются (ADR 0001). Бакеты создаются при старте; автосоздание бакетов при
   # загрузке выключено, как у настоящего S3. Тесты пишут только под
   # tests/slot-<N>/ каждого бакета (ADR 0009).
@@ -245,7 +219,7 @@ services:
     command:
       - mini
       - -dir=/data
-      - -bucket=gorbusha-ru,gorbusha-eu
+      - -bucket=gorbusha
       - -s3.autoCreateBucket=false
       - -webdav=false
       - -admin.ui=false
@@ -267,8 +241,7 @@ services:
         - CMD-SHELL
         - >-
           curl -fsS -o /dev/null http://127.0.0.1:8333/healthz &&
-          curl -fsS -o /dev/null http://127.0.0.1:8888/buckets/gorbusha-ru/ &&
-          curl -fsS -o /dev/null http://127.0.0.1:8888/buckets/gorbusha-eu/
+          curl -fsS -o /dev/null http://127.0.0.1:8888/buckets/gorbusha/
       interval: 30s
       timeout: 3s
       retries: 3
@@ -372,14 +345,14 @@ services:
           memory: 384m
           cpus: "0.5"
 
-  # Redis LiveKit — координатор SFU и egress, отдельный от Valkey плоскости и эфемерный:
-  # без диска, без опубликованных портов, только в сети Compose.
+  # Координатор SFU и egress LiveKit на образе Valkey (ADR 0094), отдельный от Valkey
+  # плоскости и эфемерный: без диска, без опубликованных портов, только в сети Compose.
   livekit-redis:
     <<: *service-defaults
-    image: redis:8.10.2-alpine
+    image: valkey/valkey:9.1.2-alpine
     profiles: [meetings]
     command:
-      - redis-server
+      - valkey-server
       - --save
       - ""
       - --appendonly
@@ -391,11 +364,11 @@ services:
       - --requirepass
       - ${LOCAL_LIVEKIT_REDIS_PASSWORD:-local-livekit-redis}
     environment:
-      REDISCLI_AUTH: ${LOCAL_LIVEKIT_REDIS_PASSWORD:-local-livekit-redis}
+      VALKEYCLI_AUTH: ${LOCAL_LIVEKIT_REDIS_PASSWORD:-local-livekit-redis}
     tmpfs:
       - /data
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      test: ["CMD-SHELL", "valkey-cli ping | grep -qx PONG"]
       interval: 30s
       timeout: 3s
       retries: 3
@@ -464,8 +437,7 @@ services:
           cpus: "1.0"
 
 volumes:
-  postgres-ru-data:
-  postgres-eu-data:
+  postgres-data:
   valkey-data:
   qdrant-storage:
   qdrant-snapshots:

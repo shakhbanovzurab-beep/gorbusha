@@ -7,7 +7,6 @@ from redis.asyncio import Redis
 
 from gorbusha.core.events.relay import OutboxRelay, RelayPass
 from gorbusha.core.events.system import event_task_handlers
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.connection import connect_redis
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
 from gorbusha.core.tasks.queues import TaskQueue
@@ -30,20 +29,20 @@ def outage() -> TaskQueueUnavailableError:
 
 
 async def test_an_outage_holds_back_the_event_and_releases_the_rest_of_the_pass(
-    valkey: Redis, homes: DatabaseAccess, run_slot: RunSlot
+    valkey: Redis, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = event_bench(valkey, homes, [recording("mail.welcome", Applied())])
-    first, failed, untried = await write_notes(homes.transactions, bench.outbox, Home.EU, 3)
-    connection = run_slot.claimed.connections[Home.EU]
-    relay = OutboxRelay(bench.resources, RecordingSender(homes.databases, failures={2: outage()}))
+    bench = event_bench(valkey, db, [recording("mail.welcome", Applied())])
+    first, failed, untried = await write_notes(db.transactions, bench.outbox, 3)
+    connection = run_slot.claimed.connection
+    relay = OutboxRelay(bench.resources, RecordingSender(db.databases, failures={2: outage()}))
 
-    result = await relay.relay(Home.EU)
+    result = await relay.relay()
     rows = {row["id"]: row for row in await outbox_rows(connection)}
-    retry = await OutboxRelay(bench.resources, RecordingSender(homes.databases)).relay(Home.EU)
+    retry = await OutboxRelay(bench.resources, RecordingSender(db.databases)).relay()
     await connection.execute(
         "UPDATE outbox_messages SET available_at = now() WHERE id = %s", (failed,)
     )
-    last = await OutboxRelay(bench.resources, RecordingSender(homes.databases)).relay(Home.EU)
+    last = await OutboxRelay(bench.resources, RecordingSender(db.databases)).relay()
 
     assert result == RelayPass(published=[first], held_back=[failed], released=[untried])
     assert (rows[first]["published"], rows[first]["attempts"]) == (True, 0)
@@ -53,9 +52,7 @@ async def test_an_outage_holds_back_the_event_and_releases_the_rest_of_the_pass(
     assert rows[untried]["due_in"] <= 0
     assert retry == RelayPass(published=[untried])
     assert last == RelayPass(published=[failed])
-    held_back = bench.sample(
-        "gorbusha_outbox_held_back_total", home="eu", reason="queue_unavailable"
-    )
+    held_back = bench.sample("gorbusha_outbox_held_back_total", reason="queue_unavailable")
     assert held_back == 1
 
 
@@ -65,19 +62,19 @@ async def test_an_outage_holds_back_the_event_and_releases_the_rest_of_the_pass(
 )
 async def test_the_pause_doubles_with_each_failure_up_to_five_minutes(
     valkey: Redis,
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     run_slot: RunSlot,
     attempts_before: int,
     pause_seconds: int,
 ) -> None:
-    bench = event_bench(valkey, homes, [recording("mail.welcome", Applied())])
-    await write_notes(homes.transactions, bench.outbox, Home.RU, 1)
-    connection = run_slot.claimed.connections[Home.RU]
+    bench = event_bench(valkey, db, [recording("mail.welcome", Applied())])
+    await write_notes(db.transactions, bench.outbox, 1)
+    connection = run_slot.claimed.connection
     await connection.execute("UPDATE outbox_messages SET attempts = %s", (attempts_before,))
 
     await OutboxRelay(
-        bench.resources, RecordingSender(homes.databases, failures={1: outage()})
-    ).relay(Home.RU)
+        bench.resources, RecordingSender(db.databases, failures={1: outage()})
+    ).relay()
 
     [row] = await outbox_rows(connection)
     assert row["attempts"] == attempts_before + 1
@@ -85,61 +82,57 @@ async def test_the_pause_doubles_with_each_failure_up_to_five_minutes(
 
 
 async def test_a_silent_valkey_holds_events_back_through_the_real_sender(
-    valkey: Redis, homes: DatabaseAccess, run_slot: RunSlot
+    valkey: Redis, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = event_bench(valkey, homes, [recording("mail.welcome", Applied())])
-    await write_notes(homes.transactions, bench.outbox, Home.RU, 2)
+    bench = event_bench(valkey, db, [recording("mail.welcome", Applied())])
+    await write_notes(db.transactions, bench.outbox, 2)
     stopped = connect_redis(redis_url(closed_port()), "gorbusha-tests")
     try:
         tasks = build_task_system(stopped, CollectorRegistry(), TracerProvider())
         tasks.register(event_task_handlers(bench.resources, tasks.sender))
-        result = await OutboxRelay(bench.resources, tasks.sender).relay(Home.RU)
+        result = await OutboxRelay(bench.resources, tasks.sender).relay()
     finally:
         await stopped.aclose()
 
-    rows = await outbox_rows(run_slot.claimed.connections[Home.RU])
+    rows = await outbox_rows(run_slot.claimed.connection)
     assert (len(result.held_back), len(result.released), result.published) == (1, 1, [])
     assert [row["published"] for row in rows] == [False, False]
     assert sorted(row["attempts"] for row in rows) == [0, 1]
 
 
 async def test_an_event_type_this_image_does_not_know_waits_for_one_that_does(
-    valkey: Redis, homes: DatabaseAccess, run_slot: RunSlot
+    valkey: Redis, db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    bench = event_bench(valkey, homes, [recording("mail.welcome", Applied())])
-    connection = run_slot.claimed.connections[Home.RU]
+    bench = event_bench(valkey, db, [recording("mail.welcome", Applied())])
+    connection = run_slot.claimed.connection
     unknown = await insert_raw_event(connection, "billing.invoice.paid")
-    [known] = await write_notes(homes.transactions, bench.outbox, Home.RU, 1)
-    sender = RecordingSender(homes.databases)
+    [known] = await write_notes(db.transactions, bench.outbox, 1)
+    sender = RecordingSender(db.databases)
 
     with captured_logs() as logs:
-        result = await OutboxRelay(bench.resources, sender).relay(Home.RU)
+        result = await OutboxRelay(bench.resources, sender).relay()
 
     assert result == RelayPass(published=[known], held_back=[unknown])
     assert sender.event_ids() == [known]
     [line] = [line for line in logs.lines() if line["level"] == "error"]
     assert line["event_type"] == "billing.invoice.paid"
     assert line["event_id"] == str(unknown)
-    held_back = bench.sample(
-        "gorbusha_outbox_held_back_total", home="ru", reason="unknown_event_type"
-    )
+    held_back = bench.sample("gorbusha_outbox_held_back_total", reason="unknown_event_type")
     assert held_back == 1
 
 
 async def test_a_delivery_task_missing_from_the_process_holds_the_event_back(
-    valkey: Redis, homes: DatabaseAccess
+    valkey: Redis, db: DatabaseAccess
 ) -> None:
-    bench = event_bench(valkey, homes, [recording("mail.welcome", Applied())])
-    [event_id] = await write_notes(homes.transactions, bench.outbox, Home.EU, 1)
+    bench = event_bench(valkey, db, [recording("mail.welcome", Applied())])
+    [event_id] = await write_notes(db.transactions, bench.outbox, 1)
     without_deliveries = workbench(valkey, [])
 
     with captured_logs() as logs:
-        result = await OutboxRelay(bench.resources, without_deliveries.system.sender).relay(Home.EU)
+        result = await OutboxRelay(bench.resources, without_deliveries.system.sender).relay()
 
     assert result == RelayPass(held_back=[event_id])
     [line] = [line for line in logs.lines() if line["level"] == "error"]
     assert "UnregisteredTaskError" in line["exception"]
-    held_back = bench.sample(
-        "gorbusha_outbox_held_back_total", home="eu", reason="unregistered_delivery"
-    )
+    held_back = bench.sample("gorbusha_outbox_held_back_total", reason="unregistered_delivery")
     assert held_back == 1

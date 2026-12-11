@@ -6,7 +6,6 @@ are always served through the edge's signed download path, never from a share to
 """
 
 import asyncio
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from http import HTTPStatus
@@ -16,9 +15,8 @@ from uuid import UUID
 from sqlalchemy import select, text
 from sqlalchemy.engine import RowMapping
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home, effective_home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import Disposition, ObjectStorage
@@ -80,8 +78,8 @@ class Shares:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
-        storage: tuple[Mapping[Home, ObjectStorage], str | None],
+        transactions: Transactions,
+        storage: tuple[ObjectStorage, str | None],
         base: str,
         shortener: Shortener,
     ) -> None:
@@ -119,13 +117,13 @@ class Shares:
                     password_hash=password_hash,
                 )
             )
-        url = f"{self._base}/app/share/{principal.home.value}/{token}"
+        url = f"{self._base}/app/share/{token}"
         short = await self._shortener.shorten(url)
         return ShareLink(url=url, short_url=short, password_required=password_hash is not None)
 
-    async def public(self, home: Home, token: str) -> SharedFile:
+    async def public(self, token: str) -> SharedFile:
         """The card a visitor sees before opening the bytes."""
-        row = await self._lookup(effective_home(home), token)
+        row = await self._lookup(token)
         return SharedFile(
             name=str(row["file_name"]),
             content_type=str(row["content_type"]),
@@ -133,10 +131,9 @@ class Shares:
             password_required=row["password_hash"] is not None,
         )
 
-    async def download(self, home: Home, token: str, password: str | None) -> SharedDownload:
+    async def download(self, token: str, password: str | None) -> SharedDownload:
         """Check the password and make a signed download link for the edge."""
-        home = effective_home(home)
-        row = await self._lookup(home, token)
+        row = await self._lookup(token)
         stored = cast("str | None", row["password_hash"])
         if stored is not None:
             if not password:
@@ -147,20 +144,20 @@ class Shares:
         disposition = (
             Disposition.INLINE if opens_inline(str(row["content_type"])) else Disposition.ATTACHMENT
         )
-        signed = await self._objects[home].presign_get(
+        signed = await self._objects.presign_get(
             object_key,
             filename=str(row["file_name"]),
             disposition=disposition,
             content_type=str(row["content_type"]),
         )
         return SharedDownload(
-            url=edge_link(signed.url, home, self._download_base),
+            url=edge_link(signed.url, self._download_base),
             expires_at=signed.expires_at,
         )
 
-    async def _lookup(self, home: Home, token: str) -> RowMapping:
+    async def _lookup(self, token: str) -> RowMapping:
         """The live share row through the security-definer function."""
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             row = (
                 (
                     await session.execute(

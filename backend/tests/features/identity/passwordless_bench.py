@@ -7,7 +7,7 @@ from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 from redis.asyncio import Redis
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.port import EmailPort
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
@@ -45,7 +45,7 @@ COOKIES = CookiePolicy(secure=True, domain=None)
 
 
 def passwordless_routers(
-    transactions: HomeTransactions,
+    transactions: Transactions,
     valkey: Redis,
     accounts_of: tuple[Directory, Sessions],
     doubles: tuple[Mapping[Provider, SocialProvider], Captcha, EmailPort],

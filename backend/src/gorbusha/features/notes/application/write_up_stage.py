@@ -24,7 +24,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.notes.application.found_items import listed
@@ -109,7 +109,7 @@ class WriteUpStage:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, EventOutbox, NotesModel, TranscriptArchive],
         budget: int,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -159,7 +159,7 @@ class WriteUpStage:
                 else NotesStudio()
             )
         if archived is not None:
-            lines = await archived_spoken(self._archive, work.scope.home, archived)
+            lines = await archived_spoken(self._archive, archived)
         return Draft(
             template_id, layout, findings_run, findings, lines, consent,
             meeting.title or "",

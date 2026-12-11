@@ -9,18 +9,16 @@ confirmed (ADR 0058). Every home.
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "bdeb91c94598"
 down_revision: str | None = "e0ff4122f875"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 PENDING_ZONE_CHECK = "ck_pending_registrations_timezone_length"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the zone's mode to the accounts and the browser's zone to the registrations."""
     del scope
@@ -36,7 +34,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop both columns; a fixed zone stays as the profile's zone."""
     del scope

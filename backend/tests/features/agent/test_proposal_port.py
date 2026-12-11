@@ -23,7 +23,7 @@ from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.contracts import ProposalOrigin, ProposalRefusedError, ProposalRequest
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import calling, saying
-from tests.features.agent.turn_bench import HOME, stream_of
+from tests.features.agent.turn_bench import stream_of
 from tests.features.billing.people_bench import bearer
 
 SEARCH: Final = ("notes__search", '{"query": "digest"}')
@@ -34,8 +34,8 @@ def port_of(bench: ActionBench) -> PortProposals:
     turns = bench.turns
     cards = ActionCards(turns.catalog, turns.ports)
     effects = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
-    threads = Threads(turns.homes.transactions, (turns.ports, effects))
-    return PortProposals(turns.homes.transactions, (turns.catalog, cards, threads))
+    threads = Threads(turns.db.transactions, (turns.ports, effects))
+    return PortProposals(turns.db.transactions, (turns.catalog, cards, threads))
 
 
 async def answered(bench: ActionBench, person: uuid.UUID) -> tuple[str, uuid.UUID]:
@@ -55,7 +55,7 @@ def asked(
     """A request of the probe's write for the person, under an answer of a thread."""
     thread, reply = where
     return ProposalRequest(
-        scope=TenancyScope(HOME, person), thread_id=uuid.UUID(thread), message_id=reply,
+        scope=TenancyScope(person), thread_id=uuid.UUID(thread), message_id=reply,
         tool="tasks.create", arguments=arguments or {"query": "Call Anna"},
         origin=ProposalOrigin.PROPOSAL_PORT, origin_key=origin_key, language="en",
     )  # fmt: skip
@@ -76,7 +76,7 @@ async def test_a_slice_s_write_is_the_turn_s_card_and_executes_once(
     )
     await action_bench.queue.settle()
     history = await action_bench.turns.http.get(
-        f"/v1/agent/threads/{thread}/messages", headers=bearer((HOME, person))
+        f"/v1/agent/threads/{thread}/messages", headers=bearer(person)
     )
     rows = [(m["role"], [a["id"] for a in m["actions"]]) for m in history.json()["items"]]
 
@@ -122,7 +122,7 @@ async def test_an_artifact_reaches_the_stream_and_stays_with_the_answer(
 
     events = stream_of(await action_bench.turns.ask(person, thread, "The chat's week?"))
     history = await action_bench.turns.http.get(
-        f"/v1/agent/threads/{thread}/messages", headers=bearer((HOME, person))
+        f"/v1/agent/threads/{thread}/messages", headers=bearer(person)
     )
     expected = {
         "kind": "chat_digest", "ref": "digest-1", "alt": "The week in #launch",

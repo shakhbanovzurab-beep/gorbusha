@@ -13,7 +13,7 @@ from prometheus_client import CollectorRegistry
 
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.crypto.key_ring import EncryptionKeyMissingError, FernetKeyRing
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.check import MAIL_CHECK
 from gorbusha.core.email.delivery import MailDelivery
 from gorbusha.core.email.images import EmailImage, load_email_images
@@ -77,7 +77,7 @@ def links_of(settings: Settings) -> UnsubscribeLinks:
 
 
 def open_email(
-    settings: Settings, transactions: HomeTransactions, registry: CollectorRegistry
+    settings: Settings, transactions: Transactions, registry: CollectorRegistry
 ) -> PlatformEmail:
     """Build the mail of the process."""
     key_ring = key_ring_of(settings)

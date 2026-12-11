@@ -16,9 +16,8 @@ from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_reads import CatalogDetailFacts, CatalogReads
@@ -95,10 +94,8 @@ PRODUCT: Final = ToolSpec(
 )
 
 
-async def _kind(
-    transactions: HomeTransactions, ports: PortDirectory, home: Home, org: UUID
-) -> AccountKind | None:
-    async with transactions.begin(TenancyScope(home, org_id=org), read_only=True) as session:
+async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
+    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         facts = await ports.get(ACCOUNT_READER).account(session, org)
     return None if facts is None else facts.kind
 
@@ -172,7 +169,7 @@ def _market_detail(found: MarketDetailFacts) -> ProductDetail:
 
 
 def product_tool(
-    transactions: HomeTransactions, ports: PortDirectory
+    transactions: Transactions, ports: PortDirectory
 ) -> ReadTool[ProductArgs, ProductDetail]:
     own_reads = CatalogReads(transactions)
     market = MarketReads(transactions)
@@ -181,16 +178,12 @@ def product_tool(
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, context.scope.home, org)
+        kind = await _kind(transactions, ports, org)
         try:
             if kind is AccountKind.SUPPLIER and arguments.key:
-                return ToolResult(
-                    _own_detail(await own_reads.product(context.scope.home, org, arguments.key))
-                )
+                return ToolResult(_own_detail(await own_reads.product(org, arguments.key)))
             if kind is AccountKind.STORE and arguments.listing_id:
-                return ToolResult(
-                    _market_detail(await market.detail(context.scope.home, arguments.listing_id))
-                )
+                return ToolResult(_market_detail(await market.detail(arguments.listing_id)))
         except AppError:
             return ToolResult.failed(ToolErrorCode.NOT_FOUND)
         return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="key, listing_id")

@@ -10,13 +10,11 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     disable_user_isolation,
     enable_user_isolation,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 from gorbusha.core.db.partitions.policy import (
     MonthlyPartitions,
@@ -29,7 +27,6 @@ revision: str = "d237c5ac833f"
 down_revision: str | None = "08a5069d5388"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLE = "capture_voice_sessions"
 SESSIONS = MonthlyPartitions(TABLE, ahead_months=2, keep_months=1)
@@ -62,7 +59,6 @@ def check(sql: str, name: str) -> sa.CheckConstraint:
     return sa.CheckConstraint(sql, name=op.f(f"ck_{TABLE}_{name}"))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the conversations by month, personal by row-level security."""
     op.create_table(
@@ -87,7 +83,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, TABLE)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the conversations with their partitions."""
     revoke_from_application(scope, TABLE)

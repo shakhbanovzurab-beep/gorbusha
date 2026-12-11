@@ -7,9 +7,8 @@ import structlog
 from sqlalchemy import insert, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -46,7 +45,7 @@ class RegistrationAccountsService:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         outbox: EventOutbox,
         audit: AuditLog,
         ports: PortDirectory,
@@ -117,7 +116,6 @@ class RegistrationAccountsService:
 
     async def provision(
         self,
-        home: Home,
         account: CreatedAccount,
         user_id: UUID,
         name: str,
@@ -130,7 +128,6 @@ class RegistrationAccountsService:
         try:
             await provisioners[0].provision(
                 MailboxRequest(
-                    home=home,
                     org_id=account.account_id,
                     user_id=user_id,
                     slug=account.slug,
@@ -142,20 +139,15 @@ class RegistrationAccountsService:
             log.exception("Почта аккаунта не создана", org_id=str(account.account_id))
 
     async def registered(self, inn: str) -> bool:
-        """Whether an account of either home already holds this INN."""
-        for home in active_homes():
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
-                found = await session.scalar(
-                    text("SELECT registered_company_inn(:inn)"), {"inn": inn}
-                )
-            if bool(found):
-                return True
-        return False
+        """Whether an account already holds this INN."""
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
+            found = await session.scalar(text("SELECT registered_company_inn(:inn)"), {"inn": inn})
+        return bool(found)
 
-    async def activate(self, home: Home, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
+    async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         """Open a paid account, point it at its plan and tell billing's consumers."""
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             changed = await session.scalar(
                 update(Organization)
                 .where(Organization.id == account_id, Organization.status == "pending")

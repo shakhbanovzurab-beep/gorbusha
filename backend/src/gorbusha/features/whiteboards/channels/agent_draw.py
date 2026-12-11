@@ -28,7 +28,7 @@ from gorbusha.core.agent_tools.results import (
     ToolResult,
 )
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -226,7 +226,7 @@ def _access(context: ToolContext) -> Access | None:
     user, org = context.scope.user_id, context.scope.org_id
     if user is None or org is None:
         return None
-    return Access(context.scope.home, user, org)
+    return Access(user, org)
 
 
 def _seed() -> int:
@@ -329,7 +329,7 @@ class WhiteboardWrites:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         boards: Whiteboards,
         items: ActionItems,
         ports: PortDirectory,
@@ -411,7 +411,6 @@ class WhiteboardWrites:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         account = planned.data.get("account_id")
         access = Access(
-            context.scope.home,
             user,
             UUID(str(account)) if account is not None else None,
         )
@@ -459,7 +458,7 @@ class WhiteboardWrites:
             return DrawOutput(board_id=board_id, version=row.version, elements=len(added))
 
         try:
-            scope = TenancyScope(context.scope.home, user, access.account_id)
+            scope = TenancyScope(user, access.account_id)
             async with self._transactions.begin(scope) as session:
                 outcome = await self._items.once(
                     session, (key, DRAW.name, 1), DrawOutput, lambda: effect(session)
@@ -540,7 +539,7 @@ class WhiteboardWrites:
         title = str(planned.data["title"])
 
         async def effect(session: AsyncSession) -> BoardChanged:
-            row = await self._board(session, Access(context.scope.home, user, account_id), board_id)
+            row = await self._board(session, Access(user, account_id), board_id)
             if row is None:
                 raise AppError("whiteboard_not_found", HTTPStatus.NOT_FOUND)
             row.title = title
@@ -560,7 +559,7 @@ class WhiteboardWrites:
         board_id = UUID(planned.targets[0])
 
         async def effect(session: AsyncSession) -> BoardDeleted:
-            row = await self._board(session, Access(context.scope.home, user, account_id), board_id)
+            row = await self._board(session, Access(user, account_id), board_id)
             if row is None:
                 raise AppError("whiteboard_not_found", HTTPStatus.NOT_FOUND)
             await session.execute(delete(Whiteboard).where(Whiteboard.id == board_id))
@@ -654,9 +653,7 @@ class WhiteboardWrites:
         text = str(planned.data.get("text") or "")
 
         async def effect(session: AsyncSession) -> ElementWriteOut:
-            board = await self._board(
-                session, Access(context.scope.home, user, account_id), board_id
-            )
+            board = await self._board(session, Access(user, account_id), board_id)
             if board is None:
                 raise AppError("whiteboard_not_found", HTTPStatus.NOT_FOUND)
             row = await session.scalar(
@@ -697,7 +694,7 @@ class WhiteboardWrites:
         account_id: UUID | None,
     ) -> ToolResult[ElementWriteOut]:
         try:
-            scope = TenancyScope(context.scope.home, context.scope.user_id, account_id)
+            scope = TenancyScope(context.scope.user_id, account_id)
             async with self._transactions.begin(scope) as session:
                 outcome = await self._items.once(
                     session, (key, tool, 1), ElementWriteOut, lambda: effect(session)
@@ -719,7 +716,7 @@ class WhiteboardWrites:
         effect: Callable[[AsyncSession], Awaitable[O]],
     ) -> ToolResult[O]:
         try:
-            scope = TenancyScope(context.scope.home, context.scope.user_id, context.scope.org_id)
+            scope = TenancyScope(context.scope.user_id, context.scope.org_id)
             async with self._transactions.begin(scope) as session:
                 outcome = await self._items.once(
                     session, (key, tool, 1), output, lambda: effect(session)

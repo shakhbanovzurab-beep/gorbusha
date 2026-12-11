@@ -13,10 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.contracts import MeetingNotFoundError
-from gorbusha.features.notes.infrastructure.meeting_records import (
-    MEETING_RESOURCE,
-    MeetingRecord,
-)
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
 from gorbusha.features.workspaces.contracts import AccessPolicy, Viewer
 
 
@@ -49,7 +46,7 @@ async def meeting_scope(
     row = found.first()
     if row is None:
         raise MeetingNotFoundError
-    return TenancyScope(reader.home, reader.user_id, row.org_id)
+    return TenancyScope(reader.user_id, row.org_id)
 
 
 async def meeting_for(

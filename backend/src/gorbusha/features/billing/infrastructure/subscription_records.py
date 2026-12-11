@@ -1,7 +1,7 @@
-"""A person's subscription and queued plans in their home (revision `a4c2e8f61b93`).
+"""A person's subscription and queued plans (revision `a4c2e8f61b93`).
 
-Both tables are personal by row-level security. The plan is the EU catalogue's id,
-without a foreign key across homes; `version` grows with every change.
+Both tables are personal by row-level security. The plan is the catalogue's id, without
+a foreign key; `version` grows with every change.
 """
 
 from datetime import datetime

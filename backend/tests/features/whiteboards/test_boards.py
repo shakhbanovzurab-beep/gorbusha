@@ -5,37 +5,34 @@ import uuid
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.whiteboards.application.boards import Access, SceneDraft, Whiteboards
 from tests.features.orders.test_send import seed
 from tests.harness.database_access import DatabaseAccess
 
 
-async def test_a_personal_board_and_an_account_board_do_not_leak(
-    homes: DatabaseAccess,
-) -> None:
-    store, user, _ = await seed(homes)
-    boards = Whiteboards(homes.transactions)
-    personal = Access(Home.RU, user)
-    account = Access(Home.RU, user, store)
+async def test_a_personal_board_and_an_account_board_do_not_leak(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
+    boards = Whiteboards(db.transactions)
+    personal = Access(user)
+    account = Access(user, store)
 
     mine = await boards.create(personal, "Мои мысли")
     shared = await boards.create(account, "Команда")
-    other = Access(Home.RU, uuid.uuid4(), store)
+    other = Access(uuid.uuid4(), store)
 
     assert [item.id for item in await boards.list(account)] == [shared.id, mine.id]
     assert [item.id for item in await boards.list(other)] == [shared.id]
-    assert [item.id for item in await boards.list(Access(Home.RU, uuid.uuid4()))] == []
+    assert [item.id for item in await boards.list(Access(uuid.uuid4()))] == []
     with pytest.raises(AppError, match="whiteboard_not_found"):
-        await boards.read(Access(Home.RU, uuid.uuid4()), shared.id)
+        await boards.read(Access(uuid.uuid4()), shared.id)
 
 
 async def test_a_scene_saves_once_per_version_and_duplicates_with_its_content(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
 ) -> None:
-    store, user, _ = await seed(homes)
-    boards = Whiteboards(homes.transactions)
-    access = Access(Home.RU, user, store)
+    store, user, _ = await seed(db)
+    boards = Whiteboards(db.transactions)
+    access = Access(user, store)
     board = await boards.create(access, "Схема")
     elements = [{"id": "a", "version": 1, "type": "rectangle"}]
 

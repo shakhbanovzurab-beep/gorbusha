@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -77,7 +77,7 @@ class ApiKeys:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._transactions = transactions
@@ -85,7 +85,7 @@ class ApiKeys:
 
     async def all(self, access: ApiAccess) -> tuple[KeyFacts, ...]:
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id), read_only=True
+            TenancyScope(access.user_id, access.account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
@@ -119,7 +119,7 @@ class ApiKeys:
             rate_limit_per_minute=rate,
         )
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             session.add(record)
         return _facts(record, now, secret=issued.secret)
@@ -128,7 +128,7 @@ class ApiKeys:
         """Change an active key; a revoked or expired one stays as it is."""
         now = self._clock()
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             record = await _key(session, access.account_id, key_id, lock=True)
             if status_of(record.status, record.expires_at, now) is not ApiKeyStatus.ACTIVE:
@@ -146,7 +146,7 @@ class ApiKeys:
     async def revoke(self, access: ApiAccess, key_id: UUID) -> KeyFacts:
         now = self._clock()
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             record = await _key(session, access.account_id, key_id, lock=True)
             record.status = ApiKeyStatus.REVOKED.value
@@ -154,7 +154,7 @@ class ApiKeys:
 
     async def delete(self, access: ApiAccess, key_id: UUID) -> None:
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             record = await _key(session, access.account_id, key_id, lock=True)
             await session.delete(record)

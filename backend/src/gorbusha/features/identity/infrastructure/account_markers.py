@@ -2,10 +2,9 @@
 
 A ban, freeze, deletion request, password change or "sign out everywhere" writes the
 account's token version and state here for the life of an access token (30 minutes);
-the authenticator reads it after checking the signature, about 1 ms in the EU, where a
-read of the Russian home would cost four round trips of 45 ms. If Valkey does not answer
+the authenticator reads it after checking the signature, in about 1 ms. If Valkey does not answer
 within 20 ms the request passes on its signature alone: a revoked access token then lives
-until it expires, while refresh still reads the home (ADR 0045 point 2).
+until it expires, while refresh still reads the database (ADR 0045 point 2).
 """
 
 import asyncio

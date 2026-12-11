@@ -20,15 +20,13 @@ from decimal import Decimal
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import MigrationScope, runs_in
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.migration_scope import MigrationScope
 from gorbusha.core.kernel.ids import new_id
 
 revision: str = "d5e2a7c9f4b1"
 down_revision: str | None = "c3d8f1a0b6e4"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = (Home.EU,)
 
 UNIT = "ck_provider_prices_unit_known"
 UNITS = (
@@ -88,7 +86,6 @@ PRICES = sa.table(
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Admit the audio token units, then append the seed prices, in force from now."""
     op.drop_constraint(op.f(UNIT), "provider_prices", type_="check")
@@ -105,7 +102,6 @@ def upgrade(scope: MigrationScope) -> None:
     )  # fmt: skip
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Remove the seed prices this revision appended and the audio token units."""
     for provider, model, unit, _ in SEEDS:

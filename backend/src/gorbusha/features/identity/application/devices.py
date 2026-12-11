@@ -1,7 +1,7 @@
 """The person's devices: their live sessions, one ended, or all but this one (FM-5).
 
 A device is a refresh family that is neither revoked nor expired. Ending one revokes its
-family in the home and marks it in Valkey, so its live access token stops on its next
+family in the database and marks it in Valkey, so its live access token stops on its next
 request too. Another person's session id answers 404, like an unknown one (the draft's
 anti-IDOR rule).
 """
@@ -15,7 +15,7 @@ from uuid import UUID
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, Row, Select, Table, select, update
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.pagination.cursor import CursorCodec
@@ -54,7 +54,7 @@ class Devices:
     """List and end the person's sessions."""
 
     def __init__(
-        self, transactions: HomeTransactions, markers: AccountMarkers, outbox: EventOutbox
+        self, transactions: Transactions, markers: AccountMarkers, outbox: EventOutbox
     ) -> None:
         self._transactions = transactions
         self._markers = markers

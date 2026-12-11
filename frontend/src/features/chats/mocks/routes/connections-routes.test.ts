@@ -21,14 +21,13 @@ beforeEach(() => {
 });
 
 describe("chats settings and list", () => {
-  it("answers the served messengers, the data home and the retention", async () => {
+  it("answers the served messengers and the retention", async () => {
     const { status, body } = await call(settingsRoute, "GET", "/v1/workspaces/x/chats/settings", {
       params: { id: LUMEN },
     });
     const settings = body as ChatSettings;
     expect(status).toBe(200);
     expect(settings.messengers.map((m) => m.messenger)).toEqual(["telegram", "slack"]);
-    expect(settings.home).toBe("eu");
     expect(settings.retention_days).toBe(90);
   });
 

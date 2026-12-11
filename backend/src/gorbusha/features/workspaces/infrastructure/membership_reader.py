@@ -23,7 +23,7 @@ ACTIVE_WORKSPACE = "active"
 
 
 class MembershipDirectory:
-    """Reads a person's memberships in the home of the transaction."""
+    """Reads a person's memberships in the database of the transaction."""
 
     async def active(self, session: AsyncSession, user_id: UUID) -> tuple[ActiveMembership, ...]:
         """The person's active memberships."""
@@ -66,7 +66,7 @@ class MembershipDirectory:
 
 
 class WorkspaceDirectory:
-    """Reads workspaces and their projects in the home of the transaction."""
+    """Reads workspaces and their projects in the database of the transaction."""
 
     async def workspaces(
         self, session: AsyncSession, org_ids: Collection[UUID]

@@ -58,7 +58,7 @@ class RoomLinks(Protocol):
         event_ref: str,
         title: str | None,
     ) -> RoomLink:
-        """The room of the event, made once per `event_ref` in the owner's scope and home."""
+        """The room of the event, made once per `event_ref` in the owner's scope."""
         ...
 
     async def link(self, session: AsyncSession, owner_id: UUID, room_id: UUID) -> RoomLink:

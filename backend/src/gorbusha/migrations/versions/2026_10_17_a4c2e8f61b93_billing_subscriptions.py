@@ -15,7 +15,6 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     FunctionArgument,
     MigrationScope,
     disable_user_isolation,
@@ -24,14 +23,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_application,
     open_function,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "a4c2e8f61b93"
 down_revision: str | None = "f1b7c3e9a05d"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TABLES = ("subscriptions", "subscription_segments")
 HOLDERS = "billing_plan_holders"
@@ -64,7 +61,6 @@ def moment(name: str, *, nullable: bool = False) -> sa.Column[datetime]:
     return sa.Column(name, sa.DateTime(timezone=True), server_default=default, nullable=nullable)
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the subscriptions and their queued plans, personal by row-level security."""
     op.create_table(
@@ -114,7 +110,6 @@ def upgrade(scope: MigrationScope) -> None:
     open_function(HOLDERS, HOLDERS_ARGUMENTS, (scope.application_role,))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the holder counts, the queued plans and the subscriptions."""
     drop_function(HOLDERS, HOLDERS_ARGUMENTS)

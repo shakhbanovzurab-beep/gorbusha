@@ -13,7 +13,7 @@ from sqlalchemy import MetaData, Table
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS, handler_problems
 from gorbusha.core.account_data.spec import AccountDataSpec
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.account_data import CoreAccountData
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.ports.keys import PortBinding
@@ -48,7 +48,7 @@ def holds_person(table: Table) -> bool:
     )
 
 
-def core_account_data_bindings(transactions: HomeTransactions) -> tuple[PortBinding[Any], ...]:
+def core_account_data_bindings(transactions: Transactions) -> tuple[PortBinding[Any], ...]:
     """Core's own erasure handler, bound beside the slices' ones."""
     return (ACCOUNT_DATA_HANDLERS.bind(CoreAccountData(transactions)),)
 

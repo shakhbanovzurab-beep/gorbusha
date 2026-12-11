@@ -2,9 +2,8 @@
 
 The draft signs `sub` (the user id), `typ`, `tv` (the token version, 0 when absent),
 `iat` and `exp`; refresh tokens add `fid` (the session family) and `jti`. v2 keeps every
-claim, so tokens issued before the cutover stay valid, and adds `home`. A draft token has
-no `home`: identity resolves it through the directory for the ≤ 30 minutes such access
-tokens live. Encoding and signatures are infrastructure; this module only turns a
+claim, so tokens issued before the cutover stay valid; a `home` claim of earlier v2 tokens is
+ignored (ADR 0094). Encoding and signatures are infrastructure; this module only turns a
 verified payload into claims and claims into a payload.
 """
 
@@ -14,8 +13,6 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Final
 from uuid import UUID
-
-from gorbusha.core.kernel.homes import Home, effective_home
 
 ACCESS_TOKEN_LIFETIME: Final = timedelta(minutes=30)
 REFRESH_TOKEN_LIFETIME: Final = timedelta(days=7)
@@ -41,8 +38,6 @@ class AccessClaims:
     """Who a request acts for."""
 
     user_id: UUID
-    # None — токен черновика: дом ищется в каталоге.
-    home: Home | None
     token_version: int
     issued_at: datetime
     expires_at: datetime
@@ -55,7 +50,6 @@ class RefreshClaims:
     """Which session family a refresh token belongs to, and which of its tokens it is."""
 
     user_id: UUID
-    home: Home | None
     token_version: int
     family_id: UUID
     token_id: str
@@ -84,7 +78,6 @@ def access_claims(payload: Mapping[str, object]) -> AccessClaims:
     _expect_kind(payload, TokenKind.ACCESS)
     return AccessClaims(
         user_id=_uuid(payload, "sub"),
-        home=_home(payload),
         token_version=_token_version(payload),
         issued_at=_time(payload, "iat"),
         expires_at=_time(payload, "exp"),
@@ -100,7 +93,6 @@ def refresh_claims(payload: Mapping[str, object]) -> RefreshClaims:
         raise InvalidTokenError("refresh_without_jti")
     return RefreshClaims(
         user_id=_uuid(payload, "sub"),
-        home=_home(payload),
         token_version=_token_version(payload),
         family_id=_uuid(payload, "fid"),
         token_id=token_id,
@@ -117,8 +109,6 @@ def _common_payload(kind: TokenKind, claims: AccessClaims | RefreshClaims) -> di
         "iat": int(claims.issued_at.timestamp()),
         "exp": int(claims.expires_at.timestamp()),
     }
-    if claims.home is not None:
-        payload["home"] = claims.home.value
     return payload
 
 
@@ -135,15 +125,6 @@ def _uuid(payload: Mapping[str, object], claim: str) -> UUID:
         return UUID(value)
     except ValueError as error:
         raise InvalidTokenError(f"malformed_{claim}") from error
-
-
-def _home(payload: Mapping[str, object]) -> Home | None:
-    value = payload.get("home")
-    if value is None:
-        return None
-    if not isinstance(value, str) or value not in Home:
-        raise InvalidTokenError("unknown_home")
-    return effective_home(Home(value))
 
 
 def _token_version(payload: Mapping[str, object]) -> int:

@@ -14,10 +14,9 @@ from sqlalchemy import Row, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.core.ports.directory import PortDirectory
@@ -45,7 +44,7 @@ class OpenOrderService:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory | None = None,
         outbox: EventOutbox | None = None,
     ) -> None:
@@ -53,13 +52,7 @@ class OpenOrderService:
         self._ports = ports
         self._outbox = outbox
 
-    async def list(
-        self,
-        home: Home,
-        org_id: UUID,
-        kind: str,
-        filters: OpenOrderFilter,
-    ) -> OpenOrderPage:
+    async def list(self, org_id: UUID, kind: str, filters: OpenOrderFilter) -> OpenOrderPage:
         size = max(1, min(filters.limit, MAX_LIMIT))
         side = Order.org_id == org_id if kind == "store" else Order.supplier_org_id == org_id
         conditions: list[Any] = [side]
@@ -77,9 +70,7 @@ class OpenOrderService:
                 )
             )
         total = func.coalesce(func.sum(OrderItem.price * OrderItem.quantity), 0).label("total")
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             rows = (
                 await session.execute(
                     select(Order, total)
@@ -115,7 +106,7 @@ class OpenOrderService:
         return None if row is None else _order(row.Order, Decimal(row.total))
 
     async def stores(
-        self, home: Home, supplier_id: UUID, *, limit: int = 50, cursor: str | None = None
+        self, supplier_id: UUID, *, limit: int = 50, cursor: str | None = None
     ) -> tuple[tuple[OpenStore, ...], str | None]:
         size = max(1, min(limit, MAX_LIMIT))
         border = datetime.now(UTC) - timedelta(days=30)
@@ -144,7 +135,7 @@ class OpenOrderService:
                 )
             )
         async with self._transactions.begin(
-            TenancyScope(home, org_id=supplier_id), read_only=True
+            TenancyScope(org_id=supplier_id), read_only=True
         ) as session:
             rows = (
                 await session.execute(
@@ -170,7 +161,6 @@ class OpenOrderService:
 
     async def transition(
         self,
-        home: Home,
         org_id: UUID,
         kind: str,
         user_id: UUID,
@@ -178,49 +168,46 @@ class OpenOrderService:
     ) -> OpenOrder:
         if self._ports is None or self._outbox is None:
             raise NotImplementedError
-        actor = ActorContext(home, org_id, user_id, AccountKind(kind))
+        actor = ActorContext(org_id, user_id, AccountKind(kind))
         facts = await OrdersView(self._transactions, self._ports, self._outbox).transition(
             actor, change.order_id, change.status
         )
         return _facts(facts)
 
-    async def create(self, home: Home, org_id: UUID, draft: OpenOrderDraft) -> OpenOrder:
+    async def create(self, org_id: UUID, draft: OpenOrderDraft) -> OpenOrder:
         if self._ports is None or self._outbox is None:
             raise NotImplementedError
         if draft.idempotency_key is not None:
             existing = await self.by_idempotency_key(
-                home, org_id, draft.idempotency_key, draft.request_hash
+                org_id, draft.idempotency_key, draft.request_hash
             )
             if existing is not None:
                 return existing
         drafts = Drafts(self._transactions, self._ports)
-        if await drafts.list(home, org_id):
+        if await drafts.list(org_id):
             raise AppError("draft_in_progress", HTTPStatus.CONFLICT)
-        created = await self._new_draft(drafts, home, org_id, draft.user_id)
+        created = await self._new_draft(drafts, org_id, draft.user_id)
         try:
-            return await self._send(drafts, home, org_id, draft, created)
+            return await self._send(drafts, org_id, draft, created)
         except IntegrityError:
-            existing = await self._replayed(drafts, home, org_id, draft, created)
+            existing = await self._replayed(drafts, org_id, draft, created)
             if existing is not None:
                 return existing
             raise
         except Exception:
             with suppress(Exception):
-                await drafts.discard_open(home, org_id, created.id)
+                await drafts.discard_open(org_id, created.id)
             raise
 
-    async def _new_draft(
-        self, drafts: Drafts, home: Home, org_id: UUID, user_id: UUID
-    ) -> DraftFacts:
+    async def _new_draft(self, drafts: Drafts, org_id: UUID, user_id: UUID) -> DraftFacts:
         try:
-            return await drafts.create(home, org_id, user_id)
+            return await drafts.create(org_id, user_id)
         except IntegrityError as error:
             raise AppError("draft_in_progress", HTTPStatus.CONFLICT) from error
 
     async def _send(
         self,
         drafts: Drafts,
-        home: Home,
         org_id: UUID,
         draft: OpenOrderDraft,
         created: DraftFacts,
@@ -229,19 +216,16 @@ class OpenOrderService:
             raise NotImplementedError
         if draft.comment or draft.delivery:
             await drafts.patch(
-                home,
                 org_id,
                 created.id,
                 DraftPatch(delivery=draft.delivery, comment=draft.comment),
             )
         added = await drafts.add_items(
-            home,
             org_id,
             created.id,
             [AddLine(draft.supplier_id, line.product_id, line.quantity) for line in draft.lines],
         )
         orders = await DraftSender(self._transactions, self._ports, self._outbox).send(
-            home,
             org_id,
             draft.user_id,
             added.id,
@@ -254,41 +238,32 @@ class OpenOrderService:
     async def _replayed(
         self,
         drafts: Drafts,
-        home: Home,
         org_id: UUID,
         draft: OpenOrderDraft,
         created: DraftFacts,
     ) -> OpenOrder | None:
         if draft.idempotency_key is None:
             return None
-        existing = await self.by_idempotency_key(
-            home, org_id, draft.idempotency_key, draft.request_hash
-        )
+        existing = await self.by_idempotency_key(org_id, draft.idempotency_key, draft.request_hash)
         if existing is not None:
             with suppress(Exception):
-                await drafts.discard_open(home, org_id, created.id)
+                await drafts.discard_open(org_id, created.id)
         return existing
 
     async def by_idempotency_key(
         self,
-        home: Home,
         org_id: UUID,
         key: str,
         request_hash: str | None = None,
     ) -> OpenOrder | None:
         """The order a previous attempt with this key created, if any."""
         total = func.coalesce(func.sum(OrderItem.price * OrderItem.quantity), 0).label("total")
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             row = (
                 await session.execute(
                     select(Order, total)
                     .outerjoin(OrderItem, OrderItem.order_id == Order.id)
-                    .where(
-                        Order.org_id == org_id,
-                        Order.api_idempotency_key == key,
-                    )
+                    .where(Order.org_id == org_id, Order.api_idempotency_key == key)
                     .group_by(Order.id)
                 )
             ).one_or_none()

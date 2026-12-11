@@ -19,7 +19,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
@@ -67,7 +67,7 @@ class Feedback:
 
     def __init__(
         self,
-        parts: tuple[HomeTransactions, PortDirectory, Threads],
+        parts: tuple[Transactions, PortDirectory, Threads],
         metrics: FeedbackMetrics,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -57,7 +57,7 @@ class Webhooks:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         guard: WebhookGuard,
         secrets: SecretBox,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -69,7 +69,7 @@ class Webhooks:
 
     async def all(self, access: ApiAccess) -> tuple[WebhookFacts, ...]:
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id), read_only=True
+            TenancyScope(access.user_id, access.account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
@@ -103,7 +103,7 @@ class Webhooks:
             created_at=now,
         )
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             session.add(record)
         return _endpoint(record, secret=secret)
@@ -117,7 +117,7 @@ class Webhooks:
         events: list[WebhookEvent] | None = None,
     ) -> WebhookFacts:
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             record = await _endpoint_record(session, access.account_id, endpoint_id, lock=True)
             if enabled is not None:
@@ -128,14 +128,14 @@ class Webhooks:
 
     async def delete(self, access: ApiAccess, endpoint_id: UUID) -> None:
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             record = await _endpoint_record(session, access.account_id, endpoint_id, lock=True)
             await session.delete(record)
 
     async def deliveries(self, access: ApiAccess, endpoint_id: UUID) -> tuple[DeliveryFacts, ...]:
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id), read_only=True
+            TenancyScope(access.user_id, access.account_id), read_only=True
         ) as session:
             await _endpoint_record(session, access.account_id, endpoint_id)
             rows = list(
@@ -152,7 +152,7 @@ class Webhooks:
         """Queue one test delivery to this endpoint; the dispatcher sends it."""
         now = self._clock()
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id)
+            TenancyScope(access.user_id, access.account_id)
         ) as session:
             endpoint = await _endpoint_record(session, access.account_id, endpoint_id)
             event = endpoint.events[0] if endpoint.events else WebhookEvent.ORDER_CREATED.value

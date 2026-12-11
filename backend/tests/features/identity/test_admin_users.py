@@ -7,7 +7,6 @@ import httpx
 from redis.asyncio import Redis
 
 from gorbusha.core.events.subscriptions import ReceivedEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.channels.subscriptions import audit_operator_action
@@ -30,8 +29,8 @@ RUSSIAN = "ivan.petrov@example.com"
 EUROPEAN = "ivan.sidorov@example.com"
 
 
-async def named(run_slot: RunSlot, home: Home, user_id: UUID, name: str) -> None:
-    await run_slot.claimed.connections[home].execute(
+async def named(run_slot: RunSlot, user_id: UUID, name: str) -> None:
+    await run_slot.claimed.connection.execute(
         "UPDATE users SET full_name = %s WHERE id = %s", (name, user_id)
     )
 
@@ -40,14 +39,14 @@ async def sign_in(bench: RegistrationBench, email: str) -> httpx.Response:
     return await bench.http.post("/v1/auth/login", json={"email": email, "password": PASSWORD})
 
 
-async def test_search_by_email_reaches_its_home_and_by_name_merges_both(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+async def test_search_finds_by_email_and_pages_by_name(
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         russian = await account(bench, run_slot, email=RUSSIAN)
-        european = await account(bench, run_slot, Home.EU, email=EUROPEAN)
-        await named(run_slot, Home.RU, russian, "Ivan Petrov")
-        await named(run_slot, Home.EU, european, "Ivan Sidorov")
+        european = await account(bench, run_slot, email=EUROPEAN)
+        await named(run_slot, russian, "Ivan Petrov")
+        await named(run_slot, european, "Ivan Sidorov")
         await sign_in_admin(bench.http)
 
         async def search(**params: str | int | None) -> httpx.Response:
@@ -61,7 +60,7 @@ async def test_search_by_email_reaches_its_home_and_by_name_merges_both(
         wildcard = (await search(name="%_")).json()
         refused = await search(email=RUSSIAN, name="ivan")
 
-    assert [(item["id"], item["home"]) for item in by_email["items"]] == [(str(european), "eu")]
+    assert [item["id"] for item in by_email["items"]] == [str(european)]
     assert [item["id"] for item in first["items"]] == [str(european)]
     assert [item["id"] for item in second["items"]] == [str(russian)]
     assert second["next_cursor"] is None
@@ -74,9 +73,9 @@ async def test_search_by_email_reaches_its_home_and_by_name_merges_both(
 
 
 async def test_block_and_unblock_end_sessions_at_once_and_leave_one_audit_event_each(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         target = await account(bench, run_slot, email=RUSSIAN)
         await sign_in_admin(bench.http)
         live = bearer((await sign_in(bench, RUSSIAN)).json()["access_token"])
@@ -110,11 +109,11 @@ async def test_block_and_unblock_end_sessions_at_once_and_leave_one_audit_event_
 
 
 async def test_an_account_banned_before_stays_closed(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         target = await account(bench, run_slot, email=RUSSIAN)
-        await run_slot.claimed.connections[Home.RU].execute(
+        await run_slot.claimed.connection.execute(
             "UPDATE users SET state = 'banned' WHERE id = %s", (target,)
         )
         await sign_in_admin(bench.http)
@@ -128,31 +127,31 @@ async def test_an_account_banned_before_stays_closed(
 
 
 async def test_the_directory_follows_a_block_and_the_audit_names_no_operator(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         target = await account(bench, run_slot)
     event = OperatorActed(
-        target_user_id=target, target_home=Home.RU, action=OperatorAction.ACCOUNT_BLOCKED,
+        target_user_id=target, action=OperatorAction.ACCOUNT_BLOCKED,
         reason_code="abuse",
     )  # fmt: skip
-    received = ReceivedEvent(event, new_id(), 1, datetime.now(UTC), TenancyScope(Home.RU, target))
-    async with homes.transactions.begin(TenancyScope(Home.EU)) as session:
+    received = ReceivedEvent(event, new_id(), 1, datetime.now(UTC), TenancyScope(target))
+    async with db.transactions.begin(TenancyScope()) as session:
         await audit_operator_action(session, received)
 
-    eu = run_slot.claimed.connections[Home.EU]
+    eu = run_slot.claimed.connection
     [entry] = await fetch_rows(eu, "SELECT state FROM directory_entries")
     [audit] = await fetch_rows(eu, "SELECT operator_id FROM operator_audit_events")
     assert (entry["state"], audit["operator_id"]) == ("frozen", None)
 
 
 async def test_the_admin_row_and_card_name_the_persons_primary_account(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         target = await account(bench, run_slot, email=RUSSIAN)
         org = uuid4()
-        async with homes.transactions.begin(TenancyScope(Home.RU, target, org)) as session:
+        async with db.transactions.begin(TenancyScope(target, org)) as session:
             session.add(
                 Organization(
                     id=org,

@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import Final, Protocol
 from uuid import UUID
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
 
 
@@ -12,7 +11,6 @@ from gorbusha.core.ports.keys import PortKey
 class MailboxRequest:
     """The account a mailbox is made for, and the fields its address comes from."""
 
-    home: Home
     org_id: UUID
     user_id: UUID
     slug: str

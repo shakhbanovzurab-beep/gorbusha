@@ -1,20 +1,17 @@
-"""Outbox gauges read from each home: unpublished events and the oldest one's age (§16.4).
+"""Outbox gauges read from the database: unpublished events and the oldest one's age (§16.4).
 
-The backlog is a property of a home's database, not of a worker, so one process — the
+The backlog is a property of the database's database, not of a worker, so one process — the
 scheduler — sets the gauges. Age matters more than count: a hundred fresh events are
-work under load, one event an hour old means delivery is broken. Each home is read on
-its own; a home out of reach keeps its last values and is reported by its own metrics.
+work under load, one event an hour old means delivery is broken. the database is read on
+its own; out of reach keeps its last values and is reported by its own metrics.
 """
-
-import asyncio
 
 from sqlalchemy import exc, func, select
 
-from gorbusha.core.db.errors import HomeUnavailableError
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.errors import DatabaseUnavailableError
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.metrics import EventMetrics
 from gorbusha.core.events.records import OutboxMessage
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.observability.outage_log import OutageLog
 
@@ -26,29 +23,23 @@ PENDING = select(
 
 
 class OutboxMonitor:
-    """Refreshes the outbox gauges of every home."""
+    """Refreshes the outbox gauges."""
 
-    def __init__(self, transactions: HomeTransactions, metrics: EventMetrics) -> None:
+    def __init__(self, transactions: Transactions, metrics: EventMetrics) -> None:
         self._transactions = transactions
         self._metrics = metrics
-        self._outages = {
-            home: OutageLog("База дома не ответила замеру outbox") for home in active_homes()
-        }
+        self._outage = OutageLog("База не ответила замеру outbox")
 
     async def refresh(self) -> bool:
-        """Read every home at once and set its gauges; False when a home did not answer."""
-        answered = await asyncio.gather(*(self._refresh_home(home) for home in active_homes()))
-        return all(answered)
-
-    async def _refresh_home(self, home: Home) -> bool:
+        """Read the outbox and set its gauges; False when the database did not answer."""
         try:
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+            async with self._transactions.begin(TenancyScope(), read_only=True) as session:
                 count, age = (await session.execute(PENDING)).one()
-        except HomeUnavailableError:
-            # Отказ дома уже записан и посчитан HomeTransactions.
+        except DatabaseUnavailableError:
+            # Отказ базы уже записан и посчитан Transactions.
             return False
         except exc.OperationalError as error:
-            self._outages[home].failed(error, home=home.value)
+            self._outage.failed(error)
             return False
-        self._metrics.set_pending(home, int(count), max(float(age), 0.0))
+        self._metrics.set_pending(int(count), max(float(age), 0.0))
         return True

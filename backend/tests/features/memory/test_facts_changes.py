@@ -7,15 +7,12 @@ import uuid
 from redis.asyncio import Redis
 from sqlalchemy import select
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.memory.application.switch import MemorySwitch
 from gorbusha.features.memory.infrastructure.metrics import CANDIDATES
 from gorbusha.features.memory.infrastructure.presence import has_memories_key
-from gorbusha.features.memory.infrastructure.records import (
-    EMBEDDING_DIMENSIONS as DIMENSIONS,
-)
+from gorbusha.features.memory.infrastructure.records import EMBEDDING_DIMENSIONS as DIMENSIONS
 from gorbusha.features.memory.infrastructure.records import (
     MemoryFactRecord,
     MemoryRefusalRecord,
@@ -29,13 +26,13 @@ URL = "/v1/agent/memory"
 
 async def rows(bench: FactsBench, person: uuid.UUID) -> dict[uuid.UUID, MemoryFactRecord]:
     """Every row of the person, ended ones too."""
-    async with bench.homes.transactions.begin(TenancyScope(Home.RU, person), read_only=True) as s:
+    async with bench.db.transactions.begin(TenancyScope(person), read_only=True) as s:
         return {row.id: row for row in await s.scalars(select(MemoryFactRecord))}
 
 
 async def traces(bench: FactsBench, person: uuid.UUID) -> int:
     """How many traces of refusals the person has."""
-    async with bench.homes.transactions.begin(TenancyScope(Home.RU, person), read_only=True) as s:
+    async with bench.db.transactions.begin(TenancyScope(person), read_only=True) as s:
         return len(list(await s.scalars(select(MemoryRefusalRecord.id))))
 
 
@@ -47,7 +44,7 @@ def counted(bench: FactsBench, source: str, answer: str) -> float | None:
 async def test_an_edit_supersedes_once_per_key_and_keeps_the_pin(facts_bench: FactsBench) -> None:
     person = uuid.uuid4()
     (fact,) = await facts_bench.add(person, [{"statement": "Lives in Moscow", "pinned": True}])
-    headers = bearer((Home.RU, person)) | {"Idempotency-Key": "edit-1"}
+    headers = bearer(person) | {"Idempotency-Key": "edit-1"}
     body = {"statement": "Lives in Berlin"}
 
     first = await facts_bench.http.patch(f"{URL}/{fact}", json=body, headers=headers)
@@ -76,7 +73,7 @@ async def test_editing_a_candidate_accepts_it_and_a_pin_alone_changes_only_the_p
     candidate, fact = await facts_bench.add(
         person, [{"statement": "Waits", "status": "candidate"}, {"statement": "Held"}]
     )
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     edited = await facts_bench.http.patch(
         f"{URL}/{candidate}",
@@ -101,7 +98,7 @@ async def test_accepting_a_candidate_replaces_what_it_proposed_to(facts_bench: F
     (candidate,) = await facts_bench.add(
         person, [{"statement": "Lives in Berlin", "status": "candidate", "replaces": old}]
     )
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     accepted = await facts_bench.http.post(f"{URL}/{candidate}/accept", headers=headers)
     again = await facts_bench.http.post(f"{URL}/{candidate}/accept", headers=headers)
@@ -122,7 +119,7 @@ async def test_forgetting_is_idempotent_and_never_reaches_another_persons_fact(
     person, other = uuid.uuid4(), uuid.uuid4()
     fact, candidate = await facts_bench.add(person, [{}, {"status": "candidate"}])
     (theirs,) = await facts_bench.add(other, [{}])
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     answers = [
         (await facts_bench.http.delete(f"{URL}/{target}", headers=headers)).status_code
@@ -145,18 +142,18 @@ async def test_forgetting_everything_deletes_every_fact_trace_and_the_summary(
         [{}, {"status": "candidate"}, {"source_kind": "imported"},
          {"status": "forgotten", "ended_reason": "forgot", "ended_at": START}],
     )  # fmt: skip
-    async with facts_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with facts_bench.db.transactions.begin(TenancyScope(person)) as session:
         session.add(MemorySummaryRecord(user_id=person, language="en"))
         session.add(
             MemoryRefusalRecord(id=uuid.uuid4(), user_id=person, embedding=[1.0] * DIMENSIONS,
                                 embedding_model="baai/bge-m3", refused_at=START)
         )  # fmt: skip
     await valkey.set(has_memories_key(person), "1")
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     done = await facts_bench.http.delete(URL, headers=headers)
     listed = (await facts_bench.http.get(URL, headers=headers)).json()
-    async with facts_bench.homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with facts_bench.db.transactions.begin(TenancyScope(person)) as session:
         summary = await session.get(MemorySummaryRecord, person)
 
     assert done.status_code == 204
@@ -176,7 +173,7 @@ async def test_the_carried_over_list_is_turned_down_in_one_go(facts_bench: Facts
             {"status": "candidate"},
         ],
     )
-    headers = bearer((Home.RU, person))
+    headers = bearer(person)
 
     done = await facts_bench.http.post(f"{URL}/imported/turn-down", headers=headers)
     stored = await rows(facts_bench, person)
@@ -190,12 +187,12 @@ async def test_the_switch_starts_on_keeps_its_moment_and_mirrors_into_the_native
     facts_bench: FactsBench,
 ) -> None:
     person = uuid.uuid4()
-    headers = bearer((Home.RU, person))
-    switch = MemorySwitch(facts_bench.homes.transactions)
+    headers = bearer(person)
+    switch = MemorySwitch(facts_bench.db.transactions)
 
     before = (await facts_bench.http.get(f"{URL}/settings", headers=headers)).json()
     off = await facts_bench.http.patch(f"{URL}/settings", json={"enabled": False}, headers=headers)
-    native = await switch.native_me(Principal(person, Home.RU, 0))
+    native = await switch.native_me(Principal(person, 0))
     unknown = await facts_bench.http.patch(f"{URL}/settings", json={"on": True}, headers=headers)
 
     assert before == {"enabled": True}

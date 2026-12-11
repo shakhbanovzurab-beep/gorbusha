@@ -1,8 +1,8 @@
 """The currency a person pays in, decided by the server from their country (draft rule).
 
-Russia pays in roubles, the countries of the euro area and their neighbours in euros, the
-rest of the world in dollars. An account without a country pays as its home suggests:
-roubles in the Russian home, dollars in the EU one. The client's choice is never trusted.
+Russia pays in roubles, the countries of the euro area and their neighbours in euros, the rest of
+the world in dollars. An account without a country pays in roubles. The client's choice is never
+trusted.
 """
 
 from typing import Final
@@ -28,8 +28,8 @@ def currency_for_country(country: str | None) -> Currency:
     return Currency.USD
 
 
-def account_currency(country: str | None, *, russian_home: bool) -> Currency:
-    """The currency of an account: by its country, else by its home."""
+def account_currency(country: str | None) -> Currency:
+    """The currency of an account: by its country, else the marketplace's own, the rouble."""
     if country:
         return currency_for_country(country)
-    return Currency.RUB if russian_home else Currency.USD
+    return Currency.RUB

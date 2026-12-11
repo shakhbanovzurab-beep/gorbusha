@@ -1,6 +1,6 @@
 """Reliability per band, as counts (decisions plan §3.5 "Online", ADR 0069 DL-D7).
 
-A day's recorded decisions of a home, grouped with what followed them, become counts per
+A day's recorded decisions of the database, grouped with what followed them, become counts per
 point, version, revision, shadow flag, band, language and source: how many decisions, and how
 many of them were followed by the careful outcome's case — a declined card, a ranked toolset
 the run called. The rule's and the fallback's rows are the baseline Jev's are compared with.

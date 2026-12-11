@@ -1,7 +1,7 @@
-"""Spend reports for the operator's screens: both homes, USD and RUB (§3.6, F6-D5).
+"""Spend reports for the operator's screens: the database, USD and RUB (§3.6, F6-D5).
 
 Application services, not routes: `studio`'s AI models screen and `identity`'s account card
-call them from their own admin routers. Every report reads `provider_costs` of both homes
+call them from their own admin routers. Every report reads `provider_costs`
 and adds them up; rubles are the sum of each row's own rubles, at the rate of its moment,
 and the rows written without a rate are counted apart. Days, weeks and months are the
 business calendar's (ADR 0058), like the counters'.
@@ -19,9 +19,8 @@ from uuid import UUID
 from sqlalchemy import Select, func, select
 
 from gorbusha.core.ai.costs.records import ProviderCost
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home, active_homes
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 ZERO: Final = Decimal(0)
@@ -85,7 +84,7 @@ class Forecast:
 
 @dataclass(frozen=True, slots=True)
 class MonthTotals:
-    """The month's calls and tokens across every model, both homes."""
+    """The month's calls and tokens across every model, the database."""
 
     calls: int
     input_tokens: int
@@ -102,9 +101,9 @@ class UserSpend:
 
 
 class SpendReports:
-    """Reports over the cost rows of both homes, by the business calendar's periods."""
+    """Reports over the cost rows, by the business calendar's periods."""
 
-    def __init__(self, transactions: HomeTransactions, business: BusinessCalendar) -> None:
+    def __init__(self, transactions: Transactions, business: BusinessCalendar) -> None:
         self._transactions = transactions
         self._business = business
 
@@ -203,8 +202,8 @@ class SpendReports:
                 totals[index] += number or 0
         return MonthTotals(*totals)
 
-    async def user_spend(self, home: Home, user_id: UUID, at: datetime) -> UserSpend:
-        """One person's spend from their home's rows."""
+    async def user_spend(self, user_id: UUID, at: datetime) -> UserSpend:
+        """One person's spend from's rows."""
         today, _ = self._business.day_window(at)
         week, _ = self._business.week_window(at)
         month, _ = self._business.month_window(at)
@@ -214,14 +213,13 @@ class SpendReports:
             func.sum(usd).filter(ProviderCost.created_at >= week),
             func.sum(usd).filter(ProviderCost.created_at >= month),
         ).where(ProviderCost.user_id == user_id, ProviderCost.created_at >= min(week, month))
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             row = (await session.execute(statement)).one()
         return UserSpend(*(value or ZERO for value in row))
 
     async def _both(self, statement: Select[*tuple[Any, ...]]) -> Sequence[Any]:
-        """The statement's rows from the RU home, then the EU home."""
+        """The statement's rows from the database."""
         rows: list[Any] = []
-        for home in active_homes():
-            async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
-                rows += (await session.execute(statement)).all()
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
+            rows += (await session.execute(statement)).all()
         return rows

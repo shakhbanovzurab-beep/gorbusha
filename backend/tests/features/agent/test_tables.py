@@ -8,7 +8,6 @@ import pytest
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.infrastructure.person_records import (
     AgentEvalCaseRecord,
@@ -35,17 +34,17 @@ def thread(person: uuid.UUID, **fields: object) -> AgentThreadRecord:
     return AgentThreadRecord(id=uuid.uuid4(), user_id=person, **values)
 
 
-async def test_a_person_never_reads_or_writes_anothers_rows(homes: DatabaseAccess) -> None:
+async def test_a_person_never_reads_or_writes_anothers_rows(db: DatabaseAccess) -> None:
     owner, other = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+    async with db.transactions.begin(TenancyScope(owner)) as session:
         session.add(thread(owner))
         session.add(AgentSettingsRecord(user_id=owner, web_search=False))
-    async with homes.transactions.begin(TenancyScope(Home.RU, other), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(other), read_only=True) as session:
         assert (await session.scalars(select(AgentThreadRecord.id))).all() == []
         assert (await session.scalars(select(AgentSettingsRecord.user_id))).all() == []
 
     with pytest.raises(DBAPIError, match="row-level security"):
-        async with homes.transactions.begin(TenancyScope(Home.RU, other)) as session:
+        async with db.transactions.begin(TenancyScope(other)) as session:
             session.add(thread(owner))
 
 
@@ -63,14 +62,14 @@ async def test_a_person_never_reads_or_writes_anothers_rows(homes: DatabaseAcces
 async def test_the_database_refuses_a_thread_breaking_its_rules(
     run_slot: RunSlot, scope_kind: str, org: uuid.UUID | None, hub: uuid.UUID | None, title: str
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
 
     with pytest.raises(psycopg.errors.CheckViolation):
         await connection.execute(THREAD, (uuid.uuid4(), uuid.uuid4(), scope_kind, org, hub, title))
 
 
 async def test_an_answer_has_a_status_and_a_tool_row_names_its_call(run_slot: RunSlot) -> None:
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     person, thread_id = uuid.uuid4(), uuid.uuid4()
     await connection.execute(THREAD, (thread_id, person, "personal", None, None, "Тред"))
     message = (
@@ -91,14 +90,12 @@ async def test_an_answer_has_a_status_and_a_tool_row_names_its_call(run_slot: Ru
             )
 
 
-async def test_deleting_a_thread_takes_its_rows_and_frees_its_actions(
-    homes: DatabaseAccess,
-) -> None:
+async def test_deleting_a_thread_takes_its_rows_and_frees_its_actions(db: DatabaseAccess) -> None:
     person = uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
     own = thread(person)
     answer, action = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(scope) as session:
+    async with db.transactions.begin(scope) as session:
         session.add(own)
         await session.flush()
         session.add(
@@ -120,9 +117,9 @@ async def test_deleting_a_thread_takes_its_rows_and_frees_its_actions(
             )
         )  # fmt: skip
         session.add(action_record(action, person, own.id))
-    async with homes.transactions.begin(scope) as session:
+    async with db.transactions.begin(scope) as session:
         await session.delete(await session.get(AgentThreadRecord, own.id))
-    async with homes.transactions.begin(scope, read_only=True) as session:
+    async with db.transactions.begin(scope, read_only=True) as session:
         assert (await session.scalars(select(AgentMessageRecord.id))).all() == []
         assert (await session.scalars(select(AgentFeedbackRecord.message_id))).all() == []
         assert (await session.scalars(select(AgentEvalCaseRecord.id))).all() == []
@@ -140,11 +137,9 @@ def action_record(
     )  # fmt: skip
 
 
-async def test_an_action_has_items_and_is_resolved_exactly_when_over(
-    homes: DatabaseAccess,
-) -> None:
+async def test_an_action_has_items_and_is_resolved_exactly_when_over(db: DatabaseAccess) -> None:
     person = uuid.uuid4()
-    scope = TenancyScope(Home.EU, person)
+    scope = TenancyScope(person)
     cases: tuple[dict[str, object], ...] = (
         {"items": []},
         {"status": "succeeded"},
@@ -155,15 +150,15 @@ async def test_an_action_has_items_and_is_resolved_exactly_when_over(
         for name, value in broken.items():
             setattr(record, name, value)
         with pytest.raises(DBAPIError, match="check constraint"):
-            async with homes.transactions.begin(scope) as session:
+            async with db.transactions.begin(scope) as session:
                 session.add(record)
 
 
-async def test_the_application_only_appends_to_the_audit(homes: DatabaseAccess) -> None:
+async def test_the_application_only_appends_to_the_audit(db: DatabaseAccess) -> None:
     person = uuid.uuid4()
-    scope = TenancyScope(Home.RU, person)
+    scope = TenancyScope(person)
     event = uuid.uuid4()
-    async with homes.transactions.begin(scope) as session:
+    async with db.transactions.begin(scope) as session:
         session.add(
             AgentAuditRecord(
                 id=event, created_at=NOW, user_id=person, action_id=uuid.uuid4(), event="proposed"
@@ -171,10 +166,10 @@ async def test_the_application_only_appends_to_the_audit(homes: DatabaseAccess) 
         )
 
     with pytest.raises(DBAPIError, match="permission denied"):
-        async with homes.transactions.begin(scope) as session:
+        async with db.transactions.begin(scope) as session:
             await session.execute(
                 update(AgentAuditRecord).where(AgentAuditRecord.id == event).values(code="x")
             )
     with pytest.raises(DBAPIError, match="permission denied"):
-        async with homes.transactions.begin(scope) as session:
+        async with db.transactions.begin(scope) as session:
             await session.execute(text("DELETE FROM agent_audit"))

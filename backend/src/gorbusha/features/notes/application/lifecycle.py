@@ -19,7 +19,7 @@ import structlog
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -42,10 +42,7 @@ from gorbusha.features.notes.domain.meetings import (
 )
 from gorbusha.features.notes.domain.minutes import seconds_between
 from gorbusha.features.notes.domain.runs import RunSource, Stage, idempotency_key, next_stage
-from gorbusha.features.notes.infrastructure.meeting_records import (
-    MEETING_RESOURCE,
-    MeetingRecord,
-)
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
 from gorbusha.features.notes.infrastructure.metrics import MeetingMetrics
 from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY, Viewer
@@ -97,7 +94,7 @@ class MeetingLifecycle:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[PortDirectory, EventOutbox, MeetingMetrics],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         starter: RunStarter | None = None,

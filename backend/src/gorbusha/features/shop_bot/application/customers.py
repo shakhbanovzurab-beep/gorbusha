@@ -6,8 +6,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.shop_bot.contracts.bot import BotUser
@@ -26,12 +25,12 @@ class CustomerFacts:
 class ShopCustomers:
     """One customer row per account and Telegram user."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def touch(self, home: Home, account_id: UUID, user: BotUser) -> CustomerFacts:
+    async def touch(self, account_id: UUID, user: BotUser) -> CustomerFacts:
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.scalar(
                 select(ShopCustomer).where(
                     ShopCustomer.account_id == account_id,
@@ -64,16 +63,16 @@ class ShopCustomers:
                 row.ai_consent_at is not None,
             )
 
-    async def set_phone(self, home: Home, account_id: UUID, customer_id: UUID, phone: str) -> None:
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+    async def set_phone(self, account_id: UUID, customer_id: UUID, phone: str) -> None:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.get(ShopCustomer, customer_id)
             if row is not None and row.account_id == account_id:
                 row.phone = phone[:32]
                 row.updated_at = datetime.now(UTC)
 
-    async def consent_ai(self, home: Home, account_id: UUID, customer_id: UUID) -> None:
+    async def consent_ai(self, account_id: UUID, customer_id: UUID) -> None:
         """Record the buyer's consent to the cross-border AI call."""
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.get(ShopCustomer, customer_id)
             if row is not None and row.account_id == account_id:
                 row.ai_consent_at = datetime.now(UTC)

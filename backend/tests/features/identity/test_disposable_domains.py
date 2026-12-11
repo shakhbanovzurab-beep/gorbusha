@@ -3,7 +3,6 @@
 import pytest
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.identity.domain import emails
 from gorbusha.features.identity.domain.emails import is_disposable, normalize_email
 from gorbusha.features.identity.domain.social import Provider
@@ -40,47 +39,46 @@ def test_a_disposable_domain_and_its_subdomains_are_recognised(
 
 
 async def test_registration_with_a_password_refuses_a_disposable_address(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         refused = await bench.http.post("/v1/auth/register", json=form(THROWAWAY))
 
     assert (refused.status_code, refused.json()["error"]["code"]) == REFUSED
     assert (
-        await fetch_rows(
-            run_slot.claimed.connections[Home.RU], "SELECT 1 FROM pending_registrations"
-        )
-        == []
+        await fetch_rows(run_slot.claimed.connection, "SELECT 1 FROM pending_registrations") == []
     )
 
 
 async def test_a_code_never_opens_a_new_account_at_a_disposable_address(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         # Начало не отказывает: иначе ответ выдал бы, есть ли аккаунт на этом адресе.
         challenge = await start(bench.http, THROWAWAY, WORLD)
-        [code] = await codes(run_slot, bench.key_ring, Home.EU)
+        [code] = await codes(run_slot, bench.key_ring)
         refused = await verify(bench.http, challenge, code)
 
     assert (refused.status_code, refused.json()["error"]["code"]) == REFUSED
 
 
 async def test_an_account_registered_before_signs_in_by_the_code_as_usual(
-    homes: DatabaseAccess,
+    db: DatabaseAccess,
     run_slot: RunSlot,
     valkey: Redis,
     redis_cache: Redis,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async with registration_bench(homes.transactions, valkey, redis_cache) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
         # Аккаунт появился до правила: на время регистрации список пуст.
         with monkeypatch.context() as patched:
             patched.setattr(emails, "DISPOSABLE_MAIL_DOMAINS", frozenset())
-            await account(bench, run_slot, Home.EU, email=THROWAWAY)
+            await account(bench, run_slot, email=THROWAWAY)
         challenge = await start(bench.http, THROWAWAY, WORLD)
         signed_in = await verify(
-            bench.http, challenge, (await codes(run_slot, bench.key_ring, Home.EU))[-1]
+            bench.http,
+            challenge,
+            (await codes(run_slot, bench.key_ring))[-1],
         )
 
     assert signed_in.status_code == 200, signed_in.text
@@ -88,13 +86,13 @@ async def test_an_account_registered_before_signs_in_by_the_code_as_usual(
 
 
 async def test_a_provider_s_disposable_address_opens_no_account(
-    homes: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
     double = ProviderDouble(
         Provider.GOOGLE, {"throwaway": identity(Provider.GOOGLE, "g-9", THROWAWAY)}
     )
     options = BenchOptions(providers={Provider.GOOGLE: double})
-    async with registration_bench(homes.transactions, valkey, redis_cache, options) as bench:
+    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
         back = await come_back(bench, Provider.GOOGLE, "throwaway")
         refused = await bench.http.post(
             "/v1/auth/social/register",
@@ -107,4 +105,4 @@ async def test_a_provider_s_disposable_address_opens_no_account(
         )
 
     assert (refused.status_code, refused.json()["error"]["code"]) == REFUSED
-    assert await fetch_rows(run_slot.claimed.connections[Home.EU], "SELECT 1 FROM users") == []
+    assert await fetch_rows(run_slot.claimed.connection, "SELECT 1 FROM users") == []

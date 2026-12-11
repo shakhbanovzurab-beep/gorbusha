@@ -7,8 +7,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.api_access.channels.http.access import ApiAccess
@@ -28,7 +27,6 @@ HOURS = 24
 class LogEntry:
     """One accepted call as the route logger hands it over."""
 
-    home: Home
     account_id: UUID
     key_id: UUID | None
     key_name: str
@@ -77,13 +75,11 @@ class OverviewFacts:
 class ApiLogs:
     """Writes one row per accepted external call and reads the account's journal."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     async def record(self, entry: LogEntry) -> None:
-        async with self._transactions.begin(
-            TenancyScope(entry.home, org_id=entry.account_id)
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=entry.account_id)) as session:
             session.add(
                 ApiRequestLogRecord(
                     id=new_id(),
@@ -124,7 +120,7 @@ class ApiLogs:
                 | (ApiRequestLogRecord.key_name.ilike(pattern, escape="\\"))
             )
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id),
+            TenancyScope(access.user_id, access.account_id),
             read_only=True,
         ) as session:
             rows = list(
@@ -153,7 +149,7 @@ class ApiLogs:
         now = datetime.now(UTC)
         border = now - timedelta(hours=HOURS)
         async with self._transactions.begin(
-            TenancyScope(access.home, access.user_id, access.account_id),
+            TenancyScope(access.user_id, access.account_id),
             read_only=True,
         ) as session:
             keys = list(

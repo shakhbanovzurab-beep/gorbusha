@@ -51,7 +51,7 @@ describe("renewSession", () => {
   });
 
   it("keeps the session through a server failure", async () => {
-    api.refreshSession.mockRejectedValue(new ApiError("unavailable", 503, "home_unavailable", null));
+    api.refreshSession.mockRejectedValue(new ApiError("unavailable", 503, "database_unavailable", null));
     updateSession({ status: "signed-in", accessToken: "t-1" });
 
     await expect(renewSession("t-1")).rejects.toBeInstanceOf(ApiError);

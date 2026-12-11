@@ -18,8 +18,7 @@ from uuid import UUID
 
 from sqlalchemy import text
 
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 
 DEFAULT_MAX_ROWS: Final = 1000
@@ -73,7 +72,7 @@ class SqlRunner:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         *,
         allowed_tables: frozenset[str],
         max_rows: int = DEFAULT_MAX_ROWS,
@@ -86,15 +85,13 @@ class SqlRunner:
         self._max_length = max_length
         self._allow_writes = allow_writes
 
-    async def run(self, home: Home, org_id: UUID, sql: str) -> SqlAnswer:
+    async def run(self, org_id: UUID, sql: str) -> SqlAnswer:
         started = time.perf_counter()
         try:
             statement = _validated(sql, self._max_length, allow_writes=self._allow_writes)
         except SqlRefusalError as refusal:
             return SqlAnswer([], [], str(refusal), _elapsed(started))
-        async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=True
-        ) as session:
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             try:
                 truncate = _truncate_target(statement, self._allowed_tables)
                 if truncate is not None:
@@ -114,7 +111,7 @@ class SqlRunner:
             except Exception:  # noqa: BLE001 — a refused query never leaks the statement
                 return SqlAnswer([], [], "query_failed", _elapsed(started))
         async with self._transactions.begin(
-            TenancyScope(home, org_id=org_id), read_only=not write
+            TenancyScope(org_id=org_id), read_only=not write
         ) as session:
             try:
                 values: list[Any]

@@ -14,7 +14,6 @@ from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     enable_company_isolation,
@@ -22,14 +21,12 @@ from gorbusha.core.db.migration_scope import (
     grant_to_sweeper,
     revoke_from_application,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "bcb26b4b0ac8"
 down_revision: str | None = "6022ff0f98af"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 KINDS = "'price', 'preorder', 'stock'"
 STATUSES = "'processing', 'ready', 'failed'"
@@ -63,7 +60,6 @@ def moment(name: str, *, default_now: bool = False, nullable: bool = False) -> s
     )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the tables, their indexes, company isolation and grants."""
     create_vendors()
@@ -343,7 +339,6 @@ def create_listings() -> None:
     op.create_index("ix_market_listings_org", "market_listings", ["org_id"])
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the catalogue tables and their isolation in reverse dependency order."""
     for table in reversed(TABLES):

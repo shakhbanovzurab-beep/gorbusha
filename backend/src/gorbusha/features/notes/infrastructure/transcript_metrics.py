@@ -4,7 +4,7 @@
 replayed, refused (a meeting gone or not kept), cut to the line's cap, or failed with
 their batch. `gorbusha_notes_transcript_lines_missing_total` counts lines capture showed
 that a settled meeting does not hold: inv-6 breaks at its first increase.
-`gorbusha_notes_unsettled{home}` holds the ended meetings older than a quarter of an hour
+`gorbusha_notes_unsettled` holds the ended meetings older than a quarter of an hour
 that no sweep settled yet: a spoken meeting among them may still have no run (inv-7).
 """
 
@@ -12,8 +12,6 @@ from enum import StrEnum
 from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge
-
-from gorbusha.core.kernel.homes import Home
 
 LINES_MISSING: Final = "gorbusha_notes_transcript_lines_missing_total"
 UNSETTLED: Final = "gorbusha_notes_unsettled"
@@ -47,7 +45,7 @@ class TranscriptMetrics:
         self._unsettled = Gauge(
             UNSETTLED,
             "Закончившиеся встречи старше четверти часа, которые обход ещё не досчитал",
-            ("home",),
+            (),
             registry=registry,
         )
 
@@ -61,6 +59,6 @@ class TranscriptMetrics:
         if count:
             self._missing.inc(count)
 
-    def unsettled(self, home: Home, count: int) -> None:
-        """The home's ended meetings still not settled after their grace."""
-        self._unsettled.labels(home=home.value).set(count)
+    def unsettled(self, count: int) -> None:
+        """the database's ended meetings still not settled after their grace."""
+        self._unsettled.set(count)

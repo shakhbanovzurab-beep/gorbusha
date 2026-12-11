@@ -6,8 +6,8 @@ an hour is queued for a rewrite, once per ten minutes, while the open goes on. A
 the box always queues one: the dialog tells the person the summary is being rewritten, and the
 box's own limit bounds the calls. The writer reads
 the facts in the person's transaction, calls the model outside it, and keeps the summary only
-when its shape holds; an empty memory writes an empty summary with no call. Memory off or a
-Russian-home person without cross-border consent writes nothing.
+when its shape holds; an empty memory writes an empty summary with no call. Memory off writes
+nothing.
 """
 
 from collections.abc import Awaitable, Callable
@@ -23,11 +23,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.calls import CallOrigin
 from gorbusha.core.ai.errors import AiCallError
-from gorbusha.core.db.transactions import HomeTransactions
-from gorbusha.core.kernel.homes import Home
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from gorbusha.features.memory.application.summary_facts import (
     NO_FACTS_DIGEST,
     HeldFacts,
@@ -86,7 +85,7 @@ class Summaries:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         collaborators: tuple[SummaryFacts, SummaryModel, PortDirectory, MemoryMetrics],
         later: tuple[SummaryQueue, Redis],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -128,20 +127,15 @@ class Summaries:
         async with self._transactions.begin(scope, read_only=True) as session:
             if not await memory_on(session, user_id):
                 return Written.OFF
-            consent = scope.home is not Home.RU or await self._ports.get(
-                CONSENT_READER
-            ).cross_border(session, user_id)
             language = await self._language(session, user_id)
             held = await self._facts.held(session, user_id)
         if not held.facts:
             await self._keep(scope, (EMPTY_SUMMARY, language, NO_FACTS_DIGEST))
             return Written.EMPTY
-        if not consent:
-            return Written.NO_CONSENT
         origin = (
             CallOrigin.INTERACTIVE if trigger is SummaryTrigger.REFRESH else CallOrigin.BACKGROUND
         )
-        summary = await self._written(Payer(scope, consent), held, language, origin)
+        summary = await self._written(Payer(scope, consent=True), held, language, origin)
         if isinstance(summary, Written):
             return summary
         await self._keep(scope, (summary, language, held.digest))

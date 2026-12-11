@@ -17,9 +17,8 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -65,9 +64,9 @@ class Complaints:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         ports: PortDirectory,
-        objects: Mapping[Home, ObjectStorage],
+        objects: ObjectStorage,
         notifier: ComplaintNotifier,
     ) -> None:
         self._transactions = transactions
@@ -76,7 +75,7 @@ class Complaints:
         self._notifier = notifier
 
     async def create(
-        self, home: Home, account_id: UUID, user_id: UUID, draft: ComplaintDraft
+        self, account_id: UUID, user_id: UUID, draft: ComplaintDraft
     ) -> ComplaintDetailFacts:
         """File the complaint with its evidence and confirm it to the person."""
         target_type = _target_type(draft.target_type)
@@ -84,12 +83,12 @@ class Complaints:
         description = _description(draft.description)
         _check_files(draft.files)
         target_name, reporter_name, reporter_email = await self._precheck(
-            home, account_id, user_id, target_type, draft.target_id, reason
+            account_id, user_id, target_type, draft.target_id, reason
         )
         complaint_id = new_id()
-        stored = await self._store(home, account_id, complaint_id, draft.files)
+        stored = await self._store(account_id, complaint_id, draft.files)
         try:
-            async with self._transactions.begin(TenancyScope(home, user_id, account_id)) as session:
+            async with self._transactions.begin(TenancyScope(user_id, account_id)) as session:
                 number = int(
                     str(await session.scalar(select(func.nextval("complaint_number_seq"))))
                 )
@@ -113,21 +112,19 @@ class Complaints:
                 session.add(row)
                 await session.flush()
                 _attachments(session, row, stored, now)
-                await self._notifier.received(
-                    session, user_id, reference(home.value, number), target_name
-                )
+                await self._notifier.received(session, user_id, reference(number), target_name)
         except IntegrityError as error:
-            await self._forget(home, stored)
+            await self._forget(stored)
             raise AppError("complaint_already_open", HTTPStatus.CONFLICT) from error
         except Exception:
-            await self._forget(home, stored)
+            await self._forget(stored)
             raise
-        return await self.get(home, account_id, complaint_id)
+        return await self.get(account_id, complaint_id)
 
-    async def list(self, home: Home, account_id: UUID) -> tuple[ComplaintFacts, ...]:
+    async def list(self, account_id: UUID) -> tuple[ComplaintFacts, ...]:
         """The account's complaints, newest first."""
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
@@ -137,13 +134,13 @@ class Complaints:
                 )
             )
             attachments = await _attachments_of(session, [row.id for row in rows])
-        urls = await self._urls(home, attachments)
-        return tuple(_facts(home, row, attachments.get(row.id, ()), urls) for row in rows)
+        urls = await self._urls(attachments)
+        return tuple(_facts(row, attachments.get(row.id, ()), urls) for row in rows)
 
-    async def get(self, home: Home, account_id: UUID, complaint_id: UUID) -> ComplaintDetailFacts:
+    async def get(self, account_id: UUID, complaint_id: UUID) -> ComplaintDetailFacts:
         """One complaint of the account with its visible history."""
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             row = await session.get(Complaint, complaint_id)
             if row is None or row.account_id != account_id:
@@ -159,15 +156,14 @@ class Complaints:
                     .order_by(ComplaintEvent.created_at, ComplaintEvent.id)
                 )
             )
-        urls = await self._urls(home, attachments)
+        urls = await self._urls(attachments)
         return ComplaintDetailFacts(
-            complaint=_facts(home, row, attachments.get(row.id, ()), urls),
+            complaint=_facts(row, attachments.get(row.id, ()), urls),
             events=tuple(_event(event) for event in events),
         )
 
-    async def _precheck(  # noqa: PLR0913, PLR0917 — the target and the reporter's context
+    async def _precheck(
         self,
-        home: Home,
         account_id: UUID,
         user_id: UUID,
         target_type: TargetKind,
@@ -177,7 +173,7 @@ class Complaints:
         if target_id == account_id:
             raise AppError("complaint_own_account", HTTPStatus.UNPROCESSABLE_ENTITY)
         async with self._transactions.begin(
-            TenancyScope(home, user_id, account_id), read_only=True
+            TenancyScope(user_id, account_id), read_only=True
         ) as session:
             target = await self._ports.get(PUBLIC_ACCOUNT_READER).public_account(session, target_id)
             if target is None or target.kind.value != target_type.value:
@@ -199,28 +195,28 @@ class Complaints:
         return target.name, name, email
 
     async def _store(
-        self, home: Home, account_id: UUID, complaint_id: UUID, files: Sequence[IncomingFile]
+        self, account_id: UUID, complaint_id: UUID, files: Sequence[IncomingFile]
     ) -> tuple[_Stored, ...]:
         stored: list[_Stored] = []
         for file in files:
             key = _key(account_id, complaint_id, file.name)
-            await self._objects[home].put(key, file.body, content_type=file.content_type)
+            await self._objects.put(key, file.body, content_type=file.content_type)
             stored.append(_Stored(key, file))
         return tuple(stored)
 
-    async def _forget(self, home: Home, stored: Sequence[_Stored]) -> None:
+    async def _forget(self, stored: Sequence[_Stored]) -> None:
         for item in stored:
             with suppress(Exception):
-                await self._objects[home].delete(item.key)
+                await self._objects.delete(item.key)
 
     async def _urls(
-        self, home: Home, attachments: Mapping[UUID, Sequence[ComplaintAttachment]]
+        self, attachments: Mapping[UUID, Sequence[ComplaintAttachment]]
     ) -> dict[UUID, str]:
         links: dict[UUID, str] = {}
         for rows in attachments.values():
             for row in rows:
                 links[row.id] = (
-                    await self._objects[home].presign_get(
+                    await self._objects.presign_get(
                         row.object_key, filename=row.name, disposition=Disposition.ATTACHMENT
                     )
                 ).url
@@ -302,16 +298,14 @@ async def _attachments_of(
 
 
 def _facts(
-    home: Home,
     row: Complaint,
     attachments: Sequence[ComplaintAttachment],
     urls: Mapping[UUID, str],
 ) -> ComplaintFacts:
     return ComplaintFacts(
         id=row.id,
-        reference=reference(home.value, row.number),
+        reference=reference(row.number),
         number=row.number,
-        home=home.value,
         account_id=row.account_id,
         submitted_by=row.submitted_by,
         reporter_name=row.reporter_name,

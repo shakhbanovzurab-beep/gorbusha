@@ -1,6 +1,6 @@
-"""Atlassian's personal data report for one home (plan §3.5, CN-D9).
+"""Atlassian's personal data report (plan §3.5, CN-D9).
 
-Every Atlassian grant of the home is reported with the moment its profile was read, through
+Every Atlassian grant of the database is reported with the moment its profile was read, through
 the token of a person whose grant works — the report API takes any person of the app's. A
 closed account's grant is erased with its apps (`provider_closed`), as nothing may stay of
 it. A changed account's profile and sites are read again. The sweep role only reads, and every
@@ -17,9 +17,8 @@ import httpx
 import structlog
 from sqlalchemy import delete, select, update
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.grant_tokens import GrantTokens
 from gorbusha.features.connectors.contracts import NeedsReconnectError
@@ -56,7 +55,7 @@ UNREADY: Final = (NeedsReconnectError, ProviderBusyError, ProviderUnavailableErr
 
 @dataclass(frozen=True, slots=True)
 class HeldAccount:
-    """One Atlassian grant of the home, as the report reads it."""
+    """One Atlassian grant of the database, as the report reads it."""
 
     grant_id: UUID
     user_id: UUID
@@ -65,9 +64,9 @@ class HeldAccount:
     profile_at: datetime
     active: bool
 
-    def scope(self, home: Home) -> TenancyScope:
+    def scope(self) -> TenancyScope:
         """The grant owner's scope."""
-        return TenancyScope(home, self.user_id, self.org_id)
+        return TenancyScope(self.user_id, self.org_id)
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,31 +89,31 @@ def profile_moment(meta: object, created_at: datetime) -> datetime:
 
 
 class AtlassianAccounts:
-    """Reports a home's Atlassian accounts and acts on Atlassian's verdicts."""
+    """Reports the database's Atlassian accounts and acts on Atlassian's verdicts."""
 
-    def __init__(self, transactions: HomeTransactions, tools: ReportTools) -> None:
+    def __init__(self, transactions: Transactions, tools: ReportTools) -> None:
         self._transactions = transactions
         self._tools = tools
 
-    async def report(self, home: Home) -> None:
-        """One cycle's report of the home; transient failures leave it for the task's retry."""
-        held = await self._held(home)
+    async def report(self) -> None:
+        """One cycle's report of the database; transient failures leave it for the task's retry."""
+        held = await self._held()
         if not held:
             return
         accounts = accounts_of([ReportedAccount(h.account_id, h.profile_at) for h in held])
         reporters = [account for account in held if account.active]
         verdicts: dict[str, Verdict] = {}
         for batch in batches(accounts):
-            answer = await self._report(home, batch, reporters)
+            answer = await self._report(batch, reporters)
             verdicts |= answer.verdicts
             if answer.cycle is not None and answer.cycle < DEFAULT_CYCLE:
                 log.warning("Atlassian назначил цикл отчёта короче недели", days=answer.cycle.days)
         for account in held:
             verdict = verdicts.get(account.account_id)
             if verdict is Verdict.CLOSED:
-                await self.close(account.scope(home), account.grant_id)
+                await self.close(account.scope(), account.grant_id)
             elif verdict is Verdict.UPDATED:
-                await self.reread(account.scope(home), account.grant_id)
+                await self.reread(account.scope(), account.grant_id)
         self._tools.metrics.reported(Provider.ATLASSIAN, len(accounts), verdicts.values())
 
     async def close(self, scope: TenancyScope, grant_id: UUID) -> None:
@@ -156,18 +155,20 @@ class AtlassianAccounts:
             await session.execute(refreshed)
 
     async def _report(
-        self, home: Home, batch: Sequence[ReportedAccount], reporters: Sequence[HeldAccount]
+        self, batch: Sequence[ReportedAccount], reporters: Sequence[HeldAccount]
     ) -> ReportAnswer:
         for reporter in reporters[:TOKEN_ATTEMPTS]:
             try:
-                token = await self._tools.tokens.access(reporter.scope(home), reporter.grant_id)
+                token = await self._tools.tokens.access(reporter.scope(), reporter.grant_id)
                 return await report_accounts(self._tools.http, token, batch)
             except NeedsReconnectError, ReportTokenRefusedError:
                 continue
-        log.error("Отчёт Atlassian не отправлен: нет токена, который он принял", home=home.value)
+        log.error(
+            "Отчёт Atlassian не отправлен: нет токена, который он принял",
+        )
         raise ProviderUnavailableError
 
-    async def _held(self, home: Home) -> list[HeldAccount]:
+    async def _held(self) -> list[HeldAccount]:
         grants = GrantRecord
         query = (
             select(
@@ -180,7 +181,7 @@ class AtlassianAccounts:
             )
             .order_by(grants.id)
         )  # fmt: skip
-        async with self._transactions.begin(TenancyScope(home), read_only=True, sweep=True) as s:
+        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as s:
             rows = (await s.execute(query)).all()
         return [
             HeldAccount(

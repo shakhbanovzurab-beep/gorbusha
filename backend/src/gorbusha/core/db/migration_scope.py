@@ -1,13 +1,10 @@
-"""What a revision knows about the home it runs in, and the helpers it uses (ADR 0010).
+"""What a revision knows about the database it runs in, and the helpers it uses (ADR 0094).
 
-The runner passes a `MigrationScope` to `upgrade` and `downgrade`. A revision declares
-`applies_to` and wraps both steps with `runs_in(applies_to)`: in another home the step is
-skipped while the revision is still stamped, so both homes stay on one revision.
-Tables are closed to the application role until a revision grants them explicitly.
+The runner passes a `MigrationScope` to `upgrade` and `downgrade`. Tables are closed to the
+application role until a revision grants them explicitly.
 """
 
-import functools
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
@@ -15,9 +12,7 @@ from alembic import op
 from sqlalchemy import DDL
 
 from gorbusha.core.db.database_roles import SWEEPER_ROLE
-from gorbusha.core.kernel.homes import Home
 
-EVERY_HOME: Final = tuple(Home)
 COMPANY_ISOLATION_POLICY: Final = "company_isolation"
 USER_ISOLATION_POLICY: Final = "user_isolation"
 SWEEPER_ACCESS_POLICY: Final = "sweeper_access"
@@ -61,40 +56,9 @@ APPLICATION_WRITES: Final[tuple[Privilege, ...]] = ("SELECT", "INSERT", "UPDATE"
 
 @dataclass(frozen=True, slots=True)
 class MigrationScope:
-    """The home a revision runs in and the role the application connects as there."""
+    """The role the application connects as, which revisions grant their tables to."""
 
-    home: Home
     application_role: str
-
-
-type MigrationStep = Callable[[MigrationScope], None]
-
-
-class ScopedStep:
-    """An `upgrade` or `downgrade` that runs only in the homes the revision applies to."""
-
-    def __init__(self, step: MigrationStep, applies_to: tuple[Home, ...]) -> None:
-        if not applies_to:
-            message = "ревизия применяется хотя бы к одному дому"
-            raise ValueError(message)
-        self.step = step
-        self.applies_to = applies_to
-        # Имя и описание шага: Alembic пишет их в строку «Running upgrade …» каждой ревизии.
-        functools.update_wrapper(self, step)
-
-    def __call__(self, scope: MigrationScope) -> None:
-        """Run the step in a home it applies to; elsewhere do nothing."""
-        if scope.home in self.applies_to:
-            self.step(scope)
-
-
-def runs_in(applies_to: tuple[Home, ...]) -> Callable[[MigrationStep], ScopedStep]:
-    """Decorate `upgrade` and `downgrade` of a revision with its `applies_to`."""
-
-    def decorate(step: MigrationStep) -> ScopedStep:
-        return ScopedStep(step, applies_to)
-
-    return decorate
 
 
 def quote(identifier: str) -> str:

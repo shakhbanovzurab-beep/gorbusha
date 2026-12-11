@@ -26,7 +26,7 @@ from gorbusha.core.agent_tools.bindings import ReadTool, WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode
 from gorbusha.core.agent_tools.spec import Reversibility
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.agent.application.action_cards import ActionCards
 from gorbusha.features.agent.application.action_rows import AuditEntry, audit
@@ -62,7 +62,7 @@ class ActionProposer:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         cards: ActionCards,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         judging: FrictionJudging | None = None,

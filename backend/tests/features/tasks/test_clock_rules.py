@@ -22,7 +22,7 @@ from gorbusha.features.tasks.domain.clocks import Span, Stopwatch, stopwatch_of
 from gorbusha.features.tasks.infrastructure.clock_records import TaskClockSpanRecord
 from tests.features.tasks.board_helpers import board, made
 from tests.features.tasks.clock_model import ClockModel
-from tests.features.tasks.task_bench import HOME, TaskBench
+from tests.features.tasks.task_bench import TaskBench
 
 T0 = datetime(2026, 10, 22, 9, tzinfo=UTC)
 # Фикстура стенда чистит базу после теста; каждый пример берёт своего человека и доску.
@@ -52,8 +52,8 @@ def shape(watch: Stopwatch | None) -> dict[str, object] | None:
 async def spans_of(bench: TaskBench, owner: uuid.UUID, task: uuid.UUID) -> list[Span]:
     """The task's spans as the database keeps them, oldest first."""
     spans = TaskClockSpanRecord
-    scope = TenancyScope(HOME, owner)
-    async with bench.homes.transactions.begin(scope, read_only=True) as session:
+    scope = TenancyScope(owner)
+    async with bench.db.transactions.begin(scope, read_only=True) as session:
         rows = await session.execute(
             select(spans.column_id, spans.started_at, spans.stopped_at)
             .where(spans.task_id == task)

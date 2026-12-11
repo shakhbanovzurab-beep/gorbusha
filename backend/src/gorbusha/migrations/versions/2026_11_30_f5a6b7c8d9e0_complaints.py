@@ -12,7 +12,6 @@ from alembic import op
 
 from gorbusha.core.db.migration_scope import (
     APPLICATION_WRITES,
-    EVERY_HOME,
     MigrationScope,
     disable_company_isolation,
     drop_function,
@@ -23,14 +22,12 @@ from gorbusha.core.db.migration_scope import (
     revoke_from_application,
     revoke_from_sweeper,
     run_ddl,
-    runs_in,
 )
 
 revision: str = "f5a6b7c8d9e0"
 down_revision: str | None = "e4f5a6b7c8d9"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 TARGETS = "'supplier', 'store'"
 REASONS = "'fraud', 'rules', 'false_info', 'service', 'suspicious', 'other'"
@@ -189,7 +186,6 @@ def _policies(scope: MigrationScope) -> None:
     open_function("complaints_account_members", ("uuid",), (scope.application_role,))
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the complaints tables, their sequence and the operator policy."""
     _complaints_table()
@@ -198,7 +194,6 @@ def upgrade(scope: MigrationScope) -> None:
     _policies(scope)
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the complaints tables, their sequence and the operator policy."""
     drop_function("complaints_account_members", ("uuid",))

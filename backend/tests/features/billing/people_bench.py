@@ -1,6 +1,6 @@
 """The person's billing routes over the entitlement bench, with stand-in sign-in and profiles.
 
-A bearer token `person:<uuid>:<home>` signs that person in; their country comes from the
+A bearer token `person:<uuid>` signs that person in; their country comes from the
 test's profile map, as identity's profile reader would give it.
 """
 
@@ -16,7 +16,6 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
@@ -37,15 +36,14 @@ from tests.features.billing.entitlement_bench import EntitlementBench
 
 
 class BearerOfTheTest:
-    """Signs in `person:<uuid>:<home>` tokens."""
+    """Signs in `person:<uuid>` tokens."""
 
     async def principal(self, bearer_token: str) -> Principal:
         """The person the token names."""
-        kind, _, rest = bearer_token.partition(":")
-        user, _, home = rest.partition(":")
+        kind, _, user = bearer_token.partition(":")
         if kind != "person":
             raise AppError("invalid_token", HTTPStatus.UNAUTHORIZED)
-        return Principal(UUID(user), Home(home), 0)
+        return Principal(UUID(user), 0)
 
 
 @dataclass
@@ -64,11 +62,8 @@ class Countries:
         del session
         return dict.fromkeys(user_ids, "Person")
 
-    async def avatar_urls(
-        self, home: Home, user_ids: Collection[UUID]
-    ) -> Mapping[UUID, str | None]:
+    async def avatar_urls(self, user_ids: Collection[UUID]) -> Mapping[UUID, str | None]:
         """The test's people have no photos."""
-        del home
         return dict.fromkeys(user_ids, None)
 
 
@@ -82,19 +77,19 @@ class PeopleBench:
     inquiries: SalesInquiries
 
 
-def bearer(person: tuple[Home, UUID]) -> dict[str, str]:
+def bearer(person: UUID) -> dict[str, str]:
     """The Authorization header of a person."""
-    home, user_id = person
-    return {"Authorization": f"Bearer person:{user_id}:{home.value}"}
+    user_id = person
+    return {"Authorization": f"Bearer person:{user_id}"}
 
 
 @pytest_asyncio.fixture
 async def people(entitlements: EntitlementBench, valkey: Redis) -> AsyncIterator[PeopleBench]:
-    """The bench over the slot's homes and Valkey."""
+    """The bench over the slot's database and Valkey."""
     countries = Countries()
     ports = PortDirectory()
     ports.install([AUTHENTICATOR.bind(BearerOfTheTest()), ACCOUNT_PROFILE_READER.bind(countries)])
-    transactions = entitlements.homes.transactions
+    transactions = entitlements.db.transactions
     meter = MinutesMeter(
         transactions, (entitlements.snapshots, ports), entitlements.clock, business=MOSCOW
     )

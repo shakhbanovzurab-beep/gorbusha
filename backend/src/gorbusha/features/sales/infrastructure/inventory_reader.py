@@ -10,7 +10,7 @@ from gorbusha.features.sales.infrastructure.records import Sale, SaleItem
 
 
 class StoreSalesReader(StoreSales):
-    """Reads the session's home; the inventory transaction carries the store's scope."""
+    """Reads the database; the inventory transaction carries the store's scope."""
 
     async def sold_lines(self, session: AsyncSession, store_org_id: UUID) -> tuple[SoldLine, ...]:
         rows = await session.execute(

@@ -9,17 +9,15 @@ those core's upkeep adds included — gets its own.
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "0dee1c02fdf7"
 down_revision: str | None = "a4c2e8f1d903"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
-def upgrade(_scope: MigrationScope) -> None:
+def upgrade(scope: MigrationScope) -> None:
     """Index the cost rows by time."""
     op.create_index(
         "ix_provider_costs_created_brin",
@@ -30,7 +28,6 @@ def upgrade(_scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
-def downgrade(_scope: MigrationScope) -> None:
+def downgrade(scope: MigrationScope) -> None:
     """Drop the index."""
     op.drop_index("ix_provider_costs_created_brin", table_name="provider_costs")

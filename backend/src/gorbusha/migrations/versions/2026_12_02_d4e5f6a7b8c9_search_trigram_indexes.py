@@ -9,13 +9,12 @@ the ones added later. The indexes only speed reads, so a downgrade drops them sa
 
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "d4e5f6a7b8c9"
 down_revision: str | None = "b7f3c1d2e9a4"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 INDEXES: tuple[tuple[str, str, str], ...] = (
     ("sessions", "ix_sessions_title_trgm", "title"),
@@ -34,7 +33,6 @@ INDEXES: tuple[tuple[str, str, str], ...] = (
 )
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add one trigram index per column the global search matches."""
     del scope
@@ -49,7 +47,6 @@ def upgrade(scope: MigrationScope) -> None:
         )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop only the search indexes; the data stays untouched."""
     del scope

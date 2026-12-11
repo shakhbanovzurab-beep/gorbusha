@@ -17,21 +17,18 @@ import sqlalchemy as sa
 from alembic import op
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     FunctionArgument,
     MigrationScope,
     drop_function,
     grant_to_sweeper,
     open_function,
     revoke_from_sweeper,
-    runs_in,
 )
 
 revision: str = "b4e8f2a6c913"
 down_revision: str | None = "a2c7e4f9b318"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 LIVE_FACTS: Final = "meetings_live_facts"
 LIVE_FACTS_ARGUMENTS: Final[tuple[FunctionArgument, ...]] = ("uuid[]",)
@@ -50,7 +47,6 @@ $$
 SWEPT: Final = ("sessions", "transcript_segments")
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Add the settled mark, the drain's facts and the sweeps' reads."""
     op.add_column("sessions", sa.Column("settled_at", sa.DateTime(timezone=True), nullable=True))
@@ -70,7 +66,6 @@ def upgrade(scope: MigrationScope) -> None:
         grant_to_sweeper(table, ("SELECT",))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the sweeps' reads, the drain's facts and the settled mark."""
     del scope

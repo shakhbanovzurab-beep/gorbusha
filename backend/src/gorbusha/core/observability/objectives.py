@@ -63,9 +63,8 @@ class LatencyRatio:
     def bad_ratio(self, window: str) -> str:
         """The share of events slower than the threshold over `window`, as PromQL."""
         total = f"sum(rate({self.histogram}_count{{{self.matchers}}}[{window}]))"
-        good = (
-            f'sum(rate({self.histogram}_bucket{{{self.matchers},le="{self.threshold}"}}[{window}]))'
-        )
+        bucket = ",".join(part for part in (self.matchers, f'le="{self.threshold}"') if part)
+        good = f"sum(rate({self.histogram}_bucket{{{bucket}}}[{window}]))"
         return f"1 - {good} / {total}"
 
 

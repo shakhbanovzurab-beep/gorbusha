@@ -16,7 +16,7 @@ from gorbusha.features.orders.infrastructure.records import Order, OrderDraft, O
 
 
 class OrdersAnalyticsReader(OrdersAnalytics):
-    """Reads the session's home; the sweep transaction sees every account."""
+    """Reads the database; the sweep transaction sees every account."""
 
     async def created_between(
         self, session: AsyncSession, start: datetime, end: datetime

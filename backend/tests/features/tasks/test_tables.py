@@ -12,7 +12,6 @@ from sqlalchemy.exc import DBAPIError
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from gorbusha.features.tasks.infrastructure.board_records import BoardRecord
@@ -51,30 +50,28 @@ def task_columns(row: ResourceRow) -> dict[str, object]:
     return {"title": "Отправить договор", "source": "meeting" if row.parent else "manual"}
 
 
-async def readable_tasks(homes: DatabaseAccess, home: Home, viewer: Viewer) -> set[uuid.UUID]:
-    scope = TenancyScope(home, viewer.user_id)
-    async with homes.transactions.begin(scope, read_only=True) as session:
+async def readable_tasks(db: DatabaseAccess, viewer: Viewer) -> set[uuid.UUID]:
+    scope = TenancyScope(viewer.user_id)
+    async with db.transactions.begin(scope, read_only=True) as session:
         query = select(TaskRecord.id).where(policy().readable(TASK_RESOURCE, viewer))
         return set(await session.scalars(query))
 
 
 @pytest.mark.isolation(resource="task")
-@pytest.mark.parametrize("home", list(Home))
 async def test_the_tasks_a_person_sees_obey_the_access_rules(
-    homes: DatabaseAccess, run_slot: RunSlot, home: Home
+    db: DatabaseAccess,
+    run_slot: RunSlot,
 ) -> None:
     async def path(viewer: Viewer) -> set[uuid.UUID]:
-        return await readable_tasks(homes, home, viewer)
+        return await readable_tasks(db, viewer)
 
-    await assert_isolated(
-        run_slot.claimed.connections[home], TASK_RESOURCE, path, task_columns, PARENTS
-    )
+    await assert_isolated(run_slot.claimed.connection, TASK_RESOURCE, path, task_columns, PARENTS)
 
 
 async def test_a_meetings_task_follows_the_meetings_audience_in_the_next_statement(
-    homes: DatabaseAccess, run_slot: RunSlot
+    db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     org, alice, bob = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     alice_seat, bob_seat, meeting, task = (uuid.uuid4() for _ in range(4))
     world = World(
@@ -92,15 +89,15 @@ async def test_a_meetings_task_follows_the_meetings_audience_in_the_next_stateme
     )
     await write_world(connection, TASK_RESOURCE, world, task_columns, PARENTS)
 
-    seen = [task in await readable_tasks(homes, Home.RU, Viewer(bob))]
+    seen = [task in await readable_tasks(db, Viewer(bob))]
     await connection.execute("DELETE FROM resource_grants WHERE resource_id = %s", (meeting,))
-    seen.append(task in await readable_tasks(homes, Home.RU, Viewer(bob)))
+    seen.append(task in await readable_tasks(db, Viewer(bob)))
     await connection.execute("UPDATE tasks SET assignee_user_id = %s WHERE id = %s", (bob, task))
-    seen.append(task in await readable_tasks(homes, Home.RU, Viewer(bob)))
+    seen.append(task in await readable_tasks(db, Viewer(bob)))
     await connection.execute(
         "DELETE FROM workspace_meeting_shares WHERE session_id = %s", (meeting,)
     )
-    seen.append(task in await readable_tasks(homes, Home.RU, Viewer(alice)))
+    seen.append(task in await readable_tasks(db, Viewer(alice)))
 
     assert seen == [True, False, True, True]
 
@@ -150,14 +147,14 @@ async def _task(
 async def test_the_database_refuses_a_task_breaking_its_rules(
     run_slot: RunSlot, fields: dict[str, object]
 ) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
 
     with pytest.raises(psycopg.errors.CheckViolation):
         await _task(connection, uuid.uuid4(), fields)
 
 
 async def test_one_task_per_action_item_of_a_meeting(run_slot: RunSlot) -> None:
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     owner, meeting, finding = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     fields = {"source": "meeting", "source_meeting_id": meeting, "source_finding_id": finding}
     await _task(connection, owner, fields)
@@ -167,7 +164,7 @@ async def test_one_task_per_action_item_of_a_meeting(run_slot: RunSlot) -> None:
 
 
 async def test_a_card_sits_in_a_column_of_its_own_board(run_slot: RunSlot) -> None:
-    connection = run_slot.claimed.connections[Home.RU]
+    connection = run_slot.claimed.connection
     person = uuid.uuid4()
     board, todo, _ = await _board_with_columns(connection, person)
     _, other_todo, _ = await _board_with_columns(connection, person)
@@ -189,7 +186,7 @@ async def test_a_card_sits_in_a_column_of_its_own_board(run_slot: RunSlot) -> No
 
 
 async def test_two_cards_of_a_column_never_share_a_place_at_commit(run_slot: RunSlot) -> None:
-    connection = run_slot.claimed.connections[Home.EU]
+    connection = run_slot.claimed.connection
     person = uuid.uuid4()
     board, todo, _ = await _board_with_columns(connection, person)
     first, second = await _task(connection, person), await _task(connection, person)
@@ -210,16 +207,16 @@ async def test_two_cards_of_a_column_never_share_a_place_at_commit(run_slot: Run
         await connection.execute(placement, (person, first, board, todo, "V0"))
 
 
-async def test_a_person_never_reads_or_writes_anothers_board(homes: DatabaseAccess) -> None:
+async def test_a_person_never_reads_or_writes_anothers_board(db: DatabaseAccess) -> None:
     owner, other = uuid.uuid4(), uuid.uuid4()
     board = BoardRecord(id=uuid.uuid4(), user_id=owner, name="Дом", icon="home")
-    async with homes.transactions.begin(TenancyScope(Home.RU, owner)) as session:
+    async with db.transactions.begin(TenancyScope(owner)) as session:
         session.add(board)
-    async with homes.transactions.begin(TenancyScope(Home.RU, other), read_only=True) as session:
+    async with db.transactions.begin(TenancyScope(other), read_only=True) as session:
         assert (await session.scalars(select(BoardRecord.id))).all() == []
 
     with pytest.raises(DBAPIError, match="row-level security"):
-        async with homes.transactions.begin(TenancyScope(Home.RU, other)) as session:
+        async with db.transactions.begin(TenancyScope(other)) as session:
             session.add(BoardRecord(id=uuid.uuid4(), user_id=owner, name="Чужая", icon="home"))
 
 

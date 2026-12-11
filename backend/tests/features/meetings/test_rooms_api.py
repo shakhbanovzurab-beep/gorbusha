@@ -5,7 +5,6 @@ import uuid
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.application.video_server import RoomSpec
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
@@ -33,7 +32,7 @@ async def start_call(bench: RoomsBench, person: uuid.UUID, room: dict[str, objec
     room_id = uuid.UUID(str(room["id"]))
     org = room["workspace_id"]
     space = None if org is None else uuid.UUID(str(org))
-    async with bench.homes.transactions.begin(TenancyScope(Home.RU, person, space)) as session:
+    async with bench.db.transactions.begin(TenancyScope(person, space)) as session:
         record = await session.get(RoomRecord, room_id)
         assert record is not None
         session.add(
@@ -186,9 +185,7 @@ async def test_switching_notes_in_a_live_call_changes_the_mark_first(
     assert {"notes": False, "recording": False} in marks
 
 
-async def test_an_account_room_is_shared_by_the_accounts_members(
-    rooms_bench: RoomsBench,
-) -> None:
+async def test_an_account_room_is_shared_by_the_accounts_members(rooms_bench: RoomsBench) -> None:
     org, owner, mate, stranger = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     rooms_bench.people.account_of.update({owner: org, mate: org})
     panel = {"X-Portal-Role": "supplier"}

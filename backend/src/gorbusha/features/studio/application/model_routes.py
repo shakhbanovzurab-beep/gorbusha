@@ -164,13 +164,13 @@ class StudioModelRoutes:
         allowance = self._ports.get(TOKEN_ALLOWANCE)
         fell_back = False
         if picked.model.tier is Tier.FRONTIER:
-            frontier = await allowance.decision(person.home, person.user_id, ModelTier.FRONTIER)
+            frontier = await allowance.decision(person.user_id, ModelTier.FRONTIER)
             if frontier.route is not TokenRoute.FALL_BACK:
                 return picked, frontier.route
             picked, fell_back = allowance_used(*call, catalogue), True
         if call[0] in BACKGROUND_ROLES:
             return picked, TokenRoute.FALL_BACK if fell_back else TokenRoute.WITHIN_ALLOWANCE
-        standard = await allowance.decision(person.home, person.user_id, ModelTier.STANDARD)
+        standard = await allowance.decision(person.user_id, ModelTier.STANDARD)
         if standard.route is TokenRoute.STOP:
             limit = standard.reason or TokenLimit.STANDARD_DAY
             raise TokenLimitError(limit.value)

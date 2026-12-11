@@ -23,11 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.access.shareable import ShareableResource
 from gorbusha.core.events.domain_event import EventCode
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.keys import PortKey
-from gorbusha.features.workspaces.contracts.directory import (
-    PublicStore as PublicStore,
-)
+from gorbusha.features.workspaces.contracts.directory import PublicStore as PublicStore
 from gorbusha.features.workspaces.contracts.directory import (
     StoreDirectoryReader as StoreDirectoryReader,
 )
@@ -168,7 +165,6 @@ class RegistrationAccounts(Protocol):
 
     async def provision(
         self,
-        home: Home,
         account: CreatedAccount,
         user_id: UUID,
         name: str,
@@ -178,10 +174,10 @@ class RegistrationAccounts(Protocol):
         ...
 
     async def registered(self, inn: str) -> bool:
-        """Whether an account of either home already holds this INN."""
+        """Whether an account already holds this INN."""
         ...
 
-    async def activate(self, home: Home, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
+    async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         """Make the paid account active, point it at its plan and resume it."""
         ...
 
@@ -335,7 +331,7 @@ class AccountReader(Protocol):
         ...
 
     async def all_accounts(self, session: AsyncSession) -> tuple[AccountFacts, ...]:
-        """Every account of the home, for a platform-wide derived projection."""
+        """Every account of the database, for a platform-wide derived projection."""
         ...
 
 
@@ -446,7 +442,7 @@ class MembershipReader(Protocol):
     """A person's memberships, read in the caller's transaction and never cached (§7)."""
 
     async def active(self, session: AsyncSession, user_id: UUID) -> tuple[ActiveMembership, ...]:
-        """The person's active memberships in the home of the transaction."""
+        """The person's active memberships in the database of the transaction."""
         ...
 
     async def has_memberships(self, session: AsyncSession, user_id: UUID) -> bool:

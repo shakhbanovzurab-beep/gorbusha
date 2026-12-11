@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from gorbusha.core.ai.calls import CallClass, ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.requests import ReasoningEffort
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.token_admission import standard_tokens
 from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS
@@ -95,7 +95,7 @@ def tier_of(route: TurnRoute | None) -> str:
 
 
 async def studio_route(
-    parts: tuple[PortDirectory, HomeTransactions],
+    parts: tuple[PortDirectory, Transactions],
     principal: Principal,
     call: tuple[ModelRole, str | None, frozenset[ModelCapability]],
     *,
@@ -108,8 +108,8 @@ async def studio_route(
     routes = ports.all(MODEL_ROUTES)
     if not routes:
         return None, (await standard_tokens(ports, principal)).value
-    plan = await ports.get(ENTITLEMENTS).snapshot(principal.home, principal.user_id)
-    person = RoutePerson(principal.home, principal.user_id, plan)
+    plan = await ports.get(ENTITLEMENTS).snapshot(principal.user_id)
+    person = RoutePerson(principal.user_id, plan)
     try:
         async with transactions.begin(principal.scope(), read_only=True) as session:
             resolved = await routes[0].route(session, person, role, chosen, needs)
@@ -122,7 +122,7 @@ async def studio_route(
 
 
 async def leo_route(
-    parts: tuple[PortDirectory, HomeTransactions],
+    parts: tuple[PortDirectory, Transactions],
     principal: Principal,
     leo_model: str,
     *,

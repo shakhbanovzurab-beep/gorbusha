@@ -9,26 +9,15 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.analytics.application.dashboard_parts import (
-    Point,
-)
-from gorbusha.features.analytics.application.dashboard_parts import (
-    days as _days,
-)
-from gorbusha.features.analytics.application.dashboard_parts import (
-    delta as _delta,
-)
-from gorbusha.features.analytics.application.dashboard_parts import (
-    merged as _merged,
-)
-from gorbusha.features.analytics.application.dashboard_parts import (
-    months as _months,
-)
+from gorbusha.features.analytics.application.dashboard_parts import Point
+from gorbusha.features.analytics.application.dashboard_parts import days as _days
+from gorbusha.features.analytics.application.dashboard_parts import delta as _delta
+from gorbusha.features.analytics.application.dashboard_parts import merged as _merged
+from gorbusha.features.analytics.application.dashboard_parts import months as _months
 from gorbusha.features.analytics.domain.windows import StorePeriod, Window, store_window
 from gorbusha.features.analytics.infrastructure.records import AccountDaily
 from gorbusha.features.inventory.contracts.analytics import INVENTORY_ANALYTICS
@@ -99,7 +88,7 @@ class StoreDashboardReads:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         business: BusinessCalendar,
         ports: PortDirectory | None = None,
     ) -> None:
@@ -108,23 +97,21 @@ class StoreDashboardReads:
         self._ports = ports
 
     async def read(
-        self, home: Home, account_id: UUID, period: StorePeriod, today: date | None = None
+        self, account_id: UUID, period: StorePeriod, today: date | None = None
     ) -> StoreDashboard:
         window = store_window(period, today or self._business.date_of(datetime.now(UTC)))
-        rows, purchased = await self._load(home, account_id, window)
+        rows, purchased = await self._load(account_id, window)
         current, previous = _windows(rows, window)
-        suppliers = await self._live_suppliers(home, _merged(current, "top_suppliers", "amount"))
-        active_products = await self._active_products(home, account_id)
+        suppliers = await self._live_suppliers(_merged(current, "top_suppliers", "amount"))
+        active_products = await self._active_products(account_id)
         return _dashboard(
             _StoreInputs(period, window, current, previous, purchased, active_products, suppliers)
         )
 
-    async def _load(
-        self, home: Home, account_id: UUID, window: Window
-    ) -> tuple[list[AccountDaily], int]:
+    async def _load(self, account_id: UUID, window: Window) -> tuple[list[AccountDaily], int]:
         """The account's daily rows and the units bought from other accounts."""
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             rows = list(
                 await session.scalars(
@@ -153,18 +140,18 @@ class StoreDashboardReads:
                 )
         return rows, purchased
 
-    async def _active_products(self, home: Home, account_id: UUID) -> int:
+    async def _active_products(self, account_id: UUID) -> int:
         if self._ports is None:
             return 0
-        return (await self._ports.get(INVENTORY_ANALYTICS).totals(home, account_id)).products
+        return (await self._ports.get(INVENTORY_ANALYTICS).totals(account_id)).products
 
     async def _live_suppliers(
-        self, home: Home, suppliers: tuple[dict[str, Any], ...]
+        self, suppliers: tuple[dict[str, Any], ...]
     ) -> tuple[dict[str, Any], ...]:
         if self._ports is None or not suppliers:
             return suppliers
         ids = {UUID(str(item["id"])) for item in suppliers if "id" in item}
-        async with self._transactions.begin(TenancyScope(home), read_only=True) as session:
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             live = await self._ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
         return tuple(
             {**item, "name": live[UUID(str(item["id"]))].name}

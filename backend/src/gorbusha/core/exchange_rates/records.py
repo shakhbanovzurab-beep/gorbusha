@@ -1,4 +1,4 @@
-"""The Central Bank's rates, in the EU home, append-only (ADR 0036, DATA_MAPPING)."""
+"""The Central Bank's rates, in the database, append-only (ADR 0036, DATA_MAPPING)."""
 
 from datetime import datetime
 from decimal import Decimal
@@ -8,7 +8,6 @@ from sqlalchemy import CheckConstraint, DateTime, Index, Numeric, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, table_info
-from gorbusha.core.kernel.homes import Home
 
 
 class ExchangeRate(ModelBase):
@@ -20,7 +19,7 @@ class ExchangeRate(ModelBase):
         CheckConstraint("rate > 0", name="rate_positive"),
         CheckConstraint("source IN ('cbr', 'manual')", name="source_known"),
         Index("ix_exchange_rates_latest", "currency_pair", "fetched_at"),
-        {"info": table_info(homes=(Home.EU,))},
+        {"info": table_info()},
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

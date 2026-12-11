@@ -6,7 +6,6 @@ A supplier's or a store's team works on the account's plan: the entry of a membe
 
 import uuid
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.entitlement_snapshots import EntitlementSnapshots
@@ -27,7 +26,7 @@ def snapshots_over(entitlements: EntitlementBench) -> EntitlementSnapshots:
     ports = PortDirectory()
     ports.install([ACCOUNT_READER.bind(AccountDirectory())])
     return EntitlementSnapshots(
-        entitlements.homes.transactions,
+        entitlements.db.transactions,
         entitlements.cache,
         entitlements.clock,
         ports=ports,
@@ -39,7 +38,7 @@ async def test_a_member_works_on_the_account_s_plan(
 ) -> None:
     del run_slot
     org, owner, member = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    async with entitlements.homes.transactions.begin(TenancyScope(Home.RU, member, org)) as session:
+    async with entitlements.db.transactions.begin(TenancyScope(member, org)) as session:
         session.add(
             Organization(
                 id=org,
@@ -63,7 +62,7 @@ async def test_a_member_works_on_the_account_s_plan(
             )
         )  # fmt: skip
 
-    snapshot = await snapshots_over(entitlements).snapshot(Home.RU, member)
+    snapshot = await snapshots_over(entitlements).snapshot(member)
 
     assert snapshot.source is EntitlementSource.WORKSPACE_SEAT
     assert snapshot.workspace_id == org
@@ -75,7 +74,7 @@ async def test_a_person_without_an_account_stays_on_the_free_plan(
     entitlements: EntitlementBench, run_slot: RunSlot
 ) -> None:
     del run_slot
-    snapshot = await snapshots_over(entitlements).snapshot(Home.RU, uuid.uuid4())
+    snapshot = await snapshots_over(entitlements).snapshot(uuid.uuid4())
 
     assert snapshot.source is EntitlementSource.PERSONAL
     assert snapshot.plan_slug == "free"

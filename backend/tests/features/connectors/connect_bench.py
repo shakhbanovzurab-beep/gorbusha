@@ -1,4 +1,4 @@
-"""A connect flow over the slot's homes and Valkey, against a recorded provider double.
+"""A connect flow over the slot's database and Valkey, against a recorded provider double.
 
 The double answers the token endpoint by the code it is given: `ok:<account>` gives tokens
 with every scope the flow asked for, `short:<account>` leaves one out, `down` answers 500.
@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.connectors.application.authorize import (
     Authorizer,
@@ -222,18 +221,16 @@ class ConnectBench:
     provider: DoubleProvider
     keys: FernetKeyRing
     workspaces: Workspaces
-    homes: DatabaseAccess
+    db: DatabaseAccess
     ports: PortDirectory
     # Для жизненного цикла гранта: приложения, клиент дубля и outbox.
     wiring: tuple[ProviderRegistry, httpx.AsyncClient, EventOutbox]
 
-    async def start(
-        self, person: tuple[Home, UUID], app: App, org_id: UUID | None = None
-    ) -> Handoff:
+    async def start(self, person: UUID, app: App, org_id: UUID | None = None) -> Handoff:
         """Begin a flow of the person's, back to the popup or to chats for a workspace."""
-        home, user_id = person
+        user_id = person
         kind = ReturnKind.POPUP if org_id is None else ReturnKind.CHATS
-        request = ConnectRequest(user_id, home, app, ReturnTarget(kind), org_id=org_id)
+        request = ConnectRequest(user_id, app, ReturnTarget(kind), org_id=org_id)
         return await self.authorizer.begin(request)
 
     async def finish(
@@ -256,7 +253,7 @@ class ConnectBench:
 
 
 @pytest_asyncio.fixture
-async def connect_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[ConnectBench]:
+async def connect_bench(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[ConnectBench]:
     """The connect flow with the double providers of Google and Slack."""
     provider, workspaces = DoubleProvider(), Workspaces()
     keys = FernetKeyRing(SecretStr(Fernet.generate_key().decode()))
@@ -273,14 +270,14 @@ async def connect_bench(homes: DatabaseAccess, valkey: Redis) -> AsyncIterator[C
     flows = FlowStore(valkey)
     outbox = EventOutbox(EventTypes(list(CONNECTOR_EVENTS)))
     tools = AuthorizeTools(Offers(ports, registry), registry, flows, BASE_URL, sealing=True)
-    authorizer = Authorizer(homes.transactions, tools)
+    authorizer = Authorizer(db.transactions, tools)
     async with httpx.AsyncClient(transport=httpx.MockTransport(provider.handle)) as http:
         audit = InstallationAudit(ports)
         completer = Completer(
-            homes.transactions,
+            db.transactions,
             CallbackTools(flows, registry, http, keys, outbox, audit, BASE_URL),
         )
         yield ConnectBench(
-            authorizer, completer, provider, keys, workspaces, homes, ports,
+            authorizer, completer, provider, keys, workspaces, db, ports,
             (registry, http, outbox),
         )  # fmt: skip

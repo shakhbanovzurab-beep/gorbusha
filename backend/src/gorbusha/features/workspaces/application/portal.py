@@ -8,7 +8,7 @@ role. An operator's separate admin session is not this route's concern.
 from dataclasses import dataclass
 from http import HTTPStatus
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -24,7 +24,7 @@ HOME: dict[AccountKind, str] = {
 
 @dataclass(frozen=True, slots=True)
 class PortalAccess:
-    """The roles a person may enter and the home of the first one."""
+    """The roles a person may enter and the start page of the first one."""
 
     role: str
     roles: tuple[str, ...]
@@ -34,7 +34,7 @@ class PortalAccess:
 class Portal:
     """Reads the person's account memberships and turns them into portal roles."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 
@@ -42,7 +42,7 @@ class Portal:
         """The person's portal roles; 403 when they belong to no account."""
         accounts = self._ports.get(ACCOUNT_READER)
         async with self._transactions.begin(
-            TenancyScope(principal.home, principal.user_id), read_only=True
+            TenancyScope(principal.user_id), read_only=True
         ) as session:
             memberships = await accounts.memberships(session, principal.user_id)
         usable = [

@@ -19,7 +19,6 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.tasks.queues import QUEUE_PROFILES, TaskQueue
 from gorbusha.core.tasks.system import StreamOptions, build_task_system
 from gorbusha.features.memory.channels.tasks import ADMIT_TURN, TurnTask, turn_admission
@@ -62,7 +61,7 @@ async def test_one_default_worker_admits_at_its_slots_pace_within_the_ticket(
         started, ended = time.monotonic(), datetime.now(UTC)
         for person in people:
             run = admission_bench.turns.said("I work late a lot.")
-            payload = TurnTask(home=Home.RU, user_id=person, run_id=run, ended_at=ended)
+            payload = TurnTask(user_id=person, run_id=run, ended_at=ended)
             await system.sender.send(ADMIT_TURN, payload)
         await eventually(admitted, within=60)
         took = time.monotonic() - started

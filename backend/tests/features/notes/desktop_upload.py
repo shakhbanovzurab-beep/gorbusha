@@ -12,7 +12,6 @@ from typing import Any
 
 import httpx
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
@@ -36,7 +35,7 @@ async def live_meeting(
     """A live meeting of the person's: its status, whether it is kept, its live lines."""
     status, kept = state
     started = bench.clock.now - timedelta(hours=1)
-    async with bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with bench.db.transactions.begin(TenancyScope(owner)) as session:
         meeting = MeetingRecord(
             id=uuid.uuid4(), user_id=owner, title="Weekly sync", status=status, source="live",
             started_at=started, seconds=seconds, kept=kept, line_count=len(lines),
@@ -71,9 +70,7 @@ async def init(
     body: Json = {"filename": file[0], "mimetype": file[1], "client_build": "1.4.5"}
     if lead_ms is not None:
         body["audio_lead_ms"] = lead_ms
-    return await bench.http.post(
-        audio(meeting_id, "init"), json=body, headers=bearer((Home.EU, owner))
-    )
+    return await bench.http.post(audio(meeting_id, "init"), json=body, headers=bearer(owner))
 
 
 async def chunked(body: bytes) -> AsyncIterator[bytes]:
@@ -96,10 +93,10 @@ async def put_part(
     return await bench.http.put(
         audio(meeting_id, run_id, "part", str(number)),
         content=chunked(body) if stream else body,
-        headers={**bearer((Home.EU, owner)), "Content-Type": "application/octet-stream"},
+        headers={**bearer(owner), "Content-Type": "application/octet-stream"},
     )
 
 
 async def call(bench: RecordingBench, owner: uuid.UUID, method: str, url: str) -> httpx.Response:
     """A body-less call of the upload routes."""
-    return await bench.http.request(method, url, headers=bearer((Home.EU, owner)))
+    return await bench.http.request(method, url, headers=bearer(owner))

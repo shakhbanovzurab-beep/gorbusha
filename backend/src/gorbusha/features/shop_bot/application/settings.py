@@ -8,9 +8,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.shop_bot.infrastructure.records import ShopSettings
 
@@ -49,22 +48,22 @@ class SettingsPatch:
 class ShopSettingsService:
     """Reads defaults for an account that has not opened its showcase yet."""
 
-    def __init__(self, transactions: HomeTransactions) -> None:
+    def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
     async def get(self, session: AsyncSession, account_id: UUID) -> SettingsFacts:
         row = await session.get(ShopSettings, account_id)
         return _facts(row)
 
-    async def read(self, home: Home, account_id: UUID) -> SettingsFacts:
+    async def read(self, account_id: UUID) -> SettingsFacts:
         async with self._transactions.begin(
-            TenancyScope(home, org_id=account_id), read_only=True
+            TenancyScope(org_id=account_id), read_only=True
         ) as session:
             return await self.get(session, account_id)
 
-    async def write(self, home: Home, account_id: UUID, patch: SettingsPatch) -> SettingsFacts:
+    async def write(self, account_id: UUID, patch: SettingsPatch) -> SettingsFacts:
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(home, org_id=account_id)) as session:
+        async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.get(ShopSettings, account_id, with_for_update=True)
             if row is None:
                 row = ShopSettings(account_id=account_id, created_at=now, updated_at=now)
@@ -73,8 +72,8 @@ class ShopSettingsService:
             await session.flush()
             return _facts(row)
 
-    async def enabled(self, home: Home, account_id: UUID) -> bool:
-        return (await self.read(home, account_id)).enabled
+    async def enabled(self, account_id: UUID) -> bool:
+        return (await self.read(account_id)).enabled
 
 
 def _apply(row: ShopSettings, patch: SettingsPatch, now: datetime) -> None:

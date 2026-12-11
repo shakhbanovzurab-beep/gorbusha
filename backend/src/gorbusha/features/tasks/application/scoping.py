@@ -17,7 +17,7 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -53,7 +53,7 @@ def invalid() -> AppError:
 class Scoping:
     """Finds the space of tasks and checks what a write names."""
 
-    def __init__(self, transactions: HomeTransactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
         self._ports = ports
 
@@ -137,7 +137,7 @@ async def locked_task(
 
 def scope_in(principal: Principal, org_id: UUID | None) -> TenancyScope:
     """The person's scope, narrowed to a workspace when the write is one of its tasks."""
-    return TenancyScope(home=principal.home, user_id=principal.user_id, org_id=org_id)
+    return TenancyScope(user_id=principal.user_id, org_id=org_id)
 
 
 async def touch_sets(session: AsyncSession, meeting_ids: Collection[UUID], now: datetime) -> None:

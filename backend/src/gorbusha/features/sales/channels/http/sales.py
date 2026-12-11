@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.sales.application.ingest import SalesIngest
@@ -22,12 +22,7 @@ from gorbusha.features.sales.application.reads import (
     SaleTotals,
 )
 from gorbusha.features.sales.channels.http.access import SalesAccess, require_store
-from gorbusha.features.sales.domain.sales import (
-    SaleChannel,
-    SaleDraft,
-    SaleLine,
-    SaleStatus,
-)
+from gorbusha.features.sales.domain.sales import SaleChannel, SaleDraft, SaleLine, SaleStatus
 
 
 class SaleItemOut(BaseModel):
@@ -168,7 +163,7 @@ def build_sales_router(
     reads: SalesReads,
     ingest: SalesIngest,
     manage: SalesManage,
-    transactions: HomeTransactions,
+    transactions: Transactions,
     ports: PortDirectory,
 ) -> APIRouter:
     """One store's sales with filters, keyset paging and totals."""
@@ -193,7 +188,7 @@ def build_sales_router(
             ),
             occurred_at=body.occurred_at,
         )
-        found = await ingest.record(access.home, access.account_id, draft, external_id)
+        found = await ingest.record(access.account_id, draft, external_id)
         return sale_out(found.sale)
 
     @router.patch("/{sale_id}/status")
@@ -203,9 +198,7 @@ def build_sales_router(
         access: Annotated[SalesAccess, Depends(dependency)],
     ) -> SaleOut:
         """Change a sale's status; a refund needs its reason."""
-        facts = await manage.change_status(
-            access.home, access.account_id, sale_id, body.status, body.reason
-        )
+        facts = await manage.change_status(access.account_id, sale_id, body.status, body.reason)
         return sale_out(facts)
 
     @router.delete("/{sale_id}", status_code=HTTPStatus.NO_CONTENT)
@@ -214,7 +207,7 @@ def build_sales_router(
         access: Annotated[SalesAccess, Depends(dependency)],
     ) -> None:
         """Delete a sale recorded by mistake and its lines."""
-        await manage.delete(access.home, access.account_id, sale_id)
+        await manage.delete(access.account_id, sale_id)
 
     @router.get("")
     async def list_sales(
@@ -224,7 +217,6 @@ def build_sales_router(
         """Sales of the store, newest first; only paid sales count in revenue."""
         return page_out(
             await reads.page(
-                access.home,
                 access.account_id,
                 SalesQuery(
                     period=query.period,

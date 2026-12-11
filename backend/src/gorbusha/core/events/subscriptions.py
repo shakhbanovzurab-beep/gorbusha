@@ -7,16 +7,13 @@ effect there; the mark is written in the same transaction, so a redelivered even
 changes nothing. Like every transaction, it holds no external call (§14 rule 1): work that
 calls outside goes to a task or a row the slice processes later.
 
-The transaction runs in the event's home, unless the subscription names the home its
-effect lives in — the EU home for the directory and the platform's own tables (ADR 0005,
-F1 audit A7). Then the mark is written there too, beside the effect, so the two still
-commit together; the event's account and company stay in the scope. Nothing personal
-crosses homes: an event carries ids, numbers, flags, times and codes only.
+The mark and the effect commit in one transaction of the one database (ADR 0094); the
+event's account and company stay in the scope unless the subscription names others.
 """
 
 import re
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
 from uuid import UUID
@@ -24,7 +21,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.events.domain_event import DomainEvent
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TASK_NAME_MAX_LENGTH
 from gorbusha.core.tasks.queues import TaskQueue
@@ -39,8 +35,8 @@ CONSUMER_NAME_MAX_LENGTH: Final = TASK_NAME_MAX_LENGTH - len(DELIVERY_TASK_PREFI
 class ReceivedEvent[E: DomainEvent]:
     """An event as its consumer receives it: the fact, its id, version, time and scope.
 
-    `scope` is the event's own: its home is where the event was written, which differs
-    from the transaction's home for a subscription that names another one.
+    `scope` is the event's own: is where the event was written, which differs
+    from the database for a subscription that names another one.
     """
 
     event: E
@@ -52,15 +48,14 @@ class ReceivedEvent[E: DomainEvent]:
 
 
 type EventHandler[E: DomainEvent] = Callable[[AsyncSession, ReceivedEvent[E]], Awaitable[None]]
-# Чьи строки пишет эффект: человек и компания из самого события, в доме события.
+# Чьи строки пишет эффект: человек и компания из самого события.
 type ScopeOfEvent[E: DomainEvent] = Callable[[E, TenancyScope], TenancyScope]
 
 
 @dataclass(frozen=True, slots=True)
 class EventSubscription[E: DomainEvent]:
-    """A consumer of one event type: its stable name, queue, deadline, handler, home, scope.
+    """A consumer of one event type: its stable name, queue, deadline, handler, scope.
 
-    `home` is where the effect and its delivery mark live; None means the event's home.
     `scope` names, from the event, the person and company whose rows the effect writes —
     a departed member and the workspace they left — when they are not the event's own:
     row-level security then admits exactly those rows, in the delivery's one transaction.
@@ -72,7 +67,6 @@ class EventSubscription[E: DomainEvent]:
     queue: TaskQueue
     deadline: timedelta
     handle: EventHandler[E]
-    home: Home | None = None
     scope: ScopeOfEvent[E] | None = None
 
     def __post_init__(self) -> None:
@@ -87,12 +81,8 @@ class EventSubscription[E: DomainEvent]:
 
     def effect_scope(self, received: ReceivedEvent[E]) -> TenancyScope:
         """The scope of the delivery's transaction: the event's, or the one `scope` names from
-        it, moved to the effect's home."""
-        scope = received.scope if self.scope is None else self.scope(received.event, received.scope)
-        if scope.home is not received.scope.home:
-            message = "область эффекта называет человека и компанию, а дом — только `home`"
-            raise ValueError(message)
-        return scope if self.home is None else replace(scope, home=self.home)
+        it."""
+        return received.scope if self.scope is None else self.scope(received.event, received.scope)
 
     @property
     def task_name(self) -> str:

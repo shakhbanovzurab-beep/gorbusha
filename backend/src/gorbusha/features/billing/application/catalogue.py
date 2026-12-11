@@ -1,6 +1,6 @@
 """The admin's plan catalogue: list, create, change, archive, restore and remove (billing step 2).
 
-The catalogue lives only in the EU home. A plan with subscribers is archived, never
+The catalogue lives only in the database. A plan with subscribers is archived, never
 deleted; an archived plan is off sale and cannot be edited until it is restored. A
 removed plan leaves every promo code's scope, and a code left with no plan is switched
 off. The Free plan stays free, individual and on its slug, and is never archived or
@@ -22,9 +22,8 @@ from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import HomeTransactions
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.billing.domain.plans import FREE_PLAN_ID, Audience, Plan
@@ -36,7 +35,7 @@ from gorbusha.features.billing.infrastructure.catalogue_rows import (
 from gorbusha.features.billing.infrastructure.plan_records import TariffRecord
 from gorbusha.features.billing.infrastructure.promo_records import PromoCodeRecord
 
-CATALOGUE_SCOPE: Final = TenancyScope(Home.EU)
+CATALOGUE_SCOPE: Final = TenancyScope()
 SLUG_INDEX: Final = "uq_tariffs_slug"
 FREE_SLUG: Final = "free"
 
@@ -55,7 +54,7 @@ NOBODY: Final = PlanHolding(0, 0)
 
 
 class PlanSubscribers(Protocol):
-    """How many hold each plan, over both homes."""
+    """How many hold each plan."""
 
     async def counts(self, plan_ids: Collection[UUID]) -> Mapping[UUID, PlanHolding]:
         """The holding per plan; a plan nobody holds may be absent."""
@@ -130,7 +129,7 @@ class Catalogue:
 
     def __init__(
         self,
-        transactions: HomeTransactions,
+        transactions: Transactions,
         holders: tuple[PlanSubscribers, CatalogueWatcher],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:

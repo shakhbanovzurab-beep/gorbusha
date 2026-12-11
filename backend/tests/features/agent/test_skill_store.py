@@ -8,7 +8,6 @@ import asyncio
 import uuid
 from datetime import UTC, datetime
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.agent.infrastructure.person_records import AgentSkillRecord
 from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.skills_bench import Repo, SkillsBench, skill_files
@@ -16,7 +15,6 @@ from tests.features.billing.people_bench import bearer
 from tests.harness.connections import fetch_rows
 from tests.harness.run_slot import RunSlot
 
-HOME = Home.EU
 SKILLS = "/v1/agent/skills"
 OLD, NEW, TAGGED = "a" * 40, "b" * 40, "c" * 40
 
@@ -32,7 +30,7 @@ def kit(bench: SkillsBench) -> None:
 
 async def test_a_link_s_ref_is_pinned_and_the_skill_kept_whole(skills_bench: SkillsBench) -> None:
     kit(skills_bench)
-    who = bearer((HOME, uuid.uuid4()))
+    who = bearer(uuid.uuid4())
     link = "https://github.com/acme/kit/tree/v1/skills/pdf"
 
     made = await skills_bench.http.post(SKILLS, json={"reference": link}, headers=who)
@@ -55,7 +53,7 @@ async def test_a_skills_sh_id_is_found_by_name_and_a_wrong_one_explains_itself(
     skills_bench: SkillsBench,
 ) -> None:
     kit(skills_bench)
-    who = bearer((HOME, uuid.uuid4()))
+    who = bearer(uuid.uuid4())
     post = skills_bench.http.post
 
     found = await post(SKILLS, json={"reference": "https://skills.sh/acme/kit/pdf"}, headers=who)
@@ -74,7 +72,7 @@ async def test_a_skills_sh_id_is_found_by_name_and_a_wrong_one_explains_itself(
 
 async def test_one_row_per_folder_even_when_two_installs_race(skills_bench: SkillsBench) -> None:
     kit(skills_bench)
-    who = bearer((HOME, uuid.uuid4()))
+    who = bearer(uuid.uuid4())
     body = {"reference": "acme/kit/skills/docx"}
 
     answers = await asyncio.gather(
@@ -91,7 +89,7 @@ async def test_twenty_skills_a_person_and_no_more(skills_bench: SkillsBench) -> 
     kit(skills_bench)
     person = uuid.uuid4()
     now = datetime.now(UTC)
-    async with skills_bench.homes.transactions.begin(Principal(person, HOME, 0).scope()) as session:
+    async with skills_bench.db.transactions.begin(Principal(person, 0).scope()) as session:
         session.add_all(
             AgentSkillRecord(
                 id=uuid.uuid4(), user_id=person, source="github", repo="acme/other",
@@ -102,7 +100,7 @@ async def test_twenty_skills_a_person_and_no_more(skills_bench: SkillsBench) -> 
         )  # fmt: skip
 
     full = await skills_bench.http.post(
-        SKILLS, json={"reference": "acme/kit/skills/pdf"}, headers=bearer((HOME, person))
+        SKILLS, json={"reference": "acme/kit/skills/pdf"}, headers=bearer(person)
     )
 
     assert (full.status_code, full.json()["detail"]) == (409, "skill_limit_reached")
@@ -110,7 +108,7 @@ async def test_twenty_skills_a_person_and_no_more(skills_bench: SkillsBench) -> 
 
 async def test_an_update_reads_the_default_branch_again(skills_bench: SkillsBench) -> None:
     kit(skills_bench)
-    owner = bearer((HOME, uuid.uuid4()))
+    owner = bearer(uuid.uuid4())
     body = {"reference": "acme/kit/skills/pdf"}
     made = (await skills_bench.http.post(SKILLS, json=body, headers=owner)).json()
     repo = skills_bench.github.repos["acme/kit"]
@@ -127,7 +125,7 @@ async def test_an_update_reads_the_default_branch_again(skills_bench: SkillsBenc
 async def test_only_the_owner_removes_a_skill(skills_bench: SkillsBench, run_slot: RunSlot) -> None:
     kit(skills_bench)
     person = uuid.uuid4()
-    owner, stranger = bearer((HOME, person)), bearer((HOME, uuid.uuid4()))
+    owner, stranger = bearer(person), bearer(uuid.uuid4())
     body = {"reference": "acme/kit/skills/pdf"}
     made = (await skills_bench.http.post(SKILLS, json=body, headers=owner)).json()
 
@@ -137,7 +135,7 @@ async def test_only_the_owner_removes_a_skill(skills_bench: SkillsBench, run_slo
 
     assert (not_theirs.status_code, removed.status_code, again.status_code) == (404, 204, 404)
     written = await fetch_rows(
-        run_slot.claimed.connections[HOME],
+        run_slot.claimed.connection,
         "SELECT event_type, payload FROM outbox_messages WHERE event_type = 'agent.skill.removed'",
         (),
     )

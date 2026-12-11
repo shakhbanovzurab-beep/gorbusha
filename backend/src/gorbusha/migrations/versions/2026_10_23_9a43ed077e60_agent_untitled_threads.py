@@ -10,18 +10,16 @@ partial index of workspace threads. A downgrade titles the untitled threads with
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "9a43ed077e60"
 down_revision: str | None = "a6c8e2f4b917"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 INDEX = "ix_agent_threads_workspace"
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Allow an untitled thread; index workspace threads by workspace and person."""
     del scope
@@ -34,7 +32,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the index; untitled threads take an ellipsis and the title is required again."""
     del scope

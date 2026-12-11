@@ -1,11 +1,9 @@
 """Notes' part of a person's export, transfer and erasure: rows, lines and objects by pointer."""
 
 import uuid
-from collections.abc import Mapping
 from datetime import UTC, date, datetime
 
 from gorbusha.core.account_data.handlers import AccountRef
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.application.account_data import NotesAccountData
 from gorbusha.features.notes.infrastructure.meeting_records import (
@@ -92,17 +90,17 @@ def meeting_rows(person: uuid.UUID, meeting: uuid.UUID, audio_key: str) -> list[
     ]
 
 
-async def test_export_transfer_and_erasure_cover_every_table_and_follow_the_pointers(
-    homes: DatabaseAccess, buckets: Mapping[Home, SlotBucket]
+async def test_export_and_erasure_cover_every_table_and_follow_the_pointers(
+    db: DatabaseAccess, bucket: SlotBucket
 ) -> None:
-    storages = {home: slot_storage(bucket) for home, bucket in buckets.items()}
-    objects = {home: storage.objects for home, storage in storages.items()}
-    uploads = {home: storage.uploads for home, storage in storages.items()}
-    handler = NotesAccountData(homes.transactions, (objects, uploads))
+    storages = slot_storage(bucket)
+    objects = storages.objects
+    uploads = storages.uploads
+    handler = NotesAccountData(db.transactions, (objects, uploads))
     person, meeting = uuid.uuid4(), uuid.uuid4()
     audio_key = f"transient/recording/{uuid.uuid4()}"
-    await objects[Home.RU].put(audio_key, b"audio", content_type="audio/mp4")
-    async with homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    await objects.put(audio_key, b"audio", content_type="audio/mp4")
+    async with db.transactions.begin(TenancyScope(person)) as session:
         session.add_all(
             [
                 FolderRecord(id=uuid.uuid4(), user_id=person, name="Клиенты", color="green"),
@@ -120,27 +118,23 @@ async def test_export_transfer_and_erasure_cover_every_table_and_follow_the_poin
         )
     # Заметки человека к чужой встрече: выгружаются и стираются с ним, но не переезжают.
     stranger, theirs = uuid.uuid4(), uuid.uuid4()
-    async with homes.transactions.begin(TenancyScope(Home.RU, stranger)) as session:
+    async with db.transactions.begin(TenancyScope(stranger)) as session:
         session.add(MeetingRecord(id=theirs, user_id=stranger, title="Чужая", started_at=STARTED))
-    async with homes.transactions.begin(TenancyScope(Home.RU, person)) as session:
+    async with db.transactions.begin(TenancyScope(person)) as session:
         session.add(
             OwnNotesRecord(
                 id=uuid.uuid4(), session_id=theirs, user_id=person, markdown="К чужой",
                 version=3, client="macos", updated_at=STARTED,
             )
         )  # fmt: skip
-    russian, european = AccountRef(person, Home.RU), AccountRef(person, Home.EU)
+    russian = AccountRef(person)
 
     exported = {
         item.name: b"".join([chunk async for chunk in item.chunks])
         async for item in handler.export(russian)
     }
-    await handler.copy(russian, Home.EU)
-    await handler.copy(russian, Home.EU)
-    same = await handler.manifest(russian) == await handler.manifest(european)
-    copied = await objects[Home.EU].head(audio_key)
+    copied = await objects.head(audio_key)
     await handler.erase(russian)
-    await handler.purge(european)
 
     assert {
         "sessions.jsonl",
@@ -155,9 +149,7 @@ async def test_export_transfer_and_erasure_cover_every_table_and_follow_the_poin
     assert exported["meeting_own_notes.jsonl"].count(b"\n") == 2
     assert exported["transcript_segments.jsonl"].count(b"\n") == 2
     assert TOKEN.encode() not in exported["meeting_result_shares.jsonl"]
-    assert same
     assert copied is not None
     assert await handler.remains(russian) == ()
-    assert await handler.remains(european) == ()
-    assert await objects[Home.RU].head(audio_key) is None
-    assert await objects[Home.EU].head(audio_key) is None
+    assert await objects.head(audio_key) is None
+    assert await objects.head(audio_key) is None

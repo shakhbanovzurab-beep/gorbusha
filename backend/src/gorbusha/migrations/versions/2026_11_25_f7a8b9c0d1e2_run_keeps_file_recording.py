@@ -8,16 +8,14 @@ notes run that transcribes it must not delete that object when the notes meeting
 import sqlalchemy as sa
 from alembic import op
 
-from gorbusha.core.db.migration_scope import EVERY_HOME, MigrationScope, runs_in
+from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "f7a8b9c0d1e2"
 down_revision: str | tuple[str, str] | None = "e6f7a8b9c0d1"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Keep a recording adopted from Files while its notes run lives."""
     del scope
@@ -27,7 +25,6 @@ def upgrade(scope: MigrationScope) -> None:
     )
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """The run owns every key it points at again."""
     del scope

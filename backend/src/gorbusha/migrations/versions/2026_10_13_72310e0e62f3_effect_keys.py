@@ -5,21 +5,17 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from gorbusha.core.db.migration_scope import (
-    EVERY_HOME,
     MigrationScope,
     grant_to_application,
     revoke_from_application,
-    runs_in,
 )
 
 revision: str = "72310e0e62f3"
 down_revision: str | None = "959dbda6a28e"
 branch_labels: str | None = None
 depends_on: str | None = None
-applies_to = EVERY_HOME
 
 
-@runs_in(applies_to)
 def upgrade(scope: MigrationScope) -> None:
     """Create the effect keys and open them to the application role."""
     op.create_table(
@@ -54,7 +50,6 @@ def upgrade(scope: MigrationScope) -> None:
     grant_to_application(scope, "effect_keys", ("SELECT", "INSERT", "UPDATE", "DELETE"))
 
 
-@runs_in(applies_to)
 def downgrade(scope: MigrationScope) -> None:
     """Drop the effect keys."""
     revoke_from_application(scope, "effect_keys")

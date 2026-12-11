@@ -15,11 +15,11 @@ from gorbusha.core.tasks.declaration import (
     RetryPolicy,
     TaskDeclaration,
 )
-from gorbusha.core.tasks.payloads import HomeTaskPayload
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 
 
-class CallTask(HomeTaskPayload):
+class CallTask(ScopedTaskPayload):
     """A finished call of its owner, in the room's space."""
 
     call_id: UUID

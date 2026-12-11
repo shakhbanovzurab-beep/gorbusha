@@ -30,10 +30,7 @@ from gorbusha.features.workspaces.channels.http.account_bodies import (
     ToolModulesPatch,
     ToolModulesView,
 )
-from gorbusha.features.workspaces.channels.http.account_views import (
-    AccountView,
-    account_view,
-)
+from gorbusha.features.workspaces.channels.http.account_views import AccountView, account_view
 from gorbusha.features.workspaces.channels.http.store_directory_routes import (
     store_directory_routes,
 )
@@ -90,7 +87,7 @@ def _account_read_routes(
         """The account the current panel works in."""
         facts = await team.read(person, portal_role)
         avatars = ports.get(ACCOUNT_AVATARS)
-        return account_view(facts.account, await avatars.url(person.home, facts.account.avatar_key))
+        return account_view(facts.account, await avatars.url(facts.account.avatar_key))
 
     @router.get("/account/tools")
     async def read_tool_modules(
@@ -112,7 +109,7 @@ def _account_write_routes(
     ) -> NewAccountView:
         """Create a supplier or store account with its owner and its mailbox."""
         created = await lifecycle.create(
-            TenancyScope(person.home, person.user_id), body.name, body.seats, AccountKind(body.kind)
+            TenancyScope(person.user_id), body.name, body.seats, AccountKind(body.kind)
         )
         return NewAccountView(
             account_id=created.org_id,
@@ -212,9 +209,7 @@ def _avatar_write_routes(router: APIRouter, team: Team, ports: PortDirectory) ->
         """Replace the account's avatar with the image in the body."""
         facts = await team.read(person, portal_role)
         avatars = ports.get(ACCOUNT_AVATARS)
-        url = await avatars.set(
-            person.home, facts.account.org_id, person.user_id, await _body(request)
-        )
+        url = await avatars.set(facts.account.org_id, person.user_id, await _body(request))
         return account_view(facts.account, url)
 
     @router.delete("/account/avatar")
@@ -225,16 +220,16 @@ def _avatar_write_routes(router: APIRouter, team: Team, ports: PortDirectory) ->
         """Remove the account's avatar."""
         facts = await team.read(person, portal_role)
         avatars = ports.get(ACCOUNT_AVATARS)
-        await avatars.clear(person.home, facts.account.org_id, person.user_id)
+        await avatars.clear(facts.account.org_id, person.user_id)
         return account_view(facts.account)
 
 
 async def _account_of(
     account: AccountFacts, person: Principal, ports: PortDirectory
 ) -> AccountView:
-    """The account view with the avatar URL the current home serves."""
+    """The account view with the avatar URL the database serves."""
     avatars = ports.get(ACCOUNT_AVATARS)
-    return account_view(account, await avatars.url(person.home, account.avatar_key))
+    return account_view(account, await avatars.url(account.avatar_key))
 
 
 async def _body(request: Request) -> bytes:

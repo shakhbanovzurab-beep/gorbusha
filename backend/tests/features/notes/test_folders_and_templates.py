@@ -5,7 +5,6 @@ import uuid
 from http import HTTPStatus
 from typing import Any
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from gorbusha.features.notes.infrastructure.notes_records import TemplateRecord
@@ -113,7 +112,7 @@ async def test_shipped_templates_are_read_only_and_a_person_keeps_at_most_fifty(
 async def many_templates(bench: LibraryBench, owner: uuid.UUID, count: int) -> None:
     """Templates of the person's, written straight to the table."""
     sections: list[dict[str, Any]] = [{"kind": "summary", "title": None}]
-    async with bench.homes.transactions.begin(TenancyScope(Home.EU, owner)) as session:
+    async with bench.db.transactions.begin(TenancyScope(owner)) as session:
         session.add_all(
             TemplateRecord(
                 id=uuid.uuid4(), user_id=owner, name=f"Шаблон {n}", icon="chart", sections=sections
@@ -126,9 +125,7 @@ async def test_the_owner_chooses_their_template_and_another_manager_only_a_shipp
     library_bench: LibraryBench, run_slot: RunSlot
 ) -> None:
     canon = canonical_world(MEETING_RESOURCE.kind)
-    await write_world(
-        run_slot.claimed.connections[Home.EU], MEETING_RESOURCE, canon.world, MEETING_COLUMNS
-    )
+    await write_world(run_slot.claimed.connection, MEETING_RESOURCE, canon.world, MEETING_COLUMNS)
     alice, bob = canon.people["alice"], canon.people["bob"]
     [bobs] = [
         row.id

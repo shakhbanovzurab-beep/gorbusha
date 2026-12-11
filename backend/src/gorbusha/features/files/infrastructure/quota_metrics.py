@@ -2,8 +2,8 @@
 
 `gorbusha_files_quota_actions_total{action}` counts marks, clears, reminders and removals;
 `gorbusha_files_leo_quota_actions_total{action}` the same steps over the knowledge limit.
-`gorbusha_files_quota_drift{home}` holds the owners whose counter differs from the sum of
-their files at the last reconciliation, `gorbusha_files_orphaned_objects{home}` the objects
+`gorbusha_files_quota_drift` holds the owners whose counter differs from the sum of
+their files at the last reconciliation, `gorbusha_files_orphaned_objects` the objects
 no row names; both stay at zero while the invariant holds.
 """
 
@@ -11,7 +11,6 @@ from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge
 
-from gorbusha.core.kernel.homes import Home
 from gorbusha.features.files.domain.quota import QuotaAction
 
 QUOTA_DRIFT: Final = "gorbusha_files_quota_drift"
@@ -37,13 +36,13 @@ class QuotaMetrics:
         self._drift = Gauge(
             QUOTA_DRIFT,
             "Владельцы, у которых счётчик места расходится с суммой их файлов",
-            ("home",),
+            (),
             registry=registry,
         )
         self._orphans = Gauge(
             ORPHANED_OBJECTS,
             "Объекты бакета старше суток, на которые не указывает ни одна строка",
-            ("home",),
+            (),
             registry=registry,
         )
 
@@ -55,10 +54,10 @@ class QuotaMetrics:
         """One step over the knowledge limit was taken."""
         self._leo_actions.labels(action=action.value).inc()
 
-    def drift(self, home: Home, owners: int) -> None:
+    def drift(self, owners: int) -> None:
         """The reconciliation's count of owners whose counter drifted."""
-        self._drift.labels(home=home.value).set(owners)
+        self._drift.set(owners)
 
-    def orphans(self, home: Home, objects: int) -> None:
+    def orphans(self, objects: int) -> None:
         """The reconciliation's count of objects no row names."""
-        self._orphans.labels(home=home.value).set(objects)
+        self._orphans.set(objects)

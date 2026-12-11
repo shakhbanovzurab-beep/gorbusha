@@ -1,4 +1,4 @@
-"""A person's studio tables in their home (studio plan §3.6, ADR 0074).
+"""A person's studio tables (studio plan §3.6, ADR 0074).
 
 Every table is personal by nature: row-level security admits the person's own rows only
 (ADR 0053), and no foreign key points at `users` — the account registry erases them. The
