@@ -15,7 +15,7 @@ from sqlalchemy.dialects.postgresql import insert
 from gorbusha.core.ai.costs.entries import CostEntry
 from gorbusha.core.ai.keys import ProviderKeyStore
 from gorbusha.core.ai.spend.reports import SpendReports
-from gorbusha.core.ai.spend.standing import Credits, OpenRouterCredits
+from gorbusha.core.ai.spend.standing import Credits, OpenRouterCredits, openrouter_key_accepted
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -62,12 +62,17 @@ async def screen(db: DatabaseAccess) -> AsyncIterator[ScreenBench]:
         del token
         return await OpenRouterCredits(management.client()).credits(fresh=fresh)
 
+    async def verify(token: str) -> bool | None:
+        del token
+        return await openrouter_key_accepted(management.client())
+
     view = AiModelsScreen(
         db.transactions,
         (reports, bench.listing),
         keys,
         credits,
         clock=lambda: NOW,
+        verify=verify,
     )
     ports = PortDirectory()
     ports.install([ADMIN_GATE.bind(BenchGate())])
@@ -171,6 +176,7 @@ async def test_the_screen_shows_the_catalogue_its_prices_spend_and_the_balance(
 async def test_the_operator_connects_a_token_and_the_screen_reads_its_balance(
     screen: ScreenBench,
 ) -> None:
+    screen.management.answer("key", httpx.Response(200, json={"data": {}}))
     screen.management.answer("credits", balance(40.0, 4.0))
     screen.management.answer("credits", balance(40.0, 4.0))
 
@@ -182,6 +188,19 @@ async def test_the_operator_connects_a_token_and_the_screen_reads_its_balance(
     provider = answer.json()
     assert (provider["key_configured"], provider["key_hint"]) == (True, "…cdef")
     assert provider["credits"] == {"total": 40.0, "used": 4.0, "remaining": 36.0}
+
+
+async def test_a_key_openrouter_refuses_is_not_kept(screen: ScreenBench) -> None:
+    screen.management.answer("key", httpx.Response(401, json={"error": {"code": 401}}))
+
+    refused = await screen.admin.put(
+        "/v1/admin/ai-models/provider", json={"api_key": "sk-proj-not-an-openrouter-key"}
+    )
+
+    assert (refused.status_code, refused.json()["error"]["code"]) == (
+        422,
+        "openrouter_key_invalid",
+    )
 
 
 async def test_each_refusal_has_its_code_and_status(screen: ScreenBench) -> None:

@@ -56,6 +56,12 @@ platform and a separate attack surface.
      IMAP and SMTP; the answer to the admin carries the address, `ready` or `failed` and the
      reason, and a mail failure never undoes the account (`POST /v1/mail/mailbox/retry` asks
      again).
+7. **The admin deletes an account at once** (`DELETE /v1/admin/users/{id}`, amended
+   2026-12-11): no 7-day window and no email. One transaction moves the person to `deleting`,
+   ends every session, writes the erasure saga's row already `erasing` and the audit event
+   `account_deleted`; the erasure task is queued right after, and the 30-second sweep picks the
+   row up if it was not. The account leaves the admin's list at once; its data is erased owner
+   by owner as in ID-D5.
 
 ## Consequences
 

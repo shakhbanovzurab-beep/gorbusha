@@ -93,6 +93,8 @@ class AccountBench:
     codec: TokenCodec
     markers: AccountMarkers
     app: FastAPI
+    # Аккаунты, чьё стирание администратор поставил в очередь.
+    erasures: list[UUID]
 
 
 class NoopRegistrationAccounts:
@@ -190,6 +192,7 @@ async def account_bench(
         DeletionWindow(outbox),
     )  # fmt: skip
     markers = AccountMarkers(valkey)
+    erasures: list[UUID] = []
     admin = await admin_access(valkey, hasher, (limiter, captcha or CaptchaOff()))
     accounts = (
         RegistrationAccountsService(transactions, outbox, WorkspaceAuditLog(), ports)
@@ -240,7 +243,7 @@ async def account_bench(
         *admin_routers(
             transactions,
             (directory, DIRECTORY_KEY),
-            (markers, outbox),
+            (markers, outbox, erasures),
             (admin, limiter, ports, hasher),
             passwords,
         ),
@@ -255,7 +258,9 @@ async def account_bench(
             transport=transport, base_url="https://gorbusha.example"
         ) as http:
             opener = AdminAccounts(transactions, directory, hasher, DIRECTORY_KEY, outbox, ports)
-            yield AccountBench(http, directory, mail.port, opener, sessions, codec, markers, app)
+            yield AccountBench(
+                http, directory, mail.port, opener, sessions, codec, markers, app, erasures
+            )  # fmt: skip
     finally:
         hasher.close()
 

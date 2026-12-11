@@ -22,7 +22,12 @@ from contextlib import asynccontextmanager
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.ai.keys import ProviderKeyStore
-from gorbusha.core.ai.spend.standing import Credits, OpenRouterCredits, management_client
+from gorbusha.core.ai.spend.standing import (
+    Credits,
+    OpenRouterCredits,
+    management_client,
+    openrouter_key_accepted,
+)
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
@@ -80,8 +85,19 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         finally:
             await client.aclose()
 
+    async def verify(token: str) -> bool | None:
+        client = management_client(token)
+        try:
+            return await openrouter_key_accepted(client)
+        finally:
+            await client.aclose()
+
     screen = AiModelsScreen(
-        services.transactions, (services.ai_spend.reports, services.ai_listing), keys, credits
+        services.transactions,
+        (services.ai_spend.reports, services.ai_listing),
+        keys,
+        credits,
+        verify=verify,
     )
     prompts = PlatformPrompts(services.transactions, (services.effects, snapshot))
     metrics = RouteMetrics(services.registry)

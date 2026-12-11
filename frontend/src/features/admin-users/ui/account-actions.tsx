@@ -50,7 +50,7 @@ export function AccountActions({ card }: { card: AdminUserCard }) {
         </Button>
       ) : null}
       {reason ? <p className="text-muted-foreground text-sm">{reason}</p> : null}
-      <AccountActionDialog card={card} action={opening} onClose={() => setOpening(null)} />
+      <AccountActionDialog user={card.user} action={opening} onClose={() => setOpening(null)} />
     </div>
   );
 }

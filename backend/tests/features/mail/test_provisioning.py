@@ -55,7 +55,7 @@ async def test_a_new_account_gets_a_connected_mailbox_once(db: DatabaseAccess) -
 
     assert outcome == MailboxOutcome("acme@x-trajectory.ru", "ready", None)
     assert seen["path"] == "/api/v2/mail/domains/x-trajectory.ru"
-    assert seen["body"]["mailbox"] == "acme"
+    assert seen["body"]["login"] == "acme"
     assert facts is not None
     assert (facts.address, facts.status, facts.last_error) == (
         "acme@x-trajectory.ru",
@@ -95,7 +95,7 @@ async def test_the_admins_name_is_used_as_it_is(db: DatabaseAccess) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
             return httpx.Response(404, json={})
-        created.append(json.loads(request.content)["mailbox"])
+        created.append(json.loads(request.content)["login"])
         return httpx.Response(201, json={})
 
     async def check(target: MailboxTransport) -> None:

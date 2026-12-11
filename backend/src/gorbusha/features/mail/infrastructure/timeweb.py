@@ -8,10 +8,12 @@ from dataclasses import dataclass
 from typing import Final
 
 import httpx
+import structlog
 
 from gorbusha.features.mail.settings import TimewebMailSettings
 
 TIMEOUT: Final = httpx.Timeout(15.0, connect=5.0)
+log = structlog.stdlib.get_logger(__name__)
 
 
 class MailProviderRefusedError(Exception):
@@ -38,7 +40,7 @@ class TimewebMail:
         if response.status_code == 404:
             return False
         if response.status_code != 200:
-            raise MailProviderRefusedError(_code(response.status_code))
+            raise _refused(response)
         return True
 
     async def create(self, local_part: str, password: str, owner_name: str) -> None:
@@ -50,7 +52,9 @@ class TimewebMail:
             "POST",
             f"/api/v2/mail/domains/{self.domain}",
             {
-                "mailbox": local_part,
+                # Спецификация Timeweb называет поле `mailbox`, но v2 принимает только `login`
+                # (проверено запросом 2026-12-11: без `login` ответ 400).
+                "login": local_part,
                 "password": password,
                 "comment": "Gorbusha account",
                 "owner_full_name": owner_name,
@@ -62,7 +66,7 @@ class TimewebMail:
             await self.set_password(local_part, password)
             return
         if response.status_code not in {200, 201}:
-            raise MailProviderRefusedError(_code(response.status_code))
+            raise _refused(response)
 
     async def set_password(self, local_part: str, password: str) -> None:
         """Set the mailbox's password (also adopts a mailbox made outside the platform)."""
@@ -72,7 +76,7 @@ class TimewebMail:
             {"password": password},
         )
         if response.status_code not in {200, 201, 204}:
-            raise MailProviderRefusedError(_code(response.status_code))
+            raise _refused(response)
 
     async def _call(
         self, method: str, path: str, body: dict[str, object] | None = None
@@ -101,3 +105,19 @@ def _code(status: int) -> str:
     if status == 429:
         return "provider_busy"
     return "provider_error"
+
+
+def _refused(response: httpx.Response) -> MailProviderRefusedError:
+    """The refusal to raise, logged with Timeweb's status and error code (never the body)."""
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = {}
+    provider_code = payload.get("error_code") if isinstance(payload, dict) else None
+    log.warning(
+        "Timeweb отказал в операции с ящиком",
+        status=response.status_code,
+        provider_code=str(provider_code) if provider_code else None,
+        path=response.request.url.path,
+    )
+    return MailProviderRefusedError(_code(response.status_code))

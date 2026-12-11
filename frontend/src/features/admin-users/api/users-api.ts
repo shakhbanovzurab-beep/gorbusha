@@ -37,6 +37,11 @@ export async function assignPassword(userId: string, password: string): Promise<
   await dataOf(apiClient.POST("/v1/admin/users/{user_id}/password", { params, body: { password } }));
 }
 
+/** Delete the person's account at once: sessions end now, the data is erased in the background. */
+export async function deleteUser(userId: string): Promise<void> {
+  await dataOf(apiClient.DELETE("/v1/admin/users/{user_id}", { params: { path: { user_id: userId } } }));
+}
+
 /** Block or unblock the person's account; the answer is 204 and one audit record. */
 export async function actOnAccount(accountId: string, action: AccountAction, reasonCode: string): Promise<void> {
   const params = { path: { account_id: accountId } };

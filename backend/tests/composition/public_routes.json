@@ -8,6 +8,7 @@
     "DELETE /v1/admin/plans/{plan_id}",
     "DELETE /v1/admin/promo-codes/{promo_id}",
     "DELETE /v1/admin/session",
+    "DELETE /v1/admin/users/{user_id}",
     "DELETE /v1/agent/memory",
     "DELETE /v1/agent/memory/{fact_id}",
     "DELETE /v1/agent/messages/{message_id}/feedback",

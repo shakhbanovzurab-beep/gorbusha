@@ -1,11 +1,16 @@
 """Building the admin panel's backend for the process: the session, the gate, the routes."""
 
+from uuid import UUID
+
 from gorbusha.core.features import CoreServices, FeatureParts
+from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.features.identity.application.account_counts import AccountCountsReader
 from gorbusha.features.identity.application.account_states import AccountStates
 from gorbusha.features.identity.application.admin_access import AdminAccess, AdminCredentials
 from gorbusha.features.identity.application.admin_accounts import AdminAccounts
+from gorbusha.features.identity.application.admin_deletion import AdminDeletions
 from gorbusha.features.identity.application.admin_users import AdminUsers
+from gorbusha.features.identity.application.erasure import ERASE_ACCOUNT
 from gorbusha.features.identity.application.operator_journal import OperatorJournal
 from gorbusha.features.identity.application.passwords import Passwords
 from gorbusha.features.identity.channels.http.admin_accounts import build_admin_accounts_router
@@ -50,6 +55,10 @@ def admin_parts(
     lookup = directory[0]
     users = AdminUsers(services.transactions, directory, services.ai_spend.reports, services.ports)
     states = AccountStates(services.transactions, lookup, markers, services.outbox)
+
+    async def erase(user_id: UUID) -> str:
+        return await services.tasks.send(ERASE_ACCOUNT, ScopedTaskPayload(user_id=user_id))
+
     accounts = AdminAccounts(
         services.transactions,
         lookup,
@@ -66,7 +75,11 @@ def admin_parts(
                 (services.rate_limiter, cookies),
                 services.settings.calendar.business_time_zone,
             ),
-            build_admin_users_router(users, states, services.ports),
+            build_admin_users_router(
+                users,
+                (states, AdminDeletions(services.transactions, markers, services.outbox, erase)),
+                services.ports,
+            ),
             build_admin_accounts_router(accounts, passwords, services.ports),
         ),
         provides=(

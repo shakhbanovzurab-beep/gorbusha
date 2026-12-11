@@ -1,10 +1,18 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api/errors";
 
-import { actOnAccount, assignPassword, listUsers, openAccount, readUser, searchUsers } from "../api/users-api";
-import type { AccountAction, AccountDraft, AdminUser, AdminUserCard } from "../domain/contract";
+import {
+  actOnAccount,
+  assignPassword,
+  deleteUser,
+  listUsers,
+  openAccount,
+  readUser,
+  searchUsers,
+} from "../api/users-api";
+import type { AccountAction, AccountDraft, AdminUser, UsersPage } from "../domain/contract";
 import { mailboxSummary, openingProblem } from "../domain/mailbox";
 import type { UserSearch } from "../domain/search";
 
@@ -79,20 +87,54 @@ const DONE: Record<AccountAction, { title: string; description: string }> = {
   unblock: { title: "Аккаунт разблокирован", description: "Человек снова может работать в этом аккаунте." },
 };
 
-/** Account block and unblock: the card and the directory are re-read after the action. */
-export function useAccountAction(id: string) {
+/** Account block and unblock from the card or the list: both are re-read after the action. */
+export function useAccountAction(user: AdminUser) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ action, reasonCode }: { action: AccountAction; reasonCode: string }) => {
-      const card = client.getQueryData<AdminUserCard>(cardKey(id));
-      const accountId = card?.user.company_id;
+      const accountId = user.company_id;
       if (!accountId) throw new Error("account_missing");
       await actOnAccount(accountId, action, reasonCode);
     },
     onSuccess: (_, { action }) => {
-      void client.invalidateQueries({ queryKey: cardKey(id) });
+      void client.invalidateQueries({ queryKey: cardKey(user.id) });
       void client.invalidateQueries({ queryKey: USERS_KEY });
       toast.success(DONE[action].title, { description: DONE[action].description });
     },
+  });
+}
+
+type UsersPages = InfiniteData<UsersPage, string | null>;
+
+/**
+ * Удаление без подтверждения, как просил владелец: строка исчезает сразу, сервер стирает данные в фоне.
+ * При ошибке список возвращается к прежнему виду.
+ */
+export function useDeleteUser() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (user: AdminUser) => deleteUser(user.id),
+    onMutate: async (user) => {
+      await client.cancelQueries({ queryKey: USERS_KEY });
+      const before = client.getQueriesData<UsersPages>({ queryKey: USERS_KEY });
+      client.setQueriesData<UsersPages>({ queryKey: USERS_KEY }, (data) =>
+        data
+          ? {
+              ...data,
+              pages: data.pages.map((page) => ({ ...page, items: page.items.filter((item) => item.id !== user.id) })),
+            }
+          : data,
+      );
+      return { before };
+    },
+    onError: (error: unknown, _user, context) => {
+      for (const [key, data] of context?.before ?? []) client.setQueryData(key, data);
+      toast.error("Не удалось удалить аккаунт", { description: String(error) });
+    },
+    onSuccess: (_, user) => {
+      client.removeQueries({ queryKey: cardKey(user.id) });
+      toast.success("Аккаунт удалён", { description: `${user.email}: вход закрыт, данные стираются.` });
+    },
+    onSettled: () => void client.invalidateQueries({ queryKey: USERS_KEY }),
   });
 }

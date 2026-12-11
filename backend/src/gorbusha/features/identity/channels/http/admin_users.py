@@ -16,6 +16,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.pagination.page import Page, PageParameters
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.application.account_states import AccountStates
+from gorbusha.features.identity.application.admin_deletion import AdminDeletions
 from gorbusha.features.identity.application.admin_users import AdminUsers, UserCard, UserSummary
 from gorbusha.features.identity.contracts import require_admin
 from gorbusha.features.identity.domain.account_actions import AccountAction
@@ -136,9 +137,10 @@ def card_of(card: UserCard) -> AdminUserCard:
 
 
 def build_admin_users_router(
-    users: AdminUsers, states: AccountStates, ports: PortDirectory
+    users: AdminUsers, actions: tuple[AccountStates, AdminDeletions], ports: PortDirectory
 ) -> APIRouter:
     """The admin's routes over accounts."""
+    states, deletions = actions
     router = APIRouter(
         prefix="/v1/admin/users", tags=["admin"], dependencies=[Depends(require_admin(ports))]
     )
@@ -173,5 +175,10 @@ def build_admin_users_router(
     async def unblock_user(user_id: UUID, body: ActionReason) -> AdminUserCard:
         """Return a frozen account; one banned before ADR 0049 stays closed (409)."""
         return await acted(user_id, AccountAction.UNBLOCK, body.reason_code)
+
+    @router.delete("/{user_id}", status_code=HTTPStatus.NO_CONTENT)
+    async def delete_user(user_id: UUID) -> None:
+        """Delete the account at once: sessions end now, its data is erased in the background."""
+        await deletions.delete(user_id)
 
     return router

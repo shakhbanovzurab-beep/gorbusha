@@ -13,6 +13,7 @@ const PROBLEMS: Record<string, string> = {
   fallback_same_as_default: "Запасная модель должна отличаться от модели по умолчанию.",
   no_tier_proposal: "Предложения уровня уже нет. Обновите страницу.",
   openrouter_unreachable: "OpenRouter сейчас не отвечает. Попробуйте позже.",
+  openrouter_key_invalid: "OpenRouter не принял ключ. Нужен ключ OpenRouter (sk-or-…), а не ключ другого провайдера.",
   management_key_missing: "Ключ управления OPENROUTER_MANAGEMENT_KEY не задан: баланс и проверка недоступны.",
   admin_sign_in_required: "Сессия администратора закончилась. Войдите снова.",
 };

@@ -1,5 +1,7 @@
 """The admin's routes over the identity bench: the session and accounts."""
 
+from uuid import UUID
+
 import httpx
 from fastapi import APIRouter
 from pydantic import SecretStr
@@ -13,6 +15,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.application.account_states import AccountStates
 from gorbusha.features.identity.application.admin_access import AdminAccess, AdminCredentials
 from gorbusha.features.identity.application.admin_accounts import AdminAccounts
+from gorbusha.features.identity.application.admin_deletion import AdminDeletions
 from gorbusha.features.identity.application.admin_users import AdminUsers
 from gorbusha.features.identity.application.passwords import Passwords
 from gorbusha.features.identity.channels.http.admin_accounts import build_admin_accounts_router
@@ -44,19 +47,25 @@ async def admin_access(
 def admin_routers(
     transactions: Transactions,
     directory: tuple[Directory, bytes],
-    events: tuple[AccountMarkers, EventOutbox],
+    events: tuple[AccountMarkers, EventOutbox, list[UUID]],
     access: tuple[AdminAccess, RateLimiter, PortDirectory, PasswordHasher],
     passwords: Passwords,
 ) -> tuple[APIRouter, ...]:
     """`/v1/admin/session`, `/v1/admin/users*` and accounts over the slot's database."""
-    markers, outbox = events
+    markers, outbox, erasures = events
+
+    async def erase(user_id: UUID) -> None:
+        erasures.append(user_id)
+
     admin, limiter, ports, hasher = access
     users = AdminUsers(transactions, directory, SpendReports(transactions, MOSCOW), ports)
     states = AccountStates(transactions, directory[0], markers, outbox)
     accounts = AdminAccounts(transactions, directory[0], hasher, directory[1], outbox, ports)
     return (
         build_admin_session_router(admin, ports, (limiter, COOKIES), MOSCOW.zone_name),
-        build_admin_users_router(users, states, ports),
+        build_admin_users_router(
+            users, (states, AdminDeletions(transactions, markers, outbox, erase)), ports
+        ),
         build_admin_accounts_router(accounts, passwords, ports),
     )
 

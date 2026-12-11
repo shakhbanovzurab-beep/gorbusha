@@ -167,7 +167,8 @@ class AdminUsers:
     ) -> list[Row[Any]]:
         named: Select[tuple[Any, ...]] = select(*SUMMARY).where(
             or_(USERS.c.full_name.ilike(pattern), USERS.c.display_name.ilike(pattern)),
-            USERS.c.state != AccountState.DELETED.value,
+            # Удаляемых администратор больше не видит: стирание уже идёт.
+            USERS.c.state.not_in((AccountState.DELETING.value, AccountState.DELETED.value)),
         )
         statement = NEWEST_FIRST.page(named, after, limit)
         async with self._transactions.begin(TenancyScope(), read_only=True) as session:

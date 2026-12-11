@@ -137,6 +137,18 @@ class OpenRouterCredits:
         return found
 
 
+async def openrouter_key_accepted(client: httpx.AsyncClient) -> bool | None:
+    """Whether OpenRouter knows the key: `GET /key` answers any valid key, inference or
+    management. None when OpenRouter cannot be asked."""
+    try:
+        response = await client.get("key")
+    except httpx.HTTPError:
+        return None
+    if response.status_code in {401, 403}:
+        return False
+    return True if response.is_success else None
+
+
 def management_client(key: str, base_url: str = OPENROUTER_API) -> httpx.AsyncClient:
     """A client of OpenRouter's management endpoints."""
     return httpx.AsyncClient(

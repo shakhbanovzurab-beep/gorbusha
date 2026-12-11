@@ -3,6 +3,7 @@
 import pytest
 from redis.asyncio import Redis
 
+from gorbusha.core.kernel.ids import new_id
 from tests.features.identity.account_bench import (
     SAMPLE_WORDS,
     AccountBench,
@@ -148,3 +149,39 @@ async def test_an_assigned_password_replaces_the_old_and_ends_every_session(
     assert (old_password, new_password) == (401, 200)
     actions = await operator_actions(run_slot)
     assert {"action": "password_assigned", "reason_code": "password_assigned"} in actions
+
+
+async def test_the_admin_deletes_an_account_at_once(
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+) -> None:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
+        user_id = await open_account(bench, EMAIL)
+        await sign_in_admin(bench.http)
+        deleted = await bench.http.delete(f"/v1/admin/users/{user_id}")
+        repeated = await bench.http.delete(f"/v1/admin/users/{user_id}")
+        listed = await bench.http.get("/v1/admin/users")
+        signed_in = await login(bench, SAMPLE_WORDS)
+        unknown = await bench.http.delete(f"/v1/admin/users/{new_id()}")
+        erasures = list(bench.erasures)
+
+    assert (deleted.status_code, repeated.status_code) == (204, 204)
+    assert erasures == [user_id]
+    assert str(user_id) not in {item["id"] for item in listed.json()["items"]}
+    assert signed_in == 403
+    assert unknown.status_code == 404
+    connection = run_slot.claimed.connection
+    assert await fetch_rows(connection, "SELECT state FROM users") == [{"state": "deleting"}]
+    assert await fetch_rows(connection, "SELECT state FROM account_deletions") == [
+        {"state": "erasing"}
+    ]
+    assert {"action": "account_deleted", "reason_code": "admin"} in await operator_actions(run_slot)
+
+
+async def test_only_the_admin_deletes_accounts(
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
+) -> None:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
+        user_id = await open_account(bench, EMAIL)
+        refused = await bench.http.delete(f"/v1/admin/users/{user_id}")
+
+    assert refused.status_code == 401

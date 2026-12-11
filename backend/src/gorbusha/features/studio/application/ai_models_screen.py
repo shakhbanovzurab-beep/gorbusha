@@ -119,15 +119,19 @@ def by_model(rows: Sequence[SummaryRow]) -> Mapping[str, SummaryRow]:
 class AiModelsScreen:
     """Reads the AI models screen and checks the connection."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 — the screen's sources, its clock and the key check
         self,
         transactions: Transactions,
         sources: tuple[SpendReports, ModelListing],
         keys: ProviderKeyStore,
         credits: Callable[..., Awaitable[Credits | None]],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        *,
+        verify: Callable[[str], Awaitable[bool | None]] | None = None,
     ) -> None:
         self._transactions = transactions
+        # Проверка ключа до сохранения: True — принят, False — отвергнут, None — OpenRouter молчит.
+        self._verify = verify
         self._reports, self._listing = sources
         self._keys = keys
         self._credits = credits
@@ -190,6 +194,14 @@ class AiModelsScreen:
         token = token.strip()
         if not token:
             raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE)
+        if self._verify is not None:
+            accepted = await self._verify(token)
+            if accepted is None:
+                raise StudioRuleError(StudioRule.OPENROUTER_UNREACHABLE)
+            if not accepted:
+                # Ключ другого провайдера сломал бы Leo: ключ из базы важнее ключа окружения.
+                log.warning("Ключ OpenRouter отвергнут и не сохранён")
+                raise StudioRuleError(StudioRule.OPENROUTER_KEY_INVALID)
         try:
             await self._credits(token, fresh=True)
         except AiCallError as error:

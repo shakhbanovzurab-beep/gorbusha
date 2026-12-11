@@ -37,6 +37,8 @@ class StudioRule(StrEnum):
     FALLBACK_SAME_AS_DEFAULT = "fallback_same_as_default"
     NO_TIER_PROPOSAL = "no_tier_proposal"
     OPENROUTER_UNREACHABLE = "openrouter_unreachable"
+    # Ключ не принят OpenRouter (например, ключ другого провайдера): его не сохраняют.
+    OPENROUTER_KEY_INVALID = "openrouter_key_invalid"
     PLATFORM_PROMPT_NOT_ENGLISH = "platform_prompt_not_english"
     PLATFORM_LAYER_OVER_BUDGET = "platform_layer_over_budget"
     NOTHING_TO_PUBLISH = "nothing_to_publish"

@@ -70,6 +70,8 @@ class OperatorAction(StrEnum):
     ACCOUNT_OPENED = "account_opened"
     # Имя действия аудита, не пароль: S105 и B105 срабатывают на слово password.
     PASSWORD_ASSIGNED = "password_assigned"  # noqa: S105  # nosec B105
+    # Администратор удалил аккаунт сразу, без окна в 7 дней (ADR 0095).
+    ACCOUNT_DELETED = "account_deleted"
 
 
 class Authenticator(Protocol):

@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api/errors";
 
-import type { AccountAction, AdminUserCard } from "../domain/contract";
+import type { AccountAction, AdminUser } from "../domain/contract";
 import { BLOCK_REASONS, UNBLOCK_REASONS } from "../domain/labels";
 import { useAccountAction } from "../model/users";
 
@@ -44,9 +44,9 @@ function problemOf(error: unknown): string {
 }
 
 /** Смонтирован на одно открытие: причина каждый раз выбирается заново. */
-function ActionForm({ card, action, onClose }: { card: AdminUserCard; action: AccountAction; onClose: () => void }) {
+function ActionForm({ user, action, onClose }: { user: AdminUser; action: AccountAction; onClose: () => void }) {
   const [reason, setReason] = useState("");
-  const act = useAccountAction(card.user.id);
+  const act = useAccountAction(user);
   const copy = COPY[action];
   const reasons = action === "block" ? BLOCK_REASONS : UNBLOCK_REASONS;
 
@@ -59,7 +59,7 @@ function ActionForm({ card, action, onClose }: { card: AdminUserCard; action: Ac
       <DialogHeader>
         <DialogTitle>{copy.title}</DialogTitle>
         <DialogDescription>
-          {card.user.email}. {copy.description}
+          {user.email}. {copy.description}
         </DialogDescription>
       </DialogHeader>
       <FieldGroup>
@@ -99,18 +99,18 @@ function ActionForm({ card, action, onClose }: { card: AdminUserCard; action: Ac
 }
 
 export function AccountActionDialog({
-  card,
+  user,
   action,
   onClose,
 }: {
-  card: AdminUserCard;
+  user: AdminUser;
   action: AccountAction | null;
   onClose: () => void;
 }) {
   return (
     <Dialog open={action !== null} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="sm:max-w-md">
-        {action ? <ActionForm card={card} action={action} onClose={onClose} /> : null}
+        {action ? <ActionForm user={user} action={action} onClose={onClose} /> : null}
       </DialogContent>
     </Dialog>
   );
