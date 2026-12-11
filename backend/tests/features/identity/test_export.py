@@ -34,10 +34,10 @@ from gorbusha.features.whiteboards.application.account_data import WhiteboardsAc
 from gorbusha.features.workspaces.application.account_data import WorkspacesAccountData
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.storage.adapters import slot_storage
-from tests.features.identity.registration_bench import (
+from tests.features.identity.account_bench import (
+    AccountBench,
     BenchOptions,
-    RegistrationBench,
-    registration_bench,
+    account_bench,
 )
 from tests.features.identity.test_profile import bearer, png
 from tests.features.identity.test_sign_in import EMAIL, account, login
@@ -50,7 +50,7 @@ OTHER_EMAIL = "someone.else@example.com"
 
 
 def runner_of(
-    bench: RegistrationBench,
+    bench: AccountBench,
     db: DatabaseAccess,
     bucket: SlotBucket,
     valkey: Redis,
@@ -58,7 +58,7 @@ def runner_of(
     storages = slot_storage(bucket)
     objects = storages.objects
     uploads = storages.uploads
-    identity = IdentityAccountData(db.transactions, bench.services.directory, (objects, uploads))
+    identity = IdentityAccountData(db.transactions, bench.directory, (objects, uploads))
     ports = PortDirectory()
     ports.install(
         [
@@ -86,7 +86,7 @@ def runner_of(
             ACCOUNT_DATA_HANDLERS.bind(WhiteboardsAccountData(db.transactions)),
         ]
     )
-    return ExportRunner(db.transactions, ports, (objects, uploads), bench.services.email)
+    return ExportRunner(db.transactions, ports, (objects, uploads), bench.email)
 
 
 async def run_due(runner: ExportRunner) -> list[UUID]:
@@ -102,7 +102,7 @@ async def test_the_archive_has_every_covered_table_and_nothing_of_another_accoun
 ) -> None:  # fmt: skip
     objects = slot_storage(bucket).objects
     options = BenchOptions(objects=objects)
-    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache, options) as bench:
         other = await account(bench, run_slot, email=OTHER_EMAIL)
         await account(bench, run_slot)
         headers = bearer((await login(bench))["access_token"])
@@ -141,7 +141,7 @@ async def test_the_archive_has_every_covered_table_and_nothing_of_another_accoun
 async def test_a_fourth_request_in_a_day_is_refused(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         headers = bearer((await login(bench))["access_token"])
         missing = await bench.http.get("/v1/me/exports/latest", headers=headers)
@@ -163,7 +163,7 @@ async def test_a_kept_archive_goes_after_7_days_and_a_stuck_job_is_given_up(
     bucket: SlotBucket,
 ) -> None:  # fmt: skip
     connection = run_slot.claimed.connection
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         headers = bearer((await login(bench))["access_token"])
         runner = runner_of(bench, db, bucket, valkey)

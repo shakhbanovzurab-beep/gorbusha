@@ -316,186 +316,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/social/providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Providers
-         * @description The providers shown to this visitor; never both sets (406-FZ).
-         */
-        get: operations["providers_v1_auth_social_providers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/social/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Complete
-         * @description The session of a known person; the ticket works once, for two minutes.
-         */
-        post: operations["complete_v1_auth_social_complete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/social/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Register
-         * @description A new account for the person a provider or a code introduced, after their consent.
-         */
-        post: operations["register_v1_auth_social_register_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/social/{provider}/widget-token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Widget Token
-         * @description Resolve the person behind a Yandex or Google widget token.
-         */
-        post: operations["widget_token_v1_auth_social__provider__widget_token_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/social/{provider}/widget-start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Widget Start
-         * @description Open a flow for VK ID OneTap; the PKCE verifier stays on the server.
-         */
-        post: operations["widget_start_v1_auth_social__provider__widget_start_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/social/{provider}/widget-code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Widget Code
-         * @description Resolve the person behind the code VK ID OneTap handed the browser.
-         */
-        post: operations["widget_code_v1_auth_social__provider__widget_code_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/email/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start
-         * @description Mail a 6-digit code; the answer is the same whether or not an account exists.
-         */
-        post: operations["start_v1_auth_email_start_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/email/resend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resend
-         * @description Mail a new code: three at most, a minute apart; earlier codes stop working.
-         */
-        post: operations["resend_v1_auth_email_resend_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/email/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Verify
-         * @description Sign in with the code, or get a consent ticket; five wrong codes end the challenge.
-         */
-        post: operations["verify_v1_auth_email_verify_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/me/deletion": {
         parameters: {
             query?: never;
@@ -507,10 +327,11 @@ export interface paths {
         put?: never;
         /**
          * Request Deletion
-         * @description Hide the account and erase it in 7 days; needs a sign-in in the last 15 minutes.
+         * @description Hide the account and erase it in 7 days; a fresh sign-in or the password proves it.
          *
          *     400 `confirmation_mismatch` when the address differs from the account's; 403
-         *     `reauthentication_required` when the session is older.
+         *     `reauthentication_required` when the session is older than 15 minutes and no password
+         *     came, `wrong_password` when the password is not the account's.
          */
         post: operations["request_deletion_v1_me_deletion_post"];
         delete?: never;
@@ -574,7 +395,7 @@ export interface paths {
         put?: never;
         /**
          * Sign In Admin
-         * @description Open an admin session; 401 `invalid_credentials` for a wrong login or password.
+         * @description Open an admin session; 400 `captcha_failed`, 401 `invalid_credentials` otherwise.
          */
         post: operations["sign_in_admin_v1_admin_session_post"];
         /**
@@ -667,7 +488,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/suppliers": {
+    "/v1/admin/accounts": {
         parameters: {
             query?: never;
             header?: never;
@@ -677,10 +498,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create Supplier
-         * @description Create a supplier account without an email code; the operator hands over the password.
+         * Open Account
+         * @description Open a supplier or a store without an email code; the admin hands over the password.
          */
-        post: operations["create_supplier_v1_admin_suppliers_post"];
+        post: operations["open_account_v1_admin_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign Password
+         * @description Give the person a new password; every session of theirs ends.
+         */
+        post: operations["assign_password_v1_admin_users__user_id__password_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7493,6 +7334,48 @@ export interface components {
             name: string;
         };
         /**
+         * AccountOpenIn
+         * @description The login the admin hands over and the company the account opens.
+         */
+        AccountOpenIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "supplier" | "store";
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+            /** Full Name */
+            full_name: string;
+            /** Company Name */
+            company_name: string;
+            /**
+             * Awaiting Payment
+             * @default false
+             */
+            awaiting_payment: boolean;
+        };
+        /**
+         * AccountOpenedOut
+         * @description The person and the account the admin just opened.
+         */
+        AccountOpenedOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
          * AccountState
          * @description Where an account is in its life; the directory mirrors it in the database.
          * @enum {string}
@@ -7959,6 +7842,8 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+            /** Captcha Token */
+            captcha_token?: string | null;
         };
         /**
          * AdminSpend
@@ -9071,14 +8956,6 @@ export interface components {
             color?: string | null;
         };
         /**
-         * ChallengeRequest
-         * @description A challenge, for a new code.
-         */
-        ChallengeRequest: {
-            /** Challenge */
-            challenge: string;
-        };
-        /**
          * ChangeKind
          * @description What a message did to a fact.
          * @enum {string}
@@ -9629,27 +9506,9 @@ export interface components {
         };
         /**
          * Consents
-         * @description The consents of the registration form; personal data is required.
-         */
-        "Consents-Input": {
-            /** Personal Data */
-            personal_data: boolean;
-            /**
-             * Cross Border
-             * @default false
-             */
-            cross_border: boolean;
-            /**
-             * Marketing
-             * @default false
-             */
-            marketing: boolean;
-        };
-        /**
-         * Consents
          * @description The person's consents; personal data is withdrawn only by deleting the account.
          */
-        "Consents-Output": {
+        Consents: {
             /** Personal Data */
             personal_data: boolean;
             /** Cross Border */
@@ -10045,11 +9904,13 @@ export interface components {
         };
         /**
          * DeletionRequest
-         * @description The account's address, typed again to confirm.
+         * @description The account's address, typed again, and the password when the sign-in is not fresh.
          */
         DeletionRequest: {
             /** Confirm Email */
             confirm_email: string;
+            /** Password */
+            password?: string | null;
         };
         /**
          * DeletionScheduled
@@ -10725,57 +10586,6 @@ export interface components {
             orders: number;
             /** Amount */
             amount: string;
-        };
-        /**
-         * EmailChallenge
-         * @description The sealed challenge the browser keeps, and when it may ask for another code.
-         */
-        EmailChallenge: {
-            /** Challenge */
-            challenge: string;
-            /** Resend After Seconds */
-            resend_after_seconds: number;
-        };
-        /**
-         * EmailStartRequest
-         * @description The address a person typed on the sign-in screen.
-         */
-        EmailStartRequest: {
-            /** Email */
-            email: string;
-            /**
-             * Language
-             * @default en
-             */
-            language: string;
-            /**
-             * Next
-             * @default
-             */
-            next: string;
-            /** Captcha Token */
-            captcha_token?: string | null;
-        };
-        /**
-         * EmailVerified
-         * @description `session` for a known person; `consent_ticket` for a new one, for the consent screen.
-         */
-        EmailVerified: {
-            session: components["schemas"]["SocialSession"] | null;
-            /** Consent Ticket */
-            consent_ticket: string | null;
-            /** Next */
-            next: string;
-        };
-        /**
-         * EmailVerifyRequest
-         * @description The challenge and the code from the mail.
-         */
-        EmailVerifyRequest: {
-            /** Challenge */
-            challenge: string;
-            /** Code */
-            code: string;
         };
         /**
          * EndAccepted
@@ -13138,7 +12948,7 @@ export interface components {
             timezone_auto: boolean;
             /** Country */
             country: string | null;
-            consents: components["schemas"]["Consents-Output"];
+            consents: components["schemas"]["Consents"];
             /**
              * Created At
              * Format: date-time
@@ -14551,6 +14361,14 @@ export interface components {
              */
             pass_expires_at: string;
         };
+        /**
+         * PasswordAssignIn
+         * @description The new password the admin hands over.
+         */
+        PasswordAssignIn: {
+            /** Password */
+            password: string;
+        };
         /** PastSupportConversationOut */
         PastSupportConversationOut: {
             /**
@@ -15323,26 +15141,6 @@ export interface components {
              * @description The cabinet's data its succeeded items changed, by domain (`tasks`, `notes`, `files`); empty until it has run.
              */
             invalidates: string[];
-        };
-        /**
-         * Provider
-         * @description The social sign-in providers.
-         * @enum {string}
-         */
-        Provider: "yandex" | "vk" | "google" | "github";
-        /**
-         * ProvidersAnswer
-         * @description The providers this visitor sees, and what their widgets need.
-         */
-        ProvidersAnswer: {
-            /** Providers */
-            providers: components["schemas"]["Provider"][];
-            /** Yandex Client Id */
-            yandex_client_id: string | null;
-            /** Google Client Id */
-            google_client_id: string | null;
-            /** Vk Client Id */
-            vk_client_id?: string | null;
         };
         /**
          * ProxyChatRequest
@@ -16781,55 +16579,6 @@ export interface components {
             skills: components["schemas"]["SkillOut"][];
         };
         /**
-         * SocialRegisterRequest
-         * @description The consent screen: the ticket, the country, the language and the consents.
-         */
-        SocialRegisterRequest: {
-            /** Ticket */
-            ticket: string;
-            /** Country */
-            country: string;
-            /** Language */
-            language: string;
-            consents: components["schemas"]["Consents-Input"];
-            /**
-             * Timezone
-             * @description The browser's IANA zone; unknown is ignored.
-             */
-            timezone?: string | null;
-        };
-        /**
-         * SocialSession
-         * @description The session the cabinet keeps, and where to go next.
-         */
-        SocialSession: {
-            /** Access Token */
-            access_token: string;
-            /** Expires In */
-            expires_in: number;
-            /**
-             * Token Type
-             * @default Bearer
-             */
-            token_type: string;
-            /** Csrf Token */
-            csrf_token: string;
-            /** Next */
-            next: string;
-        };
-        /**
-         * SocialTickets
-         * @description `social` for a known person (then `complete`), `social_consent` for a new one.
-         */
-        SocialTickets: {
-            /** Social */
-            social: string | null;
-            /** Social Consent */
-            social_consent: string | null;
-            /** Next */
-            next: string;
-        };
-        /**
          * SourceFindingOut
          * @description The moment of the meeting that proves the action item.
          */
@@ -17757,33 +17506,6 @@ export interface components {
             out_of_stock: number;
             /** Fresh At */
             fresh_at: string | null;
-        };
-        /**
-         * SupplierCreateIn
-         * @description The login the operator gives the supplier and the company it opens.
-         */
-        SupplierCreateIn: {
-            /** Email */
-            email: string;
-            /** Password */
-            password: string;
-            /** Full Name */
-            full_name: string;
-            /** Company Name */
-            company_name: string;
-        };
-        /**
-         * SupplierCreatedOut
-         * @description The account the operator just opened.
-         */
-        SupplierCreatedOut: {
-            /**
-             * Account Id
-             * Format: uuid
-             */
-            account_id: string;
-            /** Slug */
-            slug: string;
         };
         /**
          * SupplierDashboardOut
@@ -18799,14 +18521,6 @@ export interface components {
             unread?: boolean | null;
         };
         /**
-         * TicketRequest
-         * @description A session ticket from the redirect or the widget.
-         */
-        TicketRequest: {
-            /** Ticket */
-            ticket: string;
-        };
-        /**
          * Tier
          * @description The class a model's tokens are counted in; billing's `ModelTier` by value.
          * @enum {string}
@@ -19357,58 +19071,6 @@ export interface components {
             used_tokens: number;
             /** Limit Tokens */
             limit_tokens: number | null;
-        };
-        /**
-         * WidgetCodeRequest
-         * @description What the code widget handed the browser after the person allowed sign-in.
-         */
-        WidgetCodeRequest: {
-            /** Code */
-            code: string;
-            /** State */
-            state: string;
-            /** Device Id */
-            device_id: string;
-        };
-        /**
-         * WidgetStart
-         * @description What VK ID OneTap is configured with: its `state`, `codeChallenge` and `redirectUrl`.
-         */
-        WidgetStart: {
-            /** State */
-            state: string;
-            /** Code Challenge */
-            code_challenge: string;
-            /** Redirect Url */
-            redirect_url: string;
-        };
-        /**
-         * WidgetStartRequest
-         * @description Where to return after sign-in through a code widget, and the interface language.
-         */
-        WidgetStartRequest: {
-            /** Next */
-            next?: string | null;
-            /**
-             * Language
-             * @default en
-             */
-            language: string;
-        };
-        /**
-         * WidgetTokenRequest
-         * @description A token the provider's widget handed the browser.
-         */
-        WidgetTokenRequest: {
-            /** Token */
-            token: string;
-            /** Next */
-            next?: string | null;
-            /**
-             * Language
-             * @default en
-             */
-            language: string;
         };
         /**
          * WorkspaceOwner
@@ -20084,320 +19746,6 @@ export interface operations {
             };
         };
     };
-    providers_v1_auth_social_providers_get: {
-        parameters: {
-            query?: {
-                language?: string;
-            };
-            header?: {
-                "X-Country-Code"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProvidersAnswer"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    complete_v1_auth_social_complete_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "user-agent"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TicketRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SocialSession"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    register_v1_auth_social_register_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "user-agent"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SocialRegisterRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SocialSession"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    widget_token_v1_auth_social__provider__widget_token_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                provider: components["schemas"]["Provider"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WidgetTokenRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SocialTickets"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    widget_start_v1_auth_social__provider__widget_start_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Country-Code"?: string | null;
-            };
-            path: {
-                provider: components["schemas"]["Provider"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WidgetStartRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WidgetStart"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    widget_code_v1_auth_social__provider__widget_code_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                provider: components["schemas"]["Provider"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WidgetCodeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SocialTickets"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    start_v1_auth_email_start_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Country-Code"?: string | null;
-                "user-agent"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EmailStartRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EmailChallenge"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    resend_v1_auth_email_resend_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChallengeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EmailChallenge"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    verify_v1_auth_email_verify_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "user-agent"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EmailVerifyRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EmailVerified"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     request_deletion_v1_me_deletion_post: {
         parameters: {
             query?: never;
@@ -20731,7 +20079,7 @@ export interface operations {
             };
         };
     };
-    create_supplier_v1_admin_suppliers_post: {
+    open_account_v1_admin_accounts_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -20742,7 +20090,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SupplierCreateIn"];
+                "application/json": components["schemas"]["AccountOpenIn"];
             };
         };
         responses: {
@@ -20752,8 +20100,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupplierCreatedOut"];
+                    "application/json": components["schemas"]["AccountOpenedOut"];
                 };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assign_password_v1_admin_users__user_id__password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordAssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

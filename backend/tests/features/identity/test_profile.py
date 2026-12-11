@@ -21,10 +21,10 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     SupplierProfile,
 )
 from tests.core.storage.adapters import slot_storage
-from tests.features.identity.registration_bench import (
+from tests.features.identity.account_bench import (
+    AccountBench,
     BenchOptions,
-    RegistrationBench,
-    registration_bench,
+    account_bench,
 )
 from tests.features.identity.test_sign_in import account, login
 from tests.harness.connections import fetch_rows
@@ -64,7 +64,7 @@ def bearer(token: object) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-async def signed_in(bench: RegistrationBench, run_slot: RunSlot) -> dict[str, str]:
+async def signed_in(bench: AccountBench, run_slot: RunSlot) -> dict[str, str]:
     await account(bench, run_slot)
     return bearer((await login(bench))["access_token"])
 
@@ -72,7 +72,7 @@ async def signed_in(bench: RegistrationBench, run_slot: RunSlot) -> dict[str, st
 async def test_the_profile_shows_and_changes_the_persons_fields(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         before = (await bench.http.get("/v1/me", headers=headers)).json()
         changed = await bench.http.patch(
@@ -91,7 +91,7 @@ async def test_the_profile_shows_and_changes_the_persons_fields(
         "improve_models": False, "share_location": False,
     }  # fmt: skip
     assert before["accounts"] == []
-    assert (before["country"], before["avatar_url"]) == ("RU", None)
+    assert (before["country"], before["avatar_url"]) == (None, None)
     assert (changed.json()["display_name"], changed.json()["work_role"]) == ("Аня", "founder")
     assert [answer.json()["error"]["code"] for answer in refused] == [
         "unknown_work_role", "unknown_timezone", "blank_name",
@@ -103,7 +103,7 @@ async def test_the_profile_shows_and_changes_the_persons_fields(
 async def test_the_profile_lists_the_accounts_the_person_belongs_to(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         user = UUID((await bench.http.get("/v1/me", headers=headers)).json()["id"])
         org = uuid4()
@@ -146,7 +146,7 @@ async def test_the_profile_lists_the_accounts_the_person_belongs_to(
 async def test_a_chosen_zone_is_fixed_until_the_person_picks_automatic_again(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         before = (await bench.http.get("/v1/me", headers=headers)).json()
         fixed = await bench.http.patch(
@@ -170,7 +170,7 @@ async def test_a_chosen_zone_is_fixed_until_the_person_picks_automatic_again(
 async def test_a_consent_change_is_one_journal_row_seen_by_the_next_reader(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         user_id = (await bench.http.get("/v1/me", headers=headers)).json()["id"]
         rows_before = await consent_rows(run_slot)
@@ -205,7 +205,7 @@ async def test_a_consent_change_is_one_journal_row_seen_by_the_next_reader(
 async def test_improving_the_models_is_read_by_leo_and_told_once_per_change(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         user_id = UUID((await bench.http.get("/v1/me", headers=headers)).json()["id"])
         reads = []
@@ -240,7 +240,7 @@ async def test_the_avatar_is_an_image_by_its_bytes_and_lives_in_the_bucket(
 ) -> None:  # fmt: skip
     objects = slot_storage(bucket).objects
     options = BenchOptions(objects=objects)
-    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache, options) as bench:
         headers = await signed_in(bench, run_slot)
         disguised = await bench.http.put(
             "/v1/me/avatar",
@@ -270,7 +270,7 @@ async def test_the_avatar_is_an_image_by_its_bytes_and_lives_in_the_bucket(
 async def test_leo_reads_only_the_account_its_run_acts_for(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         await bench.http.patch("/v1/me", headers=headers, json={"display_name": "Аня"})
         me = (await bench.http.get("/v1/me", headers=headers)).json()

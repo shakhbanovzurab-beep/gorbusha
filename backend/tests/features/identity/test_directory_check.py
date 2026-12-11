@@ -5,7 +5,7 @@ from prometheus_client import CollectorRegistry
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.application.directory_check import DirectoryCheck
-from gorbusha.features.identity.domain.registration import DirectoryState
+from gorbusha.features.identity.domain.directory import DirectoryState
 from gorbusha.features.identity.infrastructure.records import DirectoryEntry, User
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot

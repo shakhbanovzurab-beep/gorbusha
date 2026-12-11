@@ -14,14 +14,15 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
-from gorbusha.features.identity.application.admin_access import AdminAccess
+from gorbusha.features.identity.application.admin_access import AdminAccess, AdminSignInAttempt
 from gorbusha.features.identity.channels.subscriptions import audit_operator_action
 from gorbusha.features.identity.contracts import ADMIN_COOKIE, OperatorActed, OperatorAction
 from gorbusha.features.identity.infrastructure.admin_sessions import AdminSessions
+from gorbusha.features.identity.infrastructure.captcha import CaptchaOff
 from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 from tests.composition.public_routes import route_snapshot
+from tests.features.identity.account_bench import BenchOptions, OnlyOk, account_bench
 from tests.features.identity.admin_bench import ADMIN_USERNAME, sign_in_admin
-from tests.features.identity.registration_bench import registration_bench
 from tests.features.identity.test_profile import bearer
 from tests.features.identity.test_sign_in import account, login
 from tests.harness.connections import fetch_rows
@@ -36,7 +37,7 @@ OPEN_ROUTES = {f"POST {SESSION}", f"DELETE {SESSION}"}
 async def test_every_admin_route_refuses_without_the_admin_session(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         person = bearer((await login(bench))["access_token"])
         admin = [
@@ -64,7 +65,7 @@ async def test_every_admin_route_refuses_without_the_admin_session(
 async def test_the_admin_signs_in_and_out_and_the_old_cookie_stops_working(
     db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         wrong_password = await sign_in_admin(bench.http, "not the admin's password")
         wrong_name = await bench.http.post(
             SESSION, json={"username": "root", "password": "a long admin passphrase"}
@@ -94,7 +95,7 @@ async def test_the_admin_signs_in_and_out_and_the_old_cookie_stops_working(
 async def test_sign_in_attempts_are_limited_per_address(
     db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         answers = [await sign_in_admin(bench.http, "a wrong guess") for _ in range(6)]
         right = await sign_in_admin(bench.http)
 
@@ -102,13 +103,31 @@ async def test_sign_in_attempts_are_limited_per_address(
     assert right.status_code == 429
 
 
+async def test_the_admin_signs_in_only_with_a_valid_captcha(
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
+) -> None:
+    options = BenchOptions(captcha=OnlyOk())
+    async with account_bench(db.transactions, valkey, redis_cache, options) as bench:
+        missing = await sign_in_admin(bench.http, captcha_token=None)
+        invalid = await sign_in_admin(bench.http, captcha_token="no")
+        wrong_password = await sign_in_admin(bench.http, "a wrong guess", captcha_token=None)
+        passed = await sign_in_admin(bench.http)
+
+    refusals = [missing, invalid, wrong_password]
+    assert [(answer.status_code, answer.json()["error"]["code"]) for answer in refusals] == [
+        (400, "captcha_failed")
+    ] * 3
+    assert passed.status_code == 204
+
+
 async def test_without_credentials_the_admin_panel_stays_closed(valkey: Redis) -> None:
     hasher = PasswordHasher(4, workers=1)
     limiter = RateLimiter(valkey, KeyValueMetrics(CollectorRegistry()))
-    access = AdminAccess(None, hasher, AdminSessions(valkey, b"k" * 32), limiter)
+    access = AdminAccess(None, hasher, AdminSessions(valkey, b"k" * 32), (limiter, CaptchaOff()))
+    attempt = AdminSignInAttempt(ADMIN_USERNAME, "a long admin passphrase", None, "127.0.0.1")
     try:
         with pytest.raises(AppError) as raised:
-            await access.sign_in(ADMIN_USERNAME, "a long admin passphrase", "127.0.0.1")
+            await access.sign_in(attempt)
     finally:
         hasher.close()
 

@@ -73,7 +73,9 @@
     "failed": "Dein Konto konnte nicht gelöscht werden",
     "scheduled": "Dein Konto wird am {date} gelöscht. Melde dich vorher an, um es zu behalten.",
     "mismatch": "Das ist nicht die E-Mail-Adresse deines Kontos.",
-    "reauthenticate": "Um zu bestätigen, dass du es bist, gib den Code ein, den wir an {email} gesendet haben."
+    "reauthenticate": "Ihre Anmeldung liegt schon eine Weile zurück. Geben Sie zur Bestätigung Ihr Passwort ein.",
+    "passwordLabel": "Passwort",
+    "wrongPassword": "Das ist nicht Ihr Passwort."
   },
   "devices": {
     "title": "Geräte",

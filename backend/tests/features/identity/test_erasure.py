@@ -24,10 +24,10 @@ from gorbusha.features.identity.application.erasure import Erasure
 from gorbusha.features.identity.contracts import IDENTITY_EVENTS
 from gorbusha.features.identity.infrastructure.deletion_metrics import DeletionMetrics
 from tests.core.storage.adapters import slot_storage
-from tests.features.identity.registration_bench import (
+from tests.features.identity.account_bench import (
+    AccountBench,
     BenchOptions,
-    RegistrationBench,
-    registration_bench,
+    account_bench,
 )
 from tests.features.identity.test_deletion import ask, events
 from tests.features.identity.test_profile import bearer, png
@@ -39,8 +39,8 @@ from tests.harness.shared_services import SlotBucket
 from tests.support.unused_objects import UNUSED_UPLOADS
 
 ERASED_TABLES = (
-    "user_consents", "refresh_sessions", "login_events", "password_reset_tokens",
-    "user_identities", "account_deletions", "email_messages", "email_suppressions",
+    "user_consents", "refresh_sessions", "login_events", "account_deletions", "email_messages",
+    "email_suppressions",
 )  # fmt: skip
 
 
@@ -102,13 +102,11 @@ class Planting:
 
 
 def erasure_of(
-    bench: RegistrationBench, db: DatabaseAccess, objects: ObjectStorage,
+    bench: AccountBench, db: DatabaseAccess, objects: ObjectStorage,
     core: AccountDataHandler | None = None, registry: CollectorRegistry | None = None,
 ) -> Erasure:  # fmt: skip
     transactions = db.transactions
-    identity = IdentityAccountData(
-        transactions, bench.services.directory, (objects, UNUSED_UPLOADS)
-    )
+    identity = IdentityAccountData(transactions, bench.directory, (objects, UNUSED_UPLOADS))
     return erasure_with(db, (core or CoreAccountData(transactions), identity), registry)
 
 
@@ -130,7 +128,7 @@ def leftovers(registry: CollectorRegistry, owner: str) -> float | None:
     )
 
 
-async def due_deletion(bench: RegistrationBench, run_slot: RunSlot) -> UUID:
+async def due_deletion(bench: AccountBench, run_slot: RunSlot) -> UUID:
     """An account with an avatar and a consent change whose deletion window has passed."""
     user_id = await account(bench, run_slot)
     headers = bearer((await login(bench))["access_token"])
@@ -154,7 +152,7 @@ async def test_on_day_8_nothing_of_the_person_remains_and_the_address_is_free(
 ) -> None:  # fmt: skip
     objects = bucket_objects(bucket)
     options = BenchOptions(objects=objects)
-    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache, options) as bench:
         erased = await due_deletion(bench, run_slot)
         archive = f"exports/{erased}/archive.zip"
         await objects.put(archive, b"PK", content_type="application/zip")
@@ -200,12 +198,10 @@ async def test_data_left_after_the_erasure_is_counted_and_the_erasure_still_ends
     objects = bucket_objects(bucket)
     options = BenchOptions(objects=objects)
     registry = CollectorRegistry()
-    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache, options) as bench:
         erased = await due_deletion(bench, run_slot)
         transactions = db.transactions
-        identity = IdentityAccountData(
-            transactions, bench.services.directory, (objects, UNUSED_UPLOADS)
-        )
+        identity = IdentityAccountData(transactions, bench.directory, (objects, UNUSED_UPLOADS))
         planting = Planting(identity, objects, run_slot)
         erasure = erasure_with(db, (CoreAccountData(transactions), planting), registry)
         await erasure.start_due()
@@ -224,7 +220,7 @@ async def test_a_handler_failing_twice_then_succeeding_leaves_one_result(
 ) -> None:  # fmt: skip
     objects = bucket_objects(bucket)
     options = BenchOptions(objects=objects)
-    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache, options) as bench:
         erased = await due_deletion(bench, run_slot)
         flaky = Flaky(CoreAccountData(db.transactions), failures=2)
         erasure = erasure_of(bench, db, objects, flaky)
@@ -250,7 +246,7 @@ async def test_a_sign_in_holding_the_account_keeps_the_saga_from_starting(
 ) -> None:  # fmt: skip
     objects = bucket_objects(bucket)
     options = BenchOptions(objects=objects)
-    async with registration_bench(db.transactions, valkey, redis_cache, options) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache, options) as bench:
         erased = await due_deletion(bench, run_slot)
         erasure = erasure_of(bench, db, objects)
         connection = run_slot.claimed.connection

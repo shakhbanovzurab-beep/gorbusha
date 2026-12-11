@@ -73,7 +73,9 @@
     "failed": "Não foi possível excluir sua conta",
     "scheduled": "Sua conta será excluída em {date}. Entre antes disso para mantê-la.",
     "mismatch": "Esse não é o e-mail da sua conta.",
-    "reauthenticate": "Para confirmar que é você, digite o código que enviamos para {email}."
+    "reauthenticate": "Você entrou há algum tempo. Para confirmar que é você, digite sua senha.",
+    "passwordLabel": "Senha",
+    "wrongPassword": "Essa não é a sua senha."
   },
   "devices": {
     "title": "Dispositivos",

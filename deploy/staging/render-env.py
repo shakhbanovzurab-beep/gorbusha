@@ -83,13 +83,6 @@ COPIED = (
     "IDENTITY_PASSWORD_HASH_ROUNDS",
     "IDENTITY_TURNSTILE_SITE_KEY",
     "IDENTITY_TURNSTILE_SECRET_KEY",
-    "IDENTITY_YANDEX_CLIENT_ID",
-    "IDENTITY_YANDEX_CLIENT_SECRET",
-    "IDENTITY_VK_CLIENT_ID",
-    "IDENTITY_GOOGLE_CLIENT_ID",
-    "IDENTITY_GOOGLE_CLIENT_SECRET",
-    "IDENTITY_GITHUB_CLIENT_ID",
-    "IDENTITY_GITHUB_CLIENT_SECRET",
     "IDENTITY_ADMIN_USERNAME",
     "IDENTITY_ADMIN_PASSWORD_HASH",
     "NOTES_MODEL",
@@ -185,6 +178,20 @@ def acl(user: str, password: str, rules: str) -> str:
     )
 
 
+def mail_env(source: dict[str, str]) -> dict[str, str]:
+    """The two mailboxes, or mail switched off while the owner has none (2026-12-11)."""
+    if not source.get("SMTP_USER"):
+        return {"EMAIL_DELIVERY_ENABLED": "false"}
+    return {
+        "EMAIL_DELIVERY_ENABLED": "true",
+        "SMTP_SECURITY": SMTP_SECURITY[source["SMTP_TLS_MODE"].lower()],
+        "SMTP_ACCOUNT_USER": source["SMTP_USER"],
+        "SMTP_ACCOUNT_PASSWORD": source["SMTP_PASSWORD"],
+        "SMTP_NOTIFICATIONS_USER": source["SMTP_USER_INFO"],
+        "SMTP_NOTIFICATIONS_PASSWORD": source["SMTP_PASSWORD_INFO"],
+    }
+
+
 def backend_env(source: dict[str, str], generated: dict[str, str]) -> dict[str, str]:
     """What every long-running backend role reads; the migrator's password is not here."""
     env = {
@@ -194,11 +201,6 @@ def backend_env(source: dict[str, str], generated: dict[str, str]) -> dict[str, 
         "TRUSTED_PROXY_ADDRESSES": EDGE_ADDRESS,
         "IDENTITY_COOKIE_SECURE": "true",
         "EMAIL_SENDER_NAME": "Gorbusha",
-        "SMTP_SECURITY": SMTP_SECURITY[source["SMTP_TLS_MODE"].lower()],
-        "SMTP_ACCOUNT_USER": source["SMTP_USER"],
-        "SMTP_ACCOUNT_PASSWORD": source["SMTP_PASSWORD"],
-        "SMTP_NOTIFICATIONS_USER": source["SMTP_USER_INFO"],
-        "SMTP_NOTIFICATIONS_PASSWORD": source["SMTP_PASSWORD_INFO"],
         "EMAIL_LINK_SECRET": generated["EMAIL_LINK_SECRET"],
         "VALKEY_URL": f"redis://gorbusha:{quote(generated['VALKEY_PASSWORD'], safe='')}"
         f"@{VALKEY_ADDRESS}:6379/0",
@@ -220,6 +222,7 @@ def backend_env(source: dict[str, str], generated: dict[str, str]) -> dict[str, 
         "AGENT_STANDARD_FALLBACK_MODEL": AGENT_STANDARD_FALLBACK_MODEL,
         "AGENT_UTILITY_MODEL": AGENT_UTILITY_MODEL,
     }
+    env |= mail_env(source)
     env |= {key: source[key] for key in COPIED if source.get(key)}
     env |= {f"S3_{part}": source[f"HOME_EU_S3_{part}"] for part in S3_PARTS}
     env |= backend_settings(CALLS, keys_of(source))

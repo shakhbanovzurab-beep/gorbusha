@@ -24,29 +24,18 @@ from gorbusha.core.storage.port import MultipartUploads, ObjectStorage
 from gorbusha.features.identity.application.profile import AVATAR_PREFIX
 from gorbusha.features.identity.domain.accounts import AccountState
 from gorbusha.features.identity.domain.deletion import ERASED_NAME, IDENTITY_OWNER, erased_email
+from gorbusha.features.identity.domain.directory import DirectoryState
 from gorbusha.features.identity.domain.export import EXPORT_PREFIX
-from gorbusha.features.identity.domain.registration import DirectoryState
 from gorbusha.features.identity.infrastructure.deletion_records import AccountDeletion
 from gorbusha.features.identity.infrastructure.directory import Directory
 from gorbusha.features.identity.infrastructure.export_records import DataExportJob
-from gorbusha.features.identity.infrastructure.records import (
-    DirectoryEntry,
-    User,
-    UserConsent,
-    UserIdentity,
-)
-from gorbusha.features.identity.infrastructure.session_records import (
-    LoginEvent,
-    PasswordResetToken,
-    RefreshSession,
-)
+from gorbusha.features.identity.infrastructure.records import DirectoryEntry, User, UserConsent
+from gorbusha.features.identity.infrastructure.session_records import LoginEvent, RefreshSession
 
 CHUNK_BYTES: Final = 1 << 20
 # Таблицы identity, чьи строки человека стираются целиком; `users` обезличивается.
 ERASED_TABLES: Final[tuple[Any, ...]] = (
     UserConsent,
-    UserIdentity,
-    PasswordResetToken,
     RefreshSession,
     LoginEvent,
     DataExportJob,
@@ -71,15 +60,6 @@ PERSON_ROWS: Final = (
     PersonRows(
         LoginEvent.metadata.tables["login_events"],
         ("created_at", "outcome", "client_kind", "ip", "user_agent"), key="id",
-    ),
-    PersonRows(
-        PasswordResetToken.metadata.tables["password_reset_tokens"],
-        ("created_at", "expires_at", "used_at"), key="token_hash",
-    ),
-    PersonRows(
-        UserIdentity.metadata.tables["user_identities"],
-        ("provider", "subject", "email_verified_by_provider", "linked_at", "last_used_at"),
-        key="id",
     ),
     PersonRows(
         AccountDeletion.metadata.tables["account_deletions"],

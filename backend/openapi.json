@@ -1059,547 +1059,13 @@
         }
       }
     },
-    "/v1/auth/social/providers": {
-      "get": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Providers",
-        "description": "The providers shown to this visitor; never both sets (406-FZ).",
-        "operationId": "providers_v1_auth_social_providers_get",
-        "parameters": [
-          {
-            "name": "language",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 16,
-              "default": "en",
-              "title": "Language"
-            }
-          },
-          {
-            "name": "X-Country-Code",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 2
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Country-Code"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProvidersAnswer"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/auth/social/complete": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Complete",
-        "description": "The session of a known person; the ticket works once, for two minutes.",
-        "operationId": "complete_v1_auth_social_complete_post",
-        "parameters": [
-          {
-            "name": "user-agent",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "User-Agent"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SocialSession"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/auth/social/register": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Register",
-        "description": "A new account for the person a provider or a code introduced, after their consent.",
-        "operationId": "register_v1_auth_social_register_post",
-        "parameters": [
-          {
-            "name": "user-agent",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "User-Agent"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SocialRegisterRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SocialSession"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/auth/social/{provider}/widget-token": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Widget Token",
-        "description": "Resolve the person behind a Yandex or Google widget token.",
-        "operationId": "widget_token_v1_auth_social__provider__widget_token_post",
-        "parameters": [
-          {
-            "name": "provider",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Provider"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WidgetTokenRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SocialTickets"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/auth/social/{provider}/widget-start": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Widget Start",
-        "description": "Open a flow for VK ID OneTap; the PKCE verifier stays on the server.",
-        "operationId": "widget_start_v1_auth_social__provider__widget_start_post",
-        "parameters": [
-          {
-            "name": "provider",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Provider"
-            }
-          },
-          {
-            "name": "X-Country-Code",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 2
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Country-Code"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WidgetStartRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WidgetStart"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/auth/social/{provider}/widget-code": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Widget Code",
-        "description": "Resolve the person behind the code VK ID OneTap handed the browser.",
-        "operationId": "widget_code_v1_auth_social__provider__widget_code_post",
-        "parameters": [
-          {
-            "name": "provider",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Provider"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WidgetCodeRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SocialTickets"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/auth/email/start": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Start",
-        "description": "Mail a 6-digit code; the answer is the same whether or not an account exists.",
-        "operationId": "start_v1_auth_email_start_post",
-        "parameters": [
-          {
-            "name": "X-Country-Code",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 2
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Country-Code"
-            }
-          },
-          {
-            "name": "user-agent",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "User-Agent"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EmailStartRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmailChallenge"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/auth/email/resend": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Resend",
-        "description": "Mail a new code: three at most, a minute apart; earlier codes stop working.",
-        "operationId": "resend_v1_auth_email_resend_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChallengeRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmailChallenge"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/auth/email/verify": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Verify",
-        "description": "Sign in with the code, or get a consent ticket; five wrong codes end the challenge.",
-        "operationId": "verify_v1_auth_email_verify_post",
-        "parameters": [
-          {
-            "name": "user-agent",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "User-Agent"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EmailVerifyRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EmailVerified"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/me/deletion": {
       "post": {
         "tags": [
           "me"
         ],
         "summary": "Request Deletion",
-        "description": "Hide the account and erase it in 7 days; needs a sign-in in the last 15 minutes.\n\n400 `confirmation_mismatch` when the address differs from the account's; 403\n`reauthentication_required` when the session is older.",
+        "description": "Hide the account and erase it in 7 days; a fresh sign-in or the password proves it.\n\n400 `confirmation_mismatch` when the address differs from the account's; 403\n`reauthentication_required` when the session is older than 15 minutes and no password\ncame, `wrong_password` when the password is not the account's.",
         "operationId": "request_deletion_v1_me_deletion_post",
         "parameters": [
           {
@@ -1759,7 +1225,7 @@
           "admin"
         ],
         "summary": "Sign In Admin",
-        "description": "Open an admin session; 401 `invalid_credentials` for a wrong login or password.",
+        "description": "Open an admin session; 400 `captcha_failed`, 401 `invalid_credentials` otherwise.",
         "operationId": "sign_in_admin_v1_admin_session_post",
         "requestBody": {
           "required": true,
@@ -2201,14 +1667,14 @@
         }
       }
     },
-    "/v1/admin/suppliers": {
+    "/v1/admin/accounts": {
       "post": {
         "tags": [
           "admin"
         ],
-        "summary": "Create Supplier",
-        "description": "Create a supplier account without an email code; the operator hands over the password.",
-        "operationId": "create_supplier_v1_admin_suppliers_post",
+        "summary": "Open Account",
+        "description": "Open a supplier or a store without an email code; the admin hands over the password.",
+        "operationId": "open_account_v1_admin_accounts_post",
         "parameters": [
           {
             "name": "gorbusha_admin",
@@ -2233,7 +1699,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SupplierCreateIn"
+                "$ref": "#/components/schemas/AccountOpenIn"
               }
             }
           }
@@ -2244,10 +1710,74 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SupplierCreatedOut"
+                  "$ref": "#/components/schemas/AccountOpenedOut"
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/users/{user_id}/password": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Assign Password",
+        "description": "Give the person a new password; every session of theirs ends.",
+        "operationId": "assign_password_v1_admin_users__user_id__password_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "gorbusha_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gorbusha Admin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordAssignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "default": {
             "description": "Error. The body is the error envelope; see `ErrorResponse`.",
@@ -34818,6 +34348,86 @@
         "title": "AccountNamePatch",
         "description": "The account's visible name, shared by every screen and device."
       },
+      "AccountOpenIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "supplier",
+              "store"
+            ],
+            "title": "Kind"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "Password"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Full Name"
+          },
+          "company_name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Company Name"
+          },
+          "awaiting_payment": {
+            "type": "boolean",
+            "title": "Awaiting Payment",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "email",
+          "password",
+          "full_name",
+          "company_name"
+        ],
+        "title": "AccountOpenIn",
+        "description": "The login the admin hands over and the company the account opens."
+      },
+      "AccountOpenedOut": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "account_id",
+          "slug"
+        ],
+        "title": "AccountOpenedOut",
+        "description": "The person and the account the admin just opened."
+      },
       "AccountState": {
         "type": "string",
         "enum": [
@@ -35947,6 +35557,18 @@
             "maxLength": 256,
             "minLength": 1,
             "title": "Password"
+          },
+          "captcha_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captcha Token"
           }
         },
         "additionalProperties": false,
@@ -38887,23 +38509,6 @@
         "title": "CategoryPatch",
         "description": "What to rename or recolour; absent fields stay as they are."
       },
-      "ChallengeRequest": {
-        "properties": {
-          "challenge": {
-            "type": "string",
-            "maxLength": 2048,
-            "minLength": 16,
-            "title": "Challenge"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "challenge"
-        ],
-        "title": "ChallengeRequest",
-        "description": "A challenge, for a new code."
-      },
       "ChangeKind": {
         "type": "string",
         "enum": [
@@ -40262,32 +39867,7 @@
         "title": "ConnectorsOut",
         "description": "The offered apps and the person's connections, in the catalogue's order."
       },
-      "Consents-Input": {
-        "properties": {
-          "personal_data": {
-            "type": "boolean",
-            "title": "Personal Data"
-          },
-          "cross_border": {
-            "type": "boolean",
-            "title": "Cross Border",
-            "default": false
-          },
-          "marketing": {
-            "type": "boolean",
-            "title": "Marketing",
-            "default": false
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "personal_data"
-        ],
-        "title": "Consents",
-        "description": "The consents of the registration form; personal data is required."
-      },
-      "Consents-Output": {
+      "Consents": {
         "properties": {
           "personal_data": {
             "type": "boolean",
@@ -41277,6 +40857,19 @@
             "maxLength": 254,
             "minLength": 3,
             "title": "Confirm Email"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
           }
         },
         "additionalProperties": false,
@@ -41285,7 +40878,7 @@
           "confirm_email"
         ],
         "title": "DeletionRequest",
-        "description": "The account's address, typed again to confirm."
+        "description": "The account's address, typed again, and the password when the sign-in is not fresh."
       },
       "DeletionScheduled": {
         "properties": {
@@ -42954,127 +42547,6 @@
         ],
         "title": "EcosystemTopSupplierOut",
         "description": "A supplier by orders received in the period."
-      },
-      "EmailChallenge": {
-        "properties": {
-          "challenge": {
-            "type": "string",
-            "title": "Challenge"
-          },
-          "resend_after_seconds": {
-            "type": "integer",
-            "title": "Resend After Seconds"
-          }
-        },
-        "type": "object",
-        "required": [
-          "challenge",
-          "resend_after_seconds"
-        ],
-        "title": "EmailChallenge",
-        "description": "The sealed challenge the browser keeps, and when it may ask for another code."
-      },
-      "EmailStartRequest": {
-        "properties": {
-          "email": {
-            "type": "string",
-            "maxLength": 254,
-            "minLength": 3,
-            "title": "Email"
-          },
-          "language": {
-            "type": "string",
-            "maxLength": 16,
-            "minLength": 2,
-            "title": "Language",
-            "default": "en"
-          },
-          "next": {
-            "type": "string",
-            "maxLength": 256,
-            "title": "Next",
-            "default": ""
-          },
-          "captcha_token": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 4096
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Captcha Token"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "email"
-        ],
-        "title": "EmailStartRequest",
-        "description": "The address a person typed on the sign-in screen."
-      },
-      "EmailVerified": {
-        "properties": {
-          "session": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SocialSession"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "consent_ticket": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Consent Ticket"
-          },
-          "next": {
-            "type": "string",
-            "title": "Next"
-          }
-        },
-        "type": "object",
-        "required": [
-          "session",
-          "consent_ticket",
-          "next"
-        ],
-        "title": "EmailVerified",
-        "description": "`session` for a known person; `consent_ticket` for a new one, for the consent screen."
-      },
-      "EmailVerifyRequest": {
-        "properties": {
-          "challenge": {
-            "type": "string",
-            "maxLength": 2048,
-            "minLength": 16,
-            "title": "Challenge"
-          },
-          "code": {
-            "type": "string",
-            "pattern": "^\\d{6}$",
-            "title": "Code"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "challenge",
-          "code"
-        ],
-        "title": "EmailVerifyRequest",
-        "description": "The challenge and the code from the mail."
       },
       "EndAccepted": {
         "properties": {
@@ -48959,7 +48431,7 @@
             "title": "Country"
           },
           "consents": {
-            "$ref": "#/components/schemas/Consents-Output"
+            "$ref": "#/components/schemas/Consents"
           },
           "created_at": {
             "type": "string",
@@ -52294,6 +51766,23 @@
         "title": "PassOut",
         "description": "A renewed room pass."
       },
+      "PasswordAssignIn": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "PasswordAssignIn",
+        "description": "The new password the admin hands over."
+      },
       "PastSupportConversationOut": {
         "properties": {
           "id": {
@@ -54494,69 +53983,6 @@
         ],
         "title": "ProposalOut",
         "description": "A card, in the person's language (`LeoProposal`)."
-      },
-      "Provider": {
-        "type": "string",
-        "enum": [
-          "yandex",
-          "vk",
-          "google",
-          "github"
-        ],
-        "title": "Provider",
-        "description": "The social sign-in providers."
-      },
-      "ProvidersAnswer": {
-        "properties": {
-          "providers": {
-            "items": {
-              "$ref": "#/components/schemas/Provider"
-            },
-            "type": "array",
-            "title": "Providers"
-          },
-          "yandex_client_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Yandex Client Id"
-          },
-          "google_client_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Google Client Id"
-          },
-          "vk_client_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vk Client Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "providers",
-          "yandex_client_id",
-          "google_client_id"
-        ],
-        "title": "ProvidersAnswer",
-        "description": "The providers this visitor sees, and what their widgets need."
       },
       "ProxyChatRequest": {
         "properties": {
@@ -57917,125 +57343,6 @@
         "title": "SkillsOut",
         "description": "The person's skills."
       },
-      "SocialRegisterRequest": {
-        "properties": {
-          "ticket": {
-            "type": "string",
-            "maxLength": 4096,
-            "minLength": 16,
-            "title": "Ticket"
-          },
-          "country": {
-            "type": "string",
-            "pattern": "^[A-Z]{2}$",
-            "title": "Country"
-          },
-          "language": {
-            "type": "string",
-            "maxLength": 16,
-            "minLength": 2,
-            "title": "Language"
-          },
-          "consents": {
-            "$ref": "#/components/schemas/Consents-Input"
-          },
-          "timezone": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Timezone",
-            "description": "The browser's IANA zone; unknown is ignored."
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "ticket",
-          "country",
-          "language",
-          "consents"
-        ],
-        "title": "SocialRegisterRequest",
-        "description": "The consent screen: the ticket, the country, the language and the consents."
-      },
-      "SocialSession": {
-        "properties": {
-          "access_token": {
-            "type": "string",
-            "title": "Access Token"
-          },
-          "expires_in": {
-            "type": "integer",
-            "title": "Expires In"
-          },
-          "token_type": {
-            "type": "string",
-            "title": "Token Type",
-            "default": "Bearer"
-          },
-          "csrf_token": {
-            "type": "string",
-            "title": "Csrf Token"
-          },
-          "next": {
-            "type": "string",
-            "title": "Next"
-          }
-        },
-        "type": "object",
-        "required": [
-          "access_token",
-          "expires_in",
-          "csrf_token",
-          "next"
-        ],
-        "title": "SocialSession",
-        "description": "The session the cabinet keeps, and where to go next."
-      },
-      "SocialTickets": {
-        "properties": {
-          "social": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Social"
-          },
-          "social_consent": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Social Consent"
-          },
-          "next": {
-            "type": "string",
-            "title": "Next"
-          }
-        },
-        "type": "object",
-        "required": [
-          "social",
-          "social_consent",
-          "next"
-        ],
-        "title": "SocialTickets",
-        "description": "`social` for a known person (then `complete`), `social_consent` for a new one."
-      },
       "SourceFindingOut": {
         "properties": {
           "quote": {
@@ -60404,66 +59711,6 @@
         ],
         "title": "SupplierCatalogueOut",
         "description": "The catalogue at the latest rebuilt day."
-      },
-      "SupplierCreateIn": {
-        "properties": {
-          "email": {
-            "type": "string",
-            "maxLength": 254,
-            "minLength": 3,
-            "title": "Email"
-          },
-          "password": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 8,
-            "title": "Password"
-          },
-          "full_name": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "pattern": "\\S",
-            "title": "Full Name"
-          },
-          "company_name": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 1,
-            "pattern": "\\S",
-            "title": "Company Name"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "email",
-          "password",
-          "full_name",
-          "company_name"
-        ],
-        "title": "SupplierCreateIn",
-        "description": "The login the operator gives the supplier and the company it opens."
-      },
-      "SupplierCreatedOut": {
-        "properties": {
-          "account_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Account Id"
-          },
-          "slug": {
-            "type": "string",
-            "title": "Slug"
-          }
-        },
-        "type": "object",
-        "required": [
-          "account_id",
-          "slug"
-        ],
-        "title": "SupplierCreatedOut",
-        "description": "The account the operator just opened."
       },
       "SupplierDashboardOut": {
         "properties": {
@@ -63284,23 +62531,6 @@
         "title": "TicketPatch",
         "description": "What the person may change on a ticket."
       },
-      "TicketRequest": {
-        "properties": {
-          "ticket": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 16,
-            "title": "Ticket"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "ticket"
-        ],
-        "title": "TicketRequest",
-        "description": "A session ticket from the redirect or the widget."
-      },
       "Tier": {
         "type": "string",
         "enum": [
@@ -64573,124 +63803,6 @@
         ],
         "title": "WeeklyLimitView",
         "description": "A tier's tokens this week."
-      },
-      "WidgetCodeRequest": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "maxLength": 1024,
-            "minLength": 1,
-            "title": "Code"
-          },
-          "state": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "State"
-          },
-          "device_id": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Device Id"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "code",
-          "state",
-          "device_id"
-        ],
-        "title": "WidgetCodeRequest",
-        "description": "What the code widget handed the browser after the person allowed sign-in."
-      },
-      "WidgetStart": {
-        "properties": {
-          "state": {
-            "type": "string",
-            "title": "State"
-          },
-          "code_challenge": {
-            "type": "string",
-            "title": "Code Challenge"
-          },
-          "redirect_url": {
-            "type": "string",
-            "title": "Redirect Url"
-          }
-        },
-        "type": "object",
-        "required": [
-          "state",
-          "code_challenge",
-          "redirect_url"
-        ],
-        "title": "WidgetStart",
-        "description": "What VK ID OneTap is configured with: its `state`, `codeChallenge` and `redirectUrl`."
-      },
-      "WidgetStartRequest": {
-        "properties": {
-          "next": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 256
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next"
-          },
-          "language": {
-            "type": "string",
-            "maxLength": 16,
-            "minLength": 2,
-            "title": "Language",
-            "default": "en"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "WidgetStartRequest",
-        "description": "Where to return after sign-in through a code widget, and the interface language."
-      },
-      "WidgetTokenRequest": {
-        "properties": {
-          "token": {
-            "type": "string",
-            "maxLength": 4096,
-            "minLength": 1,
-            "title": "Token"
-          },
-          "next": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 256
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next"
-          },
-          "language": {
-            "type": "string",
-            "maxLength": 16,
-            "minLength": 2,
-            "title": "Language",
-            "default": "en"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "token"
-        ],
-        "title": "WidgetTokenRequest",
-        "description": "A token the provider's widget handed the browser."
       },
       "WorkspaceOwner": {
         "properties": {

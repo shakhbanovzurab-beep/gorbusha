@@ -4,6 +4,7 @@ Prompt: [prompts/S-feature-slice.md](../prompts/S-feature-slice.md), launched th
 
 `identity` is the first feature slice of Gorbusha. It gives every person one sign-in for the web and the desktop, in the data home of their country. It also keeps the profile and privacy choices, exports and deletes everything the person has, and gives operators their accounts and roles. Every other slice receives an authenticated person from it, so this plan also builds two platform mechanisms that no slice has needed yet: settings owned by a slice and ports between slices.
 
+- **Superseded in part (2026-12-11):** registration, the emailed sign-in code, social sign-in and the reset link are removed; the admin opens every account and assigns passwords, and every sign-in passes Turnstile ([ADR 0095](../../adr/0095-accounts-opened-by-the-admin.md)). Sections below that describe them are history.
 - **Status:** written on 2026-10-14; the owner decided ID-D1…ID-D10 the same day (§2), recorded in [ADR 0045](../../adr/0045-identity-sessions-registration-and-deletion.md) and [ADR 0046](../../adr/0046-platform-languages-follow-the-cabinet.md).
 - **Philosophy check:** one login across both homes and every device; nothing to re-enter; Leo knows the name it should use; the person can take everything out or erase it in one action. The slice adds no notification or screen that asks for attention.
 

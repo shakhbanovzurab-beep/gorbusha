@@ -10,11 +10,11 @@ from starlette.responses import Response
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.rate_limit import rate_limited
+from gorbusha.features.identity.application.client_facts import ClientFacts
 from gorbusha.features.identity.application.passwords import Passwords
-from gorbusha.features.identity.application.registration import ClientFacts
+from gorbusha.features.identity.channels.http.client_facts import client_facts
 from gorbusha.features.identity.channels.http.cookies import CookiePolicy, set_session_cookies
 from gorbusha.features.identity.channels.http.native_models import TokenResponse
-from gorbusha.features.identity.channels.http.registration import client_facts
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.identity.domain.sessions import new_csrf_token
 

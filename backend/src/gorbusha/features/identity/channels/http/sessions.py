@@ -19,10 +19,11 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.rate_limit import rate_limited
 from gorbusha.core.web.request_facts import note_caller
 from gorbusha.features.identity.application import native_errors
+from gorbusha.features.identity.application.client_facts import ClientFacts
 from gorbusha.features.identity.application.native_me import NativeMe
-from gorbusha.features.identity.application.registration import ClientFacts
 from gorbusha.features.identity.application.sessions import IssuedTokens, Sessions
 from gorbusha.features.identity.application.sign_in import SignIn, SignInAttempt
+from gorbusha.features.identity.channels.http.client_facts import client_facts
 from gorbusha.features.identity.channels.http.cookies import (
     CLIENT_KIND_HEADER,
     CSRF_COOKIE,
@@ -37,7 +38,6 @@ from gorbusha.features.identity.channels.http.native_models import (
     TokenResponse,
     UserMeResponse,
 )
-from gorbusha.features.identity.channels.http.registration import client_facts
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.identity.domain.sessions import ClientKind, csrf_matches, new_csrf_token
 

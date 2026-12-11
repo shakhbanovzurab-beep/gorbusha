@@ -26,9 +26,10 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.media.avatars import AvatarProblem, check_avatar
 from gorbusha.core.storage.errors import StorageRejectedError, StorageUnavailableError
 from gorbusha.core.storage.port import Disposition, ObjectStorage
-from gorbusha.features.identity.application import registration_errors as errors
-from gorbusha.features.identity.application.registration import ClientFacts
+from gorbusha.features.identity.application import form_errors as errors
+from gorbusha.features.identity.application.client_facts import ClientFacts
 from gorbusha.features.identity.contracts import AccountProfile, ConsentChanged, Principal
+from gorbusha.features.identity.domain.consents import ConsentKind
 from gorbusha.features.identity.domain.profile import (
     SWITCHABLE,
     WORK_ROLES,
@@ -37,7 +38,6 @@ from gorbusha.features.identity.domain.profile import (
     valid_timezone,
     withdrawal_needs_warning,
 )
-from gorbusha.features.identity.domain.registration import ConsentKind
 from gorbusha.features.identity.infrastructure.consents import ConsentJournal
 from gorbusha.features.identity.infrastructure.records import User
 

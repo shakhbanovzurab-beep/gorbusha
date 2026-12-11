@@ -11,15 +11,8 @@ from gorbusha.core.email.templates import EmailRenderer, EmailTemplate, EmailTem
 from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
 from gorbusha.features.identity.emails.deletion_scheduled import DELETION_SCHEDULED
 from gorbusha.features.identity.emails.export_ready import EXPORT_READY
-from gorbusha.features.identity.emails.password_reset import RESET_LINK_MAIL
-from gorbusha.features.identity.emails.registration_attempt import REGISTRATION_ATTEMPT
-from gorbusha.features.identity.emails.registration_code import REGISTRATION_CODE
-from gorbusha.features.identity.emails.sign_in_code import SIGN_IN_CODE
 
-TEMPLATES = (
-    MAIL_CHECK, REGISTRATION_CODE, REGISTRATION_ATTEMPT, RESET_LINK_MAIL, DELETION_SCHEDULED,
-    EXPORT_READY, SIGN_IN_CODE,
-)  # fmt: skip
+TEMPLATES = (MAIL_CHECK, DELETION_SCHEDULED, EXPORT_READY)
 VALUES: dict[str, EmailParam] = {
     "minutes": 15,
     "code": "482 913",

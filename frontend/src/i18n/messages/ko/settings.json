@@ -73,7 +73,9 @@
     "failed": "계정을 삭제하지 못했어요",
     "scheduled": "{date}에 계정이 삭제돼요. 계정을 유지하려면 그 전에 로그인해 주세요.",
     "mismatch": "계정 이메일과 일치하지 않아요.",
-    "reauthenticate": "본인 확인을 위해 {email}(으)로 보낸 코드를 입력해 주세요."
+    "reauthenticate": "로그인한 지 시간이 지났습니다. 본인 확인을 위해 비밀번호를 입력하세요.",
+    "passwordLabel": "비밀번호",
+    "wrongPassword": "비밀번호가 올바르지 않습니다."
   },
   "devices": {
     "title": "기기",

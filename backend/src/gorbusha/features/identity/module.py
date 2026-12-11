@@ -42,10 +42,9 @@ from gorbusha.features.identity.contracts import (
 from gorbusha.features.identity.contracts.avatars import AVATAR_URLS
 from gorbusha.features.identity.deletion_wiring import deletion_parts
 from gorbusha.features.identity.domain.export import EXPORT_PREFIX
-from gorbusha.features.identity.emails.sign_in_code import SIGN_IN_CODE
 from gorbusha.features.identity.export_wiring import export_parts
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
-from gorbusha.features.identity.infrastructure.captcha import open_captcha
+from gorbusha.features.identity.infrastructure.captcha import Captcha, open_captcha
 from gorbusha.features.identity.infrastructure.consents import ConsentJournal
 from gorbusha.features.identity.infrastructure.deletion_records import DELETION_MODELS
 from gorbusha.features.identity.infrastructure.desktop_codes import DesktopCodes
@@ -54,17 +53,12 @@ from gorbusha.features.identity.infrastructure.export_records import EXPORT_MODE
 from gorbusha.features.identity.infrastructure.operator_records import OPERATOR_MODELS
 from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 from gorbusha.features.identity.infrastructure.records import IDENTITY_MODELS
-from gorbusha.features.identity.infrastructure.registration_routes import RegistrationRoutes
 from gorbusha.features.identity.infrastructure.session_records import SESSION_MODELS
-from gorbusha.features.identity.infrastructure.sign_in_failures import SignInFailures
 from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
 from gorbusha.features.identity.objectives import IDENTITY_MONITORS, SIGN_IN_OBJECTIVES
 from gorbusha.features.identity.settings import IdentitySettings, identity_secrets_safe
-from gorbusha.features.identity.social_wiring import social_routers
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, REGISTRATION_ACCOUNTS
 
-# Страница кабинета, на которую ведёт ссылка сброса пароля (SM-7).
-RESET_PAGE: Final = "/app/reset"
 # Что identity хранит о человеке и что с этим делает стирание (§14 п. 7, ADR 0045 п. 7).
 IDENTITY_ACCOUNT_DATA: Final = AccountDataSpec(
     owner="identity",
@@ -72,13 +66,9 @@ IDENTITY_ACCOUNT_DATA: Final = AccountDataSpec(
         # Аккаунт обезличивается, а не удаляется: на него ссылаются денежные строки (402-ФЗ).
         TableCoverage("users", Treatment.KEEP_BY_LAW),
         TableCoverage("user_consents", Treatment.ERASE),
-        # Живёт 15 минут, удаляется подтверждением или обходом.
-        TableCoverage("pending_registrations", Treatment.EXPIRES),
         TableCoverage("directory_entries", Treatment.ERASE),
         TableCoverage("refresh_sessions", Treatment.ERASE),
         TableCoverage("login_events", Treatment.ERASE),
-        TableCoverage("password_reset_tokens", Treatment.ERASE),
-        TableCoverage("user_identities", Treatment.ERASE),
         # Журнал удаления уходит в последней транзакции саги.
         TableCoverage("account_deletions", Treatment.ERASE),
         TableCoverage("data_export_jobs", Treatment.ERASE),
@@ -86,10 +76,6 @@ IDENTITY_ACCOUNT_DATA: Final = AccountDataSpec(
     ),
     prefixes=(AVATAR_PREFIX, EXPORT_PREFIX),
 )
-
-
-# Письмо identity, которое платформа ещё отправляет: код входа по почте.
-EMAIL_TEMPLATES: Final = (SIGN_IN_CODE,)
 
 
 def _runtime(services: CoreServices) -> tuple[IdentitySettings, Directory, PasswordHasher]:
@@ -109,20 +95,20 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     codec = TokenCodec(keys)
     directory_key = settings.identity_directory_hmac_key.get_secret_value().encode()
     cookies = CookiePolicy(settings.identity_cookie_secure, settings.identity_cookie_domain)
-    routes = RegistrationRoutes(services.valkey)
     sessions = Sessions(
         services.transactions, codec, keys[0].secret.get_secret_value().encode(),
         DeletionWindow(services.outbox),
     )  # fmt: skip
     try:
-        async with (
-            open_captcha(settings.identity_turnstile_secret_key) as captcha,
-            social_routers(services, settings, directory, sessions, (cookies, captcha)) as social,
-        ):
+        async with open_captcha(
+            settings.identity_turnstile_secret_key,
+            services.settings.email.public_base_url.host,
+            services.valkey,
+        ) as captcha:
             sign_in = SignIn(
                 SignInServices(
-                    transactions=services.transactions, directory=directory, routes=routes,
-                    hasher=hasher, captcha=captcha, failures=SignInFailures(services.valkey),
+                    transactions=services.transactions, directory=directory,
+                    hasher=hasher, captcha=captcha,
                     sessions=sessions, directory_key=directory_key,
                 )
             )  # fmt: skip
@@ -132,26 +118,18 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             profiles = Profiles(services.transactions, journal, services.objects, services.outbox)
             passwords = Passwords(
                 PasswordServices(
-                    transactions=services.transactions, directory=directory, hasher=hasher,
-                    email=services.email, captcha=captcha, limiter=services.rate_limiter,
-                    markers=markers, outbox=services.outbox, sessions=sessions,
-                    directory_key=directory_key,
-                    reset_page=str(services.settings.email.public_base_url).rstrip("/")
-                    + RESET_PAGE,
+                    transactions=services.transactions, hasher=hasher, markers=markers,
+                    outbox=services.outbox, sessions=sessions,
                 )
             )  # fmt: skip
             main = FeatureParts(
-                http_routers=(
-                    *_account_routers(
-                        services,
-                        _AccountRouting(sign_in, passwords, sessions, markers, cookies, profiles),
-                    ),
-                    *social,
+                http_routers=_account_routers(
+                    services,
+                    _AccountRouting(sign_in, passwords, sessions, markers, cookies, profiles),
                 ),
                 task_handlers=task_handlers(services.transactions, directory, services.registry),
                 subscriptions=SUBSCRIPTIONS,
                 periodic_jobs=PERIODIC_JOBS,
-                email_templates=EMAIL_TEMPLATES,
                 agent_tools=account_tools(services.transactions, profiles),
                 provides=(
                     AUTHENTICATOR.bind(authenticator),
@@ -161,7 +139,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 ),
             )
             extra = _account_data_parts(
-                services, (directory, directory_key), markers, (hasher, cookies)
+                services, (directory, directory_key), markers, (hasher, cookies, passwords, captcha)
             )
             yield combine_parts([main, *extra])
     finally:
@@ -172,12 +150,12 @@ def _account_data_parts(
     services: CoreServices,
     directory: tuple[Directory, bytes],
     markers: AccountMarkers,
-    access: tuple[PasswordHasher, CookiePolicy],
+    access: tuple[PasswordHasher, CookiePolicy, Passwords, Captcha],
 ) -> list[FeatureParts]:
     """Deletion, export and the admin: the parts built on the account data."""
     lookup = directory[0]
     return [
-        deletion_parts(services, lookup, markers, access[1]),
+        deletion_parts(services, lookup, markers, (access[0], access[1])),
         export_parts(services),
         admin_parts(services, directory, markers, access),
     ]

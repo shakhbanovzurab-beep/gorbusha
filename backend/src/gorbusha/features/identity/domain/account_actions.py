@@ -10,7 +10,7 @@ from enum import StrEnum
 from typing import Final
 
 from gorbusha.features.identity.domain.accounts import AccountState
-from gorbusha.features.identity.domain.registration import DirectoryState
+from gorbusha.features.identity.domain.directory import DirectoryState
 
 
 class AccountAction(StrEnum):

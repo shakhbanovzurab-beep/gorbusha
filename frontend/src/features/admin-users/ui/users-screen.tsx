@@ -6,14 +6,13 @@ import { cn } from "cn";
 import { Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-
 import { Card, CardContent } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Link, useRouter } from "@/lib/navigation";
 
 import { ACCOUNT_KIND_FILTERS, type AccountKindFilter } from "../domain/kind";
 import { userSearchOf } from "../domain/search";
-import { CreateSupplierDialog } from "./create-supplier-dialog";
+import { CreateAccountDialog } from "./create-account-dialog";
 import { UsersResults } from "./users-results";
 
 /**
@@ -65,7 +64,7 @@ export function UsersScreen({ query, kind }: { query: string; kind: AccountKindF
           </nav>
           <Button type="button" size="sm" onClick={() => setCreating(true)}>
             <Plus />
-            Добавить поставщика
+            Добавить аккаунт
           </Button>
         </div>
 
@@ -92,7 +91,7 @@ export function UsersScreen({ query, kind }: { query: string; kind: AccountKindF
         </search>
         <UsersResults search={search} typed={query.trim().length > 0} kind={kind} />
       </CardContent>
-      <CreateSupplierDialog open={creating} onOpenChange={setCreating} />
+      <CreateAccountDialog open={creating} onOpenChange={setCreating} />
     </Card>
   );
 }

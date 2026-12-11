@@ -73,7 +73,9 @@
     "failed": "Couldn’t delete your account",
     "scheduled": "Your account will be deleted on {date}. Sign in before then to keep it.",
     "mismatch": "That’s not your account’s email.",
-    "reauthenticate": "To confirm it’s you, enter the code we sent to {email}."
+    "reauthenticate": "You signed in a while ago. To confirm it’s you, enter your password.",
+    "passwordLabel": "Password",
+    "wrongPassword": "That’s not your password."
   },
   "devices": {
     "title": "Devices",

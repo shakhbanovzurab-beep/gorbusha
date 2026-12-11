@@ -18,7 +18,7 @@ from gorbusha.features.identity.application import native_errors
 from gorbusha.features.identity.application.profile import Profiles
 from gorbusha.features.identity.contracts import ME_CONTRIBUTIONS, Principal
 from gorbusha.features.identity.domain.accounts import AccountState
-from gorbusha.features.identity.domain.registration import ConsentKind
+from gorbusha.features.identity.domain.consents import ConsentKind
 from gorbusha.features.identity.infrastructure.records import User, UserConsent
 
 # Значения черновика для полей других срезов, пока те не дают своих.

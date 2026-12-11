@@ -214,6 +214,9 @@ class EmailSettings(SettingsSection):
     other. Without a mailbox user, development sends to Mailpit without authentication.
     """
 
+    # Выключатель отправки: false — письма пишутся в базу, но к SMTP никто не подключается, и
+    # гейт не требует ящиков: платформа работает без почты (решение владельца, 2026-12-11).
+    email_delivery_enabled: bool = True
     smtp_host: str = "127.0.0.1"
     smtp_port: PositiveInt = 1025
     smtp_security: SmtpSecurity = SmtpSecurity.NONE

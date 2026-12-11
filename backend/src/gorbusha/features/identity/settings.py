@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Annotated, Final
 
-from pydantic import AfterValidator, BeforeValidator, Field, HttpUrl, SecretStr
+from pydantic import AfterValidator, BeforeValidator, Field, SecretStr
 from pydantic_settings import NoDecode
 
 from gorbusha.core.config.gate import GateViolation
@@ -95,25 +95,9 @@ class IdentitySettings(SettingsSection):
     # Без секрета капча выключена; вне разработки секрет обязателен.
     identity_turnstile_site_key: str | None = None
     identity_turnstile_secret_key: SecretStr | None = None
-    # Вход через соцсети (ID-D8): провайдер включён, когда задан его client id (у VK ID —
-    # без секрета, обмен кода идёт по PKCE). Адрес возврата — {PUBLIC_BASE_URL}/v1/auth/social/
-    # {провайдер}/callback, у Яндекса ещё …/yandex/token-page для виджета.
-    identity_yandex_client_id: str | None = None
-    identity_yandex_client_secret: SecretStr | None = None
-    identity_vk_client_id: str | None = None
-    identity_google_client_id: str | None = None
-    identity_google_client_secret: SecretStr | None = None
-    identity_github_client_id: str | None = None
-    identity_github_client_secret: SecretStr | None = None
     # Cookie сессии: Secure вне локальной разработки по HTTP; домен — пусто, cookie хоста.
     identity_cookie_secure: bool = True
     identity_cookie_domain: str | None = None
-    # DaData: подсказки по ИНН на регистрации. Ключи только на сервере; без них поиск закрыт.
-    dadata_api_key: SecretStr | None = None
-    dadata_secret_key: SecretStr | None = None
-    dadata_base_url: HttpUrl = HttpUrl(
-        "https://suggestions.dadata.ru/suggestions/api/4_1/rs/findById/party"
-    )
     # Единственный администратор (ADR 0049): логин и bcrypt-хэш пароля; без них админка закрыта.
     identity_admin_username: Annotated[
         str | None, Field(min_length=1, max_length=MAX_ADMIN_USERNAME_LENGTH)
@@ -137,7 +121,7 @@ def identity_secrets_safe(settings: Settings) -> Iterator[GateViolation]:
         yield GateViolation("IDENTITY_DIRECTORY_HMAC_KEY", "ключ каталога разработки вне неё")
     if identity.identity_turnstile_secret_key is None or not identity.identity_turnstile_site_key:
         yield GateViolation(
-            "IDENTITY_TURNSTILE_SECRET_KEY", "без Turnstile регистрация не защищена"
+            "IDENTITY_TURNSTILE_SECRET_KEY", "без Turnstile вход не защищён от перебора"
         )
     if not identity.identity_cookie_secure:
         yield GateViolation(
@@ -148,8 +132,6 @@ def identity_secrets_safe(settings: Settings) -> Iterator[GateViolation]:
             "IDENTITY_ADMIN_PASSWORD_HASH",
             "без логина и хэша пароля администратора админка закрыта",
         )
-    if identity.dadata_api_key is None or identity.dadata_secret_key is None:
-        yield GateViolation("DADATA_API_KEY", "без DaData регистрация не проверит ИНН компании")
     if identity.identity_password_hash_rounds < PRODUCTION_HASH_ROUNDS:
         yield GateViolation(
             "IDENTITY_PASSWORD_HASH_ROUNDS",

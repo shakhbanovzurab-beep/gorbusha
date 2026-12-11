@@ -9,14 +9,12 @@ from redis.asyncio import Redis
 from gorbusha.features.identity.domain.accounts import AccountState
 from gorbusha.features.identity.infrastructure import directory as directory_module
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarker
-from tests.features.identity.registration_bench import (
+from tests.features.identity.account_bench import (
+    AccountBench,
     BenchOptions,
-    RegistrationBench,
+    account_bench,
     directory_unreachable,
-    form,
-    mailed_codes,
-    register,
-    registration_bench,
+    open_account,
 )
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
@@ -26,20 +24,13 @@ EMAIL = "signin@example.com"
 PASSWORD = "correct horse battery"
 
 
-async def account(bench: RegistrationBench, run_slot: RunSlot, email: str = EMAIL) -> UUID:
-    """A registered and confirmed account; its cookies are dropped."""
-    registration_id = await register(bench.http, form(email, "RU"))
-    code = (await mailed_codes(run_slot, bench.key_ring))[-1]
-    verified = await bench.http.post(
-        "/v1/auth/register/verify", json={"registration_id": str(registration_id), "code": code}
-    )
-    assert verified.status_code == 201, verified.text
-    assert verified.cookies.get("meetassist_refresh")
-    bench.http.cookies.clear()
-    return UUID(verified.json()["user_id"])
+async def account(bench: AccountBench, run_slot: RunSlot, email: str = EMAIL) -> UUID:
+    """An account the admin opened, with the sample password."""
+    del run_slot
+    return await open_account(bench, email, PASSWORD)
 
 
-async def login(bench: RegistrationBench, password: str = PASSWORD) -> dict[str, object]:
+async def login(bench: AccountBench, password: str = PASSWORD) -> dict[str, object]:
     answer = await bench.http.post("/v1/auth/login", json={"email": EMAIL, "password": password})
     assert answer.status_code == 200, answer.text
     body: dict[str, object] = answer.json()
@@ -47,7 +38,7 @@ async def login(bench: RegistrationBench, password: str = PASSWORD) -> dict[str,
 
 
 async def last_family(run_slot: RunSlot) -> dict[str, object]:
-    """The newest refresh family  (the sign-in's, after verification's)."""
+    """The newest refresh family: the latest sign-in's."""
     rows = await fetch_rows(
         run_slot.claimed.connection,
         "SELECT generation, revoke_reason FROM refresh_sessions ORDER BY created_at",
@@ -55,12 +46,12 @@ async def last_family(run_slot: RunSlot) -> dict[str, object]:
     return dict(rows[-1])
 
 
-def csrf(bench: RegistrationBench) -> dict[str, str]:
+def csrf(bench: AccountBench) -> dict[str, str]:
     return {"X-CSRF-Token": bench.http.cookies.get("meetassist_csrf") or ""}
 
 
 async def detail_of(
-    bench: RegistrationBench,
+    bench: AccountBench,
     path: str,
     json: dict[str, str] | None = None,
     headers: dict[str, str] | None = None,
@@ -70,7 +61,7 @@ async def detail_of(
 
 
 async def refresh_with(
-    bench: RegistrationBench, refresh_token: str, csrf_token: str
+    bench: AccountBench, refresh_token: str, csrf_token: str
 ) -> tuple[int, object]:
     """Refresh with exactly these cookies, as another tab or a thief would."""
     bench.http.cookies.clear()
@@ -84,7 +75,7 @@ async def refresh_with(
 async def test_sign_in_answers_the_draft_shape_and_sets_both_cookies(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         user_id = await account(bench, run_slot)
         answer = await bench.http.post(
             "/v1/auth/login", json={"email": EMAIL.upper(), "password": PASSWORD}
@@ -118,7 +109,7 @@ async def test_sign_in_answers_the_draft_shape_and_sets_both_cookies(
 async def test_a_wrong_password_and_an_unknown_address_look_the_same(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         wrong = await detail_of(bench, "/v1/auth/login", json={"email": EMAIL, "password": "nope"})
         unknown = await detail_of(
@@ -130,23 +121,11 @@ async def test_a_wrong_password_and_an_unknown_address_look_the_same(
     assert [row["outcome"] for row in events] == ["wrong_password"]
 
 
-async def test_the_password_of_a_pending_registration_asks_for_the_code(
-    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
-) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
-        await register(bench.http, form(EMAIL))
-        answer = await detail_of(
-            bench, "/v1/auth/login", json={"email": EMAIL, "password": PASSWORD}
-        )
-
-    assert answer == (403, "email_not_verified")
-
-
 @pytest.mark.parametrize("state", [AccountState.BANNED, AccountState.FROZEN])
 async def test_a_blocked_account_is_told_only_after_the_right_password(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis, state: AccountState
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         await run_slot.claimed.connection.execute(
             sql.SQL("UPDATE users SET state = {}").format(sql.Literal(state.value))
@@ -163,7 +142,7 @@ async def test_a_blocked_account_is_told_only_after_the_right_password(
 async def test_refresh_needs_its_cookie_and_the_csrf_header(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         first = await login(bench)
         mismatch = await detail_of(bench, "/v1/auth/refresh", headers={"X-CSRF-Token": "forged"})
@@ -184,7 +163,7 @@ async def test_refresh_needs_its_cookie_and_the_csrf_header(
 async def test_a_replayed_old_token_revokes_the_family_and_the_revocation_holds(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         await login(bench)
         stolen = bench.http.cookies.get("meetassist_refresh") or ""
@@ -206,7 +185,7 @@ async def test_a_replayed_old_token_revokes_the_family_and_the_revocation_holds(
 async def test_two_tabs_refreshing_at_once_both_stay_signed_in(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         await login(bench)
         token = bench.http.cookies.get("meetassist_refresh") or ""
@@ -221,7 +200,7 @@ async def test_two_tabs_refreshing_at_once_both_stay_signed_in(
 async def test_a_ban_reaches_a_live_access_token_on_its_next_request(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         user_id = await account(bench, run_slot)
         token = (await login(bench))["access_token"]
         bearer = {"Authorization": f"Bearer {token}"}
@@ -241,7 +220,7 @@ async def test_a_ban_reaches_a_live_access_token_on_its_next_request(
 async def test_refresh_reads_the_account_so_a_version_bump_ends_the_family(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         await login(bench)
         await run_slot.claimed.connection.execute(
@@ -255,7 +234,7 @@ async def test_refresh_reads_the_account_so_a_version_bump_ends_the_family(
 async def test_logout_ends_the_family_of_the_cookie_or_of_a_body_token(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         await login(bench)
         by_cookie = await bench.http.post("/v1/auth/logout")
@@ -271,19 +250,18 @@ async def test_logout_ends_the_family_of_the_cookie_or_of_a_body_token(
         run_slot.claimed.connection,
         "SELECT revoke_reason FROM refresh_sessions ORDER BY created_at",
     )
-    # Первая семья — сессия подтверждения регистрации: её никто не закрывал.
-    assert [row["revoke_reason"] for row in families] == [None, "logout", "logout"]
+    assert [row["revoke_reason"] for row in families] == ["logout", "logout"]
 
 
 async def test_sign_in_uses_the_last_directory_copy_when_the_directory_is_down(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:  # fmt: skip
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         await login(bench)
     monkeypatch.setattr(directory_module, "FRESH_FOR", directory_module.FRESH_FOR * 0)
-    async with registration_bench(
+    async with account_bench(
         db.transactions,
         valkey,
         redis_cache,

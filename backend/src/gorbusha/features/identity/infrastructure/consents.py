@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.ids import new_id
-from gorbusha.features.identity.domain.registration import CONSENT_VERSION, ConsentKind
+from gorbusha.features.identity.domain.consents import CONSENT_VERSION, ConsentKind
 from gorbusha.features.identity.infrastructure.records import UserConsent
 
 

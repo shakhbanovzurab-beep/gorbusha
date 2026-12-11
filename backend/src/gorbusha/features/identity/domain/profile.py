@@ -9,7 +9,7 @@ from enum import StrEnum
 from typing import Final
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from gorbusha.features.identity.domain.registration import ConsentKind
+from gorbusha.features.identity.domain.consents import ConsentKind
 
 NAME_LENGTH: Final = 80
 TIMEZONE_LENGTH: Final = 64

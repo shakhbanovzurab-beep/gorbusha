@@ -55,9 +55,14 @@ export function roleOpens(access: PortalAccess, role: PortalRole): boolean {
  * Вход: сервер проверяет пароль и ставит сессию, кабинет спрашивает роль и возвращает адрес, куда идти.
  * `next` учитывается, только если его открывает одна из ролей человека.
  */
-export function signInPortal(email: string, password: string, next: string | null): Promise<Outcome<string>> {
+export function signInPortal(
+  email: string,
+  password: string,
+  next: string | null,
+  captchaToken: string | null,
+): Promise<Outcome<string>> {
   return attempt(async () => {
-    const tokens = await signInWithPassword(email.trim(), password);
+    const tokens = await signInWithPassword(email.trim(), password, captchaToken);
     await signedIn(tokens.access_token);
     const access = await loadPortalAccess(true);
     return access === null ? "/unauthorized" : portalHomeOf(access.roles, next);

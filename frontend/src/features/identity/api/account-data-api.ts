@@ -32,7 +32,8 @@ export function latestExport(): Promise<ExportJob> {
   return dataOf(apiClient.GET("/v1/me/exports/latest"));
 }
 
-/** Назначить удаление аккаунта через 7 дней; адрес набран заново для подтверждения. */
-export function scheduleDeletion(confirmEmail: string): Promise<DeletionScheduled> {
-  return dataOf(apiClient.POST("/v1/me/deletion", { body: { confirm_email: confirmEmail } }));
+/** Назначить удаление аккаунта через 7 дней; адрес набран заново, пароль — когда вход был давно. */
+export function scheduleDeletion(confirmEmail: string, password: string | null): Promise<DeletionScheduled> {
+  const body = password === null ? { confirm_email: confirmEmail } : { confirm_email: confirmEmail, password };
+  return dataOf(apiClient.POST("/v1/me/deletion", { body }));
 }

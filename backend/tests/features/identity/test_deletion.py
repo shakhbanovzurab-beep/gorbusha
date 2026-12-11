@@ -11,18 +11,21 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.channels.subscriptions import hide_in_directory, show_in_directory
 from gorbusha.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
-from tests.features.identity.registration_bench import RegistrationBench, registration_bench
+from tests.features.identity.account_bench import AccountBench, account_bench
 from tests.features.identity.test_profile import bearer
-from tests.features.identity.test_sign_in import EMAIL, account, login, refresh_with
+from tests.features.identity.test_sign_in import EMAIL, PASSWORD, account, login, refresh_with
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-async def ask(bench: RegistrationBench, token: object, email: str = EMAIL) -> tuple[int, object]:
-    answer = await bench.http.post(
-        "/v1/me/deletion", json={"confirm_email": email}, headers=bearer(token)
-    )
+async def ask(
+    bench: AccountBench, token: object, email: str = EMAIL, password: str | None = None
+) -> tuple[int, object]:
+    payload: dict[str, str] = {"confirm_email": email}
+    if password is not None:
+        payload["password"] = password
+    answer = await bench.http.post("/v1/me/deletion", json=payload, headers=bearer(token))
     body = answer.json()
     return answer.status_code, body.get("error", {}).get("code") or body.get("erase_at")
 
@@ -35,10 +38,10 @@ async def events(run_slot: RunSlot) -> list[object]:
     return [row["event_type"] for row in rows]
 
 
-async def test_deletion_needs_the_address_again_and_a_fresh_sign_in(
+async def test_deletion_needs_the_address_again_and_a_fresh_sign_in_or_the_password(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         token = (await login(bench))["access_token"]
         mismatch = await ask(bench, token, "someone@example.com")
@@ -46,15 +49,19 @@ async def test_deletion_needs_the_address_again_and_a_fresh_sign_in(
             "UPDATE refresh_sessions SET created_at = now() - interval '16 minutes'"
         )
         stale = await ask(bench, token)
+        wrong = await ask(bench, token, password="not the password")
+        proved = await ask(bench, token, password=PASSWORD)
 
     assert mismatch == (400, "confirmation_mismatch")
     assert stale == (403, "reauthentication_required")
+    assert wrong == (403, "wrong_password")
+    assert proved[0] == 202
 
 
 async def test_a_scheduled_account_has_no_session_and_hears_the_date(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         signed_in = await login(bench)
         refresh_token = bench.http.cookies.get("meetassist_refresh") or ""
@@ -78,6 +85,7 @@ async def test_a_scheduled_account_has_no_session_and_hears_the_date(
     assert mail["params"] == {"date": str(erase_at)[:10]}
     assert await events(run_slot) == [
         "identity.account.registered",
+        "identity.operator.acted",
         "identity.account.deletion_scheduled",
         "identity.sessions.revoked",
     ]
@@ -86,7 +94,7 @@ async def test_a_scheduled_account_has_no_session_and_hears_the_date(
 async def test_a_sign_in_on_day_6_brings_everything_back_unchanged(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         token = (await login(bench))["access_token"]
         await bench.http.patch("/v1/me", headers=bearer(token), json={"display_name": "Аня"})
@@ -114,7 +122,7 @@ def received[E: DomainEvent](event: E, user_id: UUID, at: datetime) -> ReceivedE
 async def test_the_directory_follows_the_window_and_ignores_a_late_event(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         user_id = await account(bench, run_slot)
     now, eu = datetime.now(UTC), TenancyScope(user_id)
     scheduled = AccountDeletionScheduled(user_id=user_id, erase_at=now + timedelta(days=7))

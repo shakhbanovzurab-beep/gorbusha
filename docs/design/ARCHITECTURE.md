@@ -1,6 +1,6 @@
 # Gorbusha — Target Architecture
 
-- **Status:** target state, fixed by the owner on 2026-09-30; web applications amended on 2026-10-07 ([ADR 0021](../adr/0021-public-site-on-nextjs-cabinet-on-vite.md)); Leo amended on 2026-10-08 ([Leo architecture](leo/ARCHITECTURE.md), ADR 0023–0033); domains and workspaces amended on 2026-10-13 by the slice map ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md), [ADR 0039](../adr/0039-one-account-per-person-with-workspaces.md)); identity amended on 2026-10-14 ([ADR 0045](../adr/0045-identity-sessions-registration-and-deletion.md), [ADR 0046](../adr/0046-platform-languages-follow-the-cabinet.md)); workspaces amended on 2026-10-17 ([ADR 0053](../adr/0053-workspaces-access-rls-invitations-and-deletion.md)); billing amended on 2026-10-17 ([ADR 0054](../adr/0054-billing-plans-payments-trials-and-refunds.md)); meetings amended on 2026-10-19 ([notes plan](../plan/slices/notes.md) MT-D1, MT-D2, MT-D5 and the transcript's partition key; recorded in ADR 0056 by the plan's step 1); Leo's Decision Layer amended on 2026-10-26 ([ADR 0069](../adr/0069-decision-layer-slice.md): Jev under Leo's cross-border consent, decision records and outcomes). Normative: where this document and an implementation disagree, the implementation is wrong or this document is updated first.
+- **Status:** target state, fixed by the owner on 2026-09-30; web applications amended on 2026-10-07 ([ADR 0021](../adr/0021-public-site-on-nextjs-cabinet-on-vite.md)); Leo amended on 2026-10-08 ([Leo architecture](leo/ARCHITECTURE.md), ADR 0023–0033); domains and workspaces amended on 2026-10-13 by the slice map ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md), [ADR 0039](../adr/0039-one-account-per-person-with-workspaces.md)); identity amended on 2026-10-14 ([ADR 0045](../adr/0045-identity-sessions-registration-and-deletion.md), [ADR 0046](../adr/0046-platform-languages-follow-the-cabinet.md)) and on 2026-12-11 ([ADR 0095](../adr/0095-accounts-opened-by-the-admin.md): no self-service registration, Turnstile on every sign-in); workspaces amended on 2026-10-17 ([ADR 0053](../adr/0053-workspaces-access-rls-invitations-and-deletion.md)); billing amended on 2026-10-17 ([ADR 0054](../adr/0054-billing-plans-payments-trials-and-refunds.md)); meetings amended on 2026-10-19 ([notes plan](../plan/slices/notes.md) MT-D1, MT-D2, MT-D5 and the transcript's partition key; recorded in ADR 0056 by the plan's step 1); Leo's Decision Layer amended on 2026-10-26 ([ADR 0069](../adr/0069-decision-layer-slice.md): Jev under Leo's cross-border consent, decision records and outcomes). Normative: where this document and an implementation disagree, the implementation is wrong or this document is updated first.
 - **Diagram:** [architecture.html](architecture.html).
 - **Scope:** B2C and B2B (small and mid-size companies, 5–200 seats) on one platform.
 - **Placement:** one compute plane in the EU; one PostgreSQL database in the EU and one private S3 bucket ([ADR 0094](../adr/0094-one-database-one-bucket-no-homes.md)).
@@ -16,7 +16,7 @@
 | fr-3 | Workspace: meetings, notes, knowledge base, search, tracker, calendar, files | core |
 | fr-4 | Leo: AI agent with tools; writing actions require confirmation | core |
 | fr-5 | Payments: tariffs and credits, auto-renewal, three acquirers, reconciliation | core |
-| fr-6 | Sign-in and sessions: password, social login, devices | core |
+| fr-6 | Sign-in and sessions: a password the admin hands over, devices ([ADR 0095](../adr/0095-accounts-opened-by-the-admin.md)) | core |
 | fr-7 | Residency: all data in one database and one bucket in the EU ([ADR 0094](../adr/0094-one-database-one-bucket-no-homes.md)) | core |
 | fr-8 | Export and full deletion of account data, including revocation of external grants | core |
 | fr-9 | Voice assistant and simultaneous call translation | core |
@@ -120,7 +120,7 @@
 | WS gateway → Valkey | transcript queue, resume state | 20 ms | none; without Redis the line is shown marked "not saved" and written to the DB directly | queue bounded by meeting length |
 | WS gateway → PostgreSQL | transcript batch | 500 ms per batch | queue drain worker, keyed by (session_id, seq) | one batch in flight per process |
 | API → PostgreSQL | SQL via PgBouncer | pool wait 2 s; statement 10 s | none for writes; one retry for reads | pool 10 per process per database |
-| API → directory | SQL | 300 ms; cached 60 s | none; cache on failure | sign-in, registration, deletion only |
+| API → directory | SQL | 300 ms; cached 60 s | none; cache on failure | sign-in, account opening, deletion only |
 | API → Valkey | enqueue | 50 ms | outbox for money and email; 503 otherwise | stream ≤ 500 000; alert at depth 500 |
 | Scheduler → Valkey | ticks | 50 ms | next tick | one tick per job in flight |
 | Valkey → Workers | task stream | task deadline; lease 120 s with extension | broker: 5 deliveries, then dead-letter with alert | provider semaphore: 292 runs in flight |
@@ -216,7 +216,7 @@
 | Entity | Representation | Identity | Ordering authority | Conflict rule | Durability point | Retention |
 |---|---|---|---|---|---|---|
 | Account | `users` | UUID, global | primary | one writer per row | commit before response | deletion request: hidden and sign-in closed at once, a sign-in within 7 days cancels; then erased through the registry and anonymised; directory row kept 30 days after erasure ([ADR 0045](../adr/0045-identity-sessions-registration-and-deletion.md)) |
-| Directory entry | `directory_entries` | `email_hmac` PK; `user_id` unique | primary | unique index: first registration wins | commit | 30 days after deletion |
+| Directory entry | `directory_entries` | `email_hmac` PK; `user_id` unique | primary | unique index: one account per address | commit | 30 days after deletion |
 | Workspace | `organizations` | UUID | seats and plan under a row lock | one writer | commit + audit event | the owner's delete hides it at once; cancellable for 7 days by the owner or the platform; then a deletion saga over every slice's company data; the owner can export it first. Unpaid: suspended when its trial ends, or 7 days after a failed renewal; deleted by the same saga after 90 days suspended, the owner warned 30, 7 and 1 day before ([ADR 0054](../adr/0054-billing-plans-payments-trials-and-refunds.md)) |
 | Membership | `memberships` | (org_id, user_id); a person may belong to several workspaces | primary | only admins change roles; last owner stays | commit + audit event; removal ends access at the next request | row kept as `removed` |
 | Access | `org_id`, `access` columns + `resource_grants` | (resource type, resource id, grantee: member or team) | primary | last write wins; revocation immediate | commit + audit; index updated via outbox | with the resource |
@@ -253,7 +253,7 @@
   - retention by dropping partitions, except `usage_events`: its tombstones count toward the lifetime Free quota and live as long as the account ([ADR 0007](../adr/0007-usage-tombstones-kept-for-lifetime-quota.md)).
 - Time ([ADR 0058](../adr/0058-time-zones-the-persons-and-the-business-zone.md)):
   - moments are stored as `timestamptz` in UTC;
-  - a person sees time in their zone — the profile's (`users.timezone`, saved from the browser at registration and kept
+  - a person sees time in their zone — the profile's (`users.timezone`, saved from the browser and kept
     by the browser in the "Automatic" mode, fixed by a manual choice), the browser's when the profile has none; a value that
     is a calendar day (a due date, an invoice day) keeps its day in every zone;
   - every daily and monthly total the server keeps — revenue and payments, AI spend and its limits, usage periods,
@@ -290,7 +290,7 @@
 
 | Interface | Transport | Idempotency | Deadline | Caller-visible result |
 |---|---|---|---|---|
-| Sign in | `POST /v1/auth/login`; directory lookup by HMAC(email) | lookup is a read | 300 ms directory + password check | token; directory down → sign-in by cache, registration 503 |
+| Sign in | `POST /v1/auth/login`; directory lookup by HMAC(email) | lookup is a read | 300 ms directory + password check | token; directory down → sign-in by cache, account opening 503 |
 | Live capture | `WSS /v1/ws/realtime`: audio frames → `transcript {seq, text, speaker}`; `hello` carries a protocol version | (session_id, seq); on reconnect the client sends the last seq and receives the gap | line on screen ≤ 2 s | `transcript` = queued durably; `transcription.busy` instead of silent drop; ≤ 3 recognitions in flight per connection; full plane → 1013; `server.shutdown` before deploy |
 | End meeting | `POST /v1/me/sessions/{id}/end` → 202 `{run_id}`; `GET /v1/me/runs/{run_id}` | (session_id, source) returns the same run | 300 ms; notes p95 ≤ 10 min | PENDING → SUCCEEDED, PARTIALLY_COMPLETED or FAILED; a meeting the client never ended is closed 5 min after its last audio frame (pauses in speech do not close it), and every meeting at 6 hours, the person warned 10 minutes before; the shipped clients end with `PATCH /v1/sessions/{id}` `completed`, which starts the same run |
 | Acquirer webhook | `POST /v1/billing/webhook/{provider}` | `external_id` unique | answer within 5 s, after commit | 2xx only after commit; 5xx → acquirer retries; reconciliation every minute |
@@ -377,7 +377,7 @@
 - The database and its private-network link; losing it stops the cabinet, payments and Leo.
 - Managed Valkey (with replica): task streams, transcript queue, meeting state.
 - The S3 bucket: uploads and downloads.
-- EU DB as directory primary: registration and transfer depend on it.
+- EU DB as directory primary: account opening depends on it.
 - The access policy: one module for all checks, covered by isolation tests on every read path and by RLS.
 - One operator.
 
@@ -389,7 +389,7 @@
 | The DB slow | Held connections grow; the API sheds load past the pool wait |
 | AI provider slow or down | Breaker opens; retries within a 20% budget; the meeting continues without recognition, marked in the UI |
 | Plane full | Handshake 1013; clients retry with jitter |
-| Directory unavailable | Sign-in by cache, running sessions by token, registration and transfer 503 |
+| Directory unavailable | Sign-in by cache, running sessions by token, account opening 503 |
 | Redis unavailable | Capture continues; lines are shown marked "not saved" and written to the DB directly; expensive AI operations fail closed (kill switch treated as engaged); unlimited meetings unaffected |
 | LiveKit egress down | The call goes on; live notes stop; the track files written so far are analysed after the meeting, and a participant without a file is missing from the notes, which say so |
 | Bank API down | Invoices issued; crediting waits for the next pass; seats stay active until the end of the paid period + 7 days |
@@ -670,7 +670,7 @@ Versions are the latest stable releases as of 2026-09-30, the starting point for
 | Realtime and integrations | Own OAuth core of `connectors` (no Nango) | — | OAuth 2.0 with PKCE to every connected provider; tokens under core's Fernet key ring; refresh, revocation, provider limits, health ([ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md)) |
 | Realtime and integrations | Web Push (VAPID) | — | PWA notifications |
 | Realtime and integrations | SMTP (Timeweb), two mailboxes | — | Email: account mail from one mailbox, notifications and newsletters from the other; Mailpit 1.31.5 stands in locally |
-| Realtime and integrations | Cloudflare Turnstile | — | Form protection: registration, password reset, sign-in after failures ([ADR 0045](../adr/0045-identity-sessions-registration-and-deletion.md)) |
+| Realtime and integrations | Cloudflare Turnstile | — | Form protection: every sign-in, the cabinet's and the admin's, verified by Siteverify, one use per token ([ADR 0095](../adr/0095-accounts-opened-by-the-admin.md)) |
 | AI providers | OpenRouter | — | Chat, vision, embeddings (`google/gemini-embedding-2` for memory and, by default, knowledge — [ADR 0071](../adr/0071-leo-memory-slice.md)), rerank, web search (the `exa` engine of its server tool: the pages' own addresses and passages, whatever the model), transcription of recordings with their speakers by `elevenlabs/scribe-v2` ([ADR 0043](../adr/0043-speech-providers-by-task.md), [ADR 0073](../adr/0073-recordings-transcribed-with-speakers-by-scribe.md)) |
 | AI providers | Jev (TypeSafe AI) through OpenRouter's Decisions API | `typesafe/jev-1.13`, pinned | Leo's Decision Layer: typed, calibrated decisions behind versioned policies with deterministic fallbacks ([ADR 0026](../adr/0026-leo-decision-layer-on-jev.md)) |
 | AI providers | OpenAI Realtime | — | Streaming speech recognition of live meetings (gpt-live-transcribe, gpt-realtime-whisper) |
@@ -707,7 +707,7 @@ Versions are the latest stable releases as of 2026-09-30, the starting point for
 |---|---|---|---|
 | One compute plane, one database and one bucket in the EU ([ADR 0094](../adr/0094-one-database-one-bucket-no-homes.md)) | AI reachable directly; one deployment and one release; one failure domain and one backup path | the database is a single source of truth: its outage stops writes | a legal requirement to keep data in another country |
 | A person's zone in the cabinet; one business zone, Europe/Moscow, for the server's day and month totals ([ADR 0058](../adr/0058-time-zones-the-persons-and-the-business-zone.md)) | a person reads their own clock; the business reads its days in Moscow, and every operator sees the same day | totals no longer align with UTC days; a person's "today" and the business day differ outside Moscow's zone | the business moves its accounting to another zone |
-| Directory for sign-in by HMAC(email) | one login; directory off the request path | registration depends on the database | — |
+| Directory for sign-in by HMAC(email) | one login; directory off the request path | account opening depends on the database | — |
 | Transcript line: seq, durable Redis queue before display, 500-ms batches | inv-6 and nfr-9 without a DB next to the plane; ≈ 4 held connections instead of 62 | ≈ 2 ms to display; up to 1 s to the DB; Redis becomes part of capture durability | compute moves next to the Russian DB → insert before display; Redis loses data on failover more than once a quarter |
 | PgBouncer and one pool per database per process | pool sum under the server limit | transaction mode forbids session-bound features (prepared statements, session locks, LISTEN) — each use must be checked | the managed database provides a built-in pooler |
 | Provider port writes every cost row | inv-9; spend guards see every call | all provider clients created in one place | never |

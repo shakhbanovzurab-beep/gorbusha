@@ -8,7 +8,7 @@ from redis.asyncio import Redis
 
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.identity.infrastructure.desktop_codes import DesktopCodes, DesktopGrant
-from tests.features.identity.registration_bench import RegistrationBench, registration_bench
+from tests.features.identity.account_bench import AccountBench, account_bench
 from tests.features.identity.test_sign_in import account, login
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -17,7 +17,7 @@ VERIFIER = "a-verifier-of-the-macos-client-at-least-43-characters-long"
 CHALLENGE = urlsafe_b64encode(hashlib.sha256(VERIFIER.encode()).digest()).rstrip(b"=").decode()
 
 
-async def code_for(bench: RegistrationBench, challenge: str | None = None) -> str:
+async def code_for(bench: AccountBench, challenge: str | None = None) -> str:
     """A desktop code issued to the signed-in browser of the bench."""
     token = (await login(bench))["access_token"]
     body = {"code_challenge": challenge, "code_challenge_method": "S256"} if challenge else None
@@ -29,7 +29,7 @@ async def code_for(bench: RegistrationBench, challenge: str | None = None) -> st
     return str(answer.json()["code"])
 
 
-async def exchange(bench: RegistrationBench, body: dict[str, str]) -> tuple[int, dict[str, object]]:
+async def exchange(bench: AccountBench, body: dict[str, str]) -> tuple[int, dict[str, object]]:
     answer = await bench.http.post("/v1/auth/desktop/exchange", json=body)
     return answer.status_code, answer.json()
 
@@ -37,7 +37,7 @@ async def exchange(bench: RegistrationBench, body: dict[str, str]) -> tuple[int,
 async def test_the_windows_request_exchanges_a_code_once(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         code = await code_for(bench)
         # Windows 1.4.5 шлёт только код (contracts/draft/consumers.json, AuthClient.cs:153).
@@ -67,7 +67,7 @@ async def test_of_twenty_simultaneous_takes_exactly_one_gets_the_code(valkey: Re
 async def test_a_code_with_a_challenge_needs_its_verifier(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         without = await exchange(bench, {"code": await code_for(bench, CHALLENGE)})
         wrong = await exchange(
@@ -83,7 +83,7 @@ async def test_a_code_with_a_challenge_needs_its_verifier(
 async def test_a_challenge_must_be_s256(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         token = (await login(bench))["access_token"]
         answer = await bench.http.post(
@@ -98,7 +98,7 @@ async def test_a_challenge_must_be_s256(
 async def test_the_desktop_refresh_rotates_and_speaks_its_own_details(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         _, tokens = await exchange(bench, {"code": await code_for(bench)})
         first = str(tokens["refresh_token"])

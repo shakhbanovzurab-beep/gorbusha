@@ -18,12 +18,13 @@ from starlette.responses import Response
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.rate_limit import client_address, rate_limited
-from gorbusha.features.identity.application.admin_access import AdminAccess
+from gorbusha.features.identity.application.admin_access import AdminAccess, AdminSignInAttempt
 from gorbusha.features.identity.channels.http.cookies import CookiePolicy
 from gorbusha.features.identity.contracts import ADMIN_COOKIE, ADMIN_COOKIE_LENGTH, require_admin
 from gorbusha.features.identity.domain.admin_credentials import MAX_ADMIN_USERNAME_LENGTH
 from gorbusha.features.identity.domain.passwords import MAX_PASSWORD_LENGTH
 from gorbusha.features.identity.infrastructure.admin_sessions import ADMIN_SESSION_LIFETIME
+from gorbusha.features.identity.infrastructure.captcha import MAX_TOKEN_LENGTH
 
 SIGN_IN_LIMIT: Final = RateLimit("identity.admin_sign_in_address", 5, timedelta(minutes=15), 5)
 ADMIN_PATH: Final = "/v1/admin"
@@ -44,6 +45,8 @@ class AdminSignInRequest(BaseModel):
 
     username: Annotated[str, Field(min_length=1, max_length=MAX_ADMIN_USERNAME_LENGTH)]
     password: Annotated[str, Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)]
+    # Токен Turnstile формы входа; без него вход отклоняется (ADR 0095).
+    captcha_token: Annotated[str | None, Field(max_length=MAX_TOKEN_LENGTH)] = None
 
 
 def build_admin_session_router(
@@ -62,8 +65,12 @@ def build_admin_session_router(
         dependencies=[Depends(rate_limited(limiter, SIGN_IN_LIMIT))],
     )
     async def sign_in_admin(body: AdminSignInRequest, request: Request, response: Response) -> None:
-        """Open an admin session; 401 `invalid_credentials` for a wrong login or password."""
-        cookie = await access.sign_in(body.username, body.password, client_address(request))
+        """Open an admin session; 400 `captcha_failed`, 401 `invalid_credentials` otherwise."""
+        attempt = AdminSignInAttempt(
+            username=body.username, password=body.password, captcha_token=body.captcha_token,
+            address=client_address(request),
+        )  # fmt: skip
+        cookie = await access.sign_in(attempt)
         response.set_cookie(
             ADMIN_COOKIE, cookie, max_age=int(ADMIN_SESSION_LIFETIME.total_seconds()),
             path=ADMIN_PATH, domain=cookies.domain, secure=cookies.secure, httponly=True,

@@ -1,15 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import {
-  actOnAccount,
-  createSupplier,
-  listUsers,
-  readUser,
-  searchUsers,
-  type SupplierDraft,
-} from "../api/users-api";
-import type { AccountAction, AdminUser, AdminUserCard } from "../domain/contract";
+import { actOnAccount, assignPassword, listUsers, openAccount, readUser, searchUsers } from "../api/users-api";
+import type { AccountAction, AccountDraft, AdminUser, AdminUserCard } from "../domain/contract";
 import type { UserSearch } from "../domain/search";
 
 const USERS_KEY = ["admin", "users"] as const;
@@ -37,19 +30,36 @@ export function useUserCard(id: string) {
   return useQuery({ queryKey: cardKey(id), queryFn: () => readUser(id), refetchOnWindowFocus: true });
 }
 
-/** The operator creates a supplier login; the directory is re-read after it. */
-export function useCreateSupplier() {
+/** The admin opens a supplier or a store login; the directory is re-read after it. */
+export function useOpenAccount() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (draft: SupplierDraft) => createSupplier(draft),
-    onSuccess: () => {
+    mutationFn: (draft: AccountDraft) => openAccount(draft),
+    onSuccess: (_, draft) => {
       void client.invalidateQueries({ queryKey: USERS_KEY });
-      toast.success("Поставщик создан", {
-        description: "Передайте владельцу email и пароль: вход уже подтверждён.",
+      toast.success(draft.kind === "supplier" ? "Поставщик создан" : "Магазин создан", {
+        description: draft.awaiting_payment
+          ? "Передайте email и пароль: после входа магазин оплатит взнос в кабинете."
+          : "Передайте владельцу email и пароль: вход уже подтверждён.",
       });
     },
     onError: (error: unknown) => {
-      toast.error("Не удалось создать поставщика", { description: String(error) });
+      toast.error("Не удалось создать аккаунт", { description: String(error) });
+    },
+  });
+}
+
+/** The admin assigns a new password; the card is re-read, since every session of the person ended. */
+export function useAssignPassword(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (password: string) => assignPassword(id, password),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: cardKey(id) });
+      toast.success("Пароль выдан", { description: "Все сессии человека закрыты; передайте ему новый пароль." });
+    },
+    onError: (error: unknown) => {
+      toast.error("Не удалось выдать пароль", { description: String(error) });
     },
   });
 }

@@ -73,7 +73,9 @@
     "failed": "Kan je account niet verwijderen",
     "scheduled": "Je account wordt op {date} verwijderd. Log vóór die datum in om het te behouden.",
     "mismatch": "Dat is niet het e-mailadres van je account.",
-    "reauthenticate": "Vul de code in die we naar {email} hebben gestuurd om te bevestigen dat jij het bent."
+    "reauthenticate": "Je bent al een tijdje geleden ingelogd. Voer je wachtwoord in om te bevestigen dat jij het bent.",
+    "passwordLabel": "Wachtwoord",
+    "wrongPassword": "Dat is niet je wachtwoord."
   },
   "devices": {
     "title": "Apparaten",

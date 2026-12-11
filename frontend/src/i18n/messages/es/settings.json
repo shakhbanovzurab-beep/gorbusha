@@ -73,7 +73,9 @@
     "failed": "No se pudo eliminar tu cuenta",
     "scheduled": "Tu cuenta se eliminará el {date}. Inicia sesión antes de esa fecha para conservarla.",
     "mismatch": "Ese no es el correo de tu cuenta.",
-    "reauthenticate": "Para confirmar que eres tú, escribe el código que enviamos a {email}."
+    "reauthenticate": "Iniciaste sesión hace un rato. Para confirmar que eres tú, introduce tu contraseña.",
+    "passwordLabel": "Contraseña",
+    "wrongPassword": "Esa no es tu contraseña."
   },
   "devices": {
     "title": "Dispositivos",

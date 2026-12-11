@@ -16,9 +16,7 @@ from gorbusha.core.observability.objectives import (
 )
 from gorbusha.core.web.http_metrics import DURATION_METRIC
 
-SIGN_IN_ROUTES = (
-    "/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange"
-)
+SIGN_IN_ROUTES = "/v1/auth/login|/v1/auth/desktop/exchange"
 SIGN_IN = f'http_route=~"{SIGN_IN_ROUTES}"'
 SIGN_IN_JOURNEY = Journey("sign_in", "Вход в аккаунт")
 LATENCY_THRESHOLD = "0.3"

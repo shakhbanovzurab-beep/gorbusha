@@ -16,8 +16,8 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     Organization,
     SupplierProfile,
 )
+from tests.features.identity.account_bench import AccountBench, account_bench
 from tests.features.identity.admin_bench import sign_in_admin
-from tests.features.identity.registration_bench import RegistrationBench, registration_bench
 from tests.features.identity.test_deletion import events
 from tests.features.identity.test_profile import bearer
 from tests.features.identity.test_sign_in import PASSWORD, account
@@ -35,14 +35,14 @@ async def named(run_slot: RunSlot, user_id: UUID, name: str) -> None:
     )
 
 
-async def sign_in(bench: RegistrationBench, email: str) -> httpx.Response:
+async def sign_in(bench: AccountBench, email: str) -> httpx.Response:
     return await bench.http.post("/v1/auth/login", json={"email": email, "password": PASSWORD})
 
 
 async def test_search_finds_by_email_and_pages_by_name(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         russian = await account(bench, run_slot, email=RUSSIAN)
         european = await account(bench, run_slot, email=EUROPEAN)
         await named(run_slot, russian, "Ivan Petrov")
@@ -75,7 +75,7 @@ async def test_search_finds_by_email_and_pages_by_name(
 async def test_block_and_unblock_end_sessions_at_once_and_leave_one_audit_event_each(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         target = await account(bench, run_slot, email=RUSSIAN)
         await sign_in_admin(bench.http)
         live = bearer((await sign_in(bench, RUSSIAN)).json()["access_token"])
@@ -103,7 +103,8 @@ async def test_block_and_unblock_end_sessions_at_once_and_leave_one_audit_event_
     assert len(card["sessions"]) == 1
     assert card["spend"] == {"today_usd": "0", "week_usd": "0", "month_usd": "0"}
     names = await events(run_slot)
-    assert names.count("identity.operator.acted") == 2
+    # Открытие аккаунта, блокировка и разблокировка.
+    assert names.count("identity.operator.acted") == 3
     assert names.count("identity.account.blocked") == 1
     assert names.count("identity.account.unblocked") == 1
 
@@ -111,7 +112,7 @@ async def test_block_and_unblock_end_sessions_at_once_and_leave_one_audit_event_
 async def test_an_account_banned_before_stays_closed(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         target = await account(bench, run_slot, email=RUSSIAN)
         await run_slot.claimed.connection.execute(
             "UPDATE users SET state = 'banned' WHERE id = %s", (target,)
@@ -129,7 +130,7 @@ async def test_an_account_banned_before_stays_closed(
 async def test_the_directory_follows_a_block_and_the_audit_names_no_operator(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         target = await account(bench, run_slot)
     event = OperatorActed(
         target_user_id=target, action=OperatorAction.ACCOUNT_BLOCKED,
@@ -148,7 +149,7 @@ async def test_the_directory_follows_a_block_and_the_audit_names_no_operator(
 async def test_the_admin_row_and_card_name_the_persons_primary_account(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         target = await account(bench, run_slot, email=RUSSIAN)
         org = uuid4()
         async with db.transactions.begin(TenancyScope(target, org)) as session:

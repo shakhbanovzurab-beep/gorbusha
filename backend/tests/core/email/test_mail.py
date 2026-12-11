@@ -110,6 +110,20 @@ def plain_text(message: EmailMessage) -> str:
     return str(part.get_content())
 
 
+async def test_with_delivery_off_a_mail_is_closed_without_the_smtp_server(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    with captured_email() as captured:
+        bench = mail_bench(db.transactions, captured.port, delivery=False)
+        async with db.transactions.begin(EU) as session:
+            await bench.port.enqueue(session, CODE)
+        await sweep_and_send(bench)
+
+    [row] = await rows(run_slot)
+    assert captured.received == []
+    assert (row["status"], row["smtp_code"], row["secrets"]) == ("failed", None, None)
+
+
 async def test_a_secret_is_encrypted_in_the_row(db: DatabaseAccess, run_slot: RunSlot) -> None:
     bench = mail_bench(db.transactions, 1)
     async with db.transactions.begin(EU) as session:

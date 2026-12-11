@@ -264,7 +264,11 @@ model reads the plan from the account API; upgrade wording.
 
 ## GB-D9 — Account onboarding and moderation
 
-**Status:** proposed, **blocker** for G0/G6.
+**Status:** decided by the owner on 2026-12-11 ([ADR 0095](../adr/0095-accounts-opened-by-the-admin.md)):
+the admin opens every supplier and store account with an email login and a password (a store active or
+awaiting its registration payment), and assigns a new password when one is forgotten. There is no self-service
+registration, no email code and no social sign-in, now or as a later phase; every sign-in passes Turnstile.
+The proposal below is kept as history.
 
 **Question:** how does a supplier or store get an account, and how does the operator approve/pause it?
 

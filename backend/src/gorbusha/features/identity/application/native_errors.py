@@ -62,11 +62,6 @@ def refused(refusal: SignInRefusal) -> AppError:
     return AppError(refusal.value, HTTPStatus.FORBIDDEN, detail=refusal.value)
 
 
-def email_not_verified() -> AppError:
-    """403 `email_not_verified`: the password is a pending registration's; enter the code."""
-    return AppError("email_not_verified", HTTPStatus.FORBIDDEN, detail="email_not_verified")
-
-
 def captcha_failed() -> AppError:
     """400 `captcha_failed`: the captcha is due and the token did not pass."""
     return AppError("captcha_failed", HTTPStatus.BAD_REQUEST, detail="captcha_failed")

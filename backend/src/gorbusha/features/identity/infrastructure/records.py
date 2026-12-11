@@ -1,7 +1,6 @@
 """Identity's tables (identity plan §3.5; DATA_MAPPING §5.1).
 
-`users`, `user_consents` and `pending_registrations` exist and hold the
-person's data there; `directory_entries` exists only in the database and holds nothing
+`users` and `user_consents` hold the person's data; `directory_entries` holds nothing
 personal: the address's HMAC, the account id, and its state (§6, nfr-4).
 """
 
@@ -112,59 +111,6 @@ class UserConsent(ModelBase):
     )
 
 
-class PendingRegistration(ModelBase):
-    """A registration waiting for its code, in the database of the country the person chose."""
-
-    __tablename__ = "pending_registrations"
-    __table_args__ = (
-        CheckConstraint("attempts BETWEEN 0 AND 5", name="attempts_bounded"),
-        CheckConstraint("resends BETWEEN 0 AND 3", name="resends_bounded"),
-        CheckConstraint("length(email_hmac) = 32", name="email_hmac_length"),
-        CheckConstraint("country ~ '^[A-Z]{2}$'", name="country_code"),
-        CheckConstraint("length(full_name) BETWEEN 1 AND 80", name="full_name_length"),
-        CheckConstraint(f"language IN ({LANGUAGES})", name="language_known"),
-        CheckConstraint(
-            "timezone IS NULL OR length(timezone) BETWEEN 1 AND 64", name="timezone_length"
-        ),
-        CheckConstraint("account_kind IN ('supplier', 'store')", name="account_kind_known"),
-        CheckConstraint("length(inn) IN (0, 10, 12)", name="inn_length"),
-        CheckConstraint("length(company_name) <= 60", name="company_name_length"),
-        CheckConstraint("length(legal_name) <= 200", name="legal_name_length"),
-        Index("ix_pending_registrations_expires", "expires_at"),
-    )
-
-    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    email: Mapped[str] = mapped_column(Text)
-    email_hmac: Mapped[bytes] = mapped_column(LargeBinary)
-    password_hash: Mapped[str] = mapped_column(Text)
-    full_name: Mapped[str] = mapped_column(Text)
-    account_kind: Mapped[str] = mapped_column(Text, server_default="supplier")
-    inn: Mapped[str] = mapped_column(Text, server_default="")
-    company_name: Mapped[str] = mapped_column(Text, server_default="")
-    legal_name: Mapped[str] = mapped_column(Text, server_default="")
-    kpp: Mapped[str] = mapped_column(Text, server_default="")
-    ogrn: Mapped[str] = mapped_column(Text, server_default="")
-    company_address: Mapped[str] = mapped_column(Text, server_default="")
-    company_city: Mapped[str] = mapped_column(Text, server_default="")
-    company_phone: Mapped[str] = mapped_column(Text, server_default="")
-    country: Mapped[str] = mapped_column(Text)
-    language: Mapped[str] = mapped_column(Text)
-    # Пояс браузера, из которого человек зарегистрировался; неизвестный не хранится.
-    timezone: Mapped[str | None] = mapped_column(Text)
-    consent_cross_border: Mapped[bool] = mapped_column(Boolean)
-    consent_marketing: Mapped[bool] = mapped_column(Boolean)
-    consent_ip: Mapped[str | None] = mapped_column(INET)
-    consent_user_agent: Mapped[str | None] = mapped_column(Text)
-    code_hash: Mapped[bytes] = mapped_column(LargeBinary)
-    attempts: Mapped[int] = mapped_column(Integer, server_default="0")
-    resends: Mapped[int] = mapped_column(Integer, server_default="0")
-    # Назначается при первом верном коде: повтор подтверждения занимает каталог тем же id.
-    user_id: Mapped[UUID | None] = mapped_column(Uuid)
-    last_sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-
 class DirectoryEntry(ModelBase):
     """Which account an address belongs to, and its state (§6)."""
 
@@ -189,26 +135,4 @@ class DirectoryEntry(ModelBase):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class UserIdentity(ModelBase):
-    """A social account linked to the person: the provider and its stable user id."""
-
-    __tablename__ = "user_identities"
-    __table_args__ = (
-        CheckConstraint("provider IN ('yandex', 'vk', 'google', 'github')", name="provider_known"),
-        CheckConstraint("length(subject) BETWEEN 1 AND 256", name="subject_length"),
-        Index("uq_user_identities_subject", "provider", "subject", unique=True),
-        Index("uq_user_identities_user", "user_id", "provider", unique=True),
-    )
-
-    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
-    provider: Mapped[str] = mapped_column(Text)
-    subject: Mapped[str] = mapped_column(Text)
-    email_verified_by_provider: Mapped[bool] = mapped_column(Boolean)
-    linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    last_used_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
-
-
-IDENTITY_MODELS = (User, UserConsent, PendingRegistration, DirectoryEntry, UserIdentity)
+IDENTITY_MODELS = (User, UserConsent, DirectoryEntry)

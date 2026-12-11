@@ -4,12 +4,11 @@ from uuid import UUID
 
 from redis.asyncio import Redis
 
-from tests.features.identity.registration_bench import (
-    RegistrationBench,
-    form,
-    mailed_codes,
-    register,
-    registration_bench,
+from tests.features.identity.account_bench import (
+    SAMPLE_WORDS,
+    AccountBench,
+    account_bench,
+    open_account,
 )
 from tests.features.identity.test_sign_in import account, login
 from tests.harness.database_access import DatabaseAccess
@@ -20,22 +19,23 @@ def bearer(token: object) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-async def devices(bench: RegistrationBench, token: object) -> list[dict[str, object]]:
+async def devices(bench: AccountBench, token: object) -> list[dict[str, object]]:
     answer = await bench.http.get("/v1/me/devices", headers=bearer(token))
     assert answer.status_code == 200, answer.text
     items: list[dict[str, object]] = answer.json()["items"]
     return items
 
 
-async def other_account_session(bench: RegistrationBench, run_slot: RunSlot) -> UUID:
+async def other_account_session(bench: AccountBench, run_slot: RunSlot) -> UUID:
     """A session id of another person."""
-    registration_id = await register(bench.http, form("someone.else@example.com"))
-    code = (await mailed_codes(run_slot, bench.key_ring))[-1]
-    verified = await bench.http.post(
-        "/v1/auth/register/verify", json={"registration_id": str(registration_id), "code": code}
+    del run_slot
+    other = "someone.else@example.com"
+    await open_account(bench, other)
+    signed_in = await bench.http.post(
+        "/v1/auth/login", json={"email": other, "password": SAMPLE_WORDS}
     )
     bench.http.cookies.clear()
-    token = verified.json()["access_token"]
+    token = signed_in.json()["access_token"]
     [item] = await devices(bench, token)
     return UUID(str(item["id"]))
 
@@ -43,26 +43,25 @@ async def other_account_session(bench: RegistrationBench, run_slot: RunSlot) -> 
 async def test_the_list_shows_live_sessions_and_marks_the_current_one(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         await login(bench)
         token = (await login(bench))["access_token"]
         items = await devices(bench, token)
 
-    # Подтверждение регистрации и два входа: три устройства, текущее — последнее.
-    assert len(items) == 3
-    assert [item["current"] for item in items] == [True, False, False]
+    # Два входа: два устройства, текущее — последнее.
+    assert [item["current"] for item in items] == [True, False]
     assert {item["client_kind"] for item in items} == {"web"}
 
 
 async def test_ending_a_device_stops_its_live_token_and_another_persons_is_404(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         laptop = (await login(bench))["access_token"]
         phone = (await login(bench))["access_token"]
-        [_, laptop_item, _] = await devices(bench, phone)
+        [_, laptop_item] = await devices(bench, phone)
         foreign = await other_account_session(bench, run_slot)
         ended = await bench.http.delete(
             f"/v1/me/devices/{laptop_item['id']}", headers=bearer(phone)
@@ -80,7 +79,7 @@ async def test_ending_a_device_stops_its_live_token_and_another_persons_is_404(
 async def test_signing_out_the_others_keeps_this_device(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         other = (await login(bench))["access_token"]
         this = (await login(bench))["access_token"]
@@ -88,6 +87,6 @@ async def test_signing_out_the_others_keeps_this_device(
         left = await devices(bench, this)
         other_after = await bench.http.get("/v1/auth/me", headers=bearer(other))
 
-    assert answer.json() == {"ended": 2}
+    assert answer.json() == {"ended": 1}
     assert [item["current"] for item in left] == [True]
     assert other_after.status_code == 401

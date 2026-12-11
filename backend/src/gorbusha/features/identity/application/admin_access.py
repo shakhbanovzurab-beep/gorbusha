@@ -1,10 +1,10 @@
 """The admin's sign-in, session check and sign-out (ADR 0049).
 
 The login and the bcrypt hash of the password come from the environment. Every attempt
-checks both — a wrong login still spends a bcrypt check — so the answer's timing does not
-tell which one was wrong. The route limits attempts per address; here the login as a
-whole is limited too, which caps guessing spread over many addresses. A failure is logged
-with the client address, never with what was typed.
+passes the Turnstile captcha first (ADR 0095), then checks both — a wrong login still spends
+a bcrypt check — so the answer's timing does not tell which one was wrong. The route limits
+attempts per address; here the login as a whole is limited too, which caps guessing spread
+over many addresses. A failure is logged with the client address, never with what was typed.
 """
 
 import hmac
@@ -22,6 +22,7 @@ from gorbusha.features.identity.infrastructure.admin_sessions import (
     AdminSessions,
     AdminSessionsUnavailableError,
 )
+from gorbusha.features.identity.infrastructure.captcha import Captcha, CaptchaAction
 from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 
 # На весь логин: перебор с многих адресов упирается в этот потолок.
@@ -38,6 +39,16 @@ class AdminCredentials:
     password_hash: SecretStr
 
 
+@dataclass(frozen=True, slots=True)
+class AdminSignInAttempt:
+    """What the admin's form sent and where from."""
+
+    username: str
+    password: str
+    captcha_token: str | None
+    address: str
+
+
 class AdminAccess:
     """Open, check and close the admin's sessions; the `identity.admin_gate` port."""
 
@@ -46,15 +57,19 @@ class AdminAccess:
         credentials: AdminCredentials | None,
         hasher: PasswordHasher,
         sessions: AdminSessions,
-        limiter: RateLimiter,
+        guards: tuple[RateLimiter, Captcha],
     ) -> None:
         self._credentials = credentials
         self._hasher = hasher
         self._sessions = sessions
-        self._limiter = limiter
+        self._limiter, self._captcha = guards
 
-    async def sign_in(self, username: str, password: str, address: str) -> str:
-        """The value of the admin cookie for correct credentials; 401 otherwise."""
+    async def sign_in(self, attempt: AdminSignInAttempt) -> str:
+        """The value of the admin cookie for a passed captcha and correct credentials.
+
+        400 `captcha_failed` without a valid, unused token; 401 for a wrong login or password.
+        """
+        username, password, address = attempt.username, attempt.password, attempt.address
         credentials = self._credentials
         if credentials is None:
             log.warning("Вход в админку отклонён: логин и хэш пароля не заданы")
@@ -67,6 +82,11 @@ class AdminAccess:
                 HTTPStatus.TOO_MANY_REQUESTS,
                 params={"retry_after_seconds": seconds},
             )
+        if not await self._captcha.passed(
+            attempt.captcha_token, address, CaptchaAction.ADMIN_SIGN_IN
+        ):
+            log.warning("Вход в админку без пройденной капчи", client_address=address)
+            raise AppError("captcha_failed", HTTPStatus.BAD_REQUEST)
         name_matches = hmac.compare_digest(
             username.encode("utf-8"), credentials.username.encode("utf-8")
         )

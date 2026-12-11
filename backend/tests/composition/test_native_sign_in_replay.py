@@ -36,8 +36,8 @@ from tests.composition.native_clients import (
 )
 from tests.composition.public_routes import route_snapshot
 from tests.composition.test_public_routes import SNAPSHOT, compose
-from tests.features.identity.passwordless_bench import DIRECTORY_KEY, SIGNING_KEYS
-from tests.features.identity.registration_bench import registration_bench
+from tests.features.identity.account_bench import account_bench
+from tests.features.identity.bench_keys import DIRECTORY_KEY, SIGNING_KEYS
 from tests.features.identity.test_sign_in import EMAIL, PASSWORD, account
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -77,7 +77,7 @@ async def composed_api(
 ) -> AsyncIterator[FastAPI]:
     """The api app with one confirmed account of `EMAIL` ."""
     db, valkey, cache = services
-    async with registration_bench(db.transactions, valkey, cache) as bench:
+    async with account_bench(db.transactions, valkey, cache) as bench:
         await account(bench, run_slot)
     async with compose(run_slot, harness_settings, FEATURES, KEYS) as apps:
         yield apps["api"]

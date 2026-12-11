@@ -13,9 +13,11 @@ import { useRouter } from "@/lib/navigation";
 
 import { DEMO_LOGINS } from "../domain/demo-logins";
 import { isValidEmail } from "../domain/email";
+import { useCaptchaToken } from "../model/captcha-token";
 import type { Refusal } from "../model/outcome";
 import { signInPortal } from "../model/portal-session";
 import { AuthHeading } from "./auth-heading";
+import { Captcha } from "./captcha";
 import { ProblemMessage } from "./problem-message";
 
 /** Одна точка входа экосистемы: почта и пароль; роль сервер сообщает после проверки. */
@@ -28,6 +30,7 @@ export function PasswordLoginPanel({ next }: { next: string | null }) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [pending, setPending] = useState(false);
+  const captcha = useCaptchaToken();
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -42,13 +45,19 @@ export function PasswordLoginPanel({ next }: { next: string | null }) {
       setLocalError(t("signIn.passwordRequired"));
       return;
     }
+    if (!captcha.ready) {
+      setLocalError(t("captcha.required"));
+      return;
+    }
     setPending(true);
-    void signInPortal(address, password, next).then((outcome) => {
+    void signInPortal(address, password, next, captcha.token).then((outcome) => {
       setPending(false);
       if (outcome.kind === "done") {
         router.replace(outcome.value);
         return;
       }
+      // Токен одноразовый: следующая попытка проходит проверку заново.
+      captcha.renew();
       setRefusal(outcome);
     });
   };
@@ -111,7 +120,8 @@ export function PasswordLoginPanel({ next }: { next: string | null }) {
         ) : null}
         {refusal ? <ProblemMessage refusal={refusal} /> : null}
 
-        <Button type="submit" size="lg" className="h-11" disabled={pending}>
+        {captcha.required ? <Captcha key={captcha.round} action="sign_in" onToken={captcha.setToken} /> : null}
+        <Button type="submit" size="lg" className="h-11" disabled={pending || !captcha.ready}>
           {pending ? <Spinner data-icon="inline-start" /> : null}
           {t("signIn.submit")}
         </Button>

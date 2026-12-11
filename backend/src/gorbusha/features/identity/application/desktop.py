@@ -14,7 +14,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.application import native_errors
-from gorbusha.features.identity.application.registration import ClientFacts
+from gorbusha.features.identity.application.client_facts import ClientFacts
 from gorbusha.features.identity.application.sessions import IssuedTokens, Sessions
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.identity.domain.accounts import AccountState, sign_in_refusal

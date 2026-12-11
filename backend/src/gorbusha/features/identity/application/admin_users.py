@@ -26,9 +26,8 @@ from gorbusha.core.pagination.keyset import Keyset
 from gorbusha.core.pagination.page import Page, PageRequest, page_of
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.domain.accounts import AccountState
-from gorbusha.features.identity.domain.directory import email_hmac
+from gorbusha.features.identity.domain.directory import NOT_ACCOUNTS, email_hmac
 from gorbusha.features.identity.domain.emails import InvalidEmailError, normalize_email
-from gorbusha.features.identity.domain.registration import NOT_ACCOUNTS
 from gorbusha.features.identity.infrastructure.directory import Directory
 from gorbusha.features.identity.infrastructure.records import User
 from gorbusha.features.identity.infrastructure.session_records import LoginEvent, RefreshSession

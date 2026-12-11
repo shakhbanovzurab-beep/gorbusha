@@ -19,7 +19,7 @@ from gorbusha.features.identity.contracts import (
     OperatorActed,
 )
 from gorbusha.features.identity.domain.account_actions import DIRECTORY_CHANGES
-from gorbusha.features.identity.domain.registration import DirectoryState
+from gorbusha.features.identity.domain.directory import DirectoryState
 from gorbusha.features.identity.infrastructure.directory import follow_account
 from gorbusha.features.identity.infrastructure.operator_audit import record_action
 

@@ -8,6 +8,8 @@ import { Field, FieldGroup } from "@/components/ui/field";
 import { FieldError, FieldLabel } from "@/components/ui/field-text";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useCaptchaToken } from "@/features/identity/model/captcha-token";
+import { Captcha } from "@/features/identity/ui/captcha";
 import { Wordmark } from "@/features/identity/ui/wordmark";
 import { useRouter } from "@/lib/navigation";
 
@@ -22,13 +24,17 @@ interface Attempt {
 
 const FIRST: Attempt = { problem: null, username: "" };
 
-/** Вход единственного администратора: логин и пароль из окружения сервера (ADR 0049). */
+/** Вход единственного администратора: логин и пароль из окружения сервера (ADR 0049), капча Turnstile (ADR 0095). */
 export function AdminSignInScreen() {
   const router = useRouter();
+  const captcha = useCaptchaToken();
   const [attempt, submit, pending] = useActionState(async (_previous: Attempt, form: FormData): Promise<Attempt> => {
     const username = String(form.get("username") ?? "").trim();
-    const problem = await signIn(username, String(form.get("password") ?? ""));
+    const token = String(form.get("captcha_token") ?? "");
+    const problem = await signIn(username, String(form.get("password") ?? ""), token || null);
     if (problem === null) router.replace(ADMIN_HOME);
+    // Токен одноразовый: следующая попытка проходит проверку заново.
+    else captcha.renew();
     return { problem, username };
   }, FIRST);
 
@@ -68,7 +74,13 @@ export function AdminSignInScreen() {
               </Field>
               {attempt.problem ? <FieldError role="alert">{attempt.problem}</FieldError> : null}
             </FieldGroup>
-            <Button type="submit" size="lg" className="h-11" disabled={pending}>
+            {captcha.required ? (
+              <>
+                <Captcha key={captcha.round} action="admin_sign_in" onToken={captcha.setToken} />
+                <input type="hidden" name="captcha_token" value={captcha.token ?? ""} />
+              </>
+            ) : null}
+            <Button type="submit" size="lg" className="h-11" disabled={pending || !captcha.ready}>
               {pending ? <Spinner data-icon="inline-start" /> : null}
               Войти
             </Button>

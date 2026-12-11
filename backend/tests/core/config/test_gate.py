@@ -33,6 +33,16 @@ def test_a_safe_production_configuration_starts() -> None:
     enforce_production_gate(load_settings(production_environ()))
 
 
+def test_production_without_mail_starts_when_delivery_is_off() -> None:
+    environ = without(
+        production_environ(EMAIL_DELIVERY_ENABLED="false", SMTP_SECURITY="none"),
+        "SMTP_ACCOUNT_USER", "SMTP_ACCOUNT_PASSWORD",
+        "SMTP_NOTIFICATIONS_USER", "SMTP_NOTIFICATIONS_PASSWORD",
+    )  # fmt: skip
+
+    enforce_production_gate(load_settings(environ))
+
+
 def test_in_development_the_gate_does_not_apply() -> None:
     environ = local_environ(API_DOCS_ENABLED="true", LOG_LEVEL="DEBUG")
 

@@ -86,8 +86,9 @@ def open_email(
     sender = SmtpSender(settings.email)
     templates = EmailTemplates()
     domains = {kind: sender.mailbox(kind).domain for kind in EmailKind}
+    enabled = sender if settings.email.email_delivery_enabled else None
     delivery = MailDelivery(
-        transactions, renderer_of(settings, templates), sender, key_ring, metrics
+        transactions, renderer_of(settings, templates), enabled, key_ring, metrics
     )
     return PlatformEmail(
         port=EmailPort(key_ring, domains, links, metrics),

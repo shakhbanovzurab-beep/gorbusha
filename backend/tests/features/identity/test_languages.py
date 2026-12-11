@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.infrastructure.records import User
-from tests.features.identity.registration_bench import registration_bench
+from tests.features.identity.account_bench import account_bench
 from tests.features.identity.test_profile import signed_in
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -16,7 +16,7 @@ from tests.harness.run_slot import RunSlot
 async def test_a_language_is_kept_by_the_cabinet_code_and_desktop_apps_read_their_own(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, run_slot)
         seen = []
         for chosen in ("nl", "pt", "zh-TW", "pt-BR", "en"):

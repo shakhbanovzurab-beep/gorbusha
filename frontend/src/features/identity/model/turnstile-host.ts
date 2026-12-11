@@ -6,6 +6,14 @@ export function turnstileSiteKey(): string | null {
   return key ? key : null;
 }
 
+/**
+ * Нужна ли форме проверка: да, если у сборки есть ключ сайта, и всегда вне разработки — без ключа там вход закрыт,
+ * а не открыт без капчи. В разработке без ключа сервер тоже работает без неё.
+ */
+export function captchaRequired(): boolean {
+  return turnstileSiteKey() !== null || !import.meta.env.DEV;
+}
+
 /** Настоящая страница: скрипт в <head>, таймер браузера. */
 export const browserHost: ScriptHost = {
   turnstile: () => (window as Window & { turnstile?: TurnstileApi }).turnstile,

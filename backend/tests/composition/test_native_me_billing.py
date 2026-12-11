@@ -14,7 +14,7 @@ from tests.composition.test_native_sign_in_replay import KEYS, LOGIN, bearer, co
 from tests.composition.test_public_routes import compose
 from tests.features.billing.catalogue_bench import created, plan_draft
 from tests.features.billing.entitlement_bench import EntitlementBench
-from tests.features.identity.registration_bench import registration_bench
+from tests.features.identity.account_bench import account_bench
 from tests.features.identity.test_sign_in import EMAIL, account
 from tests.harness.run_slot import RunSlot
 from tests.harness.settings import HarnessSettings
@@ -27,7 +27,7 @@ async def test_the_native_me_carries_billing_s_fields_in_the_draft_s_shapes(
     valkey: Redis,
     redis_cache: Redis,
 ) -> None:
-    async with registration_bench(entitlements.db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(entitlements.db.transactions, valkey, redis_cache) as bench:
         user_id = await account(bench, run_slot)
     async with (
         compose(run_slot, harness_settings, FEATURES, KEYS) as apps,

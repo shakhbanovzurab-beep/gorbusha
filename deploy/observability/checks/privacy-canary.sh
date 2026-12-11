@@ -57,7 +57,6 @@ edge() {
 
 edge POST /v1/auth/login "{\"email\":\"$email\",\"password\":\"$mark-password\"}"
 login_seconds=$(awk '$1 == "x-time-total:" { print $2 }' "$work/last-response")
-edge POST /v1/auth/password/forgot "{\"email\":\"$email\"}"
 edge GET /v1/auth/me "" -H "Authorization: Bearer $token_like"
 edge POST /v1/auth/refresh "" -H "Cookie: refresh_token=$token_like; session=$mark-session"
 edge GET "/v1/people/$email?token=$mark-query" ""

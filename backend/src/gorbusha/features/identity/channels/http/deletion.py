@@ -24,11 +24,12 @@ DELETION_LIMIT: Final = RateLimit("identity.deletion", 5, timedelta(minutes=1), 
 
 
 class DeletionRequest(BaseModel):
-    """The account's address, typed again to confirm."""
+    """The account's address, typed again, and the password when the sign-in is not fresh."""
 
     model_config = ConfigDict(extra="forbid")
 
     confirm_email: Annotated[str, Field(min_length=3, max_length=254)]
+    password: Annotated[str | None, Field(min_length=1, max_length=256)] = None
 
 
 class DeletionScheduled(BaseModel):
@@ -54,12 +55,13 @@ def build_deletion_router(
         response: Response,
         principal: Annotated[Principal, Depends(signed_in)],
     ) -> DeletionScheduled:
-        """Hide the account and erase it in 7 days; needs a sign-in in the last 15 minutes.
+        """Hide the account and erase it in 7 days; a fresh sign-in or the password proves it.
 
         400 `confirmation_mismatch` when the address differs from the account's; 403
-        `reauthentication_required` when the session is older.
+        `reauthentication_required` when the session is older than 15 minutes and no password
+        came, `wrong_password` when the password is not the account's.
         """
-        erase_at = await deletions.schedule(principal, body.confirm_email)
+        erase_at = await deletions.schedule(principal, body.confirm_email, body.password)
         clear_session_cookies(response, cookies)
         return DeletionScheduled(erase_at=erase_at)
 

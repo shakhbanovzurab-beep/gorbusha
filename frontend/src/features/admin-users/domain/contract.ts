@@ -30,3 +30,14 @@ export type AdminUserCard = Omit<components["schemas"]["AdminUserCard"], "user">
 export type UsersPage = Omit<components["schemas"]["Page_AdminUser_"], "items"> & {
   items: AdminUser[];
 };
+
+/** The admin's form of a new account: a supplier or a store and its email login (ADR 0095). */
+export interface AccountDraft {
+  kind: "supplier" | "store";
+  email: string;
+  password: string;
+  full_name: string;
+  company_name: string;
+  // Только магазин: регистрационный взнос он оплачивает в кабинете.
+  awaiting_payment: boolean;
+}

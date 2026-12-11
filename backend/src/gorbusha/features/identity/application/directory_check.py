@@ -19,7 +19,7 @@ from sqlalchemy import select
 from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.identity.domain.registration import DirectoryState
+from gorbusha.features.identity.domain.directory import DirectoryState
 from gorbusha.features.identity.infrastructure.records import DirectoryEntry, User
 
 ORPHAN_AGE: Final = timedelta(minutes=10)

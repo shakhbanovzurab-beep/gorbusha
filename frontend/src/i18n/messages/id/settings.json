@@ -73,7 +73,9 @@
     "failed": "Tidak dapat menghapus akun Anda",
     "scheduled": "Akun Anda akan dihapus pada {date}. Masuk sebelum tanggal itu untuk mempertahankannya.",
     "mismatch": "Itu bukan email akun Anda.",
-    "reauthenticate": "Untuk memastikan ini Anda, masukkan kode yang kami kirim ke {email}."
+    "reauthenticate": "Anda masuk beberapa waktu lalu. Untuk memastikan ini Anda, masukkan kata sandi.",
+    "passwordLabel": "Kata sandi",
+    "wrongPassword": "Itu bukan kata sandi Anda."
   },
   "devices": {
     "title": "Perangkat",

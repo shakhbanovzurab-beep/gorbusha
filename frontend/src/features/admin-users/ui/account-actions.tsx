@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 
 import type { AccountAction, AdminUserCard } from "../domain/contract";
 import { AccountActionDialog } from "./account-action-dialog";
+import { AssignPasswordDialog } from "./assign-password-dialog";
+
+// Состояния, в которых выдавать пароль некому: человек удаляется или уже удалён.
+const NO_PASSWORD: ReadonlySet<AdminUserCard["user"]["state"]> = new Set(["deleting", "deleted"]);
 
 /** What the person's own state stops, before the account status is considered. */
 const PERSON_UNAVAILABLE: Partial<Record<AdminUserCard["user"]["state"], string>> = {
@@ -18,7 +22,7 @@ const PERSON_UNAVAILABLE: Partial<Record<AdminUserCard["user"]["state"], string>
 };
 
 const ACCOUNT_UNAVAILABLE: Partial<Record<NonNullable<AdminUserCard["user"]["account_status"]>, string>> = {
-  pending: "Аккаунт ещё не одобрен оператором.",
+  pending: "Аккаунт ждёт регистрационного взноса: магазин оплачивает его в кабинете.",
   paused: "Аккаунт приостановлен; блокировка доступна после возобновления.",
 };
 
@@ -32,6 +36,7 @@ export function AccountActions({ card }: { card: AdminUserCard }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {NO_PASSWORD.has(state) ? null : <AssignPasswordDialog userId={card.user.id} />}
       {status === "active" && reason === undefined ? (
         <Button variant="outline" size="sm" onClick={() => setOpening("block")}>
           <LockKeyhole aria-hidden="true" />

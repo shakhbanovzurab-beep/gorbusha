@@ -21,9 +21,10 @@ export async function readAdminSession(): Promise<AdminSession | null> {
   throw apiErrorOf(response.status, error ?? null, response.headers);
 }
 
-/** Войти логином и паролем; сервер ставит cookie сессии сам. */
-export async function signInAdmin(username: string, password: string): Promise<void> {
-  await dataOf(apiClient.POST("/v1/admin/session", { body: { username, password } }));
+/** Войти логином, паролем и токеном капчи; сервер ставит cookie сессии сам. */
+export async function signInAdmin(username: string, password: string, captchaToken: string | null): Promise<void> {
+  const body = { username, password, captcha_token: captchaToken };
+  await dataOf(apiClient.POST("/v1/admin/session", { body }));
 }
 
 /** Выйти: сессия закрывается на сервере сразу, cookie удаляется. */

@@ -13,8 +13,8 @@ from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.identity.application.sweeps import purge_pending, settle_claims
-from gorbusha.features.identity.domain.registration import DirectoryState
+from gorbusha.features.identity.application.sweeps import settle_claims
+from gorbusha.features.identity.domain.directory import DirectoryState
 from gorbusha.features.identity.infrastructure import directory as directory_module
 from gorbusha.features.identity.infrastructure.directory import (
     ClaimOutcome,
@@ -23,10 +23,9 @@ from gorbusha.features.identity.infrastructure.directory import (
 )
 from gorbusha.features.identity.infrastructure.records import (
     DirectoryEntry,
-    PendingRegistration,
     User,
 )
-from tests.features.identity.registration_bench import DirectoryUnreachable
+from tests.features.identity.account_bench import DirectoryUnreachable
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -125,23 +124,6 @@ async def test_a_fresh_claim_is_left_to_its_verification(
     )
 
     assert await settle_claims(db.transactions, store) == 0
-
-
-async def test_expired_pending_registrations_are_purged(db: DatabaseAccess) -> None:
-    now = datetime.now(UTC)
-    async with db.transactions.begin(TenancyScope()) as session:
-        for expires_at in (now - timedelta(minutes=1), now + timedelta(minutes=10)):
-            session.add(
-                PendingRegistration(
-                    id=new_id(), email="b@example.com", email_hmac=ADDRESS,
-                    password_hash="x", full_name="B", country="DE", language="de",
-                    consent_cross_border=False, consent_marketing=False, code_hash=b"c",
-                    last_sent_at=now, expires_at=expires_at,
-                )
-            )  # fmt: skip
-
-    assert await purge_pending(db.transactions) == 1
-    assert await purge_pending(db.transactions) == 0
 
 
 async def test_freed_addresses_are_purged_after_the_window(

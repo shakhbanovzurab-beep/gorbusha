@@ -146,6 +146,8 @@ def ai_provider_keys_present(settings: Settings) -> Iterator[GateViolation]:
 def mail_over_tls(settings: Settings) -> Iterator[GateViolation]:
     """Mail leaves over TLS from both authenticated mailboxes (F6 plan §3.8)."""
     email = settings.email
+    if not email.email_delivery_enabled:
+        return
     if email.smtp_security is SmtpSecurity.NONE:
         yield GateViolation("SMTP_SECURITY", "вне разработки почта уходит только по TLS")
     for prefix, user, password in (

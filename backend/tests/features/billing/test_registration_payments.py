@@ -168,10 +168,6 @@ class FakeAccounts:
         del account, user_id, name, kind
         raise AssertionError("the payment never provisions an account")
 
-    async def registered(self, inn: str) -> bool:
-        del inn
-        return False
-
     async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         self.activated.append((user_id, account_id, plan_id))
 

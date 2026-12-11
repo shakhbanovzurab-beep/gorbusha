@@ -5,7 +5,7 @@
       "rules": [
         {
           "record": "slo:sign_in_availability:bad_ratio:rate5m",
-          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type!=\"\"}[5m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\"}[5m]))",
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type!=\"\"}[5m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\"}[5m]))",
           "labels": {
             "slo": "sign_in_availability",
             "journey": "sign_in"
@@ -13,7 +13,7 @@
         },
         {
           "record": "slo:sign_in_availability:bad_ratio:rate30m",
-          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type!=\"\"}[30m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\"}[30m]))",
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type!=\"\"}[30m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\"}[30m]))",
           "labels": {
             "slo": "sign_in_availability",
             "journey": "sign_in"
@@ -21,7 +21,7 @@
         },
         {
           "record": "slo:sign_in_availability:bad_ratio:rate1h",
-          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type!=\"\"}[1h])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\"}[1h]))",
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type!=\"\"}[1h])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\"}[1h]))",
           "labels": {
             "slo": "sign_in_availability",
             "journey": "sign_in"
@@ -29,7 +29,7 @@
         },
         {
           "record": "slo:sign_in_availability:bad_ratio:rate6h",
-          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type!=\"\"}[6h])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\"}[6h]))",
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type!=\"\"}[6h])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\"}[6h]))",
           "labels": {
             "slo": "sign_in_availability",
             "journey": "sign_in"
@@ -37,7 +37,7 @@
         },
         {
           "record": "slo:sign_in_availability:bad_ratio:rate3d",
-          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type!=\"\"}[3d])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\"}[3d]))",
+          "expr": "(sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type!=\"\"}[3d])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\"}[3d]))",
           "labels": {
             "slo": "sign_in_availability",
             "journey": "sign_in"
@@ -45,7 +45,7 @@
         },
         {
           "record": "slo:sign_in_latency:bad_ratio:rate5m",
-          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[5m])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\"}[5m]))",
+          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[5m])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\"}[5m]))",
           "labels": {
             "slo": "sign_in_latency",
             "journey": "sign_in"
@@ -53,7 +53,7 @@
         },
         {
           "record": "slo:sign_in_latency:bad_ratio:rate30m",
-          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[30m])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\"}[30m]))",
+          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[30m])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\"}[30m]))",
           "labels": {
             "slo": "sign_in_latency",
             "journey": "sign_in"
@@ -61,7 +61,7 @@
         },
         {
           "record": "slo:sign_in_latency:bad_ratio:rate1h",
-          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[1h])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\"}[1h]))",
+          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[1h])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\"}[1h]))",
           "labels": {
             "slo": "sign_in_latency",
             "journey": "sign_in"
@@ -69,7 +69,7 @@
         },
         {
           "record": "slo:sign_in_latency:bad_ratio:rate6h",
-          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[6h])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\"}[6h]))",
+          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[6h])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\"}[6h]))",
           "labels": {
             "slo": "sign_in_latency",
             "journey": "sign_in"
@@ -77,7 +77,7 @@
         },
         {
           "record": "slo:sign_in_latency:bad_ratio:rate3d",
-          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[3d])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/email/verify|/v1/auth/social/complete|/v1/auth/desktop/exchange\",error_type=\"\"}[3d]))",
+          "expr": "1 - sum(rate(http_server_request_duration_seconds_bucket{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\",le=\"0.3\"}[3d])) / sum(rate(http_server_request_duration_seconds_count{http_route=~\"/v1/auth/login|/v1/auth/desktop/exchange\",error_type=\"\"}[3d]))",
           "labels": {
             "slo": "sign_in_latency",
             "journey": "sign_in"

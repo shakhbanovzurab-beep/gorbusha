@@ -18,7 +18,7 @@ ACTIONS = (
     "'operator_roles_changed', 'account_blocked', 'account_unblocked', 'account_banned', "
     "'account_transfer_requested', 'account_transfer_cancelled', 'files_listed', 'file_restored', "
     "'meetings_listed', 'meeting_restored', 'eval_case_read', 'room_closed', "
-    "'room_participant_removed'"
+    "'room_participant_removed', 'account_opened', 'password_assigned'"
 )
 
 

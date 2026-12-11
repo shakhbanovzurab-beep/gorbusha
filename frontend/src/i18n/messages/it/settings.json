@@ -73,7 +73,9 @@
     "failed": "Impossibile eliminare il tuo account",
     "scheduled": "Il tuo account verrà eliminato il {date}. Accedi prima di allora per mantenerlo.",
     "mismatch": "Questa non è l’email del tuo account.",
-    "reauthenticate": "Per confermare che sei tu, inserisci il codice inviato a {email}."
+    "reauthenticate": "Hai effettuato l’accesso da un po’. Per confermare che sei tu, inserisci la password.",
+    "passwordLabel": "Password",
+    "wrongPassword": "Non è la tua password."
   },
   "devices": {
     "title": "Dispositivi",

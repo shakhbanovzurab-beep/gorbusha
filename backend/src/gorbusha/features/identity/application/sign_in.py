@@ -5,7 +5,8 @@ read there, the password is checked outside any transaction, and the session is 
 in one transaction with the sign-in log and the last sign-in time. An unknown address
 spends a decoy check and answers like a wrong password. The exact reason a correct
 password does not open an account (banned, frozen, disabled) is told only after the
-password proved the person (draft commit 7088cc3b4).
+password proved the person (draft commit 7088cc3b4). Every attempt first passes the
+Turnstile captcha, for every client (ADR 0095).
 """
 
 from dataclasses import dataclass
@@ -18,26 +19,17 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.application import native_errors
-from gorbusha.features.identity.application.registration import ClientFacts
+from gorbusha.features.identity.application.client_facts import ClientFacts
 from gorbusha.features.identity.application.sessions import IssuedTokens, Sessions
 from gorbusha.features.identity.domain.accounts import AccountState, sign_in_refusal
-from gorbusha.features.identity.domain.directory import email_hmac
+from gorbusha.features.identity.domain.directory import NOT_ACCOUNTS, email_hmac
 from gorbusha.features.identity.domain.emails import InvalidEmailError, normalize_email
-from gorbusha.features.identity.domain.registration import NOT_ACCOUNTS
 from gorbusha.features.identity.domain.sessions import ClientKind
-from gorbusha.features.identity.infrastructure.captcha import Captcha
+from gorbusha.features.identity.infrastructure.captcha import Captcha, CaptchaAction
 from gorbusha.features.identity.infrastructure.directory import Directory, DirectoryRecord
 from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
-from gorbusha.features.identity.infrastructure.records import PendingRegistration, User
-from gorbusha.features.identity.infrastructure.registration_routes import (
-    RegistrationRoutes,
-    RegistrationRoutesUnavailableError,
-)
+from gorbusha.features.identity.infrastructure.records import User
 from gorbusha.features.identity.infrastructure.session_records import LoginEvent
-from gorbusha.features.identity.infrastructure.sign_in_failures import SignInFailures
-
-# Сколько живых регистраций адреса проверять паролем: больше — признак перебора.
-PENDING_CHECKED = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,10 +49,8 @@ class SignInServices:
 
     transactions: Transactions
     directory: Directory
-    routes: RegistrationRoutes
     hasher: PasswordHasher
     captcha: Captcha
-    failures: SignInFailures
     sessions: Sessions
     directory_key: bytes
 
@@ -74,27 +64,23 @@ class SignIn:
     async def sign_in(self, attempt: SignInAttempt) -> IssuedTokens:
         """The session of a correct password, or the draft's 400, 401 or 403."""
         services = self._services
+        # Капча — на каждом входе и прежде всего: без токена bcrypt даже не запускается (ADR 0095).
+        if not await services.captcha.passed(
+            attempt.captcha_token, attempt.client.address, CaptchaAction.SIGN_IN
+        ):
+            raise native_errors.captcha_failed()
         try:
             email = normalize_email(attempt.email)
         except InvalidEmailError as error:
             await services.hasher.verify(attempt.password, None)
             raise native_errors.unauthorized("invalid_credentials") from error
         address_hmac = email_hmac(services.directory_key, email)
-        address = attempt.client.address
-        if await services.failures.captcha_due(address, address_hmac) and not (
-            await services.captcha.passed(attempt.captcha_token, address)
-        ):
-            raise native_errors.captcha_failed()
         record = await services.directory.find(address_hmac)
         user = await self._account(record)
         if user is None or record is None:
             await services.hasher.verify(attempt.password, None)
-            await services.failures.failed(address, address_hmac)
-            if await self._pending_password(address_hmac, attempt.password):
-                raise native_errors.email_not_verified()
             raise native_errors.unauthorized("invalid_credentials")
         if not await services.hasher.verify(attempt.password, user.password_hash):
-            await services.failures.failed(address, address_hmac)
             await self._log(user.id, "wrong_password", attempt)
             raise native_errors.unauthorized("invalid_credentials")
         refusal = sign_in_refusal(AccountState(user.state))
@@ -107,37 +93,15 @@ class SignIn:
                 raise native_errors.unauthorized("invalid_credentials")
             account.last_login_at = datetime.now(UTC)
             self._add_log(session, account.id, "success", attempt)
-            tokens = await services.sessions.open(session, account, attempt.kind, attempt.client)
-        await services.failures.succeeded(address_hmac)
-        return tokens
+            return await services.sessions.open(session, account, attempt.kind, attempt.client)
 
     async def _account(self, record: DirectoryRecord | None) -> User | None:
-        # Заявка без записанного аккаунта — ещё не аккаунт, стёртый — уже не аккаунт.
+        # Адрес без записанного аккаунта — ещё не аккаунт, стёртый — уже не аккаунт.
         if record is None or record.state in NOT_ACCOUNTS:
             return None
         scope = TenancyScope(record.user_id)
         async with self._services.transactions.begin(scope, read_only=True) as session:
             return await session.get(User, record.user_id)
-
-    async def _pending_password(self, address_hmac: bytes, password: str) -> bool:
-        """Whether the password is a live registration's of the address (draft behaviour)."""
-        routes = self._services.routes
-        try:
-            pending = (await routes.pending(address_hmac))[:PENDING_CHECKED]
-            routed = [await routes.route(registration_id) for registration_id in pending]
-        except RegistrationRoutesUnavailableError:
-            return False
-        for registration_id, route in zip(pending, routed, strict=True):
-            if route is not None and await self._matches(registration_id, password):
-                return True
-        return False
-
-    async def _matches(self, registration_id: UUID, password: str) -> bool:
-        async with self._services.transactions.begin(TenancyScope(), read_only=True) as session:
-            pending = await session.get(PendingRegistration, registration_id)
-        if pending is None or pending.expires_at <= datetime.now(UTC):
-            return False
-        return await self._services.hasher.verify(password, pending.password_hash)
 
     async def _log(self, user_id: UUID, outcome: str, attempt: SignInAttempt) -> None:
         async with self._services.transactions.begin(TenancyScope(user_id)) as session:

@@ -15,10 +15,10 @@ from pydantic import BaseModel, Field
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.rate_limit import rate_limited
+from gorbusha.features.identity.application.client_facts import ClientFacts
 from gorbusha.features.identity.application.desktop import DesktopSignIn
-from gorbusha.features.identity.application.registration import ClientFacts
 from gorbusha.features.identity.application.sessions import IssuedTokens
-from gorbusha.features.identity.channels.http.registration import client_facts
+from gorbusha.features.identity.channels.http.client_facts import client_facts
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 
 CODE_LIMIT: Final = RateLimit("identity.desktop_code", 10, timedelta(minutes=1), 10)

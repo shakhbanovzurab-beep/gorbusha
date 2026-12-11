@@ -73,7 +73,9 @@
     "failed": "Hesabınız silinemedi",
     "scheduled": "Hesabınız {date} tarihinde silinecek. Hesabınızı korumak için bu tarihten önce giriş yapın.",
     "mismatch": "Bu, hesabınızın e-posta adresi değil.",
-    "reauthenticate": "Siz olduğunuzu doğrulamak için {email} adresine gönderdiğimiz kodu girin."
+    "reauthenticate": "Bir süre önce giriş yaptınız. Siz olduğunuzu doğrulamak için şifrenizi girin.",
+    "passwordLabel": "Şifre",
+    "wrongPassword": "Bu sizin şifreniz değil."
   },
   "devices": {
     "title": "Cihazlar",

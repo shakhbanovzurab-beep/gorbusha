@@ -73,7 +73,9 @@
     "failed": "無法刪除你的帳號",
     "scheduled": "你的帳號將於 {date} 刪除。在此之前登入即可保留帳號。",
     "mismatch": "這不是你帳號的電子郵件。",
-    "reauthenticate": "為了確認是你本人，請輸入我們寄到 {email} 的驗證碼。"
+    "reauthenticate": "您已登入一段時間。為確認是您本人，請輸入密碼。",
+    "passwordLabel": "密碼",
+    "wrongPassword": "密碼不正確。"
   },
   "devices": {
     "title": "裝置",

@@ -1,7 +1,7 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 
-import type { AccountAction, AdminUserCard, UsersPage } from "../domain/contract";
+import type { AccountAction, AccountDraft, AdminUserCard, UsersPage } from "../domain/contract";
 import type { UserSearch } from "../domain/search";
 
 const PAGE_SIZE = 25;
@@ -26,17 +26,15 @@ export async function readUser(id: string): Promise<AdminUserCard> {
   return card as AdminUserCard;
 }
 
-export interface SupplierDraft {
-  email: string;
-  password: string;
-  full_name: string;
-  company_name: string;
+/** The admin opens a supplier or a store login and its account; nobody registers on their own (ADR 0095). */
+export function openAccount(draft: AccountDraft): Promise<{ user_id: string; account_id: string; slug: string }> {
+  return dataOf(apiClient.POST("/v1/admin/accounts", { body: draft }));
 }
 
-/** The operator opens a supplier login and its account; no email code is involved. */
-export async function createSupplier(draft: SupplierDraft): Promise<{ account_id: string; slug: string }> {
-  const answer = await dataOf(apiClient.POST("/v1/admin/suppliers", { body: draft }));
-  return answer as { account_id: string; slug: string };
+/** The admin hands the person a new password; every session of theirs ends. */
+export async function assignPassword(userId: string, password: string): Promise<void> {
+  const params = { path: { user_id: userId } };
+  await dataOf(apiClient.POST("/v1/admin/users/{user_id}/password", { params, body: { password } }));
 }
 
 /** Block or unblock the person's account; the answer is 204 and one audit record. */

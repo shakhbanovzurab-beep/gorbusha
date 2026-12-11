@@ -65,8 +65,8 @@ def mail_settings(smtp_port: int) -> EmailSettings:
     )  # fmt: skip
 
 
-def mail_bench(transactions: Transactions, smtp_port: int) -> MailBench:
-    """Mail of a process, sending to the given port."""
+def mail_bench(transactions: Transactions, smtp_port: int, *, delivery: bool = True) -> MailBench:
+    """Mail of a process sending to the port; `delivery=False` is EMAIL_DELIVERY_ENABLED=false."""
     registry = CollectorRegistry()
     metrics = EmailMetrics(registry)
     # Один ключ на прогон: процессы одного развёртывания делят кольцо ключей.
@@ -77,9 +77,9 @@ def mail_bench(transactions: Transactions, smtp_port: int) -> MailBench:
     sender = SmtpSender(settings)
     renderer = EmailRenderer(templates, str(settings.public_base_url), settings.support_email)
     domains = {kind: sender.mailbox(kind).domain for kind in EmailKind}
-    delivery = MailDelivery(transactions, renderer, sender, key_ring, metrics)
+    sending = MailDelivery(transactions, renderer, sender if delivery else None, key_ring, metrics)
     port = EmailPort(key_ring, domains, mail_links(), metrics)
-    return MailBench(port, delivery, key_ring, registry)
+    return MailBench(port, sending, key_ring, registry)
 
 
 def mail_links() -> UnsubscribeLinks:

@@ -37,6 +37,7 @@ from gorbusha.features.identity.domain.emails import InvalidEmailError, normaliz
 from gorbusha.features.identity.emails.deletion_scheduled import DELETION_SCHEDULED_KEY
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarker, AccountMarkers
 from gorbusha.features.identity.infrastructure.deletion_records import AccountDeletion
+from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 from gorbusha.features.identity.infrastructure.records import User
 from gorbusha.features.identity.infrastructure.session_records import RefreshSession
 
@@ -83,15 +84,23 @@ class Deletions:
         transactions: Transactions,
         markers: AccountMarkers,
         outbox: EventOutbox,
-        email: EmailPort,
+        access: tuple[EmailPort, PasswordHasher],
     ) -> None:
         self._transactions = transactions
         self._markers = markers
         self._outbox = outbox
-        self._email = email
+        self._email, self._hasher = access
 
-    async def schedule(self, principal: Principal, confirm_email: str) -> datetime:
-        """Hide the account now and set its erasure 7 days ahead; the erasure time."""
+    async def schedule(
+        self, principal: Principal, confirm_email: str, password: str | None = None
+    ) -> datetime:
+        """Hide the account now and set its erasure 7 days ahead; the erasure time.
+
+        A session older than 15 minutes needs the account's password in the same request.
+        """
+        proved = password is not None and await self._password_matches(principal, password)
+        if password is not None and not proved:
+            raise AppError("wrong_password", HTTPStatus.FORBIDDEN)
         now = datetime.now(UTC)
         erase_at = now + DELETION_WINDOW
         async with self._transactions.begin(principal.scope()) as session:
@@ -100,7 +109,7 @@ class Deletions:
                 raise AppError("user_not_found", HTTPStatus.UNAUTHORIZED)
             if not _same_address(user.email, confirm_email):
                 raise AppError("confirmation_mismatch", HTTPStatus.BAD_REQUEST)
-            if not await _recent_sign_in(session, principal, now):
+            if not proved and not await _recent_sign_in(session, principal, now):
                 raise AppError("reauthentication_required", HTTPStatus.FORBIDDEN)
             user.state = AccountState.DELETION_SCHEDULED
             user.token_version += 1
@@ -125,6 +134,13 @@ class Deletions:
         marker = AccountMarker(user.token_version, AccountState.DELETION_SCHEDULED)
         await self._markers.write(user.id, marker)
         return erase_at
+
+    async def _password_matches(self, principal: Principal, password: str) -> bool:
+        # Пароль проверяется вне транзакции записи: bcrypt идёт в своём пуле потоков.
+        async with self._transactions.begin(principal.scope(), read_only=True) as session:
+            user = await session.get(User, principal.user_id)
+        stored = None if user is None else user.password_hash
+        return await self._hasher.verify(password, stored)
 
 
 def _same_address(stored: str, typed: str) -> bool:

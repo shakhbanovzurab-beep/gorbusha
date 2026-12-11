@@ -73,7 +73,9 @@
     "failed": "Impossible de supprimer votre compte",
     "scheduled": "Votre compte sera supprimé le {date}. Connectez-vous d’ici là pour le conserver.",
     "mismatch": "Ce n’est pas l’e-mail de votre compte.",
-    "reauthenticate": "Pour confirmer qu’il s’agit bien de vous, saisissez le code envoyé à {email}."
+    "reauthenticate": "Vous vous êtes connecté il y a un moment. Pour confirmer que c’est bien vous, saisissez votre mot de passe.",
+    "passwordLabel": "Mot de passe",
+    "wrongPassword": "Ce n’est pas votre mot de passe."
   },
   "devices": {
     "title": "Appareils",

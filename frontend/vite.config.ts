@@ -1,6 +1,7 @@
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
 import { boardFonts } from "./tooling/board-fonts";
@@ -13,12 +14,23 @@ import { mockWorker } from "./tooling/mock-worker";
 import { fileURLToPath } from "node:url";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
+// Режим `api` ходит в локальный бэкенд, а тот проверяет капчу секретом из корневого .env (ADR 0095). Если у кабинета
+// нет своего VITE_TURNSTILE_SITE_KEY, публичный ключ сайта той же пары берётся оттуда же: иначе вход был бы закрыт.
+const localSiteKey = (mode: string): string | undefined => {
+  if (mode !== "api" || loadEnv(mode, path("."), "VITE_").VITE_TURNSTILE_SITE_KEY) return undefined;
+  return loadEnv(mode, path(".."), "IDENTITY_TURNSTILE_").IDENTITY_TURNSTILE_SITE_KEY || undefined;
+};
+const siteKeyDefine = (mode: string) => {
+  const key = localSiteKey(mode);
+  return key ? { "import.meta.env.VITE_TURNSTILE_SITE_KEY": JSON.stringify(key) } : {};
+};
 const BOARD_EDITOR = /node_modules[\\/]@excalidraw[\\/]excalidraw[\\/]dist[\\/]prod[\\/]index\.js$/;
 
 // Кабинет — статическое SPA под /app/ (ADR 0021). Режим `api` (npm run dev:api) ходит в локальный
 // бэкенд вместо моков; адрес бэкенда — переменная окружения BACKEND_URL (по умолчанию localhost:8000).
 export default defineConfig(({ mode }) => ({
   base: "/app/",
+  define: siteKeyDefine(mode),
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),

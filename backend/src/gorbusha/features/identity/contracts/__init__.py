@@ -66,6 +66,10 @@ class OperatorAction(StrEnum):
     # Администратор закрыл комнату звонка или удалил из неё участника (meetings MR-D10).
     ROOM_CLOSED = "room_closed"
     ROOM_PARTICIPANT_REMOVED = "room_participant_removed"
+    # Администратор открыл аккаунт или выдал человеку новый пароль (ADR 0095).
+    ACCOUNT_OPENED = "account_opened"
+    # Имя действия аудита, не пароль: S105 и B105 срабатывают на слово password.
+    PASSWORD_ASSIGNED = "password_assigned"  # noqa: S105  # nosec B105
 
 
 class Authenticator(Protocol):

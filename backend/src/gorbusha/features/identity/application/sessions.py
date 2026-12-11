@@ -19,9 +19,9 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.application import native_errors
+from gorbusha.features.identity.application.client_facts import ClientFacts
 from gorbusha.features.identity.application.deletion import DeletionWindow
 from gorbusha.features.identity.application.native_errors import RefreshErrors
-from gorbusha.features.identity.application.registration import ClientFacts
 from gorbusha.features.identity.domain.accounts import AccountState, sign_in_refusal
 from gorbusha.features.identity.domain.sessions import (
     ClientKind,

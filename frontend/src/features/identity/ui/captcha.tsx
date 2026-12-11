@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 
+import type { CaptchaAction } from "../model/captcha-token";
 import { mountTurnstile, turnstileLanguage, turnstileSiteKey } from "../model/turnstile-host";
 
 type CaptchaState = "loading" | "ready" | "failed";
@@ -13,12 +14,22 @@ type CaptchaState = "loading" | "ready" | "failed";
  * `onToken` должен быть стабильным (сеттер состояния); новая проверка — новый `key` у компонента. Сбой загрузки
  * назван словами и повторяем: проверка живёт в чужой сети, и молча запертая форма выглядела бы поломкой сайта.
  */
-export function Captcha({ onToken }: { onToken: (token: string | null) => void }) {
+export function Captcha({ action, onToken }: { action: CaptchaAction; onToken: (token: string | null) => void }) {
   const [round, setRound] = useState(0);
-  return <CaptchaWidget key={round} onToken={onToken} onRetry={() => setRound((current) => current + 1)} />;
+  return (
+    <CaptchaWidget key={round} action={action} onToken={onToken} onRetry={() => setRound((current) => current + 1)} />
+  );
 }
 
-function CaptchaWidget({ onToken, onRetry }: { onToken: (token: string | null) => void; onRetry: () => void }) {
+function CaptchaWidget({
+  action,
+  onToken,
+  onRetry,
+}: {
+  action: CaptchaAction;
+  onToken: (token: string | null) => void;
+  onRetry: () => void;
+}) {
   const t = useTranslations("identity");
   const locale = useLocale();
   const siteKey = turnstileSiteKey();
@@ -40,6 +51,7 @@ function CaptchaWidget({ onToken, onRetry }: { onToken: (token: string | null) =
       "expired-callback": () => onToken(null),
       theme: "auto",
       language: turnstileLanguage(locale),
+      action,
     })
       .then((unmount) => {
         if (cancelled) unmount();
@@ -55,7 +67,7 @@ function CaptchaWidget({ onToken, onRetry }: { onToken: (token: string | null) =
       cancelled = true;
       remove?.();
     };
-  }, [siteKey, locale, onToken]);
+  }, [siteKey, locale, action, onToken]);
 
   if (siteKey === null) {
     return (

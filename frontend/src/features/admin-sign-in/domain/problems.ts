@@ -6,6 +6,8 @@ export function signInProblem(error: unknown): string {
   switch (error.code) {
     case "invalid_credentials":
       return "Неверный логин или пароль.";
+    case "captcha_failed":
+      return "Проверка безопасности не пройдена или устарела. Пройдите её снова.";
     case "rate_limited": {
       const seconds = Number(error.params.retry_after_seconds ?? 60);
       return `Слишком много попыток. Повторите через ${Math.max(1, Math.ceil(seconds / 60))} мин.`;

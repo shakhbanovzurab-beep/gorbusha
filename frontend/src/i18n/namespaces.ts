@@ -23,7 +23,6 @@ export const NAMESPACES = [
   "identity",
   "identityDesktop",
   "identityPoster",
-  "identityRegistration",
   "kanban",
   "kanbanApi",
   "kanbanBoards",

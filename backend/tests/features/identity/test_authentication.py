@@ -1,4 +1,4 @@
-"""The authenticator: draft tokens, Valkey outages and the captcha after failures (step 3a)."""
+"""The authenticator: draft tokens, Valkey outages and the captcha on every sign-in."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -14,15 +14,13 @@ from gorbusha.features.identity.domain.tokens import AccessClaims
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
 from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
 from gorbusha.features.identity.settings import TokenKey
-from tests.features.identity.registration_bench import (
+from tests.features.identity.account_bench import (
     BenchOptions,
-    RegistrationBench,
-    form,
-    mailed_codes,
-    registration_bench,
+    OnlyOk,
+    account_bench,
+    open_account,
 )
 from tests.features.identity.test_sign_in import EMAIL, PASSWORD, account
-from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -59,7 +57,7 @@ async def test_without_valkey_a_request_passes_on_its_signature(
 async def test_a_draft_token_signs_its_person_in(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         user_id = await account(bench, run_slot)
     now = int(datetime.now(UTC).timestamp())
     payload = {"sub": str(user_id), "typ": "access", "tv": 0, "iat": now, "exp": now + 600}
@@ -86,47 +84,26 @@ async def test_a_bad_token_answers_the_drafts_detail(
     assert (raised.value.status, raised.value.detail) == (401, detail)
 
 
-class OnlyOk:
-    """A captcha that passes the token `ok` alone."""
-
-    async def passed(self, token: str | None, remote_address: str) -> bool:
-        del remote_address
-        return token == "ok"
-
-
-async def test_three_failures_bring_the_captcha_for_every_client(
-    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+async def test_every_sign_in_of_every_client_needs_the_captcha_before_the_password(
+    db: DatabaseAccess, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(
+    async with account_bench(
         db.transactions, valkey, redis_cache, BenchOptions(captcha=OnlyOk())
     ) as bench:
-        registration = {**form(EMAIL), "captcha_token": "ok"}
-        await bench.http.post("/v1/auth/register", json=registration)
-        await account_from_pending(bench, run_slot)
-        wrong = {"email": EMAIL, "password": "nope"}
-        failures = [await bench.http.post("/v1/auth/login", json=wrong) for _ in range(3)]
+        await open_account(bench, EMAIL, PASSWORD)
+        right = {"email": EMAIL, "password": PASSWORD}
+        missing = await bench.http.post("/v1/auth/login", json=right)
+        invalid = await bench.http.post("/v1/auth/login", json={**right, "captcha_token": "no"})
         desktop = await bench.http.post(
-            "/v1/auth/login",
-            json={"email": EMAIL, "password": PASSWORD},
-            headers={"X-Client-Kind": "desktop"},
+            "/v1/auth/login", json=right, headers={"X-Client-Kind": "desktop"}
         )
-        solved = await bench.http.post(
-            "/v1/auth/login", json={"email": EMAIL, "password": PASSWORD, "captcha_token": "ok"}
+        wrong_password = await bench.http.post(
+            "/v1/auth/login", json={"email": EMAIL, "password": "nope"}
         )
+        solved = await bench.http.post("/v1/auth/login", json={**right, "captcha_token": "ok"})
 
-    assert [answer.status_code for answer in failures] == [401, 401, 401]
-    assert (desktop.status_code, desktop.json()["detail"]) == (400, "captcha_failed")
+    refusals = [missing, invalid, desktop, wrong_password]
+    assert [(answer.status_code, answer.json()["detail"]) for answer in refusals] == [
+        (400, "captcha_failed")
+    ] * 4
     assert solved.status_code == 200
-
-
-async def account_from_pending(bench: RegistrationBench, run_slot: RunSlot) -> None:
-    """Confirm the registration the test started (its code is the last one mailed)."""
-    [pending] = await fetch_rows(
-        run_slot.claimed.connection, "SELECT id FROM pending_registrations"
-    )
-    code = (await mailed_codes(run_slot, bench.key_ring))[-1]
-    answer = await bench.http.post(
-        "/v1/auth/register/verify", json={"registration_id": str(pending["id"]), "code": code}
-    )
-    assert answer.status_code == 201
-    bench.http.cookies.clear()

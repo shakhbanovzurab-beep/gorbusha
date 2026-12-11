@@ -1,10 +1,9 @@
-"""The sweeps behind registration: expired pending rows and unfinished directory claims.
+"""The identity sweeps: unfinished directory claims and ended sessions.
 
-A pending registration lives 15 minutes, extended by each resend; after that its row in
-the database is deleted. A claim in the directory whose verification stopped half-way (a
-crash after step 2 of `verification.py`) is settled after 10 minutes: activated
-when its account was written, released when it was not, so the address is never held
-by an account that does not exist (inv-1; the monitor of §16.4).
+A claim in the directory whose account opening stopped half-way (a crash between the claim
+and its activation) is settled after 10 minutes: activated when its account was written,
+released when it was not, so the address is never held by an account that does not exist
+(inv-1; the monitor of §16.4). Ended sessions leave the device list after 30 days.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -17,7 +16,7 @@ from sqlalchemy import delete, select
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.infrastructure.directory import Directory
-from gorbusha.features.identity.infrastructure.records import PendingRegistration, User
+from gorbusha.features.identity.infrastructure.records import User
 from gorbusha.features.identity.infrastructure.session_records import RefreshSession
 
 CLAIM_GRACE: Final = timedelta(minutes=10)
@@ -25,20 +24,6 @@ CLAIMS_PER_SWEEP: Final = 200
 # Закончившиеся сессии видны в списке устройств ещё 30 дней, потом удаляются.
 ENDED_SESSIONS_KEPT: Final = timedelta(days=30)
 log = structlog.stdlib.get_logger(__name__)
-
-
-async def purge_pending(transactions: Transactions) -> int:
-    """Delete the database's expired pending registrations; the number deleted."""
-    async with transactions.begin(TenancyScope()) as session:
-        # Через соединение: оператор ядра, и известно число удалённых строк без RETURNING.
-        connection = await session.connection()
-        deleted = await connection.execute(
-            delete(PendingRegistration).where(PendingRegistration.expires_at < datetime.now(UTC))
-        )
-        count = deleted.rowcount
-    if count:
-        log.info("Просроченные регистрации удалены", count=count)
-    return count
 
 
 async def settle_claims(transactions: Transactions, directory: Directory) -> int:

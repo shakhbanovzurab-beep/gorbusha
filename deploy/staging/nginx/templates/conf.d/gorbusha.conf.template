@@ -198,25 +198,6 @@ server {
         proxy_buffering off;
     }
 
-    # Страница, на которую виджет Яндекс ID возвращает окно входа (identity, шаг 5): её скрипт отдаёт
-    # токен окну кабинета. Заголовки безопасности кабинета ей не подходят: их CSP не пускает её скрипт
-    # (у страницы своя строгая CSP от бэкенда), а Cross-Origin-Opener-Policy рвёт связь окна входа с
-    # окном кабинета, и токен некуда отдать — остаётся белая страница. add_header здесь отменяет
-    # наследование заголовков сервера; HSTS и X-Robots-Tag задаются заново, nosniff ставит бэкенд.
-    location = /v1/auth/social/yandex/token-page {
-        otel_trace $gorbusha_otel_trace;
-        otel_trace_context inject;
-        add_header Strict-Transport-Security "max-age=31536000" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Robots-Tag "${GORBUSHA_ROBOTS_TAG}" always;
-        proxy_pass http://gorbusha_api;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        include /etc/nginx/gorbusha/proxy-headers.conf;
-        proxy_connect_timeout 2s;
-        proxy_read_timeout 30s;
-    }
-
     # Нативный импорт записи (meetings шаг 9b): тело до 25 МиБ идёт в API потоком, без буфера
     # edge, — буфер отвечал клиентам 408 (2adfda623). Тело не повторить, поэтому без повтора;
     # ответ ждётся до 60 с: после последнего байта API дописывает объект в бакет.

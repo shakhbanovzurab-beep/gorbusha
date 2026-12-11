@@ -12,7 +12,7 @@ from redis.asyncio import Redis
 from sqlalchemy import event
 from sqlalchemy.engine import Connection
 
-from tests.features.identity.registration_bench import registration_bench
+from tests.features.identity.account_bench import account_bench
 from tests.features.identity.test_sign_in import EMAIL, PASSWORD, account
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -52,7 +52,7 @@ def round_trips(db: DatabaseAccess) -> Iterator[list[int]]:
 async def test_a_sign_in_takes_a_fixed_number_of_round_trips(
     db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
 ) -> None:
-    async with registration_bench(db.transactions, valkey, redis_cache) as bench:
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
         await account(bench, run_slot)
         # Первый вход прогревает кеш каталога, как у живого процесса.
         await bench.http.post("/v1/auth/login", json={"email": EMAIL, "password": PASSWORD})

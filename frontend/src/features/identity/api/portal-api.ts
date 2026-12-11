@@ -13,10 +13,10 @@ export interface PortalAccess {
 }
 
 /** Вход по почте и паролю: настоящий сервер ставит refresh-cookie, примерный — помнит аккаунт. */
-export function signInWithPassword(email: string, password: string): Promise<Tokens> {
+export function signInWithPassword(email: string, password: string, captchaToken: string | null): Promise<Tokens> {
   return dataOf(
     apiClient.POST("/v1/auth/login", {
-      body: { email, password, captcha_token: null },
+      body: { email, password, captcha_token: captchaToken },
     }),
   );
 }

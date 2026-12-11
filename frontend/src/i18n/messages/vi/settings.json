@@ -73,7 +73,9 @@
     "failed": "Không thể xóa tài khoản của bạn",
     "scheduled": "Tài khoản của bạn sẽ bị xóa vào {date}. Hãy đăng nhập trước ngày đó để giữ lại tài khoản.",
     "mismatch": "Đó không phải email tài khoản của bạn.",
-    "reauthenticate": "Để xác nhận đó là bạn, hãy nhập mã chúng tôi đã gửi đến {email}."
+    "reauthenticate": "Bạn đã đăng nhập từ một lúc trước. Để xác nhận đó là bạn, hãy nhập mật khẩu.",
+    "passwordLabel": "Mật khẩu",
+    "wrongPassword": "Mật khẩu không đúng."
   },
   "devices": {
     "title": "Thiết bị",

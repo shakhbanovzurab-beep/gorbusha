@@ -25,13 +25,11 @@ from gorbusha.core.observability.span_privacy import PrivateAttributesSampler
 from gorbusha.core.web.app import HttpTelemetry
 from tests.core.observability.capture import captured_logs
 from tests.core.observability.telemetry_canaries import leaks
-from tests.features.identity.registration_bench import (
+from tests.features.identity.account_bench import (
+    AccountBench,
     BenchOptions,
-    RegistrationBench,
-    form,
-    mailed_codes,
-    register,
-    registration_bench,
+    account_bench,
+    open_account,
 )
 from tests.harness.database_access import (
     DatabaseAccess,
@@ -100,19 +98,13 @@ def canary_values() -> dict[str, str]:
 
 
 async def drive_identity(
-    bench: RegistrationBench, run_slot: RunSlot, canaries: dict[str, str]
+    bench: AccountBench, run_slot: RunSlot, canaries: dict[str, str]
 ) -> dict[str, str]:
     """Run identity's flows with the canaries; return the secrets the flows handed out."""
     http = bench.http
     http.headers["User-Agent"] = canaries["user_agent"]
-    body = form(canaries["email"], password=canaries["password"])
-    body["full_name"] = canaries["full_name"]
-    registration_id = await register(http, body)
-    [code] = await mailed_codes(run_slot, bench.key_ring)
-    verified = await http.post(
-        "/v1/auth/register/verify", json={"registration_id": str(registration_id), "code": code}
-    )
-    assert verified.status_code == 201, verified.text
+    del run_slot
+    await open_account(bench, canaries["email"], canaries["password"], canaries["full_name"])
     login = await http.post(
         "/v1/auth/login", json={"email": canaries["email"], "password": canaries["password"]}
     )
@@ -123,7 +115,7 @@ async def drive_identity(
     renamed = await http.patch("/v1/me", headers=bearer, json={"full_name": canaries["new_name"]})
     assert renamed.status_code == 200, renamed.text
     await failed_requests(http, canaries)
-    secrets = {"code": code, "access_token": tokens["access_token"]}
+    secrets = {"access_token": tokens["access_token"]}
     secrets["csrf_token"] = tokens["csrf_token"]
     secrets.update({f"cookie {name}": value for name, value in login.cookies.items()})
     return secrets
@@ -148,7 +140,7 @@ async def test_identity_flows_leave_no_personal_data_in_telemetry(
         telemetry=HttpTelemetry(registry, traced.provider), client=(CLIENT_ADDRESS, 4711)
     )
     with captured_logs(LogLevel.DEBUG) as logs:
-        async with registration_bench(
+        async with account_bench(
             traced.db.transactions, traced.valkey, traced.cache, options
         ) as bench:
             secrets = await drive_identity(bench, run_slot, canaries)

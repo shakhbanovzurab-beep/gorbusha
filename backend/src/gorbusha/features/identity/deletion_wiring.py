@@ -16,13 +16,18 @@ from gorbusha.features.identity.emails.deletion_scheduled import DELETION_SCHEDU
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
 from gorbusha.features.identity.infrastructure.deletion_metrics import DeletionMetrics
 from gorbusha.features.identity.infrastructure.directory import Directory
+from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 
 
 def deletion_parts(
-    services: CoreServices, directory: Directory, markers: AccountMarkers, cookies: CookiePolicy
+    services: CoreServices,
+    directory: Directory,
+    markers: AccountMarkers,
+    access: tuple[PasswordHasher, CookiePolicy],
 ) -> FeatureParts:
     """What deletion adds to identity's parts."""
-    deletions = Deletions(services.transactions, markers, services.outbox, services.email)
+    hasher, cookies = access
+    deletions = Deletions(services.transactions, markers, services.outbox, (services.email, hasher))
     erasure = Erasure(
         services.transactions, services.ports, services.outbox, DeletionMetrics(services.registry)
     )

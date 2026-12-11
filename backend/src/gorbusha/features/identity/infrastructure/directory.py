@@ -22,7 +22,7 @@ from gorbusha.core.cache.port import Cache, CacheKey
 from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.identity.domain.registration import DirectoryState
+from gorbusha.features.identity.domain.directory import DirectoryState
 from gorbusha.features.identity.infrastructure.records import DirectoryEntry
 
 CACHE_NAMESPACE: Final = "directory.v1"

@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 # Единственный публичный IPv4 этой машины (MR-D14): его LiveKit объявляет клиентам в ICE и TURN/UDP.
-NODE_IP = "129.101.125.250"
+NODE_IP = "72.56.118.225"
 # IPv4 сети плоскости (compose.yaml, networks.plane): только с её адреса LiveKit собирает кандидаты ICE,
 # и тот заменяется на NODE_IP. Без фильтра он объявлял бы и свой адрес IPv6 из fd42::/64 — внутреннюю
 # адресацию, до которой клиенты снаружи не дойдут.

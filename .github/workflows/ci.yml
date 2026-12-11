@@ -246,8 +246,17 @@ jobs:
         run: uv run pytest --cov
       - name: python-doctor 100/100
         run: uv run python-doctor . --min-score 100 --no-cache
+      # Временный игнор с 2026-12-11: PYSEC-2026-4403..4406 в orjson 3.13.0 без исправленной
+      # версии. orjson приходит транзитивно через langgraph-sdk и langsmith, наш код его не
+      # вызывает, входящий JSON разбирают FastAPI и Pydantic. Снять игнор и обновить orjson,
+      # как только выйдет версия с исправлением.
       - name: Dependency vulnerabilities
-        run: uv run pip-audit --skip-editable
+        run: >-
+          uv run pip-audit --skip-editable
+          --ignore-vuln PYSEC-2026-4403
+          --ignore-vuln PYSEC-2026-4404
+          --ignore-vuln PYSEC-2026-4405
+          --ignore-vuln PYSEC-2026-4406
       - name: Local services logs
         if: failure()
         working-directory: .

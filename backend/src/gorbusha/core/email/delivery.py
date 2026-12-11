@@ -82,12 +82,13 @@ class MailDelivery:
         self,
         transactions: Transactions,
         renderer: EmailRenderer,
-        sender: SmtpSender,
+        sender: SmtpSender | None,
         key_ring: FernetKeyRing | None,
         metrics: EmailMetrics,
     ) -> None:
         self._transactions = transactions
         self._renderer = renderer
+        # None — отправка выключена (EMAIL_DELIVERY_ENABLED=false): письмо закрывается без SMTP.
         self._sender = sender
         self._key_ring = key_ring
         self._metrics = metrics
@@ -104,6 +105,12 @@ class MailDelivery:
         if row is None:
             return
         kind = EmailKind(row.kind)
+        if self._sender is None:
+            log.info(
+                "Письмо не отправлено: почта выключена", template=row.template, kind=kind.value
+            )
+            await self._finished(message_id, "failed", None, kind)
+            return
         try:
             values = {**row.params, **self._opened(row.secrets)}
             rendered = self._renderer.render(

@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 import structlog
-from sqlalchemy import insert, text, update
+from sqlalchemy import insert, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -137,12 +137,6 @@ class RegistrationAccountsService:
             )
         except Exception:
             log.exception("Почта аккаунта не создана", org_id=str(account.account_id))
-
-    async def registered(self, inn: str) -> bool:
-        """Whether an account already holds this INN."""
-        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
-            found = await session.scalar(text("SELECT registered_company_inn(:inn)"), {"inn": inn})
-        return bool(found)
 
     async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         """Open a paid account, point it at its plan and tell billing's consumers."""

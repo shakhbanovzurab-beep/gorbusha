@@ -7,9 +7,9 @@ import { signInAdmin, signOutAdmin } from "../api/admin-session-api";
 import { signInProblem } from "../domain/problems";
 
 /** Войти; null — вошёл, иначе слова о причине отказа для формы. */
-export async function signIn(username: string, password: string): Promise<string | null> {
+export async function signIn(username: string, password: string, captchaToken: string | null): Promise<string | null> {
   try {
-    await signInAdmin(username, password);
+    await signInAdmin(username, password, captchaToken);
     return null;
   } catch (error) {
     return signInProblem(error);
