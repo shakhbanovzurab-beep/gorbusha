@@ -18,9 +18,8 @@ export function CatalogOrder() {
       orders.find((order) => order.id === activeDraftId && order.status === "draft") ??
       orders.find((order) => order.status === "draft") ??
       null,
-    [orders, activeDraftId]
+    [orders, activeDraftId],
   );
-
 
   return (
     <>
@@ -32,11 +31,7 @@ export function CatalogOrder() {
           setOpen(true);
         }}
       />
-      <OrderDraftSheet
-        key={activeDraft?.id ?? "none"}
-        order={open ? activeDraft : null}
-        onOpenChange={setOpen}
-      />
+      <OrderDraftSheet key={activeDraft?.id ?? "none"} order={open ? activeDraft : null} onOpenChange={setOpen} />
     </>
   );
 }

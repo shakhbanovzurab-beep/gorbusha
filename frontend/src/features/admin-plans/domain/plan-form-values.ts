@@ -1,11 +1,4 @@
-import {
-  CURRENCIES,
-  type Currency,
-  type Plan,
-  type PlanCapabilities,
-  type PlanDraft,
-  type Prices,
-} from "./contract";
+import { CURRENCIES, type Currency, type Plan, type PlanCapabilities, type PlanDraft, type Prices } from "./contract";
 import { moneyInput, optionalIntInput, parseMoney, parseOptionalInt } from "./format";
 
 /* The plan form keeps only the fields the operator edits: name, slug, price and limits.

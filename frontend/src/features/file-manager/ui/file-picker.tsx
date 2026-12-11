@@ -14,7 +14,6 @@ import { formatBytes } from "@/i18n/format-units";
 import type { FileItem } from "../domain/contract";
 import { filesResource, useFiles } from "../model/files-resource";
 import { fileIcons } from "./file-icons";
-import { useLeoBlocker } from "./leo-blocker";
 
 type FilePickerProps = {
   isSelected: (fileId: string) => boolean;

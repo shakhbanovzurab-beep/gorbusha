@@ -37,7 +37,13 @@ export function StoreTable({ rows }: { rows: StoreRow[] }) {
           ),
         },
         { key: "orders", label: "Заказы", value: (row) => row.orders, align: "right" },
-        { key: "purchases", label: "Закупки", value: (row) => row.purchases, align: "right", render: (row) => money(row.purchases) },
+        {
+          key: "purchases",
+          label: "Закупки",
+          value: (row) => row.purchases,
+          align: "right",
+          render: (row) => money(row.purchases),
+        },
         {
           key: "averageOrder",
           label: "Средний заказ",
@@ -46,9 +52,27 @@ export function StoreTable({ rows }: { rows: StoreRow[] }) {
           render: (row) => money(row.averageOrder),
         },
         { key: "units", label: "Единицы", value: (row) => row.units, align: "right" },
-        { key: "revenue", label: "Продажи", value: (row) => row.revenue, align: "right", render: (row) => money(row.revenue) },
-        { key: "profit", label: "Прибыль", value: (row) => row.profit, align: "right", render: (row) => money(row.profit) },
-        { key: "marginPercent", label: "Маржинальность", value: (row) => row.marginPercent, align: "right", render: (row) => percent(row.marginPercent) },
+        {
+          key: "revenue",
+          label: "Продажи",
+          value: (row) => row.revenue,
+          align: "right",
+          render: (row) => money(row.revenue),
+        },
+        {
+          key: "profit",
+          label: "Прибыль",
+          value: (row) => row.profit,
+          align: "right",
+          render: (row) => money(row.profit),
+        },
+        {
+          key: "marginPercent",
+          label: "Маржинальность",
+          value: (row) => row.marginPercent,
+          align: "right",
+          render: (row) => percent(row.marginPercent),
+        },
         {
           key: "sales",
           label: "Продаж",
@@ -77,7 +101,12 @@ export function StoreTable({ rows }: { rows: StoreRow[] }) {
           align: "right",
           render: (row) => (row.refunds ? `${integer(row.refunds)} · ${money(row.refundAmount)}` : "—"),
         },
-        { key: "lastSale", label: "Последняя продажа", value: (row) => row.lastSale, render: (row) => (row.lastSale ? date(row.lastSale) : "—") },
+        {
+          key: "lastSale",
+          label: "Последняя продажа",
+          value: (row) => row.lastSale,
+          render: (row) => (row.lastSale ? date(row.lastSale) : "—"),
+        },
       ]}
     />
   );

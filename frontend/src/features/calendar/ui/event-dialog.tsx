@@ -28,7 +28,12 @@ export function EventDialog({
   onDelete: (event: CalendarEvent) => void;
 }) {
   return (
-    <Dialog open={editor !== null || detail !== null} onOpenChange={(open) => { if (!open) onCancel(); }}>
+    <Dialog
+      open={editor !== null || detail !== null}
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
       <DialogContent className="min-w-0 overflow-x-hidden sm:max-w-2xl">
         {editor ? (
           <EventForm

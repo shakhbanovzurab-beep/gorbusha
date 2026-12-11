@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { NO_MARKUP, type StoreMarkup } from "../domain/markup";
-import { storeMarkupApi, type StoreMarkupDraft } from "./markup-api";
+import { type StoreMarkupDraft, storeMarkupApi } from "./markup-api";
 
 const KEY = ["store", "markup"] as const;
 

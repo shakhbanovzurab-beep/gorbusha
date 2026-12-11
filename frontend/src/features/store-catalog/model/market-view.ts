@@ -25,6 +25,8 @@ export const brandOptions = (rows: StoreProductRow[]): string[] =>
 export const countryOptions = (rows: StoreProductRow[]): string[] =>
   [
     ...new Set(
-      rows.flatMap((row) => row.product.offers.map((offer) => offer.country).filter((code): code is string => code !== null)),
+      rows.flatMap((row) =>
+        row.product.offers.map((offer) => offer.country).filter((code): code is string => code !== null),
+      ),
     ),
   ].sort((left, right) => countryName(left).localeCompare(countryName(right), "ru"));

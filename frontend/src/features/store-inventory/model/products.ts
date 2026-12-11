@@ -2,8 +2,6 @@ import { uploadPriceList } from "@/features/prices/api/prices-api";
 
 import type { ProductOut } from "../api/products-api";
 import {
-  bulkDeleteProducts,
-  bulkUpdateProducts,
   createManualProduct,
   createProductCategory,
   deleteProduct,

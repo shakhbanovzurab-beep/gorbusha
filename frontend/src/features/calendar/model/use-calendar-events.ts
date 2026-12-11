@@ -9,7 +9,7 @@ import { useTranslations } from "use-intl";
 
 import { apiErrorDescription } from "@/lib/api/error-description";
 
-import { calendarApi, type CategoryRow } from "../api/calendar-api";
+import { type CategoryRow, calendarApi } from "../api/calendar-api";
 import { type CalendarEvent, type EventDraft, type EventSlot, shiftEvent } from "../domain/calendar-event";
 import { bodyOf, draftOf, eventOf } from "./event-map";
 import { useEventWhen } from "./use-event-when";
@@ -60,9 +60,7 @@ export function useCalendarEvents() {
     );
 
   const save = (draft: EventDraft, seriesId?: string): Promise<void> => {
-    const request = seriesId
-      ? calendarApi.update(seriesId, bodyOf(draft))
-      : calendarApi.create(bodyOf(draft));
+    const request = seriesId ? calendarApi.update(seriesId, bodyOf(draft)) : calendarApi.create(bodyOf(draft));
     return request.then(
       () => {
         setEditor(null);
@@ -100,9 +98,11 @@ export function useCalendarEvents() {
       const event = find(id);
       if (!event) return;
       setNameRequest({
-        title: t("renameTitle"), initial: event.title, submitLabel: common("actions.rename"),
+        title: t("renameTitle"),
+        initial: event.title,
+        submitLabel: common("actions.rename"),
         onSubmit: (title) => update(id, () => ({ title })),
-      });  // fmt: skip
+      }); // fmt: skip
     },
     reschedule: (id: string, days: number) => update(id, (event) => shiftEvent(event, days)),
     moveToToday: (id: string) =>
@@ -140,12 +140,20 @@ export function useCalendarEvents() {
     add: ({ date, end, allDay }: EventSlot) =>
       setEditor({
         draft: {
-          title: "", description: "", start: allDay ? startOfDay(date) : date,
-          end: allDay ? undefined : (end ?? addHours(date, 1)), allDay, priority: "none",
-          reminders: [], recurrence: null, color: null, categoryId: null,
-          linkedType: null, linkedId: null,
+          title: "",
+          description: "",
+          start: allDay ? startOfDay(date) : date,
+          end: allDay ? undefined : (end ?? addHours(date, 1)),
+          allDay,
+          priority: "none",
+          reminders: [],
+          recurrence: null,
+          color: null,
+          categoryId: null,
+          linkedType: null,
+          linkedId: null,
         },
-      }),  // fmt: skip
+      }), // fmt: skip
     applyChange: (id: string, { start, end, allDay }: { start: Date | null; end: Date | null; allDay: boolean }) => {
       if (start) update(id, () => ({ start, end: end ?? undefined, allDay }));
     },

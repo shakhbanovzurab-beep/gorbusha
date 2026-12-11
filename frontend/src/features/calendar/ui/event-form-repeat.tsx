@@ -33,13 +33,7 @@ const dateValue = (date: Date) =>
 const endOfDay = (day: string) => new Date(`${day}T23:59:59`);
 
 /** How the event repeats and what platform object it belongs to. */
-export function EventFormRepeat({
-  draft,
-  patch,
-}: {
-  draft: EventDraft;
-  patch: (change: Partial<EventDraft>) => void;
-}) {
+export function EventFormRepeat({ draft, patch }: { draft: EventDraft; patch: (change: Partial<EventDraft>) => void }) {
   const t = useTranslations("calendar");
   const recurrence = draft.recurrence;
   const setRecurrence = (change: Partial<EventRecurrence> | null) => {
@@ -66,9 +60,7 @@ export function EventFormRepeat({
             value={recurrence?.frequency ?? ""}
             onChange={(event) =>
               setRecurrence(
-                event.target.value
-                  ? { frequency: event.target.value as EventRecurrence["frequency"] }
-                  : null,
+                event.target.value ? { frequency: event.target.value as EventRecurrence["frequency"] } : null,
               )
             }
           >
@@ -90,9 +82,7 @@ export function EventFormRepeat({
                 min={1}
                 max={365}
                 value={recurrence.interval}
-                onChange={(event) =>
-                  setRecurrence({ interval: Math.max(1, Number(event.target.value) || 1) })
-                }
+                onChange={(event) => setRecurrence({ interval: Math.max(1, Number(event.target.value) || 1) })}
               />
             </div>
             <div className="flex flex-col gap-1.5">

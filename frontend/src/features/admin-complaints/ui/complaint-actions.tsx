@@ -6,20 +6,22 @@ import { Ban, Bell, Info, MessageSquare, ShieldAlert, Unlock } from "lucide-reac
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { apiErrorDescription } from "@/lib/api/error-description";
 
-import type {
-  ComplaintDetail,
-  ComplaintStatus,
-  HistoryKind,
-  SanctionKind,
-} from "../domain/complaint";
+import type { ComplaintDetail, ComplaintStatus, HistoryKind, SanctionKind } from "../domain/complaint";
+import { STATUS_LABELS, STATUSES } from "../domain/labels";
 import { complaintsActions } from "../model/use-complaints";
-import { STATUSES, STATUS_LABELS } from "../domain/labels";
 
 type DialogKind = HistoryKind | SanctionKind;
 
@@ -71,19 +73,30 @@ export function ComplaintActions({
         : complaintsActions.sanction(complaint.id, dialog, body);
     run(request, DIALOGS[dialog].submit);
   };
-  const open = (kind: DialogKind) => { setDialog(kind); setBody(""); };
+  const open = (kind: DialogKind) => {
+    setDialog(kind);
+    setBody("");
+  };
 
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-2 rounded-lg border p-3">
         <h3 className="font-medium text-sm">Решение</h3>
         <div className="flex gap-2">
-          <NativeSelect className="w-48" value={status} onChange={(event) => setStatus(event.target.value as ComplaintStatus)}>
+          <NativeSelect
+            className="w-48"
+            value={status}
+            onChange={(event) => setStatus(event.target.value as ComplaintStatus)}
+          >
             {STATUSES.map((value) => (
-              <NativeSelectOption key={value} value={value}>{STATUS_LABELS[value]}</NativeSelectOption>
+              <NativeSelectOption key={value} value={value}>
+                {STATUS_LABELS[value]}
+              </NativeSelectOption>
             ))}
           </NativeSelect>
-          <Button type="button" disabled={saving} onClick={saveStatus}>Сменить статус</Button>
+          <Button type="button" disabled={saving} onClick={saveStatus}>
+            Сменить статус
+          </Button>
         </div>
         <Textarea
           rows={3}
@@ -118,11 +131,18 @@ export function ComplaintActions({
         </div>
       </section>
 
-      <Dialog open={dialog !== null} onOpenChange={(next) => { if (!next) setDialog(null); }}>
+      <Dialog
+        open={dialog !== null}
+        onOpenChange={(next) => {
+          if (!next) setDialog(null);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{dialog ? DIALOGS[dialog].title : ""}</DialogTitle>
-            <DialogDescription>{complaint.reference} · {complaint.target_name}</DialogDescription>
+            <DialogDescription>
+              {complaint.reference} · {complaint.target_name}
+            </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="complaint-action-body">{dialog ? DIALOGS[dialog].label : ""}</Label>
@@ -135,7 +155,9 @@ export function ComplaintActions({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialog(null)}>Отмена</Button>
+            <Button type="button" variant="outline" onClick={() => setDialog(null)}>
+              Отмена
+            </Button>
             <Button type="button" disabled={saving || !body.trim()} onClick={submitDialog}>
               {dialog ? DIALOGS[dialog].submit : "Выполнить"}
             </Button>

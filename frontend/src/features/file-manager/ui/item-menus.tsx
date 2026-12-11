@@ -21,7 +21,6 @@ import type { FileFolder, FileItem } from "../domain/contract";
 import { folderStats, isHeld } from "../domain/files";
 import { deleteFile, downloadFile, duplicateFile, moveFile, setFileLeo, toggleStar } from "../model/file-actions";
 import { deleteFolder, setFolderLeo } from "../model/folder-actions";
-import { useStorage } from "../model/storage-resource";
 import { useFileActionWords } from "../model/words";
 import { useFileManager } from "./file-manager-store";
 import { useLeoBlocker } from "./leo-blocker";

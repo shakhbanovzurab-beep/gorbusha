@@ -1,10 +1,5 @@
 import type { EventBody, EventRow } from "../api/calendar-api";
-import type {
-  CalendarEvent,
-  EventDraft,
-  EventPriority,
-  EventRecurrence,
-} from "../domain/calendar-event";
+import type { CalendarEvent, EventDraft, EventPriority, EventRecurrence } from "../domain/calendar-event";
 
 const PRIORITIES = new Set<EventPriority>(["none", "low", "medium", "high"]);
 
@@ -34,9 +29,7 @@ export function eventOf(row: EventRow, occurrence?: CalendarEvent): CalendarEven
     categoryId: row.category_id,
     categoryName: row.category_name,
     categoryColor: row.category_color,
-    priority: PRIORITIES.has(row.priority as EventPriority)
-      ? (row.priority as EventPriority)
-      : "none",
+    priority: PRIORITIES.has(row.priority as EventPriority) ? (row.priority as EventPriority) : "none",
     reminders: row.reminders,
     recurrence: recurrenceOf(row),
     linkedType: row.linked_type,

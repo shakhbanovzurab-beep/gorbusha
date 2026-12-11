@@ -22,8 +22,8 @@ import { businessZoneLabel, useBusinessZone } from "@/features/admin-sign-in/mod
 import type { ConnectionCheckResponse, OpenRouterCredits, ProviderStatus } from "../domain/contract";
 import { formatTime, formatUsd } from "../domain/format";
 import { problemText } from "../domain/problems";
-import { ConnectProviderDialog } from "./connect-provider-dialog";
 import { checkConnection } from "../model/catalogue-actions";
+import { ConnectProviderDialog } from "./connect-provider-dialog";
 
 export function ProviderCard({ provider }: { provider: ProviderStatus }) {
   return (

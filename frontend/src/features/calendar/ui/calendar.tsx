@@ -48,8 +48,7 @@ export function Calendar() {
   const [category, setCategory] = useState("all");
   const opened = useRef<string | null>(null);
   const wanted = params.get("event");
-  const visibleEvents =
-    category === "all" ? events : events.filter((event) => event.categoryId === category);
+  const visibleEvents = category === "all" ? events : events.filter((event) => event.categoryId === category);
   const eventCount = range
     ? visibleEvents.filter((event) => event.start >= range.start && event.start < range.end).length
     : 0;

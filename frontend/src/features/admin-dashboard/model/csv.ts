@@ -1,9 +1,5 @@
 /** A tiny client-side CSV export for the dashboard tables. */
-export function downloadCsv(
-  name: string,
-  headers: string[],
-  rows: (string | number | null)[][],
-) {
+export function downloadCsv(name: string, headers: string[], rows: (string | number | null)[][]) {
   const quote = (value: string | number | null) => {
     const text = value === null ? "" : String(value).replaceAll('"', '""');
     return /[",\n;]/.test(text) ? `"${text}"` : text;

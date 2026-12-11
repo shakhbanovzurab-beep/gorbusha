@@ -32,8 +32,7 @@ const attachment = (id: string, attachmentId: string) => ({
 
 export const tasksApi = {
   /** Text search in the person's tasks; the list view uses the same `q`. */
-  search: (query: string, limit = 5) =>
-    dataOf(apiClient.GET("/v1/tasks", { params: { query: { q: query, limit } } })),
+  search: (query: string, limit = 5) => dataOf(apiClient.GET("/v1/tasks", { params: { query: { q: query, limit } } })),
   /** День — профильный день человека (ADR 0058), "2026-10-23". */
   today: (day: string): Promise<TodayList> => dataOf(apiClient.GET("/v1/tasks/today", { params: { query: { day } } })),
   /** Повтор с тем же ключом отвечает той же задачей, поэтому повторная отправка не создаёт вторую. */

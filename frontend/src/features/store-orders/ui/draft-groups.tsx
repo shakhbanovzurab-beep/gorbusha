@@ -4,7 +4,6 @@ import { Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { itemsLabel, money } from "@/features/store-portal/domain/format";
 
 import { itemSupplierId, itemSupplierName, type StoreOrder, type StoreOrderItem } from "../domain/order";

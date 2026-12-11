@@ -11,7 +11,7 @@ import { XIcon } from "lucide-react";
 import { EventCalendarViews } from "@/components/calendar/event-calendar-views";
 import { useDirection } from "@/components/ui/direction";
 
-import { contrastOn, eventColor, type CalendarEvent, type EventSlot } from "../domain/calendar-event";
+import { type CalendarEvent, contrastOn, type EventSlot, eventColor } from "../domain/calendar-event";
 import { EVENT_ID_ATTRIBUTE } from "./calendar-context-menu";
 import { VIEWS } from "./calendar-views";
 import { useCalendarLocale } from "./use-calendar-locale";

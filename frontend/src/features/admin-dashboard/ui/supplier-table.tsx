@@ -52,8 +52,20 @@ export function SupplierTable({ rows }: { rows: SupplierRow[] }) {
           align: "right",
           render: (row) => money(row.orders ? row.gmv / row.orders : 0),
         },
-        { key: "margin", label: "Маржа", value: (row) => row.margin, align: "right", render: (row) => money(row.margin) },
-        { key: "marginPercent", label: "Маржинальность", value: (row) => row.marginPercent, align: "right", render: (row) => percent(row.marginPercent) },
+        {
+          key: "margin",
+          label: "Маржа",
+          value: (row) => row.margin,
+          align: "right",
+          render: (row) => money(row.margin),
+        },
+        {
+          key: "marginPercent",
+          label: "Маржинальность",
+          value: (row) => row.marginPercent,
+          align: "right",
+          render: (row) => percent(row.marginPercent),
+        },
         { key: "stores", label: "Магазины", value: (row) => row.stores, align: "right" },
         {
           key: "products",
@@ -74,8 +86,18 @@ export function SupplierTable({ rows }: { rows: SupplierRow[] }) {
           align: "right",
           render: (row) => (row.cancelled ? `${integer(row.cancelled)} · ${money(row.cancelledAmount)}` : "—"),
         },
-        { key: "lastOrder", label: "Последний заказ", value: (row) => row.lastOrder, render: (row) => (row.lastOrder ? date(row.lastOrder) : "—") },
-        { key: "lastImport", label: "Последний импорт", value: (row) => row.lastImport, render: (row) => (row.lastImport ? date(row.lastImport) : "—") },
+        {
+          key: "lastOrder",
+          label: "Последний заказ",
+          value: (row) => row.lastOrder,
+          render: (row) => (row.lastOrder ? date(row.lastOrder) : "—"),
+        },
+        {
+          key: "lastImport",
+          label: "Последний импорт",
+          value: (row) => row.lastImport,
+          render: (row) => (row.lastImport ? date(row.lastImport) : "—"),
+        },
       ]}
     />
   );

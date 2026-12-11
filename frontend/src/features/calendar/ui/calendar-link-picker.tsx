@@ -44,7 +44,9 @@ export function CalendarLinkPicker({
         <Button type="button" variant="outline" className="w-full justify-between font-normal">
           <span className="flex min-w-0 items-center gap-2">
             <Link2 className="size-4 shrink-0" />
-            <span className="truncate" dir="auto">{label}</span>
+            <span className="truncate" dir="auto">
+              {label}
+            </span>
           </span>
           <ChevronDown className="size-4 shrink-0 opacity-50" />
         </Button>
@@ -53,9 +55,7 @@ export function CalendarLinkPicker({
         <Command>
           <CommandInput placeholder={t("form.searchLink")} />
           <CommandList>
-            <CommandEmpty>
-              {options.isLoading ? common("feedback.loading") : t("form.noLinkOptions")}
-            </CommandEmpty>
+            <CommandEmpty>{options.isLoading ? common("feedback.loading") : t("form.noLinkOptions")}</CommandEmpty>
             <CommandGroup>
               {(options.data ?? []).map((item) => (
                 <CommandItem
@@ -68,7 +68,9 @@ export function CalendarLinkPicker({
                   className="flex-col items-start gap-0.5"
                 >
                   <span className="flex w-full items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate font-medium" dir="auto">{item.title}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium" dir="auto">
+                      {item.title}
+                    </span>
                     {item.id === value ? <Check className="size-4" /> : null}
                   </span>
                   {hint(item.subtitle) ? (
@@ -90,9 +92,7 @@ export function NewRoomNote({ existing = false }: { existing?: boolean }) {
   return (
     <div className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-sm">
       <Video className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-      <p className="text-muted-foreground">
-        {t(existing ? "form.roomExisting" : "form.roomOnSave")}
-      </p>
+      <p className="text-muted-foreground">{t(existing ? "form.roomExisting" : "form.roomOnSave")}</p>
     </div>
   );
 }

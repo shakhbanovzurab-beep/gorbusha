@@ -3,8 +3,8 @@
 import { Card } from "@/components/ui/card";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { ChartTooltipContent } from "@/components/ui/chart-tooltip";
-import { shortDate } from "@/features/store-portal/domain/format";
 import { RechartsProvider, useRecharts } from "@/features/products/ui/recharts-provider";
+import { shortDate } from "@/features/store-portal/domain/format";
 
 import type { DashboardPoint } from "../model/ecosystem-types";
 
@@ -47,7 +47,14 @@ function Charts({ rows }: { rows: (DashboardPoint & { label: string })[] }) {
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} />
             <YAxis yAxisId="orders" tickLine={false} axisLine={false} width={36} allowDecimals={false} />
-            <YAxis yAxisId="money" orientation="right" tickLine={false} axisLine={false} width={64} tickFormatter={moneyTick} />
+            <YAxis
+              yAxisId="money"
+              orientation="right"
+              tickLine={false}
+              axisLine={false}
+              width={64}
+              tickFormatter={moneyTick}
+            />
             <ChartTooltip content={<ChartTooltipContent />} />
             <Bar yAxisId="orders" dataKey="orders" fill="var(--color-orders)" radius={[4, 4, 0, 0]} />
             <Line yAxisId="money" dataKey="gmv" type="monotone" stroke="var(--color-gmv)" strokeWidth={2} dot={false} />
@@ -72,7 +79,13 @@ function Charts({ rows }: { rows: (DashboardPoint & { label: string })[] }) {
             <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} />
             <YAxis tickLine={false} axisLine={false} width={64} tickFormatter={moneyTick} />
             <ChartTooltip content={<ChartTooltipContent />} />
-            <Area dataKey="revenue" type="monotone" stroke="var(--color-revenue)" strokeWidth={2} fill="url(#dashboard-revenue)" />
+            <Area
+              dataKey="revenue"
+              type="monotone"
+              stroke="var(--color-revenue)"
+              strokeWidth={2}
+              fill="url(#dashboard-revenue)"
+            />
             <Line dataKey="profit" type="monotone" stroke="var(--color-profit)" strokeWidth={2} dot={false} />
           </AreaChart>
         </ChartContainer>

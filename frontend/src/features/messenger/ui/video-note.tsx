@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 
 import { cn } from "cn";
-
 import { Play } from "lucide-react";
 
 import { duration } from "./format";

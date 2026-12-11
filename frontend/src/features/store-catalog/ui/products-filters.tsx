@@ -151,7 +151,10 @@ export function ProductsFilters({
       <div className="grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs">Предложений от</Label>
-          <Select value={String(filters.minOffers)} onValueChange={(value) => onChange({ ...filters, minOffers: Number(value) })}>
+          <Select
+            value={String(filters.minOffers)}
+            onValueChange={(value) => onChange({ ...filters, minOffers: Number(value) })}
+          >
             <SelectTrigger className="w-full" size="sm" aria-label="Минимум предложений">
               <SelectValue />
             </SelectTrigger>

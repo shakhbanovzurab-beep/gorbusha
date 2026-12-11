@@ -37,9 +37,9 @@ export function EventForm({
   const save = () => {
     if (!draft.title.trim() || saving) return;
     setSaving(true);
-    void Promise.resolve(
-      onSave({ ...draft, reminders: [...new Set(draft.reminders)].sort((a, b) => a - b) }),
-    ).finally(() => setSaving(false));
+    void Promise.resolve(onSave({ ...draft, reminders: [...new Set(draft.reminders)].sort((a, b) => a - b) })).finally(
+      () => setSaving(false),
+    );
   };
 
   return (
@@ -76,16 +76,13 @@ export function EventForm({
           <EventFormSchedule draft={draft} patch={patch} />
         </TabsContent>
         <TabsContent value="details" className="flex min-w-0 flex-col gap-3">
-          <EventFormPlanner
-            draft={draft}
-            patch={patch}
-            categories={categories}
-            onCreateCategory={onCreateCategory}
-          />
+          <EventFormPlanner draft={draft} patch={patch} categories={categories} onCreateCategory={onCreateCategory} />
         </TabsContent>
       </Tabs>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>{common("actions.cancel")}</Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {common("actions.cancel")}
+        </Button>
         <Button type="button" onClick={save} disabled={!draft.title.trim() || saving}>
           {common("actions.save")}
         </Button>

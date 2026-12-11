@@ -49,7 +49,7 @@ Keep code inside its slice until another slice needs it; then import it from the
 
 ## Creating or extending a screen
 
-1. Inspect the closest current slice before writing code. Studio, Knowledge base, and the admin Plans and Billing slices are useful references.
+1. Inspect the closest current slice before writing code. The admin Plans and Billing slices are useful references.
 2. When reproducing a UI from a screenshot or image, follow its visual direction closely, including layout, hierarchy, spacing, component structure, and important details. Implement it with the project's existing components and semantic theme tokens rather than copying raw color values. If the design needs a color that is not available through the existing theme tokens, or the user explicitly requests a non-theme color, use a named color from Tailwind's default palette. Do not use arbitrary hex, RGB, HSL, or OKLCH values.
 3. Reuse the existing dashboard shell, local components, layout controls, and theme tokens.
 4. Build the screen as a slice in `src/features/<slice>/`, split into focused components in its `ui/` layer. Keep the page module small: `PageMeta`, query parsing and the slice's screen.

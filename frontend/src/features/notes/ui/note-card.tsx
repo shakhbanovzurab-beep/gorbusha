@@ -7,10 +7,10 @@ import { Link } from "@/lib/navigation";
 import { getInitials } from "@/lib/utils";
 
 import { formatClock } from "../domain/format";
-import { noteDetailHref } from "../domain/notes-href";
-import { useNotesBase } from "../model/notes-base";
 import type { MeetingCard } from "../domain/library";
+import { noteDetailHref } from "../domain/notes-href";
 import type { NoteFolder } from "../domain/types";
+import { useNotesBase } from "../model/notes-base";
 import { CardSummary } from "./card-summary";
 import { FOLDER_DOT_CLASSES } from "./folder-color-classes";
 import { keyed } from "./keyed";

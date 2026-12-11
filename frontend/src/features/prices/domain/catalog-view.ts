@@ -1,5 +1,4 @@
 import { type CatalogOffer, type CatalogProduct, stockOf } from "./catalog";
-import { countryName } from "./places";
 import {
   type Markup,
   type MarkupOverrides,
@@ -8,6 +7,7 @@ import {
   priceWithMarkup,
   resolveMarkup,
 } from "./markup";
+import { countryName } from "./places";
 
 export type StockFilter = "all" | "in" | "out";
 

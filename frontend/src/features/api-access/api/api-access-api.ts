@@ -1,8 +1,5 @@
 import { apiClient } from "@/lib/api/app-client";
-
-import { telegramApi } from "./telegram-api";
 import { dataOf } from "@/lib/api/client";
-import type { components } from "@/lib/api/generated/schema";
 
 import type {
   ApiAccount,
@@ -15,21 +12,19 @@ import type {
   WebhookEvent,
 } from "../domain/contract";
 import {
+  deliveryOf,
+  keyOf,
+  logOf,
+  mile,
   type RawCreatedKey,
   type RawDelivery,
   type RawKey,
   type RawLogPage,
   type RawOverview,
-  type RawPlayground,
-  type RawTelegram,
   type RawWebhook,
-  deliveryOf,
-  keyOf,
-  logOf,
-  mile,
-  telegramOf,
   webhookOf,
 } from "./mappers";
+import { telegramApi } from "./telegram-api";
 
 const logsQuery = (filter: ApiLogsFilter) => {
   const params: Record<string, string> = {};

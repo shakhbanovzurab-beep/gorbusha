@@ -11,8 +11,8 @@ import { ContextMenuItem } from "@/components/ui/context-menu-items";
 import { Link } from "@/lib/navigation";
 
 import { buildNotesHref, type NotesView } from "../domain/notes-href";
-import { useNotesBase } from "../model/notes-base";
 import type { NoteFolder } from "../domain/types";
+import { useNotesBase } from "../model/notes-base";
 import { FOLDER_DOT_CLASSES } from "./folder-color-classes";
 import { FolderNameInput } from "./folder-name-input";
 import { useFolderDrop } from "./notes-dnd";

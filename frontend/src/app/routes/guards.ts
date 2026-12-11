@@ -1,8 +1,5 @@
 import { type LoaderFunctionArgs, redirect } from "react-router";
 
-import type { ModuleKey, ModulePanel } from "@/features/settings/domain/modules";
-import { isModuleEnabled } from "@/features/settings/model/modules-store";
-
 import { ADMIN_HOME } from "@/features/admin-sign-in/domain/login-path";
 import { adminSignedIn } from "@/features/admin-sign-in/model/admin-guard";
 import { loginPathFor } from "@/features/identity/domain/next-path";
@@ -10,6 +7,8 @@ import { type PortalRole, ROLE_HOME } from "@/features/identity/domain/portal-ro
 import type { Me } from "@/features/identity/domain/session";
 import { loadPortalAccess } from "@/features/identity/model/portal-session";
 import { startSession } from "@/features/identity/model/session";
+import type { ModuleKey, ModulePanel } from "@/features/settings/domain/modules";
+import { isModuleEnabled } from "@/features/settings/model/modules-store";
 
 function pageOf(request: Request): string {
   const url = new URL(request.url);

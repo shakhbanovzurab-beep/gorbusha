@@ -18,9 +18,7 @@ import { scopePresets } from "../domain/scopes";
 import { showActionError, useApiAccessActions } from "../model/use-api-access";
 import { ScopePicker } from "./scope-picker";
 
-const ENVIRONMENTS: { value: ApiEnvironment; label: string }[] = [
-  { value: "live", label: "Рабочий" },
-];
+const ENVIRONMENTS: { value: ApiEnvironment; label: string }[] = [{ value: "live", label: "Рабочий" }];
 const LIMITS = [60, 300, 600, 3000];
 const EXPIRY: { value: string; label: string }[] = [
   { value: "30", label: "30 дней" },

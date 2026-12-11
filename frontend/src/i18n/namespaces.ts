@@ -1,6 +1,6 @@
 /*
  * Message catalogs: src/i18n/messages/<language>/<namespace>.json, English being the source. A namespace
- * belongs to one slice (a large slice splits into several, e.g. `workspaceMembers`); its file name is the
+ * belongs to one slice (a large slice splits into several, e.g. `kanbanBoards`); its file name is the
  * namespace. Adding one: create the English file and list it here and in `Messages` (messages-type.ts).
  */
 
@@ -16,23 +16,14 @@ export const NAMESPACES = [
   "fileManager",
   "fileManagerActions",
   "hub",
-  "hubApi",
-  "hubBlocks",
-  "hubDetail",
-  "hubMeetings",
   "identity",
   "identityDesktop",
-  "identityPoster",
   "kanban",
   "kanbanApi",
   "kanbanBoards",
   "kanbanFields",
   "kanbanFilters",
   "kanbanPanel",
-  "kanbanToday",
-  "knowledgeBase",
-  "knowledgeBaseApi",
-  "knowledgeBaseSources",
   "layoutControls",
   "leo",
   "leoActions",
@@ -51,12 +42,8 @@ export const NAMESPACES = [
   "notesShare",
   "notesTemplates",
   "pages",
-  "pagesApi",
   "pagesSupport",
   "prices",
-  "productivity",
-  "productivityFocus",
-  "productivitySkyline",
   "settings",
   "settingsApi",
   "settingsBilling",
@@ -70,25 +57,11 @@ export const NAMESPACES = [
   "settingsUsage",
   "shell",
   "studio",
-  "studioApi",
-  "studioPrompts",
-  "studioSkills",
   "upgrade",
-  "upgradeApi",
   "weather",
   "whiteboards",
   "workspace",
   "workspaceApi",
-  "workspaceDecisions",
-  "workspaceHome",
-  "workspaceKnowledge",
-  "workspaceKnowledgeDialogs",
-  "workspaceMeetings",
-  "workspaceMembers",
-  "workspacePersonal",
-  "workspaceProjects",
-  "workspaceSettings",
-  "workspaceTasks",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

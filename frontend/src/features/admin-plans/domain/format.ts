@@ -60,4 +60,3 @@ export function parseOptionalInt(input: string): number | null {
 /** Minor units back to a form value, e.g. 199050 → «1990,5». */
 export const moneyInput = (minor: number) => String(minor / 100).replace(".", ",");
 export const optionalIntInput = (value: number | null) => (value === null ? "" : String(value));
-

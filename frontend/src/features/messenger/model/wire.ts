@@ -1,6 +1,5 @@
 import type { components } from "@/lib/api/generated/schema";
 
-import type { CreateMessageBody } from "../api/messaging-api";
 import type { Chat, Message, MessageContent } from "../domain/types";
 
 export type ConversationRow = components["schemas"]["ConversationOut"] & {

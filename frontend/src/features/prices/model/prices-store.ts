@@ -106,12 +106,7 @@ export const usePricesStore = create<PricesState>((set, get) => ({
     await Promise.all(
       entries.map(async (entry) => {
         const uploadId = await uploadPriceList(entry.file);
-        const created = await createPriceList(
-          supplier.id,
-          kindOfPriceFile(entry.name),
-          uploadId,
-          entry.comment,
-        );
+        const created = await createPriceList(supplier.id, kindOfPriceFile(entry.name), uploadId, entry.comment);
         set((state) => ({ priceLists: [created, ...state.priceLists] }));
         void pollPriceList(created.id, set).catch(() => undefined);
       }),

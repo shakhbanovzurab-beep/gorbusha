@@ -32,9 +32,7 @@ export function useCalendarReminders() {
       });
       void calendarApi.ackReminder(item.id).then(
         () =>
-          client.setQueryData<ReminderRow[]>(remindersKey, (rows) =>
-            (rows ?? []).filter((row) => row.id !== item.id),
-          ),
+          client.setQueryData<ReminderRow[]>(remindersKey, (rows) => (rows ?? []).filter((row) => row.id !== item.id)),
         () => undefined,
       );
     }

@@ -45,7 +45,10 @@ export function CalendarToolbar({
 
       <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5">
         <Select value={category} onValueChange={onCategoryChange}>
-          <SelectTrigger className="w-auto min-w-36 border-0 bg-transparent shadow-none" aria-label={t("calendars.label")}>
+          <SelectTrigger
+            className="w-auto min-w-36 border-0 bg-transparent shadow-none"
+            aria-label={t("calendars.label")}
+          >
             <CalendarIcon />
             <SelectValue />
           </SelectTrigger>

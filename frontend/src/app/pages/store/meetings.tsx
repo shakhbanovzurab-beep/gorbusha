@@ -8,12 +8,7 @@ export function Component() {
   return (
     <>
       <PageMeta title="Встречи" />
-      <MeetingsScreen
-        view={view}
-        basePath="/store/meetings"
-        calendarHref="/store/calendar"
-        scope="store"
-      />
+      <MeetingsScreen view={view} basePath="/store/meetings" calendarHref="/store/calendar" scope="store" />
     </>
   );
 }

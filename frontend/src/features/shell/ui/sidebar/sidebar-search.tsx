@@ -23,7 +23,7 @@ import type { Panel } from "@/lib/panel";
 
 import { searchEverything } from "../../model/search/run-search";
 import type { GlobalAnswer } from "../../model/search/types";
-import { navUrlEnabled, type NavGroup } from "../navigation";
+import { type NavGroup, navUrlEnabled } from "../navigation";
 import { AskLeoItem } from "./ask-leo-item";
 import { SearchHitItem } from "./search-hit-item";
 import { SearchPageGroups } from "./search-page-groups";

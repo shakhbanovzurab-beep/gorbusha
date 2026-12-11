@@ -50,10 +50,7 @@ export type CalendarEvent = {
 };
 
 /** What the event form edits; the API builds the rest from it. */
-export type EventDraft = Omit<
-  CalendarEvent,
-  "id" | "seriesId" | "categoryName" | "categoryColor" | "link"
->;
+export type EventDraft = Omit<CalendarEvent, "id" | "seriesId" | "categoryName" | "categoryColor" | "link">;
 
 /** Where a new event goes: a whole day, or a chosen start and end in the grid. */
 export type EventSlot = { date: Date; end?: Date; allDay: boolean };
@@ -66,8 +63,7 @@ export const shiftEvent = (event: CalendarEvent, days: number): CalendarEvent =>
 });
 
 /** The event's own colour, then its category's, then the platform accent. */
-export const eventColor = (event: CalendarEvent): string =>
-  event.color || event.categoryColor || "var(--primary)";
+export const eventColor = (event: CalendarEvent): string => event.color || event.categoryColor || "var(--primary)";
 
 /** Black or white text that reads on a hex colour. */
 export const contrastOn = (color: string): string => {

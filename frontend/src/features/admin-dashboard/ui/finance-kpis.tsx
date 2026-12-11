@@ -1,6 +1,15 @@
-import { ArrowDownRight, ArrowUpRight, Banknote, ReceiptText, ShoppingBag, TrendingUp, Users, XCircle } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Banknote,
+  ReceiptText,
+  ShoppingBag,
+  TrendingUp,
+  Users,
+  XCircle,
+} from "lucide-react";
 
-import { StatCards, type StatCardItem } from "@/components/stat-cards";
+import { type StatCardItem, StatCards } from "@/components/stat-cards";
 import { compactMoney, integer } from "@/features/store-portal/domain/format";
 
 import type { EcosystemReport } from "../model/ecosystem-types";

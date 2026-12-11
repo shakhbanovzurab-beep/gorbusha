@@ -2,12 +2,12 @@
 
 import { type ReactNode, useMemo, useState } from "react";
 
+import { cn } from "cn";
 import { ArrowDown, ArrowUp, Download, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "cn";
 
 import { downloadCsv } from "../model/csv";
 
@@ -127,13 +127,19 @@ export function DashboardTable<T>({
                     className="inline-flex items-center gap-1 whitespace-nowrap"
                     onClick={() =>
                       setSort((current) =>
-                        current?.key === column.key ? { key: column.key, down: !current.down } : { key: column.key, down: true },
+                        current?.key === column.key
+                          ? { key: column.key, down: !current.down }
+                          : { key: column.key, down: true },
                       )
                     }
                   >
                     {column.label}
                     {sort?.key === column.key ? (
-                      sort.down ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />
+                      sort.down ? (
+                        <ArrowDown className="size-3" />
+                      ) : (
+                        <ArrowUp className="size-3" />
+                      )
                     ) : null}
                   </button>
                 </TableHead>
@@ -151,7 +157,10 @@ export function DashboardTable<T>({
               visible.map((row) => (
                 <TableRow key={rowKey(row)}>
                   {columns.map((column) => (
-                    <TableCell key={column.key} className={cn("whitespace-nowrap", column.align === "right" && "text-right tabular-nums")}>
+                    <TableCell
+                      key={column.key}
+                      className={cn("whitespace-nowrap", column.align === "right" && "text-right tabular-nums")}
+                    >
                       {column.render ? column.render(row) : column.value(row)}
                     </TableCell>
                   ))}

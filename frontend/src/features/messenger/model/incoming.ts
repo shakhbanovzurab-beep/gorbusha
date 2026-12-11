@@ -1,8 +1,8 @@
-import type { GetMessenger, SetMessenger } from "./state";
+import { refreshChats } from "./actions";
 import { markMessagesRead, mergeMessage, removeMessages, setPinned, setPresence } from "./merge";
+import type { GetMessenger, SetMessenger } from "./state";
 import type { SocketMessage } from "./wire";
 import { socketMessageOf } from "./wire";
-import { refreshChats } from "./actions";
 
 /** Apply one socket frame to the list; REST remains the source of truth on any gap. */
 export function handleFrame(set: SetMessenger, get: GetMessenger, frame: Record<string, unknown>): void {

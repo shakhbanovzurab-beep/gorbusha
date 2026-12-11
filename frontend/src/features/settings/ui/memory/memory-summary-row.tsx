@@ -6,7 +6,6 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 
-import { useSettingsDialog } from "../../model/dialog-store";
 import { SettingsRow } from "../settings-row";
 import { MemorySummaryDialog } from "./memory-summary-dialog";
 

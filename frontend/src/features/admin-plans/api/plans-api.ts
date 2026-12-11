@@ -1,13 +1,7 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 
-import type {
-  Plan,
-  PlanDeleteResponse,
-  PlanDraft,
-  PlanPatch,
-  PlansResponse,
-} from "../domain/contract";
+import type { Plan, PlanDeleteResponse, PlanDraft, PlanPatch, PlansResponse } from "../domain/contract";
 
 const planPath = (id: string) => ({ params: { path: { plan_id: id } } });
 

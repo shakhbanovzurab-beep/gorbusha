@@ -50,11 +50,7 @@ export function ShopBotSettingsPanel({
   if (settings.isError || !settings.data)
     return <p className="text-muted-foreground text-sm">Не удалось получить настройки витрины.</p>;
   return (
-    <ShopBotForm
-      account={account}
-      initial={formOf(settings.data, defaultManagerChat)}
-      botUsername={botUsername}
-    />
+    <ShopBotForm account={account} initial={formOf(settings.data, defaultManagerChat)} botUsername={botUsername} />
   );
 }
 
@@ -102,11 +98,7 @@ function ShopBotForm({
             Покупатель видит товары, собирает корзину и оставляет заявку менеджеру.
           </span>
         </div>
-        <Switch
-          checked={form.enabled}
-          onCheckedChange={(enabled) => set({ enabled })}
-          aria-label="Открыть витрину"
-        />
+        <Switch checked={form.enabled} onCheckedChange={(enabled) => set({ enabled })} aria-label="Открыть витрину" />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -172,8 +164,8 @@ function ShopBotForm({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-xs">
-          В режиме витрины служебные команды бота отключены. Покупателю доступны умный поиск,
-          избранное и ассистент; заявки приходят в чат менеджера.
+          В режиме витрины служебные команды бота отключены. Покупателю доступны умный поиск, избранное и ассистент;
+          заявки приходят в чат менеджера.
         </p>
         <div className="flex items-center gap-2">
           {botUsername && form.enabled ? (

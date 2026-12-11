@@ -27,9 +27,7 @@ export function ComplaintsScreen() {
   const changed = (next: ComplaintDetail) => {
     client.setQueryData(["admin", "complaint", next.complaint.id], next);
     client.setQueryData<ComplaintPage>(pageKey(status, target, query), (page) =>
-      page
-        ? { ...page, items: page.items.map((row) => (row.id === next.complaint.id ? next.complaint : row)) }
-        : page,
+      page ? { ...page, items: page.items.map((row) => (row.id === next.complaint.id ? next.complaint : row)) } : page,
     );
     void client.invalidateQueries({ queryKey: ["admin", "complaints"] });
   };
@@ -54,7 +52,9 @@ export function ComplaintsScreen() {
           {selected === null ? (
             <Empty className="m-auto">
               <EmptyHeader>
-                <EmptyMedia variant="icon"><Flag /></EmptyMedia>
+                <EmptyMedia variant="icon">
+                  <Flag />
+                </EmptyMedia>
                 <EmptyTitle>Выберите жалобу</EmptyTitle>
                 <EmptyDescription>
                   Здесь появятся детали, доказательства, история жалоб на объект и действия администратора.

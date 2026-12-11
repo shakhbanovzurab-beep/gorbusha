@@ -118,19 +118,16 @@ change that brings its API.
 | ------------------------ | -------------------------------------------------------------------- | -------------------- |
 | `shell`                  | Panel layout, sidebar, header, navigation, page search               | F2 |
 | `preferences`            | Theme and layout preferences, fonts, the pre-paint boot script       | F2 |
-| `leo`, `studio`          | The Leo assistant; context, prompts, skills and models               | S09 |
+| `leo`                    | The Leo assistant                                                    | S09 |
 | `settings`               | The user's settings dialog, account, billing, data, connectors (OAuth) | S01, S03, S10, S12 |
 | `memory`                 | What Leo remembers, fact by fact: sources, candidates, edit, pin, forget | S09 (`memory`) |
-| `productivity`           | The user panel home with the contribution skyline                    | S16 |
 | `mail`                   | The inbox (`/app/inbox`), its preview page and Leo's triage there    | S12 |
 | `calendar`               | The calendar                                                         | S12 |
 | `kanban`                 | Boards and tasks                                                     | S13 |
 | `notes`, `meetings`      | Meeting notes and the meetings library                               | S04 |
 | `file-manager`           | The account's files, which ones Leo uses, sharing them to workspaces | S08 |
-| `knowledge-base`         | What Leo answers from in Personal, index settings, connected sources | S07 |
 | `support`                | The user's support tickets                                           | S15 |
-| `hub`, `download`        | Hubs; desktop app downloads                                          | S16 |
-| `workspace`              | Workspaces (`/app/w/{slug}/*`) and their bridges into Personal       | S02 |
+| `workspace`              | Shared contracts of the retired workspace screens, kept for their readers and the mocks | S02 |
 | `admin-*`                | Back-office screens, one slice per `/admin/<screen>` route           | FEATURE_MAP §1 |
 
 ### Personal and workspaces

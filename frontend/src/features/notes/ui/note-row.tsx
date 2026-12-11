@@ -8,8 +8,8 @@ import { Link } from "@/lib/navigation";
 
 import type { MeetingCard } from "../domain/library";
 import { noteDetailHref } from "../domain/notes-href";
-import { useNotesBase } from "../model/notes-base";
 import type { NoteFolder } from "../domain/types";
+import { useNotesBase } from "../model/notes-base";
 import type { RecordingUpload } from "../model/recording-uploads";
 import { CardSummary } from "./card-summary";
 import { Duration, FolderBadge, MeetingStart, OpenItems, Participants } from "./note-card";

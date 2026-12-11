@@ -1,4 +1,4 @@
-import type { LeoFacts, SupplierRow, StoreRow } from "./ecosystem-types";
+import type { LeoFacts, StoreRow, SupplierRow } from "./ecosystem-types";
 
 /** Raw nested rows from `/v1/admin/analytics/ecosystem`, shaped for the dashboard. */
 export type RawLeo = {

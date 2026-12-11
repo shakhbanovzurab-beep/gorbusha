@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
+
 import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
 

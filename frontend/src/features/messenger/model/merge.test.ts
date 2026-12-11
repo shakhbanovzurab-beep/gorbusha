@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Chat, Message } from "../domain/types";
-import {
-  markMessagesRead,
-  mergeHistory,
-  mergeMessage,
-  removeMessages,
-  setPinned,
-  setPresence,
-} from "./merge";
+import { markMessagesRead, mergeHistory, mergeMessage, removeMessages, setPinned, setPresence } from "./merge";
 
 const chat = (id: string, messages: Message[] = []): Chat => ({
   id,
@@ -64,11 +57,7 @@ describe("merging socket and optimistic messages", () => {
     const before = chat("c", [message("m1", 1), message("m2", 2)]);
     expect(setPresence([before], "a-2", true)[0].online).toBe(true);
     expect(setPinned([before], "c", ["m2"])[0].pinnedMessageIds).toEqual(["m2"]);
-    const after = removeMessages(
-      [{ ...before, pinnedMessageId: "m2", pinnedMessageIds: ["m2"] }],
-      "c",
-      ["m2"],
-    );
+    const after = removeMessages([{ ...before, pinnedMessageId: "m2", pinnedMessageIds: ["m2"] }], "c", ["m2"]);
     expect(after[0].messages.map((item) => item.id)).toEqual(["m1"]);
     expect(after[0].pinnedMessageIds).toEqual([]);
     expect(after[0].pinnedMessageId).toBeNull();

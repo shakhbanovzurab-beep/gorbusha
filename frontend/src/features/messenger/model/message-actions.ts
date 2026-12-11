@@ -7,7 +7,6 @@ import {
   patchConversation,
   pinMessage,
   reactToMessage,
-  readConversation,
 } from "../api/messaging-api";
 import type { Message } from "../domain/types";
 import { readChat } from "./actions";

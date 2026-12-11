@@ -1,15 +1,15 @@
 "use client";
 
+import { useTranslations } from "use-intl";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useTranslations } from "use-intl";
 
 import type { EventDraft } from "../domain/calendar-event";
 
 const pad = (value: number) => String(value).padStart(2, "0");
-const dateValue = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const dateValue = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 const timeValue = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const at = (day: string, time: string) => new Date(`${day}T${time}:00`);
@@ -45,17 +45,33 @@ export function EventFormSchedule({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="start-day">{t("form.startDate")}</Label>
-          <Input id="start-day" type="date" value={startDay} onChange={(event) => start(event.target.value, startTime)} />
+          <Input
+            id="start-day"
+            type="date"
+            value={startDay}
+            onChange={(event) => start(event.target.value, startTime)}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="end-day">{t("form.endDate")}</Label>
-          <Input id="end-day" type="date" value={endDay} disabled={draft.allDay} onChange={(event) => end(event.target.value, endTime)} />
+          <Input
+            id="end-day"
+            type="date"
+            value={endDay}
+            disabled={draft.allDay}
+            onChange={(event) => end(event.target.value, endTime)}
+          />
         </div>
         {draft.allDay ? null : (
           <>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="start-time">{t("form.startTime")}</Label>
-              <Input id="start-time" type="time" value={startTime} onChange={(event) => start(startDay, event.target.value)} />
+              <Input
+                id="start-time"
+                type="time"
+                value={startTime}
+                onChange={(event) => start(startDay, event.target.value)}
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="end-time">{t("form.endTime")}</Label>

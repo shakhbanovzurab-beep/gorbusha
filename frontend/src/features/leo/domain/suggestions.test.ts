@@ -23,7 +23,6 @@ describe("Leo's ready-made questions", () => {
   });
 });
 
-
 describe("role suggestion variants", () => {
   it("cycles through every variant and starts over", () => {
     const saved: { value: string | null } = { value: null };
@@ -34,9 +33,7 @@ describe("role suggestion variants", () => {
       },
     };
 
-    const shown = Array.from({ length: ROLE_VARIANTS + 1 }, () =>
-      nextRoleVariant("supplier", storage),
-    );
+    const shown = Array.from({ length: ROLE_VARIANTS + 1 }, () => nextRoleVariant("supplier", storage));
 
     expect(shown).toEqual([0, 1, 2, 0]);
   });

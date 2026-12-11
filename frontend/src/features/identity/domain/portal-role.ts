@@ -30,10 +30,12 @@ export function isPortalRole(value: unknown): value is PortalRole {
 /** Роль, которой принадлежит адрес, или null для страниц входа и чужих адресов. */
 export function roleAreaOf(path: string): PortalRole | null {
   const pathname = path.split(/[?#]/, 1)[0] ?? "";
-  return PORTAL_ROLES.find((role) => {
-    const area = ROLE_AREA[role];
-    return pathname === area || pathname.startsWith(`${area}/`);
-  }) ?? null;
+  return (
+    PORTAL_ROLES.find((role) => {
+      const area = ROLE_AREA[role];
+      return pathname === area || pathname.startsWith(`${area}/`);
+    }) ?? null
+  );
 }
 
 /** The account header the API sends for the panel: the supplier cabinet, the store, or none for admin. */

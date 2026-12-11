@@ -1,5 +1,4 @@
 import type { Chat, Message } from "../domain/types";
-
 import { revokeAttachmentUrl } from "./upload";
 
 /** Put a message in its conversation once: a retried send and its socket echo are one bubble. */
