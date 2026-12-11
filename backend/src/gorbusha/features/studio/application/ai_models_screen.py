@@ -45,6 +45,9 @@ UNREACHABLE: Final = "openrouter_unreachable"
 NO_MANAGEMENT_KEY: Final = "management_key_missing"
 log = structlog.stdlib.get_logger(__name__)
 
+# Голосовой режим Leo пишет расход под этой функцией (capture, Google Live).
+VOICE_FEATURE: Final = "capture.voice"
+
 
 @dataclass(frozen=True, slots=True)
 class ModelRow:
@@ -69,6 +72,9 @@ class Spend:
     requests_month: int
     outside_spend: Decimal
     outside_requests: int
+    # Голос Leo через Google Live: деньги и минуты сессий за месяц (одна строка расхода — минута).
+    voice_spend: Decimal
+    voice_minutes: int
     daily: tuple[tuple[date, Decimal], ...]
 
 
@@ -141,19 +147,26 @@ class AiModelsScreen:
         """The screen's answer, its parts read at once."""
         at = self._clock()
         reports = self._reports
-        catalogue, summary, daily, forecast, totals, provider = await asyncio.gather(
-            self._catalogue(),
-            reports.summary(SummaryGroup.MODEL, ReportPeriod.MONTH, at),
-            reports.daily(at),
-            reports.forecast(at),
-            reports.month_totals(at),
-            self.key_state(),
+        # Перегрузки gather типизированы до шести частей: седьмая читается во вложенном.
+        (catalogue, summary, daily, forecast, totals, provider), features = await asyncio.gather(
+            asyncio.gather(
+                self._catalogue(),
+                reports.summary(SummaryGroup.MODEL, ReportPeriod.MONTH, at),
+                reports.daily(at),
+                reports.forecast(at),
+                reports.month_totals(at),
+                self.key_state(),
+            ),
+            reports.summary(SummaryGroup.FEATURE, ReportPeriod.MONTH, at),
         )
         models, defaults = catalogue
         month = by_model(summary)
         rows = tuple([await self._row(model, month) for model in models])
         listed = {model.openrouter_id for model in models}
         outside = [row for key, row in month.items() if key not in listed]
+        # Модели Google Live не бывают в каталоге OpenRouter: голос вычитается из «вне каталога».
+        voice = next((row for row in features if row.key == VOICE_FEATURE), None)
+        voice_usd, voice_calls = (voice.cost_usd, voice.calls) if voice else (ZERO, 0)
         days = dict.fromkeys(reports.days(at), ZERO)
         for row in daily:
             days[row.day] = days.get(row.day, ZERO) + row.cost_usd
@@ -164,8 +177,10 @@ class AiModelsScreen:
             tokens_in_month=totals.input_tokens,
             tokens_out_month=totals.output_tokens,
             requests_month=totals.calls,
-            outside_spend=sum((row.cost_usd for row in outside), ZERO),
-            outside_requests=sum(row.calls for row in outside),
+            outside_spend=max(sum((row.cost_usd for row in outside), ZERO) - voice_usd, ZERO),
+            outside_requests=max(sum(row.calls for row in outside) - voice_calls, 0),
+            voice_spend=voice_usd,
+            voice_minutes=voice_calls,
             daily=tuple(days.items()),
         )
         return Screen(provider, spend, rows, defaults)

@@ -35133,6 +35133,25 @@
         "title": "AdminFeatures",
         "description": "The addenda of the features with their own model call."
       },
+      "AdminLeoVoice": {
+        "properties": {
+          "spend": {
+            "type": "number",
+            "title": "Spend"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spend",
+          "minutes"
+        ],
+        "title": "AdminLeoVoice",
+        "description": "This month's spend on Leo's voice mode through Google Live."
+      },
       "AdminOpenRouterModel": {
         "properties": {
           "openrouter_id": {
@@ -35811,6 +35830,9 @@
           "outside_catalogue": {
             "$ref": "#/components/schemas/AdminOutsideCatalogue"
           },
+          "leo_voice": {
+            "$ref": "#/components/schemas/AdminLeoVoice"
+          },
           "daily": {
             "items": {
               "$ref": "#/components/schemas/AdminDailySpend"
@@ -35828,6 +35850,7 @@
           "tokens_out_month",
           "requests_month",
           "outside_catalogue",
+          "leo_voice",
           "daily"
         ],
         "title": "AdminSpendSummary",

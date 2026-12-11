@@ -31,23 +31,26 @@ export function SpendChart({ daily }: { daily: DailySpend[] }) {
         {total > 0 ? (
           <>
             <SpendAreaChart daily={daily} />
-            <table className="sr-only">
-              <caption>Расход по дням</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Дата</th>
-                  <th scope="col">Расход</th>
-                </tr>
-              </thead>
-              <tbody>
-                {daily.map((day) => (
-                  <tr key={day.date}>
-                    <td>{formatLongDate(day.date)}</td>
-                    <td>{formatUsd(day.cost)}</td>
+            {/* sr-only на самой таблице не сжимает её: высота таблицы — лишь минимум, и 30 строк удлиняли страницу. */}
+            <div className="sr-only">
+              <table>
+                <caption>Расход по дням</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Дата</th>
+                    <th scope="col">Расход</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {daily.map((day) => (
+                    <tr key={day.date}>
+                      <td>{formatLongDate(day.date)}</td>
+                      <td>{formatUsd(day.cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </>
         ) : (
           <p className="flex h-64 items-center justify-center text-muted-foreground text-sm">

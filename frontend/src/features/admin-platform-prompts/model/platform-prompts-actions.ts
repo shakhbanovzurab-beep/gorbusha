@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/errors";
 
 import { platformPromptsApi } from "../api/platform-prompts-api";
 import type { PlatformConfig, PlatformPromptsState, VersionSummary } from "../domain/contract";
+import { publishProblem } from "../domain/platform-layer";
 import { platformPromptsResource } from "./platform-prompts-store";
 import { problemOf } from "./problem-description";
 
@@ -22,19 +23,19 @@ function caughtUp(error: unknown) {
 
 /* Действия на сервере с их тостами; каждое отдаёт новое состояние или null, если не вышло. */
 
-export async function publishDraft(flush: () => Promise<boolean>, config: PlatformConfig, comment: string) {
-  if (!(await flush())) {
-    toast.error("Черновик не сохранён", { description: "Повторите сохранение и попробуйте опубликовать снова." });
-    return null;
-  }
+/**
+ * Правки применяются сразу (решение владельца, 2026-12-11): сохранённый черновик тут же публикуется новой версией.
+ * Черновик, который сервер не опубликует (неанглийский текст, выход за бюджет), остаётся черновиком — экран
+ * называет причину. «Публиковать нечего» значит, что черновик уже совпадает с действующей версией.
+ */
+export async function applyDraft(config: PlatformConfig): Promise<PlatformPromptsState | null> {
+  await persist(config);
+  if (publishProblem(config)) return null;
   try {
-    const state = await platformPromptsApi.publish(comment, crypto.randomUUID());
-    toast.success("Версия опубликована", { description: "Leo получит её во всех разговорах в течение минуты." });
-    return state;
+    return await platformPromptsApi.publish("Сохранено в админке", crypto.randomUUID());
   } catch (error) {
-    caughtUp(error);
-    toast.error("Не удалось опубликовать", { description: problemOf(error, config) });
-    return null;
+    if (error instanceof ApiError && error.code === "nothing_to_publish") return null;
+    throw error;
   }
 }
 
@@ -47,20 +48,6 @@ export async function restoreVersion(discard: () => Promise<void>, config: Platf
   } catch (error) {
     caughtUp(error);
     toast.error("Не удалось откатить", { description: problemOf(error, config) });
-    return null;
-  }
-}
-
-/** Возвращает в черновик действующую конфигурацию, ничего не публикуя. */
-export async function resetDraft(discard: () => Promise<void>, data: PlatformPromptsState) {
-  if (!data.published) return null;
-  try {
-    await discard();
-    const draft = await platformPromptsApi.saveDraft(data.published.config);
-    toast.success("Изменения отменены", { description: "Черновик совпадает с опубликованной версией." });
-    return { ...data, draft };
-  } catch (error) {
-    toast.error("Не удалось отменить изменения", { description: problemOf(error, data.published.config) });
     return null;
   }
 }

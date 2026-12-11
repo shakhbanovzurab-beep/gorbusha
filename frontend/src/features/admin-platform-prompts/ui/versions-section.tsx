@@ -94,7 +94,7 @@ export function VersionsSection() {
             <AlertDialogDescription>
               Её настройки станут действующими для всех пользователей в течение минуты и появятся в истории как новая
               версия.
-              {hasUnpublishedChanges ? " Неопубликованные изменения черновика будут заменены." : null}
+              {hasUnpublishedChanges ? " Неприменённые изменения черновика будут заменены." : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

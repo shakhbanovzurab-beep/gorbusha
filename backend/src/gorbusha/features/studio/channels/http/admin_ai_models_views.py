@@ -57,6 +57,13 @@ class AdminOutsideCatalogue(BaseModel):
     requests: int
 
 
+class AdminLeoVoice(BaseModel):
+    """This month's spend on Leo's voice mode through Google Live."""
+
+    spend: float
+    minutes: int
+
+
 class AdminSpendSummary(BaseModel):
     """The platform's AI spend this business month."""
 
@@ -67,6 +74,7 @@ class AdminSpendSummary(BaseModel):
     tokens_out_month: int
     requests_month: int
     outside_catalogue: AdminOutsideCatalogue
+    leo_voice: AdminLeoVoice
     daily: list[AdminDailySpend]
 
 
@@ -188,6 +196,7 @@ def spend_of(spend: Spend) -> AdminSpendSummary:
         outside_catalogue=AdminOutsideCatalogue(
             spend=float(spend.outside_spend), requests=spend.outside_requests
         ),
+        leo_voice=AdminLeoVoice(spend=float(spend.voice_spend), minutes=spend.voice_minutes),
         daily=[AdminDailySpend(date=day, cost=float(cost)) for day, cost in spend.daily],
     )
 

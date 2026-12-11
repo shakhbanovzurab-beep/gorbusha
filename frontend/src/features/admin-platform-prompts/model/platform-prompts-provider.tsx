@@ -8,7 +8,7 @@ import type { PlatformConfig, PlatformPromptsState, PlatformVersion, VersionSumm
 import { BUILT_IN, publishProblem, sameConfig } from "../domain/platform-layer";
 import { problemText } from "../domain/problems";
 import { configSchema } from "../domain/schema";
-import { persist, publishDraft, resetDraft, restoreVersion } from "./platform-prompts-actions";
+import { applyDraft, restoreVersion } from "./platform-prompts-actions";
 import { platformPromptsResource } from "./platform-prompts-store";
 import { type AutosaveStatus, useDraftAutosave } from "./use-draft-autosave";
 import { VERSIONS_KEY } from "./versions";
@@ -26,21 +26,21 @@ type PlatformPromptsContextValue = {
   actions: {
     update: (change: (config: PlatformConfig) => PlatformConfig) => void;
     retrySave: () => void;
-    publish: (comment: string) => Promise<boolean>;
     restore: (version: VersionSummary) => Promise<boolean>;
-    discardChanges: () => Promise<boolean>;
   };
   meta: {
     saveStatus: AutosaveStatus;
     saveError: string | null;
     /** Почему черновик нельзя сохранить как есть, например промт длиннее лимита; null, если можно. */
     invalidReason: string | null;
-    /** Что не даст опубликовать черновик: неанглийский текст или выход за бюджет; null, если ничего. */
+    /** Что не даст применить черновик: неанглийский текст или выход за бюджет; null, если ничего. */
     publishBlocker: string | null;
     hasUnpublishedChanges: boolean;
     busy: boolean;
   };
 };
+
+const APPLY_DELAY_MS = 1500;
 
 const PlatformPromptsContext = createContext<PlatformPromptsContextValue | null>(null);
 
@@ -56,7 +56,13 @@ export function PlatformPromptsProvider({ data, children }: { data: PlatformProm
   const [config, setConfig] = useState(data.draft.config);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
-  const autosave = useDraftAutosave(persist);
+  // Сохранение сразу публикует; пауза длиннее обычной, чтобы версия не рождалась на каждую паузу в наборе.
+  const autosave = useDraftAutosave(async (next: PlatformConfig) => {
+    const applied = await applyDraft(next);
+    if (applied === null) return;
+    platformPromptsResource.update(() => applied);
+    void queryClient.invalidateQueries({ queryKey: VERSIONS_KEY });
+  }, APPLY_DELAY_MS);
 
   const validation = configSchema.safeParse(config);
   const invalidReason = validation.success ? null : (validation.error.issues[0]?.message ?? "Проверьте поля.");
@@ -87,13 +93,11 @@ export function PlatformPromptsProvider({ data, children }: { data: PlatformProm
       });
   };
 
-  const publish = (comment: string) => runExclusive(() => publishDraft(autosave.flush, config, comment));
   const restore = (version: VersionSummary) => runExclusive(() => restoreVersion(autosave.discard, config, version));
-  const discardChanges = () => runExclusive(() => resetDraft(autosave.discard, data));
 
   const value: PlatformPromptsContextValue = {
     state: { config, published: data.published, draftUpdatedAt: data.draft.updated_at, revision },
-    actions: { update, retrySave: () => void autosave.flush(), publish, restore, discardChanges },
+    actions: { update, retrySave: () => void autosave.flush(), restore },
     meta: {
       saveStatus: autosave.status,
       saveError: autosave.error,

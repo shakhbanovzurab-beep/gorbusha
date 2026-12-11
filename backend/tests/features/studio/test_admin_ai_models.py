@@ -31,18 +31,25 @@ def balance(total: float, used: float) -> httpx.Response:
     return httpx.Response(200, json={"data": {"total_credits": total, "total_usage": used}})
 
 
-async def spent(db: DatabaseAccess, model: str, cost: str, *, when: datetime = NOW) -> None:
-    """A recorded call of a person on a model."""
+async def spent(
+    db: DatabaseAccess,
+    model: str,
+    cost: str,
+    *,
+    when: datetime = NOW,
+    use: tuple[str, str] = ("openrouter", "leo.turn"),
+) -> None:
+    """A recorded call of a person on a model: its provider and feature."""
     entry = CostEntry.model_validate(
         {
             "user_id": USER_ID,
             "cost_id": new_id(),
             "created_at": when,
             "effect_key": f"screen:{new_id().hex}",
-            "provider": "openrouter",
+            "provider": use[0],
             "model": model,
             "kind": "chat",
-            "feature": "leo.turn",
+            "feature": use[1],
             "call_class": "standard",
             "origin": "interactive",
             "outcome": "ok",
@@ -216,3 +223,18 @@ async def test_the_months_tokens_requests_and_forecast_come_from_f6(
         1,
     )
     assert spend["forecast_month"] >= spend["month"] == 0.7
+
+
+async def test_leos_voice_has_its_own_line_apart_from_outside_spend(
+    screen: ScreenBench, db: DatabaseAccess
+) -> None:
+    await spent(db, "gemini-3.8-live", "0.03", use=("google", "capture.voice"))
+    await spent(db, "maker/reader", "0.02", use=("openrouter", "files.read"))
+    screen.management.answer("credits", balance(25.0, 5.5))
+
+    answer = await screen.admin.get("/v1/admin/ai-models")
+
+    spend = answer.json()["spend"]
+    assert spend["leo_voice"] == {"spend": 0.03, "minutes": 1}
+    assert spend["outside_catalogue"] == {"spend": 0.02, "requests": 1}
+    assert spend["month"] == 0.05

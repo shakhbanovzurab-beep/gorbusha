@@ -8,7 +8,6 @@ import { PlatformPromptsProvider } from "../model/platform-prompts-provider";
 import { platformPromptsResource } from "../model/platform-prompts-store";
 import { PlatformPromptsHeader } from "./platform-prompts-header";
 import { PlatformPromptsTabs } from "./platform-prompts-tabs";
-import { UnpublishedBanner } from "./unpublished-banner";
 
 function LoadingState() {
   return (
@@ -51,7 +50,6 @@ export function PlatformPromptsScreen({ embedded = false }: { embedded?: boolean
       {state.status === "ready" ? (
         <PlatformPromptsProvider data={state.data}>
           <PlatformPromptsHeader />
-          <UnpublishedBanner />
           <PlatformPromptsTabs />
         </PlatformPromptsProvider>
       ) : null}

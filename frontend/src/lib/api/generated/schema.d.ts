@@ -7616,6 +7616,16 @@ export interface components {
             voice_mode: components["schemas"]["AdminFeaturePrompt"];
         };
         /**
+         * AdminLeoVoice
+         * @description This month's spend on Leo's voice mode through Google Live.
+         */
+        AdminLeoVoice: {
+            /** Spend */
+            spend: number;
+            /** Minutes */
+            minutes: number;
+        };
+        /**
          * AdminOpenRouterModel
          * @description A model of OpenRouter's list, as the admin's picker shows it.
          */
@@ -7916,6 +7926,7 @@ export interface components {
             /** Requests Month */
             requests_month: number;
             outside_catalogue: components["schemas"]["AdminOutsideCatalogue"];
+            leo_voice: components["schemas"]["AdminLeoVoice"];
             /** Daily */
             daily: components["schemas"]["AdminDailySpend"][];
         };

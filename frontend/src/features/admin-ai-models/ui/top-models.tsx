@@ -1,13 +1,16 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import type { AiModel, SpendSummary } from "../domain/contract";
-import { formatPercent, formatUsd } from "../domain/format";
+import { formatInteger, formatPercent, formatUsd } from "../domain/format";
 
 const TOP = 5;
 
 type Row = { id: string; name: string; provider: string; spend: number };
 
-/** Топ моделей каталога за месяц; расход вне каталога — распознавание, документы, Jev — отдельной строкой. */
+/**
+ * Топ моделей каталога за месяц. Голос Leo (Google Live) и расход вне каталога — распознавание, документы, Jev —
+ * отдельными строками.
+ */
 export function TopModels({ models, spend }: { models: AiModel[]; spend: SpendSummary }) {
   const total = spend.month;
   const outside = spend.outside_catalogue;
@@ -22,6 +25,14 @@ export function TopModels({ models, spend }: { models: AiModel[]; spend: SpendSu
       name: "Остальные",
       provider: `${rest.length} мод.`,
       spend: rest.reduce((sum, model) => sum + model.month_spend, 0),
+    });
+  const voice = spend.leo_voice;
+  if (voice.spend > 0)
+    rows.push({
+      id: "leo-voice",
+      name: "Голос Leo",
+      provider: `Google Live · ${formatInteger(voice.minutes)} мин`,
+      spend: voice.spend,
     });
   if (outside.spend > 0)
     rows.push({ id: "outside", name: "Вне каталога", provider: "речь, документы, Jev", spend: outside.spend });
