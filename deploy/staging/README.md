@@ -39,6 +39,7 @@ What it serves:
 - `/v1/ws/*` — the WS gateway (least_conn, handshake 5 s); `/v1/*` and `/email/*` — the API (connect 2 s, answer 30 s, one retry for idempotent methods, bodies up to 32 MB);
 - `/` — a redirect to `/app/login` until the public site exists (F4-D5); every other path — 404;
 - HTTP — only ACME challenges from `/var/www/acme` (certbot, F4-D7) and a 308 to HTTPS;
+- `www.gorbusha.tech` — a 308 to the same path on `gorbusha.tech` (the name is in the certificate);
 - every answer — the Content-Security-Policy, HSTS without subdomains, `nosniff`, the referrer and permissions policies and `X-Robots-Tag`;
 - limits of §4.3 — 50 requests per second (burst 100) and 1 000 connections per client address, then 429;
 - the client address replaces `X-Forwarded-For`, and `X-Request-ID` carries the edge's request id to the backend; the access log is JSON without query strings, which may hold tokens.
@@ -84,6 +85,13 @@ docker compose up -d
 ```
 
 The certificate renews through `gorbusha-certificate.timer` (twice a day, `certificate.sh renew`), which copies it to `tls/edge` and reloads the edge.
+
+Production notes (2026-12-11):
+
+- **Source of settings.** The owner's production file is `/root/gorbusha/.env.production` (mode 600, never in git): the database and bucket (`HOME_EU_*`), keys generated for production only (Fernet, token signing, directory HMAC, LiveKit), the admin's login hash, the AI providers, Turnstile and the T-Bank terminal. Render with `python3 $R/render-env.py /root/gorbusha/.env.production /srv/gorbusha`.
+- **Mail.** Without `SMTP_USER` the render writes `EMAIL_DELIVERY_ENABLED=false`: mail is written to the database and closed without SMTP, and the gate does not ask for mailboxes. Adding `SMTP_*` and rendering again turns it on.
+- **Observability image.** Docker 29 cannot mount image volumes of a long `ghcr.io/…@sha256:…` name ("file name too long"); `release.sh` runs the stack from the same image under a short local tag `gobs:<id>`.
+- **Host.** 72.56.118.225 (`NODE_IP` of LiveKit); a 4 GB swap file; the database at 192.168.0.6 over the private network.
 
 ## Calls
 
