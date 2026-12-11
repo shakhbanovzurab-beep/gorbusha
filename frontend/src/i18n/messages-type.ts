@@ -16,7 +16,6 @@ import type hubMeetings from "./messages/en/hubMeetings.json";
 import type identity from "./messages/en/identity.json";
 import type identityDesktop from "./messages/en/identityDesktop.json";
 import type identityPoster from "./messages/en/identityPoster.json";
-import type identityRegistration from "./messages/en/identityRegistration.json";
 import type kanban from "./messages/en/kanban.json";
 import type kanbanApi from "./messages/en/kanbanApi.json";
 import type kanbanBoards from "./messages/en/kanbanBoards.json";
@@ -104,7 +103,6 @@ export type Messages = {
   identity: typeof identity;
   identityDesktop: typeof identityDesktop;
   identityPoster: typeof identityPoster;
-  identityRegistration: typeof identityRegistration;
   kanban: typeof kanban;
   kanbanApi: typeof kanbanApi;
   kanbanBoards: typeof kanbanBoards;
