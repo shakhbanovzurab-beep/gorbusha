@@ -68,6 +68,9 @@ class DecisionRequest:
 
     state: str | Mapping[str, Any]
     questions: Mapping[str, Question] = field(default_factory=dict)
+    # Единственные эндпоинты, куда провайдер может направить вызов (например `typesafe/zdr`);
+    # пусто — любые. Решения Leo всегда передают эндпоинты с нулевым хранением (DL-D1).
+    endpoints: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.questions:

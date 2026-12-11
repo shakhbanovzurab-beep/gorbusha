@@ -40,7 +40,9 @@ def listed(*ids: str) -> httpx.Response:
     return httpx.Response(200, json={"data": [*entries, chat]})
 
 
-def admin(db: DatabaseAccess, valkey: Redis, keeps: dict[str, bool | None]) -> DecisionModelAdmin:
+def admin(
+    db: DatabaseAccess, valkey: Redis, keeps: dict[str, tuple[str, ...] | None]
+) -> DecisionModelAdmin:
     """The admin over the slot: OpenRouter lists OTHER and LEAKY; `keeps` answers retention."""
     openrouter = ScriptedOpenRouter()
     for _ in range(3):
@@ -49,7 +51,7 @@ def admin(db: DatabaseAccess, valkey: Redis, keeps: dict[str, bool | None]) -> D
     choice = DecisionModelChoice(db.transactions, PINNED)
     terms = ProviderTerms(valkey, choice.current, CollectorRegistry())
 
-    async def zero_retention_of(model: str) -> bool | None:
+    async def zero_retention_of(model: str) -> tuple[str, ...] | None:
         return keeps.get(model)
 
     return DecisionModelAdmin(choice, terms, models, zero_retention_of)
@@ -58,7 +60,7 @@ def admin(db: DatabaseAccess, valkey: Redis, keeps: dict[str, bool | None]) -> D
 async def test_a_model_that_keeps_nothing_is_put_in_force(
     db: DatabaseAccess, valkey: Redis
 ) -> None:
-    operator = admin(db, valkey, {OTHER: True})
+    operator = admin(db, valkey, {OTHER: ("liquid/zdr",)})
 
     before = await operator.state()
     after = await operator.choose(OTHER)
@@ -83,7 +85,7 @@ async def test_a_model_that_cannot_decide_is_refused_and_jev_stays(
     db: DatabaseAccess, valkey: Redis, case: tuple[str, str, HTTPStatus]
 ) -> None:
     model, code, status = case
-    operator = admin(db, valkey, {LEAKY: False, OTHER: None})
+    operator = admin(db, valkey, {LEAKY: (), OTHER: None})
 
     with pytest.raises(AppError) as refused:
         await operator.choose(model)

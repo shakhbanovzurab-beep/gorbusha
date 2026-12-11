@@ -54,17 +54,19 @@ def zero_retention_check(
     async def check(_payload: ScopedTaskPayload) -> None:
         model = await model_in_force()
         try:
-            keeps_nothing = await zero_retention(client, model)
+            endpoints = await zero_retention(client, model)
         except httpx.HTTPError as error:
             log.warning(
                 "Список нулевого хранения OpenRouter не прочитан", error=type(error).__name__
             )
             return
-        await terms.record(model, keeps_nothing=keeps_nothing)
-        if keeps_nothing:
-            log.info("Эндпоинты Jev в списке нулевого хранения", model=model)
+        await terms.record(model, endpoints)
+        if endpoints:
+            log.info("Эндпоинты Jev с нулевым хранением", model=model, endpoints=list(endpoints))
         else:
-            log.error("Эндпоинт Jev вне списка нулевого хранения: решают правила", model=model)
+            log.error(
+                "У модели решений нет эндпоинта с нулевым хранением: решают правила", model=model
+            )
 
     return TaskHandler(CHECK_ZERO_RETENTION, check)
 

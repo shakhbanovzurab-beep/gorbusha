@@ -81,6 +81,10 @@ class Terms:
         """The test's answer."""
         return self.keeps_nothing
 
+    async def endpoints(self) -> tuple[str, ...]:
+        """Jev's zero-retention endpoint while the test says it keeps nothing."""
+        return ("typesafe/zdr",) if self.keeps_nothing else ()
+
 
 @dataclass
 class Rows:
@@ -139,7 +143,7 @@ def bench(
     engine = DecisionEngine(
         (
             PoliciesInForce(store, policies_by_key() | {p.key: p for p in known}),
-            Asker(jev, jev_route),
+            Asker(jev, jev_route, terms.endpoints),
             recorder,
         ),
         (metrics, provider.get_tracer("test")),

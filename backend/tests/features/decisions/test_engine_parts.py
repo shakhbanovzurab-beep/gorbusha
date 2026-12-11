@@ -130,13 +130,13 @@ def terms(valkey: Valkey, clock: Clock | None = None) -> ProviderTerms:
     return ProviderTerms(redis, pinned_jev, CollectorRegistry(), clock or Clock())
 
 
-async def test_a_fresh_yes_is_kept_three_days_and_read_once_a_minute() -> None:
+async def test_fresh_endpoints_are_kept_three_days_and_read_once_a_minute() -> None:
     valkey, clock = Valkey(), Clock()
     status = terms(valkey, clock)
 
     assert await status.zero_retention() is False
-    await status.record(JEV_MODEL, keeps_nothing=True)
-    assert await status.zero_retention() is True
+    await status.record(JEV_MODEL, ("typesafe/zdr",))
+    assert await status.endpoints() == ("typesafe/zdr",)
     valkey.values.clear()
     clock.now += 30
     assert await status.zero_retention() is True
@@ -146,7 +146,7 @@ async def test_a_fresh_yes_is_kept_three_days_and_read_once_a_minute() -> None:
 
 
 async def test_an_unreadable_status_is_no() -> None:
-    valkey = Valkey({status_key("typesafe/jev-1.13"): b"1"}, failing=True)
+    valkey = Valkey({status_key("typesafe/jev-1.13"): b"typesafe/zdr"}, failing=True)
 
     assert await terms(valkey).zero_retention() is False
 
@@ -164,25 +164,29 @@ def openrouter(zdr: list[dict[str, str]], endpoints: list[dict[str, str]]) -> ht
     return httpx.AsyncClient(transport=httpx.MockTransport(answer))
 
 
-# Список нулевого хранения, эндпоинты модели и ожидаемый статус.
+# Список нулевого хранения, эндпоинты модели и ожидаемый статус: эндпоинты, которым можно звонить.
 CHECKS = {
-    "every endpoint listed": ([{"model_id": JEV, "tag": "typesafe"}], [{"tag": "typesafe"}], b"1"),
-    "one endpoint off the list": (
+    "every endpoint listed": (
         [{"model_id": JEV, "tag": "typesafe"}],
-        [{"tag": "typesafe"}, {"tag": "other"}],
-        b"0",
+        [{"tag": "typesafe"}],
+        b"typesafe",
+    ),
+    "one endpoint off the list": (
+        [{"model_id": JEV, "tag": "typesafe/zdr"}],
+        [{"tag": "typesafe"}, {"tag": "typesafe/zdr"}],
+        b"typesafe/zdr",
     ),
     "another model listed": (
         [{"model_id": "typesafe/jev-1.14", "tag": "typesafe"}],
         [{"tag": "typesafe"}],
-        b"0",
+        b"",
     ),
-    "no endpoint": ([{"model_id": JEV, "tag": "typesafe"}], [], b"0"),
+    "no endpoint": ([{"model_id": JEV, "tag": "typesafe"}], [], b""),
 }
 
 
 @pytest.mark.parametrize("case", CHECKS.values(), ids=CHECKS.keys())
-async def test_the_daily_check_records_whether_every_endpoint_keeps_nothing(
+async def test_the_daily_check_records_the_endpoints_that_keep_nothing(
     case: tuple[list[dict[str, str]], list[dict[str, str]], bytes],
 ) -> None:
     listed, endpoints, expected = case
@@ -195,13 +199,13 @@ async def test_the_daily_check_records_whether_every_endpoint_keeps_nothing(
 
 
 async def test_a_check_that_cannot_read_keeps_the_last_status() -> None:
-    valkey = Valkey({status_key("typesafe/jev-1.13"): b"1"})
+    valkey = Valkey({status_key("typesafe/jev-1.13"): b"typesafe/zdr"})
     failing = httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(503)))
 
     async with failing:
         await zero_retention_check(failing, terms(valkey), pinned_jev).handle(ScopedTaskPayload())
 
-    assert valkey.values == {status_key("typesafe/jev-1.13"): b"1"}
+    assert valkey.values == {status_key("typesafe/jev-1.13"): b"typesafe/zdr"}
 
 
 @pytest.mark.parametrize("model", ["~typesafe/jev-latest", "typesafe/jev-latest", "jev"])

@@ -2,7 +2,9 @@
 
 Facts from the API reference and the Jev tutorial (read on 2026-10-13):
 
-- `POST /api/alpha/decisions` takes `model`, `state` (text or JSON) and `questions`, a map of
+- `POST /api/alpha/decisions` takes `model`, `state` (text or JSON), `provider` routing
+  preferences (`only`, `allow_fallbacks`; the schema reference, read on 2026-12-11) and
+  `questions`, a map of
   named questions; each has `type`, `instructions` and `criteria`: a map of option name to
   description (`choice`), a list of levels, the lowest first (`score`), or `true` and
   `false` descriptions (`noul`)
@@ -57,7 +59,11 @@ def decision_body(model: str, request: DecisionRequest) -> Json:
     """The body of `/alpha/decisions`."""
     state = request.state if isinstance(request.state, str) else dict(request.state)
     questions = {name: question_body(q) for name, q in request.questions.items()}
-    return {"model": model, "state": state, "questions": questions}
+    body: Json = {"model": model, "state": state, "questions": questions}
+    if request.endpoints:
+        # Только названные эндпоинты, без запасных: иначе OpenRouter мог бы уйти к хранящему.
+        body["provider"] = {"only": list(request.endpoints), "allow_fallbacks": False, "zdr": True}
+    return body
 
 
 def broken() -> AiCallError:

@@ -8,9 +8,11 @@ Two public reads, no key needed (read on 2026-10-26):
 - `GET /api/v1/models/{model}/endpoints` lists every endpoint of one model:
   `{data: {id, endpoints: [{provider_name, tag, …}]}}`.
 
-A model keeps nothing only when it has endpoints and every one of them is on the list:
-an endpoint off the list is one OpenRouter may route the call to. Anything malformed is
-read as "not zero retention", never as a guess.
+A call is pinned to the model's endpoints on the list (`provider.only` with no fallbacks,
+checked on 2026-12-11: the Decisions API refuses a call whose `only` names no endpoint of the
+model, variant included), so a model may decide when at least one of its endpoints keeps
+nothing; the others are never used. Anything malformed is read as "no endpoint", never as a
+guess.
 """
 
 from collections.abc import Iterable
@@ -48,18 +50,17 @@ def model_tags(document: object) -> tuple[str, ...] | None:
     return tuple(str(tag) for tag in tags)
 
 
-def keeps_nothing(
+def zero_retention_tags(
     model: str, tags: Iterable[str] | None, listed: frozenset[tuple[str, str]]
-) -> bool:
-    """Whether the model has endpoints and every one is on the list."""
-    endpoints = tuple(tags or ())
-    return bool(endpoints) and all((model, tag) in listed for tag in endpoints)
+) -> tuple[str, ...]:
+    """The model's endpoints on the list, in its order; empty when none keeps nothing."""
+    return tuple(tag for tag in tags or () if (model, tag) in listed)
 
 
 async def zero_retention(
     client: httpx.AsyncClient, model: str, base_url: str = OPENROUTER_API
-) -> bool:
-    """Read both lists and say whether every endpoint of the model keeps nothing.
+) -> tuple[str, ...]:
+    """Read both lists and name the model's endpoints that keep nothing.
 
     Raises `httpx.HTTPError` when either read fails: the caller keeps the last status it had.
     """
@@ -69,4 +70,4 @@ async def zero_retention(
     listed.raise_for_status()
     endpoints = await client.get(f"{base}/models/{model}/endpoints", timeout=timeout)
     endpoints.raise_for_status()
-    return keeps_nothing(model, model_tags(endpoints.json()), listed_endpoints(listed.json()))
+    return zero_retention_tags(model, model_tags(endpoints.json()), listed_endpoints(listed.json()))

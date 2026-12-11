@@ -1,13 +1,13 @@
-"""OpenRouter's zero-data-retention list read strictly: off its shape is "no" (ADR 0069)."""
+"""OpenRouter's zero-data-retention list read strictly: off its shape is no endpoint (ADR 0069)."""
 
 import httpx
 import pytest
 
 from gorbusha.core.ai.adapters.openrouter_endpoints import (
-    keeps_nothing,
     listed_endpoints,
     model_tags,
     zero_retention,
+    zero_retention_tags,
 )
 
 JEV = "typesafe/jev-1.13"
@@ -42,15 +42,15 @@ def test_the_list_is_read_as_model_and_tag_pairs() -> None:
 )
 def test_a_models_endpoints_out_of_shape_are_unknown(document: object) -> None:
     assert model_tags(document) is None
-    assert not keeps_nothing(JEV, model_tags(document), frozenset({(JEV, "typesafe")}))
+    assert zero_retention_tags(JEV, model_tags(document), frozenset({(JEV, "typesafe")})) == ()
 
 
-def test_every_endpoint_must_be_listed() -> None:
-    listed = frozenset({(JEV, "typesafe")})
+def test_only_the_listed_endpoints_are_named() -> None:
+    listed = frozenset({(JEV, "typesafe/zdr")})
 
-    assert keeps_nothing(JEV, ("typesafe",), listed)
-    assert not keeps_nothing(JEV, ("typesafe", "other"), listed)
-    assert not keeps_nothing(JEV, (), listed)
+    assert zero_retention_tags(JEV, ("typesafe", "typesafe/zdr"), listed) == ("typesafe/zdr",)
+    assert zero_retention_tags(JEV, ("typesafe",), listed) == ()
+    assert zero_retention_tags(JEV, (), listed) == ()
 
 
 async def test_both_public_lists_are_read_without_a_key() -> None:
@@ -63,7 +63,7 @@ async def test_both_public_lists_are_read_without_a_key() -> None:
         return httpx.Response(200, json={"data": {"id": JEV, "endpoints": [{"tag": "typesafe"}]}})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as client:
-        assert await zero_retention(client, JEV)
+        assert await zero_retention(client, JEV) == ("typesafe",)
 
     assert [str(request.url) for request in seen] == [
         "https://openrouter.ai/api/v1/endpoints/zdr",

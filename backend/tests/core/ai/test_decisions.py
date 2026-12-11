@@ -4,6 +4,7 @@ import asyncio
 import copy
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Any
 import httpx
 import pytest
 
-from gorbusha.core.ai.adapters.openrouter_decisions import decision_of
+from gorbusha.core.ai.adapters.openrouter_decisions import decision_body, decision_of
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.costs.entries import CostEntry
 from gorbusha.core.ai.costs.writer import RECORD_COST, record_cost_handler
@@ -273,3 +274,14 @@ async def test_a_decision_without_its_own_deadline_is_a_caller_error(db: Databas
 def test_a_malformed_question_is_refused(build: Callable[[], object]) -> None:
     with pytest.raises(ValueError, match=r"\w"):
         build()
+
+
+def test_a_request_with_endpoints_is_pinned_to_them_without_fallbacks() -> None:
+    pinned = replace(TICKET, endpoints=("typesafe/zdr",))
+
+    assert decision_body("typesafe/jev-1.13", pinned)["provider"] == {
+        "only": ["typesafe/zdr"],
+        "allow_fallbacks": False,
+        "zdr": True,
+    }
+    assert "provider" not in decision_body("typesafe/jev-1.13", TICKET)

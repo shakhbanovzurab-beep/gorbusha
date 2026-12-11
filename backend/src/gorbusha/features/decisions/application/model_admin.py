@@ -1,8 +1,9 @@
 """The operator's choice of the decisions model (ADR 0069, amended 2026-12-11).
 
-Any pinned model of OpenRouter's decisions list may decide, if every one of its endpoints is
-on OpenRouter's zero-data-retention list now: Jev reads people's text only under that rule
-(DL-D1). The thresholds stay as calibrated for `typesafe/jev-1.13`; the screen says so.
+Any pinned model of OpenRouter's decisions list may decide, if at least one of its endpoints
+is on OpenRouter's zero-data-retention list now: every call is pinned to those endpoints, so
+people's text reaches no endpoint that keeps it (DL-D1). The thresholds stay as calibrated
+for `typesafe/jev-1.13`; the screen says so.
 """
 
 from collections.abc import Awaitable, Callable, Sequence
@@ -42,12 +43,12 @@ class DecisionModelAdmin:
         choice: DecisionModelChoice,
         terms: ProviderTerms,
         listing: OpenRouterModels,
-        zero_retention_of: Callable[[str], Awaitable[bool | None]],
+        zero_retention_of: Callable[[str], Awaitable[tuple[str, ...] | None]],
     ) -> None:
         self._choice = choice
         self._terms = terms
         self._listing = listing
-        # Все ли эндпоинты модели в списке нулевого хранения; None — OpenRouter не ответил.
+        # Эндпоинты модели с нулевым хранением; None — OpenRouter не ответил.
         self._zero_retention_of = zero_retention_of
 
     async def state(self) -> DecisionModelState:
@@ -65,17 +66,18 @@ class DecisionModelAdmin:
         return sorted(chosen, key=lambda model: model.name.lower())
 
     async def choose(self, model: str) -> DecisionModelState:
-        """Put the model in force if it is pinned, listed for decisions and keeps nothing."""
+        """Put the model in force if it is pinned, listed for decisions and has an endpoint that
+        keeps nothing."""
         if not pinned(model):
             raise AppError("decisions_model_not_pinned", HTTPStatus.UNPROCESSABLE_CONTENT)
         listed = (await self._listed()).get(model)
         if listed is None or DECISIONS_OUTPUT not in listed.output_modalities:
             raise AppError("decisions_model_not_listed", HTTPStatus.UNPROCESSABLE_CONTENT)
-        keeps_nothing = await self._zero_retention_of(model)
-        if keeps_nothing is None:
+        endpoints = await self._zero_retention_of(model)
+        if endpoints is None:
             raise AppError("openrouter_unreachable", HTTPStatus.SERVICE_UNAVAILABLE)
-        await self._terms.record(model, keeps_nothing=keeps_nothing)
-        if not keeps_nothing:
+        await self._terms.record(model, endpoints)
+        if not endpoints:
             log.warning(
                 "Модель решений отклонена: не все эндпоинты с нулевым хранением", model=model
             )

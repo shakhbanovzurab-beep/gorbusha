@@ -268,7 +268,8 @@ Jev is a **decision model** by TypeSafe AI, released on 2026-09-15. It is not a 
 
 **Request.** `POST https://openrouter.ai/api/alpha/decisions` takes:
 
-- `model`, a pinned snapshot, never an alias such as `~typesafe/jev-latest`: `typesafe/jev-1.13` by default; the operator may choose another pinned model of OpenRouter's decisions list on Admin > AI models, only while every one of its endpoints keeps nothing (ADR 0069, amended 2026-12-11);
+- `model`, a pinned snapshot, never an alias such as `~typesafe/jev-latest`: `typesafe/jev-1.13` by default; the operator may choose another pinned model of OpenRouter's decisions list on Admin > AI models, only while one of its endpoints keeps nothing (ADR 0069, amended 2026-12-11);
+- `provider`: `only` the model's endpoints on OpenRouter's zero-data-retention list, `allow_fallbacks: false`, `zdr: true`, so people's text never reaches an endpoint that keeps it;
 - `state`, as text or JSON;
 - `questions`, a map of named questions, each with `type`, English `instructions` and `criteria`:
   - `choice`: up to 255 options as a map of option name to description; the answer is the `choice`, its `confidence` and a probability per option;

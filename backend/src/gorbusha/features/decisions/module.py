@@ -97,7 +97,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     engine = DecisionEngine(
         (
             PoliciesInForce(PolicyStore(services.transactions), policies_by_key()),
-            Asker(services.ai, route),
+            Asker(services.ai, route, terms.endpoints),
             recorder,
         ),
         (metrics, services.tracer_provider.get_tracer(TRACER_NAME)),
@@ -107,7 +107,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     counting = ReliabilityPass(services.transactions, policies_by_key(), partial(datetime.now, UTC))
     async with httpx.AsyncClient(timeout=PUBLIC_API_TIMEOUT) as client, writer.running():
 
-        async def zero_retention_of(model: str) -> bool | None:
+        async def zero_retention_of(model: str) -> tuple[str, ...] | None:
             try:
                 return await zero_retention(client, model)
             except httpx.HTTPError as error:

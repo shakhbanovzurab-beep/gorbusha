@@ -57,6 +57,15 @@ is kept per model, so the daily check and every decision follow the model in for
 thresholds stay as calibrated for `typesafe/jev-1.13`: the owner accepted that another model is
 judged by them until it is calibrated, and the screen says so.
 
+**Amendment, 2026-12-11 (the owner): calls go to zero-retention endpoints only.** DL-D1 asked
+every endpoint of the model to be on OpenRouter's ZDR list; `typesafe/jev-1.13` has two, `typesafe`
+and `typesafe/zdr`, so Jev never passed and every point ran its rule. Now every decision names the
+model's listed endpoints in `provider.only` with `allow_fallbacks: false` and `zdr: true`, and a
+model may decide when at least one of its endpoints is on the list. Checked against the live API
+on 2026-12-11: a call whose `only` names `no-such-provider` or `typesafe/no-such-variant` is
+refused with 404 at "Filter by Allowed Providers", one naming `typesafe/zdr` is answered. The
+status in Valkey is the list of such endpoints per model; an empty list is `not_zdr`, as before.
+
 ## Consequences
 
 - The layer ships whole and acts as soon as each policy passes its gates and shadow; until then every point runs its rule, recorded.

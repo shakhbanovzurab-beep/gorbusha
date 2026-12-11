@@ -16,7 +16,7 @@ const PROBLEMS: Record<string, string> = {
   openrouter_key_invalid: "OpenRouter не принял ключ. Нужен ключ OpenRouter (sk-or-…), а не ключ другого провайдера.",
   management_key_missing: "Ключ управления OPENROUTER_MANAGEMENT_KEY не задан: баланс и проверка недоступны.",
   decisions_model_not_zdr:
-    "Эндпоинты этой модели хранят данные: решения Leo по ней запрещены (нулевое хранение — условие ADR 0069).",
+    "У этой модели нет эндпоинта с нулевым хранением данных: решения Leo по ней запрещены (ADR 0069).",
   decisions_model_not_pinned: "Нужна закреплённая версия модели, а не псевдоним вроде …-latest.",
   decisions_model_not_listed: "OpenRouter не знает такой модели решений. Обновите список.",
   admin_sign_in_required: "Сессия администратора закончилась. Войдите снова.",
