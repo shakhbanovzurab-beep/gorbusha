@@ -115,11 +115,6 @@ def newest_over_limit(files: Sequence[StoredFile], used: int, limit: int) -> lis
     return chosen
 
 
-def purge_due(deleted_at: datetime, now: datetime) -> bool:
-    """Whether a hidden file's 7 days are over."""
-    return now >= deleted_at + HIDDEN_FOR
-
-
 class QuotaAction(StrEnum):
     """What the quota does for an owner now; the value is the metric's label."""
 

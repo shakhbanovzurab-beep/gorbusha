@@ -41,7 +41,6 @@ class EventKind(StrEnum):
     UNBLOCK = "unblock"
 
 
-OPEN_STATUSES: Final = (Status.NEW.value, Status.REVIEWING.value, Status.CONFIRMED.value)
 MAX_DESCRIPTION: Final = 5_000
 MAX_EVENT_BODY: Final = 5_000
 MAX_ATTACHMENTS: Final = 5

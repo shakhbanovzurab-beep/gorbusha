@@ -244,7 +244,6 @@ class FileReads:
         return head[:EXCERPT_BYTES]
 
 
-TABLE_CHARS: Final = 120_000
 TABLE_ROWS: Final = 50
 TABLE_SUFFIXES: Final = (".csv", ".tsv", ".xlsx")
 INTEGER = re.compile(r"^-?\d+$")

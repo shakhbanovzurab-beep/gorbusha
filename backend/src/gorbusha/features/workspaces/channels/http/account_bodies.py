@@ -5,8 +5,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from gorbusha.features.workspaces.domain.accounts import JobTitle, Permission
-
 
 class PortalAccessView(BaseModel):
     """The role the cabinet opens and the start page of the first one."""
@@ -31,13 +29,6 @@ class NewAccountView(BaseModel):
     slug: str
     kind: Literal["store"]
     name: str
-
-
-class JobTitlePatch(BaseModel):
-    """A member's job title and, when the head overrides them, their rights."""
-
-    job_title: JobTitle
-    permissions: list[Permission] | None = None
 
 
 class AccountNamePatch(BaseModel):
@@ -80,7 +71,3 @@ class ToolModulesPatch(BaseModel):
     """The full set of switches to store."""
 
     modules: dict[str, bool]
-
-
-class OwnershipTransfer(BaseModel):
-    membership_id: UUID

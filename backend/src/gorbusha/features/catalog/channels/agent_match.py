@@ -69,7 +69,6 @@ MATCH: Final = ToolSpec(
     result_budget=BUDGET,
     timeout=timedelta(seconds=8),
 )
-MATCH_TOOLS: Final = (MATCH,)
 
 
 async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:

@@ -39,16 +39,6 @@ TRANSITIONS: Final = {
 }
 
 
-def can_move(state: UploadState, to: UploadState) -> bool:
-    """Whether an upload in `state` may become `to`."""
-    return to in TRANSITIONS[state]
-
-
-def holds_reservation(state: UploadState) -> bool:
-    """Whether the upload's declared bytes are still reserved against the owner's quota."""
-    return state in {UploadState.PENDING, UploadState.READY}
-
-
 def part_sizes(size_bytes: int) -> list[int]:
     """The exact length of each part of an upload of `size_bytes`, in order."""
     if size_bytes < 1:

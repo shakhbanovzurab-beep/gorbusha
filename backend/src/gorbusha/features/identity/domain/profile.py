@@ -51,13 +51,6 @@ def valid_timezone(name: str) -> bool:
     return True
 
 
-def browser_timezone(name: str | None) -> str | None:
-    """The zone a browser reported, or None when it is not an IANA zone the server knows."""
-    if name is None or len(name) > TIMEZONE_LENGTH or not valid_timezone(name):
-        return None
-    return name
-
-
 def clean_name(name: str) -> str | None:
     """The name without surrounding spaces, or None when nothing is left."""
     cleaned = " ".join(name.split())

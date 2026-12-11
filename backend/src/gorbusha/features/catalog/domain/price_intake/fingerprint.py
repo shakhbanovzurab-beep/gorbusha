@@ -4,7 +4,6 @@ import hashlib
 import json
 from typing import Final
 
-from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow
 from gorbusha.features.catalog.domain.price_intake.sheets import CellValue, RawSheet, text_of
 from gorbusha.features.catalog.domain.price_intake.values import parse_amount
 
@@ -57,12 +56,6 @@ def text_fingerprint(lines: tuple[tuple[int, str], ...], model: str) -> str:
         "model": model,
         "lines": [[row, _clip(text, 400)] for row, text in lines],
     }
-    return _digest(payload)
-
-
-def rows_digest(rows: tuple[CanonicalRow, ...]) -> str:
-    """Hash canonical rows, for cache integrity checks."""
-    payload = [row.model_dump(mode="json") for row in rows]
     return _digest(payload)
 
 

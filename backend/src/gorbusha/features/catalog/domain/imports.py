@@ -21,7 +21,6 @@ CELL_SEPARATORS = re.compile(r"[\s\u00a0]+")
 PRICE_NOISE = re.compile(r"[₽$€]|руб\.?|р\.?|rub", re.IGNORECASE)
 # A brand sheet may list a product and then its country offers: `18 Nov 🇮🇳 52050`.
 BLOCK_DATE = re.compile(r"^\s*\d{1,2}\s+[^\W\d_]{3,}", re.IGNORECASE)
-BLOCK_PRICE = re.compile(r"(?P<price>\d[\d\s.,]*)\s*$")
 FLAG = re.compile(r"([\U0001F1E6-\U0001F1FF])([\U0001F1E6-\U0001F1FF])")
 INLINE_PRICE = re.compile(r"^(?P<name>.+?)\s{2,}(?P<price>\d[\d\s\u00a0.,]*)$")
 AMOUNT = re.compile(r"(?<!\d)(\d{1,3}(?:[ \u00a0]\d{3})+|\d{4,})(?:[.,]\d{1,2})?")

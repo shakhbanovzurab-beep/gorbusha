@@ -13,11 +13,8 @@ from typing import Final
 
 INVITE_BYTES: Final = 9
 INVITE_TOKEN: Final = re.compile(r"[A-Za-z0-9_-]{12,64}")
-# Канонический путь ссылки и пути, уже разосланные черновиком.
+# Канонический путь ссылки на встречу.
 LINK_PATH: Final = "/meet/"
-LEGACY_LINK_PATHS: Final = ("/j/", "/rooms/join/")
-# Страница входа кабинета, на которую край отправляет все три пути (A10).
-JOIN_PAGE_PATH: Final = "/app/meet/"
 
 
 def new_invite_token() -> str:

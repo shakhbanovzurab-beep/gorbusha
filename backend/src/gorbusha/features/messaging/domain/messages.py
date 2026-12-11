@@ -33,15 +33,6 @@ class MessageKind(StrEnum):
 TEXT_MAX: Final = 10_000
 CAPTION_MAX: Final = 1_000
 EDIT_WINDOW: Final = timedelta(hours=1)
-MEDIA: Final = frozenset(
-    {
-        MessageKind.IMAGE,
-        MessageKind.VIDEO,
-        MessageKind.DOCUMENT,
-        MessageKind.AUDIO,
-        MessageKind.VIDEO_NOTE,
-    }
-)
 SINGLE_FILE: Final = frozenset({MessageKind.AUDIO, MessageKind.VIDEO_NOTE})
 
 

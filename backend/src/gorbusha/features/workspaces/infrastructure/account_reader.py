@@ -43,9 +43,6 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     SupplierProfile,
 )
 
-# The order the portal and the admin projection choose a primary account in.
-KIND_PRIORITY = (AccountKind.SUPPLIER, AccountKind.STORE)
-
 
 class AccountDirectory(AccountReader):
     """Reads accounts and a person's memberships in the database."""

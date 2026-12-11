@@ -26,17 +26,6 @@ STATUS_ORDER = ("sent", "processing", "packed", "shipped", "delivered", "cancell
 TOP = 5
 RECENT = 5
 
-EMPTY_STORES = {"total": 0, "active": 0, "paused": 0, "pending": 0, "new_in_period": 0}
-EMPTY_SUPPLIERS = {"total": 0, "verified": 0}
-EMPTY_CATALOG = {
-    "products": 0,
-    "in_stock": 0,
-    "out_of_stock": 0,
-    "no_stock": 0,
-    "suppliers": 0,
-    "average_price": Decimal(),
-    "categories": [],
-}
 EMPTY_ATTENTION = {
     "new_incoming": 0,
     "drafts": 0,

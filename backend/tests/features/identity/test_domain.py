@@ -1,4 +1,4 @@
-"""Identity's pure rules: addresses, the directory key, countries, passwords, account states."""
+"""Identity's pure rules: addresses, the directory key, passwords, account states."""
 
 import hmac
 
@@ -11,7 +11,6 @@ from gorbusha.features.identity.domain.accounts import (
     SignInRefusal,
     sign_in_refusal,
 )
-from gorbusha.features.identity.domain.countries import CountryCode, InvalidCountryError
 from gorbusha.features.identity.domain.directory import email_hmac
 from gorbusha.features.identity.domain.emails import InvalidEmailError, normalize_email
 from gorbusha.features.identity.domain.passwords import (
@@ -69,12 +68,6 @@ def test_the_directory_key_is_hmac_sha256_of_the_normalised_address() -> None:
 
     assert email_hmac(KEY, email) == hmac.digest(KEY, b"anna@example.com", "sha256")
     assert email_hmac(b"x" * 32, email) != email_hmac(KEY, email)
-
-
-@pytest.mark.parametrize("value", ["ru", "RUS", "R", "1A", ""])
-def test_a_country_is_an_iso_alpha_2_code(value: str) -> None:
-    with pytest.raises(InvalidCountryError):
-        CountryCode(value)
 
 
 def test_a_new_password_is_8_to_256_characters() -> None:

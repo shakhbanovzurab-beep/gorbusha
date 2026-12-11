@@ -26,7 +26,6 @@ from gorbusha.features.identity.domain.directory import DirectoryState
 from gorbusha.features.identity.infrastructure.records import DirectoryEntry
 
 CACHE_NAMESPACE: Final = "directory.v1"
-USER_NAMESPACE: Final = "directory_user.v1"
 FRESH_FOR: Final = timedelta(seconds=60)
 # Запасная копия на случай недоступного каталога: сутки, а свежей она считается 60 с.
 KEPT_FOR: Final = timedelta(days=1)

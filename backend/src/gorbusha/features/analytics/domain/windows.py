@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import StrEnum
 
-DAYS_IN_MONTH = 30
 MONTHS_IN_YEAR = 12
 
 

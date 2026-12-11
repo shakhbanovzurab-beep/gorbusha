@@ -22,8 +22,6 @@ HAND_TTL: Final = timedelta(minutes=20)
 CHAT_WINDOW_SECONDS: Final = 10
 CHAT_BURST_AUDIENCE: Final = 5
 CHAT_BURST_STAGE: Final = 20
-REACTION_WINDOW_SECONDS: Final = 10
-REACTION_BURST: Final = 10
 TOPIC: Final = "stream"
 
 ON_STAGE: Final = Grants(can_publish=True, can_publish_data=True, can_update_own_metadata=True)

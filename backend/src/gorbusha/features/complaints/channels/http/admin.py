@@ -20,6 +20,7 @@ from gorbusha.features.complaints.channels.http.views import (
     admin_detail_out,
     complaint_out,
 )
+from gorbusha.features.complaints.domain.complaints import MAX_EVENT_BODY
 from gorbusha.features.identity.contracts import require_admin
 
 
@@ -38,7 +39,7 @@ class ComplaintHistoryIn(Strict):
     """A note, a request for details or a warning."""
 
     kind: Literal["comment", "request_info", "warning"]
-    body: str = Field(min_length=1, max_length=5000)
+    body: str = Field(min_length=1, max_length=MAX_EVENT_BODY)
 
 
 class ComplaintSanctionIn(Strict):

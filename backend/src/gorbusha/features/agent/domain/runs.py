@@ -12,10 +12,8 @@ from enum import StrEnum
 from typing import Final
 
 TURN_DEADLINE: Final = timedelta(seconds=180)
-BACKGROUND_DEADLINE: Final = timedelta(seconds=300)
 # Модель молчит дольше — прогон кончается `model_unavailable`.
 STREAM_STALL: Final = timedelta(seconds=45)
-READ_TOOL_TIMEOUT: Final = timedelta(seconds=20)
 LEASE_TTL: Final = timedelta(seconds=30)
 LEASE_RENEWAL: Final = timedelta(seconds=10)
 EVENT_LOG_TTL: Final = timedelta(hours=1)

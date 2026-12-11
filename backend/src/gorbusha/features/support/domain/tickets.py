@@ -72,11 +72,6 @@ ADMIN_STATUS: Final = {
     "pending": TicketStatus.AWAITING_YOU,
     "resolved": TicketStatus.RESOLVED,
 }
-USER_STATUS: Final = {
-    TicketStatus.OPEN: "open",
-    TicketStatus.AWAITING_YOU: "pending",
-    TicketStatus.RESOLVED: "resolved",
-}
 
 
 def opened_status() -> TicketStatus:

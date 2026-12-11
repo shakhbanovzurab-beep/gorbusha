@@ -47,8 +47,6 @@ SEGMENT_CAPS: Final[dict[Segment, int]] = {
     Segment.VOLATILE: 2_500,
     Segment.QUESTION: 4_000,
 }
-# Граница кэша провайдера проходит после профиля: сегменты до неё стабильны между ходами.
-CACHED_SEGMENTS: Final = (Segment.POLICY, Segment.TOOLS, Segment.SKILL, Segment.PROFILE)
 
 
 def estimate_tokens(text: str) -> int:

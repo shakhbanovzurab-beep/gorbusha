@@ -37,9 +37,6 @@ class SystemSticker(StrEnum):
     TIME_TRACKING = "time_tracking"
 
 
-TIME_STICKERS: Final = frozenset(
-    {SystemSticker.STOPWATCH, SystemSticker.TIMER, SystemSticker.TIME_TRACKING}
-)
 NEW_BOARD_VISIBILITY: Final = {
     sticker: sticker in {SystemSticker.ASSIGNEE, SystemSticker.DUE, SystemSticker.PRIORITY}
     for sticker in SystemSticker
@@ -53,6 +50,3 @@ class StopwatchAutomations:
     start_on_arrival: bool = False
     restart_on_move: bool = True
     stop_on_done: bool = True
-
-
-DEFAULT_AUTOMATIONS: Final = StopwatchAutomations()

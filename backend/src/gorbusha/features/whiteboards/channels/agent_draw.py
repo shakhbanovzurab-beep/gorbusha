@@ -197,13 +197,6 @@ DELETE_ELEMENT: Final = ToolSpec(
     invalidates=("whiteboards",),
     previews=(words.ELEMENT,),
 )
-WHITEBOARDS_WRITES: Final = (
-    DRAW,
-    RENAME_BOARD,
-    DELETE_BOARD,
-    EDIT_ELEMENT,
-    DELETE_ELEMENT,
-)
 
 
 def _bound_to(item: dict[str, Any], element_id: str) -> bool:

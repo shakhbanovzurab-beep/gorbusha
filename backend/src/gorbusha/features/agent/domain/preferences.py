@@ -9,7 +9,7 @@ draft's names.
 """
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final, TypedDict
 
@@ -89,7 +89,6 @@ _SWITCH_FIELDS: Final[Mapping[str, str]] = {
     Switch.KNOWLEDGE_BASE_SEARCH: "knowledge_base_search",
     Switch.CONNECTED_SERVICES_SEARCH: "connected_services_search",
 }
-PREFERENCE_FIELDS: Final = tuple(field.name for field in fields(Preferences))
 
 
 def check_preferences(preferences: Preferences, models: Collection[str]) -> Preferences:
