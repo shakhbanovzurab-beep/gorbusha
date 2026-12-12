@@ -66,7 +66,25 @@ export interface ImportEntry {
 }
 
 /** The file types the importer accepts; the parser behind it will read all three. */
-export const PRICE_FILE_EXTENSIONS = [".xlsx", ".xls", ".csv"] as const;
+// Что читает импорт прайсов: таблицы Excel и OpenDocument, CSV и текст, HTML из 1С, PDF и документы.
+export const PRICE_FILE_EXTENSIONS = [
+  ".xlsx",
+  ".xlsm",
+  ".xlsb",
+  ".xls",
+  ".ods",
+  ".csv",
+  ".tsv",
+  ".txt",
+  ".html",
+  ".htm",
+  ".pdf",
+  ".docx",
+  ".rtf",
+] as const;
+
+/** Значение `accept` у поля выбора файла прайса. */
+export const PRICE_FILE_ACCEPT = PRICE_FILE_EXTENSIONS.join(",");
 
 export function isPriceFile(name: string): boolean {
   const lower = name.toLocaleLowerCase();

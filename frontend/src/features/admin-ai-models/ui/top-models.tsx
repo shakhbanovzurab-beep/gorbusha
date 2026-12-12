@@ -8,8 +8,8 @@ const TOP = 5;
 type Row = { id: string; name: string; provider: string; spend: number };
 
 /**
- * Топ моделей каталога за месяц. Голос Leo (Google Live) и расход вне каталога — распознавание, документы, Jev —
- * отдельными строками.
+ * Топ моделей каталога за месяц. Голос Leo (Google Live), импорт прайсов и расход вне каталога — распознавание,
+ * документы, Jev — отдельными строками.
  */
 export function TopModels({ models, spend }: { models: AiModel[]; spend: SpendSummary }) {
   const total = spend.month;
@@ -33,6 +33,14 @@ export function TopModels({ models, spend }: { models: AiModel[]; spend: SpendSu
       name: "Голос Leo",
       provider: `Google Live · ${formatInteger(voice.minutes)} мин`,
       spend: voice.spend,
+    });
+  const imports = spend.price_import;
+  if (imports.spend > 0)
+    rows.push({
+      id: "price-import",
+      name: "Импорт прайсов",
+      provider: `${formatInteger(imports.requests)} запр.`,
+      spend: imports.spend,
     });
   if (outside.spend > 0)
     rows.push({ id: "outside", name: "Вне каталога", provider: "речь, документы, Jev", spend: outside.spend });

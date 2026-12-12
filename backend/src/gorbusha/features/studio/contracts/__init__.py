@@ -141,6 +141,12 @@ class ModelRoutes(Protocol):
         `TokenLimitError` when the person's standard tokens are spent."""
         ...
 
+    async def platform_route(self, role: ModelRole) -> ModelRoute:
+        """The operator's default of a platform role and its same-tier fallbacks, for work no
+        person asked for (a price list read in the background). Raises
+        `ModelRoleUnconfiguredError` while the role has no default that can answer."""
+        ...
+
 
 class ModelCatalogue(Protocol):
     """The models a person may choose."""

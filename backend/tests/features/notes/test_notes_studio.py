@@ -70,6 +70,10 @@ class Studio:
     # Роли, в которые человек отправляет свои слова; None — Leo, который получает их всегда.
     sends_to: frozenset[PromptRole | None] = frozenset({None})
 
+    async def platform_route(self, role: ModelRole) -> ModelRoute:
+        """No platform role in notes."""
+        raise ModelRoleUnconfiguredError(role)
+
     async def platform_layer(self) -> PlatformLayer:
         """A published layer, which notes never take."""
         return PlatformLayer(1, "Layer.")

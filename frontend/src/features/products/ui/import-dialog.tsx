@@ -25,7 +25,8 @@ export function ImportDialog({
         <DialogHeader>
           <DialogTitle>Импорт прайсов</DialogTitle>
           <DialogDescription>
-            Загрузите файлы XLSX, XLS или CSV. Платформа сама разберёт листы, найдёт товары и обновит каталог.
+            Загрузите прайс в любом виде: Excel, CSV, PDF или документ. Платформа сама разберёт листы, найдёт товары и
+            обновит каталог.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">

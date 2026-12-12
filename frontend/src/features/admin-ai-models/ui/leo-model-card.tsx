@@ -15,6 +15,7 @@ import { chooseRoleModel, openRouterSource } from "../model/role-models";
 import { DecisionModelField } from "./decision-model-field";
 import { LeoTemperatureField } from "./leo-temperature-field";
 import { OpenRouterModelPicker } from "./openrouter-model-picker";
+import { PriceImportModelField } from "./price-import-model-field";
 
 /** Leo's own model, the one the agent system reads the platform prompts with. */
 export function LeoModelCard() {
@@ -72,8 +73,8 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
           {primary ? <Badge variant="secondary">{primary.provider}</Badge> : null}
         </CardTitle>
         <CardDescription>
-          Основная модель ведёт разговор и вызывает инструменты; запасная отвечает, если основная недоступна. Модели
-          выбираются из списка OpenRouter.
+          Основная модель ведёт разговор и вызывает инструменты; запасная отвечает, если основная недоступна. Модель
+          импорта дочитывает прайс-листы поставщиков и магазинов. Модели выбираются из списка OpenRouter.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -119,6 +120,7 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
             />
           </div>
           <DecisionModelField />
+          <PriceImportModelField models={models} defaults={defaults} />
           <LeoTemperatureField current={current} />
         </div>
 

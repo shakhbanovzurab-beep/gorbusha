@@ -10,8 +10,6 @@ from typing import cast
 import pytest
 from openpyxl import load_workbook
 
-from gorbusha.core.events.catalog import EventTypes
-from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import Disposition, ObjectInfo, ObjectStorage, PresignedRequest
@@ -24,9 +22,7 @@ from gorbusha.features.catalog.application.catalog_reads import (
 )
 from gorbusha.features.catalog.application.export_files import build_export
 from gorbusha.features.catalog.application.exports import CatalogExports, ExportDraft
-from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.tasks import BuildExportPayload
-from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.domain.places import OfferPlace, PlaceKind
 from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport, Vendor
@@ -34,9 +30,9 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
+from tests.features.catalog.intake_bench import catalog_writer
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
-from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 class Storage:
@@ -145,9 +141,7 @@ async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID]:
                 id=uuid.uuid4(), org_id=org, price_list_id=price_id, status="processing"
             )
         )
-    await PriceListImporter(
-        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
-    )._write(
+    await catalog_writer(db.transactions)._write(
         org,
         price_id,
         ParseResult(

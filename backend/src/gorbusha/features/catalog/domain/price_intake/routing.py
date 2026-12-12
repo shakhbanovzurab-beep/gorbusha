@@ -2,12 +2,12 @@
 
 from typing import Final
 
+from gorbusha.features.catalog.domain.price_intake.amounts import parse_amount
 from gorbusha.features.catalog.domain.price_intake.columns import heuristic_plan
 from gorbusha.features.catalog.domain.price_intake.enums import SheetKind
 from gorbusha.features.catalog.domain.price_intake.regions import detect_region
 from gorbusha.features.catalog.domain.price_intake.sheets import CellValue, RawSheet, text_of
 from gorbusha.features.catalog.domain.price_intake.values import (
-    parse_amount,
     parse_date,
     split_date_prefix,
     trailing_amount,

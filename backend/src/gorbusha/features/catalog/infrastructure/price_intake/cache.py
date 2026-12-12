@@ -1,67 +1,47 @@
-"""A small file cache keyed by a fingerprint, safe for parallel imports."""
+"""The intake's memory of model answers, in the platform's LRU cache.
+
+A sheet with the same structure, or the same batch of lines, gets the same answer without a
+second paid call: the key is a fingerprint of what the model was shown and of the prompt's
+version. The cache is never a source of truth; an unavailable cache is a miss and the model
+is asked again.
+"""
 
 import json
-import os
-import tempfile
-from pathlib import Path
-from typing import Any
+from datetime import timedelta
+from typing import Any, Final
 
 import structlog
 
-from gorbusha.features.catalog.domain.price_intake.sheets import clean_text
+from gorbusha.core.cache.port import Cache, CacheKey
 
 log = structlog.stdlib.get_logger(__name__)
-CACHE_VERSION = 1
+# Форма значений — в имени пространства: новая форма — новое пространство (CacheKey).
+NAMESPACES: Final = {"mappings": "price_intake.mapping.v3", "text": "price_intake.text.v3"}
+TTL: Final = timedelta(days=90)
 
 
-class JsonFileCache:
-    """One JSON document per fingerprint under `root/namespace`."""
+class IntakeCache:
+    """One JSON object per fingerprint in a namespace of the intake."""
 
-    def __init__(self, root: Path) -> None:
-        self._root = root
+    def __init__(self, cache: Cache | None) -> None:
+        self._cache = cache
 
-    def read(self, namespace: str, key: str) -> dict[str, Any] | None:
-        """A cached payload, or None when the key is absent or damaged."""
-        path = self._path(namespace, key)
+    async def read(self, namespace: str, key: str) -> dict[str, Any] | None:
+        """A cached object, or None when it is absent, damaged or the cache is away."""
+        if self._cache is None:
+            return None
+        raw = await self._cache.get(CacheKey(NAMESPACES[namespace], key))
+        if raw is None:
+            return None
         try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
+            payload = json.loads(raw)
+        except ValueError:
             return None
-        except OSError, ValueError:
-            return None
-        if not isinstance(raw, dict) or raw.get("version") != CACHE_VERSION:
-            return None
-        payload = raw.get("payload")
         return payload if isinstance(payload, dict) else None
 
-    def write(self, namespace: str, key: str, payload: dict[str, Any]) -> None:
-        """Atomically replace one entry; a read-only disk never fails the parse."""
-        path = self._path(namespace, key)
-        body = json.dumps(
-            {"version": CACHE_VERSION, "payload": payload},
-            ensure_ascii=False,
-            sort_keys=True,
-        )
-        temporary_path: Path | None = None
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            handle, temporary = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
-            temporary_path = Path(temporary)
-            with os.fdopen(handle, "w", encoding="utf-8") as stream:
-                stream.write(body)
-            temporary_path.replace(path)
-            temporary_path = None
-        except OSError as error:
-            log.warning(
-                "Кэш прайс-парсера не записался",
-                namespace=namespace,
-                error_type=type(error).__name__,
-            )
-        finally:
-            if temporary_path is not None:
-                temporary_path.unlink(missing_ok=True)
-
-    def _path(self, namespace: str, key: str) -> Path:
-        safe_namespace = clean_text(namespace).replace("/", "_")
-        safe_key = clean_text(key).replace("/", "_")
-        return self._root / safe_namespace / f"{safe_key}.json"
+    async def write(self, namespace: str, key: str, payload: dict[str, Any]) -> None:
+        """Keep an object for later imports; a failure only costs a later call."""
+        if self._cache is None:
+            return
+        body = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+        await self._cache.set(CacheKey(NAMESPACES[namespace], key), body.encode(), TTL)

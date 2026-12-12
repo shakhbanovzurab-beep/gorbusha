@@ -27,17 +27,20 @@ class CanonicalRow(BaseModel):
     storage_gb: int | None = Field(default=None, ge=1, le=8192)
     color: str | None = Field(default=None, max_length=120)
     sku: str | None = Field(default=None, max_length=200)
-    price: Decimal = Field(gt=0)
+    # Пусто только у строки списка остатков: она обновляет количество, а не цену.
+    price: Decimal | None = Field(default=None, gt=0)
     currency: str = Field(default="RUB", pattern=CURRENCY_CODE)
     price_type: PriceType
     region: str | None = Field(default=None, pattern=REGION_CODE)
     stock_qty: int | None = Field(default=None, ge=0)
     availability: Availability = Availability.IN_STOCK
     delivery_date: date | None = None
+    category: str | None = Field(default=None, max_length=120)
+    supplier: str | None = Field(default=None, max_length=120)
     raw_name: str = Field(min_length=1, max_length=2000)
     raw_payload: dict[str, Any] = Field(default_factory=dict)
 
-    @field_validator("brand", "color", "sku", mode="before")
+    @field_validator("brand", "color", "sku", "category", "supplier", mode="before")
     @classmethod
     def _blank_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
@@ -62,6 +65,8 @@ class CanonicalRow(BaseModel):
         # Предзаказ не обещает склад: остаток у него всегда пуст.
         if self.availability is Availability.PREORDER and self.stock_qty not in (None, 0):
             raise ValueError("preorder rows cannot carry a positive stock")
+        if self.price is None and self.stock_qty is None:
+            raise ValueError("a row needs a price or a stock quantity")
         return self
 
 

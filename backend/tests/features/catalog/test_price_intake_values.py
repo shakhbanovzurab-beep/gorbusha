@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 
+from gorbusha.features.catalog.domain.price_intake.amounts import parse_amount, parse_money
 from gorbusha.features.catalog.domain.price_intake.enums import StockHint
 from gorbusha.features.catalog.domain.price_intake.products import (
     infer_brand,
@@ -14,7 +15,6 @@ from gorbusha.features.catalog.domain.price_intake.products import (
 )
 from gorbusha.features.catalog.domain.price_intake.regions import detect_region, strip_region
 from gorbusha.features.catalog.domain.price_intake.values import (
-    parse_amount,
     parse_date,
     parse_stock,
     trailing_amount,
@@ -31,6 +31,16 @@ from gorbusha.features.catalog.domain.price_intake.values import (
         ("128GB", None),
         (">5", None),
         ("", None),
+        ("1,299.00", Decimal("1299.00")),
+        ("1.299,00", Decimal("1299.00")),
+        ("$1,299", Decimal("1299")),
+        ("1'299.-", Decimal("1299")),
+        ("12.990", Decimal("12990")),
+        ("12,5", Decimal("12.5")),
+        ("1.299.000", Decimal("1299000")),
+        ("1,2,3", None),
+        ("100-200", None),
+        ("Цена 1000", None),
     ],
 )
 def test_parse_amount(value: object, expected: Decimal | None) -> None:
@@ -106,3 +116,9 @@ def test_sku_detection_rejects_storage_and_short_model_numbers() -> None:
 def test_sheet_brand_wins_over_name_and_generic_sheet_is_ignored() -> None:
     assert infer_brand("A65 F/DS", "Samsung") == "Samsung"
     assert infer_brand("Samsung Galaxy A07s", "Смартфоны") == "Samsung"
+
+
+def test_a_printed_currency_is_kept_with_the_amount() -> None:
+    assert parse_money("99.90 USD") == (Decimal("99.90"), "USD")
+    assert parse_money("12990р.") == (Decimal("12990"), "RUB")
+    assert parse_money("rubber 10") is None

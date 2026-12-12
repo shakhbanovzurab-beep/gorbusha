@@ -53,7 +53,7 @@
     "description": "File Excel atau CSV. Tentukan pemasok untuk setiap file.",
     "drop": "Lepaskan file di sini",
     "or": "atau pilih dari komputer",
-    "formats": "XLSX, XLS, atau CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "Pilih file",
     "supplier": "Pemasok",
     "supplierPlaceholder": "Pilih pemasok",

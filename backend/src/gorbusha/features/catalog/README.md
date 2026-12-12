@@ -26,9 +26,13 @@ Tests: `backend/tests/features/catalog/test_domain.py` and `test_tables.py`.
 - G1.6c follow-up — PDF export with a bundled Unicode font;
 - G2 — orders and drafts build on the catalogue rows and market offers.
 
-The parser accepts header tables and the three block shapes real suppliers send, including brand sheets,
-country names or flags, and inline stock rows. Countries are stored as ISO codes and rendered as Russian
-names in the cabinet.
+Every price list — a supplier's and a store's — is read by one intake (`application/price_intake`,
+published as `PRICE_LIST_READER`, ADR 0096): spreadsheets, CSV and text, HTML tables, PDF and Word.
+The code reads header tables and the block shapes real suppliers send; the model of the
+`price_import` role (Admin > AI models) maps unclear columns and reads what the code could not,
+through `CoreServices.ai`, zero-retention endpoints only. Countries are stored as ISO codes and
+rendered as Russian names in the cabinet; dollars and euros are kept in roubles at the central
+bank's rate.
 
 G1.1–G1.5, G1.6a–c, G1.7a–b and G1.8a–c are in place: tables, import, supplier catalogue reads, markup
 with recompute, the safe store market view, a grammar-only catalogue query, personal saved views,

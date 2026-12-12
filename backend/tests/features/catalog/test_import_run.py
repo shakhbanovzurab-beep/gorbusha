@@ -21,6 +21,7 @@ from gorbusha.features.catalog.infrastructure.records import (
     ProductOffer,
     Vendor,
 )
+from tests.features.catalog.intake_bench import code_reader
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -84,6 +85,7 @@ def importer(db: DatabaseAccess, data: bytes) -> PriceListImporter:
         db.transactions,
         cast("ObjectStorage", Storage(data)),
         EventOutbox(EventTypes([PriceListUpdated, PriceChanged])),
+        code_reader(),
     )
 
 
@@ -122,5 +124,5 @@ async def test_an_unreadable_file_marks_the_list_failed(
         offers = list(await session.scalars(sa.select(ProductOffer)))
 
     assert record is not None
-    assert (record.status, record.error_code) == ("failed", "unsupported_file")
+    assert (record.status, record.error_code) == ("failed", "unreadable_file")
     assert offers == []

@@ -27,6 +27,7 @@ from gorbusha.features.catalog.infrastructure.records import (
 )
 from gorbusha.features.files.contracts import UPLOADS, ClaimedObject
 from gorbusha.features.files.domain.purposes import UploadPurpose
+from tests.features.catalog.intake_bench import code_reader
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 from tests.support.unused_objects import UNUSED_OBJECTS
@@ -207,7 +208,10 @@ async def test_a_list_and_its_offers_move_to_another_supplier(
         org, user, PriceListDraft(first, PriceListKind.PRICE, uuid.uuid4())
     )
     await PriceListImporter(
-        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+        db.transactions,
+        UNUSED_OBJECTS,
+        EventOutbox(EventTypes([PriceListUpdated, PriceChanged])),
+        code_reader(),
     )._write(
         org,
         created.id,

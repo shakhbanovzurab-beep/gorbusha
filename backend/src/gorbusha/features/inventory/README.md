@@ -40,3 +40,10 @@ bought product's settings. The caller names the store panel with `X-Portal-Role`
 The slice owns no order, sale or catalogue row. It reads orders and sales only through
 their contracts and exposes no port of its own. The store frontend reads the API; the
 supplier never sees a store's assortment.
+
+## Price-list import
+
+A store's price list is read by the catalogue's intake (`PRICE_LIST_READER`, ADR 0096) in a
+background task on the bulk queue (`inventory.import_price_list`): `POST /v1/store/products/import`
+answers a job, `GET /v1/store/products/imports/{job_id}` its state, kept a day in Valkey. Rows are
+upserted by SKU; a row without one gets a stable `AUTO-…` SKU from its name.

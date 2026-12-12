@@ -53,7 +53,7 @@
     "description": "Excel or CSV files. Name the supplier for each file.",
     "drop": "Drop files here",
     "or": "or choose them on your computer",
-    "formats": "XLSX, XLS or CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "Choose files",
     "supplier": "Supplier",
     "supplierPlaceholder": "Choose a supplier",

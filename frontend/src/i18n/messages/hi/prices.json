@@ -53,7 +53,7 @@
     "description": "Excel या CSV फ़ाइलें। हर फ़ाइल के लिए सप्लायर बताएं।",
     "drop": "फ़ाइलें यहाँ छोड़ें",
     "or": "या कंप्यूटर से चुनें",
-    "formats": "XLSX, XLS या CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "फ़ाइलें चुनें",
     "supplier": "सप्लायर",
     "supplierPlaceholder": "सप्लायर चुनें",

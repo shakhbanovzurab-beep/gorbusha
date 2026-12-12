@@ -35,6 +35,7 @@ from gorbusha.features.inventory.channels.http.product_schemas import (
     facts_out,
     item_out,
 )
+from gorbusha.features.inventory.infrastructure.import_jobs import ImportJob
 
 
 def build_products_router(
@@ -55,21 +56,36 @@ def build_products_router(
 def _import_routes(
     router: APIRouter, imports: StoreProductImports, dependency: StoreDependency
 ) -> None:
-    @router.post("/import")
+    @router.post("/import", status_code=HTTPStatus.ACCEPTED)
     async def import_products(
         access: Annotated[StoreAccess, Depends(dependency)], body: StoreImportIn
     ) -> StoreImportOut:
-        """Turn the store's uploaded price list into manual products."""
-        summary = await imports.from_upload(access.account_id, access.user_id, body.upload_id)
-        return StoreImportOut(
-            created=summary.created,
-            updated=summary.updated,
-            skipped=summary.skipped,
-            problems=[
-                StoreImportProblemOut(sheet=item.sheet, row=item.row, code=item.code)
-                for item in summary.problems
-            ],
-        )
+        """Start reading the store's uploaded price list into manual products."""
+        job = await imports.start(access.account_id, access.user_id, body.upload_id)
+        return import_out(job)
+
+    @router.get("/imports/{job_id}")
+    async def import_status(
+        access: Annotated[StoreAccess, Depends(dependency)], job_id: UUID
+    ) -> StoreImportOut:
+        """How far the price-list import got; its counts and skipped rows once done."""
+        return import_out(await imports.job(access.account_id, job_id))
+
+
+def import_out(job: ImportJob) -> StoreImportOut:
+    """The contract's view of an import job."""
+    return StoreImportOut(
+        id=job.id,
+        status=job.status,
+        created=job.created,
+        updated=job.updated,
+        skipped=job.skipped,
+        problems=[
+            StoreImportProblemOut(sheet=item.sheet, row=item.row, code=item.code)
+            for item in job.problems
+        ],
+        error=job.error,
+    )
 
 
 def _bulk_routes(router: APIRouter, products: StoreProducts, dependency: StoreDependency) -> None:

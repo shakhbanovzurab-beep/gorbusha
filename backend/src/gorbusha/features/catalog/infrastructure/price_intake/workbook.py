@@ -1,55 +1,23 @@
-"""Reading .xls/.xlsx workbooks with python-calamine into normalized sheets."""
+"""Reading spreadsheets (.xlsx, .xlsm, .xlsb, .xls, .ods) with python-calamine into sheets."""
 
 import io
 from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
-from pathlib import Path
-from typing import Final
 
 from python_calamine import CalamineWorkbook
 
-from gorbusha.features.catalog.domain.price_intake.sheets import (
-    CellValue,
-    RawSheet,
-    WorkbookData,
-    clean_text,
-)
-
-EXCEL_EXTENSIONS: Final = frozenset({".xls", ".xlsx", ".xlsm"})
+from gorbusha.features.catalog.application.price_intake.contracts import WorkbookReadError
+from gorbusha.features.catalog.domain.price_intake.sheets import CellValue, RawSheet, clean_text
 
 
-class WorkbookReadError(RuntimeError):
-    """The file is not a readable Excel workbook."""
-
-    def __init__(self, code: str) -> None:
-        super().__init__(code)
-        self.code = code
-
-
-class CalamineWorkbookReader:
-    """The single ingestion adapter: file bytes in, normalized sheets out."""
-
-    def read(self, path: Path) -> WorkbookData:
-        """Read a workbook from disk and expand its merged cells."""
-        if path.suffix.casefold() not in EXCEL_EXTENSIONS:
-            raise WorkbookReadError("unsupported_file")
-        try:
-            data = path.read_bytes()
-        except OSError as error:
-            raise WorkbookReadError("file_unreadable") from error
-        return self.read_bytes(path.name, data)
-
-    def read_bytes(self, filename: str, data: bytes) -> WorkbookData:
-        """Read workbook bytes; the filename is kept as context for every row."""
-        if Path(filename).suffix.casefold() not in EXCEL_EXTENSIONS:
-            raise WorkbookReadError("unsupported_file")
-        try:
-            workbook = CalamineWorkbook.from_filelike(io.BytesIO(data))
-        except Exception as error:  # calamine has its own error hierarchy
-            raise WorkbookReadError("unreadable_file") from error
-        sheets = tuple(_sheet(workbook, name) for name in workbook.sheet_names)
-        return WorkbookData(filename=filename, sheets=sheets)
+def read_spreadsheet(data: bytes) -> tuple[RawSheet, ...]:
+    """Every sheet of a workbook with its merged cells expanded; blocking, run in a thread."""
+    try:
+        workbook = CalamineWorkbook.from_filelike(io.BytesIO(data))
+        return tuple(_sheet(workbook, name) for name in workbook.sheet_names)
+    except Exception as error:  # у calamine своя иерархия ошибок, она не экспортируется
+        raise WorkbookReadError("unreadable_file") from error
 
 
 def _sheet(workbook: CalamineWorkbook, name: str) -> RawSheet:

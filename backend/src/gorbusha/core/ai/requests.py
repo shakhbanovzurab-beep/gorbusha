@@ -81,6 +81,19 @@ class ReasoningEffort(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class ResponseSchema:
+    """The JSON Schema a whole answer must match (strict structured output)."""
+
+    name: str
+    schema: dict[str, Any]
+
+    def __post_init__(self) -> None:
+        if not 1 <= len(self.name) <= 64 or not self.name.replace("_", "").isalnum():
+            message = "имя схемы ответа — латиница, цифры и подчёркивание, до 64 символов"
+            raise ValueError(message)
+
+
+@dataclass(frozen=True, slots=True)
 class ChatRequest:
     """A conversation for a chat model and how to answer it."""
 
@@ -94,6 +107,10 @@ class ChatRequest:
     web_search_results: int = 0
     # Сколько модель рассуждает перед ответом; None — как решит провайдер.
     reasoning: ReasoningEffort | None = None
+    # Ответ — один JSON-объект по схеме; провайдер выбирается только из умеющих её держать.
+    response_schema: ResponseSchema | None = None
+    # Только эндпоинты с нулевым хранением: данные аккаунта не остаются у провайдера.
+    zero_retention: bool = False
 
     def __post_init__(self) -> None:
         if not self.messages:

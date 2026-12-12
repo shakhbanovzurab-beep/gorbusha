@@ -43,6 +43,9 @@ def ceilings_of(settings: SpendSettings) -> Ceilings:
         PlatformAccount.SHOP_ASSISTANT.value: (
             settings.ai_shop_assistant_hourly_usd, settings.ai_shop_assistant_daily_usd,
         ),
+        PlatformAccount.PRICE_IMPORT.value: (
+            settings.ai_price_import_hourly_usd, settings.ai_price_import_daily_usd,
+        ),
         PlatformAccount.SYSTEM.value: (settings.ai_system_hourly_usd, settings.ai_system_daily_usd),
     }  # fmt: skip
     return Ceilings(

@@ -108,14 +108,22 @@ class SpendReports:
         self._business = business
 
     async def summary(
-        self, group: SummaryGroup, period: ReportPeriod, at: datetime
+        self,
+        group: SummaryGroup,
+        period: ReportPeriod,
+        at: datetime,
+        *,
+        without: tuple[str, ...] = (),
     ) -> tuple[SummaryRow, ...]:
-        """Calls and money per provider, model or feature, the largest spend first."""
+        """Calls and money per provider, model or feature, the largest spend first; `without`
+        leaves out the calls of these features, which a screen shows on their own line."""
         column = getattr(ProviderCost, group.value)
         statement = select(
             column, func.count(), func.sum(ProviderCost.cost_usd),
             func.sum(ProviderCost.cost_rub), func.count() - func.count(ProviderCost.cost_rub),
         ).group_by(column)  # fmt: skip
+        if without:
+            statement = statement.where(ProviderCost.feature.not_in(without))
         if period is ReportPeriod.TODAY:
             statement = statement.where(ProviderCost.created_at >= self._business.day_window(at)[0])
         elif period is ReportPeriod.MONTH:

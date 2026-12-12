@@ -121,6 +121,10 @@ class Routes:
         """Studio's route."""
         return await self.studio.route_of(session, who, role, chosen, needs)
 
+    async def platform_route(self, role: ModelRole) -> ModelRoute:
+        """No platform role in Leo's turns."""
+        raise ModelRoleUnconfiguredError(role)
+
 
 class Plans:
     """Every person is on a paid plan without frontier models."""

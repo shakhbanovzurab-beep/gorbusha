@@ -61,6 +61,15 @@ export async function importProducts(uploadId: string): Promise<StoreImportOut> 
   );
 }
 
+export async function importStatus(jobId: string): Promise<StoreImportOut> {
+  return dataOf(
+    apiClient.GET("/v1/store/products/imports/{job_id}", {
+      headers: STORE,
+      params: { path: { job_id: jobId } },
+    }),
+  );
+}
+
 export interface BulkRefOut {
   id?: string;
   product_id?: string;

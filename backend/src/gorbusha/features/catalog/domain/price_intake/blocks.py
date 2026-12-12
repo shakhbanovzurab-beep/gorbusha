@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from pydantic import ValidationError
 
+from gorbusha.features.catalog.domain.price_intake.amounts import parse_amount
 from gorbusha.features.catalog.domain.price_intake.compose import RowSpec, make_row
 from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType
 from gorbusha.features.catalog.domain.price_intake.models import (
@@ -26,7 +27,6 @@ from gorbusha.features.catalog.domain.price_intake.sheets import (
     text_of,
 )
 from gorbusha.features.catalog.domain.price_intake.values import (
-    parse_amount,
     parse_date,
     split_date_prefix,
     trailing_amount,

@@ -18,6 +18,8 @@ class PriceType(StrEnum):
     WHOLESALE = "wholesale"
     PURCHASE = "purchase"
     PREORDER = "preorder"
+    # A bare «Цена» or «Price»: the reader of the list decides what it means for them.
+    BASE = "base"
 
 
 class Availability(StrEnum):

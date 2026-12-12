@@ -16,7 +16,7 @@ class RowSpec:
     """Everything a parser knows before the canonical row is normalized."""
 
     raw_name: str
-    price: Decimal
+    price: Decimal | None
     price_type: PriceType
     name: str | None = None
     brand: str | None = None
@@ -27,6 +27,8 @@ class RowSpec:
     stock_qty: int | None = None
     availability: Availability = Availability.IN_STOCK
     delivery_date: date | None = None
+    category: str | None = None
+    supplier: str | None = None
     raw_payload: dict[str, Any] = field(default_factory=dict)
 
 
@@ -54,6 +56,8 @@ def make_row(spec: RowSpec) -> CanonicalRow:
         stock_qty=stock_qty,
         availability=spec.availability,
         delivery_date=spec.delivery_date,
+        category=(spec.category or "")[:120] or None,
+        supplier=(spec.supplier or "")[:120] or None,
         raw_name=clean_text(spec.raw_name),
         raw_payload=payload,
     )

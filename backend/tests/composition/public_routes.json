@@ -217,6 +217,7 @@
     "GET /v1/store/markup",
     "GET /v1/store/product-categories",
     "GET /v1/store/products",
+    "GET /v1/store/products/imports/{job_id}",
     "GET /v1/stores",
     "GET /v1/studio/context",
     "GET /v1/studio/models",

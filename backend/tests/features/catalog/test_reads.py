@@ -27,6 +27,7 @@ from gorbusha.features.catalog.infrastructure.records import (
     PriceListImport,
     Vendor,
 )
+from tests.features.catalog.intake_bench import code_reader
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 from tests.support.unused_objects import UNUSED_OBJECTS
@@ -100,7 +101,10 @@ async def seed(db: DatabaseAccess) -> uuid.UUID:
                 )
             )
     importer = PriceListImporter(
-        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
+        db.transactions,
+        UNUSED_OBJECTS,
+        EventOutbox(EventTypes([PriceListUpdated, PriceChanged])),
+        code_reader(),
     )
     await importer._write(
         org,

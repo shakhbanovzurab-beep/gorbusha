@@ -34,7 +34,7 @@ class TextContext:
     """What the text parser needs from the file and the router."""
 
     default_year: int
-    price_type: PriceType = PriceType.RETAIL
+    price_type: PriceType = PriceType.BASE
     availability: Availability = Availability.IN_STOCK
     sheet_brand: str | None = None
 

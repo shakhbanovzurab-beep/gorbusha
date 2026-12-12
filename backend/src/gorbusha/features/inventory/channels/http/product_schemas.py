@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -139,12 +139,19 @@ class BulkResultOut(BaseModel):
 
 
 class StoreImportOut(BaseModel):
-    """What the price-list import changed."""
+    """A price-list import: how far it got, then what it changed and skipped.
 
+    `status` is `processing` while the file is read, then `done` or `failed`; a failed
+    import names its reason in `error`.
+    """
+
+    id: UUID
+    status: Literal["processing", "done", "failed"]
     created: int
     updated: int
     skipped: int
     problems: list[StoreImportProblemOut]
+    error: str | None = None
 
 
 class ProductsQueryIn(BaseModel):

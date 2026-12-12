@@ -53,7 +53,7 @@
     "description": "Excel veya CSV dosyaları. Her dosya için tedarikçiyi belirt.",
     "drop": "Dosyaları buraya bırak",
     "or": "veya bilgisayarından seç",
-    "formats": "XLSX, XLS veya CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "Dosya seç",
     "supplier": "Tedarikçi",
     "supplierPlaceholder": "Tedarikçi seç",

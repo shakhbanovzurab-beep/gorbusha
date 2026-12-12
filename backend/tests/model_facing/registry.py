@@ -27,14 +27,14 @@ from gorbusha.features.agent.infrastructure.eval_prompts import JUDGE_TEXTS
 from gorbusha.features.agent.infrastructure.prompts import PROMPT_TEXTS as AGENT_PROMPTS
 from gorbusha.features.agent.infrastructure.voice_prompts import VOICE_PROMPT_TEXTS
 from gorbusha.features.capture.infrastructure.voice_texts import VOICE_TEXTS
-from gorbusha.features.catalog.domain.price_intake.headers import ColumnPlan
-from gorbusha.features.catalog.infrastructure.price_intake.mapping import (
+from gorbusha.features.catalog.infrastructure.price_intake.mapping_prompt import (
     PROMPT_TEXTS as PRICE_MAPPING_TEXTS,
 )
+from gorbusha.features.catalog.infrastructure.price_intake.mapping_prompt import mapping_schema
 from gorbusha.features.catalog.infrastructure.price_intake.text_prompt import (
     PROMPT_TEXTS as PRICE_TEXT_TEXTS,
 )
-from gorbusha.features.catalog.infrastructure.price_intake.text_schema import ExtractionBatch
+from gorbusha.features.catalog.infrastructure.price_intake.text_prompt import extraction_schema
 from gorbusha.features.decisions.domain.policies import policy_wording
 from gorbusha.features.decisions.infrastructure.generation_texts import generation_texts
 from gorbusha.features.memory.infrastructure.embeddings import EMBEDDING_TEXTS
@@ -100,7 +100,9 @@ MODEL_FACING_SOURCES: tuple[ModelFacingSource, ...] = (
     ModelFacingSource(owner="catalog", name="price mapping", collect=lambda: PRICE_MAPPING_TEXTS),
     ModelFacingSource(owner="catalog", name="price text", collect=lambda: PRICE_TEXT_TEXTS),
     ModelFacingSource(
-        owner="catalog", name="price schemas", collect=lambda: [ColumnPlan, ExtractionBatch]
+        owner="catalog",
+        name="price schemas",
+        collect=lambda: [mapping_schema(), extraction_schema()],
     ),
     ModelFacingSource(owner="decisions", name="Jev questions", collect=lambda: [policy_wording()]),
     ModelFacingSource(owner="decisions", name="dataset tools", collect=generation_texts),

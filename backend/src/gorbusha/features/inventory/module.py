@@ -5,6 +5,8 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.tasks.declaration import TaskHandler
+from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
 from gorbusha.features.files.contracts import UPLOADS
 from gorbusha.features.inventory.application.analytics import InventoryAnalyticsReader
 from gorbusha.features.inventory.application.categories import StoreCategories
@@ -12,12 +14,14 @@ from gorbusha.features.inventory.application.imports import StoreProductImports
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
+from gorbusha.features.inventory.application.tasks import IMPORT_PRICE_LIST
 from gorbusha.features.inventory.channels.http.categories import build_categories_router
 from gorbusha.features.inventory.channels.http.markup import build_markup_router
 from gorbusha.features.inventory.channels.http.pdf_export import build_pdf_router
 from gorbusha.features.inventory.channels.http.products import build_products_router
 from gorbusha.features.inventory.contracts.analytics import INVENTORY_ANALYTICS
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
+from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
 from gorbusha.features.inventory.infrastructure.records import STORE_PRODUCT_MODELS
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
 from gorbusha.features.sales.contracts.inventory import STORE_SALES
@@ -27,7 +31,12 @@ from gorbusha.features.sales.contracts.inventory import STORE_SALES
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The store's assortment over its orders, sales and settings."""
     products = StoreProducts(services.transactions, services.ports)
-    imports = StoreProductImports(services.transactions, services.ports, services.objects)
+    imports = StoreProductImports(
+        services.transactions,
+        services.ports,
+        (services.objects, ImportJobs(services.valkey)),
+        services.tasks,
+    )
     categories = StoreCategories(services.transactions)
     markups = StoreMarkups(services.transactions)
     yield FeatureParts(
@@ -41,6 +50,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             STORE_ASSORTMENT.bind(StoreAssortmentReader(products)),
             INVENTORY_ANALYTICS.bind(InventoryAnalyticsReader(products)),
         ),
+        task_handlers=(TaskHandler(IMPORT_PRICE_LIST, imports.run),),
     )
 
 
@@ -48,5 +58,5 @@ INVENTORY: Final = FeatureModule(
     name="inventory",
     build=build,
     models=STORE_PRODUCT_MODELS,
-    requires=(STORE_PURCHASES, STORE_SALES, UPLOADS),
+    requires=(STORE_PURCHASES, STORE_SALES, UPLOADS, PRICE_LIST_READER),
 )

@@ -34,6 +34,7 @@ from gorbusha.features.studio.domain.model_settings import call_settings
 from gorbusha.features.studio.domain.roles import (
     BACKGROUND_ROLES,
     LEO_TEMPERATURE,
+    PLATFORM_ROLES,
     PLATFORM_SETTINGS,
     ModelCapability,
     ModelRole,
@@ -99,6 +100,21 @@ class StudioModelRoutes:
         finally:
             self._metrics.resolved(role, time.perf_counter() - started)
 
+    async def platform_route(self, role: ModelRole) -> ModelRoute:
+        """The operator's default of a platform role and its fallbacks; no person, no plan."""
+        catalogue = await self._snapshot.catalogue()
+        try:
+            picked = pick(role, None, frozenset(), catalogue, frontier_on_plan=True)
+        except RoleUnservedError as error:
+            self._metrics.unconfigured(role)
+            raise ModelRoleUnconfiguredError(role) from error
+        models = route_models(picked, role, frozenset(), catalogue)
+        return ModelRoute(
+            ref(models.primary),
+            tuple(ref(model) for model in models.fallbacks),
+            ref(models.standard) if models.standard is not None else None,
+        )
+
     async def _route(
         self,
         session: AsyncSession,
@@ -155,7 +171,7 @@ class StudioModelRoutes:
             set_by_operator = tuned.temperature if tuned is not None else None
             temperature = LEO_TEMPERATURE if set_by_operator is None else set_by_operator
             return replace(PLATFORM_SETTINGS, temperature=temperature)
-        if role is ModelRole.TRANSCRIPT:
+        if role in PLATFORM_ROLES:
             return PLATFORM_SETTINGS
         prompt_role = PromptRole(role.value)
         stored = await role_settings(session, person.user_id, prompt_role)

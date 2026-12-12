@@ -53,7 +53,7 @@
     "description": "Excel または CSV ファイルです。ファイルごとに仕入先を指定してください。",
     "drop": "ファイルをここにドロップ",
     "or": "またはパソコンから選択",
-    "formats": "XLSX、XLS、CSV",
+    "formats": "XLSX、XLS、ODS、CSV、PDF、DOCX、TXT",
     "choose": "ファイルを選択",
     "supplier": "仕入先",
     "supplierPlaceholder": "仕入先を選択",

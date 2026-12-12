@@ -53,7 +53,7 @@
     "description": "Excel 또는 CSV 파일이에요. 파일마다 공급업체를 지정해요.",
     "drop": "파일을 여기에 끌어다 놓기",
     "or": "또는 컴퓨터에서 선택",
-    "formats": "XLSX, XLS, CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "파일 선택",
     "supplier": "공급업체",
     "supplierPlaceholder": "공급업체 선택",

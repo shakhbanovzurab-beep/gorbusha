@@ -53,7 +53,7 @@
     "description": "Tệp Excel hoặc CSV. Chọn nhà cung cấp cho từng tệp.",
     "drop": "Kéo tệp vào đây",
     "or": "hoặc chọn trên máy tính",
-    "formats": "XLSX, XLS hoặc CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "Chọn tệp",
     "supplier": "Nhà cung cấp",
     "supplierPlaceholder": "Chọn nhà cung cấp",

@@ -53,7 +53,7 @@
     "description": "Excel- oder CSV-Dateien. Gib für jede Datei den Lieferanten an.",
     "drop": "Dateien hier ablegen",
     "or": "oder wähle sie auf deinem Computer",
-    "formats": "XLSX, XLS oder CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "Dateien auswählen",
     "supplier": "Lieferant",
     "supplierPlaceholder": "Lieferant auswählen",

@@ -6,7 +6,7 @@ import { Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { isPriceFile, type PriceList } from "@/features/prices/domain/contracts";
+import { isPriceFile, PRICE_FILE_ACCEPT, type PriceList } from "@/features/prices/domain/contracts";
 import { usePricesStore } from "@/features/prices/model/prices-store";
 import { DeletePriceDialog } from "@/features/prices/ui/delete-price-dialog";
 import { PricesTable } from "@/features/prices/ui/prices-table";
@@ -112,7 +112,7 @@ export function PriceListsTab({
       <input
         ref={input}
         type="file"
-        accept=".xlsx,.xls,.csv"
+        accept={PRICE_FILE_ACCEPT}
         aria-label="Файл прайса"
         className="sr-only"
         tabIndex={-1}
@@ -122,7 +122,7 @@ export function PriceListsTab({
           event.target.value = "";
           if (!file || !target) return;
           if (!isPriceFile(file.name)) {
-            toast.error("Поддерживаются только файлы XLSX, XLS и CSV");
+            toast.error("Этот формат не поддерживается: загрузите таблицу, CSV, PDF или документ");
             return;
           }
           void replaceFile(target.id, file).catch(() => toast.error("Не удалось заменить прайс"));

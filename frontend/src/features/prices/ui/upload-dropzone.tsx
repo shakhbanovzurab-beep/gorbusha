@@ -7,6 +7,7 @@ import { UploadCloud } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { PRICE_FILE_ACCEPT } from "@/features/prices/domain/contracts";
 
 /** The drop target of the upload dialog: drag files here, or open the system picker. */
 export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }) {
@@ -53,7 +54,7 @@ export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }
         ref={input}
         type="file"
         multiple
-        accept=".xlsx,.xls,.csv"
+        accept={PRICE_FILE_ACCEPT}
         aria-label={t("uploadDialog.choose")}
         className="sr-only"
         tabIndex={-1}

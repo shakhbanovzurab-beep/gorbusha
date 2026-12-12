@@ -1,167 +1,104 @@
-"""The model adapter, its structured-output fallbacks and the text-extraction cache."""
+"""The intake's model calls: through the platform's port, cached, bounded, checked."""
 
 import json
-from collections.abc import Callable
-from pathlib import Path
-from typing import Any
+from datetime import timedelta
+from decimal import Decimal
+from typing import Any, cast
 
-import httpx
 import pytest
-from pydantic import SecretStr
 
+from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, PlatformAccount, Provider
+from gorbusha.core.ai.errors import AiCallError, AiFailure
+from gorbusha.core.ai.port import AiProviders
+from gorbusha.core.ai.requests import ChatRequest
+from gorbusha.core.ai.results import ChatResult, Usage
 from gorbusha.features.catalog.application.price_intake.contracts import SupplierContext
-from gorbusha.features.catalog.domain.price_intake.enums import Availability
+from gorbusha.features.catalog.application.price_intake.repair import repaired
+from gorbusha.features.catalog.domain.price_intake.columns import heuristic_plan, parse_table
+from gorbusha.features.catalog.domain.price_intake.enums import PriceType
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet
-from gorbusha.features.catalog.infrastructure.price_intake.cache import JsonFileCache
+from gorbusha.features.catalog.infrastructure.price_intake.build import fallback_route
+from gorbusha.features.catalog.infrastructure.price_intake.cache import IntakeCache
 from gorbusha.features.catalog.infrastructure.price_intake.llm import (
-    OpenRouterClient,
+    FEATURE,
+    CallLimits,
+    PlatformModelClient,
     StructuredLlmError,
 )
 from gorbusha.features.catalog.infrastructure.price_intake.settings import PriceParserSettings
 from gorbusha.features.catalog.infrastructure.price_intake.text import LlmTextExtractor
+from tests.features.catalog.test_price_intake_pipeline import MemoryCache
+
+ROUTE = ModelRoute(ModelRef(Provider.OPENROUTER, "deepseek/deepseek-v4-flash"))
+CONTEXT = SupplierContext("price.xlsx", "price", 2026)
 
 
-def _settings(models: str = "deepseek/deepseek-v4-flash") -> PriceParserSettings:
-    return PriceParserSettings(
-        api_key=SecretStr("test-key"),
-        models=models,
-        max_retries=0,
-        cache_dir=Path(".cache/test"),
+class Port:
+    """The model port: records what it was asked and answers one text."""
+
+    def __init__(self, text: str = "{}", failure: AiFailure | None = None) -> None:
+        self.text = text
+        self.failure = failure
+        self.calls: list[tuple[CallContext, ChatRequest]] = []
+
+    async def chat(
+        self, context: CallContext, route: ModelRoute, request: ChatRequest
+    ) -> ChatResult:
+        self.calls.append((context, request))
+        if self.failure is not None:
+            raise AiCallError(self.failure)
+        return ChatResult(self.text, (), "stop", route.primary, Usage(10, 0, 10))
+
+
+async def _route() -> ModelRoute | None:
+    return ROUTE
+
+
+def _client(port: Port) -> PlatformModelClient:
+    return PlatformModelClient(
+        cast("AiProviders", port), _route, CallLimits(timedelta(seconds=30), 4096)
     )
 
 
-def _answer(content: str) -> httpx.Response:
-    return httpx.Response(
-        200,
-        json={"choices": [{"message": {"content": content}, "finish_reason": "stop"}]},
-    )
+async def test_a_call_is_metered_zero_retention_and_strict() -> None:
+    port = Port('```json\n{"items": []}\n```')
+    answer = await _client(port).complete_json(
+        schema_name="price_line_extraction", schema={"type": "object"}, system="S", user="U",
+        max_tokens=9000,
+    )  # fmt: skip
+    assert answer == {"items": []}
+    context, request = port.calls[0]
+    assert (context.feature, context.platform_account) == (FEATURE, PlatformAccount.PRICE_IMPORT)
+    assert request.zero_retention
+    assert request.response_schema is not None
+    assert request.response_schema.name == "price_line_extraction"
+    assert (request.temperature, request.max_output_tokens) == (0.0, 4096)
 
 
-def _client(
-    handler: Callable[[httpx.Request], httpx.Response],
-    settings: PriceParserSettings | None = None,
-) -> tuple[OpenRouterClient, httpx.AsyncClient]:
-    settings = settings or _settings()
-    transport = httpx.MockTransport(handler)
-    http = httpx.AsyncClient(
-        transport=transport,
-        base_url=settings.base_url.rstrip("/") + "/",
-    )
-    return OpenRouterClient(settings, http), http
-
-
-async def test_structured_call_returns_json_object() -> None:
-    client, http = _client(lambda request: _answer('{"answer": "ok"}'))
-    try:
-        result = await client.complete_json(
-            schema_name="probe",
-            schema={"type": "object"},
-            system="system",
-            user="user",
-            max_tokens=10,
+async def test_a_failed_call_is_a_coded_error() -> None:
+    port = Port(failure=AiFailure.MODEL_UNAVAILABLE)
+    with pytest.raises(StructuredLlmError) as raised:
+        await _client(port).complete_json(
+            schema_name="x", schema={}, system="S", user="U", max_tokens=10
         )
-    finally:
-        await http.aclose()
-    assert result == {"answer": "ok"}
+    assert raised.value.code == AiFailure.MODEL_UNAVAILABLE.value
 
 
-async def test_json_schema_falls_back_to_json_object() -> None:
-    calls: list[str] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        body = request.content.decode()
-        calls.append(body)
-        if '"json_schema"' in body:
-            return httpx.Response(400, json={"error": "unsupported"})
-        return _answer('{"answer": "fallback"}')
-
-    client, http = _client(handler)
-    try:
-        result = await client.complete_json(
-            schema_name="probe",
-            schema={"type": "object"},
-            system="system",
-            user="user",
-            max_tokens=10,
-        )
-    finally:
-        await http.aclose()
-    assert result == {"answer": "fallback"}
-    assert len(calls) == 2
-    assert '"json_schema"' in calls[0]
-    assert '"json_object"' in calls[1]
+def test_the_settings_route_names_the_fallbacks() -> None:
+    route = fallback_route(("deepseek/deepseek-v4-flash", "z-ai/glm-5.3-flash"))
+    assert route is not None
+    assert route.primary.model == "deepseek/deepseek-v4-flash"
+    assert [model.model for model in route.fallbacks] == ["z-ai/glm-5.3-flash"]
+    assert fallback_route(()) is None
 
 
-async def test_model_fallback_after_an_invalid_answer() -> None:
-    attempts: list[str] = []
+class Lines:
+    """A model that reads every line it is shown as one offer, and counts its calls."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        body = request.content.decode()
-        attempts.append(body)
-        if "bad/model" in body:
-            return _answer("not json")
-        return _answer('{"answer": "second"}')
-
-    client, http = _client(handler, _settings("bad/model,deepseek/deepseek-v4-flash"))
-    try:
-        result = await client.complete_json(
-            schema_name="probe",
-            schema={"type": "object"},
-            system="system",
-            user="user",
-            max_tokens=10,
-        )
-    finally:
-        await http.aclose()
-    assert result == {"answer": "second"}
-    assert len(attempts) == 2
-
-
-async def test_deepseek_reasoning_is_disabled_but_glm_keeps_it() -> None:
-    bodies: list[dict[str, Any]] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        bodies.append(json.loads(request.content))
-        return _answer('{"answer": "ok"}')
-
-    deepseek, deepseek_http = _client(handler)
-    try:
-        await deepseek.complete_json(
-            schema_name="probe",
-            schema={"type": "object"},
-            system="system",
-            user="user",
-            max_tokens=10,
-        )
-    finally:
-        await deepseek_http.aclose()
-    glm, glm_http = _client(handler, _settings("z-ai/glm-5.3-flash"))
-    try:
-        await glm.complete_json(
-            schema_name="probe",
-            schema={"type": "object"},
-            system="system",
-            user="user",
-            max_tokens=10,
-        )
-    finally:
-        await glm_http.aclose()
-    assert bodies[0]["reasoning"] == {"enabled": False}
-    assert bodies[1]["reasoning"] == {"enabled": True, "effort": "minimal"}
-
-
-async def test_key_is_read_from_the_openrouter_variable(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OPENROUTER_API_KEY", "present")
-    settings = PriceParserSettings()
-    assert settings.has_key
-
-
-class _ExtractorClient:
-    """A model that returns one known offer for one known line."""
-
-    def __init__(self) -> None:
+    def __init__(self, prices: dict[int, int]) -> None:
+        self.prices = prices
         self.calls = 0
-        self.fail = False
+        self.shown: list[list[int]] = []
 
     async def complete_json(
         self,
@@ -172,66 +109,124 @@ class _ExtractorClient:
         user: str,
         max_tokens: int,
     ) -> dict[str, Any]:
+        del schema_name, schema, system, max_tokens
         self.calls += 1
-        if self.fail:
-            raise StructuredLlmError("provider_unavailable", 503)
+        lines = json.loads(user.split("Lines:\n", 1)[1].split("\n\n", 1)[0])
+        self.shown.append([line["row"] for line in lines])
         return {
             "items": [
                 {
-                    "row": 1,
-                    "name": "iPhone 15",
+                    "row": line["row"],
+                    "name": "iPhone 16 Pro 256GB Desert",
                     "brand": "Apple",
-                    "ram_gb": None,
-                    "storage_gb": None,
-                    "color": None,
                     "sku": None,
-                    "price": "51700",
-                    "currency": "RUB",
-                    "region": "IN",
+                    "prices": [
+                        {
+                            "amount": self.prices[line["row"]],
+                            "price_type": "base",
+                            "currency": "RUB",
+                        }
+                    ],
+                    "region": "IN" if line["row"] == 2 else "US",
                     "stock_qty": None,
                     "availability": "in_stock",
                     "delivery_date": None,
+                    "storage_gb": None,
+                    "ram_gb": None,
+                    "color": None,
+                    "category": None,
                 }
+                for line in lines
+                if line["row"] in self.prices
             ]
         }
 
-    async def aclose(self) -> None:
-        return None
+
+def _extractor(model: Lines, settings: PriceParserSettings | None = None) -> LlmTextExtractor:
+    return LlmTextExtractor(model, IntakeCache(MemoryCache()), settings or PriceParserSettings())
 
 
-def _stock_sheet() -> RawSheet:
-    return RawSheet("Лист1", (("15 128GB Black 🇮🇳 51 700",),))
+async def test_flag_lines_are_read_with_the_product_above_them() -> None:
+    sheet = RawSheet("Apple", (("16 Pro 256 Desert",), ("🇮🇳 104500",), ("🇺🇸 101000",)))
+    model = Lines({2: 104500, 3: 101000})
+    outcome = await _extractor(model).extract(sheet, CONTEXT)
+    assert sorted((row.region, row.price) for row in outcome.rows) == [
+        ("IN", Decimal(104500)),
+        ("US", Decimal(101000)),
+    ]
+    assert outcome.used_llm
 
 
-async def test_text_extraction_fills_storage_from_the_line_and_caches(tmp_path: Path) -> None:
-    client = _ExtractorClient()
-    settings = PriceParserSettings(cache_dir=tmp_path, batch_size=10)
-    extractor = LlmTextExtractor(client, JsonFileCache(tmp_path), settings)
-    context = SupplierContext("stock.xlsx", "supplier", 2026)
-    first = await extractor.extract(_stock_sheet(), context)
-    second = await extractor.extract(_stock_sheet(), context)
-    assert len(first.rows) == 1
-    row = first.rows[0]
-    assert (row.model, row.storage_gb, row.color, row.region) == (
-        "iPhone 15",
-        128,
-        "Black",
-        "IN",
-    )
-    assert (row.availability, first.used_llm) == (Availability.IN_STOCK, True)
+async def test_a_second_read_of_the_same_lines_is_cached() -> None:
+    model = Lines({1: 69990})
+    extractor = _extractor(model)
+    lines = ((1, "iPhone 16 Pro 256GB 69 990"),)
+    first = await extractor.read_lines("Лист", lines, CONTEXT)
+    second = await extractor.read_lines("Лист", lines, CONTEXT)
+    assert (len(first.rows), len(second.rows), model.calls) == (1, 1, 1)
     assert second.cache_hit
-    assert not second.used_llm
-    assert client.calls == 1
 
 
-async def test_text_extraction_falls_back_when_the_model_is_down(tmp_path: Path) -> None:
-    client = _ExtractorClient()
-    client.fail = True
-    settings = PriceParserSettings(cache_dir=tmp_path, batch_size=10)
-    extractor = LlmTextExtractor(client, JsonFileCache(tmp_path), settings)
-    outcome = await extractor.extract(
-        _stock_sheet(), SupplierContext("stock.xlsx", "supplier", 2026)
+async def test_context_lines_are_shown_but_not_read() -> None:
+    model = Lines({3: 101000, 1: 1})
+    lines = ((1, "16 Pro 256 Desert"), (2, "note"), (3, "🇺🇸 101000"))
+    outcome = await _extractor(model).read_lines("Лист", lines, CONTEXT, frozenset({3}))
+    assert model.shown == [[1, 2, 3]]
+    assert [row.raw_payload["source_row"] for row in outcome.rows] == [3]
+
+
+async def test_the_file_budget_bounds_the_model_rows() -> None:
+    model = Lines(dict.fromkeys(range(1, 11), 1000))
+    lines = tuple((number, f"item {number} 1000") for number in range(1, 11))
+    outcome = await _extractor(
+        model, PriceParserSettings(max_model_rows=4, batch_size=5)
+    ).read_lines("Лист", lines, CONTEXT)
+    assert len(outcome.rows) == 4
+
+
+async def test_table_rows_the_code_missed_are_read_with_their_headers() -> None:
+    sheet = RawSheet(
+        "Прайс",
+        (
+            ("Наименование", "Цена", "Остаток"),
+            ("iPhone 16 128GB", "69 990", 2),
+            ("AirPods 4", "по запросу 12990", ""),
+        ),
     )
-    assert len(outcome.rows) == 1
-    assert outcome.rows[0].storage_gb == 128
-    assert not outcome.used_llm
+    plan = heuristic_plan(sheet)
+    assert plan is not None
+    outcome = parse_table(sheet, plan, 2026)
+    assert [entry.row for entry in outcome.quarantine] == [3]
+    model = Lines({3: 12990})
+    done = await repaired(
+        _extractor(model), sheet, CONTEXT, (outcome.rows, outcome.quarantine), plan
+    )
+    assert not done.quarantine
+    assert len(done.rows) == 2
+    assert model.shown == [[2, 3]]
+    assert done.rows[-1].price_type is PriceType.BASE
+
+
+async def test_a_line_with_two_prices_gives_both() -> None:
+    class TwoPrices:
+        async def complete_json(
+            self,
+            *,
+            schema_name: str,
+            schema: dict[str, Any],
+            system: str,
+            user: str,
+            max_tokens: int,
+        ) -> dict[str, Any]:
+            del schema_name, schema, system, user, max_tokens
+            price = {"price_type": "purchase", "currency": "RUB", "amount": 45000}
+            retail = {"price_type": "retail", "currency": "RUB", "amount": "bad"}
+            return {"items": [{"row": 1, "name": "Dyson V15", "prices": [price, retail,
+                    {"price_type": "retail", "currency": "rub", "amount": 59990}]}]}  # fmt: skip
+
+    extractor = LlmTextExtractor(TwoPrices(), IntakeCache(None), PriceParserSettings())
+    outcome = await extractor.read_lines("Лист", ((1, "Dyson V15 45000 59990"),), CONTEXT)
+    assert sorted((row.price_type.value, row.price) for row in outcome.rows) == [
+        ("purchase", Decimal(45000)),
+        ("retail", Decimal(59990)),
+    ]

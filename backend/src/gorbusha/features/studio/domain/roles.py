@@ -40,6 +40,9 @@ class ModelRole(StrEnum):
     # The platform's transcription model, set by the operator for every person: it is not a
     # Studio prompt role and a person cannot choose it.
     TRANSCRIPT = "transcript"
+    # The platform's model that reads uploaded price lists of suppliers and stores: set by the
+    # operator, never by a person, and paid by the platform.
+    PRICE_IMPORT = "price_import"
 
 
 class PromptRole(StrEnum):
@@ -73,7 +76,9 @@ DEFAULT_REQUIRED: Final[Mapping[ModelRole, frozenset[ModelCapability]]] = Mappin
 )
 # Заметки пишутся в фоне: их стандартные вызовы не считаются (F6-D6), лимит их не останавливает;
 # frontier-выбор считается в неделю человека и уступает умолчанию, когда она кончилась (ST-D5).
-BACKGROUND_ROLES: Final = frozenset({ModelRole.NOTES, ModelRole.TRANSCRIPT})
+BACKGROUND_ROLES: Final = frozenset({ModelRole.NOTES, ModelRole.TRANSCRIPT, ModelRole.PRICE_IMPORT})
+# Роли платформы: модель задаёт оператор, человек её не выбирает, настройки вызова — платформы.
+PLATFORM_ROLES: Final = frozenset({ModelRole.TRANSCRIPT, ModelRole.PRICE_IMPORT})
 
 TEMPERATURE_MIN: Final = Decimal(0)
 TEMPERATURE_MAX: Final = Decimal(2)

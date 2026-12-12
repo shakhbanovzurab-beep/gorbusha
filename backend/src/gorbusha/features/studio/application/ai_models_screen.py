@@ -12,7 +12,7 @@ import asyncio
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Final
 
@@ -29,6 +29,12 @@ from gorbusha.core.ai.spend.reports import ReportPeriod, SpendReports, SummaryGr
 from gorbusha.core.ai.spend.standing import Credits
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.features.studio.application.catalogue_admin import EU
+from gorbusha.features.studio.application.spend_lines import (
+    PRICE_IMPORT_FEATURE,
+    VOICE_FEATURE,
+    Spend,
+    feature_spend,
+)
 from gorbusha.features.studio.domain.catalogue import CatalogueModel
 from gorbusha.features.studio.domain.defaults import RoleDefault
 from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
@@ -45,9 +51,6 @@ UNREACHABLE: Final = "openrouter_unreachable"
 NO_MANAGEMENT_KEY: Final = "management_key_missing"
 log = structlog.stdlib.get_logger(__name__)
 
-# Голосовой режим Leo пишет расход под этой функцией (capture, Google Live).
-VOICE_FEATURE: Final = "capture.voice"
-
 
 @dataclass(frozen=True, slots=True)
 class ModelRow:
@@ -58,24 +61,6 @@ class ModelRow:
     price_output_per_m: Decimal | None
     month_spend: Decimal
     month_requests: int
-
-
-@dataclass(frozen=True, slots=True)
-class Spend:
-    """The platform's AI spend, USD, by the business calendar."""
-
-    today: Decimal
-    month: Decimal
-    forecast_month: Decimal
-    tokens_in_month: int
-    tokens_out_month: int
-    requests_month: int
-    outside_spend: Decimal
-    outside_requests: int
-    # Голос Leo через Google Live: деньги и минуты сессий за месяц (одна строка расхода — минута).
-    voice_spend: Decimal
-    voice_minutes: int
-    daily: tuple[tuple[date, Decimal], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,7 +136,9 @@ class AiModelsScreen:
         (catalogue, summary, daily, forecast, totals, provider), features = await asyncio.gather(
             asyncio.gather(
                 self._catalogue(),
-                reports.summary(SummaryGroup.MODEL, ReportPeriod.MONTH, at),
+                reports.summary(
+                    SummaryGroup.MODEL, ReportPeriod.MONTH, at, without=(PRICE_IMPORT_FEATURE,)
+                ),
                 reports.daily(at),
                 reports.forecast(at),
                 reports.month_totals(at),
@@ -165,14 +152,14 @@ class AiModelsScreen:
         listed = {model.openrouter_id for model in models}
         outside = [row for key, row in month.items() if key not in listed]
         # Модели Google Live не бывают в каталоге OpenRouter: голос вычитается из «вне каталога».
-        voice = next((row for row in features if row.key == VOICE_FEATURE), None)
-        voice_usd, voice_calls = (voice.cost_usd, voice.calls) if voice else (ZERO, 0)
+        voice_usd, voice_calls = feature_spend(features, VOICE_FEATURE)
+        import_usd, import_calls = feature_spend(features, PRICE_IMPORT_FEATURE)
         days = dict.fromkeys(reports.days(at), ZERO)
         for row in daily:
             days[row.day] = days.get(row.day, ZERO) + row.cost_usd
         spend = Spend(
             today=days[reports.days(at)[-1]],
-            month=sum((row.cost_usd for row in summary), ZERO),
+            month=sum((row.cost_usd for row in summary), import_usd),
             forecast_month=forecast.projected_usd,
             tokens_in_month=totals.input_tokens,
             tokens_out_month=totals.output_tokens,
@@ -181,6 +168,8 @@ class AiModelsScreen:
             outside_requests=max(sum(row.calls for row in outside) - voice_calls, 0),
             voice_spend=voice_usd,
             voice_minutes=voice_calls,
+            import_spend=import_usd,
+            import_requests=import_calls,
             daily=tuple(days.items()),
         )
         return Screen(provider, spend, rows, defaults)
@@ -188,7 +177,9 @@ class AiModelsScreen:
     async def row(self, model: CatalogueModel) -> ModelRow:
         """One model's row, after a change to it."""
         at = self._clock()
-        summary = await self._reports.summary(SummaryGroup.MODEL, ReportPeriod.MONTH, at)
+        summary = await self._reports.summary(
+            SummaryGroup.MODEL, ReportPeriod.MONTH, at, without=(PRICE_IMPORT_FEATURE,)
+        )
         return await self._row(model, by_model(summary))
 
     async def key_state(self, *, fresh: bool = False) -> KeyState:

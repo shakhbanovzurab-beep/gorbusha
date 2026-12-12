@@ -51,10 +51,10 @@ class ProviderCost(ModelBase):
             name="payer_named",
         ),
         # Счёт Leo в админке добавила ревизия admin_assistant_costs (agent шаг 16), счёт
-        # ассистента витрины — shop_assistant_costs (G11.1).
+        # ассистента витрины — shop_assistant_costs (G11.1), разбор прайсов — price_import_costs.
         CheckConstraint(
             "platform_account IN ('landing_demo', 'help_assistant', 'admin_assistant', "
-            "'shop_assistant', 'system')",
+            "'shop_assistant', 'price_import', 'system')",
             name="platform_account_known",
         ),
         CheckConstraint("call_class IN ('essential', 'standard', 'expensive')", name="class_known"),

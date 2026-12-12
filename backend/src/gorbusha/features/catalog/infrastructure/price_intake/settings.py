@@ -1,47 +1,41 @@
-"""Settings of the price-intake model calls and its fingerprint cache."""
+"""Settings of the price intake's model calls (`PRICE_PARSER_*`).
 
-from pathlib import Path
+The model is the operator's choice on Admin > AI models (role `price_import`); these settings
+only bound the work and name the models to use while that role has no default.
+"""
+
+from datetime import timedelta
 from typing import Final
 
-from pydantic import AliasChoices, Field, SecretStr
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
-
-DEFAULT_MODELS: Final = "deepseek/deepseek-v4-flash,z-ai/glm-5.3-flash,minimax/minimax-m3.1-flash"
+DEFAULT_MODELS: Final = "z-ai/glm-5.3-flash,deepseek/deepseek-v4-flash"
 
 
 class PriceParserSettings(BaseSettings):
-    """Everything the optional LLM path needs; the key is never logged."""
+    """How much model work one file may take, and whether the model is asked at all."""
 
-    model_config = SettingsConfigDict(
-        env_prefix="PRICE_PARSER_",
-        extra="ignore",
-        case_sensitive=False,
-        populate_by_name=True,
-    )
+    model_config = SettingsConfigDict(env_prefix="PRICE_PARSER_", extra="ignore")
 
-    api_key: SecretStr | None = Field(
-        default=None,
-        validation_alias=AliasChoices("OPENROUTER_API_KEY", "PRICE_PARSER_API_KEY"),
-    )
-    base_url: str = OPENROUTER_API
-    models: str = DEFAULT_MODELS
-    timeout_seconds: float = Field(default=60.0, gt=0, le=300)
-    max_retries: int = Field(default=2, ge=0, le=5)
-    max_output_tokens: int = Field(default=4096, ge=256, le=16384)
-    batch_size: int = Field(default=30, ge=1, le=100)
-    cache_dir: Path = Path(".cache/price_parser")
+    # Выключатель модели: без неё разбор детерминированный, как без ключа OpenRouter.
     llm_enabled: bool = True
-    # Рассуждение съедало весь ответ: DeepSeek упирался в max_tokens и возвращал пустой JSON.
-    reasoning_enabled: bool = False
+    # Модели, пока у роли price_import нет умолчания; первая — основная, остальные — запасные.
+    models: str = DEFAULT_MODELS
+    timeout_seconds: float = Field(default=90.0, gt=0, le=300)
+    max_output_tokens: int = Field(default=16_384, ge=1024, le=65_536)
+    # Строк в одном запросе извлечения и запросов одного файла одновременно.
+    batch_size: int = Field(default=40, ge=5, le=150)
+    concurrency: int = Field(default=4, ge=1, le=16)
+    # Сколько строк одного файла модель дочитывает: потолок цены файла с мусором.
+    max_model_rows: int = Field(default=4000, ge=0, le=50_000)
 
     @property
     def model_list(self) -> tuple[str, ...]:
-        """The primary model and its fallbacks, in order."""
+        """The fallback route's models, the primary first."""
         return tuple(model.strip() for model in self.models.split(",") if model.strip())
 
     @property
-    def has_key(self) -> bool:
-        """Whether a provider key is configured."""
-        return self.api_key is not None and bool(self.api_key.get_secret_value())
+    def deadline(self) -> timedelta:
+        """How long one model call may take."""
+        return timedelta(seconds=self.timeout_seconds)

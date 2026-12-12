@@ -53,7 +53,7 @@
     "description": "Archivos de Excel o CSV. Indica el proveedor de cada archivo.",
     "drop": "Arrastra los archivos aquí",
     "or": "o elígelos en tu ordenador",
-    "formats": "XLSX, XLS o CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "Elegir archivos",
     "supplier": "Proveedor",
     "supplierPlaceholder": "Elige un proveedor",

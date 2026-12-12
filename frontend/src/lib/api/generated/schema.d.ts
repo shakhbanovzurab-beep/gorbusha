@@ -1953,9 +1953,29 @@ export interface paths {
         put?: never;
         /**
          * Import Products
-         * @description Turn the store's uploaded price list into manual products.
+         * @description Start reading the store's uploaded price list into manual products.
          */
         post: operations["import_products_v1_store_products_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/products/imports/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Import Status
+         * @description How far the price-list import got; its counts and skipped rows once done.
+         */
+        get: operations["import_status_v1_store_products_imports__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7826,6 +7846,16 @@ export interface components {
             restored_from: number | null;
         };
         /**
+         * AdminPriceImport
+         * @description This month's spend on reading uploaded price lists with a model.
+         */
+        AdminPriceImport: {
+            /** Spend */
+            spend: number;
+            /** Requests */
+            requests: number;
+        };
+        /**
          * AdminProviderKeyBody
          * @description The operator's OpenRouter token; it is checked, sealed and never echoed.
          */
@@ -8037,6 +8067,7 @@ export interface components {
             requests_month: number;
             outside_catalogue: components["schemas"]["AdminOutsideCatalogue"];
             leo_voice: components["schemas"]["AdminLeoVoice"];
+            price_import: components["schemas"]["AdminPriceImport"];
             /** Daily */
             daily: components["schemas"]["AdminDailySpend"][];
         };
@@ -13750,7 +13781,7 @@ export interface components {
          * @description A role that runs on a model: Leo's and the five a person sets in Studio.
          * @enum {string}
          */
-        ModelRole: "leo" | "live_answers" | "screenshots" | "code" | "system_design" | "notes" | "transcript";
+        ModelRole: "leo" | "live_answers" | "screenshots" | "code" | "system_design" | "notes" | "transcript" | "price_import";
         /**
          * ModelTier
          * @description The classes of models a weekly token allowance is counted in (BL-D4).
@@ -17189,9 +17220,22 @@ export interface components {
         };
         /**
          * StoreImportOut
-         * @description What the price-list import changed.
+         * @description A price-list import: how far it got, then what it changed and skipped.
+         *
+         *     `status` is `processing` while the file is read, then `done` or `failed`; a failed
+         *     import names its reason in `error`.
          */
         StoreImportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "processing" | "done" | "failed";
             /** Created */
             created: number;
             /** Updated */
@@ -17200,6 +17244,8 @@ export interface components {
             skipped: number;
             /** Problems */
             problems: components["schemas"]["StoreImportProblemOut"][];
+            /** Error */
+            error?: string | null;
         };
         /**
          * StoreImportProblemOut
@@ -23453,6 +23499,40 @@ export interface operations {
                 "application/json": components["schemas"]["StoreImportIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreImportOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_status_v1_store_products_imports__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

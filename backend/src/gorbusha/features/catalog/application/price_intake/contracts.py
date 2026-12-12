@@ -1,7 +1,6 @@
 """Ports and value types the price-intake pipeline is built from."""
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Protocol
 
 from gorbusha.features.catalog.domain.price_intake.columns import ColumnPlan
@@ -10,6 +9,14 @@ from gorbusha.features.catalog.domain.price_intake.models import (
     QuarantineEntry,
 )
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData
+
+
+class WorkbookReadError(RuntimeError):
+    """The file has nothing to read; the code says why (empty, a picture, a scan, unknown)."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,11 +47,9 @@ class TextOutcome:
 
 
 class WorkbookReader(Protocol):
-    """Reads a workbook, from a path or from the bytes of an upload."""
+    """Reads an uploaded file of any supported format into sheets of cells."""
 
-    def read(self, path: Path) -> WorkbookData: ...
-
-    def read_bytes(self, filename: str, data: bytes) -> WorkbookData: ...
+    async def read(self, filename: str, data: bytes) -> WorkbookData: ...
 
 
 class SheetMapper(Protocol):
@@ -56,6 +61,16 @@ class SheetMapper(Protocol):
 
 
 class TextExtractor(Protocol):
-    """Turns a free-text sheet into canonical rows, with a deterministic fallback."""
+    """Reads lines with a model: a free-text sheet, or rows the code could not read."""
 
     async def extract(self, sheet: RawSheet, context: SupplierContext) -> TextOutcome: ...
+
+    async def read_lines(
+        self,
+        sheet: str,
+        lines: tuple[tuple[int, str], ...],
+        context: SupplierContext,
+        own: frozenset[int] | None = None,
+    ) -> TextOutcome:
+        """The offers of these lines; with `own`, lines outside it are only context."""
+        ...

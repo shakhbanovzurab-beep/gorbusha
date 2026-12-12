@@ -47,6 +47,8 @@ class PlatformAccount(StrEnum):
     ADMIN_ASSISTANT = "admin_assistant"
     # Публичный AI-ассистент Telegram-витрины: платит платформа.
     SHOP_ASSISTANT = "shop_assistant"
+    # Разбор прайс-листов поставщиков и магазинов: файл читает платформа, не человек.
+    PRICE_IMPORT = "price_import"
     SYSTEM = "system"
 
 

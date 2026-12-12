@@ -53,7 +53,7 @@
     "description": "ملفات Excel أو CSV. حدّد المورد لكل ملف.",
     "drop": "أفلت الملفات هنا",
     "or": "أو اخترها من جهازك",
-    "formats": "XLSX أو XLS أو CSV",
+    "formats": "XLSX، XLS، ODS، CSV، PDF، DOCX، TXT",
     "choose": "اختيار الملفات",
     "supplier": "المورد",
     "supplierPlaceholder": "اختر موردًا",

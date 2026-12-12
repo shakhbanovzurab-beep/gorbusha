@@ -4,8 +4,8 @@ import hashlib
 import json
 from typing import Final
 
+from gorbusha.features.catalog.domain.price_intake.amounts import parse_amount
 from gorbusha.features.catalog.domain.price_intake.sheets import CellValue, RawSheet, text_of
-from gorbusha.features.catalog.domain.price_intake.values import parse_amount
 
 FINGERPRINT_VERSION: Final = "price-intake-v2"
 SAMPLE_ROWS: Final = 30

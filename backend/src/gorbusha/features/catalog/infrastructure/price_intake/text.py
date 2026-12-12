@@ -1,4 +1,14 @@
-"""LLM extraction of free-text offers, batched and cached, with a code fallback."""
+"""Reading lines with the model: free-text sheets and rows the code could not read.
+
+Lines go to the model in batches, a few at once, each batch cached by its fingerprint. A
+file's model work is bounded by a row budget; past it, and when a batch fails, the
+deterministic reading of the line stands, or the line stays in quarantine with its reason.
+"""
+
+import asyncio
+import hashlib
+from collections.abc import Sequence
+from typing import Final
 
 import structlog
 
@@ -7,206 +17,181 @@ from gorbusha.features.catalog.application.price_intake.contracts import (
     TextExtractor,
     TextOutcome,
 )
-from gorbusha.features.catalog.domain.price_intake.enums import (
-    Availability,
-    PriceType,
-)
+from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType
 from gorbusha.features.catalog.domain.price_intake.fingerprint import text_fingerprint
-from gorbusha.features.catalog.domain.price_intake.inline import (
-    TextContext,
-    parse_text_sheet,
-)
-from gorbusha.features.catalog.domain.price_intake.models import (
-    CanonicalRow,
-    QuarantineEntry,
-)
+from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
+from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, text_of
-from gorbusha.features.catalog.infrastructure.price_intake.cache import JsonFileCache
+from gorbusha.features.catalog.infrastructure.price_intake.cache import IntakeCache
 from gorbusha.features.catalog.infrastructure.price_intake.llm import (
     StructuredLlmClient,
     StructuredLlmError,
 )
-from gorbusha.features.catalog.infrastructure.price_intake.settings import (
-    PriceParserSettings,
-)
+from gorbusha.features.catalog.infrastructure.price_intake.settings import PriceParserSettings
 from gorbusha.features.catalog.infrastructure.price_intake.text_prompt import (
     PROMPT_VERSION,
     SYSTEM,
-    prompt,
+    extraction_prompt,
+    extraction_schema,
 )
-from gorbusha.features.catalog.infrastructure.price_intake.text_rows import (
-    items_of,
-    row_of,
-)
-from gorbusha.features.catalog.infrastructure.price_intake.text_schema import ExtractionBatch
+from gorbusha.features.catalog.infrastructure.price_intake.text_rows import items_of, rows_of
+from gorbusha.features.catalog.infrastructure.price_intake.text_schema import ExtractedOffer
 
 log = structlog.stdlib.get_logger(__name__)
+PREORDER_WORDS: Final = ("предзаказ", "preorder", "pre-order")
+type Lines = tuple[tuple[int, str], ...]
 
 
 class LlmTextExtractor(TextExtractor):
-    """Reads free text in batches; the deterministic parser covers failed lines."""
+    """Reads lines in cached batches within one file's budget of model rows."""
 
     def __init__(
-        self,
-        client: StructuredLlmClient,
-        cache: JsonFileCache,
-        settings: PriceParserSettings,
+        self, client: StructuredLlmClient, cache: IntakeCache, settings: PriceParserSettings
     ) -> None:
         self._client = client
         self._cache = cache
-        self._batch_size = settings.batch_size
-        self._max_tokens = settings.max_output_tokens
-        self._model = settings.model_list[0] if settings.model_list else "unknown"
-
-    async def aclose(self) -> None:
-        """Close the model pool when the runtime stops."""
-        await self._client.aclose()
+        self._batch = settings.batch_size
+        self._tokens = settings.max_output_tokens
+        self._gate = asyncio.Semaphore(settings.concurrency)
+        self._budget = settings.max_model_rows
 
     async def extract(self, sheet: RawSheet, context: SupplierContext) -> TextOutcome:
-        """Extract every line, using the model only for batches the cache does not know."""
-        parse_context = _context_of(context)
-        fallback = parse_text_sheet(sheet, parse_context)
-        fallback_rows = _rows_by_number(fallback.rows)
-        fallback_rejected = {entry.row: entry for entry in fallback.quarantine}
-        lines = _lines_of(sheet)
-        rows: list[CanonicalRow] = []
-        rejected: list[QuarantineEntry] = []
-        used_llm = False
-        cache_hit = False
-        for start in range(0, len(lines), self._batch_size):
-            batch = lines[start : start + self._batch_size]
-            cached = self._cached(batch, context)
-            if cached is not None:
-                rows.extend(cached.rows)
-                rejected.extend(cached.quarantine)
-                cache_hit = True
-                continue
-            outcome, called = await self._batch(
-                batch, sheet, context, fallback_rows, fallback_rejected
-            )
-            rows.extend(outcome.rows)
-            rejected.extend(outcome.quarantine)
-            used_llm = used_llm or called
-            if called:
-                self._store(batch, context, outcome)
-        return TextOutcome(tuple(rows), tuple(rejected), used_llm=used_llm, cache_hit=cache_hit)
+        """A free-text sheet: the model reads its lines, the code covers what it could not.
 
-    async def _batch(
+        A line the model passed over as a heading or a note is not an offer and is not
+        reported; a line it never saw keeps the code's reading or its quarantine reason.
+        """
+        fallback = parse_text_sheet(sheet, _text_context(context))
+        read = await self.read_lines(sheet.name, lines_of(sheet), context)
+        found = {_row_number(row) for row in read.rows}
+        rows = [*read.rows, *(row for row in fallback.rows if _row_number(row) not in found)]
+        kept = {_row_number(row) for row in rows}
+        rejected = tuple(entry for entry in fallback.quarantine if entry.row not in kept)
+        return TextOutcome(tuple(rows), rejected, read.used_llm, read.cache_hit)
+
+    async def read_lines(
         self,
-        batch: tuple[tuple[int, str], ...],
-        sheet: RawSheet,
+        sheet: str,
+        lines: Lines,
         context: SupplierContext,
-        fallback_rows: dict[int, CanonicalRow],
-        fallback_rejected: dict[int, QuarantineEntry],
-    ) -> tuple[TextOutcome, bool]:
-        try:
-            answer = await self._client.complete_json(
-                schema_name="price_text_extraction",
-                schema=ExtractionBatch.model_json_schema(),
-                system=SYSTEM,
-                user=prompt(batch, sheet, context),
-                max_tokens=self._max_tokens,
-            )
-        except StructuredLlmError as error:
-            log.warning(
-                "Извлечение текста прайса не удалось",
-                filename=context.filename,
-                sheet=sheet.name,
-                code=error.code,
-                status=error.status,
-            )
-            return _fallback(batch, fallback_rows, fallback_rejected), False
+        own: frozenset[int] | None = None,
+    ) -> TextOutcome:
+        """The offers of these lines; with `own`, the other lines are context for them.
+
+        Lines past the file's budget are not sent: their rows keep the code's reading.
+        """
+        wanted = own if own is not None else frozenset(number for number, _ in lines)
+        allowed = min(len(wanted), max(self._budget, 0))
+        self._budget -= allowed
+        kept = frozenset(sorted(wanted)[:allowed])
+        batches = _batches(lines, kept, self._batch)
+        outcomes = await asyncio.gather(
+            *(self._read(sheet, batch, context, kept) for batch in batches)
+        )
+        return TextOutcome(
+            tuple(row for outcome in outcomes for row in outcome.rows),
+            (),
+            used_llm=any(outcome.used_llm for outcome in outcomes),
+            cache_hit=any(outcome.cache_hit for outcome in outcomes),
+        )
+
+    async def _read(
+        self, sheet: str, batch: Lines, context: SupplierContext, own: frozenset[int]
+    ) -> TextOutcome:
+        key = _cache_key(batch, sheet)
+        cached = await self._cache.read("text", key)
+        if cached is not None:
+            items = items_of(cached)
+            return TextOutcome(_rows(items, batch, sheet, (context, own)), cache_hit=True)
+        async with self._gate:
+            try:
+                answer = await self._client.complete_json(
+                    schema_name="price_line_extraction",
+                    schema=extraction_schema(),
+                    system=SYSTEM,
+                    user=extraction_prompt(batch, context.filename, sheet),
+                    max_tokens=self._tokens,
+                )
+            except StructuredLlmError as error:
+                log.warning("Модель не прочитала строки прайса", sheet=sheet, code=error.code)
+                return TextOutcome()
         items = items_of(answer)
-        rows: list[CanonicalRow] = []
-        rejected: list[QuarantineEntry] = []
-        for line_row, line in batch:
-            item = items.get(line_row)
-            built = None if item is None else row_of(item, line, sheet, context)
-            if built is not None:
-                rows.append(built)
-            elif line_row in fallback_rows:
-                rows.append(fallback_rows[line_row])
-            elif line_row in fallback_rejected:
-                rejected.append(fallback_rejected[line_row])
-            else:
-                rejected.append(_quarantine(sheet.name, line_row, "llm_line_missing", line))
-        return TextOutcome(tuple(rows), tuple(rejected), used_llm=True), True
-
-    def _cached(
-        self, batch: tuple[tuple[int, str], ...], context: SupplierContext
-    ) -> TextOutcome | None:
-        key = _cache_key(batch, context, self._model)
-        payload = self._cache.read("text", key)
-        if payload is None:
-            return None
-        try:
-            rows = tuple(CanonicalRow.model_validate(item) for item in payload.get("rows", []))
-            rejected = tuple(
-                QuarantineEntry.model_validate(item) for item in payload.get("quarantine", [])
-            )
-        except ValueError:
-            return None
-        return TextOutcome(rows, rejected, used_llm=False, cache_hit=True)
-
-    def _store(
-        self,
-        batch: tuple[tuple[int, str], ...],
-        context: SupplierContext,
-        outcome: TextOutcome,
-    ) -> None:
-        key = _cache_key(batch, context, self._model)
-        self._cache.write(
-            "text",
-            key,
-            {
-                "rows": [row.model_dump(mode="json") for row in outcome.rows],
-                "quarantine": [entry.model_dump(mode="json") for entry in outcome.quarantine],
-            },
+        await self._cache.write(
+            "text", key, {"items": [item.model_dump(mode="json") for item in items.values()]}
         )
+        return TextOutcome(_rows(items, batch, sheet, (context, own)), used_llm=True)
 
 
-def _fallback(
-    batch: tuple[tuple[int, str], ...],
-    rows: dict[int, CanonicalRow],
-    rejected: dict[int, QuarantineEntry],
-) -> TextOutcome:
-    accepted = tuple(rows[row] for row, _ in batch if row in rows)
-    refused = tuple(rejected[row] for row, _ in batch if row in rejected)
-    return TextOutcome(accepted, refused)
+def lines_of(sheet: RawSheet) -> Lines:
+    """Every filled row of a sheet as one line of its non-empty cells."""
+    return tuple(
+        (number, " ".join(text for cell in cells if (text := text_of(cell))))
+        for number, cells in sheet.filled_rows()
+    )
 
 
-def _lines_of(sheet: RawSheet) -> tuple[tuple[int, str], ...]:
-    lines: list[tuple[int, str]] = []
-    for number, cells in sheet.filled_rows():
-        text = " ".join(text_of(cell) for cell in cells if text_of(cell))
-        if text:
-            lines.append((number, text))
-    return tuple(lines)
+def _batches(lines: Lines, own: frozenset[int], size: int) -> list[Lines]:
+    """Batches of about `size` lines to read, each with up to three lines before it as context.
+
+    A price line such as `🇮🇳 104500` names no product: the line above it does, so a batch
+    never starts without the lines that give its first offer a name.
+    """
+    batches: list[Lines] = []
+    current: list[tuple[int, str]] = []
+    counted = 0
+    for index, (number, text) in enumerate(lines):
+        if number not in own:
+            continue
+        if not current:
+            current = [line for line in lines[max(index - 3, 0) : index] if line[0] not in own]
+        current.append((number, text))
+        counted += 1
+        if counted >= size:
+            batches.append(tuple(current))
+            current, counted = [], 0
+    if current:
+        batches.append(tuple(current))
+    return batches
 
 
-def _rows_by_number(rows: tuple[CanonicalRow, ...]) -> dict[int, CanonicalRow]:
-    mapping: dict[int, CanonicalRow] = {}
-    for row in rows:
-        number = row.raw_payload.get("source_row")
-        if isinstance(number, int):
-            mapping.setdefault(number, row)
-    return mapping
+def _rows(
+    items: dict[int, ExtractedOffer],
+    batch: Lines,
+    sheet: str,
+    scope: tuple[SupplierContext, frozenset[int]],
+) -> tuple[CanonicalRow, ...]:
+    context, own = scope
+    preorder = is_preorder_file(context.filename)
+    texts = dict(batch)
+    return tuple(
+        row
+        for item in items.values()
+        if item.row in texts and item.row in own
+        for row in rows_of(item, texts[item.row], sheet, preorder=preorder)
+    )
 
 
-def _context_of(context: SupplierContext) -> TextContext:
-    lowered = context.filename.casefold()
-    if "предзаказ" in lowered or "preorder" in lowered:
-        return TextContext(
-            default_year=context.default_year,
-            price_type=PriceType.PREORDER,
-            availability=Availability.PREORDER,
-        )
-    return TextContext(default_year=context.default_year)
+def is_preorder_file(filename: str) -> bool:
+    """Whether the file is named as a pre-order list."""
+    lowered = filename.casefold()
+    return any(word in lowered for word in PREORDER_WORDS)
 
 
-def _cache_key(batch: tuple[tuple[int, str], ...], context: SupplierContext, model: str) -> str:
-    return text_fingerprint(batch, f"{PROMPT_VERSION}|{model}|{context.supplier}")
+def _text_context(context: SupplierContext) -> TextContext:
+    if not is_preorder_file(context.filename):
+        return TextContext(default_year=context.default_year)
+    return TextContext(
+        default_year=context.default_year,
+        price_type=PriceType.PREORDER,
+        availability=Availability.PREORDER,
+    )
 
 
-def _quarantine(sheet: str, row: int, code: str, line: str) -> QuarantineEntry:
-    return QuarantineEntry(sheet=sheet, row=row, code=code, raw_payload={"line": line[:1000]})
+def _row_number(row: CanonicalRow) -> int:
+    number = row.raw_payload.get("source_row")
+    return number if isinstance(number, int) else 0
+
+
+def _cache_key(batch: Sequence[tuple[int, str]], sheet: str) -> str:
+    material = text_fingerprint(tuple(batch), f"{PROMPT_VERSION}|{sheet}")
+    return hashlib.sha256(material.encode()).hexdigest()

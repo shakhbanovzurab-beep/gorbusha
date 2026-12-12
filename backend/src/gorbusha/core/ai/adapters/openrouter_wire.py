@@ -96,6 +96,25 @@ def chat_body(model: str, request: ChatRequest, *, stream: bool) -> Json:
         body["reasoning"] = {"effort": request.reasoning.value}
     if tools:
         body["tools"] = tools
+    return _with_answer_terms(body, request)
+
+
+def _with_answer_terms(body: Json, request: ChatRequest) -> Json:
+    """The answer's schema and the providers allowed to give it (OpenRouter's `provider`)."""
+    provider: Json = {}
+    schema = request.response_schema
+    if schema is not None:
+        body["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": schema.name, "strict": True, "schema": schema.schema},
+        }
+        # Только провайдеры, принимающие response_format: иначе схема молча теряется.
+        provider["require_parameters"] = True
+    if request.zero_retention:
+        provider["zdr"] = True
+        provider["data_collection"] = "deny"
+    if provider:
+        body["provider"] = provider
     return body
 
 

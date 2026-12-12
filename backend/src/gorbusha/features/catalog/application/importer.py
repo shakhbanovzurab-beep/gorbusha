@@ -26,12 +26,8 @@ from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.catalog.application.price_intake_adapter import parse_price_list_intake
 from gorbusha.features.catalog.application.product_matching import ResolvedRow, resolve_rows
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
-from gorbusha.features.catalog.domain.imports import (
-    ParsedRow,
-    ParseResult,
-    PriceListKind,
-    RowError,
-)
+from gorbusha.features.catalog.contracts.price_lists import PriceListReader
+from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult, PriceListKind, RowError
 from gorbusha.features.catalog.domain.listings import ListingTerms, Offer, build_listing
 from gorbusha.features.catalog.domain.markup import (
     MarkupKind,
@@ -71,10 +67,12 @@ class PriceListImporter:
         transactions: Transactions,
         objects: ObjectStorage,
         outbox: EventOutbox,
+        reader: PriceListReader,
     ) -> None:
         self._transactions = transactions
         self._objects = objects
         self._outbox = outbox
+        self._reader = reader
 
     async def run(self, org_id: UUID, price_list_id: UUID, file_key: str) -> None:
         """Read the object, parse it and commit the result; a stale run does nothing."""
@@ -88,7 +86,7 @@ class PriceListImporter:
         except ObjectNotFoundError:
             await self._fail(org_id, price_list_id, "file_missing")
             return
-        result = await parse_price_list_intake(filename, data, PriceListKind(kind))
+        result = await parse_price_list_intake(self._reader, filename, data, PriceListKind(kind))
         try:
             await self._write(org_id, price_list_id, result)
         except Exception:

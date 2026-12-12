@@ -21,6 +21,7 @@ from gorbusha.features.catalog.application.market_stock import MarketStockServic
 from gorbusha.features.catalog.application.markup import Markup
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
 from gorbusha.features.catalog.application.price_lists import PriceLists
+from gorbusha.features.catalog.application.price_reading import PriceListReading, rouble_rate
 from gorbusha.features.catalog.application.product_edits import ProductEdits
 from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.sql_query import SqlRunner, StoreSqlRunner
@@ -44,9 +45,11 @@ from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
+from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
 from gorbusha.features.catalog.infrastructure.analytics_reader import (
     CATALOG_ANALYTICS_READER,
 )
+from gorbusha.features.catalog.infrastructure.price_intake.build import PriceIntake
 from gorbusha.features.catalog.infrastructure.records import CATALOG_MODELS
 from gorbusha.features.catalog.infrastructure.snapshot_metrics import SnapshotMetrics
 from gorbusha.features.files.contracts import UPLOADS
@@ -56,7 +59,11 @@ from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS
 @asynccontextmanager
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Build the import service, the price-list routes and the parse task."""
-    importer = PriceListImporter(services.transactions, services.objects, services.outbox)
+    reader = PriceListReading(
+        PriceIntake(services.ai, services.cache, services.ports),
+        lambda currency: rouble_rate(services.exchange_rates, currency),
+    )
+    importer = PriceListImporter(services.transactions, services.objects, services.outbox, reader)
     reads = CatalogReads(services.transactions)
     exports = CatalogExports(services.transactions, services.objects, services.tasks)
     automation = Automation(services.transactions, services.tasks)
@@ -121,6 +128,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),
             OPEN_CATALOG.bind(OpenCatalogService(services.transactions)),
             CATALOG_ANALYTICS.bind(CATALOG_ANALYTICS_READER),
+            PRICE_LIST_READER.bind(reader),
         ),
     )
 

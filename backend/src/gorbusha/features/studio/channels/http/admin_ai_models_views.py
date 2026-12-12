@@ -17,8 +17,8 @@ from gorbusha.features.studio.application.ai_models_screen import (
     KeyState,
     ModelRow,
     Screen,
-    Spend,
 )
+from gorbusha.features.studio.application.spend_lines import Spend
 from gorbusha.features.studio.channels.http.admin_role_views import (
     AdminRoleDefault,
     default_view,
@@ -71,6 +71,13 @@ class AdminLeoVoice(BaseModel):
     minutes: int
 
 
+class AdminPriceImport(BaseModel):
+    """This month's spend on reading uploaded price lists with a model."""
+
+    spend: float
+    requests: int
+
+
 class AdminSpendSummary(BaseModel):
     """The platform's AI spend this business month."""
 
@@ -82,6 +89,7 @@ class AdminSpendSummary(BaseModel):
     requests_month: int
     outside_catalogue: AdminOutsideCatalogue
     leo_voice: AdminLeoVoice
+    price_import: AdminPriceImport
     daily: list[AdminDailySpend]
 
 
@@ -187,6 +195,9 @@ def spend_of(spend: Spend) -> AdminSpendSummary:
             spend=float(spend.outside_spend), requests=spend.outside_requests
         ),
         leo_voice=AdminLeoVoice(spend=float(spend.voice_spend), minutes=spend.voice_minutes),
+        price_import=AdminPriceImport(
+            spend=float(spend.import_spend), requests=spend.import_requests
+        ),
         daily=[AdminDailySpend(date=day, cost=float(cost)) for day, cost in spend.daily],
     )
 

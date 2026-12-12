@@ -7,18 +7,15 @@ from decimal import Decimal
 import pytest
 import sqlalchemy as sa
 
-from gorbusha.core.events.catalog import EventTypes
-from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_query import StockFilter
-from gorbusha.features.catalog.application.importer import PriceListImporter, recompute_listings
+from gorbusha.features.catalog.application.importer import recompute_listings
 from gorbusha.features.catalog.application.market_query import MarketFilters, MarketSort
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.channels.http.access import require_store
-from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import (
     MarketListing,
@@ -35,10 +32,10 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
+from tests.features.catalog.intake_bench import catalog_writer
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
-from tests.support.unused_objects import UNUSED_OBJECTS
 
 
 def row(name: str, brand: str, price: str, sku: str, stock: int) -> ParsedRow:
@@ -97,9 +94,7 @@ async def seed_supplier(db: DatabaseAccess, rows: tuple[ParsedRow, ...]) -> uuid
                 id=uuid.uuid4(), org_id=org, price_list_id=price_id, status="processing"
             )
         )
-    await PriceListImporter(
-        db.transactions, UNUSED_OBJECTS, EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
-    )._write(org, price_id, ParseResult(rows, ()))
+    await catalog_writer(db.transactions)._write(org, price_id, ParseResult(rows, ()))
     return org
 
 

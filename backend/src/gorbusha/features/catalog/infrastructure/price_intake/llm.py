@@ -1,22 +1,37 @@
-"""An OpenAI-compatible structured-output client, OpenRouter by default.
+"""The price intake's model calls through the platform's model port (ADR 0034).
 
-The rest of the pipeline sees only `StructuredLlmClient`, so another OpenAI-compatible
-provider is a settings change, not a code change.
+Every call goes through `CoreServices.ai`: it is metered under the feature
+`catalog.price_import`, paid by the platform account `price_import` within its own ceilings,
+sent only to zero-retention endpoints that keep the strict JSON schema of the answer, and
+routed to the model the operator set for the `price_import` role on Admin > AI models, with
+its fallbacks. The model's answer is data: it is parsed and validated by the caller, never
+trusted.
 """
 
-import asyncio
 import json
-from dataclasses import dataclass, replace
-from typing import Any, Protocol
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any, Final, Protocol
 
-import httpx
 import structlog
 
-from gorbusha.features.catalog.infrastructure.price_intake.settings import PriceParserSettings
+from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute, PlatformAccount
+from gorbusha.core.ai.errors import AiCallError
+from gorbusha.core.ai.port import AiProviders
+from gorbusha.core.ai.requests import (
+    ChatMessage,
+    ChatRequest,
+    ReasoningEffort,
+    ResponseSchema,
+    Role,
+    TextPart,
+)
+from gorbusha.core.kernel.ids import new_id
 
 log = structlog.stdlib.get_logger(__name__)
-RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
-FORMAT_STATUSES = frozenset({400, 404, 422})
+FEATURE: Final = "catalog.price_import"
+type RouteSource = Callable[[], Awaitable[ModelRoute | None]]
 
 
 class StructuredLlmError(RuntimeError):
@@ -26,19 +41,6 @@ class StructuredLlmError(RuntimeError):
         super().__init__(code)
         self.code = code
         self.status = status
-
-
-@dataclass(frozen=True, slots=True)
-class _Call:
-    """One structured request, before and after the response-format fallback."""
-
-    model: str
-    schema_name: str
-    schema: dict[str, Any]
-    system: str
-    user: str
-    max_tokens: int
-    structured: bool = True
 
 
 class StructuredLlmClient(Protocol):
@@ -54,29 +56,22 @@ class StructuredLlmClient(Protocol):
         max_tokens: int,
     ) -> dict[str, Any]: ...
 
-    async def aclose(self) -> None: ...
+
+@dataclass(frozen=True, slots=True)
+class CallLimits:
+    """How long one call may take and how many tokens its answer may hold."""
+
+    deadline: timedelta
+    max_output_tokens: int
 
 
-class OpenRouterClient:
-    """OpenRouter's chat completions with JSON Schema and model fallbacks."""
+class PlatformModelClient:
+    """Asks the price-import model for one JSON object that matches a schema."""
 
-    def __init__(
-        self, settings: PriceParserSettings, client: httpx.AsyncClient | None = None
-    ) -> None:
-        key = settings.api_key.get_secret_value() if settings.api_key is not None else ""
-        self._models = settings.model_list
-        self._retries = settings.max_retries
-        self._max_tokens = settings.max_output_tokens
-        self._reasoning = settings.reasoning_enabled
-        self._client = client or httpx.AsyncClient(
-            base_url=settings.base_url.rstrip("/") + "/",
-            headers={
-                "Authorization": f"Bearer {key}",
-                "X-Title": "Gorbusha price intake",
-                "Content-Type": "application/json",
-            },
-            timeout=httpx.Timeout(settings.timeout_seconds),
-        )
+    def __init__(self, ai: AiProviders, routes: RouteSource, limits: CallLimits) -> None:
+        self._ai = ai
+        self._routes = routes
+        self._limits = limits
 
     async def complete_json(
         self,
@@ -87,131 +82,55 @@ class OpenRouterClient:
         user: str,
         max_tokens: int,
     ) -> dict[str, Any]:
-        """Ask the first working model for one JSON object matching the schema."""
-        if not self._models:
+        """The model's object; `StructuredLlmError` when no model answers with one."""
+        route = await self._routes()
+        if route is None:
             raise StructuredLlmError("no_model_configured")
-        failure = StructuredLlmError("no_model_configured")
-        template = _Call(
-            model="",
-            schema_name=schema_name,
-            schema=schema,
-            system=system,
-            user=user,
-            max_tokens=max_tokens,
-        )
-        for model in self._models:
-            try:
-                return await self._with_fallback(replace(template, model=model))
-            except StructuredLlmError as error:
-                failure = error
-                log.warning(
-                    "Модель прайс-парсера не ответила",
-                    model=model,
-                    code=error.code,
-                    status=error.status,
-                )
-        raise failure
-
-    async def aclose(self) -> None:
-        """Close the HTTP pool owned by this client."""
-        await self._client.aclose()
-
-    async def _with_fallback(self, call: _Call) -> dict[str, Any]:
-        try:
-            return await self._request(replace(call, structured=True))
-        except StructuredLlmError as error:
-            if error.code != "response_format_unsupported":
-                raise
-        return await self._request(replace(call, structured=False))
-
-    async def _request(self, call: _Call) -> dict[str, Any]:
-        body: dict[str, Any] = {
-            "model": call.model,
-            "messages": [
-                {"role": "system", "content": call.system},
-                {"role": "user", "content": call.user},
-            ],
-            "temperature": 0,
-            "max_tokens": min(call.max_tokens, self._max_tokens),
-            "reasoning": _reasoning_for(call.model, enabled=self._reasoning),
-            "response_format": _response_format(
-                call.schema_name, call.schema, structured=call.structured
+        request = ChatRequest(
+            messages=(
+                ChatMessage(Role.SYSTEM, (TextPart(system),)),
+                ChatMessage(Role.USER, (TextPart(user),)),
             ),
-        }
-        for attempt in range(self._retries + 1):
-            try:
-                response = await self._client.post("chat/completions", json=body)
-            except httpx.HTTPError as error:
-                if attempt < self._retries:
-                    await asyncio.sleep(0.5 * (attempt + 1))
-                    continue
-                raise StructuredLlmError("transport_error") from error
-            if response.status_code == httpx.codes.OK:
-                try:
-                    answer = response.json()
-                except ValueError as error:
-                    raise StructuredLlmError("invalid_envelope", response.status_code) from error
-                return _content_of(answer)
-            code = _error_code(response.status_code, structured=call.structured)
-            if response.status_code in RETRY_STATUSES and attempt < self._retries:
-                await asyncio.sleep(0.5 * (attempt + 1))
-                continue
-            raise StructuredLlmError(code, response.status_code)
-        raise StructuredLlmError("retry_exhausted")
+            max_output_tokens=min(max_tokens, self._limits.max_output_tokens),
+            temperature=0.0,
+            # Рассуждение съедало весь ответ: DeepSeek упирался в предел и отдавал пустой JSON.
+            reasoning=ReasoningEffort.MINIMAL,
+            response_schema=ResponseSchema(schema_name, schema),
+            zero_retention=True,
+        )
+        context = CallContext(
+            effect_key=f"{FEATURE}:{new_id()}",
+            feature=FEATURE,
+            call_class=CallClass.STANDARD,
+            origin=CallOrigin.BACKGROUND,
+            platform_account=PlatformAccount.PRICE_IMPORT,
+            # Прайс-лист — коммерческие данные аккаунта, не персональные; провайдер их не хранит.
+            cross_border_consent=True,
+            deadline=self._limits.deadline,
+        )
+        try:
+            result = await self._ai.chat(context, route, request)
+        except AiCallError as error:
+            log.warning("Модель импорта прайсов не ответила", failure=error.failure.value)
+            raise StructuredLlmError(error.failure.value, error.status) from error
+        if result.finish_reason == "length":
+            raise StructuredLlmError("answer_truncated")
+        return object_of(result.text)
 
 
-def _reasoning_for(model: str, *, enabled: bool) -> dict[str, Any]:
-    """DeepSeek can switch reasoning off; GLM and MiniMax reject an explicit disable."""
-    if enabled or not model.startswith("deepseek/"):
-        return {"enabled": True, "effort": "minimal"}
-    return {"enabled": False}
-
-
-def _response_format(name: str, schema: dict[str, Any], *, structured: bool) -> dict[str, Any]:
-    if not structured:
-        return {"type": "json_object"}
-    return {
-        "type": "json_schema",
-        "json_schema": {"name": name, "strict": True, "schema": schema},
-    }
-
-
-def _error_code(status: int, *, structured: bool) -> str:
-    if status in FORMAT_STATUSES:
-        return "response_format_unsupported" if structured else "bad_request"
-    if status in {401, 403}:
-        return "auth_failed"
-    if status == 429:
-        return "rate_limited"
-    if status >= 500:
-        return "provider_unavailable"
-    return "request_failed"
-
-
-def _content_of(answer: dict[str, Any]) -> dict[str, Any]:
-    try:
-        content = answer["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError) as error:
-        raise StructuredLlmError("invalid_envelope") from error
-    text = _text_of(content).strip()
-    if text.startswith("```"):
-        text = text.removeprefix("```json").removeprefix("```")
-        text = text[: text.rfind("```")] if "```" in text else text
-    start, end = text.find("{"), text.rfind("}")
+def object_of(text: str) -> dict[str, Any]:
+    """The one JSON object of an answer, tolerating a fenced block around it."""
+    body = text.strip()
+    if body.startswith("```"):
+        body = body.removeprefix("```json").removeprefix("```")
+        body = body[: body.rfind("```")] if "```" in body else body
+    start, end = body.find("{"), body.rfind("}")
     if start < 0 or end < start:
         raise StructuredLlmError("invalid_json")
     try:
-        parsed = json.loads(text[start : end + 1])
+        parsed = json.loads(body[start : end + 1])
     except ValueError as error:
         raise StructuredLlmError("invalid_json") from error
     if not isinstance(parsed, dict):
         raise StructuredLlmError("invalid_json_object")
     return parsed
-
-
-def _text_of(content: object) -> str:
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        return "".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
-    return ""

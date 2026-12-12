@@ -53,7 +53,7 @@
     "description": "Файлы Excel или CSV. Для каждого файла укажите поставщика.",
     "drop": "Перетащите файлы сюда",
     "or": "или выберите на компьютере",
-    "formats": "XLSX, XLS или CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "Выбрать файлы",
     "supplier": "Поставщик",
     "supplierPlaceholder": "Выберите поставщика",

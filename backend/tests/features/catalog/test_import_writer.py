@@ -21,6 +21,7 @@ from gorbusha.features.catalog.infrastructure.records import (
     ProductOffer,
     Vendor,
 )
+from tests.features.catalog.intake_bench import code_reader
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -84,7 +85,7 @@ async def seed_list(
 
 def importer(db: DatabaseAccess) -> PriceListImporter:
     outbox = EventOutbox(EventTypes([PriceListUpdated, PriceChanged]))
-    return PriceListImporter(db.transactions, UNUSED_OBJECTS, outbox)
+    return PriceListImporter(db.transactions, UNUSED_OBJECTS, outbox, code_reader())
 
 
 async def test_a_price_list_creates_products_offers_and_listings(

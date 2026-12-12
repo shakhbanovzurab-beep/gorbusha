@@ -53,7 +53,7 @@
     "description": "File Excel o CSV. Indica il fornitore per ogni file.",
     "drop": "Trascina i file qui",
     "or": "oppure scegli dal computer",
-    "formats": "XLSX, XLS o CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "Scegli i file",
     "supplier": "Fornitore",
     "supplierPlaceholder": "Scegli un fornitore",

@@ -53,7 +53,7 @@
     "description": "Excel- of CSV-bestanden. Geef bij elk bestand de leverancier op.",
     "drop": "Sleep bestanden hierheen",
     "or": "of kies ze op je computer",
-    "formats": "XLSX, XLS of CSV",
+    "formats": "XLSX, XLS, ODS, CSV, PDF, DOCX, TXT",
     "choose": "Bestanden kiezen",
     "supplier": "Leverancier",
     "supplierPlaceholder": "Kies een leverancier",

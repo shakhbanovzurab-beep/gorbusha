@@ -14,11 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { isPriceFile } from "@/features/prices/domain/contracts";
 import { UploadDropzone } from "@/features/prices/ui/upload-dropzone";
 
-import { importPriceList, type ProductImportSummary } from "../model/products";
-
-const ACCEPTED = /\.(xlsx|xls|xlsm|csv)$/i;
+import { importPriceList, type ProductImportSummary } from "../model/price-import";
 
 interface ImportFile {
   key: string;
@@ -40,7 +39,10 @@ function importOneByOne(files: ImportFile[]): Promise<ImportResult[]> {
       previous.then((done) =>
         importPriceList(item.file).then(
           (summary) => [...done, { key: item.key, name: item.file.name, summary }],
-          (error: unknown) => [...done, { key: item.key, name: item.file.name, error: String(error) }],
+          (error: unknown) => [
+            ...done,
+            { key: item.key, name: item.file.name, error: error instanceof Error ? error.message : String(error) },
+          ],
         ),
       ),
     Promise.resolve([]),
@@ -69,9 +71,9 @@ export function PriceImportDialog({
   };
 
   const addFiles = (incoming: File[]) => {
-    const accepted = incoming.filter((file) => ACCEPTED.test(file.name));
+    const accepted = incoming.filter((file) => isPriceFile(file.name));
     if (accepted.length < incoming.length) {
-      toast.error("Поддерживаются только XLSX, XLS и CSV");
+      toast.error("Этот формат не поддерживается: загрузите Excel, CSV, PDF или документ");
     }
     setFiles((current) => [
       ...current,

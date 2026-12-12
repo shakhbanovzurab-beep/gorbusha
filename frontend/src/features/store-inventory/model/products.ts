@@ -1,11 +1,8 @@
-import { uploadPriceList } from "@/features/prices/api/prices-api";
-
 import type { ProductOut } from "../api/products-api";
 import {
   createManualProduct,
   createProductCategory,
   deleteProduct,
-  importProducts,
   listProductCategories,
   listProducts,
   setPurchaseSettings,
@@ -83,24 +80,6 @@ export async function loadCategories(): Promise<ProductCategory[]> {
 
 export async function addCategory(name: string): Promise<ProductCategory> {
   return createProductCategory(name.trim());
-}
-
-export interface ProductImportSummary {
-  created: number;
-  updated: number;
-  skipped: number;
-  problems: { sheet: string; row: number; code: string }[];
-}
-
-export async function importPriceList(file: File): Promise<ProductImportSummary> {
-  const uploadId = await uploadPriceList(file);
-  const result = await importProducts(uploadId);
-  return {
-    created: result.created,
-    updated: result.updated,
-    skipped: result.skipped,
-    problems: result.problems,
-  };
 }
 
 export async function addManualProduct(body: {

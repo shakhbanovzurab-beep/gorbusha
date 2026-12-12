@@ -53,7 +53,7 @@
     "description": "Excel 或 CSV 檔案，請為每個檔案指定供應商。",
     "drop": "將檔案拖曳到這裡",
     "or": "或從電腦選擇",
-    "formats": "XLSX、XLS 或 CSV",
+    "formats": "XLSX、XLS、ODS、CSV、PDF、DOCX、TXT",
     "choose": "選擇檔案",
     "supplier": "供應商",
     "supplierPlaceholder": "選擇供應商",

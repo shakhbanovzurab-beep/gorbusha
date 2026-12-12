@@ -187,6 +187,9 @@ class SpendSettings(SettingsSection):
     ai_admin_assistant_daily_usd: Decimal = Field(default=Decimal(20), ge=0)
     ai_shop_assistant_hourly_usd: Decimal = Field(default=Decimal(5), ge=0)
     ai_shop_assistant_daily_usd: Decimal = Field(default=Decimal(20), ge=0)
+    # Разбор прайсов LLM: на файл уходят центы, потолок ловит зацикливание или огромный текст.
+    ai_price_import_hourly_usd: Decimal = Field(default=Decimal(5), ge=0)
+    ai_price_import_daily_usd: Decimal = Field(default=Decimal(25), ge=0)
     ai_system_hourly_usd: Decimal = Field(default=Decimal(10), ge=0)
     ai_system_daily_usd: Decimal = Field(default=Decimal(50), ge=0)
     # Включён настройкой — дорогие вызовы стоят, что бы ни лежало в Valkey.

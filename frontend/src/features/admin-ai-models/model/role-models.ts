@@ -19,8 +19,8 @@ export function openRouterSource(output: OpenRouterOutput): PickerSource {
   return { key: ["admin", "openrouter-models", output], load: () => aiModelsApi.openrouter(output) };
 }
 
-/** Куда ставится выбранная модель: основная и запасная Leo, модель транскрибации встреч. */
-export type RoleSlot = "leo_primary" | "leo_fallback" | "transcript";
+/** Куда ставится выбранная модель: основная и запасная Leo, транскрибация встреч, импорт прайсов. */
+export type RoleSlot = "leo_primary" | "leo_fallback" | "transcript" | "price_import";
 
 /**
  * Модель из списка OpenRouter становится моделью роли: её нет в каталоге — она добавляется стандартной
@@ -42,6 +42,11 @@ export async function chooseRoleModel(slot: RoleSlot, openrouterId: string | nul
   try {
     const id = openrouterId === null ? null : await catalogued(openrouterId, models);
     if (slot === "transcript" && id) await aiModelsApi.setDefault("transcript", id, null);
+    if (slot === "price_import" && id) {
+      // Запасная модель импорта остаётся, пока она не совпала с новой основной.
+      const spare = defaultOf(defaults, "price_import")?.fallback_model_id ?? null;
+      await aiModelsApi.setDefault("price_import", id, spare === id ? null : spare);
+    }
     if (slot === "leo_primary" && id) {
       const fallback = leo?.fallback_model_id === id ? null : (leo?.fallback_model_id ?? null);
       await aiModelsApi.setDefault("leo", id, fallback);

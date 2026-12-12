@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
+from gorbusha.features.catalog.domain.price_intake.brands import BRANDS, sheet_brand
 from gorbusha.features.catalog.domain.price_intake.sheets import clean_text, compact
 
 RAM_STORAGE: Final = re.compile(
@@ -96,48 +97,6 @@ COLOR_RU: Final = re.compile(
     re.IGNORECASE,
 )
 
-BRANDS: Final = (
-    ("Apple", ("apple", "iphone", "ipad", "macbook", "airpods", "apple watch")),
-    ("Samsung", ("samsung", "galaxy")),
-    ("Xiaomi", ("xiaomi", "redmi", "poco")),
-    ("Google", ("google", "pixel")),
-    ("Honor", ("honor",)),
-    ("OnePlus", ("oneplus",)),
-    ("Meta", ("meta", "oculus", "wayfarer", "ray-ban")),
-    ("Whoop", ("whoop",)),
-    ("HP", ("hp", "omen", "omnibook", "spectre", "envy")),
-    ("Lenovo", ("lenovo", "ideapad", "legion", "thinkpad", "idea tab")),
-    ("ASUS", ("asus", "vivobook", "zenbook", "rog")),
-    ("Acer", ("acer", "aspire", "predator")),
-    ("Huawei", ("huawei",)),
-    ("Sony", ("sony", "playstation")),
-    ("LG", ("lg",)),
-    ("Haier", ("haier",)),
-    ("Hisense", ("hisense",)),
-    ("Tecno", ("tecno",)),
-    ("Rikor", ("rikor",)),
-    ("Amazfit", ("amazfit",)),
-    ("JBL", ("jbl",)),
-    ("Bose", ("bose",)),
-    ("Anker", ("anker", "soundcore")),
-    ("Logitech", ("logitech",)),
-    ("Tineco", ("tineco",)),
-    ("Dreame", ("dreame",)),
-    ("Deppa", ("deppa",)),
-    ("Prime Line", ("prime line",)),
-    ("uBear", ("ubear",)),
-    ("GP", ("gp",)),
-    ("Einhell", ("einhell",)),
-    ("Deko", ("deko",)),
-    ("Denzel", ("denzel",)),
-    ("AURUS", ("aurus",)),
-    ("Hama", ("hama",)),
-    ("Benq", ("benq",)),
-    ("BagSpace", ("bagspace",)),
-    ("Sumdex", ("sumdex",)),
-    ("Bowers & Wilkins", ("bowers & wilkins",)),
-)
-
 GENERIC_SHEETS: Final = frozenset(
     compact(name)
     for name in (
@@ -187,11 +146,7 @@ class ProductParts:
 
 
 def infer_brand(name: str, sheet_name: str | None = None) -> str | None:
-    """The sheet brand when it is a brand, otherwise the first hint in the name."""
-    if sheet_name:
-        sheet = clean_text(sheet_name)
-        if compact(sheet) not in GENERIC_SHEETS and sheet:
-            return sheet
+    """The brand the name starts with, else the sheet's brand, else a brand inside the name."""
     lowered = clean_text(name).casefold()
     if BARE_IPHONE.match(lowered) or lowered.startswith(
         ("iphone", "ipad", "macbook", "airpods", "apple watch", "apple")
@@ -201,8 +156,13 @@ def infer_brand(name: str, sheet_name: str | None = None) -> str | None:
         for alias in aliases:
             if re.match(rf"^{re.escape(alias)}(?:\s|$|[-/])", lowered):
                 return canonical
+    named = sheet_brand(sheet_name) if sheet_name else None
+    if named is not None:
+        return named
     for canonical, aliases in BRANDS:
-        if any(alias in lowered for alias in aliases if len(alias) > 3):
+        if any(
+            re.search(rf"\b{re.escape(alias)}\b", lowered) for alias in aliases if len(alias) > 3
+        ):
             return canonical
     return None
 

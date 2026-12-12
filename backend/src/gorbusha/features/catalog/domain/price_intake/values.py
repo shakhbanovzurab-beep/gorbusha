@@ -3,18 +3,16 @@
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Final
 
+from gorbusha.features.catalog.domain.price_intake.amounts import currency_in, parse_amount
 from gorbusha.features.catalog.domain.price_intake.enums import StockHint
 from gorbusha.features.catalog.domain.price_intake.sheets import CellValue, clean_text
 
-PRICE_NOISE: Final = re.compile(r"[₽$€]|руб\.?|р\.?|rub|usd|eur", re.IGNORECASE)
-CURRENCY_SYMBOL: Final = re.compile(r"^\s*(₽|руб\.?|р\.?|rub|usd|eur|\$|€)\s*$", re.IGNORECASE)
-NUMERIC: Final = re.compile(r"^\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?$|^\d{4,}(?:[.,]\d{1,2})?$|^\d+$")
 TRAILING_AMOUNT: Final = re.compile(
-    r"(?<![\d])(?P<amount>\d{1,3}(?:[ \u00a0]\d{3})+(?:[.,]\d{1,2})?"
-    r"|\d{4,}(?:[.,]\d{1,2})?)\s*(?:₽|руб\.?|р\.?|rub|usd|eur|\$|€)?\s*$",
+    r"(?<![\d.,])(?P<amount>\d{1,3}(?:[ \u00a0.,']\d{3})+(?:[.,]\d{1,2})?"
+    r"|\d{3,}(?:[.,]\d{1,2})?)\s*(?:₽|руб\.?|р\.?|rub|usd|eur|\$|€)?\s*$",
     re.IGNORECASE,
 )
 MONTHS: Final = {
@@ -80,40 +78,16 @@ class StockValue:
     hint: StockHint = StockHint.UNKNOWN
 
 
-def parse_amount(value: CellValue) -> Decimal | None:
-    """A whole cell that is only an amount, with spaces, commas and currency noise."""
-    amount: Decimal | None = None
-    if value is not None and not isinstance(value, bool):
-        if isinstance(value, (int, float, Decimal)):
-            amount = Decimal(str(value))
-        else:
-            raw = PRICE_NOISE.sub("", clean_text(str(value))).strip()
-            compact = raw.replace(" ", "").replace(",", ".")
-            if (
-                raw
-                and raw[0] not in "<>"
-                and (NUMERIC.fullmatch(raw) or re.fullmatch(r"\d+(?:\.\d+)?", compact))
-            ):
-                try:
-                    amount = Decimal(compact)
-                except InvalidOperation:
-                    amount = None
-    return amount if amount is not None and amount > 0 else None
-
-
 def trailing_amount(text: str) -> tuple[str, Decimal] | None:
     """Split a line into its prefix and the price at its end."""
-    match = TRAILING_AMOUNT.search(clean_text(text))
+    cleaned = clean_text(text)
+    match = TRAILING_AMOUNT.search(cleaned)
     if match is None:
         return None
-    raw = match.group("amount").replace(" ", "").replace(",", ".")
-    try:
-        amount = Decimal(raw)
-    except InvalidOperation:
+    amount = parse_amount(match.group("amount"))
+    if amount is None:
         return None
-    if amount <= 0:
-        return None
-    return text[: match.start()].strip(), amount
+    return cleaned[: match.start()].strip(), amount
 
 
 def parse_stock(value: CellValue) -> StockValue:
@@ -147,19 +121,14 @@ def parse_stock(value: CellValue) -> StockValue:
 
 
 def parse_currency(value: CellValue) -> str | None:
-    """A three-letter currency code, or a recognised symbol."""
+    """A three-letter currency code, or a recognised symbol or word."""
     if value is None or isinstance(value, bool):
         return None
     raw = clean_text(str(value))
     upper = raw.upper()
-    if len(upper) == 3 and upper.isalpha():
+    if len(upper) == 3 and upper.isalpha() and upper.isascii():
         return upper
-    if not CURRENCY_SYMBOL.fullmatch(raw):
-        return None
-    lowered = raw.casefold()
-    if lowered in {"$", "usd"}:
-        return "USD"
-    return "EUR" if lowered in {"€", "eur"} else "RUB"
+    return currency_in(raw)
 
 
 def parse_date(value: CellValue, default_year: int) -> date | None:

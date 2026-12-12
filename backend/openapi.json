@@ -9046,7 +9046,7 @@
           "inventory"
         ],
         "summary": "Import Products",
-        "description": "Turn the store's uploaded price list into manual products.",
+        "description": "Start reading the store's uploaded price list into manual products.",
         "operationId": "import_products_v1_store_products_import_post",
         "parameters": [
           {
@@ -9092,6 +9092,82 @@
             }
           }
         },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreImportOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/products/imports/{job_id}": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Import Status",
+        "description": "How far the price-list import got; its counts and skipped rows once done.",
+        "operationId": "import_status_v1_store_products_imports__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -35697,6 +35773,25 @@
         "title": "AdminPlatformVersionSummary",
         "description": "A version without its config, for the history list."
       },
+      "AdminPriceImport": {
+        "properties": {
+          "spend": {
+            "type": "number",
+            "title": "Spend"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spend",
+          "requests"
+        ],
+        "title": "AdminPriceImport",
+        "description": "This month's spend on reading uploaded price lists with a model."
+      },
       "AdminProviderKeyBody": {
         "properties": {
           "api_key": {
@@ -36165,6 +36260,9 @@
           "leo_voice": {
             "$ref": "#/components/schemas/AdminLeoVoice"
           },
+          "price_import": {
+            "$ref": "#/components/schemas/AdminPriceImport"
+          },
           "daily": {
             "items": {
               "$ref": "#/components/schemas/AdminDailySpend"
@@ -36183,6 +36281,7 @@
           "requests_month",
           "outside_catalogue",
           "leo_voice",
+          "price_import",
           "daily"
         ],
         "title": "AdminSpendSummary",
@@ -50385,7 +50484,8 @@
           "code",
           "system_design",
           "notes",
-          "transcript"
+          "transcript",
+          "price_import"
         ],
         "title": "ModelRole",
         "description": "A role that runs on a model: Leo's and the five a person sets in Studio."
@@ -59024,6 +59124,20 @@
       },
       "StoreImportOut": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
           "created": {
             "type": "integer",
             "title": "Created"
@@ -59042,17 +59156,30 @@
             },
             "type": "array",
             "title": "Problems"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
           }
         },
         "type": "object",
         "required": [
+          "id",
+          "status",
           "created",
           "updated",
           "skipped",
           "problems"
         ],
         "title": "StoreImportOut",
-        "description": "What the price-list import changed."
+        "description": "A price-list import: how far it got, then what it changed and skipped.\n\n`status` is `processing` while the file is read, then `done` or `failed`; a failed\nimport names its reason in `error`."
       },
       "StoreImportProblemOut": {
         "properties": {

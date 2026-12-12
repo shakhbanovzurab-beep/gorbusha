@@ -14,7 +14,8 @@ from gorbusha.features.catalog.domain.price_intake.enums import (
 )
 from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
 from gorbusha.features.catalog.domain.price_intake.routing import classify_sheet
-from gorbusha.features.catalog.infrastructure.price_intake.workbook import CalamineWorkbookReader
+from gorbusha.features.catalog.domain.price_intake.sheets import WorkbookData
+from gorbusha.features.catalog.infrastructure.price_intake.workbook import read_spreadsheet
 
 PRICES = Path(__file__).resolve().parents[4] / "prices"
 
@@ -26,12 +27,19 @@ def _path(pattern: str) -> Path:
     return match
 
 
+class Reader:
+    """Reads an example workbook from disk."""
+
+    def read(self, path: Path) -> WorkbookData:
+        return WorkbookData(path.name, read_spreadsheet(path.read_bytes()))
+
+
 @pytest.fixture(scope="module")
-def reader() -> CalamineWorkbookReader:
-    return CalamineWorkbookReader()
+def reader() -> Reader:
+    return Reader()
 
 
-def test_price_list_is_a_block_sheet(reader: CalamineWorkbookReader) -> None:
+def test_price_list_is_a_block_sheet(reader: Reader) -> None:
     workbook = reader.read(_path("*Price*List*.xlsx"))
     assert [classify_sheet(sheet) for sheet in workbook.sheets] == [SheetKind.BLOCKS]
     outcome = parse_blocks(
@@ -55,7 +63,7 @@ def test_price_list_is_a_block_sheet(reader: CalamineWorkbookReader) -> None:
 
 
 def test_preorder_is_a_block_sheet_with_preorder_availability(
-    reader: CalamineWorkbookReader,
+    reader: Reader,
 ) -> None:
     workbook = reader.read(_path("*ПРЕДЗАКАЗ*.xlsx"))
     assert {classify_sheet(sheet) for sheet in workbook.sheets} == {SheetKind.BLOCKS}
@@ -75,7 +83,7 @@ def test_preorder_is_a_block_sheet_with_preorder_availability(
     assert first.delivery_date == date(2026, 11, 18)
 
 
-def test_one_c_table_is_mapped_by_headers(reader: CalamineWorkbookReader) -> None:
+def test_one_c_table_is_mapped_by_headers(reader: Reader) -> None:
     workbook = reader.read(_path("*.xls"))
     assert {classify_sheet(sheet) for sheet in workbook.sheets} == {SheetKind.TABLE}
     sheet = workbook.sheets[0]
@@ -83,16 +91,17 @@ def test_one_c_table_is_mapped_by_headers(reader: CalamineWorkbookReader) -> Non
     assert plan is not None
     assert plan.columns["name"] == 0
     assert [column.price_type for column in plan.price_columns] == [
-        PriceType.RETAIL,
+        PriceType.BASE,
         PriceType.WHOLESALE,
     ]
     outcome = parse_table(sheet, plan, 2026)
     assert len(outcome.rows) == 114
     assert not outcome.quarantine
+    assert {row.price_type for row in outcome.rows} == {PriceType.BASE, PriceType.WHOLESALE}
 
 
 def test_non_numeric_stock_is_in_stock_without_a_quantity(
-    reader: CalamineWorkbookReader,
+    reader: Reader,
 ) -> None:
     workbook = reader.read(_path("*.xls"))
     sheet = workbook.sheets[0]
@@ -105,7 +114,7 @@ def test_non_numeric_stock_is_in_stock_without_a_quantity(
     assert all(row.availability is Availability.IN_STOCK for row in limited)
 
 
-def test_stock_list_is_free_text(reader: CalamineWorkbookReader) -> None:
+def test_stock_list_is_free_text(reader: Reader) -> None:
     workbook = reader.read(_path("*наличии*.xlsx"))
     assert [classify_sheet(sheet) for sheet in workbook.sheets] == [SheetKind.TEXT]
     outcome = parse_text_sheet(workbook.sheets[0], TextContext(2026))
@@ -123,11 +132,11 @@ def test_stock_list_is_free_text(reader: CalamineWorkbookReader) -> None:
 
 
 def test_airpods_line_has_no_region_and_a_spaced_price(
-    reader: CalamineWorkbookReader,
+    reader: Reader,
 ) -> None:
     workbook = reader.read(_path("*наличии*.xlsx"))
     outcome = parse_text_sheet(workbook.sheets[0], TextContext(2026))
     airpods = [row for row in outcome.rows if row.raw_name.startswith("AirPods")]
     assert airpods
     assert all(row.region is None for row in airpods)
-    assert airpods[0].price > 0
+    assert (airpods[0].price or 0) > 0
