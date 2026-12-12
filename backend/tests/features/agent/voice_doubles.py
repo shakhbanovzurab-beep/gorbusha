@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Final
 from uuid import UUID
 
@@ -16,10 +16,19 @@ from gorbusha.features.agent.application.action_decisions import ActionDecisions
 from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.voice_approval import VoiceApproval
 from gorbusha.features.agent.application.voice_turns import AgentVoiceTurns, VoiceParts
-from gorbusha.features.agent.contracts.voice import VOICE_APPROVAL_JUDGE, VoiceApprovalFacts
+from gorbusha.features.agent.contracts.voice import (
+    VOICE_APPROVAL_JUDGE,
+    HeardPhrase,
+    VoiceApprovalFacts,
+)
 from tests.features.agent.action_bench import ActionBench
 
 WAIT: Final = timedelta(seconds=3)
+
+
+def phrase(text: str, began_at: datetime | None = None) -> HeardPhrase:
+    """The person's phrase as the relay passes it: begun now, unless the test says when."""
+    return HeardPhrase(text, began_at or datetime.now(UTC))
 
 
 @dataclass

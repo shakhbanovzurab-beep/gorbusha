@@ -47,6 +47,16 @@ class VoiceExchange:
     interrupted: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class HeardPhrase:
+    """The person's phrase of the exchange as the server transcribed it, and when its first word
+    came; None while nothing was heard. A spoken approval rests on a phrase begun after the card
+    was read back (Leo §8.4)."""
+
+    text: str
+    began_at: datetime | None
+
+
 class VoiceEvents(Protocol):
     """What a tool call tells the conversation's socket while it runs."""
 
@@ -94,7 +104,9 @@ class VoiceConversation(Protocol):
         """The tools offered to the voice model, by their wire names."""
         ...
 
-    async def call(self, call: tuple[str, str, str], events: VoiceEvents, *, heard: str) -> str:
+    async def call(
+        self, call: tuple[str, str, str], events: VoiceEvents, *, heard: HeardPhrase
+    ) -> str:
         """The tool's answer for the model, a JSON object; a refusal is an answer too. `call`
         is the call's id, the tool's wire name and its JSON arguments; `heard` is the person's
         phrase of the exchange as the server transcribed it — what a spoken approval rests on."""

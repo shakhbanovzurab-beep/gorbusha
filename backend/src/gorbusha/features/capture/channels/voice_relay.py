@@ -30,7 +30,7 @@ from gorbusha.core.ai.results import (
     LiveToolsCancelled,
     LiveTurnEnd,
 )
-from gorbusha.features.agent.contracts.voice import VoiceConversation, VoiceExchange
+from gorbusha.features.agent.contracts.voice import HeardPhrase, VoiceConversation, VoiceExchange
 from gorbusha.features.capture.channels.voice_links import (
     DEFAULT_TIMES,
     GONE,
@@ -187,8 +187,10 @@ class VoiceRelay:
 
     async def _answer(self, call: LiveToolCall) -> None:
         try:
-            # Подтверждение голосом опирается на фразу человека, как её расшифровал сервер.
-            heard = self._exchange.question
+            # Подтверждение голосом опирается на фразу человека, как её расшифровал сервер, и на
+            # момент её начала: фраза до прочтения карточки ответом на неё не бывает.
+            phrase = self._exchange.heard
+            heard = HeardPhrase(phrase.text, phrase.began_at)
             result = await self._talk.call(
                 (call.call_id, call.name, call.arguments), self._events, heard=heard
             )

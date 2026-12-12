@@ -7,10 +7,12 @@ the page's tools from the same routing — but every allowed toolset whole, and 
 toolsets or opening pages: a session is fixed at its start and cannot load a toolset later, so
 nothing may be left out. A tool call runs through the same round as a text turn's — reads under
 the access policy with their sources, a write as a card, never executed — and each exchange is
-recorded as a run of channel `voice`. A card is approved by voice only in a conversation that
-opened while a judge could find a yes; after a second reply that is not a clear yes, Leo sends
-the card to the screen. An operator has no voice conversation: the admin panel's Leo is text
-only."""
+recorded as a run of channel `voice`. The voice model keeps every result it read for the whole
+conversation, so the run's taint does too: an exchange starts where the last one left it, and
+a card or a call out after someone else's text gets the same warning as in a text turn. A card
+is approved by voice only in a conversation that opened while a judge could find a yes; after a
+second reply that is not a clear yes, Leo sends the card to the screen. An operator has no voice
+conversation: the admin panel's Leo is text only."""
 
 import asyncio
 import json
@@ -21,6 +23,7 @@ from http import HTTPStatus
 from typing import Final
 from uuid import UUID
 
+from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.ai.requests import TextPart, ToolCall, ToolSchema
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
@@ -36,14 +39,24 @@ from gorbusha.features.agent.application.token_admission import standard_tokens
 from gorbusha.features.agent.application.tool_offer import TurnOffer, TurnRouting
 from gorbusha.features.agent.application.tool_round import ToolParts, ToolRound
 from gorbusha.features.agent.application.turn_task import DeterminismTerms, TurnPayload
-from gorbusha.features.agent.application.voice_approval import ReadBack, VoiceApproval, told
+from gorbusha.features.agent.application.voice_approval import (
+    ReadBack,
+    VoiceApproval,
+    action_of,
+    told,
+)
 from gorbusha.features.agent.application.voice_emitter import VoiceEmitter
 from gorbusha.features.agent.application.voice_records import (
     VoiceRecord,
     open_voice_run,
     record_exchange,
 )
-from gorbusha.features.agent.contracts.voice import VoiceEvents, VoiceExchange, VoiceStart
+from gorbusha.features.agent.contracts.voice import (
+    HeardPhrase,
+    VoiceEvents,
+    VoiceExchange,
+    VoiceStart,
+)
 from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET
 from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, TEMPERATURE, seed_of
 from gorbusha.features.agent.domain.operator import is_operator
@@ -118,6 +131,8 @@ class VoiceTalk:
     by_voice: bool = False
     # Сколько раз ответ на карточку не был ясным «да»: со второго раза — только экран.
     unclear: dict[UUID, int] = field(default_factory=dict)
+    # Заражение разговора и его метки: модель Live помнит прочитанное до конца сессии.
+    taint: tuple[Taint, tuple[str, ...]] = (Taint.NONE, ())
 
     @property
     def thread_id(self) -> UUID:
@@ -153,10 +168,14 @@ class VoiceTalk:
             determinism = (
                 {} if payload.determinism is None else payload.determinism.model_dump(mode="json")
             )
-            self.exchange = Exchange(payload, RunWork(offer=self.offer, determinism=determinism))
+            work = RunWork(offer=self.offer, determinism=determinism)
+            work.taint, work.taint_sources = self.taint[0], list(self.taint[1])
+            self.exchange = Exchange(payload, work)
         return self.exchange
 
-    async def call(self, call: tuple[str, str, str], events: VoiceEvents, *, heard: str) -> str:
+    async def call(
+        self, call: tuple[str, str, str], events: VoiceEvents, *, heard: HeardPhrase
+    ) -> str:
         """One tool call of the voice model, answered as a text turn's round answers it; a
         card it made is read back, and `core.confirm` approves one by the person's words."""
         call_id, name, arguments = call
@@ -183,13 +202,14 @@ class VoiceTalk:
             run = (exchange.payload, work, VoiceEmitter(events))
             produced = await ToolRound(self.parts.tools, run).run(work.round_number, answer)
             made = work.cards[cards:]
+            self.taint = (work.taint, tuple(work.taint_sources))
         replied = produced[-1].parts
         told: dict[str, object] = {
             "result": replied[0].text if replied and isinstance(replied[0], TextPart) else ""
         }
         for action_id in made:
             self.read[action_id] = await self.parts.approval.read_back(
-                exchange.payload, action_id, by_voice=self.by_voice
+                exchange.payload, action_id, by_voice=self.by_voice, at=self.clock()
             )
             told["card"] = self.read[action_id].told()
         return json.dumps(told, ensure_ascii=False)
@@ -210,15 +230,6 @@ class VoiceTalk:
             self.exchange = None
             record = VoiceRecord(current.payload, current.work, current.run_open)
             await record_exchange((self.parts.transactions, self.parts.outbox), record, exchange)
-
-
-def action_of(arguments: str) -> UUID | None:
-    """The card `core.confirm` names; None for arguments that name none."""
-    try:
-        named = json.loads(arguments).get("action_id")
-        return UUID(named) if isinstance(named, str) else None
-    except ValueError, AttributeError:
-        return None
 
 
 class AgentVoiceTurns:

@@ -466,7 +466,7 @@ Recall does **not** refresh decay. The person's confirmation — accepting, edit
   - `external`: any external text entered the context;
   - `suspicious`: `content.injection` fired.
 
-  Taint is monotonic within a run and drives the following:
+  Taint is monotonic within a run and drives the following. A voice conversation counts as one run for taint: its Live session keeps every tool result until it ends, so each exchange starts at the taint the conversation has reached (amended 2026-12-12, Leo harness audit):
   - **egress tools** — web search, image generation, external MCP reads — require a confirmation card when taint ≥ external;
   - **write cards** show "prepared using content from …", and voice approval is disabled;
   - **memory admission** ignores the run when taint = suspicious.
@@ -599,7 +599,7 @@ proposed ──approve──► approved ──claim──► executing ──�
 |---|---|---|
 | Web panel card, approvals inbox | button with the `nonce` | — |
 | Native (later) | same endpoint | — |
-| Voice | The server reads back the server preview. The **server-side transcript** of the user's next utterance must be judged an approval by `noul` "the user approved the action that was just read back" (calibrated in 16 languages) **and** the voice model must call `confirm(action_id)`. | `reversible` and `compensable` actions only; not when taint ≥ external or friction = screen-only; irreversible actions and secrets go to the screen (push to the open cabinet). Fixes A2 |
+| Voice | The server reads back the server preview. The **server-side transcript** of the user's next utterance must be judged an approval by `noul` "the user approved the action that was just read back" (calibrated in 16 languages) **and** the voice model must call `confirm(action_id)`. "Next" is a rule in code, checked before the judge is asked: the phrase must have begun after the read-back was handed to the voice model, so the request that made the card, or words said over Leo before it, never approve it (amended 2026-12-12). | `reversible` and `compensable` actions only; not when taint ≥ external or friction = screen-only; irreversible actions and secrets go to the screen (push to the open cabinet). Fixes A2 |
 | MCP (external client) | A write returns `pending_approval{action_id, approve_url}`; the human approves in the cabinet's inbox or through a push | Persistent-injection sinks (personalization, prompts, context) are not exposed for writing over MCP at all. Fixes A3 |
 | Errand | Approved at scheduling; re-validated at run time (§9.5) | — |
 

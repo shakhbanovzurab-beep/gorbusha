@@ -2,7 +2,9 @@
 
 import asyncio
 import json
-from datetime import timedelta
+import time
+from datetime import UTC, datetime, timedelta
+from itertools import count
 
 import pytest
 
@@ -27,6 +29,7 @@ SPEECH = b"\x01\x00" * 8
 TICK = timedelta(milliseconds=10)
 SOON = timedelta(milliseconds=60)
 QUICK = RelayTimes(check_every=TICK)
+MOMENT = datetime(2026, 12, 1, 9, tzinfo=UTC)
 
 
 def relay_of(
@@ -93,6 +96,30 @@ async def test_an_interruption_stops_the_answer_cancels_the_call_and_opens_the_n
     assert [(e.question, e.answer, e.interrupted) for e in talk.exchanges] == [
         ("Book a room.", "Let me", True), ("Stop,", "", True),
     ]  # fmt: skip
+
+
+async def test_a_call_carries_when_the_phrase_began_even_after_it_opens_the_next_exchange() -> None:
+    ticks = count()
+    talk = Talk()
+    cabinet, gemini = Cabinet(), Gemini()
+    clocks = (lambda: MOMENT + timedelta(seconds=next(ticks)), time.monotonic)
+    relay = VoiceRelay((cabinet, gemini), (talk, Minutes()), QUICK, clocks)
+    running = asyncio.create_task(relay.run())
+    await gemini.put(heard("Book a room."), LiveToolCall("c-1", "tasks__create", "{}"))
+    await until(lambda: gemini.results)
+    # «Да» поверх слов Leo уходит в следующий обмен, но помнит, когда было сказано.
+    await gemini.put(said("Book it?"), heard("Yes."), LiveTurnEnd())
+    await until(lambda: talk.exchanges)
+    await gemini.put(LiveToolCall("c-2", "core__confirm", "{}"))
+    await until(lambda: len(gemini.results) == 2)
+    await cabinet.inbox.put(None)
+
+    assert await running is VoiceEnd.ENDED
+    asked, answered = talk.phrases
+    assert (asked.text, answered.text) == ("Book a room.", "Yes.")
+    assert asked.began_at is not None
+    assert answered.began_at is not None
+    assert asked.began_at < answered.began_at < talk.exchanges[0].ended_at
 
 
 async def test_a_card_and_its_voice_approval_reach_the_cabinet_and_a_failed_call_answers() -> None:

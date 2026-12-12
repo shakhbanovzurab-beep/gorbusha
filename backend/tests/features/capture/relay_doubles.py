@@ -10,7 +10,7 @@ from typing import Any, Final
 
 from gorbusha.core.ai.requests import ToolSchema
 from gorbusha.core.ai.results import LiveEnd, LiveEvent, LiveToolCall
-from gorbusha.features.agent.contracts.voice import VoiceEvents, VoiceExchange
+from gorbusha.features.agent.contracts.voice import HeardPhrase, VoiceEvents, VoiceExchange
 
 CARD: Final = uuid.uuid4()
 FOUND: Final = json.dumps({"result": "Budget review: travel cut by 20%"})
@@ -89,16 +89,21 @@ class Talk:
     calls: list[str] = field(default_factory=list)
     # Фраза человека, с которой пришёл каждый вызов.
     heard: list[str] = field(default_factory=list)
+    # Фраза целиком, с моментом её начала.
+    phrases: list[HeardPhrase] = field(default_factory=list)
     exchanges: list[VoiceExchange] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.gate.set()
 
-    async def call(self, call: tuple[str, str, str], events: VoiceEvents, *, heard: str) -> str:
+    async def call(
+        self, call: tuple[str, str, str], events: VoiceEvents, *, heard: HeardPhrase
+    ) -> str:
         """A step, the gate, then the result, a card or a card approved by voice."""
         _, name, _ = call
         self.calls.append(name)
-        self.heard.append(heard)
+        self.heard.append(heard.text)
+        self.phrases.append(heard)
         await events.step(name, "running")
         await self.gate.wait()
         if self.fail:

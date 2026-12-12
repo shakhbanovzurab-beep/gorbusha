@@ -100,7 +100,6 @@ def test_the_same_terms_give_the_same_request_and_seed() -> None:
     assert (body["temperature"], body["seed"]) == (0.0, 42)
     assert seed_of("same", {"b": 2, "a": 1}) == seed_of("same", {"a": 1, "b": 2})
     assert seed_of("same") != seed_of("other")
-    assert POLICY_SHA256
     transitions = cast("dict[str, object]", WORKFLOW["transitions"])
     assert transitions["model"] == ("tools", "end")
 
@@ -121,3 +120,14 @@ def test_the_wire_body_carries_no_temperature_when_the_request_has_none() -> Non
 
     assert "temperature" not in body
     assert "seed" not in body
+
+
+# Дайджест текста политики за каждой её версией: правка текста без новой версии не проходит, и
+# отчёт детерминизма всегда называет тот текст, по которому шёл ход.
+POLICY_DIGESTS = {
+    "leo-policy@2026-12-12": "9f8d4d95445d05893f397da71e28e137206e5ca51d46bec4012255a377b5d7a2",
+}
+
+
+def test_the_policy_text_is_pinned_to_its_version() -> None:
+    assert POLICY_DIGESTS.get(PROMPT_VERSION) == POLICY_SHA256

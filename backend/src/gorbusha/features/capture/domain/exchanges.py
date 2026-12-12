@@ -17,6 +17,8 @@ class Phrase:
 
     pieces: list[str] = field(default_factory=list)
     finished: bool = False
+    # Когда пришло первое слово: на прочитанную карточку отвечает только фраза, начатая после.
+    began_at: datetime | None = None
 
     @property
     def text(self) -> str:
@@ -60,6 +62,7 @@ class Exchange:
         """A piece of the person's speech; the phrase it belongs to."""
         self._begin(at)
         phrase = self.overheard if self.heard.finished and self.said else self.heard
+        phrase.began_at = phrase.began_at or at
         phrase.pieces.append(piece)
         phrase.finished = phrase.finished or final
         return phrase

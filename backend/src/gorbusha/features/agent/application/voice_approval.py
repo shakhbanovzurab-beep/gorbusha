@@ -2,10 +2,12 @@
 
 A write in a voice exchange becomes a card as in a text turn, and Leo reads it back from the
 server's rendering — the words the person also sees. A card the rule left standard (reversible
-or compensable, after no one else's text) may then be approved by voice, and only when both
-hold: the voice model calls `core.confirm` for that card, and every bound judge (decisions'
-`voice.approval`) finds the person's phrase, as the server transcribed it, a clear approval of
-what was read back. No judge, a judge that cannot find a yes yet (no active version), a judge
+or compensable, after no one else's text) may then be approved by voice, and only when all
+hold: the voice model calls `core.confirm` for that card, the person's phrase began after the
+card was read back — a word said before the read-back, the request that made the card among
+them, is never its answer, whatever the model does — and every bound judge (decisions'
+`voice.approval`) finds that phrase, as the server transcribed it, a clear approval of what
+was read back. No judge, a judge that cannot find a yes yet (no active version), a judge
 in doubt, a card with a warning, one not read back in this conversation, one no longer waiting
 — the card stays on the screen; Leo asks for a spoken yes only when a yes could be found. An
 approval by voice goes the screen's way: one conditional update, the audit, the worker, with
@@ -15,6 +17,7 @@ and the data it changed.
 
 import json
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 import structlog
@@ -29,6 +32,7 @@ from gorbusha.features.agent.application.action_rows import items_of
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.contracts.voice import (
     VOICE_APPROVAL_JUDGE,
+    HeardPhrase,
     VoiceApprovalFacts,
     VoiceApprovalJudge,
 )
@@ -36,6 +40,7 @@ from gorbusha.features.agent.domain.actions import ApprovedVia
 from gorbusha.features.agent.domain.friction import Friction
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
 from gorbusha.features.agent.infrastructure.voice_prompts import (
+    AWAIT_REPLY,
     CARD_BY_VOICE,
     CARD_ON_SCREEN,
     CONFIRMED,
@@ -50,11 +55,13 @@ log = structlog.stdlib.get_logger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class ReadBack:
-    """A card as Leo read it back, and whether it may be approved by voice."""
+    """A card as Leo read it back, when, and whether it may be approved by voice."""
 
     action_id: UUID
     words: str
     by_voice: bool
+    # Когда прочтение ушло голосовой модели: ответ на карточку — только фраза, начатая позже.
+    at: datetime
 
     def told(self) -> dict[str, str]:
         """What the voice model reads about the card."""
@@ -93,26 +100,37 @@ class VoiceApproval:
         judges = self._judges()
         return bool(judges) and all([await judge.ready() for judge in judges])
 
-    async def read_back(self, payload: TurnPayload, action_id: UUID, *, by_voice: bool) -> ReadBack:
+    async def read_back(
+        self, payload: TurnPayload, action_id: UUID, *, by_voice: bool, at: datetime
+    ) -> ReadBack:
         """The card in the person's words; by voice only when standard and the conversation
         takes approvals by voice."""
         async with self._transactions.begin(payload.scope(), read_only=True) as session:
             record = await session.get(AgentActionRecord, action_id)
         if record is None:
-            return ReadBack(action_id, "", by_voice=False)
+            return ReadBack(action_id, "", by_voice=False, at=at)
         items = items_of(record)
         words = "\n".join(self._cards.words(item, payload.language) for item in items)
         standard = record.friction == Friction.STANDARD and len(items) == 1
-        return ReadBack(action_id, words, by_voice=standard and by_voice)
+        return ReadBack(action_id, words, by_voice=standard and by_voice, at=at)
 
     async def confirm(
-        self, person: Principal, terms: TurnPayload, read: ReadBack | None, heard: str
+        self,
+        person: Principal,
+        terms: TurnPayload,
+        read: ReadBack | None,
+        heard: HeardPhrase,
     ) -> Confirmation:
         """The answer to `core.confirm`: approved and carried out, or why nothing was done."""
         if read is None or not read.by_voice:
             return Confirmation(told(SCREEN_ONLY))
+        # Порядок — правило кода, не судьи: фраза, начатая до прочтения карточки (сама просьба,
+        # слова поверх Leo до результата), ответом на неё не бывает, и судью о ней не спрашивают.
+        if heard.began_at is None or heard.began_at <= read.at:
+            log.info("Голосовое одобрение до ответа человека", action_id=str(read.action_id))
+            return Confirmation(told(AWAIT_REPLY))
         facts = VoiceApprovalFacts(
-            read_back=read.words, utterance=heard.strip(), language=terms.language,
+            read_back=read.words, utterance=heard.text.strip(), language=terms.language,
             scope=terms.scope(), cross_border_consent=terms.cross_border_consent,
             action_id=read.action_id,
         )  # fmt: skip
@@ -146,3 +164,12 @@ class VoiceApproval:
 def told(note: str) -> str:
     """An answer of `core.confirm` that did nothing."""
     return json.dumps({"status": "not_done", "next": note})
+
+
+def action_of(arguments: str) -> UUID | None:
+    """The card `core.confirm` names; None for arguments that name none."""
+    try:
+        named = json.loads(arguments).get("action_id")
+        return UUID(named) if isinstance(named, str) else None
+    except ValueError, AttributeError:
+        return None

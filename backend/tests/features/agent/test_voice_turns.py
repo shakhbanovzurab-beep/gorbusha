@@ -20,7 +20,7 @@ from gorbusha.features.identity.contracts import Principal
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.thread_bench import ThreadBench
 from tests.features.agent.turn_bench import TurnBench
-from tests.features.agent.voice_doubles import Heard, agent_voices
+from tests.features.agent.voice_doubles import Heard, agent_voices, phrase
 from tests.harness.connections import fetch_rows
 
 PLAIN = VoiceStart(workspace_id=None, thread_id=None, path=None, locale="en")
@@ -45,7 +45,7 @@ async def test_a_read_answers_the_voice_model_and_the_exchange_lands_in_a_new_th
     heard = Heard()
 
     read = ("c-1", "notes__search", '{"query": "budget"}')
-    answer = await talk.call(read, heard, heard="What about the budget?")
+    answer = await talk.call(read, heard, heard=phrase("What about the budget?"))
     await talk.record(exchange("What about the budget?", "Travel was cut by a fifth."))
 
     names = {tool.name for tool in talk.tools}
@@ -83,7 +83,7 @@ async def test_a_write_becomes_a_card_that_never_runs_and_an_interruption_is_sto
     heard = Heard()
 
     write = ("c-1", "tasks__create", '{"query": "Call Anna"}')
-    told = json.loads(await talk.call(write, heard, heard="Remind me to call Anna."))
+    told = json.loads(await talk.call(write, heard, heard=phrase("Remind me to call Anna.")))
     await talk.record(exchange("Remind me to call Anna.", "It is ready to", interrupted=True))
     await talk.record(exchange("", ""))
 
@@ -133,7 +133,7 @@ async def test_voice_opens_a_cabinet_page_like_a_text_turn(
     heard = Heard()
 
     await talk.call(
-        ("c-1", "core__navigate", '{"to": "/app/kanban"}'), heard, heard="Open my board"
+        ("c-1", "core__navigate", '{"to": "/app/kanban"}'), heard, heard=phrase("Open my board")
     )
 
     assert heard.navigations == ["/app/kanban"]

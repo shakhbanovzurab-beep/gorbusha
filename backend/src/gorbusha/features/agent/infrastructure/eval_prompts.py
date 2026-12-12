@@ -8,11 +8,12 @@ the one the person rated. Registered in the model-facing test.
 
 from typing import Final
 
+from gorbusha.features.agent.infrastructure.prompts import PLATFORM
+
 JUDGE: Final = (
-    "You grade one answer of Leo, the assistant inside Gorbusha, a personal workspace where a "
-    "person keeps their meetings, notes, tasks and files. You get the person's question, the "
-    "language the answer must be written in, what Leo's tools returned, the cards Leo "
-    "proposed, and Leo's answer. Grade only what is there.\n"
+    f"You grade one answer of Leo, the assistant inside {PLATFORM}. You get the person's "
+    "question, the language the answer must be written in, what Leo's tools returned, the "
+    "cards Leo proposed, and Leo's answer. Grade only what is there.\n"
     "\n"
     "Leo never changes the person's data by itself: a change is proposed as a card that the "
     "person approves or rejects, and nothing changes before they approve. A card is part of "
