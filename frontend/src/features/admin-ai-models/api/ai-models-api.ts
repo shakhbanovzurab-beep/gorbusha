@@ -31,6 +31,13 @@ export const aiModelsApi = {
         body: { model_id: modelId, fallback_model_id: fallbackId },
       }),
     ),
+  setTemperature: (role: ModelRole, temperature: number | null): Promise<RoleDefault> =>
+    dataOf(
+      apiClient.PUT("/v1/admin/ai-models/defaults/{role}/temperature", {
+        params: { path: { role } },
+        body: { temperature },
+      }),
+    ),
   openrouter: (output: OpenRouterOutput): Promise<OpenRouterModel[]> =>
     dataOf(apiClient.GET("/v1/admin/ai-models/openrouter", { params: { query: { output } } })),
   decisionModel: (): Promise<DecisionModel> => dataOf(apiClient.GET("/v1/admin/decisions/model")),

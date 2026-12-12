@@ -19,6 +19,7 @@ from gorbusha.features.agent.application.action_proposal import ActionProposer
 from gorbusha.features.agent.application.action_sweeps import ActionSweeps
 from gorbusha.features.agent.application.egress_calls import EgressCalls
 from gorbusha.features.agent.application.friction_judging import FrictionJudging
+from gorbusha.features.agent.application.memory_context import MemoryContext
 from gorbusha.features.agent.application.native_proxy import NativeProxy
 from gorbusha.features.agent.application.paused_runs import PausedRuns
 from gorbusha.features.agent.application.platform_images import PlatformImages
@@ -85,15 +86,15 @@ def action_gateway(
 
 def voice_turns(
     services: CoreServices,
-    parts: tuple[Threads, TurnRouting, ToolParts, ActionCards, ActionDecisions],
+    parts: tuple[Threads, TurnRouting, ToolParts, ActionCards, ActionDecisions, MemoryContext],
 ) -> AgentVoiceTurns:
-    """Leo's voice conversations on the threads, the routing and the tools of text turns, with
-    cards read back and approved by voice through the gateway."""
-    threads, routing, tools, cards, decisions = parts
+    """Leo's voice conversations on the threads, the routing, the tools and the memory of text
+    turns, with cards read back and approved by voice through the gateway."""
+    threads, routing, tools, cards, decisions, memory = parts
     transactions, ports = services.transactions, services.ports
     approval = VoiceApproval(transactions, ports, cards, decisions)
     return AgentVoiceTurns(
-        VoiceParts(transactions, ports, threads, routing, tools, services.outbox, approval)
+        VoiceParts(transactions, ports, threads, routing, tools, services.outbox, approval, memory)
     )
 
 

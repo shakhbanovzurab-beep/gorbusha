@@ -35,6 +35,10 @@ class StudioRule(StrEnum):
     MODEL_ENABLED = "model_enabled"
     DEFAULT_NOT_STANDARD = "default_not_standard"
     FALLBACK_SAME_AS_DEFAULT = "fallback_same_as_default"
+    # Температуру роли задаёт платформа только там, где настройки вызова её (Leo).
+    TEMPERATURE_NOT_TUNABLE = "temperature_not_tunable"
+    # Температура ставится роли, у которой уже есть модель по умолчанию.
+    ROLE_HAS_NO_DEFAULT = "role_has_no_default"
     NO_TIER_PROPOSAL = "no_tier_proposal"
     OPENROUTER_UNREACHABLE = "openrouter_unreachable"
     # Ключ не принят OpenRouter (например, ключ другого провайдера): его не сохраняют.

@@ -70,6 +70,11 @@ class MemoryContext:
         self._ports = ports
         self._key = key
 
+    def stable_boundary(self, text: str) -> str:
+        """A boundary for wrapped text before the cache breakpoint: the same while the text is,
+        unknowable without the server's key (segment 4's, ADR 0071 MM-D7)."""
+        return keyed_boundary(self._key, text)
+
     async def profile(self, session: AsyncSession, payload: TurnPayload) -> MemoryBlock:
         """Segment 4's memory lines: whether memory is on and the facts under a keyed boundary."""
         bound = self._ports.all(PROFILE_FACTS)

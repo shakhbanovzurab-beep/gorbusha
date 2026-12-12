@@ -92,6 +92,5 @@ def agent_voices(actions: ActionBench, judge: ApprovalJudge | None = None) -> Ag
     decisions = ActionDecisions(transactions, actions.parts, wait=WAIT, judging=actions.judging)
     approval = VoiceApproval(transactions, judges, ActionCards(turn.catalog, ports), decisions)
     parts = turn.parts
-    return AgentVoiceTurns(
-        VoiceParts(transactions, ports, threads, parts.routing, parts.tools, parts.outbox, approval)
-    )
+    voice = (parts.routing, parts.tools, parts.outbox, approval, parts.context.memory)
+    return AgentVoiceTurns(VoiceParts(transactions, ports, threads, *voice))

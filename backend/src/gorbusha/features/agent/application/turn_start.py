@@ -49,7 +49,7 @@ from gorbusha.features.agent.application.turn_task import (
     TurnPayload,
     started_event,
 )
-from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, TEMPERATURE, seed_of
+from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, seed_of
 from gorbusha.features.agent.domain.operator import OPERATOR_LANGUAGE, is_operator
 from gorbusha.features.agent.domain.preferences import Preferences, Switch, answer_language
 from gorbusha.features.agent.domain.threads import ThreadRuleError, TurnKind, check_question
@@ -128,14 +128,13 @@ def _determinism(  # noqa: PLR0913 — the turn's route and context
     turn_route: TurnRoute | None,
     attachments: tuple[UUID, ...],
     controlled: bool,
+    legacy_temperature: float | None,
 ) -> DeterminismTerms:
-    """The seed and the model's terms for one turn."""
+    """The seed and the model's terms for one turn. The temperature is the one the operator set
+    for Leo (studio's route; None for a model that takes none), in either mode: controlled
+    determinism fixes the seed and the rule's routing, not the operator's temperature."""
     return DeterminismTerms(
-        temperature=(
-            TEMPERATURE
-            if controlled
-            else (None if turn_route is None else turn_route.requested_temperature)
-        ),
+        temperature=legacy_temperature if turn_route is None else turn_route.requested_temperature,
         controlled=controlled,
         max_tokens=DEFAULT_MAX_TOKENS if turn_route is None else turn_route.max_tokens,
         seed=seed_of(
@@ -226,6 +225,7 @@ class TurnStarter:
             turn_route=turn_route,
             attachments=request.attachments,
             controlled=parts.controlled_determinism,
+            legacy_temperature=parts.legacy_temperature,
         )
         terms = TurnPayload(
             user_id=principal.user_id, org_id=thread.org_id,

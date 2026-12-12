@@ -109,6 +109,21 @@ async def test_a_stream_records_its_cost_once_when_the_usage_arrives(
     assert await rows(run_slot) == 1
 
 
+async def test_a_stream_names_the_provider_openrouter_gave_the_call(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    bench = await priced_bench(db)
+    bench.openrouter.answer(
+        "chat/completions",
+        stream_answer(["Hel", "lo"], usage(9, 2, cost=0.0003), provider="DeepSeek"),
+    )
+
+    deltas = [delta async for delta in bench.providers.stream_chat(context(), ROUTE, QUESTION)]
+
+    assert {delta.upstream for delta in deltas} == {"DeepSeek"}
+    assert await rows(run_slot) == 1
+
+
 async def test_a_stream_closed_before_its_usage_is_counted_as_a_lost_cost(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:

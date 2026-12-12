@@ -252,6 +252,7 @@ class OpenRouter:
             calls.take(delta)
         usage = chunk.get("usage")
         finish = choice.get("finish_reason")
+        upstream = chunk.get("provider")
         return ChatDelta(
             text=str(delta.get("content") or ""),
             finish_reason=finish,
@@ -259,4 +260,5 @@ class OpenRouter:
             model=model,
             # Вызовы целы только к концу ответа: отдаются с причиной остановки.
             tool_calls=calls.calls() if finish else (),
+            upstream=upstream if isinstance(upstream, str) and upstream else None,
         )

@@ -38,6 +38,7 @@ from gorbusha.features.agent.application.eval_suites import (
     scripted_languages,
     scripted_trajectory,
 )
+from gorbusha.features.agent.domain.determinism import TEMPERATURE
 from gorbusha.features.agent.domain.eval_cases import EvalScenario
 from gorbusha.features.agent.domain.eval_checks import CostLine, cost_regressions
 from gorbusha.features.agent.domain.eval_report import (
@@ -82,6 +83,8 @@ class AgentEvalCommand:
     # «О себе» выдуманного человека и слой платформы для прогона; пусто — их нет.
     about: str = ""
     platform_layer: str = ""
+    # Температура ходов прогона; None — встроенная (как у Leo без настройки администратора).
+    temperature: float | None = None
 
 
 def words_file(value: str) -> str:
@@ -144,6 +147,7 @@ async def evaluate(platform: Platform, command: AgentEvalCommand) -> int:
             studio=StudioWords(command.platform_layer, command.about),
         ),
         route,
+        TEMPERATURE if command.temperature is None else command.temperature,
     )  # fmt: skip
     problems = runner.problems(picked[0])
     if problems:

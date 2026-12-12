@@ -7,10 +7,12 @@ choice whose week is used up gives way to the default, and spent standard tokens
 call with `token_limit` — except in the background roles (notes), whose standard calls are
 not counted. A role whose defaults cannot answer is `model_role_unconfigured`
 (503), counted for its ticket. Leo's model is chosen in Settings > Leo and passed as `chosen`;
-its call settings are agent's.
+its call settings are the platform's, its temperature the one the operator set on Leo's
+default in Admin > AI models, else the built-in one.
 """
 
 import time
+from dataclasses import replace
 from typing import Final
 
 import structlog
@@ -31,7 +33,8 @@ from gorbusha.features.studio.domain.catalogue import CatalogueModel
 from gorbusha.features.studio.domain.model_settings import call_settings
 from gorbusha.features.studio.domain.roles import (
     BACKGROUND_ROLES,
-    LEO_SETTINGS,
+    LEO_TEMPERATURE,
+    PLATFORM_SETTINGS,
     ModelCapability,
     ModelRole,
     PromptRole,
@@ -104,9 +107,9 @@ class StudioModelRoutes:
         call: tuple[str | None, frozenset[ModelCapability]],
     ) -> ResolvedRoute:
         chosen, needs = call
-        settings = await self._settings(session, person, role)
-        choice = chosen if role is ModelRole.LEO else settings.model_id
         catalogue = await self._snapshot.catalogue()
+        settings = await self._settings(session, person, (role, catalogue))
+        choice = chosen if role is ModelRole.LEO else settings.model_id
         try:
             picked = pick(role, choice, needs, catalogue, frontier_on_plan=frontier_on_plan(person))
             picked, tokens = await self._within_allowance(person, (role, needs), catalogue, picked)
@@ -139,15 +142,21 @@ class StudioModelRoutes:
 
     @staticmethod
     async def _settings(
-        session: AsyncSession, person: RoutePerson, role: ModelRole
+        session: AsyncSession, person: RoutePerson, role_of: tuple[ModelRole, Catalogue]
     ) -> RoleSettings:
         """The person's settings of a Studio role, its defaults when unset.
 
-        Leo's are agent's and the platform transcription role has no person's choice: both
-        answer with the platform's call defaults.
+        Leo's and the platform transcription role's are the platform's call defaults, Leo's
+        with the temperature the operator set on its default.
         """
-        if role is ModelRole.LEO or role is ModelRole.TRANSCRIPT:
-            return LEO_SETTINGS
+        role, catalogue = role_of
+        if role is ModelRole.LEO:
+            tuned = catalogue.defaults.get(role)
+            set_by_operator = tuned.temperature if tuned is not None else None
+            temperature = LEO_TEMPERATURE if set_by_operator is None else set_by_operator
+            return replace(PLATFORM_SETTINGS, temperature=temperature)
+        if role is ModelRole.TRANSCRIPT:
+            return PLATFORM_SETTINGS
         prompt_role = PromptRole(role.value)
         stored = await role_settings(session, person.user_id, prompt_role)
         return stored or default_settings(prompt_role)

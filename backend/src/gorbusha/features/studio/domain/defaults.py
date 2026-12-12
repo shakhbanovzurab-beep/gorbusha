@@ -8,10 +8,19 @@ that is a default or a fallback cannot be switched off, retired or made frontier
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from decimal import ROUND_HALF_EVEN, Decimal
 
 from gorbusha.features.studio.domain.catalogue import CatalogueModel
 from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
-from gorbusha.features.studio.domain.roles import DEFAULT_REQUIRED, ModelRole, Tier
+from gorbusha.features.studio.domain.model_settings import TEMPERATURE_STEP
+from gorbusha.features.studio.domain.roles import (
+    DEFAULT_REQUIRED,
+    TEMPERATURE_MAX,
+    TEMPERATURE_MIN,
+    TUNED_ROLES,
+    ModelRole,
+    Tier,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +30,8 @@ class RoleDefault:
     role: ModelRole
     model_id: str
     fallback_id: str | None = None
+    # Температура, которую задал администратор; None — встроенная роли.
+    temperature: Decimal | None = None
 
     @property
     def model_ids(self) -> tuple[str, ...]:
@@ -61,3 +72,16 @@ def checked_default(
 def held_by(model_id: str, defaults: Iterable[RoleDefault]) -> bool:
     """Whether a role's default or fallback is the model."""
     return any(model_id in default.model_ids for default in defaults)
+
+
+def checked_temperature(role: ModelRole, temperature: Decimal | None) -> Decimal | None:
+    """The temperature the operator set for a role, rounded to a hundredth; None restores the
+    built-in one. Only a role whose call settings are the platform's takes one."""
+    if role not in TUNED_ROLES:
+        raise StudioRuleError(StudioRule.TEMPERATURE_NOT_TUNABLE, {"role": role.value})
+    if temperature is None:
+        return None
+    if not TEMPERATURE_MIN <= temperature <= TEMPERATURE_MAX:
+        message = "температура вне 0…2 доходит сюда только мимо схемы"
+        raise ValueError(message)
+    return temperature.quantize(TEMPERATURE_STEP, ROUND_HALF_EVEN)

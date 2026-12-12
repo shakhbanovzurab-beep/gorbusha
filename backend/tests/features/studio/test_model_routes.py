@@ -3,6 +3,7 @@ its reason, frontier only on the plan and within the week, spent tokens stopping
 role without a default refused and counted, and one statement of the person's row."""
 
 import time
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import event
@@ -172,3 +173,16 @@ async def test_a_resolution_reads_one_row_and_its_p95_is_recorded(bench: Resolut
     person_reads = [sql for sql in statements if "model_role_assignments" in sql]
     assert len(person_reads) == 1, statements
     assert p95 < 0.05, p95
+
+
+async def test_leo_answers_at_the_temperature_the_operator_set(bench: Resolution) -> None:
+    built_in = await routed(bench, person(), ModelRole.LEO)
+    await bench.catalogue.admin.set_temperature(ModelRole.LEO, Decimal("0.6"))
+    tuned = await routed(bench, person(), ModelRole.LEO)
+    notes = await routed(bench, person(), ModelRole.NOTES)
+
+    # Встроенная температура Leo — ноль: так он отвечал с Controlled Determinism.
+    assert built_in.temperature == 0.0
+    assert tuned.temperature == 0.6
+    # Температура Leo не трогает роли, где её выбирает человек.
+    assert notes.temperature == 0.7

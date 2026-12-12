@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,7 +33,12 @@ from gorbusha.features.studio.domain.catalogue import (
     listed,
     priced_tier,
 )
-from gorbusha.features.studio.domain.defaults import RoleDefault, checked_default, held_by
+from gorbusha.features.studio.domain.defaults import (
+    RoleDefault,
+    checked_default,
+    checked_temperature,
+    held_by,
+)
 from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
 from gorbusha.features.studio.domain.roles import ModelRole, Tier
 from gorbusha.features.studio.infrastructure.catalogue_store import (
@@ -176,14 +181,31 @@ class CatalogueAdmin:
                 "fallback_model_id": default.fallback_id,
                 "updated_at": self._clock(),
             }
+            # Смена модели температуру роли не трогает: её задают отдельно.
             statement = insert(RoleDefaultRecord).values(values)
-            await session.execute(
+            stored = await session.scalar(
                 statement.on_conflict_do_update(
                     index_elements=[RoleDefaultRecord.role], set_=values
-                )
+                ).returning(RoleDefaultRecord)
             )
         self._snapshot.drop()
-        return default
+        return default if stored is None else default_of(stored)
+
+    async def set_temperature(self, role: ModelRole, temperature: Decimal | None) -> RoleDefault:
+        """The role's temperature, or None for the built-in one; only a role whose call
+        settings are the platform's, and only once it has a default."""
+        checked = checked_temperature(role, temperature)
+        async with self._transactions.begin(EU) as session:
+            stored = await session.scalar(
+                update(RoleDefaultRecord)
+                .where(RoleDefaultRecord.role == role.value)
+                .values(temperature=checked, updated_at=self._clock())
+                .returning(RoleDefaultRecord)
+            )
+        if stored is None:
+            raise StudioRuleError(StudioRule.ROLE_HAS_NO_DEFAULT, {"role": role.value})
+        self._snapshot.drop()
+        return default_of(stored)
 
     async def defaults(self) -> tuple[RoleDefault, ...]:
         """Every role's default and fallback, as stored."""

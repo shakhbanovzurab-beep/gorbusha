@@ -1,7 +1,6 @@
 backend/src/gorbusha/core/db/sql_query.py:305
-backend/src/gorbusha/entrypoints/cli.py:304
 backend/src/gorbusha/features/agent/application/eval_world.py:301
-backend/src/gorbusha/features/agent/application/run_context.py:354
+backend/src/gorbusha/features/agent/application/run_context.py:315
 backend/src/gorbusha/features/agent/application/turn_start.py:311
 backend/src/gorbusha/features/agent/channels/http/threads.py:317
 backend/src/gorbusha/features/api_access/application/telegram.py:486

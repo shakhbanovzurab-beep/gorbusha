@@ -47,7 +47,7 @@ class TurnRoute(BaseModel):
     call_class: CallClass = CallClass.STANDARD
     tier: str = STANDARD_TIER
     substitution: str | None = None
-    # What studio asked for; Controlled Determinism records it and uses temperature 0.
+    # Температура, которую администратор задал Leo (Admin > AI models); None — модель её не берёт.
     requested_temperature: float | None = None
     max_tokens: int = DEFAULT_MAX_TOKENS
 

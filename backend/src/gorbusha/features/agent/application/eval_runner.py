@@ -62,6 +62,7 @@ from gorbusha.features.agent.application.turn_start import Page, TurnRequest, Tu
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.channels.agent_tools import core_tools
 from gorbusha.features.agent.domain.budgets import Segment
+from gorbusha.features.agent.domain.determinism import TEMPERATURE
 from gorbusha.features.agent.domain.endings import Ending
 from gorbusha.features.agent.domain.eval_cases import EvalScenario
 from gorbusha.features.agent.domain.eval_checks import Observed
@@ -139,7 +140,9 @@ class PersonEngines:
 class EvalRunner:
     """Runs scenarios through Leo's turn."""
 
-    def __init__(self, services: EvalServices, route: ModelRoute) -> None:
+    def __init__(
+        self, services: EvalServices, route: ModelRoute, temperature: float | None = TEMPERATURE
+    ) -> None:
         self._services = services
         self._stage = EvalStage()
         ports = PortDirectory()
@@ -176,6 +179,7 @@ class EvalRunner:
             TurnParts(
                 transactions, ports, services.effects, services.limiter, self._queue,
                 self._run_log, leases, self._fleet, self._threads, frames,
+                legacy_temperature=temperature,
             )
         )  # fmt: skip
 

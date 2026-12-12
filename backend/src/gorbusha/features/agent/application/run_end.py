@@ -230,6 +230,8 @@ def telemetry(
             **work.determinism,
             "tool_sequence": list(work.tool_sequence),
             "rounds": len(work.answers),
+            # Кто реально ответил в каждом раунде: модель маршрута и её провайдер у агрегатора.
+            "served": [{"model": each.model, "upstream": each.upstream} for each in work.answers],
             "answer_sha256": text_digest(answer.text if answer is not None else ""),
             "outcome": ending.code or ending.status.value,
         },

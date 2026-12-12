@@ -11,6 +11,8 @@ const PROBLEMS: Record<string, string> = {
   default_not_standard: "Умолчание роли — только стандартная модель: frontier доступен не всем тарифам.",
   model_cant_do_role: "Модель не умеет того, что нужно роли (например, читать картинки).",
   fallback_same_as_default: "Запасная модель должна отличаться от модели по умолчанию.",
+  temperature_not_tunable: "Температуру здесь задают только модели Leo.",
+  role_has_no_default: "Сначала выберите основную модель Leo, затем её температуру.",
   no_tier_proposal: "Предложения уровня уже нет. Обновите страницу.",
   openrouter_unreachable: "OpenRouter сейчас не отвечает. Попробуйте позже.",
   openrouter_key_invalid: "OpenRouter не принял ключ. Нужен ключ OpenRouter (sk-or-…), а не ключ другого провайдера.",

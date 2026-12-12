@@ -13,6 +13,7 @@ import { defaultOf } from "../domain/roles";
 import { aiModelsResource } from "../model/ai-models-store";
 import { chooseRoleModel, openRouterSource } from "../model/role-models";
 import { DecisionModelField } from "./decision-model-field";
+import { LeoTemperatureField } from "./leo-temperature-field";
 import { OpenRouterModelPicker } from "./openrouter-model-picker";
 
 /** Leo's own model, the one the agent system reads the platform prompts with. */
@@ -118,6 +119,7 @@ function LeoModelFields({ models, defaults }: { models: AiModel[]; defaults: Rol
             />
           </div>
           <DecisionModelField />
+          <LeoTemperatureField current={current} />
         </div>
 
         {primary ? (

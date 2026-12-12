@@ -91,13 +91,15 @@ def chat_answer(
     )
 
 
-def stream_answer(pieces: list[str], used: Json) -> httpx.Response:
-    """A streamed answer: a comment, the pieces, a final chunk with usage, the end marker."""
+def stream_answer(pieces: list[str], used: Json, provider: str | None = None) -> httpx.Response:
+    """A streamed answer: a comment, the pieces, a final chunk with usage, the end marker; every
+    chunk names `provider` when the test gives one, as OpenRouter names who served the call."""
+    served: Json = {} if provider is None else {"provider": provider}
     lines = [": OPENROUTER PROCESSING", ""]
     for piece in pieces:
-        chunk = {"choices": [{"delta": {"content": piece}, "finish_reason": None}]}
+        chunk = {"choices": [{"delta": {"content": piece}, "finish_reason": None}], **served}
         lines += [f"data: {json.dumps(chunk)}", ""]
-    final = {"choices": [{"delta": {}, "finish_reason": "stop"}], "usage": used}
+    final = {"choices": [{"delta": {}, "finish_reason": "stop"}], "usage": used, **served}
     lines += [f"data: {json.dumps(final)}", "", "data: [DONE]", ""]
     return httpx.Response(200, content="\n".join(lines).encode())
 

@@ -37,6 +37,7 @@ class AnswerBuffer:
         self.usage: Usage | None = None
         self.first_token_ms: int | None = None
         self.model: str | None = None
+        self.upstream: str | None = None
         self.tool_calls: tuple[ToolCall, ...] = ()
         self._write = write
         self._pending: list[str] = []
@@ -52,6 +53,7 @@ class AnswerBuffer:
     def begin_round(self) -> None:
         """Start a model call: its facts are its own, its text follows the earlier text."""
         self.finish_reason, self.usage, self.tool_calls = None, None, ()
+        self.upstream = None
         self._round_start = len(self.parts)
 
     @property
@@ -79,6 +81,7 @@ class AnswerBuffer:
         self.tool_calls = delta.tool_calls or self.tool_calls
         if delta.model is not None:
             self.model = delta.model.model
+        self.upstream = delta.upstream or self.upstream
 
     async def flush(self, now: float) -> None:
         """Write the waiting text as one event."""
@@ -91,8 +94,9 @@ class AnswerBuffer:
         """The round's answer as the model left it: its own text and its calls."""
         text = "".join(self.parts[self._round_start :]).removeprefix(ROUND_BREAK)
         return ModelAnswer(
-            text, self.finish_reason, self.usage, self.first_token_ms, self.model, self.tool_calls
-        )
+            text, self.finish_reason, self.usage, self.first_token_ms, self.model, self.tool_calls,
+            self.upstream,
+        )  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)

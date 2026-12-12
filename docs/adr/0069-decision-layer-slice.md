@@ -129,3 +129,12 @@ Jev's stated probabilities did not match its observed frequencies on three point
 - the curve is fitted on recorded answers: it costs no call.
 
 The first runs with curves: expected calibration error 0.002–0.007 on every point; `content.injection` still passes every gate; `action.friction` now fails only the dataset labeller's agreement with the reference (0.73); `voice.approval` only its careful outcome in English (one case, "Yeah, go..."); `turn.route` its accuracy floor.
+
+## Amendment: controlled determinism keeps routing and effort on the rule (recorded 2026-12-12)
+
+Leo's controlled determinism (agent, 2026-11-30, [QA report](../qa/leo-controlled-determinism-2026-11-30.md)) was built without an entry here; the Leo harness audit of 2026-12-12 records it as an amendment of points 4 and 6 of the Decision:
+
+- while `AGENT_CONTROLLED_DETERMINISM` is on (the default), a turn asks neither `turn.route` nor `turn.effort`: its toolsets come from AG-D7's rule in its fixed order and its reasoning from the rule, so the same question in the same state gets the same menu, whatever Jev's latency or its 0.79-versus-0.84 spread; the run's manifest records `judges: rule`;
+- `action.friction`, `content.injection` and `voice.approval` are unchanged: they only add friction or taint, or refuse a spoken yes, and are recorded once and reused;
+- the cost is the room AG-D7's rule leaves unranked: a toolset the rule did not offer is reached through `load_toolset`, whose rate (Leo §8.2, alert above 5 % of turns) is the measure of whether the rule is enough; turning the switch off brings both judges back as built;
+- the operator sets Leo's sampling temperature in Admin > AI models (built-in 0, the temperature controlled determinism used); controlled determinism fixes the seed and the rule's routing, never the operator's temperature.

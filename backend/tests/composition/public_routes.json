@@ -455,6 +455,7 @@
     "PUT /v1/account/avatar",
     "PUT /v1/account/tools",
     "PUT /v1/admin/ai-models/defaults/{role}",
+    "PUT /v1/admin/ai-models/defaults/{role}/temperature",
     "PUT /v1/admin/ai-models/provider",
     "PUT /v1/admin/decisions/model",
     "PUT /v1/agent/messages/{message_id}/feedback",

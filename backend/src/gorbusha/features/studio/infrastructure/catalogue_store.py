@@ -81,7 +81,9 @@ def write(record: CatalogueRecord, model: CatalogueModel, now: datetime) -> None
 
 def default_of(record: RoleDefaultRecord) -> RoleDefault:
     """The domain's default of a role's row."""
-    return RoleDefault(ModelRole(record.role), record.model_id, record.fallback_model_id)
+    return RoleDefault(
+        ModelRole(record.role), record.model_id, record.fallback_model_id, record.temperature
+    )
 
 
 async def locked_models(

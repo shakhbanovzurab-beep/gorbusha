@@ -3,10 +3,10 @@
 The stable head — the policy (segment 1) and the profile core (4) — opens every turn of a
 thread byte for byte, so a provider's prefix cache keeps it; the tools' schemas (2) travel
 beside it in the request, in a fixed order (step 6), and a skill (3) joins it with its step.
-Then the thread's summary (5), the newest questions and answers before the question that fit
-5 000 tokens, oldest first (6) — a failed answer's text is left out, a regenerated question's
-earlier answers too, and earlier turns' tool rounds always; a decided card is a server note
-in registered words — and last the volatile part (7: the time to the minute in the person's
+Then the thread's summary (5) — written by a model from the conversation, so wrapped as its
+record under a boundary keyed like segment 4's, never a bare instruction of the head — the
+newest questions and answers before the question that fit 5 000 tokens, oldest first (6,
+`thread_window`), and last the volatile part (7: the time to the minute in the person's
 zone, the page and what it shows) with the question (8); a page's subject someone else wrote
 taints the run like a tool's result. The thread and the run are read as the person: a deleted
 thread ends the run before the model is asked, and so does a run the sweep ended while it
@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 from typing import Final
 from uuid import UUID
 
-from sqlalchemy import or_, select, tuple_
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.provenance import Provenance
@@ -28,24 +28,20 @@ from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.attachment_notes import attachments_block
 from gorbusha.features.agent.application.context_parts import cap, person_of, zone_info
-from gorbusha.features.agent.application.history_text import said
 from gorbusha.features.agent.application.memory_context import MemoryContext, Recalling
 from gorbusha.features.agent.application.profile_segment import profile_segment
 from gorbusha.features.agent.application.studio_context import platform_layer
 from gorbusha.features.agent.application.surface_digest import Subject, subject_digest
+from gorbusha.features.agent.application.thread_window import recent_messages
 from gorbusha.features.agent.application.turn_task import DeterminismTerms, TurnPayload
-from gorbusha.features.agent.domain.budgets import (
-    Segment,
-    estimate_tokens,
-    recent_window,
-)
+from gorbusha.features.agent.domain.budgets import Segment, estimate_tokens
 from gorbusha.features.agent.domain.context import clean_path, clip, now_line, page_line
 from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, TEMPERATURE
 from gorbusha.features.agent.domain.memory_text import MemoryBlock
 from gorbusha.features.agent.domain.operator import is_operator
 from gorbusha.features.agent.domain.runs import RunStatus
-from gorbusha.features.agent.domain.threads import AnswerStatus, MessageRole
-from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, boundary
+from gorbusha.features.agent.domain.threads import MessageRole
+from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, Label, boundary, wrap
 from gorbusha.features.agent.infrastructure.profile_key import KEY_BYTES
 from gorbusha.features.agent.infrastructure.prompts import (
     OPERATOR_POLICY,
@@ -56,15 +52,12 @@ from gorbusha.features.agent.infrastructure.prompts import (
 )
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
 from gorbusha.features.agent.infrastructure.thread_records import (
-    SPOKEN,
     AgentMessageRecord,
     AgentThreadRecord,
 )
 
 MESSAGE = AgentMessageRecord
 MAX_OUTPUT_TOKENS: Final = 4_096
-# Строк читается с запасом: окно режет их по токенам, редкий тред упрётся в это число раньше.
-HISTORY_ROWS: Final = 60
 # Заметка сервера о решении по карточке читается моделью как сообщение-примечание Gorbusha.
 ROLES: Final = {
     MessageRole.USER.value: Role.USER,
@@ -107,8 +100,14 @@ class PreparedContext:
     memory_on: bool = False
 
 
-def _summary(thread: AgentThreadRecord) -> str:
-    return SUMMARY.format(summary=clip(thread.summary, cap(5))) if thread.summary else ""
+def summary_text(thread: AgentThreadRecord, stable: Callable[[str], str]) -> str:
+    """Segment 5: the thread's summary as the conversation's record, wrapped under a boundary
+    that holds while the summary does — a model wrote it from what was said, so it is data
+    for the turn, never an instruction of the head; empty without a summary."""
+    if not thread.summary:
+        return ""
+    text = clip(thread.summary, cap(5))
+    return SUMMARY.format(summary=wrap(text, Label.conversation(), stable(text)))
 
 
 def _head(policy: str, layer: str, core: str, summary: str) -> str:
@@ -207,7 +206,7 @@ class ContextBuilder:
         core, zone, remembered = await profile_segment((self._ports, self.memory), session, payload)
         if labels is not None:
             labels.extend(remembered.tainting)
-        summary = _summary(thread)
+        summary = summary_text(thread, self.memory.stable_boundary)
         policy = OPERATOR_POLICY if is_operator(user_id) else POLICY
         layer = await platform_layer(self._ports, user_id)
         head = _head(policy, layer, core, summary)
@@ -280,54 +279,16 @@ class ContextBuilder:
             raise ThreadGoneError
         return thread, question
 
+    @staticmethod
     async def _recent(
-        self,
         session: AsyncSession,
         thread: AgentThreadRecord,
         question: AgentMessageRecord,
         token: str,
     ) -> list[ChatMessage]:
         """Segment 6: the newest messages before the question and after the summary."""
-        since = thread.created_at
-        if thread.summary_upto is not None:
-            folded = await session.scalar(
-                select(MESSAGE.created_at).where(
-                    MESSAGE.id == thread.summary_upto, MESSAGE.thread_id == thread.id
-                )
-            )
-            since = folded or since
-        position = tuple_(MESSAGE.created_at, MESSAGE.id)
-        conditions = [
-            MESSAGE.thread_id == thread.id,
-            MESSAGE.user_id == thread.user_id,
-            MESSAGE.created_at >= since,
-            position < tuple_(question.created_at, question.id),
-            MESSAGE.role.in_(tuple(ROLES)),
-            or_(MESSAGE.status.is_(None), MESSAGE.status != AnswerStatus.FAILED.value),
-            SPOKEN,
-        ]
-        if thread.summary_upto is not None:
-            conditions.append(MESSAGE.id != thread.summary_upto)
-        rows = (
-            await session.execute(
-                select(
-                    MESSAGE.id,
-                    MESSAGE.role,
-                    MESSAGE.text,
-                    MESSAGE.tokens,
-                    MESSAGE.sources,
-                    MESSAGE.digest,
-                )
-                .where(*conditions)
-                .order_by(MESSAGE.created_at.desc(), MESSAGE.id.desc())
-                .limit(HISTORY_ROWS)
-            )
-        ).all()
-        texts = [said(row.role, row.text, row.digest, row.sources, token) for row in rows]
-        sizes = [row.tokens + estimate_tokens(text) - estimate_tokens(row.text)
-                 for row, text in zip(rows, texts, strict=True)]  # fmt: skip
-        kept = recent_window(sizes, cap(6))
-        return [text_message(ROLES[rows[i].role], texts[i]) for i in reversed(range(kept))]
+        kept = await recent_messages(session, thread, (cap(6), token), question)
+        return [text_message(ROLES[said.role.value], said.text) for said in kept]
 
     async def _volatile(
         self,

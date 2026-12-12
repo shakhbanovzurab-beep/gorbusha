@@ -52,6 +52,8 @@ class ModelAnswer:
     model: str | None = None
     # Инструменты, которые модель вызвала в этом раунде; пусто — это ответ.
     tool_calls: tuple[ToolCall, ...] = ()
+    # Провайдер, который реально посчитал ответ (OpenRouter может отдать модель разным).
+    upstream: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

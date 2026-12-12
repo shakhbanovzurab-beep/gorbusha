@@ -102,5 +102,12 @@ def default_settings(role: PromptRole) -> RoleSettings:
     return RoleSettings(None, DEFAULT_TEMPERATURE, tokens, reasoning=False)
 
 
-# Настройки вызова Leo — agent'а (ST-D1): маршрут отдаёт умолчания, рассуждение решает agent.
-LEO_SETTINGS: Final = RoleSettings(None, DEFAULT_TEMPERATURE, DEFAULT_MAX_TOKENS, reasoning=False)
+# Настройки вызова ролей платформы — Leo (ST-D1) и транскрибации: маршрут отдаёт умолчания,
+# рассуждение Leo решает agent.
+PLATFORM_SETTINGS: Final = RoleSettings(
+    None, DEFAULT_TEMPERATURE, DEFAULT_MAX_TOKENS, reasoning=False
+)
+# Роли, чью температуру задаёт администратор (Admin > AI models), и встроенная температура Leo:
+# ноль — так Leo отвечал с Controlled Determinism (2026-11-30), пока администратор не выбрал иную.
+TUNED_ROLES: Final = frozenset({ModelRole.LEO})
+LEO_TEMPERATURE: Final = Decimal(0)

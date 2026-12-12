@@ -33412,6 +33412,75 @@
         }
       }
     },
+    "/v1/admin/ai-models/defaults/{role}/temperature": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Set Temperature",
+        "description": "The sampling temperature of Leo's model; null restores the built-in one.",
+        "operationId": "set_temperature_v1_admin_ai_models_defaults__role__temperature_put",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ModelRole"
+            }
+          },
+          {
+            "name": "gorbusha_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gorbusha Admin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoleTemperatureBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoleDefault"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/ai-models/provider": {
       "put": {
         "tags": [
@@ -35758,16 +35827,29 @@
               }
             ],
             "title": "Fallback Model Id"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature",
+            "description": "The sampling temperature set for the role; null is the built-in one."
           }
         },
         "type": "object",
         "required": [
           "role",
           "model_id",
-          "fallback_model_id"
+          "fallback_model_id",
+          "temperature"
         ],
         "title": "AdminRoleDefault",
-        "description": "A role's default and fallback."
+        "description": "A role's default and fallback, and the temperature the operator set for it."
       },
       "AdminRoleDefaultBody": {
         "properties": {
@@ -35798,6 +35880,31 @@
         ],
         "title": "AdminRoleDefaultBody",
         "description": "A role's new default and optional fallback."
+      },
+      "AdminRoleTemperatureBody": {
+        "properties": {
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature",
+            "description": "0 to 2, rounded to a hundredth; null restores the built-in temperature."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "temperature"
+        ],
+        "title": "AdminRoleTemperatureBody",
+        "description": "The temperature of a role whose call settings are the platform's (Leo)."
       },
       "AdminSafety": {
         "properties": {

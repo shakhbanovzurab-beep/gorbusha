@@ -7049,6 +7049,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/ai-models/defaults/{role}/temperature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Temperature
+         * @description The sampling temperature of Leo's model; null restores the built-in one.
+         */
+        put: operations["set_temperature_v1_admin_ai_models_defaults__role__temperature_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/ai-models/provider": {
         parameters: {
             query?: never;
@@ -7862,7 +7882,7 @@ export interface components {
         };
         /**
          * AdminRoleDefault
-         * @description A role's default and fallback.
+         * @description A role's default and fallback, and the temperature the operator set for it.
          */
         AdminRoleDefault: {
             role: components["schemas"]["ModelRole"];
@@ -7870,6 +7890,11 @@ export interface components {
             model_id: string;
             /** Fallback Model Id */
             fallback_model_id: string | null;
+            /**
+             * Temperature
+             * @description The sampling temperature set for the role; null is the built-in one.
+             */
+            temperature: number | null;
         };
         /**
          * AdminRoleDefaultBody
@@ -7880,6 +7905,17 @@ export interface components {
             model_id: string;
             /** Fallback Model Id */
             fallback_model_id?: string | null;
+        };
+        /**
+         * AdminRoleTemperatureBody
+         * @description The temperature of a role whose call settings are the platform's (Leo).
+         */
+        AdminRoleTemperatureBody: {
+            /**
+             * Temperature
+             * @description 0 to 2, rounded to a hundredth; null restores the built-in temperature.
+             */
+            temperature: number | null;
         };
         /**
          * AdminSafety
@@ -35083,6 +35119,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AdminRoleDefaultBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoleDefault"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_temperature_v1_admin_ai_models_defaults__role__temperature_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: components["schemas"]["ModelRole"];
+            };
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRoleTemperatureBody"];
             };
         };
         responses: {

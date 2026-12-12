@@ -18,9 +18,13 @@ from gorbusha.features.agent.contracts.memory import (
     RecalledFact,
     RecallRequest,
 )
+from gorbusha.features.agent.contracts.voice import VoiceStart
 from gorbusha.features.agent.infrastructure.prompts import MEMORY_OFF, MEMORY_ON, RECALLED
+from gorbusha.features.identity.contracts import Principal
+from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.bench_doubles import MemoryPorts
 from tests.features.agent.turn_bench import TurnBench, stream_of
+from tests.features.agent.voice_doubles import agent_voices
 from tests.harness.connections import fetch_rows
 
 RUN_TAINT: Final = "SELECT taint FROM agent_runs WHERE thread_id = %s ORDER BY started_at"
@@ -138,3 +142,21 @@ async def test_memory_off_says_so_and_recalls_nothing(
     assert RECALLED not in text_at(request, -1)
     assert memory.asked == []
     assert MEMORY_SWITCH not in turn_bench.queue.sent[-1].switches_on
+
+
+async def test_the_voice_knows_what_a_text_turn_remembers_and_its_taint(
+    action_bench: ActionBench, memory: Memory
+) -> None:
+    start = VoiceStart(workspace_id=None, thread_id=None, path=None, locale="en")
+    voices = agent_voices(action_bench)
+
+    trusted = await voices.open(Principal(uuid.uuid4(), 0), start)
+    memory.pinned = (OWN, GUESSED)
+    guessed = await voices.open(Principal(uuid.uuid4(), 0), start)
+
+    assert MEMORY_ON in trusted.instruction
+    assert "- [preference] Prefers short answers" in trusted.instruction
+    assert trusted.taint == (Taint.NONE, ())
+    # Факт, сохранённый без подтверждения, заражает голосовой разговор с начала, как текстовый ход.
+    assert "- [fact] Works late" in guessed.instruction
+    assert guessed.taint == (Taint.EXTERNAL, ("memory",))

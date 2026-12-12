@@ -153,3 +153,29 @@ async def test_a_voice_conversation_carries_the_workspace_scope(
 
     # Инструменты хода получают scope из этих условий: без org_id они отвечают forbidden.
     assert (talk.terms.org_id, talk.terms.path) == (org, "/app/products")
+
+
+async def test_a_voice_conversation_goes_on_from_the_thread_s_chat(
+    turn_bench: TurnBench, action_bench: ActionBench
+) -> None:
+    person = uuid.uuid4()
+    thread = await turn_bench.thread(person)
+    await turn_bench.ask(person, thread, "Which suppliers have the iPhone 18 in stock?")
+    await turn_bench.connection.execute(
+        "UPDATE agent_threads SET summary = 'The person compares iPhone prices.' WHERE id = %s",
+        (uuid.UUID(thread),),
+    )
+    start = VoiceStart(workspace_id=None, thread_id=uuid.UUID(thread), path=None, locale="en")
+
+    talk = await agent_voices(action_bench).open(Principal(person, 0), start)
+
+    told = talk.instruction
+    assert "You are talking with Anna Petrova." in told
+    assert "Their time zone is Europe/Berlin." in told
+    assert "The person compares iPhone prices." in told
+    assert "The conversation so far in this thread" in told
+    assert "The person: Which suppliers have the iPhone 18 in stock?" in told
+    assert "Leo: Hello, world." in told
+    assert told.count("<<untrusted source=conversation") == 2
+    # Свой разговор человека заражения не даёт: голосовое одобрение остаётся возможным.
+    assert talk.taint[0] == 0

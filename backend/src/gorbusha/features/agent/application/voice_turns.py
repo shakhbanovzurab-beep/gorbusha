@@ -5,7 +5,9 @@ as a text turn: the thread is theirs and in that space, and voice mode is switch
 Settings > Leo. The voice model gets the instruction in English with the answer language, and
 the page's tools from the same routing — but every allowed toolset whole, and without loading
 toolsets or opening pages: a session is fixed at its start and cannot load a toolset later, so
-nothing may be left out. A tool call runs through the same round as a text turn's — reads under
+nothing may be left out. It also gets what a text turn knows — the person, memory, the thread's
+summary and newest messages (`voice_context`) — so it goes on from the chat. A tool call runs
+through the same round as a text turn's — reads under
 the access policy with their sources, a write as a card, never executed — and each exchange is
 recorded as a run of channel `voice`. The voice model keeps every result it read for the whole
 conversation, so the run's taint does too: an exchange starts where the last one left it, and
@@ -30,7 +32,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.agent.application.memory_context import memory_switches
+from gorbusha.features.agent.application.memory_context import MemoryContext, memory_switches
 from gorbusha.features.agent.application.preferences import preferences_of
 from gorbusha.features.agent.application.run_work import RunWork
 from gorbusha.features.agent.application.studio_context import voice_layers
@@ -45,6 +47,7 @@ from gorbusha.features.agent.application.voice_approval import (
     action_of,
     told,
 )
+from gorbusha.features.agent.application.voice_context import voice_context
 from gorbusha.features.agent.application.voice_emitter import VoiceEmitter
 from gorbusha.features.agent.application.voice_records import (
     VoiceRecord,
@@ -65,8 +68,7 @@ from gorbusha.features.agent.domain.threads import ScopeKind, ThreadScope
 from gorbusha.features.agent.infrastructure.person_records import AgentSettingsRecord
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 from gorbusha.features.agent.infrastructure.voice_prompts import (
-    CONFIRM_ACTION_ID,
-    CONFIRM_DESCRIPTION,
+    CONFIRM_SCHEMA,
     CONFIRM_TOOL,
     NOT_APPROVED,
     STILL_UNCLEAR,
@@ -78,16 +80,6 @@ from gorbusha.features.identity.contracts import CONSENT_READER, Principal
 FIXED_SESSION_SKIPS: Final = frozenset({LOAD_TOOLSET})
 # Ответов «не ясно да» на одну карточку, после которых Leo больше не переспрашивает.
 UNCLEAR_REPLIES: Final = 2
-CONFIRM_SCHEMA: Final = ToolSchema(
-    CONFIRM_TOOL,
-    CONFIRM_DESCRIPTION,
-    {
-        "type": "object",
-        "properties": {"action_id": {"type": "string", "description": CONFIRM_ACTION_ID}},
-        "required": ["action_id"],
-        "additionalProperties": False,
-    },
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +93,8 @@ class VoiceParts:
     tools: ToolParts
     outbox: EventOutbox
     approval: VoiceApproval
+    # Память хода: её блок под ключевой границей — тот же, что в голове текстового хода.
+    memory: MemoryContext
 
 
 @dataclass(slots=True)
@@ -288,8 +282,12 @@ class AgentVoiceTurns:
         async with parts.transactions.begin(principal.scope(), read_only=True) as session:
             # Голос не может догрузить набор позже: берём все доступные целиком.
             offer = await parts.routing.offer(session, terms, cap=None)
+            known = await voice_context((parts.ports, parts.memory), session, terms)
         own = voice_instruction(language, fixed=preferences.response_language != AUTO)
-        instruction = "\n\n".join(part for part in (own, studio) if part)
+        instruction = "\n\n".join(part for part in (own, studio, known.text) if part)
         talk = VoiceTalk(parts, principal, terms, offer, instruction, self._clock)
+        # Факт, сохранённый без подтверждения, заражает разговор с начала, как текстовый ход.
+        labels = tuple(dict.fromkeys(provenance.value for provenance, _ in known.tainting))
+        talk.taint = (Taint.EXTERNAL if labels else Taint.NONE, labels)
         talk.by_voice = await parts.approval.ready()
         return talk

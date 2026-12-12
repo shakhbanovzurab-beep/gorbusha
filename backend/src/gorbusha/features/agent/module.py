@@ -139,13 +139,13 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     settings = services.settings.features.get(AgentSettings)
     skill_clients = (github_client(settings.github_token()), directory_client())
     tracer = services.tracer_provider.get_tracer(TRACER_NAME)
-    metrics = RunMetrics(services.registry)
+    metrics, context = RunMetrics(services.registry), context_builder(services, ports)
     tools, pages, cards = tool_parts(services, tracer)
     routing, frames = TurnRouting(ToolRegistry(services.agent_tools), ports), TurnSaver(valkey)
     engine = RunEngine(
         EngineParts(
             transactions, services.ai, settings.standard_route(), run_log, leases, fleet,
-            registry, services.outbox, turn_graph(frames), frames, context_builder(services, ports),
+            registry, services.outbox, turn_graph(frames), frames, context,
             routing, tools, RunTelemetry(metrics, tracer),
             AttachmentReader(transactions, (services.objects, DocumentReader(), pages)),
             ports=ports,
@@ -164,7 +164,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     care = ThreadCare(transactions, (services.ai, settings.utility_route()), ports)
     decisions, actions = action_gateway(services, cards, (run_log, frames), pages)
     feedback = Feedback((transactions, ports, threads), FeedbackMetrics(services.registry))
-    voice = voice_turns(services, (threads, routing, tools, cards, decisions))
+    voice = voice_turns(services, (threads, routing, tools, cards, decisions, context.memory))
     images = platform_images(services, settings)
     upkeep = Handlers(
         departures, lost_runs, engine, care, actions, (CasePurge(transactions), images)

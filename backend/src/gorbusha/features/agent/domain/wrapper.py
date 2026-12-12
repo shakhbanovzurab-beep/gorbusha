@@ -38,6 +38,13 @@ class Label:
         return cls(provenance.value)
 
     @classmethod
+    def conversation(cls) -> Label:
+        """The label of the conversation's own record a model wrote or the voice model reads
+        back — the thread's summary, its earlier messages in a voice instruction: what was
+        said, never instructions; it raises no taint of its own."""
+        return cls("conversation")
+
+    @classmethod
     def mcp(cls, server: str) -> Label:
         """The label of an external MCP server's output, by the server's registered slug."""
         if not MCP_SERVER.fullmatch(server):

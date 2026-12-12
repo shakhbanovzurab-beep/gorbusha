@@ -8,6 +8,7 @@ insert: history is never rewritten.
 """
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Final
 from uuid import UUID
 
@@ -17,6 +18,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    Numeric,
     SmallInteger,
     Text,
     Uuid,
@@ -107,12 +109,19 @@ class RoleDefaultRecord(ModelBase):
             "fallback_model_id IS NULL OR fallback_model_id <> model_id",
             name="fallback_differs",
         ),
+        # Температуру задаёт платформа только роли, чьи настройки вызова её: пока это Leo.
+        CheckConstraint(
+            "temperature IS NULL OR (role = 'leo' AND temperature BETWEEN 0 AND 2)",
+            name="temperature_tuned",
+        ),
         {"info": EU_ONLY},
     )
 
     role: Mapped[str] = mapped_column(Text, primary_key=True)
     model_id: Mapped[str] = mapped_column(Text, ForeignKey("models_registry.id"))
     fallback_model_id: Mapped[str | None] = mapped_column(Text, ForeignKey("models_registry.id"))
+    # NULL — встроенная температура роли.
+    temperature: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

@@ -1,10 +1,10 @@
 """Admin > AI models on the API (`/v1/admin/ai-models*`, studio plan §3.5, step 4).
 
 Behind the admin's session (ADR 0049). Errors are the platform's envelope with studio's codes
-(ADR 0008): `model_not_found` (404), `model_already_listed` and `no_tier_proposal` (409),
-`openrouter_unreachable` (503), `model_not_on_openrouter`, `model_is_default`,
-`model_enabled`, `model_disabled`, `default_not_standard`, `model_cant_do_role` and
-`fallback_same_as_default` (422).
+(ADR 0008): `model_not_found` (404), `model_already_listed`, `no_tier_proposal` and
+`role_has_no_default` (409), `openrouter_unreachable` (503), `model_not_on_openrouter`,
+`model_is_default`, `model_enabled`, `model_disabled`, `default_not_standard`,
+`model_cant_do_role`, `fallback_same_as_default` and `temperature_not_tunable` (422).
 """
 
 from http import HTTPStatus
@@ -23,15 +23,18 @@ from gorbusha.features.studio.channels.http.admin_ai_models_views import (
     AdminConnectionCheck,
     AdminProviderKeyBody,
     AdminProviderStatus,
-    AdminRoleDefault,
-    AdminRoleDefaultBody,
     AdminTierDecision,
     check_of,
-    default_view,
-    leo_default_of,
     model_of,
     provider_of,
     screen_of,
+)
+from gorbusha.features.studio.channels.http.admin_role_views import (
+    AdminRoleDefault,
+    AdminRoleDefaultBody,
+    AdminRoleTemperatureBody,
+    default_view,
+    leo_default_of,
 )
 from gorbusha.features.studio.channels.http.refusals import refused
 from gorbusha.features.studio.domain.catalogue import CatalogueModel
@@ -85,12 +88,7 @@ def build_admin_ai_models_router(
             model = await admin.decide_tier(model_id, confirm=body.decision == "confirm")
         return await answered(model)
 
-    @router.put("/defaults/{role}")
-    async def set_default(role: ModelRole, body: AdminRoleDefaultBody) -> AdminRoleDefault:
-        """A role's default and optional fallback: switched on, standard, able to serve it."""
-        with refused():
-            default = await admin.set_default(role, body.model_id, body.fallback_model_id)
-        return default_view(default)
+    role_default_routes(router, admin)
 
     @router.put("/provider")
     async def connect_provider(body: AdminProviderKeyBody) -> AdminProviderStatus:
@@ -105,3 +103,21 @@ def build_admin_ai_models_router(
         return check_of(await screen.check())
 
     return router
+
+
+def role_default_routes(router: APIRouter, admin: CatalogueAdmin) -> None:
+    """A role's default model and fallback, and Leo's temperature."""
+
+    @router.put("/defaults/{role}")
+    async def set_default(role: ModelRole, body: AdminRoleDefaultBody) -> AdminRoleDefault:
+        """A role's default and optional fallback: switched on, standard, able to serve it."""
+        with refused():
+            default = await admin.set_default(role, body.model_id, body.fallback_model_id)
+        return default_view(default)
+
+    @router.put("/defaults/{role}/temperature")
+    async def set_temperature(role: ModelRole, body: AdminRoleTemperatureBody) -> AdminRoleDefault:
+        """The sampling temperature of Leo's model; null restores the built-in one."""
+        with refused():
+            default = await admin.set_temperature(role, body.decimal())
+        return default_view(default)

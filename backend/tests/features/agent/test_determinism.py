@@ -52,6 +52,9 @@ async def test_a_controlled_turn_records_versions_temperature_seed_and_tools(
     assert record["tools_version"] == TOOLS_VERSION
     assert record["generation"]["temperature"] == TEMPERATURE
     assert record["tool_sequence"] == ["notes.search"]
+    # Кто ответил в каждом раунде: модель маршрута и провайдер агрегатора, когда он назван.
+    assert len(record["served"]) == record["rounds"] == 2
+    assert all(set(each) == {"model", "upstream"} for each in record["served"])
     assert len(record["prompt_sha256"]) == 64
     assert len(record["tools_sha256"]) == 64
     assert len(record["answer_sha256"]) == 64

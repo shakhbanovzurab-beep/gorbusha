@@ -121,7 +121,35 @@ async def test_the_screen_shows_the_catalogue_its_prices_spend_and_the_balance(
         "role": "leo",
         "model_id": "google-gemini-3-8-flash",
         "fallback_model_id": None,
+        "temperature": None,
     } in body["defaults"]
+
+
+async def test_the_operator_sets_leos_temperature_and_a_new_model_keeps_it(
+    screen: ScreenBench,
+) -> None:
+    screen.openrouter.answer("models", openrouter_list(entry(FLASH, image=True)))
+    added = await screen.admin.post("/v1/admin/ai-models", json={"openrouter_id": FLASH})
+    model_id = added.json()["id"]
+    await screen.admin.patch(f"/v1/admin/ai-models/{model_id}", json={"enabled": True})
+    leo = "/v1/admin/ai-models/defaults/leo"
+    early = await screen.admin.put(f"{leo}/temperature", json={"temperature": 0.4})
+    await screen.admin.put(leo, json={"model_id": model_id})
+
+    tuned = await screen.admin.put(f"{leo}/temperature", json={"temperature": 0.355})
+    kept = await screen.admin.put(leo, json={"model_id": model_id})
+    other = await screen.admin.put(
+        "/v1/admin/ai-models/defaults/transcript/temperature", json={"temperature": 0.2}
+    )
+    too_hot = await screen.admin.put(f"{leo}/temperature", json={"temperature": 2.5})
+    restored = await screen.admin.put(f"{leo}/temperature", json={"temperature": None})
+
+    assert (early.status_code, early.json()["error"]["code"]) == (409, "role_has_no_default")
+    assert (tuned.status_code, tuned.json()["temperature"]) == (200, 0.36)
+    assert kept.json()["temperature"] == 0.36
+    assert (other.status_code, other.json()["error"]["code"]) == (422, "temperature_not_tunable")
+    assert too_hot.status_code == 422
+    assert (restored.status_code, restored.json()["temperature"]) == (200, None)
 
 
 async def test_the_operator_connects_a_token_and_the_screen_reads_its_balance(

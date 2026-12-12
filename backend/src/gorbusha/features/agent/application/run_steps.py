@@ -218,6 +218,8 @@ class RunSteps:
             round=number,
             finish=answer.finish_reason,
             tool_calls=[call.name for call in answer.tool_calls],
+            model=answer.model,
+            upstream=answer.upstream,
             temperature=request.temperature,
             seed=request.seed,
         )

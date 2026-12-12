@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
+from gorbusha.composition.agent_cli import agent_cases_command, agent_eval_command
 from gorbusha.core.tasks.queues import TaskQueue
-from gorbusha.entrypoints.cli import agent_cases_command, agent_eval_command, build_parser, command
+from gorbusha.entrypoints.cli import build_parser, command
 from gorbusha.features.agent.domain.feedback import Rating
 
 USAGE_ERROR = 2
@@ -109,7 +110,13 @@ def test_an_evaluation_names_its_scenarios_languages_and_report() -> None:
         "New policy.",
     )
     assert agent_eval_command(parser.parse_args(["agent", "eval"])).report.parts[0] == "agent-eval"
-    for argv in (["agent", "eval", "--language", "xx"], ["agent", "eval", "--concurrency", "9"]):
+    warm = agent_eval_command(parser.parse_args(["agent", "eval", "--temperature", "0.6"]))
+    assert (warm.temperature, evaluation.temperature) == (0.6, None)
+    wrong = (
+        ["agent", "eval", "--language", "xx"], ["agent", "eval", "--concurrency", "9"],
+        ["agent", "eval", "--temperature", "2.5"], ["agent", "eval", "--temperature", "warm"],
+    )  # fmt: skip
+    for argv in wrong:
         with pytest.raises(SystemExit) as raised:
             parser.parse_args(argv)
         assert raised.value.code == USAGE_ERROR

@@ -79,6 +79,9 @@ class ChatDelta:
     model: ModelRef | None = None
     # Вызовы инструментов целиком: приходят с причиной остановки ответа.
     tool_calls: tuple[ToolCall, ...] = ()
+    # Провайдер, которому агрегатор отдал вызов (у OpenRouter — `provider` чанка): у одной модели
+    # их бывает несколько, и ответ при том же seed зависит от того, кто считал.
+    upstream: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

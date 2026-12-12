@@ -28,6 +28,7 @@ from gorbusha.features.agent.application.run_close import close_for_new_turn
 from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.budgets import estimate_tokens
+from gorbusha.features.agent.domain.determinism import TEMPERATURE
 from gorbusha.features.agent.domain.runs import Channel, RunFailure, RunStatus
 from gorbusha.features.agent.domain.threads import (
     MessageRole,
@@ -73,8 +74,11 @@ class TurnParts:
     frames: TurnSaver
     # Задан AGENT_STANDARD_MODEL: пока у роли leo нет умолчания в каталоге, ход отвечает им.
     legacy_route: bool = False
-    # Controlled Determinism (AG-D15): temperature 0 and the fixed routing rule.
+    # Controlled Determinism (AG-D15): фиксированный seed и правило маршрутизации без судей.
     controlled_determinism: bool = True
+    # Температура хода без маршрута studio (AGENT_STANDARD_MODEL, оператор, оценка); у хода с
+    # маршрутом — та, что администратор задал Leo.
+    legacy_temperature: float | None = TEMPERATURE
 
 
 class TurnMade(BaseModel):

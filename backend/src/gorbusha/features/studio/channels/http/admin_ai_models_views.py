@@ -19,9 +19,16 @@ from gorbusha.features.studio.application.ai_models_screen import (
     Screen,
     Spend,
 )
+from gorbusha.features.studio.channels.http.admin_role_views import (
+    AdminRoleDefault,
+    default_view,
+    leo_default_of,
+)
 from gorbusha.features.studio.domain.catalogue import CatalogueModel
-from gorbusha.features.studio.domain.defaults import RoleDefault
-from gorbusha.features.studio.domain.roles import ModelCapability, ModelRole, Tier
+from gorbusha.features.studio.domain.roles import (
+    ModelCapability,
+    Tier,
+)
 
 
 class AdminCredits(BaseModel):
@@ -98,14 +105,6 @@ class AdminAiModel(BaseModel):
     tier_proposed: Tier | None
 
 
-class AdminRoleDefault(BaseModel):
-    """A role's default and fallback."""
-
-    role: ModelRole
-    model_id: str
-    fallback_model_id: str | None
-
-
 class AdminAiModels(BaseModel):
     """The whole screen."""
 
@@ -148,15 +147,6 @@ class AdminAiModelSwitch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool
-
-
-class AdminRoleDefaultBody(BaseModel):
-    """A role's new default and optional fallback."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    model_id: str = Field(min_length=1, max_length=64)
-    fallback_model_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class AdminTierDecision(BaseModel):
@@ -223,18 +213,6 @@ def model_of(row: ModelRow, leo_default: str | None) -> AdminAiModel:
         tier=model.tier,
         tier_proposed=model.tier_proposed,
     )
-
-
-def default_view(default: RoleDefault) -> AdminRoleDefault:
-    """The contract's view of a role's defaults."""
-    return AdminRoleDefault(
-        role=default.role, model_id=default.model_id, fallback_model_id=default.fallback_id
-    )
-
-
-def leo_default_of(defaults: tuple[RoleDefault, ...]) -> str | None:
-    """Leo's default model, if one is set."""
-    return next((item.model_id for item in defaults if item.role is ModelRole.LEO), None)
 
 
 def screen_of(screen: Screen) -> AdminAiModels:
