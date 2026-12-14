@@ -35,34 +35,39 @@ function row(product: CatalogProduct, best: CatalogOffer): StoreProductRow {
   };
 }
 
+function product(key: string, sameness: string, offers: CatalogOffer[]): CatalogProduct {
+  return {
+    key,
+    sameness,
+    name: key,
+    brand: "Apple",
+    category: "phones",
+    offers,
+    best: offers[0] as CatalogOffer,
+    updatedAt: "2026-12-06T10:00:00Z",
+  };
+}
+
 describe("productDetailsOf", () => {
-  it("collects every supplier's offers, deduplicates them and keeps the clicked one", () => {
-    const first = offer("one", "s1", "Поставщик 1", 1000, "IN");
-    const second = offer("two", "s2", "Поставщик 2", 800, "AE");
-    const third = offer("three", "s2", "Поставщик 2", 1200, "HK");
-    const product: CatalogProduct = {
-      key: "p-1",
-      name: "iPhone",
-      brand: "Apple",
-      category: "phones",
-      offers: [first, second, third],
-      best: first,
-      updatedAt: "2026-12-06T10:00:00Z",
-    };
+  it("collects only identical products of the same country, from every supplier", () => {
+    const mine = offer("one", "s1", "Поставщик 1", 1000, "IN");
+    const twin = offer("two", "s2", "Поставщик 2", 800, "IN");
+    const otherCountry = offer("three", "s2", "Поставщик 2", 700, "AE");
+    const otherColour = offer("four", "s3", "Поставщик 3", 600, "IN");
+    const iphone = "apple|16 iphone|128gb||black";
+    const first = product("iPhone 16 128GB Black", iphone, [mine]);
+    const second = product("Apple iPhone 16 128Gb Черный", iphone, [twin, otherCountry]);
+    const white = product("iPhone 16 128GB White", "apple|16 iphone|128gb||white", [otherColour]);
     const details = productDetailsOf(
-      [row(product, first), row(product, second), row(product, { ...third, price: 500 })],
-      row(product, first),
+      [row(first, mine), row(second, twin), row(second, otherCountry), row(white, otherColour)],
+      row(first, mine),
     );
 
-    expect(details.offerCount).toBe(3);
-    expect(details.supplierCount).toBe(2);
-    expect(details.offers.map((item) => item.id)).toEqual(["two", "one", "three"]);
+    expect(details.offers.map((item) => item.id)).toEqual(["two", "one"]);
     expect(details.suppliers.map((item) => [item.name, item.offers])).toEqual([
       ["Поставщик 1", 1],
-      ["Поставщик 2", 2],
+      ["Поставщик 2", 1],
     ]);
-    expect(details.minPrice).toBe(800);
-    expect(details.maxPrice).toBe(1200);
-    expect(details.spread).toBe(400);
+    expect([details.minPrice, details.maxPrice, details.spread]).toEqual([800, 1000, 200]);
   });
 });

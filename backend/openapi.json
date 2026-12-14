@@ -48433,6 +48433,22 @@
             ],
             "title": "Storage"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "sameness": {
+            "type": "string",
+            "title": "Sameness",
+            "default": ""
+          },
           "category": {
             "type": "string",
             "title": "Category"

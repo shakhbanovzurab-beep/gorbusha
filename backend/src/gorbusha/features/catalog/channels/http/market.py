@@ -75,6 +75,9 @@ class MarketRowOut(BaseModel):
     name: str
     brand: str
     storage: str | None
+    # Цвет товара и ключ идентичности: одинаков у одного и того же товара разных поставщиков.
+    color: str | None = None
+    sameness: str = ""
     category: str
     price: Decimal
     stock: int | None
@@ -180,6 +183,8 @@ def market_row_out(facts: MarketRowFacts) -> MarketRowOut:
         name=facts.name,
         brand=facts.brand,
         storage=facts.storage,
+        color=facts.color,
+        sameness=facts.sameness,
         category=facts.category,
         price=facts.price,
         stock=facts.stock,

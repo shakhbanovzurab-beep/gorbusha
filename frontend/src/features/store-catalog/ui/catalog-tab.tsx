@@ -11,7 +11,7 @@ import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { useSearchParams } from "@/lib/navigation";
 
 import { NO_MARKUP } from "../domain/markup";
-import { listMarket } from "../model/market-api";
+import { cachedMarket, listMarket } from "../model/market-api";
 import { brandOptions, countryOptions, withStoreMarkup } from "../model/market-view";
 import { useStoreMarkup } from "../model/markup";
 import {
@@ -33,7 +33,7 @@ import { ProductsToolbar } from "./products-toolbar";
 
 /** The market page: every supplier's goods, marked up, filtered and selected for a purchase draft. */
 export function CatalogTab() {
-  const [rows, setRows] = useState<StoreProductRow[]>([]);
+  const [rows, setRows] = useState<StoreProductRow[]>(() => cachedMarket() ?? []);
   const addItems = useStoreOrdersStore((state) => state.addItems);
   const markupQuery = useStoreMarkup();
   const markup = markupQuery.data ?? NO_MARKUP;
@@ -57,18 +57,11 @@ export function CatalogTab() {
 
   const refresh = useCallback(() => {
     const id = ++loadId.current;
-    let first = true;
-    void listMarket(100, (page) => {
-      if (id !== loadId.current) return;
-      // Ветка первого ответа не должна жить внутри state-updater: React может выполнить
-      // updater позже, когда `first` уже сброшен, и тогда два ответа складываются вдвое.
-      if (first) {
-        first = false;
-        setRows(page);
-        return;
-      }
-      setRows((current) => [...current, ...page]);
-    }).catch(() => undefined);
+    void listMarket()
+      .then((fresh) => {
+        if (id === loadId.current) setRows(fresh);
+      })
+      .catch(() => undefined);
   }, []);
   useEffect(() => {
     refresh();

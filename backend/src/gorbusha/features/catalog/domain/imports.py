@@ -43,6 +43,8 @@ class ParsedRow:
     currency: str
     storage: str | None
     place: OfferPlace | None
+    # Цвет из колонки поставщика или из названия, как его прочитал импорт.
+    color: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

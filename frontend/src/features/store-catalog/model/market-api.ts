@@ -12,22 +12,48 @@ type MarketOfferOut = components["schemas"]["MarketOfferOut"];
 type MarketRowOut = components["schemas"]["MarketRowOut"];
 type MarketSupplierOut = components["schemas"]["MarketSupplierOut"];
 
+// Последняя загруженная витрина: повторное открытие раздела показывает её сразу, а свежая
+// приходит фоном (ETag отвечает 304, если ничего не изменилось).
+let lastMarket: StoreProductRow[] | null = null;
+let pending: Promise<StoreProductRow[]> | null = null;
+
+/** The market rows loaded last in this tab, or null before the first load. */
+export function cachedMarket(): StoreProductRow[] | null {
+  return lastMarket;
+}
+
+/** Starts loading the market in the background, once, so the catalogue opens with it ready. */
+export function prefetchMarket(): void {
+  if (lastMarket === null && pending === null) void listMarket().catch(() => undefined);
+}
+
 /**
  * The whole market: one bulk request when the backend serves it, the page loop otherwise.
- * The store screen still slices and filters locally, as it always did.
+ * Concurrent callers share one request; the answer is kept for the next opening.
  */
 export async function listMarket(limit = 100, onPage?: (rows: StoreProductRow[]) => void): Promise<StoreProductRow[]> {
+  const request = pending ?? loadMarket(limit);
+  pending = request;
   try {
-    const bulk = await dataOf(apiClient.GET("/api/v2/catalog/market/bulk", { headers: { "X-Portal-Role": "store" } }));
-    const rows = bulk.items.flatMap(rowsOf);
+    const rows = await request;
+    lastMarket = rows;
     onPage?.(rows);
     return rows;
-  } catch {
-    return listMarketPages(limit, onPage);
+  } finally {
+    if (pending === request) pending = null;
   }
 }
 
-async function listMarketPages(limit: number, onPage?: (rows: StoreProductRow[]) => void): Promise<StoreProductRow[]> {
+async function loadMarket(limit: number): Promise<StoreProductRow[]> {
+  try {
+    const bulk = await dataOf(apiClient.GET("/api/v2/catalog/market/bulk", { headers: { "X-Portal-Role": "store" } }));
+    return bulk.items.flatMap(rowsOf);
+  } catch {
+    return listMarketPages(limit);
+  }
+}
+
+async function listMarketPages(limit: number): Promise<StoreProductRow[]> {
   const rows: StoreProductRow[] = [];
   let cursor: string | undefined;
   do {
@@ -37,9 +63,7 @@ async function listMarketPages(limit: number, onPage?: (rows: StoreProductRow[])
         headers: { "X-Portal-Role": "store" },
       }),
     );
-    const pageRows = page.items.flatMap(rowsOf);
-    rows.push(...pageRows);
-    onPage?.(pageRows);
+    rows.push(...page.items.flatMap(rowsOf));
     cursor = page.next_cursor ?? undefined;
   } while (cursor !== undefined);
   return rows;
@@ -81,6 +105,8 @@ function rowsOf(row: MarketRowOut): StoreProductRow[] {
       name: row.name,
       brand: row.brand,
       storage: row.storage,
+      color: row.color ?? null,
+      sameness: row.sameness || row.key,
       category: row.category as ProductCategory,
       offers,
       best: offer,

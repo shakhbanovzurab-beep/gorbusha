@@ -19,15 +19,20 @@ export interface ProductDetails {
   supplierCount: number;
 }
 
+/** Ключ идентичного товара: те же модель, память, ОЗУ и цвет, а страна — та же, что у предложения. */
+export function samenessOf(row: StoreProductRow): string {
+  return `${row.product.sameness ?? row.product.key}|${row.best.country ?? "none"}`;
+}
+
 /**
- * Every offer of one product across the market rows currently loaded, with the suppliers behind them.
- * The clicked row's own offer is guaranteed to be present even if its supplier is filtered elsewhere.
+ * Every offer of the identical product across the market rows loaded: same model, memory, RAM, colour
+ * and country (ADR 0097), with the suppliers behind them. The clicked row's offer is always present.
  */
 export function productDetailsOf(rows: readonly StoreProductRow[], current: StoreProductRow): ProductDetails {
   const offers = new Map<string, CatalogOffer>();
+  const wanted = samenessOf(current);
   for (const row of rows) {
-    if (row.product.key !== current.product.key) continue;
-    for (const offer of row.product.offers) offers.set(offer.id, offer);
+    if (samenessOf(row) === wanted) offers.set(row.best.id, row.best);
   }
   offers.set(current.best.id, current.best);
 

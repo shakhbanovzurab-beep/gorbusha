@@ -1,33 +1,28 @@
 "use client";
 
-import { useMemo } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 
-import { Combine } from "lucide-react";
+import { Combine, Search } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { money } from "@/features/products/ui/format";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { countryName } from "@/features/prices/domain/places";
+import { countryFlag, money } from "@/features/products/ui/format";
 import { integer } from "@/features/store-portal/domain/format";
 
+import { type Overlap, type OverlapSort, overlapsOf, visibleOverlaps } from "../model/overlaps";
 import type { StoreProductRow } from "../model/products";
 
-interface SupplierOffer {
-  name: string;
-  price: number;
-  row: StoreProductRow;
-}
+const SORTS: { value: OverlapSort; label: string }[] = [
+  { value: "saving", label: "Наибольшая выгода" },
+  { value: "spread", label: "Наибольшая разница" },
+  { value: "price", label: "Сначала дешёвые" },
+  { value: "name", label: "По названию" },
+];
 
-interface Overlap {
-  row: StoreProductRow;
-  offers: SupplierOffer[];
-  country: string;
-  min: number;
-  max: number;
-  spread: number;
-}
-
-/** The same unique phone (model, storage, colour and country) offered by different suppliers. */
+/** Идентичные товары разных поставщиков — модель, память, цвет и страна совпадают — и у кого дешевле. */
 export function OverlapsDialog({
   open,
   onOpenChange,
@@ -39,106 +34,121 @@ export function OverlapsDialog({
   rows: StoreProductRow[];
   onOpen: (row: StoreProductRow) => void;
 }) {
-  const overlaps = useMemo(() => {
-    const groups = new Map<string, { row: StoreProductRow; country: string; offers: Map<string, SupplierOffer> }>();
-    for (const row of rows) {
-      const country = row.best.country ?? "none";
-      const key = `${row.product.key}|${country}`;
-      const group = groups.get(key);
-      const offer = { name: row.best.supplierName, price: row.price, row };
-      if (group) {
-        const known = group.offers.get(row.best.supplierId);
-        if (!known || row.price < known.price) group.offers.set(row.best.supplierId, offer);
-        if (row.price < group.row.price) group.row = row;
-      } else {
-        groups.set(key, {
-          row,
-          country,
-          offers: new Map([[row.best.supplierId, offer]]),
-        });
-      }
-    }
-    return [...groups.values()]
-      .filter((group) => group.offers.size > 1)
-      .map((group): Overlap => {
-        const offers = [...group.offers.values()].sort((left, right) => left.price - right.price);
-        const min = offers[0]?.price ?? 0;
-        const max = offers[offers.length - 1]?.price ?? 0;
-        return { row: group.row, offers, country: group.country, min, max, spread: max - min };
-      })
-      .toSorted((left, right) => right.spread - left.spread);
-  }, [rows]);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<OverlapSort>("saving");
+  const deferred = useDeferredValue(query);
+  const overlaps = useMemo(() => overlapsOf(rows), [rows]);
+  const visible = useMemo(() => visibleOverlaps(overlaps, deferred, sort), [overlaps, deferred, sort]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Combine className="size-5" />
+            <Combine className="size-5" aria-hidden="true" />
             Пересечения поставщиков
           </DialogTitle>
           <DialogDescription>
-            Один и тот же телефон — модель, память, цвет и страна — у разных поставщиков. В списке видно, у кого
-            дешевле.
+            Один и тот же товар — модель, память, цвет и страна совпадают — у разных поставщиков. Лучшая цена выделена.
           </DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40">
-                <TableHead className="px-3">Товар</TableHead>
-                <TableHead className="px-3">Поставщики и цены</TableHead>
-                <TableHead className="px-3 text-end">Разброс</TableHead>
-                <TableHead className="px-3 text-center">Поставщиков</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {overlaps.map((overlap) => (
-                <TableRow key={overlap.row.rowKey} className="cursor-pointer" onClick={() => onOpen(overlap.row)}>
-                  <TableCell className="max-w-80 px-3 py-2 align-top">
-                    <p className="truncate font-medium text-sm">{overlap.row.product.name}</p>
-                    <p className="truncate text-muted-foreground text-xs">
-                      {overlap.row.product.brand} · {overlap.country === "none" ? "Без страны" : overlap.country}
-                    </p>
-                  </TableCell>
-                  <TableCell className="px-3 py-2 align-top">
-                    <div className="flex flex-col gap-0.5">
-                      {overlap.offers.map((offer) => (
-                        <button
-                          key={offer.row.rowKey}
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onOpen(offer.row);
-                          }}
-                          className="flex items-center justify-between gap-4 rounded px-1 text-start text-xs hover:bg-muted"
-                        >
-                          <span className="truncate">{offer.name}</span>
-                          <span
-                            className={
-                              offer.price === overlap.min
-                                ? "shrink-0 font-medium text-emerald-600 tabular-nums dark:text-emerald-400"
-                                : "shrink-0 text-muted-foreground tabular-nums"
-                            }
-                          >
-                            {money(offer.price)}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-end align-top tabular-nums">
-                    <Badge variant="secondary">{money(overlap.spread)}</Badge>
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-center align-top tabular-nums">
-                    {integer(overlap.offers.length)}
-                  </TableCell>
-                </TableRow>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden="true" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Найти товар"
+              aria-label="Найти товар среди пересечений"
+              className="pl-8"
+            />
+          </div>
+          <Select value={sort} onValueChange={(value) => setSort(value as OverlapSort)}>
+            <SelectTrigger className="sm:w-56" aria-label="Порядок">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORTS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
               ))}
-            </TableBody>
-          </Table>
+            </SelectContent>
+          </Select>
+          <p className="text-muted-foreground text-xs tabular-nums sm:w-28 sm:text-end">
+            {integer(visible.length)} из {integer(overlaps.length)}
+          </p>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {visible.length === 0 ? (
+            <p className="py-12 text-center text-muted-foreground text-sm">
+              {overlaps.length === 0 ? "Одинаковых товаров у разных поставщиков пока нет." : "Ничего не найдено."}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {visible.map((overlap) => (
+                <OverlapCard key={overlap.key} overlap={overlap} onOpen={onOpen} />
+              ))}
+            </ul>
+          )}
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function OverlapCard({ overlap, onOpen }: { overlap: Overlap; onOpen: (row: StoreProductRow) => void }) {
+  const product = overlap.row.product;
+  const traits = [
+    product.storage,
+    product.color,
+    overlap.country ? `${countryFlag(overlap.country)} ${countryName(overlap.country)}` : "Без страны",
+  ].filter(Boolean);
+  return (
+    <li className="rounded-lg border p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate font-medium text-sm">{product.name}</p>
+          <p className="truncate text-muted-foreground text-xs">
+            {product.brand} · {traits.join(" · ")}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Badge variant="secondary" className="tabular-nums">
+            −{money(overlap.spread)}
+          </Badge>
+          <Badge className="bg-emerald-600 text-white tabular-nums dark:bg-emerald-500">
+            выгода {Math.round(overlap.saving * 100)}%
+          </Badge>
+        </div>
+      </div>
+      <ol className="mt-2 grid gap-1 sm:grid-cols-2">
+        {overlap.offers.map((offer, index) => (
+          <li key={offer.row.rowKey}>
+            <button
+              type="button"
+              onClick={() => onOpen(offer.row)}
+              className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-start text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span className="min-w-0 truncate">
+                {offer.supplierName}
+                {offer.stock !== null ? (
+                  <span className="text-muted-foreground text-xs"> · {integer(offer.stock)} шт</span>
+                ) : null}
+              </span>
+              <span
+                className={
+                  index === 0
+                    ? "shrink-0 font-medium text-emerald-600 tabular-nums dark:text-emerald-400"
+                    : "shrink-0 text-muted-foreground tabular-nums"
+                }
+              >
+                {money(offer.price)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </li>
   );
 }

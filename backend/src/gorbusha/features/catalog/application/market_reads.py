@@ -1,9 +1,7 @@
 """Reading the store market from its safe view (G1.5)."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field, replace
-from datetime import datetime
-from decimal import Decimal
+from dataclasses import replace
 from http import HTTPStatus
 from typing import Any
 from uuid import UUID
@@ -16,6 +14,17 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest, page_of
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.catalog.application.market_facts import (
+    MarketCategoryFacet,
+    MarketDetailFacts,
+    MarketFacets,
+    MarketOfferFacts,
+    MarketPageFacts,
+    MarketRowFacts,
+    MarketSupplierFacet,
+    MarketTotals,
+    SupplierFacts,
+)
 from gorbusha.features.catalog.application.market_query import (
     CODEC,
     MARKET,
@@ -29,118 +38,6 @@ from gorbusha.features.catalog.application.market_suppliers import (
     MarketSupplierFacts,
     supplier_directory,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class SupplierFacts:
-    """The supplier profile a store sees on a market row."""
-
-    id: UUID
-    name: str
-    city: str
-    rating: Decimal | None
-    min_order: int | None
-    status: str
-
-
-@dataclass(frozen=True, slots=True)
-class MarketRowFacts:
-    """One supplier's offer in the market."""
-
-    listing_id: UUID
-    catalog_product_id: UUID
-    key: str
-    name: str
-    brand: str
-    storage: str | None
-    category: str
-    price: Decimal
-    stock: int | None
-    currency: str
-    sku: str | None
-    supplier: SupplierFacts
-    offers_count: int
-    supplier_count: int
-    updated_at: datetime
-    country_preferences: dict[str, str | None] = field(default_factory=dict)
-    offers: tuple[MarketOfferFacts, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class MarketOfferFacts:
-    """One price of a supplier's product."""
-
-    id: UUID
-    price: Decimal
-    stock: int | None
-    sku: str | None
-    country: str | None
-    category_emoji: str | None
-    uploaded_at: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class MarketCategoryFacet:
-    """A category and its market rows."""
-
-    value: str
-    count: int
-
-
-@dataclass(frozen=True, slots=True)
-class MarketSupplierFacet:
-    """A supplier and its market rows."""
-
-    value: UUID
-    label: str
-    count: int
-
-
-@dataclass(frozen=True, slots=True)
-class MarketTotals:
-    """Counts and price bounds over the filtered market."""
-
-    products: int
-    suppliers: int
-    min_price: Decimal | None
-    max_price: Decimal | None
-
-
-@dataclass(frozen=True, slots=True)
-class MarketFacets:
-    """The market's filter values."""
-
-    categories: tuple[MarketCategoryFacet, ...]
-    suppliers: tuple[MarketSupplierFacet, ...]
-    min_price: Decimal | None
-    max_price: Decimal | None
-
-
-@dataclass(frozen=True, slots=True)
-class MarketPageFacts:
-    """One page of the market."""
-
-    items: tuple[MarketRowFacts, ...]
-    next_cursor: str | None
-    totals: MarketTotals
-    facets: MarketFacets
-
-
-@dataclass(frozen=True, slots=True)
-class MarketDetailFacts:
-    """One supplier's product with its offers."""
-
-    product_id: UUID
-    key: str
-    name: str
-    brand: str
-    storage: str | None
-    category: str
-    price: Decimal
-    stock: int | None
-    currency: str
-    offers: tuple[MarketOfferFacts, ...]
-    supplier: SupplierFacts
 
 
 class MarketReads:
@@ -223,6 +120,7 @@ def _row(row: Sequence[Any]) -> MarketRowFacts:
         supplier_count=row[22],
         updated_at=row[11],
         country_preferences=dict(row[23] or {}),
+        color=row[24],
     )
 
 
@@ -349,3 +247,17 @@ async def _counts(
     totals = MarketTotals(int(total[0]), int(total[1]), total[2], total[3])
     facets = MarketFacets(tuple(categories), tuple(suppliers), total[2], total[3])
     return totals, facets
+
+
+__all__ = [
+    "MarketCategoryFacet",
+    "MarketDetailFacts",
+    "MarketFacets",
+    "MarketOfferFacts",
+    "MarketPageFacts",
+    "MarketReads",
+    "MarketRowFacts",
+    "MarketSupplierFacet",
+    "MarketTotals",
+    "SupplierFacts",
+]

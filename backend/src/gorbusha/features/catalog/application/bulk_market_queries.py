@@ -53,6 +53,7 @@ MARKET_BULK = sa.table(
     sa.column("supplier_telegram_username", sa.Text()),
     sa.column("min_order", sa.Integer()),
     sa.column("country_preferences", sa.JSON()),
+    sa.column("color", sa.Text()),
 )
 
 MARKET_COLUMNS = (
@@ -78,6 +79,7 @@ MARKET_COLUMNS = (
     MARKET_BULK.c.supplier_telegram_username,
     MARKET_BULK.c.min_order,
     MARKET_BULK.c.country_preferences,
+    MARKET_BULK.c.color,
 )
 
 
@@ -207,6 +209,7 @@ def _market_row(row: Sequence[Any]) -> MarketRowFacts:
         offers_count=0,
         supplier_count=0,
         country_preferences=dict(row[21] or {}),
+        color=row[22],
     )
 
 

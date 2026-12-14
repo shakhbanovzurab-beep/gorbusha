@@ -66,7 +66,7 @@ def _new_product(row: ParsedRow, org_id: UUID) -> tuple[UUID, dict[str, object]]
         "name": row.name,
         "brand": row.brand,
         "storage": row.storage,
-        "color": next(iter(facts.colors), None),
+        "color": row.color or next(iter(facts.colors), None),
         "category": category_of(row.name, row.brand).value,
     }
 

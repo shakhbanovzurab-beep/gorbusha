@@ -28,6 +28,8 @@ export interface CatalogProduct {
   /** The attributes the supplier edits by hand; storage is also read from the name. */
   storage?: string | null;
   color?: string | null;
+  /** Одинаков у одного и того же товара разных поставщиков: модель, память, ОЗУ и цвет (ADR 0097). */
+  sameness?: string;
   /** The price list and place of the offer the stores see; none means the cheapest offer. */
   preferredPriceListId?: string | null;
   preferredPlace?: string | null;

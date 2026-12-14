@@ -124,6 +124,8 @@ def _market_row(fact: MarketRowFacts) -> dict[str, Any]:
         "name": fact.name,
         "brand": fact.brand,
         "storage": fact.storage,
+        "color": fact.color,
+        "sameness": fact.sameness,
         "category": fact.category,
         "price": fact.price,
         "stock": fact.stock,

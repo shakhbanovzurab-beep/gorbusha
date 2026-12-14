@@ -45,7 +45,7 @@ from gorbusha.features.catalog.infrastructure.snapshot_metrics import (
 
 MAGIC: Final = b"gorbusha-catalog-snapshot-1\n"
 CACHE_NAMESPACE: Final = "catalog.bulk.v1"
-SNAPSHOT_TTL: Final = timedelta(minutes=15)
+SNAPSHOT_TTL: Final = timedelta(hours=24)  # свежесть проверяет отпечаток (ADR 0097)
 LOCK_TTL: Final = timedelta(seconds=30)
 REBUILD_ATTEMPTS: Final = 2
 GZIP_LEVEL: Final = 5

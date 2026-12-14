@@ -12914,6 +12914,13 @@ export interface components {
             brand: string;
             /** Storage */
             storage: string | null;
+            /** Color */
+            color?: string | null;
+            /**
+             * Sameness
+             * @default
+             */
+            sameness: string;
             /** Category */
             category: string;
             /** Price */

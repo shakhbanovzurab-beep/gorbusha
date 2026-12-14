@@ -31,7 +31,7 @@ export function ProductSummary({ row, details, markup }: SummaryProps) {
     { key: "sale", label: "Продажа", value: money(priceWithMarkup(row.price, markup)), hint: "с наценкой" },
     { key: "stock", label: "Остаток", value: stockLabel(row.stock), hint: "у выбранного поставщика" },
     { key: "suppliers", label: "Поставщиков", value: integer(details.supplierCount), hint: "предлагают товар" },
-    { key: "offers", label: "Предложений", value: integer(details.offerCount), hint: "по странам" },
+    { key: "offers", label: "Предложений", value: integer(details.offerCount), hint: "того же товара" },
     {
       key: "spread",
       label: "Разброс цен",
