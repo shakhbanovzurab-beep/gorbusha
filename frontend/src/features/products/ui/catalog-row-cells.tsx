@@ -74,16 +74,6 @@ export function CatalogRowCells({
           <span className="truncate text-muted-foreground text-xs">{placeLabel(product.best)}</span>
         </div>
       </VirtualCell>
-      {columns.sale ? (
-        <VirtualCell>
-          <div className="flex flex-col gap-0.5">
-            <span className="font-medium text-sm tabular-nums">{money(row.sale)}</span>
-            <span className="text-muted-foreground text-xs tabular-nums">
-              наценка {Math.round(row.markupPercent)}% · {money(row.margin)}
-            </span>
-          </div>
-        </VirtualCell>
-      ) : null}
       {columns.offers ? (
         <VirtualCell align="end">
           <button type="button" onClick={onExpand} className="tabular-nums hover:underline">

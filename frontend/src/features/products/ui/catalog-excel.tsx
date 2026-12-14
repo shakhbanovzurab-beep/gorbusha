@@ -17,9 +17,7 @@ const COLUMNS: VirtualTableColumn[] = [
   { key: "storage", header: "Память", width: "96px" },
   { key: "color", header: "Цвет", width: "120px" },
   { key: "country", header: "Страна", width: "76px", align: "center" },
-  { key: "purchase", header: "Закупка", width: "112px", align: "end" },
-  { key: "sale", header: "Продажа", width: "112px", align: "end" },
-  { key: "markup", header: "Наценка", width: "84px", align: "end" },
+  { key: "price", header: "Цена", width: "120px", align: "end" },
   { key: "stock", header: "Остаток", width: "92px", align: "end" },
   { key: "sku", header: "Артикул", width: "150px" },
   { key: "updated", header: "Обновлён", width: "100px" },
@@ -27,8 +25,8 @@ const COLUMNS: VirtualTableColumn[] = [
 
 /**
  * The catalogue as an Excel-like sheet: one line per offer, every value editable in place. The
- * product's cells repeat on its lines and change the product; the offer's country, purchase
- * price, stock and SKU change that offer. Lines are virtualised, so thousands stay fast.
+ * product's cells repeat on its lines and change the product; the offer's country, price,
+ * stock and SKU change that offer. Lines are virtualised, so thousands stay fast.
  */
 export function CatalogExcel({
   rows,
@@ -70,7 +68,7 @@ export function CatalogExcel({
       columns={COLUMNS}
       rowKey={(line) => line.offer.id}
       estimateSize={44}
-      minWidth="1460px"
+      minWidth="1260px"
       ariaLabel="Каталог в режиме Excel"
       rowClassName={(line) => (line.offer.id === line.row.product.best.id ? "bg-emerald-500/5" : undefined)}
       renderCells={(line, index) => (

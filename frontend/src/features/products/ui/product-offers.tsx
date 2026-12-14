@@ -79,7 +79,7 @@ function OfferGroup({
               <span className="sr-only">Витрина</span>
             </TableHead>
             <TableHead className="px-3 text-start">Прайс-лист</TableHead>
-            <TableHead className="px-3 text-end">Закупка</TableHead>
+            <TableHead className="px-3 text-end">Цена</TableHead>
             <TableHead className="px-3 text-end">Остаток</TableHead>
             <TableHead className="px-3 text-start">Артикул</TableHead>
             <TableHead className="px-3 text-start">Обновлён</TableHead>

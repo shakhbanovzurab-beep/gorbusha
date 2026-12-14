@@ -105,20 +105,9 @@ export function CatalogExcelCells({
         <EditableNumber
           key={offer.price}
           value={offer.price}
-          label={`Закупка: ${name}`}
+          label={`Цена: ${name}`}
           onCommit={(price) => (price === null || price <= 0 ? undefined : editOffer({ price }))}
         />
-      </VirtualCell>
-      <VirtualCell align="end">
-        <EditableNumber
-          key={row.sale}
-          value={row.sale}
-          label={`Продажа: ${name}`}
-          onCommit={(sale) => (sale === null ? undefined : editProduct({ sale }))}
-        />
-      </VirtualCell>
-      <VirtualCell align="end" className="text-muted-foreground text-sm tabular-nums">
-        {Math.round(row.markupPercent)}%
       </VirtualCell>
       <VirtualCell align="end">
         <EditableNumber

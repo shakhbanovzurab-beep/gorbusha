@@ -67,6 +67,7 @@
     "missingSupplier": "Chọn nhà cung cấp cho từng tệp",
     "invalidType": "Chỉ hỗ trợ tệp XLSX, XLS và CSV",
     "confirm": "Nhập ({count, number})",
+    "uploading": "Đang tải lên… {percent, number}%",
     "imported": "Bảng giá đang được xử lý",
     "failed": "Không thể tải lên bảng giá",
     "supplierFailed": "Không thể thêm nhà cung cấp"

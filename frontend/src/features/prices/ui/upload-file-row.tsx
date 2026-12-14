@@ -12,12 +12,14 @@ import type { ImportEntry } from "../domain/contracts";
 
 interface UploadFileRowProps {
   entry: ImportEntry;
+  /** Доля отправленных байтов, пока файл загружается; null — загрузки нет. */
+  progress?: number | null;
   onChange: (entry: ImportEntry) => void;
   onRemove: () => void;
 }
 
 /** One picked file: its name and size, and an optional comment. The account is the source. */
-export function UploadFileRow({ entry, onChange, onRemove }: UploadFileRowProps) {
+export function UploadFileRow({ entry, progress = null, onChange, onRemove }: UploadFileRowProps) {
   const t = useTranslations("prices");
   const locale = useLocale();
 
@@ -30,12 +32,28 @@ export function UploadFileRow({ entry, onChange, onRemove }: UploadFileRowProps)
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium text-sm">{entry.name}</span>
           <span className="text-muted-foreground text-xs tabular-nums">{formatBytes(locale, entry.size)}</span>
+          {progress !== null ? (
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress * 100)}
+              aria-label={entry.name}
+              className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width]"
+                style={{ width: `${progress * 100}%` }}
+              />
+            </div>
+          ) : null}
         </div>
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
           onClick={onRemove}
+          disabled={progress !== null}
           aria-label={t("uploadDialog.remove")}
           title={t("uploadDialog.remove")}
         >

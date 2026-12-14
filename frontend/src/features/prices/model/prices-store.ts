@@ -30,7 +30,7 @@ interface PricesState {
   addSupplier: (name: string) => Promise<Supplier>;
   renameSupplier: (id: string, name: string) => Promise<void>;
   removeSupplier: (id: string) => Promise<void>;
-  importFiles: (entries: ImportEntry[]) => Promise<void>;
+  importFiles: (entries: ImportEntry[], onProgress?: (key: string, share: number) => void) => Promise<void>;
   replaceFile: (id: string, file: File) => Promise<void>;
   refreshPriceList: (id: string) => Promise<void>;
   reassignPriceList: (id: string, supplierId: string) => Promise<void>;
@@ -99,13 +99,13 @@ export const usePricesStore = create<PricesState>((set, get) => ({
     });
   },
 
-  importFiles: async (entries) => {
+  importFiles: async (entries, onProgress) => {
     if (entries.length === 0) return;
     // Поставщик первого звена — сам аккаунт: файлы не спрашивают источник, но API хранит его для истории.
     const supplier = get().suppliers[0] ?? (await get().addSupplier("Основной поставщик"));
     await Promise.all(
       entries.map(async (entry) => {
-        const uploadId = await uploadPriceList(entry.file);
+        const uploadId = await uploadPriceList(entry.file, (share) => onProgress?.(entry.key, share));
         const created = await createPriceList(supplier.id, kindOfPriceFile(entry.name), uploadId, entry.comment);
         set((state) => ({ priceLists: [created, ...state.priceLists] }));
         void pollPriceList(created.id, set).catch(() => undefined);

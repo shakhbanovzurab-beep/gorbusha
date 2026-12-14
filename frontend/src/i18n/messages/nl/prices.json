@@ -67,6 +67,7 @@
     "missingSupplier": "Geef bij elk bestand een leverancier op",
     "invalidType": "Alleen XLSX-, XLS- en CSV-bestanden worden ondersteund",
     "confirm": "Importeren ({count, number})",
+    "uploading": "Uploaden… {percent, number}%",
     "imported": "Prijslijsten worden verwerkt",
     "failed": "De prijslijst kon niet worden geüpload",
     "supplierFailed": "Leverancier kon niet worden toegevoegd"

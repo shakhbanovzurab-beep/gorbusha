@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -30,12 +31,17 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const load = usePricesStore((state) => state.load);
   const importFiles = usePricesStore((state) => state.importFiles);
   const [entries, setEntries] = useState<ImportEntry[]>([]);
+  const [progress, setProgress] = useState<Record<string, number> | null>(null);
+  const pending = progress !== null;
+  const shares = Object.values(progress ?? {});
+  const overall = shares.length > 0 ? shares.reduce((sum, share) => sum + share, 0) / entries.length : 0;
 
   useEffect(() => {
     if (open) void load().catch(() => undefined);
   }, [open, load]);
 
   const close = () => {
+    if (pending) return;
     setEntries([]);
     onOpenChange(false);
   };
@@ -57,14 +63,21 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   };
 
   const submit = () => {
-    if (entries.length === 0) return;
-    void importFiles(entries).then(
-      () => {
-        toast.success(t("uploadDialog.imported"));
-        close();
-      },
-      (error: unknown) => toast.error(t("uploadDialog.failed"), { description: String(error) }),
-    );
+    if (entries.length === 0 || pending) return;
+    setProgress({});
+    void importFiles(entries, (key, share) => setProgress((current) => ({ ...current, [key]: share })))
+      .then(
+        () => {
+          toast.success(t("uploadDialog.imported"));
+          setProgress(null);
+          close();
+        },
+        (error: unknown) =>
+          toast.error(t("uploadDialog.failed"), {
+            description: error instanceof Error ? error.message : String(error),
+          }),
+      )
+      .finally(() => setProgress(null));
   };
 
   return (
@@ -83,6 +96,7 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 <UploadFileRow
                   key={entry.key}
                   entry={entry}
+                  progress={progress?.[entry.key] ?? (pending ? 0 : null)}
                   onChange={(next) =>
                     setEntries((previous) => previous.map((item) => (item.key === next.key ? next : item)))
                   }
@@ -94,11 +108,14 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={close}>
+          <Button type="button" variant="outline" onClick={close} disabled={pending}>
             {common("actions.cancel")}
           </Button>
-          <Button type="button" onClick={submit} disabled={entries.length === 0}>
-            {t("uploadDialog.confirm", { count: entries.length })}
+          <Button type="button" onClick={submit} disabled={entries.length === 0 || pending} aria-busy={pending}>
+            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+            {pending
+              ? t("uploadDialog.uploading", { percent: Math.round(overall * 100) })
+              : t("uploadDialog.confirm", { count: entries.length })}
           </Button>
         </DialogFooter>
       </DialogContent>

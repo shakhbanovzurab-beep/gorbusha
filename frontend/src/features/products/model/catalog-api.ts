@@ -57,7 +57,6 @@ export async function updateCatalogProduct(
     storage?: string | null;
     color?: string | null;
     purchase?: number;
-    sale?: number;
     stock?: number;
     preferredPriceListId?: string | null;
     preferredPlace?: string | null;
@@ -73,7 +72,6 @@ export async function updateCatalogProduct(
   if ("storage" in changes) body.storage = changes.storage ?? "";
   if ("color" in changes) body.color = changes.color ?? "";
   if (changes.purchase !== undefined) body.purchase = changes.purchase;
-  if (changes.sale !== undefined) body.sale = changes.sale;
   if (changes.stock !== undefined) body.stock = changes.stock;
   if ("preferredPriceListId" in changes) {
     body.preferred_price_list_id = changes.preferredPriceListId ?? null;

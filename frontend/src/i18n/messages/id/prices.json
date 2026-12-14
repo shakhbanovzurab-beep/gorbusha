@@ -67,6 +67,7 @@
     "missingSupplier": "Tentukan pemasok untuk setiap file",
     "invalidType": "Hanya file XLSX, XLS, dan CSV yang didukung",
     "confirm": "Impor ({count, number})",
+    "uploading": "Mengunggah… {percent, number}%",
     "imported": "Daftar harga sedang diproses",
     "failed": "Daftar harga tidak dapat diunggah",
     "supplierFailed": "Pemasok tidak dapat ditambahkan"

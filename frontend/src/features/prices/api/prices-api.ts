@@ -3,6 +3,7 @@ import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
 import type { PriceList, PriceListKind, Supplier } from "../domain/contracts";
+import { putPart } from "./part-upload";
 
 type PriceListOut = components["schemas"]["PriceListOut"];
 type VendorOut = components["schemas"]["VendorOut"];
@@ -20,7 +21,7 @@ function contentTypeOf(file: File): string {
 }
 
 /** Upload the price list straight to S3 and complete the multipart upload; the upload id is the handle. */
-export async function uploadPriceList(file: File): Promise<string> {
+export async function uploadPriceList(file: File, onProgress?: (share: number) => void): Promise<string> {
   const answer = await dataOf(
     apiClient.POST("/v1/me/uploads", {
       body: {
@@ -33,10 +34,11 @@ export async function uploadPriceList(file: File): Promise<string> {
   );
   let offset = 0;
   for (const part of answer.parts) {
-    const body = file.slice(offset, offset + part.size_bytes);
+    const start = offset;
     offset += part.size_bytes;
-    const sent = await fetch(part.url, { method: "PUT", headers: part.headers, body });
-    if (!sent.ok) throw new Error(`upload_part_${part.number}_failed`);
+    await putPart(part.url, part.headers, file.slice(start, offset), (sent) =>
+      onProgress?.(file.size > 0 ? (start + sent) / file.size : 1),
+    );
   }
   await dataOf(
     apiClient.POST("/v1/me/uploads/{upload_id}/complete", {

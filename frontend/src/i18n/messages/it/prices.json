@@ -67,6 +67,7 @@
     "missingSupplier": "Indica un fornitore per ogni file",
     "invalidType": "Sono supportati solo file XLSX, XLS e CSV",
     "confirm": "Importa ({count, number})",
+    "uploading": "Caricamento… {percent, number}%",
     "imported": "I listini sono in elaborazione",
     "failed": "Impossibile caricare il listino",
     "supplierFailed": "Impossibile aggiungere il fornitore"

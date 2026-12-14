@@ -67,6 +67,7 @@
     "missingSupplier": "Укажите поставщика для каждого файла",
     "invalidType": "Поддерживаются только файлы XLSX, XLS и CSV",
     "confirm": "Импортировать ({count, number})",
+    "uploading": "Загрузка… {percent, number}%",
     "imported": "Прайсы добавлены в обработку",
     "failed": "Не удалось загрузить прайс",
     "supplierFailed": "Не удалось добавить поставщика"

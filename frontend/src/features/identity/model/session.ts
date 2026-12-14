@@ -52,11 +52,23 @@ function adoptToken(token: string, broadcast: boolean): void {
 }
 
 function signedOut(broadcast: boolean): null {
+  // Перезагружается только вкладка, где был вход: вкладка входа без сессии не уходит в цикл.
+  const hadAccount = sessionState().status === "signed-in";
   started = Promise.resolve(null);
   clearSession();
   setPortalAccess(null);
   if (broadcast) tellTabs({ kind: "signed-out" });
+  if (hadAccount) forgetAccountData();
   return null;
+}
+
+/**
+ * Каталог, витрина, заказы и кэш запросов живут в памяти вкладки: после выхода их нельзя показать
+ * следующему аккаунту. Перезагрузка стирает всё разом; охрана маршрутов затем открывает вход.
+ */
+function forgetAccountData(): void {
+  if (import.meta.env.MODE === "test" || typeof window === "undefined") return;
+  window.location.reload();
 }
 
 // Вход в кабинет: профиль, а в режиме «Автоматически» — пояс браузера в профиль, не задерживая вход.

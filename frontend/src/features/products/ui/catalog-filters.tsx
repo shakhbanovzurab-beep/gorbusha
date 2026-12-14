@@ -96,7 +96,7 @@ export function CatalogFiltersPanel({ filters, onChange, onReset }: CatalogFilte
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label className="text-xs">Закупка, ₽</Label>
+        <Label className="text-xs">Цена, ₽</Label>
         <div className="flex items-center gap-2">
           <Input
             type="number"
