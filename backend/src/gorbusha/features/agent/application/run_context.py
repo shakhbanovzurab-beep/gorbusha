@@ -42,14 +42,9 @@ from gorbusha.features.agent.domain.operator import is_operator
 from gorbusha.features.agent.domain.runs import RunStatus
 from gorbusha.features.agent.domain.threads import MessageRole
 from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, Label, boundary, wrap
+from gorbusha.features.agent.infrastructure.policy import OPERATOR_POLICY, POLICY
 from gorbusha.features.agent.infrastructure.profile_key import KEY_BYTES
-from gorbusha.features.agent.infrastructure.prompts import (
-    OPERATOR_POLICY,
-    POLICY,
-    QUESTION,
-    SUMMARY,
-    VOLATILE,
-)
+from gorbusha.features.agent.infrastructure.prompts import QUESTION, SUMMARY, VOLATILE
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
 from gorbusha.features.agent.infrastructure.thread_records import (
     AgentMessageRecord,

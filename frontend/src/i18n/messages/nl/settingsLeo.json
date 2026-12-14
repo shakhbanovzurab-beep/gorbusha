@@ -20,6 +20,8 @@
     "voiceMode": "Spraakmodus",
     "voiceModeHint": "Hardop met Leo praten. Als je dit uitzet, verdwijnt de microfoon uit de interface.",
     "knowledgeSearch": "Zoeken in kennis",
-    "knowledgeSearchHint": "Zoek naar antwoorden in de bestanden en bronnen die je voor Leo hebt gekozen."
+    "knowledgeSearchHint": "Zoek naar antwoorden in de bestanden en bronnen die je voor Leo hebt gekozen.",
+    "autonomy": "Wijzigingen zonder bevestiging",
+    "autonomyHint": "Leo voert omkeerbare wijzigingen meteen door: een prijs, een status, een concept, een verplaatste taak. Een bestelling, e-mail of bericht versturen en verwijderen wachten altijd op je goedkeuring."
   }
 }

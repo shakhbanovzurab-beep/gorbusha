@@ -23,6 +23,7 @@ DEFAULTS = {
     "voice_mode": True,
     "knowledge_base_search": True,
     "connected_services_search": True,
+    "autonomy": True,
 }
 
 

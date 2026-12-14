@@ -4,8 +4,9 @@ The card carries what the person decides with, in their language (their profile'
 and the labelled fields its slice words for the preview it planned (`ToolSpec.previews`), the
 space the change goes to — Personal, or the workspace by name — where the proposal came from,
 how it can be undone, whether it asks for a careful decision on the screen, what the run read
-before it (a label), its state and its times, the nonce a decision carries, and, once it has
-run, the cabinet's data its succeeded items changed (`invalidates`) — so a screen re-reads
+before it (a label), whether Leo made the change itself (ADR 0098 LO-D1), its state and
+times, the nonce a decision carries, and, once it has run, the cabinet's data its succeeded
+items changed (`invalidates`) — so a screen re-reads
 them wherever the card's outcome reaches it, in a run's stream or outside one. Every channel
 renders the same words from the same wording, so no client keeps a slice's vocabulary.
 """
@@ -31,7 +32,12 @@ from gorbusha.core.agent_tools.results import Preview
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.action_rows import items_of
 from gorbusha.features.agent.domain.action_items import ActionItem, ItemState
-from gorbusha.features.agent.domain.actions import ActionStatus, ProposalOrigin, public_status
+from gorbusha.features.agent.domain.actions import (
+    ActionStatus,
+    ApprovedVia,
+    ProposalOrigin,
+    public_status,
+)
 from gorbusha.features.agent.domain.friction import Friction, screen_only
 from gorbusha.features.agent.domain.spaces import personal_space
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
@@ -74,6 +80,7 @@ def card_of(
         "warning": screen_only(Friction(record.friction)),
         "taint": record.taint_sources[0] if record.taint_sources else None,
         "suspicious": record.taint >= Taint.SUSPICIOUS,
+        "auto": record.approved_via == ApprovedVia.AUTO.value,
         "preview": {
             "kind": "fields",
             "fields": [{"label": label, "value": value} for label, value in rendered.fields],
@@ -95,6 +102,11 @@ class ActionCards:
     def __init__(self, catalog: AgentToolCatalog, ports: PortDirectory) -> None:
         self._catalog = catalog
         self._ports = ports
+
+    @property
+    def catalog(self) -> AgentToolCatalog:
+        """The tools whose words the cards render."""
+        return self._catalog
 
     async def cards(
         self,

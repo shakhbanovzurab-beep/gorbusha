@@ -10,7 +10,7 @@ from typing import Final
 from gorbusha.core.ai.requests import ToolSchema
 from gorbusha.core.i18n.locales import LOCALE_BY_CODE
 from gorbusha.features.agent.domain.threads import MessageRole
-from gorbusha.features.agent.infrastructure.prompts import DATA, HONEST_OUTCOME, IDENTITY
+from gorbusha.features.agent.infrastructure.policy import DATA, HONEST_OUTCOME, IDENTITY
 
 # Голос — тот же Leo, что в тексте: личность, данные и честность об исходе — общие слова политики.
 VOICE_POLICY: Final = (

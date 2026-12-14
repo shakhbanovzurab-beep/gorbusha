@@ -33,7 +33,7 @@ from gorbusha.features.agent.domain.determinism import (
 from gorbusha.features.agent.domain.preferences import ResponseLength
 from gorbusha.features.agent.domain.stream import EventData, EventKind, StreamEvent, StreamLedger
 from gorbusha.features.agent.domain.threads import TurnKind
-from gorbusha.features.agent.infrastructure.prompts import PROMPT_VERSION
+from gorbusha.features.agent.infrastructure.policy import PROMPT_VERSION
 from gorbusha.features.agent.infrastructure.run_log import RunLog
 
 

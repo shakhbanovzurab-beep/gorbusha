@@ -20,6 +20,8 @@
     "voiceMode": "Modo de voz",
     "voiceModeHint": "Falar com o Leo em voz alta. Ao desativar, o microfone some da interface.",
     "knowledgeSearch": "Pesquisa no conhecimento",
-    "knowledgeSearchHint": "Buscar respostas nos arquivos e fontes que você escolheu para o Leo."
+    "knowledgeSearchHint": "Buscar respostas nos arquivos e fontes que você escolheu para o Leo.",
+    "autonomy": "Alterações sem confirmação",
+    "autonomyHint": "O Leo aplica na hora as alterações que podem ser desfeitas: um preço, um status, um rascunho, uma tarefa movida. Enviar um pedido, um e-mail ou uma mensagem e excluir sempre aguardam sua aprovação."
   }
 }

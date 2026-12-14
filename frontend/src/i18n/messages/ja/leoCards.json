@@ -33,7 +33,8 @@
       "memory": "Leo が覚えているあなたの情報をもとに準備",
       "skillUser": "あなたが追加したスキルで準備",
       "mcp": "{server} のテキストをもとに準備",
-      "other": "外部のテキストをもとに準備"
+      "other": "外部のテキストをもとに準備",
+      "messageForeign": "他社のメッセージをもとに準備しました"
     },
     "outcome": {
       "invalid_arguments": "内容が条件に合いませんでした",
@@ -49,7 +50,8 @@
       "failed": "サービスがエラーを返しました",
       "not_started": "開始されませんでした",
       "executor_lost": "中断されました"
-    }
+    },
+    "autoDone": "Leo が実行しました"
   },
   "diff": {
     "label": "「{target}」への変更案",

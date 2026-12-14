@@ -36551,6 +36551,11 @@
           "connected_services_search": {
             "type": "boolean",
             "title": "Connected Services Search"
+          },
+          "autonomy": {
+            "type": "boolean",
+            "title": "Autonomy",
+            "description": "Leo makes reversible changes itself, without a card; irreversible ones and any change prepared after reading text from outside always wait for approval."
           }
         },
         "type": "object",
@@ -36561,7 +36566,8 @@
           "web_search",
           "voice_mode",
           "knowledge_base_search",
-          "connected_services_search"
+          "connected_services_search",
+          "autonomy"
         ],
         "title": "AgentSettingsOut",
         "description": "Settings > Leo as saved."
@@ -36647,6 +36653,17 @@
               }
             ],
             "title": "Connected Services Search"
+          },
+          "autonomy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autonomy"
           }
         },
         "additionalProperties": false,
@@ -41391,6 +41408,12 @@
             "description": "Text the run read looked like it was giving Leo instructions.",
             "default": false
           },
+          "auto": {
+            "type": "boolean",
+            "title": "Auto",
+            "description": "Leo made this change itself, without a card to approve: a change that can be undone, in a run that read nothing from outside (ADR 0098).",
+            "default": false
+          },
           "preview": {
             "$ref": "#/components/schemas/PreviewOut"
           },
@@ -41468,6 +41491,7 @@
           "warning",
           "taint",
           "suspicious",
+          "auto",
           "preview",
           "status",
           "outcome",
@@ -54636,6 +54660,12 @@
             "description": "Text the run read looked like it was giving Leo instructions.",
             "default": false
           },
+          "auto": {
+            "type": "boolean",
+            "title": "Auto",
+            "description": "Leo made this change itself, without a card to approve: a change that can be undone, in a run that read nothing from outside (ADR 0098).",
+            "default": false
+          },
           "preview": {
             "$ref": "#/components/schemas/PreviewOut"
           },
@@ -54700,6 +54730,7 @@
           "warning",
           "taint",
           "suspicious",
+          "auto",
           "preview",
           "status",
           "outcome",

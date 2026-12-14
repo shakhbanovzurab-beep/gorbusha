@@ -8,7 +8,7 @@ the one the person rated. Registered in the model-facing test.
 
 from typing import Final
 
-from gorbusha.features.agent.infrastructure.prompts import PLATFORM
+from gorbusha.features.agent.infrastructure.policy import PLATFORM
 
 JUDGE: Final = (
     f"You grade one answer of Leo, the assistant inside {PLATFORM}. You get the person's "

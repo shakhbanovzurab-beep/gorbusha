@@ -24,7 +24,7 @@ from sqlalchemy import select
 from gorbusha.core.agent_tools.bindings import ReadTool, WriteTool
 from gorbusha.core.agent_tools.catalog import AgentToolCatalog
 from gorbusha.core.agent_tools.context import Taint, ToolContext
-from gorbusha.core.agent_tools.results import PlannedEffect
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolResult
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.action_cards import invalidated
@@ -130,26 +130,8 @@ class ActionExecution:
             return await self._egress.run(tool, item, context)
         if not isinstance(tool, WriteTool):
             return item.with_state(ItemState.FAILED, TOOL_UNAVAILABLE)
-        return await self._write(tool, item, context, item_key(str(record.id), index))
-
-    @staticmethod
-    async def _write(
-        tool: WriteTool[Any, Any], item: ActionItem, context: ToolContext, key: str
-    ) -> ActionItem:
-        """The write applied by its slice once per key, or its outcome unknown."""
-        planned = PlannedEffect(item.targets, item.plan)
-        try:
-            async with asyncio.timeout(tool.spec.timeout.total_seconds()):
-                result = await tool.execute(planned, context, key)
-        except TimeoutError:
-            return item.with_state(ItemState.OUTCOME_UNKNOWN, TIMED_OUT)
-        # Неожиданная ошибка среза: эффект мог зафиксироваться — исход неизвестен, повтора нет.
-        except Exception:
-            log.exception("Пункт действия Leo упал", tool=item.tool, key=key)
-            return item.with_state(ItemState.OUTCOME_UNKNOWN, FAILED)
-        if result.error is not None:
-            return item.with_state(ItemState.FAILED, result.error.code.value)
-        return item.with_state(ItemState.SUCCEEDED)
+        applied, _ = await apply_write(tool, item, context, item_key(str(record.id), index))
+        return applied
 
     async def _finish(self, claimed: Claimed, items: list[ActionItem]) -> None:
         event = finishing_event([item.outcome for item in items])
@@ -172,3 +154,23 @@ class ActionExecution:
             self._metrics.ended_after_approval(record.status, waited)
         changed = invalidated(self._catalog, items)
         await self._paused.tell(record, settled, changed)
+
+
+async def apply_write(
+    tool: WriteTool[Any, Any], item: ActionItem, context: ToolContext, key: str
+) -> tuple[ActionItem, ToolResult[Any] | None]:
+    """The write applied by its slice once per key, with the slice's answer; the outcome is
+    unknown, with no answer, when the call was cut or broke mid-effect."""
+    planned = PlannedEffect(item.targets, item.plan)
+    try:
+        async with asyncio.timeout(tool.spec.timeout.total_seconds()):
+            result = await tool.execute(planned, context, key)
+    except TimeoutError:
+        return item.with_state(ItemState.OUTCOME_UNKNOWN, TIMED_OUT), None
+    # Неожиданная ошибка среза: эффект мог зафиксироваться — исход неизвестен, повтора нет.
+    except Exception:
+        log.exception("Пункт действия Leo упал", tool=item.tool, key=key)
+        return item.with_state(ItemState.OUTCOME_UNKNOWN, FAILED), None
+    if result.error is not None:
+        return item.with_state(ItemState.FAILED, result.error.code.value), result
+    return item.with_state(ItemState.SUCCEEDED), result

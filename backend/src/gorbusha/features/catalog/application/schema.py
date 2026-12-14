@@ -66,12 +66,17 @@ class CatalogSchema:
         self._transactions = transactions
 
     async def read(
-        self, org_id: UUID, table: str | None, sample_rows: int
+        self,
+        org_id: UUID,
+        table: str | None,
+        sample_rows: int,
+        allowed: frozenset[str] = ALLOWED_TABLES,
     ) -> tuple[TableFacts, ...]:
-        """Every allowed table's columns, or one table with its row count and sample rows."""
-        wanted = None if table is None else _checked(table)
+        """Every allowed table's columns, or one table with its row count and sample rows; a
+        store's allowlist is its market's views (ADR 0098 LO-D4)."""
+        wanted = None if table is None else _checked(table, allowed)
         async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
-            names = sorted(ALLOWED_TABLES) if wanted is None else [wanted]
+            names = sorted(allowed) if wanted is None else [wanted]
             columns = await _columns(session, names)
             if wanted is None:
                 return tuple(TableFacts(name, tuple(columns.get(name, ()))) for name in names)
@@ -82,10 +87,10 @@ class CatalogSchema:
             return (TableFacts(wanted, tuple(columns.get(wanted, ())), int(count or 0), rows),)
 
 
-def _checked(table: str) -> str:
+def _checked(table: str, allowed: frozenset[str]) -> str:
     """The table's name in the allowlist, or the refusal Leo can correct."""
     clean = table.strip().casefold()
-    if clean not in ALLOWED_TABLES:
+    if clean not in allowed:
         raise AppError("table_not_allowed", HTTPStatus.NOT_FOUND)
     return clean
 
@@ -109,7 +114,7 @@ async def _sample(
 ) -> tuple[dict[str, object], ...]:
     if sample_rows <= 0:
         return ()
-    # `table` is one of ALLOWED_TABLES, never free text: its identifier is safe here.
+    # `table` is one of the allowlist's names, never free text: its identifier is safe here.
     rows = await session.execute(
         text(f"SELECT * FROM {table} LIMIT :limit"),  # noqa: S608  # nosec B608
         {"limit": min(sample_rows, SAMPLE_MAX)},

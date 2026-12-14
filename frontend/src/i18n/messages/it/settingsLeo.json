@@ -20,6 +20,8 @@
     "voiceMode": "Modalità vocale",
     "voiceModeHint": "Parla con Leo a voce. Se la disattivi, il microfono sparisce dall’interfaccia.",
     "knowledgeSearch": "Ricerca nella conoscenza",
-    "knowledgeSearchHint": "Cerca le risposte nei file e nelle fonti che hai scelto per Leo."
+    "knowledgeSearchHint": "Cerca le risposte nei file e nelle fonti che hai scelto per Leo.",
+    "autonomy": "Modifiche senza conferma",
+    "autonomyHint": "Leo applica subito le modifiche annullabili: un prezzo, uno stato, una bozza, un’attività spostata. L’invio di un ordine, di un’email o di un messaggio e le eliminazioni aspettano sempre la tua approvazione."
   }
 }

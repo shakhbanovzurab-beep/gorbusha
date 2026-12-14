@@ -37,7 +37,8 @@ from gorbusha.features.agent.infrastructure.eval_prompts import (
     RATED,
     REPLAY_RESULTS,
 )
-from gorbusha.features.agent.infrastructure.prompts import LANGUAGE, POLICY
+from gorbusha.features.agent.infrastructure.policy import POLICY
+from gorbusha.features.agent.infrastructure.prompts import LANGUAGE
 
 REPLAY_FEATURE: Final = "agent.eval_replay"
 # Ответ повтора — как обычный ответ Leo: короткий запас сверх длинного ответа.

@@ -60,7 +60,7 @@ async def test_a_judge_that_asks_for_more_turns_the_card_into_a_warning(
     assert (card["warning"], stored) == (True, [{"friction": int(Friction.WARNING)}])
     facts = judge.asked[0]
     assert (facts.tool, facts.toolset, facts.rule) == ("tasks.create", "tasks", Friction.STANDARD)
-    assert (facts.reversibility, facts.taint) == (Reversibility.REVERSIBLE, Taint.NONE)
+    assert (facts.reversibility, facts.taint) == (Reversibility.COMPENSABLE, Taint.NONE)
     assert (facts.question, facts.language) == ("Make the task Call Anna.", "en")
     assert facts.card.splitlines()[0] == "Probe write"
     assert (facts.items, facts.other_space, facts.action_id) == (1, False, action_id)

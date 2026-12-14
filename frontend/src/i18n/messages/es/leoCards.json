@@ -33,7 +33,8 @@
       "memory": "Preparado a partir de lo que Leo recuerda de ti",
       "skillUser": "Preparado con una habilidad que agregaste",
       "mcp": "Preparado a partir de texto de {server}",
-      "other": "Preparado a partir de texto externo"
+      "other": "Preparado a partir de texto externo",
+      "messageForeign": "Preparado a partir del mensaje de otra empresa"
     },
     "outcome": {
       "invalid_arguments": "Los datos no eran válidos",
@@ -49,7 +50,8 @@
       "failed": "El servicio devolvió un error",
       "not_started": "No se inició",
       "executor_lost": "Se interrumpió"
-    }
+    },
+    "autoDone": "Hecho por Leo"
   },
   "diff": {
     "label": "Cambios sugeridos en «{target}»",

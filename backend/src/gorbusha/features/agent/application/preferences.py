@@ -60,6 +60,7 @@ def preferences_of(record: AgentSettingsRecord | None) -> Preferences:
         voice_mode=record.voice_mode,
         knowledge_base_search=record.knowledge_base_search,
         connected_services_search=record.connected_services_search,
+        autonomy=record.autonomy,
     )
 
 

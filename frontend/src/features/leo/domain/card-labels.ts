@@ -11,6 +11,7 @@ const TAINTS = {
   "file:own": "fileOwn",
   "meeting:speech": "meetingSpeech",
   "task:foreign": "taskForeign",
+  "message:foreign": "messageForeign",
   memory: "memory",
   "skill:user": "skillUser",
 } as const;

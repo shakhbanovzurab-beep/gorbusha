@@ -1,6 +1,7 @@
 """The parts of a turn's context that rules decide (Leo §7.3, ADR 0031; agent plan step 5b).
 
-The profile core — who Leo talks with, their time zone, the answer's language and length —
+The profile core — who Leo talks with, the company they work for and its side of the market
+(a supplier or a store, ADR 0098 LO-D3), their time zone, the answer's language and length —
 changes only when the person's settings do, so it stays byte-identical from turn to turn and
 a provider keeps it cached with the policy before it. Time to the minute and the page the
 person is on change every turn, so they come last, with the question. A cabinet path is the
@@ -25,7 +26,23 @@ WITH_NOBODY: Final = "You are talking with the person."
 ZONE: Final = "Their time zone is {zone}."
 NOW: Final = "Now: {moment} ({zone})."
 PAGE: Final = "The person is on the page {path} of Gorbusha."
-CONTEXT_TEXTS: Final = (WITH, WITH_NOBODY, ZONE, NOW, PAGE)
+# Компания человека и её сторона рынка: от них зависит, что Leo делает и читает (ADR 0098 LO-D3).
+ACCOUNT: Final = "They work for {name}, {side}; they are {title} there."
+SIDES: Final = {
+    "supplier": (
+        "a supplier: it publishes its assortment on Gorbusha and sells it wholesale to stores"
+    ),
+    "store": (
+        "a store: it buys wholesale from the suppliers on Gorbusha and sells to its own customers"
+    ),
+}
+TITLES: Final = {"head": "the head of the company", "sales": "a salesperson"}
+NO_TITLE: Final = "a member of the team"
+NO_NAME: Final = "a company"
+CONTEXT_TEXTS: Final = (
+    WITH, WITH_NOBODY, ZONE, NOW, PAGE, ACCOUNT, *SIDES.values(), *TITLES.values(), NO_TITLE,
+    NO_NAME,
+)  # fmt: skip
 
 
 def clean_name(name: str) -> str:
@@ -54,10 +71,23 @@ def clip(text: str, tokens: int) -> str:
     return encoded[: limit - marker].decode(errors="ignore").rstrip() + CUT
 
 
-def profile_core(name: str, zone: str | None, instructions: str) -> str:
-    """Segment 4: the person, their time zone, the answer's language and length."""
+def account_line(name: str, side: str, title: str | None) -> str | None:
+    """The company the person works for, its side of the market and their job there; None for
+    an account of neither side."""
+    words = SIDES.get(side)
+    if words is None:
+        return None
+    company = clean_name(name) or NO_NAME
+    return ACCOUNT.format(name=company, side=words, title=TITLES.get(title or "", NO_TITLE))
+
+
+def profile_core(name: str, zone: str | None, instructions: str, account: str | None = None) -> str:
+    """Segment 4: the person, their company, their time zone, the answer's language and
+    length."""
     who = clean_name(name)
     lines = [WITH.format(name=who) if who else WITH_NOBODY]
+    if account:
+        lines.append(account)
     if zone:
         lines.append(ZONE.format(zone=zone))
     lines.append(instructions)

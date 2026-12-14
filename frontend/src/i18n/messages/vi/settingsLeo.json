@@ -20,6 +20,8 @@
     "voiceMode": "Chế độ giọng nói",
     "voiceModeHint": "Trò chuyện thành tiếng với Leo. Khi tắt, micrô sẽ được gỡ khỏi giao diện.",
     "knowledgeSearch": "Tìm kiếm kiến thức",
-    "knowledgeSearchHint": "Tìm câu trả lời trong các tệp và nguồn bạn đã chọn cho Leo."
+    "knowledgeSearchHint": "Tìm câu trả lời trong các tệp và nguồn bạn đã chọn cho Leo.",
+    "autonomy": "Thay đổi không cần xác nhận",
+    "autonomyHint": "Leo thực hiện ngay các thay đổi có thể hoàn tác: giá, trạng thái, bản nháp, chuyển công việc. Gửi đơn hàng, email hay tin nhắn và xóa luôn chờ bạn xác nhận."
   }
 }

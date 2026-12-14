@@ -63,6 +63,7 @@ describe("a thread's history", () => {
       warning: false,
       taint: null,
       suspicious: false,
+      auto: false,
       preview: { kind: "fields", fields: [], body: null },
       status: "succeeded",
       outcome: null,

@@ -7,7 +7,10 @@ import { useFormatter, useNow, useTranslations } from "use-intl";
 import { outcomeOf } from "../../domain/card-labels";
 import type { LeoProposal, ProposalStatus } from "../../domain/proposals";
 
-/* Решённая карточка одной строкой (Leo §13.3): что вышло, когда и, если не вышло, почему — словами по коду. */
+/*
+ * Решённая карточка одной строкой (Leo §13.3): что вышло, когда и, если не вышло, почему — словами по коду.
+ * Правку, которую Leo внёс сам (ADR 0098), строка так и называет: человек видит, что сделано без его кнопки.
+ */
 
 const DONE: ReadonlySet<ProposalStatus> = new Set(["succeeded", "partially_succeeded"]);
 
@@ -37,7 +40,7 @@ export function ActionCardResolved({ proposal }: { proposal: LeoProposal }) {
           {proposal.title}
         </span>
         <span className="text-muted-foreground text-xs">
-          {t(`card.status.${proposal.status}`)}
+          {proposal.auto && DONE.has(proposal.status) ? t("card.autoDone") : t(`card.status.${proposal.status}`)}
           {when ? ` · ${when}` : null}
           {outcome ? ` · ${t(`card.outcome.${outcome}`)}` : null}
         </span>

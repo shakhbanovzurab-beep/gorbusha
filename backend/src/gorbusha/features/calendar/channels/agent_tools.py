@@ -274,15 +274,13 @@ def _write[I: BaseModel, O: BaseModel](
 
 CREATE: Final = _write(
     "calendar.create",
-    "Create an event in the account's calendar. The person approves a card with its title "
-    "and time first.",
+    "Create an event in the account's calendar.",
     (CreateEvent, EventChanged),
     Reversibility.REVERSIBLE,
 )
 UPDATE: Final = _write(
     "calendar.update",
-    "Change an event's title, time, details or all-day flag. The event is read first and the "
-    "person approves the new fields.",
+    "Change an event's title, time, details or all-day flag; read the event first.",
     (UpdateEvent, EventChanged),
     Reversibility.REVERSIBLE,
 )

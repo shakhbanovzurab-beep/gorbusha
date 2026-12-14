@@ -279,7 +279,7 @@
 | inv-9 | One external model call produces one cost row and at most one credit debit |
 | inv-10 | A vector index is derived and rebuildable; a query never returns data the requester may not see |
 | inv-11 | Bytes live only in the bucket, reachable only through their pointer; the storage quota is not exceeded |
-| inv-12 | A writing agent action runs at most once and only after confirmation |
+| inv-12 | A writing agent action runs at most once, and only after confirmation unless it is reversible and the person allows such changes in a run that read nothing from outside ([ADR 0098](../adr/0098-leo-operational-assistant.md) LO-D1) |
 | inv-13 | No money ceiling stops a meeting or standard transcription (unlimited-meetings promise) |
 | inv-14 | A company resource opens only for its members at the resource's access level; checked on every access, never cached; search and Leo obey the same rule |
 | inv-15 | A workspace and every member's account live in the one database |

@@ -2,9 +2,10 @@
 
 The model's calls of a round run in parallel, at most eight; the rest are refused, and so is
 the last call of an answer the token limit cut, whose arguments may be incomplete. A write is
-never run here, nor a call that sends data out once the run is tainted: the first such call of
-the round is proposed as a card and pauses the run, any other is refused until the person
-decides (`card_proposals`). A call of
+never run here, nor a call that sends data out once the run is tainted: they go to
+`card_proposals` one at a time, in the model's order — the first that needs a card gets it and
+pauses the run, any other that needs one is refused until the person decides, and a change Leo
+may make itself is made there through the gateway (ADR 0098 LO-D1). A call of
 a tool not offered, or with arguments its schema refuses, is answered with an error the model
 can act on and never runs. A call runs within its tool's timeout and the turn's deadline,
 through a bulkhead kept below the process's database pool, so a burst of calls waits for a
@@ -58,7 +59,6 @@ from gorbusha.features.agent.domain.threads import StepStatus
 from gorbusha.features.agent.infrastructure.prompts import (
     CUT_CALL,
     EXTRA_CALL,
-    ONE_CHANGE,
     UNKNOWN_TOOL,
 )
 from gorbusha.features.agent.infrastructure.tool_metrics import ToolMetrics
@@ -107,6 +107,7 @@ class ToolRound:
         self._reader = ResultReader(
             (parts.pages, parts.sources, parts.bulkhead), (self._payload, self._work)
         )
+        self._writes = asyncio.Lock()
 
     async def run(self, number: int, answer: ModelAnswer) -> tuple[ChatMessage, ...]:
         """The model's message and an answer to each of its calls, in their order."""
@@ -118,16 +119,14 @@ class ToolRound:
             self._payload.started_at + TURN_DEADLINE, self._work.taint,
         )  # fmt: skip
         # Заражение — на начало раунда: аргументы вызовов написаны до того, что раунд прочтёт.
-        cards = [
+        cards = {
             i for i, c in enumerate(calls) if waits_for_card(offer.tool(c.name), context.taint)
-        ]
+        }
         answers = await asyncio.gather(
             *(
                 self._answer(
                     offer, call, context,
-                    refused=self._refusal(offer, calls, index, cut=cut)
-                    or (refusal_content("one_change", ONE_CHANGE) if index in cards[1:] else None),
-                    card=index in cards[:1],
+                    refused=self._refusal(offer, calls, index, cut=cut), card=index in cards,
                 )
                 for index, call in enumerate(calls)
             )
@@ -192,7 +191,10 @@ class ToolRound:
             offer.called(offered)
             parts = (self._parts.proposer, self._parts.metrics)
             proposals = CardProposals(parts, (self._payload, self._work, self._emitter))
-            return await proposals.answer(call, offered.tool, arguments, context)
+            # Записи раунда идут по очереди вызовов: первая, которой нужна карточка, её получает,
+            # правки, которые Leo вносит сам, не перебивают друг друга.
+            async with self._writes:
+                return await proposals.answer(call, offered.tool, arguments, context)
         if spec.name == LOAD_TOOLSET and not offer.may_load(str(getattr(arguments, "name", ""))):
             invalid = ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "name"})
             return CallAnswer(call.call_id, spec.name, error_content(invalid))

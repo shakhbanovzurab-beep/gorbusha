@@ -20,6 +20,8 @@
     "voiceMode": "Sesli mod",
     "voiceModeHint": "Leo ile sesli konuşma. Kapatırsanız mikrofon arayüzden kaldırılır.",
     "knowledgeSearch": "Bilgi bankasında arama",
-    "knowledgeSearchHint": "Leo için seçtiğiniz dosyalarda ve kaynaklarda yanıt arar."
+    "knowledgeSearchHint": "Leo için seçtiğiniz dosyalarda ve kaynaklarda yanıt arar.",
+    "autonomy": "Onaysız değişiklikler",
+    "autonomyHint": "Leo geri alınabilen değişiklikleri hemen yapar: bir fiyat, bir durum, bir taslak, taşınan bir görev. Sipariş, e-posta veya mesaj göndermek ve silmek her zaman onayınızı bekler."
   }
 }

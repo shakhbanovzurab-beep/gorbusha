@@ -22,5 +22,7 @@ class Provenance(StrEnum):
     MEETING_SPEECH = "meeting:speech"
     # Текст задач, которого человек не писал: коллеги, встречи через извлечение, Jira.
     TASK_FOREIGN = "task:foreign"
+    # Переписка в мессенджере с другой компанией: её слова, не слова человека (ADR 0098 LO-D2).
+    MESSAGE_FOREIGN = "message:foreign"
     MEMORY = "memory"
     SKILL_USER = "skill:user"

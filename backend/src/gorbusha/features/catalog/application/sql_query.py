@@ -7,8 +7,10 @@ the statement. Schema changes stay refused: only rows of the allowlisted tables 
 
 from typing import Final
 
-from gorbusha.core.db.sql_query import SqlAnswer, SqlRefusalError
+from gorbusha.core.db.sql_guard import SqlRefusalError
+from gorbusha.core.db.sql_query import SqlAnswer
 from gorbusha.core.db.sql_query import SqlRunner as _SqlRunner
+from gorbusha.core.db.sql_writes import SqlWrites
 from gorbusha.core.db.transactions import Transactions
 
 MAX_ROWS: Final = 1000
@@ -46,7 +48,8 @@ ALLOWED_TABLES: Final = frozenset(
 
 
 class SqlRunner(_SqlRunner):
-    """The catalogue's runner with its own table allowlist."""
+    """The catalogue's runner with its own table allowlist; `writes=False` reads only — Leo's
+    statements, whose changes go through a card instead (ADR 0098 LO-D4)."""
 
     def __init__(
         self,
@@ -54,14 +57,20 @@ class SqlRunner(_SqlRunner):
         *,
         max_rows: int = MAX_ROWS,
         max_length: int = MAX_LENGTH,
+        writes: bool = True,
     ) -> None:
         super().__init__(
             transactions,
             allowed_tables=ALLOWED_TABLES,
             max_rows=max_rows,
             max_length=max_length,
-            allow_writes=True,
+            allow_writes=writes,
         )
+
+
+def catalog_writes(transactions: Transactions) -> SqlWrites:
+    """The supplier's catalogue writes, rehearsed before a card and applied after it."""
+    return SqlWrites(transactions, allowed_tables=ALLOWED_TABLES, max_length=MAX_LENGTH)
 
 
 class StoreSqlRunner(_SqlRunner):
@@ -92,4 +101,5 @@ __all__ = [
     "SqlRefusalError",
     "SqlRunner",
     "StoreSqlRunner",
+    "catalog_writes",
 ]

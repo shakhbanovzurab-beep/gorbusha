@@ -14,7 +14,8 @@ from gorbusha.features.agent.application.eval_runner import EvalRunner
 from gorbusha.features.agent.application.eval_studio import StudioWords
 from gorbusha.features.agent.application.eval_suites import scripted
 from gorbusha.features.agent.infrastructure.eval_files import load_scenarios
-from gorbusha.features.agent.infrastructure.prompts import PERSONAL_CONTEXT, POLICY
+from gorbusha.features.agent.infrastructure.policy import POLICY
+from gorbusha.features.agent.infrastructure.prompts import PERSONAL_CONTEXT
 from tests.features.agent.eval.conftest import eval_services
 from tests.harness.database_access import DatabaseAccess
 

@@ -115,7 +115,7 @@ MOVE_TO_FOLDER: Final = ToolSpec(
     toolset="notes",
     description=(
         "File one of the user's own meetings in one of their folders, named as the user calls "
-        "it, or take it out of its folder. The user approves the move first."
+        "it, or take it out of its folder."
     ),
     input=MoveToFolder, output=MovedToFolder, effect=ToolEffect.WRITE,
     reversibility=Reversibility.REVERSIBLE, result_budget=300, invalidates=NOTES_DOMAIN,

@@ -33,7 +33,8 @@
       "memory": "Voorbereid op basis van wat Leo over je onthoudt",
       "skillUser": "Voorbereid met een vaardigheid die je hebt toegevoegd",
       "mcp": "Voorbereid op basis van tekst uit {server}",
-      "other": "Voorbereid op basis van externe tekst"
+      "other": "Voorbereid op basis van externe tekst",
+      "messageForeign": "Voorbereid op basis van een bericht van een ander bedrijf"
     },
     "outcome": {
       "invalid_arguments": "De gegevens klopten niet",
@@ -49,7 +50,8 @@
       "failed": "De dienst gaf een fout",
       "not_started": "Niet gestart",
       "executor_lost": "Onderbroken"
-    }
+    },
+    "autoDone": "Gedaan door Leo"
   },
   "diff": {
     "label": "Voorgestelde wijzigingen in ‘{target}’",

@@ -20,6 +20,8 @@
     "voiceMode": "Mode suara",
     "voiceModeHint": "Berbicara dengan Leo secara lisan. Jika dinonaktifkan, mikrofon dihilangkan dari antarmuka.",
     "knowledgeSearch": "Pencarian pengetahuan",
-    "knowledgeSearchHint": "Cari jawaban di file dan sumber yang Anda pilih untuk Leo."
+    "knowledgeSearchHint": "Cari jawaban di file dan sumber yang Anda pilih untuk Leo.",
+    "autonomy": "Perubahan tanpa konfirmasi",
+    "autonomyHint": "Leo langsung membuat perubahan yang bisa dibatalkan: harga, status, draf, tugas yang dipindahkan. Mengirim pesanan, email, atau pesan dan menghapus selalu menunggu persetujuan Anda."
   }
 }

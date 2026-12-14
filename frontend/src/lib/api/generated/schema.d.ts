@@ -8168,6 +8168,11 @@ export interface components {
             knowledge_base_search: boolean;
             /** Connected Services Search */
             connected_services_search: boolean;
+            /**
+             * Autonomy
+             * @description Leo makes reversible changes itself, without a card; irreversible ones and any change prepared after reading text from outside always wait for approval.
+             */
+            autonomy: boolean;
         };
         /**
          * AgentSettingsPatch
@@ -8187,6 +8192,8 @@ export interface components {
             knowledge_base_search?: boolean | null;
             /** Connected Services Search */
             connected_services_search?: boolean | null;
+            /** Autonomy */
+            autonomy?: boolean | null;
         };
         /**
          * AnalyticsCategoryOut
@@ -10055,6 +10062,12 @@ export interface components {
              * @default false
              */
             suspicious: boolean;
+            /**
+             * Auto
+             * @description Leo made this change itself, without a card to approve: a change that can be undone, in a run that read nothing from outside (ADR 0098).
+             * @default false
+             */
+            auto: boolean;
             preview: components["schemas"]["PreviewOut"];
             status: components["schemas"]["PublicStatus"];
             /**
@@ -15338,6 +15351,12 @@ export interface components {
              * @default false
              */
             suspicious: boolean;
+            /**
+             * Auto
+             * @description Leo made this change itself, without a card to approve: a change that can be undone, in a run that read nothing from outside (ADR 0098).
+             * @default false
+             */
+            auto: boolean;
             preview: components["schemas"]["PreviewOut"];
             status: components["schemas"]["PublicStatus"];
             /**

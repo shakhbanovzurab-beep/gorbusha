@@ -180,7 +180,7 @@ CREATE: Final = board_spec(
 )
 UPDATE: Final = board_spec(
     "update",
-    "Rename one of the user's boards or change its icon. The user approves it first.",
+    "Rename one of the user's boards or change its icon.",
     (UpdateBoard, Done),
     (Reversibility.REVERSIBLE, (words.UPDATE,)),
 )
@@ -193,14 +193,13 @@ DELETE: Final = board_spec(
 )
 ADD_COLUMN: Final = board_spec(
     "add_column",
-    "Add a column to one of the user's boards. The user approves it first.",
+    "Add a column to one of the user's boards.",
     (AddColumn, ColumnMade),
     (Reversibility.REVERSIBLE, (words.ADD_COLUMN,)),
 )
 UPDATE_COLUMN: Final = board_spec(
     "update_column",
-    "Rename, move, recolour or collapse a column of one of the user's boards. The user"
-    " approves it first.",
+    "Rename, move, recolour or collapse a column of one of the user's boards.",
     (UpdateColumn, Done),
     (Reversibility.REVERSIBLE, (words.UPDATE_COLUMN,)),
 )
@@ -213,8 +212,7 @@ DELETE_COLUMN: Final = board_spec(
 )
 CHOOSE_INCOMING: Final = board_spec(
     "set_incoming",
-    "Choose the board new tasks that come to the user land on, or none. The user approves it"
-    " first.",
+    "Choose the board new tasks that come to the user land on, or none.",
     (ChooseIncoming, Done),
     (Reversibility.REVERSIBLE, (words.INCOMING, words.NO_INCOMING)),
 )

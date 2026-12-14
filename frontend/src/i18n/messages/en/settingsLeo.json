@@ -20,6 +20,8 @@
     "voiceMode": "Voice mode",
     "voiceModeHint": "Talking to Leo out loud. Switching it off removes the microphone from the interface.",
     "knowledgeSearch": "Knowledge search",
-    "knowledgeSearchHint": "Look for answers in the files and sources you chose for Leo."
+    "knowledgeSearchHint": "Look for answers in the files and sources you chose for Leo.",
+    "autonomy": "Changes without confirmation",
+    "autonomyHint": "Leo makes changes that can be undone right away — a price, a status, a draft, a task moved. Sending an order, a letter or a message, and deleting, always wait for your approval."
   }
 }

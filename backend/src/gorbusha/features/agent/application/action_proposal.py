@@ -9,14 +9,17 @@ someone else wrote or the write cannot be undone, raised by a bound judge (decis
 renders its card in the person's language; a preview its slice has no words for is refused,
 since no card could show it. Nothing is written to the slice's data until the person approves.
 A call that sends data out of a tainted run is proposed the same way, its card worded from
-its arguments by its tool's one wording (`egress_calls`).
+its arguments by its tool's one wording (`egress_calls`). A reversible write of a turn whose
+card would ask for no care is stored already approved, `auto`, when the person lets Leo make
+such changes itself (ADR 0098 LO-D1): the same transaction audits the proposal and the
+approval, and the run carries it out at once (`auto_actions`).
 """
 
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Final
 from uuid import UUID
 
 import structlog
@@ -30,6 +33,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.agent.application.action_cards import ActionCards
 from gorbusha.features.agent.application.action_rows import AuditEntry, audit
+from gorbusha.features.agent.application.auto_actions import AutoActions, Carried
 from gorbusha.features.agent.application.egress_calls import egress_item
 from gorbusha.features.agent.application.friction_judging import FrictionJudging
 from gorbusha.features.agent.application.run_work import RunWork
@@ -38,10 +42,12 @@ from gorbusha.features.agent.domain.action_items import ActionItem, redacted
 from gorbusha.features.agent.domain.actions import (
     NONCE_BYTES,
     ActionStatus,
+    ApprovedVia,
     AuditEvent,
     ProposalOrigin,
     expires_at,
 )
+from gorbusha.features.agent.domain.autonomy import runs_at_once
 from gorbusha.features.agent.domain.friction import friction_rule
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
 
@@ -49,12 +55,26 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
+class Leeway:
+    """What a call may become: a change made at once when `autonomy` allows it, a card when
+    `card_allowed` says none waits yet."""
+
+    autonomy: bool = False
+    card_allowed: bool = True
+
+
+# Без особых условий: карточка, как прежде.
+CARD: Final = Leeway()
+
+
+@dataclass(frozen=True, slots=True)
 class Proposed:
-    """The stored action, its one item and its card."""
+    """The stored action, its one item and its card; `auto` when it was stored approved."""
 
     record: AgentActionRecord
     item: ActionItem
     card: dict[str, JsonValue]
+    auto: bool = False
 
 
 class ActionProposer:
@@ -71,6 +91,7 @@ class ActionProposer:
         self._cards = cards
         self._clock = clock
         self._judging = judging
+        self._auto = AutoActions(transactions, cards, clock)
 
     async def propose(
         self,
@@ -78,8 +99,11 @@ class ActionProposer:
         arguments: BaseModel,
         context: ToolContext,
         run: tuple[TurnPayload, RunWork],
-    ) -> Proposed | ToolError:
-        """The stored proposal, or the slice's refusal to plan it."""
+        leeway: Leeway = CARD,
+    ) -> Proposed | ToolError | None:
+        """The stored proposal — approved at once when `autonomy` lets this one run without a
+        card — or the slice's refusal to plan it; None, storing nothing, when it needs a card
+        and `card_allowed` says one already waits."""
         spec = write.spec
         planned = await write.plan(arguments, context)
         if isinstance(planned, ToolError):
@@ -94,7 +118,13 @@ class ActionProposer:
             fields=redacted(arguments.model_dump(mode="json")), preview_key=preview.key,
             preview_params=dict(preview.params), reversibility=reversibility.value,
         )  # fmt: skip
-        return await self._stored(item, planned.org_id, run)
+        return await self._stored(item, planned.org_id, run, leeway)
+
+    async def carry_out(
+        self, proposed: Proposed, write: WriteTool[Any, Any], context: ToolContext
+    ) -> Carried:
+        """A change stored approved, carried out within the run."""
+        return await self._auto.carry_out(proposed.record, write, context)
 
     async def propose_call(
         self,
@@ -102,18 +132,26 @@ class ActionProposer:
         arguments: BaseModel,
         call_id: str,
         run: tuple[TurnPayload, RunWork],
-    ) -> Proposed | ToolError:
-        """The stored proposal of a call that sends data out, worded from its arguments."""
+        leeway: Leeway = CARD,
+    ) -> Proposed | ToolError | None:
+        """The stored proposal of a call that sends data out, worded from its arguments; None
+        when a card already waits."""
         item = egress_item(tool.spec, arguments, call_id)
         if item is None:
             log.error("Вызов наружу без формулировки карточки", tool=tool.spec.name)
             return ToolError(ToolErrorCode.FAILED)
-        return await self._stored(item, None, run)
+        # Вызов наружу Leo сам не делает никогда: он только ждёт карточки.
+        return await self._stored(item, None, run, Leeway(card_allowed=leeway.card_allowed))
 
     async def _stored(
-        self, item: ActionItem, org_id: UUID | None, run: tuple[TurnPayload, RunWork]
-    ) -> Proposed:
-        """The action stored as `proposed`, audited, with its card."""
+        self,
+        item: ActionItem,
+        org_id: UUID | None,
+        run: tuple[TurnPayload, RunWork],
+        leeway: Leeway,
+    ) -> Proposed | None:
+        """The action stored as `proposed` — or `approved` by Leo itself — audited, with its
+        card; None when it needs a card and none is allowed now."""
         payload, work = run
         # Карточка говорит, подозрителен ли прогон: суждения о прочитанном дожидаемся здесь.
         await work.settle_judgements()
@@ -122,21 +160,35 @@ class ActionProposer:
             friction = friction_rule(work.taint, Reversibility(item.reversibility))
         else:
             friction = await self._judging.friction(item, org_id, run, action_id)
+        reversibility = Reversibility(item.reversibility)
+        auto = runs_at_once(reversibility, friction, ProposalOrigin.TURN, autonomy=leeway.autonomy)
+        if not auto and not leeway.card_allowed:
+            return None
         now = self._clock()
+        status = ActionStatus.APPROVED if auto else ActionStatus.PROPOSED
         record = AgentActionRecord(
             id=action_id, user_id=payload.user_id, org_id=org_id,
             thread_id=payload.thread_id, run_id=payload.run_id, message_id=payload.reply_id,
             origin=ProposalOrigin.TURN.value, origin_key=None,
-            status=ActionStatus.PROPOSED.value, nonce=secrets.token_urlsafe(NONCE_BYTES),
+            status=status.value, nonce=secrets.token_urlsafe(NONCE_BYTES),
             items=[item.stored()],
             friction=int(friction),
             taint=int(work.taint), taint_sources=list(work.taint_sources), not_before=None,
             expires_at=expires_at(now, ProposalOrigin.TURN), created_at=now, updated_at=now,
+            approved_at=now if auto else None,
+            approved_via=ApprovedVia.AUTO.value if auto else None,
         )  # fmt: skip
         async with self._transactions.begin(payload.scope()) as session:
             session.add(record)
             await session.flush()
             entry = AuditEntry(AuditEvent.PROPOSED, tool=item.tool, targets=len(item.targets))
             audit(session, record, entry, now)
+            if auto:
+                audit(
+                    session,
+                    record,
+                    AuditEntry(AuditEvent.APPROVED, via=ApprovedVia.AUTO.value),
+                    now,
+                )
             (card,) = await self._cards.cards(session, [record])
-        return Proposed(record, item, card)
+        return Proposed(record, item, card, auto=auto)

@@ -19,7 +19,8 @@ from gorbusha.features.messaging.application.messages import Messages
 from gorbusha.features.messaging.application.presence import Presence
 from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.application.tickets import Tickets
-from gorbusha.features.messaging.channels.agent_tools import MESSAGING_TOOLS, messaging_tools
+from gorbusha.features.messaging.channels.agent_specs import MESSAGING_TOOLS
+from gorbusha.features.messaging.channels.agent_tools import messaging_tools
 from gorbusha.features.messaging.channels.http.conversations import (
     build_conversation_state_router,
     build_conversations_router,

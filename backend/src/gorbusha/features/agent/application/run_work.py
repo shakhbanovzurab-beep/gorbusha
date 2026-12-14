@@ -123,6 +123,8 @@ class RunWork:
     proposed: UUID | None = None
     # Карточки прогона, прежние вместе: ответ показывает их в истории.
     cards: list[UUID] = field(default_factory=list)
+    # Правки, которые Leo внёс сам (ADR 0098 LO-D1): в ответе они среди карточек, уже решённые.
+    done: list[UUID] = field(default_factory=list)
     # Артефакты, которые отдали инструменты (AG-R1): ссылки, не содержимое.
     artifacts: list[dict[str, JsonValue]] = field(default_factory=list)
     answers: list[ModelAnswer] = field(default_factory=list)

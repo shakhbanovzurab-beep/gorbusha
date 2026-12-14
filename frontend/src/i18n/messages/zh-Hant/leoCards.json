@@ -33,7 +33,8 @@
       "memory": "根據 Leo 記得的你的資訊準備",
       "skillUser": "使用你新增的技能準備",
       "mcp": "根據來自 {server} 的文字準備",
-      "other": "根據外部文字準備"
+      "other": "根據外部文字準備",
+      "messageForeign": "根據其他公司的訊息準備"
     },
     "outcome": {
       "invalid_arguments": "資料不符合要求",
@@ -49,7 +50,8 @@
       "failed": "服務回傳錯誤",
       "not_started": "未開始",
       "executor_lost": "已中斷"
-    }
+    },
+    "autoDone": "Leo 已完成"
   },
   "diff": {
     "label": "對「{target}」的建議修改",

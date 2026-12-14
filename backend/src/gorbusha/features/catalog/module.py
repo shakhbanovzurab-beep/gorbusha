@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
+from gorbusha.core.agent_tools.bindings import AgentTool
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.catalog.application.account_data import (
@@ -27,6 +28,7 @@ from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.sql_query import SqlRunner, StoreSqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.application.views import SavedViews
+from gorbusha.features.catalog.channels.agent_rows import rows_tool
 from gorbusha.features.catalog.channels.agent_tools import CATALOG_TOOLS, catalog_tools
 from gorbusha.features.catalog.channels.http.automation import build_automation_router
 from gorbusha.features.catalog.channels.http.bulk import HttpBulkSerializer, build_bulk_router
@@ -116,13 +118,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             exports,
             snapshots,
         ),
-        agent_tools=catalog_tools(
-            services.transactions,
-            services.ports,
-            markup,
-            automation,
-            ActionItems(services.effects, services.outbox),
-        ),
+        agent_tools=_agent_tools(services, markup, automation),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
             MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),
@@ -130,6 +126,17 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             CATALOG_ANALYTICS.bind(CATALOG_ANALYTICS_READER),
             PRICE_LIST_READER.bind(reader),
         ),
+    )
+
+
+def _agent_tools(
+    services: CoreServices, markup: Markup, automation: Automation
+) -> tuple[AgentTool, ...]:
+    """Leo's `catalog` and `catalog_sql` toolsets, bound (ADR 0098 LO-D4)."""
+    items = ActionItems(services.effects, services.outbox)
+    return (
+        *catalog_tools(services.transactions, services.ports, markup, automation, items),
+        rows_tool(services.transactions, services.ports, (items, services.tasks)),
     )
 
 

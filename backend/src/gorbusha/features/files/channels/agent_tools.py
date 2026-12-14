@@ -298,7 +298,7 @@ SET_LEO_USE: Final = ToolSpec(
     toolset="files",
     description=(
         "Let Leo use one of the user's files or folders as knowledge, or stop. The user's "
-        "plan limits the bytes Leo uses; the user approves the change first."
+        "plan limits the bytes Leo uses."
     ),
     input=SetLeoUse,
     output=LeoUseSet,
@@ -310,10 +310,7 @@ SET_LEO_USE: Final = ToolSpec(
 MOVE: Final = ToolSpec(
     name="files.move",
     toolset="files",
-    description=(
-        "Move one of the user's files into one of their folders or to the root. The user "
-        "approves the move first."
-    ),
+    description=("Move one of the user's files into one of their folders or to the root."),
     input=MoveFile,
     output=FileMoved,
     effect=ToolEffect.WRITE,
@@ -324,7 +321,7 @@ MOVE: Final = ToolSpec(
 RENAME: Final = ToolSpec(
     name="files.rename",
     toolset="files",
-    description=("Rename one of the user's own files. The user approves the new name first."),
+    description="Rename one of the user's own files.",
     input=RenameFile,
     output=FileRenamed,
     effect=ToolEffect.WRITE,

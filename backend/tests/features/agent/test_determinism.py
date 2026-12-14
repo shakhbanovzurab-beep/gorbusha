@@ -16,7 +16,7 @@ from gorbusha.features.agent.domain.determinism import (
     WORKFLOW_VERSION,
     seed_of,
 )
-from gorbusha.features.agent.infrastructure.prompts import POLICY_SHA256, PROMPT_VERSION
+from gorbusha.features.agent.infrastructure.policy import POLICY_SHA256, PROMPT_VERSION
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench
 from tests.harness.connections import fetch_rows
@@ -129,6 +129,7 @@ def test_the_wire_body_carries_no_temperature_when_the_request_has_none() -> Non
 # отчёт детерминизма всегда называет тот текст, по которому шёл ход.
 POLICY_DIGESTS = {
     "leo-policy@2026-12-12": "9f8d4d95445d05893f397da71e28e137206e5ca51d46bec4012255a377b5d7a2",
+    "leo-policy@2026-12-14": "a8b9c2b02c86a33683ab7b37f42116747ab402ce16fccd47518a9ff38502a496",
 }
 
 

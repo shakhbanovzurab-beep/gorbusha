@@ -33,7 +33,8 @@
       "memory": "Disiapkan berdasarkan apa yang diingat Leo tentang Anda",
       "skillUser": "Disiapkan dengan skill yang Anda tambahkan",
       "mcp": "Disiapkan berdasarkan teks dari {server}",
-      "other": "Disiapkan berdasarkan teks dari luar"
+      "other": "Disiapkan berdasarkan teks dari luar",
+      "messageForeign": "Disiapkan berdasarkan pesan perusahaan lain"
     },
     "outcome": {
       "invalid_arguments": "Datanya tidak sesuai",
@@ -49,7 +50,8 @@
       "failed": "Layanan mengembalikan kesalahan",
       "not_started": "Tidak dimulai",
       "executor_lost": "Terputus"
-    }
+    },
+    "autoDone": "Dikerjakan Leo"
   },
   "diff": {
     "label": "Perubahan yang disarankan untuk “{target}”",

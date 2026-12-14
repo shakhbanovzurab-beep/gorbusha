@@ -12,7 +12,8 @@ from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.mail.application.mail import Mail, MailParts
 from gorbusha.features.mail.application.provisioning import MailboxProvisioner
-from gorbusha.features.mail.channels.agent_tools import MAIL_TOOLS, mail_tools
+from gorbusha.features.mail.channels.agent_specs import MAIL_TOOLS
+from gorbusha.features.mail.channels.agent_tools import mail_tools
 from gorbusha.features.mail.channels.http.mailbox import build_mailbox_router
 from gorbusha.features.mail.channels.http.messages import build_mail_router
 from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER

@@ -5,6 +5,7 @@ import { outcomeOf, taintOf } from "./card-labels";
 describe("a card's codes in words", () => {
   it("words every label, an outside MCP server's by its name, an unknown one generically", () => {
     expect(taintOf("file:foreign")).toEqual({ key: "fileForeign" });
+    expect(taintOf("message:foreign")).toEqual({ key: "messageForeign" });
     expect(taintOf("mcp:linear")).toEqual({ key: "mcp", server: "linear" });
     expect(taintOf("calendar:guest")).toEqual({ key: "other" });
   });

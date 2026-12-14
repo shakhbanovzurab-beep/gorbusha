@@ -17,7 +17,7 @@ from gorbusha.core.ports.keys import PortBinding
 from gorbusha.features.agent.application.preferences import AgentPreferences
 from gorbusha.features.agent.application.studio_context import voice_layers
 from gorbusha.features.agent.application.turn_route import leo_route
-from gorbusha.features.agent.infrastructure.prompts import POLICY
+from gorbusha.features.agent.infrastructure.policy import POLICY
 from gorbusha.features.billing.contracts import (
     ENTITLEMENTS,
     TOKEN_ALLOWANCE,

@@ -9,13 +9,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from http import HTTPStatus
-from typing import Final, Literal, Self, cast
+from typing import Final, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, JsonValue, model_validator
+from pydantic import BaseModel, Field, JsonValue
 
 from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool, WriteTool
-from gorbusha.core.agent_tools.client import SQL
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import (
     PlannedEffect,
@@ -37,13 +36,12 @@ from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.market_query import MarketFilters
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.markup import Markup, MarkupRuleDraft, MarkupRulePatch
-from gorbusha.features.catalog.application.schema import CatalogSchema
-from gorbusha.features.catalog.application.sql_query import SqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.channels.agent_match import MATCH, match_tool
 from gorbusha.features.catalog.channels.agent_product import PRODUCT, product_tool
+from gorbusha.features.catalog.channels.agent_rows import ROWS
 from gorbusha.features.catalog.channels.agent_settings_previews import SETTINGS
-from gorbusha.features.catalog.domain.sql_style import format_sql
+from gorbusha.features.catalog.channels.agent_sql import QUERY, SCHEMA, SQL_EDITOR, sql_tools
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "catalog"
@@ -119,87 +117,6 @@ class FoundProducts(BaseModel):
     more: bool = Field(description="Whether the account has more products matching.")
 
 
-class SchemaArgs(Strict):
-    """Which table to inspect, and how many rows of it to show."""
-
-    table: str | None = Field(
-        default=None,
-        max_length=120,
-        description=(
-            "One table or view from the allowlist; omit to list every table and its columns."
-        ),
-    )
-    sample_rows: int = Field(
-        default=3, ge=0, le=5, description="Rows of that table to show as real examples."
-    )
-
-
-class TableSchema(BaseModel):
-    """One table or view as Leo may query it."""
-
-    name: str = Field(description="The table or view's SQL name.")
-    columns: list[str] = Field(
-        description='Columns as "name type", with "not null" where it applies.'
-    )
-    row_count: int | None = Field(
-        default=None, description="Its row count when one table was asked for; else null."
-    )
-    sample: list[dict[str, JsonValue]] | None = Field(
-        default=None, description="A few real rows when one table was asked for; else null."
-    )
-
-
-class SchemaOutput(BaseModel):
-    """The catalogue's tables and columns, and a table's contents when asked."""
-
-    tables: list[TableSchema] = Field(description="Tables and views in the SQL allowlist.")
-
-
-class SqlInput(Strict):
-    """What to do with the catalogue's SQL editor."""
-
-    action: Literal["set", "append", "clear", "run"] = Field(
-        description=(
-            "set or append text, clear it, or run a query. run executes it here and returns "
-            "the rows; set and append only fill the editor."
-        )
-    )
-    sql: str = Field(
-        default="",
-        max_length=4_000,
-        description=(
-            "The SQL text for set, append or run; run needs it. Write ANSI/ISO SQL in the "
-            "PostgreSQL dialect: upper-case keywords, one clause per line, explicit JOIN ... "
-            "ON, table aliases and a LIMIT when exploring."
-        ),
-    )
-
-    @model_validator(mode="after")
-    def run_has_sql(self) -> Self:
-        """A run executes a statement; the editor's old text is not visible to the server."""
-        if self.action == "run" and not self.sql.strip():
-            message = "run needs the sql to execute"
-            raise ValueError(message)
-        return self
-
-
-class SqlOutput(BaseModel):
-    """The SQL action sent to the cabinet, and the rows a run returned."""
-
-    action: str = Field(description="The requested action.")
-    sql: str = Field(description="The SQL text, empty for clear.")
-    columns: list[str] = Field(default_factory=list, description="Result columns of a run.")
-    rows: list[dict[str, JsonValue]] = Field(
-        default_factory=list, description="Up to 50 result rows of a run, as objects."
-    )
-    row_count: int = Field(default=0, description="How many rows this answer holds.")
-    truncated: bool = Field(default=False, description="Whether more rows exist behind the 50.")
-    duration_ms: int | None = Field(default=None, description="How long the database took.")
-    error: str | None = Field(
-        default=None, description="Why a run was refused or failed; null on success."
-    )
-
-
 class MarkupChange(Strict):
     action: Literal["create", "update", "toggle", "delete"] = Field(
         description="What to do with the markup rule."
@@ -238,37 +155,6 @@ class SettingsChanged(BaseModel):
     rule_id: UUID | None = Field(description="The rule touched, when there is one.")
 
 
-class QueryProducts(Strict):
-    """One allowed SQL statement over the catalogue's tables and view."""
-
-    sql: str = Field(
-        min_length=1,
-        max_length=4_000,
-        description=(
-            "One SELECT, WITH, INSERT, UPDATE, DELETE or TRUNCATE over products, "
-            "catalog_products, "
-            "product_offers, vendors, price_lists, price_list_imports, markup_rules, "
-            "markup_overrides, market_listings, catalog_views, catalog_exports, "
-            "catalog_automation, catalog_runs or analytics_catalog_health. Call catalog.schema "
-            "first for the columns and a sample of the rows. Write ANSI/ISO SQL in the "
-            "PostgreSQL dialect: upper-case keywords, one clause per line, explicit JOIN ... ON, "
-            "aliases and qualified columns. No comments, semicolons, table creation, schema "
-            "changes or table/column renames; add LIMIT when exploring."
-        ),
-    )
-
-
-class ProductQueryOut(BaseModel):
-    """The statement's columns, rows and why it could not run."""
-
-    columns: list[str] = Field(description="Result column names, in order.")
-    rows: list[dict[str, JsonValue]] = Field(description="Result rows as objects.")
-    row_count: int = Field(description="How many rows this answer holds.")
-    truncated: bool = Field(description="Whether more rows exist behind the limit.")
-    duration_ms: int = Field(description="How long the database took.")
-    error: str | None = Field(description="A refusal or query error, or null on success.")
-
-
 SEARCH_PRODUCTS: Final = ToolSpec(
     name="catalog.search_products",
     toolset=TOOLSET,
@@ -282,25 +168,6 @@ SEARCH_PRODUCTS: Final = ToolSpec(
     effect=ToolEffect.READ,
     result_budget=BUDGET,
     timeout=timedelta(seconds=5),
-)
-
-QUERY: Final = ToolSpec(
-    name="catalog.query",
-    toolset=TOOLSET,
-    description=(
-        "Run one SQL statement over the products page's own tables and view: "
-        "catalog_products, product_offers, vendors, price_lists, markup rules, market "
-        "listings, automation and analytics_catalog_health. Call catalog.schema first to see "
-        "the tables, their columns and sample rows. It reads, filters, analyses and changes "
-        "rows: INSERT, UPDATE, DELETE and TRUNCATE are allowed, while table creation, schema "
-        "changes, drops and renames are refused. Write ANSI/ISO SQL in the PostgreSQL dialect with "
-        "upper-case keywords and one clause per line."
-    ),
-    input=QueryProducts,
-    output=ProductQueryOut,
-    effect=ToolEffect.READ,
-    result_budget=BUDGET,
-    timeout=timedelta(seconds=10),
 )
 
 SUPPLIERS: Final = ToolSpec(
@@ -320,41 +187,12 @@ SUPPLIERS: Final = ToolSpec(
     timeout=timedelta(seconds=5),
 )
 
-SCHEMA: Final = ToolSpec(
-    name="catalog.schema",
-    toolset=TOOLSET,
-    description=(
-        "Read the catalogue's SQL schema before writing a query: every allowed table and view "
-        "with its columns. With table='…' it also returns the row count and a few real rows, "
-        "so you can see the data's shape and contents. The console's SQL and catalog.query use "
-        "the same allowlist; use ANSI/ISO SQL in the PostgreSQL dialect."
-    ),
-    input=SchemaArgs,
-    output=SchemaOutput,
-    effect=ToolEffect.READ,
-    result_budget=BUDGET,
-    timeout=timedelta(seconds=5),
-)
-SQL_EDITOR: Final = ToolSpec(
-    name=SQL,
-    toolset=TOOLSET,
-    description=(
-        "Change the SQL editor on the products page, and see what a query returns: set or "
-        "append formatted SQL, clear it, or run a statement here and in the editor. A run "
-        "returns its columns and up to 50 rows to you; use catalog.query for larger analysis."
-    ),
-    input=SqlInput,
-    output=SqlOutput,
-    effect=ToolEffect.CLIENT,
-    result_budget=BUDGET,
-    step_detail="action",
-)
 SETTINGS_WRITE: Final = ToolSpec(
     name="catalog.settings",
     toolset=TOOLSET,
     description=(
         "Change the markup rules or the catalogue automation. Use catalog.query first to read "
-        "markup_rules and catalog_automation; the person approves a card with the change."
+        "markup_rules and catalog_automation; the market's prices follow the change."
     ),
     input=ChangeSettings,
     output=SettingsChanged,
@@ -366,15 +204,8 @@ SETTINGS_WRITE: Final = ToolSpec(
     previews=(SETTINGS,),
 )
 CATALOG_TOOLS: Final = (
-    SEARCH_PRODUCTS,
-    PRODUCT,
-    MATCH,
-    QUERY,
-    SUPPLIERS,
-    SCHEMA,
-    SQL_EDITOR,
-    SETTINGS_WRITE,
-)
+    SEARCH_PRODUCTS, PRODUCT, MATCH, QUERY, SUPPLIERS, SCHEMA, SQL_EDITOR, SETTINGS_WRITE, ROWS,
+)  # fmt: skip
 
 
 def _matches_name(name: str, query: str | None) -> bool:
@@ -454,30 +285,6 @@ async def _search_products(
     return ToolResult.failed(ToolErrorCode.NOT_FOUND)
 
 
-async def _query_products(
-    arguments: QueryProducts, context: ToolContext, catalog: _Catalog
-) -> ToolResult[ProductQueryOut]:
-    """One allowed statement over the catalogue's tables and view."""
-    org = context.scope.org_id
-    if org is None:
-        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    answer = await SqlRunner(catalog.transactions).run(org, arguments.sql)
-    rows = [
-        {column: cast(JsonValue, value) for column, value in zip(answer.columns, row, strict=True)}
-        for row in answer.rows
-    ]
-    return ToolResult(
-        ProductQueryOut(
-            columns=answer.columns,
-            rows=rows,
-            row_count=len(rows),
-            truncated=answer.truncated,
-            duration_ms=answer.duration_ms,
-            error=answer.error,
-        )
-    )
-
-
 async def _suppliers(
     arguments: SuppliersArgs, context: ToolContext, catalog: _Catalog
 ) -> ToolResult[SuppliersOutput]:
@@ -535,78 +342,6 @@ async def _suppliers(
             )
         )
     return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-
-
-async def _schema(
-    arguments: SchemaArgs, context: ToolContext, catalog: _Catalog
-) -> ToolResult[SchemaOutput]:
-    """The catalogue's tables, with a table's row count and sample when asked."""
-    org = context.scope.org_id
-    if org is None:
-        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    try:
-        tables = await CatalogSchema(catalog.transactions).read(
-            org, arguments.table, arguments.sample_rows
-        )
-    except AppError as error:
-        code = ToolErrorCode.NOT_FOUND if error.status == 404 else ToolErrorCode.FAILED
-        return ToolResult.failed(code)
-    return ToolResult(
-        SchemaOutput(
-            tables=[
-                TableSchema(
-                    name=table.name,
-                    columns=[column.words() for column in table.columns],
-                    row_count=table.row_count,
-                    sample=(
-                        None
-                        if table.row_count is None
-                        else [
-                            {key: cast(JsonValue, value) for key, value in row.items()}
-                            for row in (table.sample or ())
-                        ]
-                    ),
-                )
-                for table in tables
-            ]
-        )
-    )
-
-
-async def _sql_editor(
-    arguments: SqlInput, context: ToolContext, catalog: _Catalog
-) -> ToolResult[SqlOutput]:
-    """The SQL editor action, running a statement with up to fifty rows."""
-    if arguments.action in {"set", "append"} and not arguments.sql.strip():
-        return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="sql")
-    if arguments.action != "run":
-        return ToolResult(
-            SqlOutput(
-                action=arguments.action,
-                sql=format_sql(arguments.sql) if arguments.sql else "",
-            )
-        )
-    org = context.scope.org_id
-    if org is None:
-        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    statement = format_sql(arguments.sql)
-    answer = await SqlRunner(catalog.transactions, max_rows=50).run(org, statement)
-    rows = [
-        {column: cast(JsonValue, value) for column, value in zip(answer.columns, row, strict=True)}
-        for row in answer.rows
-    ]
-    return ToolResult(
-        SqlOutput(
-            action="run",
-            sql=statement,
-            columns=answer.columns,
-            rows=rows,
-            row_count=len(rows),
-            truncated=answer.truncated,
-            duration_ms=answer.duration_ms,
-            error=answer.error,
-        )
-    )
 
 
 def _markup_plan(change: MarkupChange, org: UUID) -> PlannedEffect | ToolError:
@@ -744,28 +479,14 @@ def _catalog_sources(catalog: _Catalog) -> AgentTool:
 
 
 def _catalog_reads(catalog: _Catalog) -> tuple[AgentTool, ...]:
-    """The SQL reads: the query, the suppliers, the schema and the editor."""
-
-    async def query(arguments: QueryProducts, context: ToolContext) -> ToolResult[ProductQueryOut]:
-        return await _query_products(arguments, context, catalog)
+    """The suppliers read: a supplier's vendors or a store's market suppliers."""
 
     async def suppliers(
         arguments: SuppliersArgs, context: ToolContext
     ) -> ToolResult[SuppliersOutput]:
         return await _suppliers(arguments, context, catalog)
 
-    async def schema(arguments: SchemaArgs, context: ToolContext) -> ToolResult[SchemaOutput]:
-        return await _schema(arguments, context, catalog)
-
-    async def sql_editor(arguments: SqlInput, context: ToolContext) -> ToolResult[SqlOutput]:
-        return await _sql_editor(arguments, context, catalog)
-
-    return (
-        ReadTool(QUERY, query),
-        ReadTool(SUPPLIERS, suppliers),
-        ReadTool(SCHEMA, schema),
-        ReadTool(SQL_EDITOR, sql_editor),
-    )
+    return (ReadTool(SUPPLIERS, suppliers),)
 
 
 def _catalog_writes(catalog: _Catalog) -> tuple[AgentTool, ...]:
@@ -801,5 +522,6 @@ def catalog_tools(
         product_tool(transactions, ports),
         match_tool(transactions, ports),
         *_catalog_reads(catalog),
+        *sql_tools(transactions, ports),
         *_catalog_writes(catalog),
     )

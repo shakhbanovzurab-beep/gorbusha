@@ -1,8 +1,6 @@
-"""Leo's `orders` toolset: the account's orders (G8.7).
-
-One read over the orders of the thread's account, from the side the account trades on. The
-account comes from the thread, so a question asked in one account never reads another's.
-"""
+"""Leo's `orders` toolset: the thread's account's orders, from its side (G8.7, ADR 0098 LO-D5):
+a store's draft and send, either side's status moves — each on a card, since the other side
+sees them."""
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -127,8 +125,8 @@ CHANGE_DRAFT: Final = ToolSpec(
     name="orders.draft",
     toolset=TOOLSET,
     description=(
-        "Add market products to the store's open order draft, creating it when none is named. "
-        "The person approves the card with the lines first."
+        "Add market products to the store's open order draft, creating it when none is named; "
+        "nothing reaches the suppliers until the draft is sent."
     ),
     input=ChangeDraft,
     output=OrderWriteOut,
@@ -159,13 +157,13 @@ CHANGE_ORDER: Final = ToolSpec(
     name="orders.status",
     toolset=TOOLSET,
     description=(
-        "Move an order to another status this side may set, including cancelling it. The "
-        "person approves the card with the order's number first."
+        "Move an order to a status this side may set: a supplier processes, packs, ships and "
+        "delivers it or cancels it early; a store confirms delivery or cancels it early."
     ),
     input=ChangeOrder,
     output=OrderWriteOut,
     effect=ToolEffect.WRITE,
-    reversibility=Reversibility.REVERSIBLE,
+    reversibility=Reversibility.COMPENSABLE,
     invalidates=("orders",),
     result_budget=600,
     timeout=timedelta(seconds=15),
@@ -296,15 +294,17 @@ async def _plan(
     context: ToolContext,
     orders: _Orders,
 ) -> PlannedEffect | ToolError:
-    """The store-order write frozen into a draft, send or status effect."""
+    """A store's draft or send, or either side's status move, frozen into its effect."""
     actor = await _actor_of(context, orders)
-    if actor is None or actor.kind is not AccountKind.STORE:
+    if actor is None:
+        return ToolError(ToolErrorCode.FORBIDDEN)
+    if isinstance(arguments, ChangeOrder):
+        return await _status_plan(arguments, actor, orders)
+    if actor.kind is not AccountKind.STORE:
         return ToolError(ToolErrorCode.FORBIDDEN)
     if isinstance(arguments, ChangeDraft):
         return await _draft_plan(arguments, actor, orders)
-    if isinstance(arguments, SendDraft):
-        return await _send_plan(arguments, actor, orders)
-    return await _status_plan(arguments, actor, orders)
+    return await _send_plan(arguments, actor, orders)
 
 
 async def _preview(planned: PlannedEffect, context: ToolContext) -> Preview:

@@ -8,9 +8,10 @@ let settings: LeoSettings = {
   voice_mode: true,
   knowledge_base_search: true,
   connected_services_search: true,
+  autonomy: true,
 };
 
-/** The settings panel's Leo section in development: a saved answer style and the four advanced switches. */
+/** The settings panel's Leo section in development: a saved answer style and the advanced switches. */
 export const leoSettingsRoute = {
   GET: () => Response.json(settings),
   async PATCH(request: Request) {

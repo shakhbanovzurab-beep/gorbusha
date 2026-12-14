@@ -46,6 +46,13 @@ export function LeoSection({ settings }: { settings: LeoSettings }) {
       <section className="border-t pt-6">
         <div className="divide-y">
           <SettingSwitch
+            id="setting-autonomy"
+            checked={settings.autonomy}
+            onCheckedChange={(checked) => save({ autonomy: checked })}
+            title={t("advanced.autonomy")}
+            description={t("advanced.autonomyHint")}
+          />
+          <SettingSwitch
             id="setting-web_search"
             checked={settings.web_search}
             onCheckedChange={(checked) => save({ web_search: checked })}

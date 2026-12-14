@@ -195,7 +195,8 @@ class VoiceTalk:
             cards = len(work.cards)
             run = (exchange.payload, work, VoiceEmitter(events))
             produced = await ToolRound(self.parts.tools, run).run(work.round_number, answer)
-            made = work.cards[cards:]
+            # Правку, которую Leo внёс сам, голос не зачитывает на одобрение: она уже сделана.
+            made = [action for action in work.cards[cards:] if action not in work.done]
             self.taint = (work.taint, tuple(work.taint_sources))
         replied = produced[-1].parts
         told: dict[str, object] = {

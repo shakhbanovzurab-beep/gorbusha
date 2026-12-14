@@ -13,7 +13,7 @@ from gorbusha.core.ai.calls import PlatformAccount
 from gorbusha.core.ai.requests import ChatRequest
 from gorbusha.features.agent.domain.charts import Series, chart
 from gorbusha.features.agent.domain.operator import OPERATOR_ID
-from gorbusha.features.agent.infrastructure.prompts import OPERATOR_POLICY
+from gorbusha.features.agent.infrastructure.policy import OPERATOR_POLICY
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.agent.turn_doubles import ADMIN_SESSION

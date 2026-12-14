@@ -117,10 +117,17 @@ WEB_LOOKUP: Final = ToolSpec(
         ),
     ),
 )  # fmt: skip
+# Запись с карточкой: компенсируемая, её Leo сам не вносит никогда (ADR 0098 LO-D1).
 TASKS_CREATE: Final = ToolSpec(
     name="tasks.create", toolset="tasks", description="Probe write.", input=Query, output=Found,
-    effect=ToolEffect.WRITE, reversibility=Reversibility.REVERSIBLE, previews=(PROBE_WORDING,),
+    effect=ToolEffect.WRITE, reversibility=Reversibility.COMPENSABLE, previews=(PROBE_WORDING,),
     invalidates=("tasks",),
+)  # fmt: skip
+# Обратимая запись: в чистом прогоне при включённой автономии Leo вносит её сам.
+TASKS_MOVE: Final = ToolSpec(
+    name="tasks.move", toolset="tasks", description="Probe reversible write.", input=Query,
+    output=Found, effect=ToolEffect.WRITE, reversibility=Reversibility.REVERSIBLE,
+    previews=(PROBE_WORDING,), invalidates=("tasks",),
 )  # fmt: skip
 
 
@@ -145,6 +152,8 @@ class ProbeTools:
     artifacts: list[ArtifactRef] = field(default_factory=list)
     # Страницы пробного поиска в сети; None — набора `web` у зонда нет.
     pages: list[SourceRef] | None = None
+    # Обратимая запись `tasks.move` для проверок автономии; без неё набор зонда прежний.
+    reversible: bool = False
 
     async def search(self, arguments: Query, context: ToolContext) -> ToolResult[Found]:
         """The items and the sources, once per call."""
@@ -215,6 +224,7 @@ class ProbeTools:
             ReadTool(NOTES_WAIT, self.wait),
             ReadTool(NOTES_FAIL, self.fail),
             WriteTool(TASKS_CREATE, plan, preview, execute),
+            *((WriteTool(TASKS_MOVE, plan, preview, execute),) if self.reversible else ()),
             ReadTool(PLATFORM_PROBE, self.search),
             *((ReadTool(WEB_LOOKUP, self.lookup),) if self.pages is not None else ()),
         )

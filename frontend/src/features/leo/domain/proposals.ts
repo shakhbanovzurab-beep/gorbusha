@@ -43,6 +43,8 @@ export type LeoProposal = {
   taint: string | null;
   /** Прочитанное прогоном было похоже на указания для Leo; у карточек старого API поля нет. */
   suspicious?: boolean;
+  /** Leo внёс обратимую правку сам, без карточки (ADR 0098): карточка приходит уже решённой. */
+  auto?: boolean;
   preview: ProposalPreview;
   status: ProposalStatus;
   /** Код неудачи пункта действия (`not_found`, `timeout` …), когда оно не удалось целиком. */

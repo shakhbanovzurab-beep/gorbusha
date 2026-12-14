@@ -140,7 +140,7 @@ DRAW: Final = ToolSpec(
 RENAME_BOARD: Final = ToolSpec(
     name="whiteboards.rename",
     toolset=TOOLSET,
-    description=("Rename one of the user's whiteboards. The user approves the new title first."),
+    description="Rename one of the user's whiteboards.",
     input=RenameBoard,
     output=BoardChanged,
     effect=ToolEffect.WRITE,
@@ -169,8 +169,7 @@ EDIT_ELEMENT: Final = ToolSpec(
     name="whiteboards.edit_element",
     toolset=TOOLSET,
     description=(
-        "Change the text of one element on a whiteboard. Read the board first for its element "
-        "ids. The user approves the card with the new text."
+        "Change the text of one element on a whiteboard. Read the board first for its element ids."
     ),
     input=EditElement,
     output=ElementWriteOut,

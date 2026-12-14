@@ -33,7 +33,8 @@
       "memory": "Preparado com base no que o Leo lembra sobre você",
       "skillUser": "Preparado com uma habilidade que você adicionou",
       "mcp": "Preparado com base em um texto de {server}",
-      "other": "Preparado com base em um texto externo"
+      "other": "Preparado com base em um texto externo",
+      "messageForeign": "Preparado com base na mensagem de outra empresa"
     },
     "outcome": {
       "invalid_arguments": "Os dados não eram válidos",
@@ -49,7 +50,8 @@
       "failed": "O serviço retornou um erro",
       "not_started": "Não foi iniciado",
       "executor_lost": "Foi interrompido"
-    }
+    },
+    "autoDone": "Feito pelo Leo"
   },
   "diff": {
     "label": "Mudanças sugeridas em “{target}”",

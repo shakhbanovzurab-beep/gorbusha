@@ -35,6 +35,12 @@ class AgentSettingsOut(BaseModel):
     voice_mode: bool = Field(description="Off also hides the microphone.")
     knowledge_base_search: bool
     connected_services_search: bool
+    autonomy: bool = Field(
+        description=(
+            "Leo makes reversible changes itself, without a card; irreversible ones and any "
+            "change prepared after reading text from outside always wait for approval."
+        )
+    )
 
 
 class AgentSettingsPatch(BaseModel):
@@ -49,6 +55,7 @@ class AgentSettingsPatch(BaseModel):
     voice_mode: bool | None = None
     knowledge_base_search: bool | None = None
     connected_services_search: bool | None = None
+    autonomy: bool | None = None
 
 
 def settings_out(preferences: Preferences) -> AgentSettingsOut:
@@ -61,6 +68,7 @@ def settings_out(preferences: Preferences) -> AgentSettingsOut:
         voice_mode=preferences.voice_mode,
         knowledge_base_search=preferences.knowledge_base_search,
         connected_services_search=preferences.connected_services_search,
+        autonomy=preferences.autonomy,
     )
 
 
@@ -81,6 +89,8 @@ def changes_of(body: AgentSettingsPatch) -> PreferenceChanges:
         changes["knowledge_base_search"] = body.knowledge_base_search
     if body.connected_services_search is not None:
         changes["connected_services_search"] = body.connected_services_search
+    if body.autonomy is not None:
+        changes["autonomy"] = body.autonomy
     return changes
 
 

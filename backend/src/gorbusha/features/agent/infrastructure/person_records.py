@@ -56,6 +56,8 @@ class AgentSettingsRecord(ModelBase):
     voice_mode: Mapped[bool] = mapped_column(Boolean, server_default=true())
     knowledge_base_search: Mapped[bool] = mapped_column(Boolean, server_default=true())
     connected_services_search: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    # Обратимые правки Leo вносит сам, без карточки (ADR 0098 LO-D1); выключено — карточка всегда.
+    autonomy: Mapped[bool] = mapped_column(Boolean, server_default=true())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

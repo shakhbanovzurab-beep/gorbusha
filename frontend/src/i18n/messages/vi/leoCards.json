@@ -33,7 +33,8 @@
       "memory": "Được chuẩn bị dựa trên những gì Leo nhớ về bạn",
       "skillUser": "Được chuẩn bị bằng kỹ năng bạn đã thêm",
       "mcp": "Được chuẩn bị dựa trên văn bản từ {server}",
-      "other": "Được chuẩn bị dựa trên văn bản bên ngoài"
+      "other": "Được chuẩn bị dựa trên văn bản bên ngoài",
+      "messageForeign": "Được chuẩn bị dựa trên tin nhắn của công ty khác"
     },
     "outcome": {
       "invalid_arguments": "Thông tin không hợp lệ",
@@ -49,7 +50,8 @@
       "failed": "Dịch vụ trả về lỗi",
       "not_started": "Chưa bắt đầu",
       "executor_lost": "Bị gián đoạn"
-    }
+    },
+    "autoDone": "Leo đã làm"
   },
   "diff": {
     "label": "Thay đổi đề xuất cho “{target}”",

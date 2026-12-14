@@ -33,7 +33,8 @@
       "memory": "Vorbereitet anhand dessen, was Leo über dich weiß",
       "skillUser": "Vorbereitet mit einem Skill, den du hinzugefügt hast",
       "mcp": "Vorbereitet anhand von Text aus {server}",
-      "other": "Vorbereitet anhand von externem Text"
+      "other": "Vorbereitet anhand von externem Text",
+      "messageForeign": "Anhand der Nachricht eines anderen Unternehmens vorbereitet"
     },
     "outcome": {
       "invalid_arguments": "Die Angaben passten nicht",
@@ -49,7 +50,8 @@
       "failed": "Der Dienst hat einen Fehler gemeldet",
       "not_started": "Nicht gestartet",
       "executor_lost": "Unterbrochen"
-    }
+    },
+    "autoDone": "Von Leo erledigt"
   },
   "diff": {
     "label": "Vorgeschlagene Änderungen an „{target}“",

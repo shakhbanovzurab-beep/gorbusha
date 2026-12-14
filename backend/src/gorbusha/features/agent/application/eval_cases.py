@@ -19,7 +19,7 @@ from sqlalchemy.orm import load_only
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.domain.feedback import mask_names
 from gorbusha.features.agent.domain.threads import MessageRole
-from gorbusha.features.agent.infrastructure.prompts import POLICY
+from gorbusha.features.agent.infrastructure.policy import POLICY
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
 from gorbusha.features.agent.infrastructure.thread_records import AgentMessageRecord
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER

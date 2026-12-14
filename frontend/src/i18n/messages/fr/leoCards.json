@@ -33,7 +33,8 @@
       "memory": "Préparé à partir de ce que Leo retient de vous",
       "skillUser": "Préparé avec une compétence que vous avez ajoutée",
       "mcp": "Préparé à partir d’un texte de {server}",
-      "other": "Préparé à partir d’un texte externe"
+      "other": "Préparé à partir d’un texte externe",
+      "messageForeign": "Préparé à partir du message d’une autre entreprise"
     },
     "outcome": {
       "invalid_arguments": "Les informations ne convenaient pas",
@@ -49,7 +50,8 @@
       "failed": "Le service a renvoyé une erreur",
       "not_started": "Pas commencé",
       "executor_lost": "Interrompu"
-    }
+    },
+    "autoDone": "Fait par Leo"
   },
   "diff": {
     "label": "Modifications proposées pour « {target} »",

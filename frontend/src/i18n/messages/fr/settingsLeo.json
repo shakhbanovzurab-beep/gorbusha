@@ -20,6 +20,8 @@
     "voiceMode": "Mode vocal",
     "voiceModeHint": "Parlez à Leo à voix haute. Si vous le désactivez, le micro disparaît de l’interface.",
     "knowledgeSearch": "Recherche dans les connaissances",
-    "knowledgeSearchHint": "Leo cherche des réponses dans les fichiers et sources que vous lui avez choisis."
+    "knowledgeSearchHint": "Leo cherche des réponses dans les fichiers et sources que vous lui avez choisis.",
+    "autonomy": "Modifications sans confirmation",
+    "autonomyHint": "Leo applique tout de suite les modifications réversibles : un prix, un statut, un brouillon, une tâche déplacée. L’envoi d’une commande, d’un e-mail ou d’un message et les suppressions attendent toujours votre accord."
   }
 }

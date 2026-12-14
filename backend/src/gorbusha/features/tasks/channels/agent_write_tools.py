@@ -159,21 +159,20 @@ CREATE: Final = write_spec(
 UPDATE: Final = write_spec(
     "tasks.update",
     "Change a task's title, details, days, priority or who does it. Only the fields given"
-    " change; null clears one. The user approves the change first.",
+    " change; null clears one.",
     (UpdateTask, TaskChanged),
     (Reversibility.REVERSIBLE, (words.UPDATE,)),
 )
 COMPLETE: Final = write_spec(
     "tasks.complete",
-    "Mark a task done, or open it again. A recurring task's next one is made when it is done."
-    " The user approves it first.",
+    "Mark a task done, or open it again. A recurring task's next one is made when it is done.",
     (CompleteTask, TaskChanged),
     (Reversibility.REVERSIBLE, (words.COMPLETE, words.REOPEN)),
 )
 MOVE: Final = write_spec(
     "tasks.move",
     "Move the user's card of a task to a column of one of their boards; the column's kind"
-    " becomes the task's status. The user approves the move first.",
+    " becomes the task's status.",
     (MoveTask, TaskMoved),
     (Reversibility.REVERSIBLE, (words.MOVE,)),
 )

@@ -20,6 +20,8 @@
     "voiceMode": "Sprachmodus",
     "voiceModeHint": "Sprich laut mit Leo. Wenn du ihn ausschaltest, verschwindet das Mikrofon aus der Oberfläche.",
     "knowledgeSearch": "Wissenssuche",
-    "knowledgeSearchHint": "Suche nach Antworten in den Dateien und Quellen, die du für Leo ausgewählt hast."
+    "knowledgeSearchHint": "Suche nach Antworten in den Dateien und Quellen, die du für Leo ausgewählt hast.",
+    "autonomy": "Änderungen ohne Bestätigung",
+    "autonomyHint": "Leo nimmt umkehrbare Änderungen sofort vor – einen Preis, einen Status, einen Entwurf, eine verschobene Aufgabe. Eine Bestellung, eine E-Mail oder Nachricht senden und Löschen warten immer auf Ihre Bestätigung."
   }
 }

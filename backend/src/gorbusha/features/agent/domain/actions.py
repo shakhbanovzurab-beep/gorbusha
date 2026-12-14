@@ -153,6 +153,8 @@ class ApprovedVia(StrEnum):
     INBOX = "inbox"
     # Карточка, прочитанная вслух в голосовом разговоре и одобренная словами (Leo §8.4, Q-6).
     VOICE = "voice"
+    # Обратимую правку чистого прогона Leo вносит сам, без карточки (ADR 0098 LO-D1).
+    AUTO = "auto"
 
 
 class PublicStatus(StrEnum):

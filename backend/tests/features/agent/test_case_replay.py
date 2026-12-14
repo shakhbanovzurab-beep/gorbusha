@@ -18,7 +18,7 @@ from gorbusha.features.agent.application.case_replay import (
 )
 from gorbusha.features.agent.application.run_context import text_of
 from gorbusha.features.agent.domain.feedback import Rating
-from gorbusha.features.agent.infrastructure.prompts import POLICY
+from gorbusha.features.agent.infrastructure.policy import POLICY
 from tests.features.agent.turn_doubles import Utility
 
 ROUTE = ModelRoute(ModelRef(Provider.OPENROUTER, "standard-model"))

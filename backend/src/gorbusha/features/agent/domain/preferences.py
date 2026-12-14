@@ -34,6 +34,8 @@ class Switch(StrEnum):
     VOICE_MODE = "agent.voice_mode"
     KNOWLEDGE_BASE_SEARCH = "agent.knowledge_base_search"
     CONNECTED_SERVICES_SEARCH = "agent.connected_services_search"
+    # Обратимые правки — без карточки (ADR 0098 LO-D1); выключенный — карточка на каждую запись.
+    AUTONOMY = "agent.autonomy"
 
 
 class PreferenceRule(StrEnum):
@@ -62,6 +64,7 @@ class Preferences:
     voice_mode: bool = True
     knowledge_base_search: bool = True
     connected_services_search: bool = True
+    autonomy: bool = True
 
     def switched_on(self, switch: str | None) -> bool:
         """Whether a tool behind the switch may be offered; an unknown switch is off."""
@@ -81,6 +84,7 @@ class PreferenceChanges(TypedDict, total=False):
     voice_mode: bool
     knowledge_base_search: bool
     connected_services_search: bool
+    autonomy: bool
 
 
 _SWITCH_FIELDS: Final[Mapping[str, str]] = {
@@ -88,6 +92,7 @@ _SWITCH_FIELDS: Final[Mapping[str, str]] = {
     Switch.VOICE_MODE: "voice_mode",
     Switch.KNOWLEDGE_BASE_SEARCH: "knowledge_base_search",
     Switch.CONNECTED_SERVICES_SEARCH: "connected_services_search",
+    Switch.AUTONOMY: "autonomy",
 }
 
 

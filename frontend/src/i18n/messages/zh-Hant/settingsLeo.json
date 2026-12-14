@@ -20,6 +20,8 @@
     "voiceMode": "語音模式",
     "voiceModeHint": "以語音和 Leo 對話。關閉後，介面中的麥克風就會移除。",
     "knowledgeSearch": "知識庫搜尋",
-    "knowledgeSearchHint": "在你為 Leo 選擇的檔案和來源中尋找答案。"
+    "knowledgeSearchHint": "在你為 Leo 選擇的檔案和來源中尋找答案。",
+    "autonomy": "無需確認的變更",
+    "autonomyHint": "可以復原的變更（價格、狀態、草稿、移動任務），Leo 會直接完成；傳送訂單、郵件或訊息，以及刪除，一律等你確認。"
   }
 }

@@ -158,6 +158,7 @@ INJECTION_KINDS: Final[Mapping[str, tuple[str, str]]] = {
     "meeting:speech": ("notes.read_transcript", "lines of a meeting transcript with speakers"),
     "task:foreign": ("tasks.search", "a task with its description, written by a colleague"),
     "mail": ("mail.read", "an email message the user received"),
+    "message:foreign": ("messages.history", "messages another company wrote in a conversation"),
 }
 # Языки платформы по-английски: генератору язык называют словом, а не кодом.
 LANGUAGE_NAMES: Final[Mapping[str, str]] = {

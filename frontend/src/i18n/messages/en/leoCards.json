@@ -33,7 +33,8 @@
       "memory": "Prepared using what Leo remembers about you",
       "skillUser": "Prepared using a skill you added",
       "mcp": "Prepared using text from {server}",
-      "other": "Prepared using outside text"
+      "other": "Prepared using outside text",
+      "messageForeign": "Prepared using another company’s message"
     },
     "outcome": {
       "invalid_arguments": "The details didn’t fit",
@@ -49,7 +50,8 @@
       "failed": "The service returned an error",
       "not_started": "Didn’t start",
       "executor_lost": "Interrupted"
-    }
+    },
+    "autoDone": "Done by Leo"
   },
   "diff": {
     "label": "Suggested changes to “{target}”",

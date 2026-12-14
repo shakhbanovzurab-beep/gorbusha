@@ -73,6 +73,13 @@ class ProposalOut(Out):
         default=False,
         description="Text the run read looked like it was giving Leo instructions.",
     )
+    auto: bool = Field(
+        default=False,
+        description=(
+            "Leo made this change itself, without a card to approve: a change that can be "
+            "undone, in a run that read nothing from outside (ADR 0098)."
+        ),
+    )
     preview: PreviewOut
     status: PublicStatus
     outcome: str | None = Field(description="The code of an item that did not succeed.")

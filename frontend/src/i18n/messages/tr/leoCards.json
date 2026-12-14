@@ -33,7 +33,8 @@
       "memory": "Leo’nun sizinle ilgili hatırladıklarına dayanarak hazırlandı",
       "skillUser": "Eklediğiniz bir beceriyle hazırlandı",
       "mcp": "{server} kaynağından gelen metne dayanarak hazırlandı",
-      "other": "Dışarıdan gelen bir metne dayanarak hazırlandı"
+      "other": "Dışarıdan gelen bir metne dayanarak hazırlandı",
+      "messageForeign": "Başka bir şirketin mesajına göre hazırlandı"
     },
     "outcome": {
       "invalid_arguments": "Bilgiler uygun değildi",
@@ -49,7 +50,8 @@
       "failed": "Hizmet bir hata döndürdü",
       "not_started": "Başlamadı",
       "executor_lost": "Yarıda kesildi"
-    }
+    },
+    "autoDone": "Leo yaptı"
   },
   "diff": {
     "label": "“{target}” için önerilen değişiklikler",

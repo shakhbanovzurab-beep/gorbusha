@@ -9,14 +9,15 @@ from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.context import clean_path
 
 # Раздел кабинета (`/app/<раздел>`) и наборы, которые он приносит.
-SURFACE_TOOLSETS: Final[Mapping[str, str]] = {
-    "meetings": "notes", "notes": "notes", "kanban": "tasks", "tasks": "tasks",
-    "projects": "tasks", "file-manager": "files", "folders": "files", "billing": "account",
-    "plans": "account", "upgrade": "account", "profile": "account",
-    "products": "catalog", "suppliers": "catalog", "orders": "orders", "stores": "stores",
-    "dashboard": "analytics", "sales": "analytics", "support": "support",
-    "mail": "mail", "messages": "messages", "calendar": "calendar",
-    "whiteboards": "whiteboards",
+SURFACE_TOOLSETS: Final[Mapping[str, tuple[str, ...]]] = {
+    "meetings": ("notes",), "notes": ("notes",), "kanban": ("tasks",), "tasks": ("tasks",),
+    "projects": ("tasks",), "file-manager": ("files",), "folders": ("files",),
+    "billing": ("account",), "plans": ("account",), "upgrade": ("account",),
+    "profile": ("account",), "products": ("catalog", "catalog_sql"),
+    "suppliers": ("catalog",), "orders": ("orders",), "stores": ("stores",),
+    "dashboard": ("analytics",), "sales": ("analytics",), "support": ("support",),
+    "mail": ("mail",), "messages": ("messages",), "calendar": ("calendar",),
+    "whiteboards": ("whiteboards",),
 }  # fmt: skip
 SUBJECT_TOOLSETS: Final[Mapping[SubjectKind, str]] = {
     SubjectKind.MEETING: "notes",
@@ -37,8 +38,7 @@ def surface_toolsets(payload: TurnPayload) -> frozenset[str]:
     """The toolsets the page brings: its section and the subject it shows."""
     names: set[str] = set()
     section = page_section(payload)
-    if section in SURFACE_TOOLSETS:
-        names.add(SURFACE_TOOLSETS[section])
+    names.update(SURFACE_TOOLSETS.get(section, ()))
     if payload.subject_kind is not None:
         names.add(SUBJECT_TOOLSETS[payload.subject_kind])
     return frozenset(names)
