@@ -10,9 +10,17 @@ export interface RecordingResult {
   seconds: number;
 }
 
+// Сначала MP4 с AAC/H.264 — его играют и Chrome, и Safari, и iPhone; где браузер так не пишет,
+// Chrome и Firefox пишут WebM, а Safari — свой MP4.
 const MIME_TYPES: Record<RecordingMode, string[]> = {
-  voice: ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"],
-  video: ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"],
+  voice: ["audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/webm", "audio/mp4"],
+  video: [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+    "video/mp4",
+  ],
 };
 
 const pickMime = (mode: RecordingMode) => {

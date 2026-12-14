@@ -26,6 +26,8 @@ export type Message = MessageContent & {
   uploadProgress?: number;
   /** The send did not go through; the bubble stays with «retry» and «delete». */
   failed?: boolean;
+  /** The stored file of a media message, for a fresh link when the signed one has lapsed. */
+  attachmentId?: string;
   replyTo?: string;
   forwardedFrom?: string;
   editedAt?: number;

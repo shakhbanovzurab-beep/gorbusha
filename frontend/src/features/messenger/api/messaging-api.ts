@@ -170,3 +170,13 @@ export async function issueTicket(): Promise<string> {
   const answer = await dataOf(apiClient.POST("/v1/ws/tickets", { body: { purpose: "messaging" } }));
   return answer.ticket;
 }
+
+/** A fresh 15-minute link to a message's file: the one in the history may have lapsed. */
+export async function attachmentLink(id: string, messageId: string, attachmentId: string): Promise<AttachmentLink> {
+  return dataOf(
+    apiClient.GET("/v1/conversations/{conversation_id}/messages/{message_id}/attachments/{attachment_id}/download", {
+      headers: headers(),
+      params: { path: { conversation_id: id, message_id: messageId, attachment_id: attachmentId } },
+    }),
+  );
+}

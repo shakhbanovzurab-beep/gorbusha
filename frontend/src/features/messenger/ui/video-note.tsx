@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { Play } from "lucide-react";
 
 import { duration } from "./format";
+import { useMediaPlayback } from "./use-media-playback";
 
 /** A circular video message: tap to play or pause, with the length in a badge. */
 export function VideoNote({
@@ -12,7 +13,9 @@ export function VideoNote({
   uploading = false,
   progress = 0,
   mine = false,
+  messageId,
 }: {
+  messageId?: string;
   url: string;
   seconds: number;
   uploading?: boolean;
@@ -23,11 +26,9 @@ export function VideoNote({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 
+  const playback = useMediaPlayback(videoRef, messageId);
   const toggle = () => {
-    const video = videoRef.current;
-    if (!video || uploading) return;
-    if (video.paused) void video.play();
-    else video.pause();
+    if (!uploading) void playback();
   };
 
   return (

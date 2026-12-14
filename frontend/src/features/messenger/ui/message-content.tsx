@@ -86,6 +86,7 @@ function contentOf({ message, mine, onOpenMedia }: ContentProps): ReactNode {
     case "audio":
       return (
         <AudioPlayer
+          messageId={message.seq === undefined ? undefined : message.id}
           url={message.url}
           seconds={message.duration}
           onDark={!mine}
@@ -97,6 +98,7 @@ function contentOf({ message, mine, onOpenMedia }: ContentProps): ReactNode {
     case "videoNote":
       return (
         <VideoNote
+          messageId={message.seq === undefined ? undefined : message.id}
           url={message.url}
           seconds={message.duration}
           uploading={message.uploading}

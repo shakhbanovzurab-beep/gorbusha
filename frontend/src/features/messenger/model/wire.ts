@@ -107,6 +107,7 @@ function messageFrom(
     editedAt: row.edited_at ? Date.parse(row.edited_at) : undefined,
     reactions: row.reactions ?? {},
     myReaction: row.my_reaction ?? undefined,
+    attachmentId: row.attachments?.[0]?.id,
   };
 }
 

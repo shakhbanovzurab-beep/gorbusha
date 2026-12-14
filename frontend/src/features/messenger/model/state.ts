@@ -29,6 +29,8 @@ export interface MessengerState {
   /** Read older messages above the loaded ones; false when the beginning is reached. */
   loadOlder: (chatId: string) => Promise<boolean>;
   typing: (chatId: string) => void;
+  /** A fresh link for a media message whose signed link failed; null when there is none. */
+  refreshMedia: (chatId: string, messageId: string) => Promise<string | null>;
   react: (chatId: string, messageId: string, emoji: string) => void;
   pinMessage: (chatId: string, messageId: string) => void;
   focusMessage: (chatId: string, message: Message) => Promise<void>;

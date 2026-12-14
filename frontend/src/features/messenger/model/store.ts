@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { ensureConversation, focusMessage, initialize, loadPinned, readChat } from "./actions";
 import { sendTyping } from "./connection";
 import { loadOlder } from "./history";
+import { refreshMediaLink } from "./media-links";
 import { edit, forward, pin, react, remove, removeChat, toggleBlock, togglePin } from "./message-actions";
 import { discardSend, retrySend, sendContent } from "./send";
 import type { MessengerState } from "./state";
@@ -25,6 +26,7 @@ export const useMessengerStore = create<MessengerState>((set, get) => ({
   discard: (chatId, clientId) => discardSend(set, get, chatId, clientId),
   loadOlder: (chatId) => loadOlder(set, get, chatId),
   typing: (chatId) => sendTyping(chatId),
+  refreshMedia: (chatId, messageId) => refreshMediaLink(set, get, chatId, messageId),
   react: (chatId, messageId, emoji) => react(set, get, chatId, messageId, emoji),
   pinMessage: (chatId, messageId) => pin(set, get, chatId, messageId),
   focusMessage: (chatId, message) => focusMessage(set, get, chatId, message),

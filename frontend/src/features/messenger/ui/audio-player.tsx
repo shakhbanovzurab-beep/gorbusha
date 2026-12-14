@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { Pause, Play } from "lucide-react";
 
 import { duration } from "./format";
+import { useMediaPlayback } from "./use-media-playback";
 
 /** A Telegram-like player: play/pause, a waveform to seek, and the remaining time. */
 export function AudioPlayer({
@@ -12,7 +13,9 @@ export function AudioPlayer({
   onDark,
   uploading = false,
   uploadProgress = 0,
+  messageId,
 }: {
+  messageId?: string;
   url: string;
   seconds: number;
   onDark: boolean;
@@ -31,12 +34,8 @@ export function AudioPlayer({
   const length = Number.isFinite(loaded) && loaded > 0 ? loaded : seconds;
   const progress = length > 0 ? Math.min(1, current / length) : 0;
 
-  const toggle = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.paused) void audio.play();
-    else audio.pause();
-  };
+  const playback = useMediaPlayback(audioRef, messageId);
+  const toggle = () => void playback();
 
   const seek = (event: React.MouseEvent<HTMLSpanElement>) => {
     const audio = audioRef.current;
