@@ -4,10 +4,12 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import select
 
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.importer import PriceListImporter
@@ -188,3 +190,31 @@ async def test_an_offer_can_change_its_country_and_supplier(
 
     assert updated.country == "US"
     assert updated.vendor_id == target_vendor
+
+
+async def test_an_offer_line_changes_its_price_stock_and_sku(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org, user, product_id, _lists = await seed(db)
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
+        offer_id = await session.scalar(
+            select(ProductOffer.id).where(ProductOffer.product_id == product_id).limit(1)
+        )
+    assert offer_id is not None
+    edits = ProductEdits(db.transactions)
+
+    await edits.update_offer(org, offer_id, {"price": "777.50", "stock": 4, "sku": " MYE73 "})
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
+        offer = await session.get(ProductOffer, offer_id)
+        assert offer is not None
+        assert (offer.price, offer.stock, offer.sku) == (Decimal("777.50"), 4, "MYE73")
+
+    await edits.update_offer(org, offer_id, {"stock": None, "sku": ""})
+    async with db.transactions.begin(TenancyScope(user, org)) as session:
+        offer = await session.get(ProductOffer, offer_id)
+        assert offer is not None
+        assert (offer.stock, offer.sku) == (None, None)
+
+    with pytest.raises(AppError):
+        await edits.update_offer(org, offer_id, {"price": "0"})

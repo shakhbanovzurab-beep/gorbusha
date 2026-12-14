@@ -42,6 +42,7 @@ from gorbusha.features.catalog.channels.http.access import (
     PricesDependency,
     require_prices,
 )
+from gorbusha.features.catalog.channels.http.offer_edit_in import CatalogOfferEditIn
 from gorbusha.features.catalog.domain.categories import ProductCategory
 from gorbusha.features.catalog.domain.imports import PriceListKind, PriceListStatus
 
@@ -675,15 +676,6 @@ class CatalogProductEditIn(BaseModel):
     preferred_price_list_id: UUID | None = None
     preferred_place: str | None = Field(default=None, max_length=80)
     country_preferences: dict[str, UUID | None] | None = None
-
-
-class CatalogOfferEditIn(BaseModel):
-    """The country and the supplier of one offer, as the Excel-like sheet edits them."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    country: str | None = Field(default=None, max_length=8)
-    vendor_id: UUID | None = None
 
 
 def _product_routes(

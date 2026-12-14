@@ -98,3 +98,56 @@ export function CountryCodeCell({
     />
   );
 }
+
+/** A number cell: commits a parsed value on blur or Enter; an empty cell is `null` when allowed. */
+export function EditableNumber({
+  value,
+  label,
+  nullable = false,
+  whole = false,
+  onCommit,
+}: {
+  value: number | null;
+  label: string;
+  nullable?: boolean;
+  whole?: boolean;
+  onCommit: (value: number | null) => void;
+}) {
+  const shown = value === null ? "" : String(value);
+  const [draft, setDraft] = useState(shown);
+
+  const commit = () => {
+    const text = draft.replace(/\s/g, "").replace(",", ".");
+    if (text === "") {
+      if (nullable && value !== null) onCommit(null);
+      else setDraft(shown);
+      return;
+    }
+    const parsed = Number(text);
+    const valid = Number.isFinite(parsed) && parsed >= 0 && (!whole || Number.isInteger(parsed));
+    if (!valid) {
+      setDraft(shown);
+      return;
+    }
+    if (parsed !== value) onCommit(parsed);
+  };
+
+  return (
+    <input
+      value={draft}
+      inputMode={whole ? "numeric" : "decimal"}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
+        if (event.key === "Escape") {
+          setDraft(shown);
+          event.currentTarget.blur();
+        }
+      }}
+      aria-label={label}
+      placeholder="—"
+      className={cn(CELL, "text-end tabular-nums")}
+    />
+  );
+}

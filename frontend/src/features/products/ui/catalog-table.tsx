@@ -43,10 +43,12 @@ export function CatalogTable({
     },
     { key: "index", header: "#", width: "40px", align: "end" },
     { key: "product", header: "Товар", width: "auto" },
-    { key: "price", header: "Цена", width: "16%" },
-    ...(columns.offers ? [{ key: "offers", header: "Предложений", width: "10%", align: "end" } as const] : []),
-    ...(columns.stock ? [{ key: "stock", header: "Остаток", width: "10%", align: "end" } as const] : []),
-    ...(columns.updated ? [{ key: "updated", header: "Обновлено", width: "14%", align: "start" } as const] : []),
+    { key: "price", header: "Закупка", width: "13%" },
+    ...(columns.sale ? [{ key: "sale", header: "Продажа", width: "12%" } as const] : []),
+    ...(columns.offers ? [{ key: "offers", header: "Предложений", width: "9%", align: "end" } as const] : []),
+    ...(columns.stock ? [{ key: "stock", header: "Остаток", width: "8%", align: "end" } as const] : []),
+    ...(columns.sku ? [{ key: "sku", header: "Артикул", width: "12%" } as const] : []),
+    ...(columns.updated ? [{ key: "updated", header: "Обновлено", width: "10%", align: "start" } as const] : []),
   ];
 
   return (

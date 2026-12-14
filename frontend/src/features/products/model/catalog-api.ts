@@ -57,6 +57,7 @@ export async function updateCatalogProduct(
     storage?: string | null;
     color?: string | null;
     purchase?: number;
+    sale?: number;
     stock?: number;
     preferredPriceListId?: string | null;
     preferredPlace?: string | null;
@@ -72,6 +73,7 @@ export async function updateCatalogProduct(
   if ("storage" in changes) body.storage = changes.storage ?? "";
   if ("color" in changes) body.color = changes.color ?? "";
   if (changes.purchase !== undefined) body.purchase = changes.purchase;
+  if (changes.sale !== undefined) body.sale = changes.sale;
   if (changes.stock !== undefined) body.stock = changes.stock;
   if ("preferredPriceListId" in changes) {
     body.preferred_price_list_id = changes.preferredPriceListId ?? null;
@@ -84,10 +86,16 @@ export async function updateCatalogProduct(
   return catalogDetailOf(detail);
 }
 
-/** Change one offer's country code; the product's listing is rebuilt. */
-export async function updateCatalogOffer(offerId: string, changes: { country?: string | null }): Promise<CatalogRow> {
+/** Change one offer line: its country, purchase price, stock or SKU; the product's listing is rebuilt. */
+export async function updateCatalogOffer(
+  offerId: string,
+  changes: { country?: string | null; price?: number; stock?: number | null; sku?: string | null },
+): Promise<CatalogRow> {
   const body: CatalogOfferEditIn = {};
   if ("country" in changes) body.country = changes.country ?? null;
+  if (changes.price !== undefined) body.price = changes.price;
+  if ("stock" in changes) body.stock = changes.stock ?? null;
+  if ("sku" in changes) body.sku = changes.sku ?? null;
   const detail = await dataOf(
     apiClient.PATCH("/v1/catalog/offers/{offer_id}", {
       params: { path: { offer_id: offerId } },

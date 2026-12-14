@@ -43,7 +43,9 @@ export function ProductIdentityCell({
           </button>
           {showBrand ? (
             <span className="truncate text-muted-foreground text-xs">
-              {CATEGORY_LABELS[product.category]} · {product.brand}
+              {[CATEGORY_LABELS[product.category], product.brand, product.storage, product.color]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
           ) : null}
         </div>
@@ -72,6 +74,16 @@ export function CatalogRowCells({
           <span className="truncate text-muted-foreground text-xs">{placeLabel(product.best)}</span>
         </div>
       </VirtualCell>
+      {columns.sale ? (
+        <VirtualCell>
+          <div className="flex flex-col gap-0.5">
+            <span className="font-medium text-sm tabular-nums">{money(row.sale)}</span>
+            <span className="text-muted-foreground text-xs tabular-nums">
+              наценка {Math.round(row.markupPercent)}% · {money(row.margin)}
+            </span>
+          </div>
+        </VirtualCell>
+      ) : null}
       {columns.offers ? (
         <VirtualCell align="end">
           <button type="button" onClick={onExpand} className="tabular-nums hover:underline">
@@ -82,6 +94,11 @@ export function CatalogRowCells({
       {columns.stock ? (
         <VirtualCell align="end" className={cn(stock === 0 && "text-destructive")}>
           <span className="tabular-nums">{stockLabel(stock)}</span>
+        </VirtualCell>
+      ) : null}
+      {columns.sku ? (
+        <VirtualCell className="text-muted-foreground">
+          <span className="truncate font-mono text-xs">{product.best.sku ?? "—"}</span>
         </VirtualCell>
       ) : null}
       {columns.updated ? (

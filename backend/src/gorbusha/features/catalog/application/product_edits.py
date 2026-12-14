@@ -21,6 +21,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import recompute_listings
+from gorbusha.features.catalog.application.offer_values import OFFER_FIELDS, apply_offer_changes
 from gorbusha.features.catalog.domain.categories import ProductCategory
 from gorbusha.features.catalog.domain.markup import MarkupKind
 from gorbusha.features.catalog.domain.places import stored_place_key
@@ -31,7 +32,6 @@ from gorbusha.features.catalog.infrastructure.records import (
     MarkupOverride,
     PriceList,
     ProductOffer,
-    Vendor,
 )
 
 # What the editor may write: the product's columns, its best offer's price and stock, its sale.
@@ -108,8 +108,8 @@ class ProductEdits:
                 await recompute_listings(session, org_id, {product.id}, now, self._outbox)
 
     async def update_offer(self, org_id: UUID, offer_id: UUID, changes: dict[str, object]) -> str:
-        """Change one offer's country or vendor and rebuild its product's listing."""
-        unknown = set(changes) - {"country", "vendor_id"}
+        """Change one offer's country, supplier, price, stock or SKU and rebuild its listing."""
+        unknown = set(changes) - OFFER_FIELDS
         if unknown:
             message = f"поля предложения не редактируются: {sorted(unknown)}"
             raise ValueError(message)
@@ -129,31 +129,7 @@ class ProductEdits:
             )
             if product is None:
                 raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
-            if "country" in changes:
-                raw_country = changes["country"]
-                country = "" if raw_country is None else str(raw_country).strip().upper()
-                if country == "":
-                    offer.place_kind = None
-                    offer.place_code = None
-                    offer.place_emoji = None
-                elif len(country) == 2 and country.isalpha():
-                    offer.place_kind = "country"
-                    offer.place_code = country
-                    offer.place_emoji = None
-                else:
-                    raise AppError("country_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-            if "vendor_id" in changes:
-                raw_vendor = changes["vendor_id"]
-                try:
-                    vendor_id = UUID(str(raw_vendor))
-                except ValueError as error:
-                    raise AppError("vendor_invalid", HTTPStatus.UNPROCESSABLE_ENTITY) from error
-                vendor = await session.scalar(
-                    select(Vendor).where(Vendor.org_id == org_id, Vendor.id == vendor_id)
-                )
-                if vendor is None:
-                    raise AppError("vendor_not_found", HTTPStatus.NOT_FOUND)
-                offer.vendor_id = vendor.id
+            await apply_offer_changes(session, org_id, offer, changes)
             product.updated_at = now
             key = product.key
             await session.flush()

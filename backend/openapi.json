@@ -38444,12 +38444,52 @@
               }
             ],
             "title": "Vendor Id"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "CatalogOfferEditIn",
-        "description": "The country and the supplier of one offer, as the Excel-like sheet edits them."
+        "description": "One offer's country, supplier, purchase price, stock and SKU; only the sent ones change.\n\nA null stock means the quantity is unknown; a null or empty SKU removes it."
       },
       "CatalogPageOut": {
         "properties": {

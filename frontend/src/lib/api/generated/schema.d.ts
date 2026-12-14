@@ -8901,13 +8901,21 @@ export interface components {
         };
         /**
          * CatalogOfferEditIn
-         * @description The country and the supplier of one offer, as the Excel-like sheet edits them.
+         * @description One offer's country, supplier, purchase price, stock and SKU; only the sent ones change.
+         *
+         *     A null stock means the quantity is unknown; a null or empty SKU removes it.
          */
         CatalogOfferEditIn: {
             /** Country */
             country?: string | null;
             /** Vendor Id */
             vendor_id?: string | null;
+            /** Price */
+            price?: number | string | null;
+            /** Stock */
+            stock?: number | null;
+            /** Sku */
+            sku?: string | null;
         };
         /**
          * CatalogPageOut
