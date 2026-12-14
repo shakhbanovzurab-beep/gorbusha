@@ -1,5 +1,3 @@
-import { cn } from "cn";
-
 import { Badge } from "@/components/ui/badge";
 import { VirtualCell } from "@/components/virtual-table";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
@@ -7,9 +5,9 @@ import { countryName } from "@/features/prices/domain/places";
 
 import type { ColumnKey } from "./columns";
 import { CATEGORY_LABELS, countryFlag, integer, money, shortDate } from "./format";
+import { StockBadge } from "./stock-badge";
 
 const SHOWN_COUNTRIES = 5;
-const FEW_LEFT = 3;
 
 /** The product: its name, then brand, category, memory and colour as quiet labels. */
 export function ProductIdentityCell({ product, showTraits }: { product: CatalogRow["product"]; showTraits: boolean }) {
@@ -88,20 +86,5 @@ export function CatalogRowCells({ row, columns }: { row: CatalogRow; columns: Re
         </VirtualCell>
       ) : null}
     </>
-  );
-}
-
-function StockBadge({ stock }: { stock: number | null }) {
-  if (stock === null) return <span className="text-muted-foreground text-sm">—</span>;
-  const tone =
-    stock === 0
-      ? "bg-destructive/10 text-destructive"
-      : stock <= FEW_LEFT
-        ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-  return (
-    <span className={cn("rounded-full px-2 py-0.5 font-medium text-xs tabular-nums", tone)}>
-      {stock === 0 ? "нет" : `${integer(stock)} шт`}
-    </span>
   );
 }

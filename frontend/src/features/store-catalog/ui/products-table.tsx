@@ -1,7 +1,11 @@
+import { ShoppingCart } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { VirtualCell, VirtualTable, type VirtualTableColumn } from "@/components/virtual-table";
-import { CATEGORY_LABELS, money, placeLabel, stockLabel } from "@/features/products/ui/format";
+import { CATEGORY_LABELS, money, placeLabel } from "@/features/products/ui/format";
+import { StockBadge } from "@/features/products/ui/stock-badge";
 import { QuantityStepper } from "@/features/store-orders/ui/quantity-stepper";
 
 import { availableForOrder, type StoreProductRow } from "../model/products";
@@ -20,17 +24,13 @@ interface ProductsTableProps {
 
 const TRACKS: VirtualTableColumn[] = [
   { key: "index", header: "#", width: "72px", align: "end" },
-  { key: "name", header: "Название", width: "auto" },
-  { key: "brand", header: "Бренд", width: "80px" },
-  { key: "category", header: "Категория", width: "110px" },
-  { key: "storage", header: "Память", width: "75px" },
-  { key: "color", header: "Цвет", width: "80px" },
-  { key: "country", header: "Страна", width: "100px" },
-  { key: "supplier", header: "Поставщик", width: "120px" },
-  { key: "purchase", header: "Закупка", width: "90px", align: "end" },
-  { key: "sale", header: "Продажа", width: "90px", align: "end" },
-  { key: "quantity", header: "Кол-во", width: "120px", align: "center" },
-  { key: "stock", header: "Остаток", width: "170px", align: "end" },
+  { key: "name", header: "Товар", width: "minmax(260px, 1fr)" },
+  { key: "country", header: "Страна", width: "130px" },
+  { key: "supplier", header: "Поставщик", width: "140px" },
+  { key: "purchase", header: "Закупка", width: "104px", align: "end" },
+  { key: "sale", header: "Продажа", width: "104px", align: "end" },
+  { key: "stock", header: "Остаток", width: "92px", align: "end" },
+  { key: "order", header: "Заказ", width: "176px", align: "end" },
 ];
 
 /** The market table: one offer per row, the columns the store works in. */
@@ -69,7 +69,8 @@ export function ProductsTable({
       columns={columns}
       rowKey={(row) => row.rowKey}
       ariaLabel="Товары рынка"
-      minWidth="1380px"
+      minWidth="1120px"
+      estimateSize={58}
       onRowClick={onOpen}
       rowClassName={(row) => (selected.has(row.rowKey) ? "bg-muted/40" : undefined)}
       renderCells={(row, index) => {
@@ -91,55 +92,57 @@ export function ProductsTable({
               </span>
             </VirtualCell>
             <VirtualCell>
-              <span className="truncate font-medium text-sm">{row.product.name}</span>
-            </VirtualCell>
-            <VirtualCell>
-              <span className="truncate text-sm">{row.product.brand}</span>
-            </VirtualCell>
-            <VirtualCell>
-              <span className="truncate text-sm">{CATEGORY_LABELS[row.product.category]}</span>
-            </VirtualCell>
-            <VirtualCell>
-              <span className="text-muted-foreground text-sm">{storage || "—"}</span>
-            </VirtualCell>
-            <VirtualCell>
-              <span className="truncate text-muted-foreground text-sm">{color || "—"}</span>
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="truncate font-medium text-sm">{row.product.name}</span>
+                <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+                  <span className="truncate">
+                    {row.product.brand} · {CATEGORY_LABELS[row.product.category]}
+                  </span>
+                  {[storage, color].filter(Boolean).map((trait) => (
+                    <Badge key={trait} variant="outline" className="h-5 shrink-0 px-1.5 font-normal text-[11px]">
+                      {trait}
+                    </Badge>
+                  ))}
+                </span>
+              </div>
             </VirtualCell>
             <VirtualCell>
               <span className="truncate text-sm">{placeLabel(row.best)}</span>
             </VirtualCell>
             <VirtualCell>
-              <span className="truncate text-sm">{row.best.supplierName}</span>
+              <span className="truncate text-muted-foreground text-sm">{row.best.supplierName}</span>
             </VirtualCell>
             <VirtualCell align="end">
-              <span className="font-medium text-sm tabular-nums">{money(row.price)}</span>
+              <span className="text-muted-foreground text-sm tabular-nums">{money(row.price)}</span>
             </VirtualCell>
             <VirtualCell align="end">
-              <span className="font-medium text-sm tabular-nums">{money(row.salePrice)}</span>
-            </VirtualCell>
-            <VirtualCell align="center">
-              <QuantityStepper
-                compact
-                value={quantity}
-                onChange={(next) => onQuantity(row.rowKey, next)}
-                ariaLabel={row.product.name}
-              />
+              <span className="font-semibold text-sm tabular-nums">{money(row.salePrice)}</span>
             </VirtualCell>
             <VirtualCell align="end">
-              <span className="flex w-full items-center justify-end gap-2">
-                <span className={row.stock === 0 ? "text-destructive text-sm" : "text-sm"}>
-                  {stockLabel(row.stock)}
+              <StockBadge stock={row.stock} />
+            </VirtualCell>
+            <VirtualCell align="end">
+              {orderable ? (
+                <span className="flex items-center justify-end gap-1.5">
+                  <QuantityStepper
+                    compact
+                    value={quantity}
+                    onChange={(next) => onQuantity(row.rowKey, next)}
+                    ariaLabel={row.product.name}
+                  />
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    onClick={() => onAdd(row, quantity)}
+                    aria-label={`Добавить в заказ: ${row.product.name}`}
+                    title="Добавить в заказ"
+                  >
+                    <ShoppingCart aria-hidden="true" />
+                  </Button>
                 </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => onAdd(row, quantity)}
-                  disabled={!orderable}
-                  aria-label={`Заказать ${row.product.name}`}
-                >
-                  Заказать
-                </Button>
-              </span>
+              ) : (
+                <span className="text-muted-foreground text-xs">Нет в наличии</span>
+              )}
             </VirtualCell>
           </>
         );

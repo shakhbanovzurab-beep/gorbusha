@@ -3,7 +3,8 @@ import { ShoppingCart } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CATEGORY_LABELS, money, placeLabel, stockLabel } from "@/features/products/ui/format";
+import { CATEGORY_LABELS, money, placeLabel } from "@/features/products/ui/format";
+import { StockBadge } from "@/features/products/ui/stock-badge";
 import { QuantityStepper } from "@/features/store-orders/ui/quantity-stepper";
 
 import { availableForOrder, type StoreProductRow } from "../model/products";
@@ -61,8 +62,8 @@ export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity
             <div className="flex items-center justify-between gap-2 ps-7 text-xs">
               <span className="min-w-0">
                 <span className="block truncate">{row.best.supplierName}</span>
-                <span className="block text-muted-foreground">
-                  {placeLabel(row.best)} · остаток: {stockLabel(row.stock)}
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  {placeLabel(row.best)} <StockBadge stock={row.stock} />
                 </span>
               </span>
               <span className="shrink-0 text-muted-foreground">{row.supplierCount} пост.</span>
