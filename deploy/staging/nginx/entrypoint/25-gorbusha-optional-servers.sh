@@ -25,5 +25,6 @@ if [ -z "${GORBUSHA_S3_PROXY:-}" ]; then
 fi
 # Скачивание через edge (FL-D9) — только когда задан бакет.
 if [ -z "${GORBUSHA_DOWNLOAD_ORIGIN:-}" ]; then
-  rm -f "${NGINX_ENVSUBST_OUTPUT_DIR:?}/gorbusha/downloads.conf"
+  rm -f "${NGINX_ENVSUBST_OUTPUT_DIR:?}/gorbusha/downloads.conf" \
+    "${NGINX_ENVSUBST_OUTPUT_DIR:?}/conf.d/downloads-upstream.conf"
 fi

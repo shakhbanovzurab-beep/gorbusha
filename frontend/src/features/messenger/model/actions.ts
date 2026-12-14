@@ -5,13 +5,13 @@ import {
   listConversations,
   listMessages,
   listPinned,
-  markRead,
   openConversation,
   portalRole,
 } from "../api/messaging-api";
 import type { Chat, Message } from "../domain/types";
 import { closeSocket, connectedSocket } from "./connection";
 import { mergeHistory, withConversation } from "./merge";
+import { markSeen } from "./reading";
 import { refreshChats } from "./refresh";
 import type { GetMessenger, SetMessenger } from "./state";
 import { conversationOf, messageOf } from "./wire";
@@ -36,9 +36,11 @@ export async function initialize(set: SetMessenger, get: GetMessenger): Promise<
   try {
     const [account, page] = await Promise.all([currentAccount(), listConversations()]);
     const chats = page.items.filter((row) => !row.hidden).map(conversationOf);
-    set({ chats, status: "ready", activeId: chats[0]?.id ?? "" });
+    // На узком экране сначала виден только список: первый чат не открыт и не прочитан.
+    const wide = window.matchMedia("(min-width: 1024px)").matches;
+    set({ chats, status: "ready", activeId: wide ? (chats[0]?.id ?? "") : "" });
     await live(set, get).open(account.account_id);
-    if (chats[0]) await readChat(set, get, chats[0].id);
+    if (wide && chats[0]) await readChat(set, get, chats[0].id);
   } catch (error) {
     set({ status: "error" });
     toast.error("Не удалось загрузить сообщения", { description: String(error) });
@@ -80,19 +82,8 @@ export async function readChat(set: SetMessenger, get: GetMessenger, id: string)
     }));
     const last = messages.at(-1);
     if (last?.seq) {
-      await markRead(id, last.seq);
-      set((state) => ({
-        chats: state.chats.map((chat) =>
-          chat.id === id
-            ? {
-                ...chat,
-                messages: chat.messages.map((message) =>
-                  message.from === "me" && (message.seq ?? 0) <= (last.seq ?? 0) ? { ...message, read: true } : message,
-                ),
-              }
-            : chat,
-        ),
-      }));
+      // Это моё прочтение чужих сообщений: две галочки на моих ставит только собеседник (кадр read).
+      markSeen(set, get, id);
     }
   } catch (error) {
     toast.error("Не удалось загрузить переписку", { description: String(error) });

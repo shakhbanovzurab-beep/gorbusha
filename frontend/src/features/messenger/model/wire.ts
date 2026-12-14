@@ -1,6 +1,7 @@
 import type { components } from "@/lib/api/generated/schema";
 
 import type { Chat, Message, MessageContent } from "../domain/types";
+import { waveformFromBody } from "../domain/waveform";
 
 export type ConversationRow = components["schemas"]["ConversationOut"] & {
   /** New servers send the ordered list; older ones only the first pin. */
@@ -68,7 +69,12 @@ export function contentOf(row: {
     case "document":
       return { kind: "document", url, name, size: attachment?.size_bytes ?? 0 };
     case "audio":
-      return { kind: "audio", url, duration: number(row.body.duration) };
+      return {
+        kind: "audio",
+        url,
+        duration: number(row.body.duration),
+        waveform: waveformFromBody(row.body.waveform) ?? undefined,
+      };
     case "video_note":
       return { kind: "videoNote", url, duration: number(row.body.duration) };
     default:

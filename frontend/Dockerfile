@@ -40,6 +40,7 @@ COPY --link deploy/staging/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY --link deploy/staging/nginx/templates/ /etc/nginx/templates/
 COPY --link deploy/staging/nginx/gorbusha/ /etc/nginx/gorbusha/
 COPY --link --chmod=755 deploy/staging/nginx/entrypoint/05-gorbusha-rendered-dir.sh /docker-entrypoint.d/
+COPY --link --chmod=755 deploy/staging/nginx/entrypoint/15-gorbusha-download-host.envsh /docker-entrypoint.d/
 COPY --link --chmod=755 deploy/staging/nginx/entrypoint/25-gorbusha-optional-servers.sh /docker-entrypoint.d/
 COPY --link --from=build /out/csp-hashes.conf /etc/nginx/gorbusha/csp-hashes.conf
 COPY --link --from=build /src/frontend/dist/ /usr/share/nginx/html/app/

@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { cn } from "cn";
 import { Pause, Play } from "lucide-react";
 
 import { duration } from "./format";
 import { useMediaPlayback } from "./use-media-playback";
+import { useVoiceBars } from "./use-voice-bars";
 
 /** A Telegram-like player: play/pause, a waveform to seek, and the remaining time. */
 export function AudioPlayer({
@@ -14,8 +15,10 @@ export function AudioPlayer({
   uploading = false,
   uploadProgress = 0,
   messageId,
+  waveform,
 }: {
   messageId?: string;
+  waveform?: number[];
   url: string;
   seconds: number;
   onDark: boolean;
@@ -27,10 +30,7 @@ export function AudioPlayer({
   const [current, setCurrent] = useState(0);
   // Фактическая длительность из метаданных может уточнить известную длительность записи.
   const [loaded, setLoaded] = useState(0);
-  const bars = useMemo(
-    () => Array.from({ length: 34 }, (_, index) => 24 + ((index * 37 + url.length * 13) % 70)),
-    [url.length],
-  );
+  const bars = useVoiceBars(waveform, messageId, url);
   const length = Number.isFinite(loaded) && loaded > 0 ? loaded : seconds;
   const progress = length > 0 ? Math.min(1, current / length) : 0;
 
@@ -75,7 +75,7 @@ export function AudioPlayer({
                 onDark ? "bg-primary-foreground" : "bg-foreground",
                 passed ? "opacity-100" : "opacity-40",
               )}
-              style={{ height: `${height}%`, minHeight: 3 }}
+              style={{ height: `${height}%`, minHeight: 2 }}
             />
           );
         })}

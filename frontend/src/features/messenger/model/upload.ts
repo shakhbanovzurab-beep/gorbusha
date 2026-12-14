@@ -30,14 +30,19 @@ export function recordingName(mode: "voice" | "video", type: string): string {
 }
 
 /** A finished recording at once: the bubble shows it while its bytes upload in the background. */
-export function recordingContent(blob: Blob, seconds: number, mode: "voice" | "video"): MessageContent {
+export function recordingContent(
+  blob: Blob,
+  seconds: number,
+  mode: "voice" | "video",
+  waveform: number[] | null = null,
+): MessageContent {
   const type = blob.type || (mode === "voice" ? "audio/webm" : "video/webm");
   const file = new File([blob], recordingName(mode, type), { type });
   // The preview is revoked by revokeAttachmentUrl when the stored message replaces it.
   // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke
   const url = URL.createObjectURL(blob);
   return mode === "voice"
-    ? { kind: "audio", url, duration: seconds, pending: file }
+    ? { kind: "audio", url, duration: seconds, pending: file, ...(waveform ? { waveform } : {}) }
     : { kind: "videoNote", url, duration: seconds, pending: file };
 }
 

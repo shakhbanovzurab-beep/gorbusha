@@ -33,6 +33,9 @@ class MessageKind(StrEnum):
 TEXT_MAX: Final = 10_000
 CAPTION_MAX: Final = 1_000
 EDIT_WINDOW: Final = timedelta(hours=1)
+# Форма волны голосового: столбики 0..31, как их рисует пузырь; больше 100 — не форма, а данные.
+WAVEFORM_BARS: Final = 100
+WAVEFORM_TOP: Final = 31
 SINGLE_FILE: Final = frozenset({MessageKind.AUDIO, MessageKind.VIDEO_NOTE})
 
 
@@ -145,7 +148,21 @@ def _media_body(kind: MessageKind, body: dict[str, object], files: int) -> Messa
         if not 0 <= duration <= 300:
             raise MessageBodyError
         kept["duration"] = duration
+    if kind is MessageKind.AUDIO and body.get("waveform") is not None:
+        kept["waveform"] = _waveform(body["waveform"])
     return MessageContent(kind, kept, files)
+
+
+def _waveform(value: object) -> list[int]:
+    """The voice message's bars, each 0..31; anything else is refused."""
+    if not isinstance(value, list) or not 0 < len(value) <= WAVEFORM_BARS:
+        raise MessageBodyError
+    bars: list[int] = []
+    for bar in value:
+        if isinstance(bar, bool) or not isinstance(bar, int) or not 0 <= bar <= WAVEFORM_TOP:
+            raise MessageBodyError
+        bars.append(bar)
+    return bars
 
 
 def _coordinate(lat: object, lon: object) -> bool:

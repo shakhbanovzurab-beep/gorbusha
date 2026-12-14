@@ -1,4 +1,5 @@
 import { markMessagesRead, mergeMessage, removeMessages, setPinned, setPresence } from "./merge";
+import { markSeen } from "./reading";
 import { refreshChats } from "./refresh";
 import type { GetMessenger, SetMessenger } from "./state";
 import { TYPING_SHOWN_MS, withoutTyping } from "./typing";
@@ -20,6 +21,7 @@ export function handleFrame(set: SetMessenger, get: GetMessenger, frame: Record<
       chats: mergeMessage(state.chats, conversationId, message, state.activeId),
       typingUntil: message.from === "them" ? withoutTyping(state.typingUntil, conversationId) : state.typingUntil,
     }));
+    if (message.from === "them") markSeen(set, get, conversationId);
     return;
   }
   if (frame.type === "typing") {

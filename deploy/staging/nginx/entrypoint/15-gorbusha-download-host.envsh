@@ -1,0 +1,18 @@
+#!/bin/sh
+# Адрес хранилища для скачиваний (templates/conf.d/downloads-upstream.conf.template,
+# templates/gorbusha/downloads.conf.template) из GORBUSHA_DOWNLOAD_ORIGIN = https://host[:port]:
+#   GORBUSHA_DOWNLOAD_HOST    заголовок Host — ровно тот, для которого бэкенд подписал ссылку;
+#   GORBUSHA_DOWNLOAD_SNI     имя для TLS (SNI и проверка сертификата);
+#   GORBUSHA_DOWNLOAD_SERVER  host:port сервера в upstream.
+# Файл .envsh образ NGINX исполняет в своей оболочке до подстановки шаблонов.
+if [ -n "${GORBUSHA_DOWNLOAD_ORIGIN:-}" ]; then
+  _gorbusha_netloc="${GORBUSHA_DOWNLOAD_ORIGIN#*://}"
+  _gorbusha_netloc="${_gorbusha_netloc%%/*}"
+  export GORBUSHA_DOWNLOAD_HOST="$_gorbusha_netloc"
+  export GORBUSHA_DOWNLOAD_SNI="${_gorbusha_netloc%%:*}"
+  case "$_gorbusha_netloc" in
+    *:*) export GORBUSHA_DOWNLOAD_SERVER="$_gorbusha_netloc" ;;
+    *) export GORBUSHA_DOWNLOAD_SERVER="$_gorbusha_netloc:443" ;;
+  esac
+  unset _gorbusha_netloc
+fi

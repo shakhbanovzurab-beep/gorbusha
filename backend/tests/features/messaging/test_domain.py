@@ -75,3 +75,11 @@ def test_a_call_event_previews_its_media_and_outcome() -> None:
         content_of(MessageKind.CALL, {"media": "audio", "status": "missed"}, 1)
     with pytest.raises(MessageBodyError):
         content_of(MessageKind.CALL, {"media": "audio", "status": "ringing"}, 0)
+
+
+def test_a_voice_message_keeps_its_waveform_and_refuses_a_bad_one() -> None:
+    kept = content_of(MessageKind.AUDIO, {"duration": 7, "waveform": [0, 12, 31]}, 1)
+    assert kept.body == {"duration": 7, "waveform": [0, 12, 31]}
+    for bad in ([32], [-1], [], ["5"], [True], list(range(101))):
+        with pytest.raises(MessageBodyError):
+            content_of(MessageKind.AUDIO, {"duration": 7, "waveform": bad}, 1)

@@ -29,6 +29,10 @@ export interface MessengerState {
   /** Read older messages above the loaded ones; false when the beginning is reached. */
   loadOlder: (chatId: string) => Promise<boolean>;
   typing: (chatId: string) => void;
+  /** The person left the open chat (the list is on screen): new messages there stay unread. */
+  leave: () => void;
+  /** The open chat is on screen again: read it up to its newest message. */
+  seen: () => void;
   /** A fresh link for a media message whose signed link failed; null when there is none. */
   refreshMedia: (chatId: string, messageId: string) => Promise<string | null>;
   react: (chatId: string, messageId: string, emoji: string) => void;

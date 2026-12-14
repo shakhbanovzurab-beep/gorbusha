@@ -1,0 +1,15 @@
+# Хранилище для скачиваний через edge (templates/gorbusha/downloads.conf.template). Пул открытых
+# соединений: новое TLS-соединение к управляемому S3 не устанавливается примерно в каждом пятом
+# случае (замер 2026-12-14), а переиспользованное — уже установлено. Сервер записан трижды, чтобы
+# NGINX повторил неудавшееся подключение (proxy_next_upstream): GET скачивания идемпотентен.
+# Адрес переспрашивается у DNS, как у api и ws. Без GORBUSHA_DOWNLOAD_ORIGIN файл удаляется
+# (25-gorbusha-optional-servers.sh).
+upstream gorbusha_downloads {
+    zone gorbusha_downloads 64k;
+    resolver ${GORBUSHA_RESOLVER} valid=30s ipv6=off;
+    server ${GORBUSHA_DOWNLOAD_SERVER} resolve max_fails=0;
+    server ${GORBUSHA_DOWNLOAD_SERVER} resolve max_fails=0;
+    server ${GORBUSHA_DOWNLOAD_SERVER} resolve max_fails=0;
+    keepalive 16;
+    keepalive_timeout 50s;
+}

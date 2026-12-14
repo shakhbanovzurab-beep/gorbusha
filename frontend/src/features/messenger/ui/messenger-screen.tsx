@@ -21,6 +21,8 @@ export function MessengerScreen() {
   const togglePin = useMessengerStore((state) => state.togglePin);
   const toggleBlock = useMessengerStore((state) => state.toggleBlock);
   const removeChat = useMessengerStore((state) => state.removeChat);
+  const leave = useMessengerStore((state) => state.leave);
+  const seen = useMessengerStore((state) => state.seen);
   const requested = useSearchParams().get("chat");
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(Boolean(requested));
@@ -29,6 +31,15 @@ export function MessengerScreen() {
   useEffect(() => {
     init();
   }, [init]);
+
+  // Вернулся во вкладку — открытый чат дочитан, и собеседник видит вторую галочку.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") seen();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [seen]);
 
   useEffect(() => {
     if (status === "ready" && requested) ensureConversation(requested);
@@ -72,7 +83,15 @@ export function MessengerScreen() {
           </aside>
 
           <section className={cn("min-w-0 flex-1 flex-col", mobileOpen ? "flex" : "hidden lg:flex")}>
-            <ChatPane key={active.id} chat={active} chats={chats} onBack={() => setMobileOpen(false)} />
+            <ChatPane
+              key={active.id}
+              chat={active}
+              chats={chats}
+              onBack={() => {
+                setMobileOpen(false);
+                leave();
+              }}
+            />
           </section>
         </div>
       </div>

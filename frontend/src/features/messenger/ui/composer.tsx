@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import type { Chat, Message, MessageContent } from "../domain/types";
 import { useMessengerStore } from "../model/store";
 import { fileContent, recordingContent } from "../model/upload";
+import { recordingWaveform } from "../model/waveform";
 import { AttachMenu } from "./attach-menu";
 import { ComposerActions } from "./composer-actions";
 import { ComposerInput } from "./composer-input";
@@ -106,7 +107,8 @@ export function Composer({
       return;
     }
     // The bubble appears at once; the bytes upload behind it.
-    onSend(recordingContent(result.blob, result.seconds, mode));
+    const waveform = mode === "voice" ? await recordingWaveform(result.blob) : null;
+    onSend(recordingContent(result.blob, result.seconds, mode, waveform));
   };
 
   // Two minutes is the longest recording, not a reason to send it: it waits for the person.
@@ -119,20 +121,22 @@ export function Composer({
 
   useRecordingLimit(recorder.recording, () => void holdRecording());
 
+  const sendRecorded = async (kept: RecordedTake) => {
+    const waveform = kept.mode === "voice" ? await recordingWaveform(kept.blob) : null;
+    onSend(recordingContent(kept.blob, kept.seconds, kept.mode, waveform), {
+      // Не ушло — запись возвращается в поле ввода, а не пропадает.
+      onFailed: () => setRecorded(kept),
+    });
+    setRecorded(null);
+  };
+
   if (recorded) {
     return (
       <RecordedComposer
         recorded={recorded}
         onDiscard={() => setRecorded(null)}
         onRerecord={() => void beginRecording(recorded.mode)}
-        onSend={() => {
-          const kept = recorded;
-          onSend(recordingContent(kept.blob, kept.seconds, kept.mode), {
-            // Не ушло — запись возвращается в поле ввода, а не пропадает.
-            onFailed: () => setRecorded(kept),
-          });
-          setRecorded(null);
-        }}
+        onSend={() => void sendRecorded(recorded)}
       />
     );
   }

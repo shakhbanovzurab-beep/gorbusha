@@ -47,11 +47,17 @@ export function VideoNote({
     >
       <video
         ref={videoRef}
-        src={url}
+        // #t — браузер грузит начало и показывает первый кадр как превью, а не чёрный круг.
+        src={url ? `${url}#t=0.001` : url}
+        preload="metadata"
         playsInline
-        loop
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
+        onEnded={(event) => {
+          // Досмотрел — кружок сворачивается и встаёт на начало, без повтора по кругу.
+          event.currentTarget.currentTime = 0;
+          setPlaying(false);
+        }}
         className="size-full object-cover"
       />
       {uploading ? (

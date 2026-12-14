@@ -25,7 +25,10 @@ export function requestOf(
   if (!content.uploadId) return null;
   const attachment = { upload_id: content.uploadId };
   if (content.kind === "audio") {
-    return { ...common, kind: "audio", body: { duration: content.duration }, attachments: [attachment] };
+    const body = content.waveform
+      ? { duration: content.duration, waveform: content.waveform }
+      : { duration: content.duration };
+    return { ...common, kind: "audio", body, attachments: [attachment] };
   }
   if (content.kind === "videoNote") {
     return {

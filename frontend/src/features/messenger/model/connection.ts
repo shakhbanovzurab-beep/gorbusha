@@ -1,5 +1,6 @@
 import { listMessages } from "../api/messaging-api";
 import { handleFrame } from "./incoming";
+import { setLiveSocket } from "./live-socket";
 import { mergeHistory } from "./merge";
 import { MessagingSocket } from "./socket";
 import type { GetMessenger, SetMessenger } from "./state";
@@ -23,6 +24,7 @@ export function connectedSocket(set: SetMessenger, get: GetMessenger, refresh: (
     status: (open) => set({ connected: open }),
     resumed: () => void catchUp(set, get, refresh),
   });
+  setLiveSocket(socket);
   return socket;
 }
 
@@ -30,6 +32,7 @@ export function connectedSocket(set: SetMessenger, get: GetMessenger, refresh: (
 export function closeSocket(): void {
   socket?.close();
   socket = null;
+  setLiveSocket(null);
 }
 
 /** Tell the other side the person is typing, at most every three seconds per chat. */

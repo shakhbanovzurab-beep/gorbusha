@@ -88,6 +88,7 @@ function contentOf({ message, mine, onOpenMedia }: ContentProps): ReactNode {
         <AudioPlayer
           messageId={message.seq === undefined ? undefined : message.id}
           url={message.url}
+          waveform={message.waveform}
           seconds={message.duration}
           onDark={!mine}
           uploading={message.uploading}

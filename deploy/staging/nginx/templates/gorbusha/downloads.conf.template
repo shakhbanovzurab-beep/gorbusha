@@ -2,14 +2,18 @@
 # https://{домен}/dl{путь подписанной ссылки бакета}?{подпись}; edge передаёт бакету
 # остаток запроса байт в байт ($gorbusha_download_path из nginx.conf: сырой $request_uri, без
 # декодирования и нормализации, иначе подпись не сойдётся). Бакет один (ADR 0094):
-#   GORBUSHA_DOWNLOAD_ORIGIN — scheme://host[:port] хранилища.
+#   GORBUSHA_DOWNLOAD_ORIGIN — scheme://host[:port] хранилища; из него
+#   entrypoint/15-gorbusha-download-host.envsh выводит Host, SNI и сервер upstream.
 # Без них файл удаляется до старта (25-gorbusha-optional-servers.sh), и ссылки идут прямо в бакет.
 location ^~ /dl/ {
     if ($gorbusha_download_path = "") {
         return 404;
     }
     otel_trace $gorbusha_otel_trace;
-    proxy_pass ${GORBUSHA_DOWNLOAD_ORIGIN}$gorbusha_download_path;
+    proxy_pass https://gorbusha_downloads$gorbusha_download_path;
+    # Host — тот, для которого подписана ссылка; SNI и сертификат — того же хранилища.
+    proxy_set_header Host ${GORBUSHA_DOWNLOAD_HOST};
+    proxy_ssl_name ${GORBUSHA_DOWNLOAD_SNI};
     include /etc/nginx/gorbusha/download-proxy.conf;
     add_header X-Robots-Tag "${GORBUSHA_ROBOTS_TAG}" always;
 }
