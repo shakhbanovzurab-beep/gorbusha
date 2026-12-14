@@ -8,8 +8,16 @@ export type MessageContent =
   | { kind: "document"; url: string; name: string; size: number; uploadId?: string; pending?: File }
   // `pending` — the bytes of a file or a recording that is already on screen and still
   // uploading: the bubble shows at once, the upload goes on in the background.
-  | { kind: "audio"; url: string; duration: number; uploadId?: string; pending?: File; waveform?: number[] }
-  | { kind: "videoNote"; url: string; duration: number; uploadId?: string; pending?: File }
+  | {
+      kind: "audio";
+      url: string;
+      duration: number;
+      uploadId?: string;
+      pending?: File;
+      waveform?: number[];
+      transcript?: string;
+    }
+  | { kind: "videoNote"; url: string; duration: number; uploadId?: string; pending?: File; transcript?: string }
   | { kind: "location"; lat: number; lon: number; accuracy?: number }
   | { kind: "call"; media: "audio" | "video"; status: "ended" | "missed" | "declined"; duration: number };
 

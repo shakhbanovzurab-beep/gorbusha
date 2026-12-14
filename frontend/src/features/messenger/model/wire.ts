@@ -35,6 +35,8 @@ export interface SocketMessage {
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
+const transcriptOf = (body: Record<string, unknown>) =>
+  typeof body.transcript === "string" ? body.transcript : undefined;
 const number = (value: unknown, fallback = 0) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 
@@ -74,9 +76,10 @@ export function contentOf(row: {
         url,
         duration: number(row.body.duration),
         waveform: waveformFromBody(row.body.waveform) ?? undefined,
+        transcript: transcriptOf(row.body),
       };
     case "video_note":
-      return { kind: "videoNote", url, duration: number(row.body.duration) };
+      return { kind: "videoNote", url, duration: number(row.body.duration), transcript: transcriptOf(row.body) };
     default:
       return { kind: "text", text: text(row.body.text) };
   }

@@ -371,6 +371,7 @@
     "POST /v1/conversations/{conversation_id}/messages/delete",
     "POST /v1/conversations/{conversation_id}/messages/{message_id}/pin",
     "POST /v1/conversations/{conversation_id}/messages/{message_id}/react",
+    "POST /v1/conversations/{conversation_id}/messages/{message_id}/transcript",
     "POST /v1/conversations/{conversation_id}/read",
     "POST /v1/drafts",
     "POST /v1/drafts/{draft_id}/items",

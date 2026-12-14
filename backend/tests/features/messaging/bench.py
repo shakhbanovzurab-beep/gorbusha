@@ -24,7 +24,9 @@ from gorbusha.features.files.contracts.held_objects import (
 from gorbusha.features.identity.contracts import (
     ACCOUNT_PROFILE_READER,
     AUTHENTICATOR,
+    CONSENT_READER,
     AccountProfileReader,
+    ConsentReader,
 )
 from gorbusha.features.identity.contracts.avatars import AVATAR_URLS, AvatarUrlReader
 from gorbusha.features.messaging.application.attachment_releases import MessageAttachmentReleases
@@ -171,6 +173,14 @@ def seal_with_test_key() -> BodySeal:
     return BodySeal(FernetKeyRing(SecretStr(Fernet.generate_key().decode())), enabled=True)
 
 
+class Consenting:
+    """Every person consents to providers abroad: transcription may run (ADR 0099)."""
+
+    async def cross_border(self, session: object, user_id: uuid.UUID) -> bool:
+        del session, user_id
+        return True
+
+
 class NobodyOnline:
     """No socket is open in these tests."""
 
@@ -227,6 +237,7 @@ async def messaging(db: DatabaseAccess) -> Messaging:
             AVATAR_URLS.bind(cast("AvatarUrlReader", profiles)),
             HELD_OBJECTS.bind(cast("HeldObjects", held)),
             AUTHENTICATOR.bind(BearerOfTheTest()),
+            CONSENT_READER.bind(cast("ConsentReader", Consenting())),
         ]
     )
     outbox = EventOutbox(EventTypes(MESSAGING_EVENTS))

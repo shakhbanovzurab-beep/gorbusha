@@ -33,6 +33,8 @@ export interface MessengerState {
   leave: () => void;
   /** The open chat is on screen again: read it up to its newest message. */
   seen: () => void;
+  /** The text of a voice message or a video note in a chat. */
+  transcribe: (chatId: string, messageId: string) => Promise<string>;
   /** A fresh link for a media message whose signed link failed; null when there is none. */
   refreshMedia: (chatId: string, messageId: string) => Promise<string | null>;
   react: (chatId: string, messageId: string, emoji: string) => void;

@@ -50,6 +50,14 @@
    a button returns to the newest; one emoji alone is large, two or three medium, four or more
    plain text.
 
+9. **Transcripts (2026-12-14).** «→A» beside a voice message or a video note asks
+   `POST /v1/conversations/{id}/messages/{message_id}/transcript`. The first request
+   downloads the file by its signed link, takes the sound out of a video note with `ffmpeg`
+   (mono Opus), transcribes it with `MESSAGING_TRANSCRIBE_MODEL`
+   (`openai/whisper-large-v3-turbo` on OpenRouter) through the AI port, keyed by the message,
+   and keeps the text in the sealed body (`transcript`, `transcript_language`); both sides
+   get it as `message.updated`, and later requests read it without another call.
+
 ## API surface
 
 `GET/POST /v1/conversations`; `GET/PATCH /v1/conversations/{id}`; `POST/DELETE

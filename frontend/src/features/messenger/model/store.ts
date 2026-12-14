@@ -8,6 +8,7 @@ import { edit, forward, pin, react, remove, removeChat, toggleBlock, togglePin }
 import { markSeen } from "./reading";
 import { discardSend, retrySend, sendContent } from "./send";
 import type { MessengerState } from "./state";
+import { transcribe } from "./transcripts";
 
 /** The live messenger: the API list and history, the socket's updates and optimistic sends. */
 export const useMessengerStore = create<MessengerState>((set, get) => ({
@@ -29,6 +30,7 @@ export const useMessengerStore = create<MessengerState>((set, get) => ({
   typing: (chatId) => sendTyping(chatId),
   leave: () => set({ activeId: "" }),
   seen: () => markSeen(set, get, get().activeId),
+  transcribe: (chatId, messageId) => transcribe(set, get, chatId, messageId),
   refreshMedia: (chatId, messageId) => refreshMediaLink(set, get, chatId, messageId),
   react: (chatId, messageId, emoji) => react(set, get, chatId, messageId, emoji),
   pinMessage: (chatId, messageId) => pin(set, get, chatId, messageId),

@@ -7,10 +7,9 @@ import { Download, FileText, Phone, Play, Video } from "lucide-react";
 
 import { emojiScale } from "../domain/emoji";
 import type { MediaItem, Message } from "../domain/types";
-import { AudioPlayer } from "./audio-player";
 import { duration as durationLabel, fileSize } from "./format";
 import { LocationCard } from "./location-card";
-import { VideoNote } from "./video-note";
+import { VideoNoteMessage, VoiceMessage } from "./recording-message";
 
 type ContentProps = {
   message: Message;
@@ -84,29 +83,10 @@ function contentOf({ message, mine, onOpenMedia }: ContentProps): ReactNode {
       );
 
     case "audio":
-      return (
-        <AudioPlayer
-          messageId={message.seq === undefined ? undefined : message.id}
-          url={message.url}
-          waveform={message.waveform}
-          seconds={message.duration}
-          onDark={!mine}
-          uploading={message.uploading}
-          uploadProgress={message.uploadProgress ?? 0}
-        />
-      );
+      return <VoiceMessage message={message} mine={mine} />;
 
     case "videoNote":
-      return (
-        <VideoNote
-          messageId={message.seq === undefined ? undefined : message.id}
-          url={message.url}
-          seconds={message.duration}
-          uploading={message.uploading}
-          progress={message.uploadProgress ?? 0}
-          mine={mine}
-        />
-      );
+      return <VideoNoteMessage message={message} mine={mine} />;
 
     case "document":
       return (

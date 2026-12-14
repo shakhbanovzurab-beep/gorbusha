@@ -2941,6 +2941,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/conversations/{conversation_id}/messages/{message_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transcribe
+         * @description The recording's text: made by the speech model on the first request, then kept.
+         */
+        post: operations["transcribe_v1_conversations__conversation_id__messages__message_id__transcript_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/support/tickets": {
         parameters: {
             query?: never;
@@ -18914,6 +18934,16 @@ export interface components {
             text: string;
         };
         /**
+         * TranscriptOut
+         * @description What the recording says, in the language the model heard.
+         */
+        TranscriptOut: {
+            /** Text */
+            text: string;
+            /** Language */
+            language?: string | null;
+        };
+        /**
          * TransitionIn
          * @description The next canonical status.
          */
@@ -25980,6 +26010,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttachmentLinkOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    transcribe_v1_conversations__conversation_id__messages__message_id__transcript_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

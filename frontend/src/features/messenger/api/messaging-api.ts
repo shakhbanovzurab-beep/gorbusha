@@ -180,3 +180,16 @@ export async function attachmentLink(id: string, messageId: string, attachmentId
     }),
   );
 }
+
+/** The text of a voice message or a video note: made on the first request, then kept. */
+export async function transcribeMessage(
+  id: string,
+  messageId: string,
+): Promise<{ text: string; language?: string | null }> {
+  return dataOf(
+    apiClient.POST("/v1/conversations/{conversation_id}/messages/{message_id}/transcript", {
+      headers: headers(),
+      params: { path: { conversation_id: id, message_id: messageId } },
+    }),
+  );
+}
