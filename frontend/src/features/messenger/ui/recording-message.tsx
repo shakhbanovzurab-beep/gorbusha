@@ -40,7 +40,7 @@ export function VideoNoteMessage({ message, mine }: { message: Recording<"videoN
   const transcript = useTranscript(storedId(message), message.transcript);
   return (
     <div className={cn("flex flex-col gap-1.5", mine ? "items-end" : "items-start")}>
-      <div className={cn("flex items-end gap-2", mine && "flex-row-reverse")}>
+      <div className="relative">
         <VideoNote
           messageId={storedId(message)}
           url={message.url}
@@ -49,7 +49,12 @@ export function VideoNoteMessage({ message, mine }: { message: Recording<"videoN
           progress={message.uploadProgress ?? 0}
           mine={mine}
         />
-        {storedId(message) ? <TranscriptButton state={transcript} onDark={false} /> : null}
+        {storedId(message) ? (
+          // «→A» в верхнем правом углу кружка.
+          <div className="absolute end-0 top-0 z-30">
+            <TranscriptButton state={transcript} onDark={false} />
+          </div>
+        ) : null}
       </div>
       {transcript.open ? (
         <TranscriptText
