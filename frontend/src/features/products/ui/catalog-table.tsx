@@ -2,7 +2,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { VirtualTable, type VirtualTableColumn } from "@/components/virtual-table";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
-import { CatalogRowDetails, CatalogRowMainCells } from "./catalog-row";
+import { CatalogRowMainCells } from "./catalog-row";
 import type { ColumnKey } from "./columns";
 
 interface CatalogTableProps {
@@ -11,21 +11,17 @@ interface CatalogTableProps {
   allSelected: boolean;
   onToggleAll: (checked: boolean) => void;
   onToggle: (key: string, checked: boolean) => void;
-  expanded: Set<string>;
-  onExpand: (key: string) => void;
   columns: Record<ColumnKey, boolean>;
   onOpen: (key: string) => void;
 }
 
-/** The catalogue table: virtualized rows, expandable into every supplier's offer. */
+/** The catalogue table: one flat virtualized row per product; a row opens the product's card. */
 export function CatalogTable({
   rows,
   selected,
   allSelected,
   onToggleAll,
   onToggle,
-  expanded,
-  onExpand,
   columns,
   onOpen,
 }: CatalogTableProps) {
@@ -42,12 +38,12 @@ export function CatalogTable({
       width: "40px",
     },
     { key: "index", header: "#", width: "40px", align: "end" },
-    { key: "product", header: "Товар", width: "auto" },
-    { key: "price", header: "Цена", width: "14%" },
-    ...(columns.offers ? [{ key: "offers", header: "Предложений", width: "9%", align: "end" } as const] : []),
-    ...(columns.stock ? [{ key: "stock", header: "Остаток", width: "8%", align: "end" } as const] : []),
-    ...(columns.sku ? [{ key: "sku", header: "Артикул", width: "12%" } as const] : []),
-    ...(columns.updated ? [{ key: "updated", header: "Обновлено", width: "10%", align: "start" } as const] : []),
+    { key: "product", header: "Товар", width: "minmax(280px, 1fr)" },
+    { key: "price", header: "Цена", width: "150px", align: "end" },
+    ...(columns.offers ? [{ key: "offers", header: "Страны", width: "170px" } as const] : []),
+    ...(columns.stock ? [{ key: "stock", header: "Остаток", width: "100px", align: "end" } as const] : []),
+    ...(columns.sku ? [{ key: "sku", header: "Артикул", width: "140px" } as const] : []),
+    ...(columns.updated ? [{ key: "updated", header: "Обновлено", width: "100px" } as const] : []),
   ];
 
   return (
@@ -56,21 +52,18 @@ export function CatalogTable({
       columns={tracks}
       rowKey={(row) => row.product.key}
       ariaLabel="Каталог товаров"
-      expanded={(row) => expanded.has(row.product.key)}
+      estimateSize={58}
+      onRowClick={(row) => onOpen(row.product.key)}
       rowClassName={(row) => (selected.has(row.product.key) ? "bg-muted/40" : undefined)}
       renderCells={(row, index) => (
         <CatalogRowMainCells
           row={row}
           index={index + 1}
-          open={expanded.has(row.product.key)}
           selected={selected.has(row.product.key)}
           columns={columns}
           onToggle={onToggle}
-          onExpand={onExpand}
-          onOpen={onOpen}
         />
       )}
-      renderDetails={(row) => <CatalogRowDetails row={row} />}
     />
   );
 }

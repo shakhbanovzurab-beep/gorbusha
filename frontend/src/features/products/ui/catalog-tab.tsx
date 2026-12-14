@@ -30,7 +30,6 @@ interface CatalogTabProps {
 export function CatalogTab({ rows, focusListId, onImport, onUpload, onRowUpdated }: CatalogTabProps) {
   const catalog = useCatalogFilters(rows, focusListId);
   const { selected, allSelected, toggle, toggleAll, clear } = useCatalogSelection(catalog.filtered);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const { mode, changeMode } = useCatalogMode();
   const [columns, setColumns] = useState<Record<ColumnKey, boolean>>(DEFAULT_COLUMNS);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
@@ -91,15 +90,6 @@ export function CatalogTab({ rows, focusListId, onImport, onUpload, onRowUpdated
         allSelected={allSelected}
         onToggleAll={toggleAll}
         onToggle={toggle}
-        expanded={expanded}
-        onExpand={(key) =>
-          setExpanded((previous) => {
-            const next = new Set(previous);
-            if (next.has(key)) next.delete(key);
-            else next.add(key);
-            return next;
-          })
-        }
         columns={columns}
         onOpen={setSheetKey}
         onResetFilters={catalog.resetFilters}

@@ -16,8 +16,6 @@ export function CatalogTabBody({
   allSelected,
   onToggleAll,
   onToggle,
-  expanded,
-  onExpand,
   columns,
   onOpen,
   onResetFilters,
@@ -30,8 +28,6 @@ export function CatalogTabBody({
   allSelected: boolean;
   onToggleAll: (checked: boolean) => void;
   onToggle: (key: string, checked: boolean) => void;
-  expanded: Set<string>;
-  onExpand: (key: string) => void;
   columns: Record<ColumnKey, boolean>;
   onOpen: (key: string) => void;
   onResetFilters: () => void;
@@ -48,8 +44,6 @@ export function CatalogTabBody({
           allSelected={allSelected}
           onToggleAll={onToggleAll}
           onToggle={onToggle}
-          expanded={expanded}
-          onExpand={onExpand}
           columns={columns}
           onOpen={onOpen}
         />
