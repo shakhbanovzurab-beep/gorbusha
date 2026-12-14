@@ -14,15 +14,14 @@ import { Composer } from "./composer";
 import { EditMessageDialog } from "./edit-message-dialog";
 import { ForwardDialog } from "./forward-dialog";
 import { MediaViewer } from "./media-viewer";
-import { canEditMessage, type MessageActions } from "./message-actions";
 import { MessageList } from "./message-list";
 import { PinnedBar } from "./pinned-bar";
 import { SelectionBar } from "./selection-bar";
+import { useMessageActions } from "./use-message-actions";
 
 /** One open conversation: header, pinned message, messages, composer and all message dialogs. */
 export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; onBack: () => void }) {
   const send = useMessengerStore((state) => state.send);
-  const react = useMessengerStore((state) => state.react);
   const pinMessage = useMessengerStore((state) => state.pinMessage);
   const focusMessage = useMessengerStore((state) => state.focusMessage);
   const loadPinned = useMessengerStore((state) => state.loadPinned);
@@ -67,45 +66,12 @@ export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; o
       return next;
     });
 
-  const actions: MessageActions = {
-    reply: (message) => {
-      setReply(message);
-      setEditing(null);
-      setSelectedIds(null);
-    },
-    pin: (message) => pinMessage(chat.id, message.id),
-    copy: (message) => {
-      if (message.kind !== "text") return;
-      if (!navigator.clipboard) {
-        toast.error("Буфер обмена недоступен");
-        return;
-      }
-      navigator.clipboard
-        .writeText(message.text)
-        .then(() => toast.success("Текст скопирован"))
-        .catch(() => toast.error("Не удалось скопировать текст"));
-    },
-    forward: (message) => setForwarding([message]),
-    edit: (message) => {
-      if (canEditMessage(message)) {
-        setEditing(message);
-        setReply(null);
-        setSelectedIds(null);
-      } else {
-        toast.error("Изменить можно только сообщение не старше часа");
-      }
-    },
-    remove: (message) => {
-      deleteMessages(chat.id, [message.id]);
-      toast.success("Сообщение удалено");
-    },
-    select: (message) => {
-      setSelectedIds(new Set([message.id]));
-      setReply(null);
-      setEditing(null);
-    },
-    react: (message, emoji) => react(chat.id, message.id, emoji),
-  };
+  const actions = useMessageActions(chat.id, {
+    setReply,
+    setEditing,
+    setSelectedIds,
+    setForwarding: (message) => setForwarding([message]),
+  });
 
   const selectedMessages = selectedIds ? chat.messages.filter((message) => selectedIds.has(message.id)) : [];
   const forwardTargets = chats.filter((target) => target.id !== chat.id);

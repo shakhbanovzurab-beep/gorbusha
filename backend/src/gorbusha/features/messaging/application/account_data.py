@@ -11,16 +11,16 @@ from collections.abc import AsyncIterator
 from typing import Final, cast
 from uuid import UUID
 
-from sqlalchemy import Table, delete, exists, func, or_, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import Table, delete, exists, or_, select
 
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
-from gorbusha.core.db.person_rows import PersonRows, person_lines
+from gorbusha.core.db.person_rows import PAGE_ROWS, PersonRows, json_lines, person_lines
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS
+from gorbusha.features.messaging.application.message_store import refresh_last
 from gorbusha.features.messaging.infrastructure.records import (
     Conversation,
     ConversationRead,
@@ -29,6 +29,7 @@ from gorbusha.features.messaging.infrastructure.records import (
     MessageAttachmentRelease,
     MessageReaction,
 )
+from gorbusha.features.messaging.infrastructure.sealing import BodySeal
 
 OWNER: Final = "messaging"
 MESSAGING_ACCOUNT_DATA: Final = AccountDataSpec(
@@ -41,13 +42,9 @@ MESSAGING_ACCOUNT_DATA: Final = AccountDataSpec(
         TableCoverage("message_attachment_releases", Treatment.EXPIRES),
     ),
 )
+# Сообщения выгружаются отдельно: тело раскрывается из шифртекста (ADR 0099).
+MESSAGE_COLUMNS: Final = ("id", "conversation_id", "seq", "kind", "created_at")
 EXPORTED: Final = (
-    PersonRows(
-        cast("Table", Message.__table__),
-        ("id", "conversation_id", "seq", "kind", "body", "created_at"),
-        key="id",
-        person="sender_user_id",
-    ),
     PersonRows(
         cast("Table", MessageAttachment.__table__),
         ("id", "message_id", "conversation_id", "name", "content_type", "size_bytes", "created_at"),
@@ -76,9 +73,10 @@ TABLES: Final = (
 class MessagingAccountData:
     """The `core.account_data_handlers` binding of messaging."""
 
-    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory, *, seal: BodySeal) -> None:
         self._transactions = transactions
         self._ports = ports
+        self._seal = seal
 
     @property
     def owner(self) -> str:
@@ -87,6 +85,7 @@ class MessagingAccountData:
     async def export(self, account: AccountRef) -> AsyncIterator[ExportFile]:
         """One JSON Lines file per personal table."""
         scope = TenancyScope(account.user_id)
+        yield ExportFile("messages.jsonl", self._message_lines(account.user_id))
         for rows in EXPORTED:
             yield ExportFile(
                 f"{rows.table.name}.jsonl",
@@ -184,32 +183,33 @@ class MessagingAccountData:
         self, account: AccountRef, store_org_id: UUID, conversation_id: UUID
     ) -> None:
         async with self._transactions.begin(TenancyScope(account.user_id, store_org_id)) as session:
-            await _refresh_last(session, conversation_id)
+            row = await session.get(Conversation, conversation_id)
+            if row is not None:
+                await refresh_last(session, row, self._seal)
 
-
-async def _refresh_last(session: AsyncSession, conversation_id: UUID) -> None:
-    row = await session.get(Conversation, conversation_id)
-    if row is None:
-        return
-    highest = await session.scalar(
-        select(func.max(Message.seq)).where(Message.conversation_id == conversation_id)
-    )
-    last = await session.scalar(
-        select(Message)
-        .where(Message.conversation_id == conversation_id, Message.deleted_at.is_(None))
-        .order_by(Message.seq.desc())
-        .limit(1)
-    )
-    # Sequences of deleted messages stay spent, so the next send never reuses one.
-    row.last_seq = int(highest or 0)
-    row.last_message_at = last.created_at if last is not None else None
-    row.last_message_kind = last.kind if last is not None else None
-    row.last_message_text = _preview(last) if last is not None else ""
-    row.last_message_sender_org_id = last.sender_org_id if last is not None else None
-
-
-def _preview(message: Message | None) -> str:
-    if message is None:
-        return ""
-    text = message.body.get("text") or message.body.get("caption") or ""
-    return str(text)[:200]
+    async def _message_lines(self, user_id: UUID) -> AsyncIterator[bytes]:
+        """The person's messages with their opened bodies, one JSON object per line."""
+        columns = [getattr(Message, name) for name in MESSAGE_COLUMNS]
+        last: UUID | None = None
+        while True:
+            query = select(*columns, Message.body, Message.sealed_body).where(
+                Message.sender_user_id == user_id
+            )
+            if last is not None:
+                query = query.where(Message.id > last)
+            async with self._transactions.begin(TenancyScope(user_id), read_only=True) as session:
+                page = (await session.execute(query.order_by(Message.id).limit(PAGE_ROWS))).all()
+            if not page:
+                return
+            yield json_lines(
+                [
+                    {
+                        **dict(zip(MESSAGE_COLUMNS, row[: len(MESSAGE_COLUMNS)], strict=True)),
+                        "body": self._seal.open_body(row.body, row.sealed_body),
+                    }
+                    for row in page
+                ]
+            )
+            if len(page) < PAGE_ROWS:
+                return
+            last = page[-1].id

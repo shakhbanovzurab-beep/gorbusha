@@ -4,16 +4,13 @@ import { create } from "zustand";
 import { cameraEnabled, iceServers, requestMicrophone, stopStream } from "./call-peer";
 import { type CallStore, IDLE } from "./call-state";
 import { sendCallFrame } from "./call-transport";
+import { forgetCallKey, verifyCall } from "./call-verification";
 
 let peer: RTCPeerConnection | null = null;
 let pendingOffer: RTCSessionDescriptionInit | null = null;
 let pendingCandidates: RTCIceCandidateInit[] = [];
 let remoteReady = false;
 let ringTimer: number | null = null;
-
-function rememberCandidates(candidate: RTCIceCandidateInit): void {
-  pendingCandidates.push(candidate);
-}
 
 async function flushCandidates(): Promise<void> {
   const connection = peer;
@@ -43,6 +40,7 @@ function buildPeer(): RTCPeerConnection {
   connection.onconnectionstatechange = () => {
     if (connection.connectionState === "connected") {
       useCallStore.setState({ status: "active", startedAt: Date.now() });
+      void verifyCall(connection, useCallStore.getState().callId);
     } else if (connection.connectionState === "failed") {
       toast.error("Связь прервалась");
       finish(false);
@@ -79,6 +77,7 @@ function finish(notify: boolean): void {
   pendingOffer = null;
   pendingCandidates = [];
   remoteReady = false;
+  forgetCallKey();
   useCallStore.setState(IDLE);
 }
 
@@ -194,7 +193,7 @@ export const callRuntime = {
   },
   candidate: (candidate: RTCIceCandidateInit) => {
     if (peer !== null && remoteReady) void peer.addIceCandidate(candidate).catch(() => undefined);
-    else rememberCandidates(candidate);
+    else pendingCandidates.push(candidate);
   },
   finish: (notify: boolean) => finish(notify),
 };

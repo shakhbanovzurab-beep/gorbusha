@@ -1,5 +1,4 @@
-import { cn } from "cn";
-import { ChevronLeft, Lock, Phone, Pin, Video } from "lucide-react";
+import { ChevronLeft, Phone, Pin, Video } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +9,7 @@ import type { Chat } from "../domain/types";
 import { useCallStore } from "../model/call";
 import { hasCallTransport } from "../model/call-transport";
 import { ChatAvatar } from "./chat-avatar";
+import { ChatStatus } from "./chat-status";
 
 /** The open conversation's header: who it is, whether they are online, and a real call link. */
 export function ChatHeader({ chat, onBack }: { chat: Chat; onBack: () => void }) {
@@ -39,19 +39,7 @@ export function ChatHeader({ chat, onBack }: { chat: Chat; onBack: () => void })
           <span className="truncate">{chat.name}</span>
           {chat.pinned ? <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-label="Закреплён" /> : null}
         </p>
-        <p
-          className={cn(
-            "flex items-center gap-1 truncate text-xs",
-            chat.blocked
-              ? "text-destructive"
-              : chat.online
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-muted-foreground",
-          )}
-        >
-          {chat.blocked ? <Lock className="size-3" aria-hidden="true" /> : null}
-          {chat.blocked ? "заблокирован" : chat.online ? "в сети" : "был(а) недавно"}
-        </p>
+        <ChatStatus chat={chat} />
       </div>
       {chat.blocked ? null : (
         <DropdownMenu>

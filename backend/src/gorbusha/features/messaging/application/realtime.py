@@ -1,8 +1,11 @@
-"""Conversation topics on Valkey: the REST and socket paths publish; every socket listens (G4.4).
+"""Account topics on Valkey: the REST and socket paths publish; every socket listens (G4.4).
 
-The database is the source of truth; a topic only accelerates the live delivery. A publish
-that fails is logged nowhere and changes nothing: the next REST history read returns the
-message anyway.
+Each frame of a conversation goes to the topic of both its accounts, and a socket listens to
+its own account's topic from `hello` on (ADR 0099). So a conversation the other side has
+never opened, or has hidden, reaches it with its first message or call, and a socket needs
+one subscription, not one per conversation. The database is the source of truth; a topic
+only accelerates the live delivery. A publish that fails changes nothing: the next REST
+history read returns the message anyway.
 """
 
 import json
@@ -15,14 +18,15 @@ from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
 from gorbusha.core.kv.keys import build_key
+from gorbusha.features.messaging.application.conversation_models import Parties
 from gorbusha.features.messaging.application.facts import MessageFacts
 
 log = structlog.stdlib.get_logger(__name__)
 
 
-def channel(conversation_id: UUID) -> str:
-    """The topic of one conversation."""
-    return build_key("messaging", "conv", str(conversation_id))
+def account_channel(org_id: UUID) -> str:
+    """The topic of one account: the frames of every conversation it is in."""
+    return build_key("messaging", "account", str(org_id))
 
 
 def message_frame(conversation_id: UUID, facts: MessageFacts) -> dict[str, Any]:
@@ -69,18 +73,18 @@ class MessageTopics:
     def __init__(self, valkey: Redis) -> None:
         self._valkey = valkey
 
-    async def message(self, conversation_id: UUID, facts: MessageFacts) -> None:
-        await self._publish(channel(conversation_id), message_frame(conversation_id, facts))
+    async def message(self, parties: Parties, conversation_id: UUID, facts: MessageFacts) -> None:
+        await self._publish(parties.accounts, message_frame(conversation_id, facts))
 
-    async def updated(self, conversation_id: UUID, facts: MessageFacts) -> None:
+    async def updated(self, parties: Parties, conversation_id: UUID, facts: MessageFacts) -> None:
         """An edit or a reaction on an existing message."""
         frame = message_frame(conversation_id, facts)
-        await self._publish(channel(conversation_id), {**frame, "type": "message.updated"})
+        await self._publish(parties.accounts, {**frame, "type": "message.updated"})
 
-    async def deleted(self, conversation_id: UUID, ids: Iterable[UUID]) -> None:
+    async def deleted(self, parties: Parties, conversation_id: UUID, ids: Iterable[UUID]) -> None:
         """The author hid some messages."""
         await self._publish(
-            channel(conversation_id),
+            parties.accounts,
             {
                 "type": "message.deleted",
                 "conversation_id": str(conversation_id),
@@ -88,10 +92,12 @@ class MessageTopics:
             },
         )
 
-    async def pinned(self, conversation_id: UUID, message_ids: Sequence[UUID]) -> None:
+    async def pinned(
+        self, parties: Parties, conversation_id: UUID, message_ids: Sequence[UUID]
+    ) -> None:
         """The conversation's pinned messages changed, in their order."""
         await self._publish(
-            channel(conversation_id),
+            parties.accounts,
             {
                 "type": "conversation.pinned",
                 "conversation_id": str(conversation_id),
@@ -101,13 +107,15 @@ class MessageTopics:
             },
         )
 
-    async def call(self, conversation_id: UUID, frame: dict[str, Any]) -> None:
+    async def call(self, parties: Parties, frame: dict[str, Any]) -> None:
         """Relay one call-signalling frame; media never reaches the server."""
-        await self._publish(channel(conversation_id), frame)
+        await self._publish(parties.accounts, frame)
 
-    async def read(self, conversation_id: UUID, user_id: UUID, org_id: UUID, seq: int) -> None:
+    async def read(
+        self, parties: Parties, conversation_id: UUID, user_id: UUID, org_id: UUID, seq: int
+    ) -> None:
         await self._publish(
-            channel(conversation_id),
+            parties.accounts,
             {
                 "type": "read",
                 "conversation_id": str(conversation_id),
@@ -117,9 +125,12 @@ class MessageTopics:
             },
         )
 
-    async def typing(self, conversation_id: UUID, user_id: UUID, org_id: UUID) -> None:
+    async def typing(
+        self, parties: Parties, conversation_id: UUID, user_id: UUID, org_id: UUID
+    ) -> None:
+        """Someone of this account is typing; only the other side's topic needs it."""
         await self._publish(
-            channel(conversation_id),
+            (parties.counterpart(org_id),),
             {
                 "type": "typing",
                 "conversation_id": str(conversation_id),
@@ -128,19 +139,20 @@ class MessageTopics:
             },
         )
 
-    async def presence(
-        self, conversation_ids: Iterable[UUID], org_id: UUID, *, online: bool
-    ) -> None:
-        frame = {
-            "type": "presence",
-            "account_id": str(org_id),
-            "online": online,
-        }
-        for conversation_id in conversation_ids:
-            await self._publish(channel(conversation_id), frame)
+    async def presence(self, counterparts: Iterable[UUID], org_id: UUID, *, online: bool) -> None:
+        """This account came online or left; each account it talks to hears it once."""
+        frame = {"type": "presence", "account_id": str(org_id), "online": online}
+        await self._publish(set(counterparts), frame)
 
-    async def _publish(self, topic: str, frame: dict[str, Any]) -> None:
+    async def _publish(self, accounts: Iterable[UUID], frame: dict[str, Any]) -> None:
+        topics = [account_channel(org_id) for org_id in accounts]
+        if not topics:
+            return
+        payload = json.dumps(frame, ensure_ascii=False)
         try:
-            await self._valkey.publish(topic, json.dumps(frame, ensure_ascii=False))
+            async with self._valkey.pipeline(transaction=False) as pipeline:
+                for topic in topics:
+                    await pipeline.publish(topic, payload)
+                await pipeline.execute()
         except RedisError, TimeoutError, OSError:
-            log.warning("Кадр сокета не опубликован", topic=topic)
+            log.warning("Кадр сокета не опубликован", frame_type=frame.get("type"))

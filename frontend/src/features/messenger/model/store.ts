@@ -1,8 +1,10 @@
 import { create } from "zustand";
 
 import { ensureConversation, focusMessage, initialize, loadPinned, readChat } from "./actions";
+import { sendTyping } from "./connection";
+import { loadOlder } from "./history";
 import { edit, forward, pin, react, remove, removeChat, toggleBlock, togglePin } from "./message-actions";
-import { sendContent } from "./send";
+import { discardSend, retrySend, sendContent } from "./send";
 import type { MessengerState } from "./state";
 
 /** The live messenger: the API list and history, the socket's updates and optimistic sends. */
@@ -13,11 +15,16 @@ export const useMessengerStore = create<MessengerState>((set, get) => ({
   role: null,
   connected: false,
   accountId: null,
+  typingUntil: {},
 
   init: () => void initialize(set, get),
   ensureConversation: (requested) => void ensureConversation(set, get, requested),
   select: (id) => void readChat(set, get, id),
   send: (chatId, content, options) => sendContent(set, get, chatId, content, options),
+  retry: (chatId, clientId) => retrySend(set, get, chatId, clientId),
+  discard: (chatId, clientId) => discardSend(set, get, chatId, clientId),
+  loadOlder: (chatId) => loadOlder(set, get, chatId),
+  typing: (chatId) => sendTyping(chatId),
   react: (chatId, messageId, emoji) => react(set, get, chatId, messageId, emoji),
   pinMessage: (chatId, messageId) => pin(set, get, chatId, messageId),
   focusMessage: (chatId, message) => focusMessage(set, get, chatId, message),

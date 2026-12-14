@@ -12,21 +12,27 @@ export async function uploadAttachment(file: File, onSent: (bytes: number) => vo
   return uploadFile(file, browserUploadPorts("message_attachment"), onSent);
 }
 
-/** The message a picked file sends, after its bytes are in the bucket. */
-export async function attachmentMessage(file: File, kind: "image" | "video" | "document"): Promise<MessageContent> {
-  const uploadId = await uploadAttachment(file);
+/** A picked file at once: the bubble shows its local preview while the bytes upload behind it. */
+export function fileContent(file: File, kind: "image" | "video" | "document"): MessageContent {
   // The preview is revoked by revokeAttachmentUrl when the stored message replaces it.
   // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke
   const url = URL.createObjectURL(file);
-  if (kind === "document") return { kind, url, name: file.name, size: file.size, uploadId };
-  return { kind, url, name: file.name, uploadId };
+  if (kind === "document") return { kind, url, name: file.name, size: file.size, pending: file };
+  return { kind, url, name: file.name, pending: file };
+}
+
+/** The file name a recording is stored under: its extension follows the browser's container. */
+export function recordingName(mode: "voice" | "video", type: string): string {
+  const base = mode === "voice" ? "voice-message" : "video-note";
+  if (type.includes("mp4")) return `${base}.${mode === "voice" ? "m4a" : "mp4"}`;
+  if (type.includes("ogg")) return `${base}.ogg`;
+  return `${base}.webm`;
 }
 
 /** A finished recording at once: the bubble shows it while its bytes upload in the background. */
 export function recordingContent(blob: Blob, seconds: number, mode: "voice" | "video"): MessageContent {
-  const name = mode === "voice" ? "voice-message.webm" : "video-note.webm";
   const type = blob.type || (mode === "voice" ? "audio/webm" : "video/webm");
-  const file = new File([blob], name, { type });
+  const file = new File([blob], recordingName(mode, type), { type });
   // The preview is revoked by revokeAttachmentUrl when the stored message replaces it.
   // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke
   const url = URL.createObjectURL(blob);
@@ -35,13 +41,17 @@ export function recordingContent(blob: Blob, seconds: number, mode: "voice" | "v
     : { kind: "videoNote", url, duration: seconds, pending: file };
 }
 
-/** The recording after its bytes are in the bucket: the upload's id is the message's handle. */
+/** Whether the content still has local bytes to upload before it can be sent. */
+export function hasPendingBytes(content: MessageContent): boolean {
+  return "pending" in content && content.pending !== undefined && !content.uploadId;
+}
+
+/** The content after its bytes are in the bucket: the upload's id is the message's handle. */
 export async function uploaded(
   content: MessageContent,
   onProgress: (fraction: number) => void = () => undefined,
 ): Promise<MessageContent> {
-  if (content.kind !== "audio" && content.kind !== "videoNote") return content;
-  if (content.uploadId || !content.pending) return content;
+  if (!("pending" in content) || content.uploadId || !content.pending) return content;
   const size = Math.max(1, content.pending.size);
   const uploadId = await uploadAttachment(content.pending, (sent) => onProgress(Math.min(1, sent / size)));
   return { ...content, uploadId };

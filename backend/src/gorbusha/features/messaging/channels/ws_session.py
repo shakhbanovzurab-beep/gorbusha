@@ -1,10 +1,12 @@
-"""A person's conversation socket from `hello` to its end (G4.4).
+"""A person's conversation socket from `hello` to its end (G4.4, ADR 0099).
 
-After the one-use ticket, identity names the person and workspaces names the account.
-`subscribe` checks the conversation belongs to the account, then joins its Valkey topic;
-`send` persists through the same application service as REST, which publishes the message;
-`read` and `typing` publish their frames. Presence is a Valkey key with a TTL, published to
-the account's conversations when the first socket opens or the last one closes. REST is the
+After the one-use ticket, identity names the person and workspaces names the account. The
+socket listens to its account's Valkey topic, which carries every frame of every
+conversation the account is in, including one it has never opened. `subscribe` is kept for
+older clients and only acknowledges. `send` persists through the same application service
+as REST, which publishes the message; `read`, `typing` and the call signals check the
+conversation belongs to the account first. Presence is a Valkey key with a TTL, published to
+the accounts it talks to when the first socket opens or the last one closes. REST is the
 source of truth: a reconnecting client asks history for the messages after its last `seq`.
 """
 
@@ -12,6 +14,7 @@ import asyncio
 import contextlib
 import json
 from dataclasses import dataclass
+from http import HTTPStatus
 from typing import Any
 from uuid import UUID
 
@@ -33,23 +36,30 @@ from gorbusha.core.web.sockets import (
 )
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.identity.contracts.sockets import socket_principal
-from gorbusha.features.messaging.application.conversation_models import Actor
+from gorbusha.features.messaging.application.conversation_models import Actor, Parties
 from gorbusha.features.messaging.application.conversations import Conversations
-from gorbusha.features.messaging.application.messages import (
-    FromFile,
-    FromUpload,
-    IncomingMessage,
-    Messages,
-)
+from gorbusha.features.messaging.application.message_sending import IncomingMessage
+from gorbusha.features.messaging.application.messages import Messages
 from gorbusha.features.messaging.application.presence import Presence
-from gorbusha.features.messaging.application.realtime import MessageTopics, channel
+from gorbusha.features.messaging.application.realtime import MessageTopics, account_channel
 from gorbusha.features.messaging.application.tickets import Tickets
+from gorbusha.features.messaging.channels.ws_calls import CALL_FRAMES, CallRelay
+from gorbusha.features.messaging.channels.ws_frames import (
+    optional_text,
+    optional_uuid,
+    positive,
+    send_error,
+    sources,
+    uuid_of,
+)
 from gorbusha.features.messaging.domain.messages import MessageKind
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, Permission, choose_account
 
 ROUTE = "/v1/ws/messaging"
 FRAME_MAX = 64 * 1024
 IDLE_SECONDS = 75
+# Стороны беседы не меняются; кэш на сокет экономит запрос на каждый кадр ICE и typing.
+PARTIES_CACHED = 512
 log = structlog.stdlib.get_logger(__name__)
 
 
@@ -79,6 +89,7 @@ class MessagingSessions:
         self._topics = parts.topics
         self._valkey = parts.valkey
         self._tickets = parts.tickets
+        self._calls = CallRelay(parts.topics, parts.messages)
 
     async def serve(self, socket: GatewaySocket) -> None:
         """Run one conversation socket."""
@@ -98,12 +109,15 @@ class MessagingSessions:
             }
         )
         pubsub = self._valkey.pubsub(ignore_subscribe_messages=True)
+        await pubsub.subscribe(account_channel(actor.org_id))
         listener = asyncio.create_task(self._listen(socket, pubsub))
         await self._presence.joined(actor.org_id, actor.user_id)
         # A peer that was already online from another tab is still online: say so again.
-        await self._topics.presence(await self._conversations.ids(actor), actor.org_id, online=True)
+        counterparts = await self._conversations.counterparts(actor)
+        await self._topics.presence(counterparts, actor.org_id, online=True)
+        known: dict[UUID, Parties] = {}
         try:
-            await self._frames(socket, actor, pubsub)
+            await self._frames(socket, actor, known)
         finally:
             listener.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -112,7 +126,7 @@ class MessagingSessions:
                 await pubsub.aclose()  # type: ignore[no-untyped-call]
             if await self._presence.left(actor.org_id):
                 await self._topics.presence(
-                    await self._conversations.ids(actor), actor.org_id, online=False
+                    await self._conversations.counterparts(actor), actor.org_id, online=False
                 )
 
     async def _actor(self, principal: Principal, wanted: object) -> Actor:
@@ -134,7 +148,9 @@ class MessagingSessions:
             raise SocketRefusedError(close_code_for(refused.status), refused.code) from refused
         return Actor(membership.org_id, principal.user_id, membership.kind)
 
-    async def _frames(self, socket: GatewaySocket, actor: Actor, pubsub: PubSub) -> None:
+    async def _frames(
+        self, socket: GatewaySocket, actor: Actor, known: dict[UUID, Parties]
+    ) -> None:
         iterator = socket.frames()
         while True:
             try:
@@ -145,123 +161,72 @@ class MessagingSessions:
             except StopAsyncIteration:
                 return
             if isinstance(frame, bytes):
-                await _error(socket, "bad_frame")
+                await send_error(socket, "bad_frame")
                 continue
             if len(frame.encode()) > FRAME_MAX:
-                await _error(socket, "frame_too_large")
+                await send_error(socket, "frame_too_large")
                 continue
             await self._presence.touched(actor.org_id)
             try:
-                await self._frame(socket, actor, pubsub, frame)
+                await self._frame(socket, actor, known, frame)
             except AppError as refused:
-                await _error(socket, refused.code)
+                await send_error(socket, refused.code)
             except ValueError, KeyError, TypeError:
-                await _error(socket, "bad_frame")
+                await send_error(socket, "bad_frame")
 
-    async def _frame(self, socket: GatewaySocket, actor: Actor, pubsub: PubSub, text: str) -> None:
+    async def _frame(
+        self, socket: GatewaySocket, actor: Actor, known: dict[UUID, Parties], text: str
+    ) -> None:
         frame = json.loads(text)
         if not isinstance(frame, dict):
             raise ValueError("not an object")
-        match frame.get("type"):
-            case "ping":
-                await socket.send_json({"type": "pong"})
-            case "subscribe":
-                await self._subscribe(socket, actor, pubsub, frame)
-            case "send":
-                await self._send(actor, frame)
-            case "read":
-                await self._conversations.read(
-                    actor,
-                    _uuid(frame.get("conversation_id")),
-                    _positive(frame.get("seq")),
-                )
-            case "typing":
-                await self._topics.typing(
-                    _uuid(frame.get("conversation_id")),
-                    actor.user_id,
-                    actor.org_id,
-                )
-            case "call.invite" | "call.answer" | "call.ice" | "call.decline" | "call.end":
-                await self._call(actor, frame)
-            case _:
-                await _error(socket, "bad_frame")
+        kind = frame.get("type")
+        if kind == "ping":
+            await socket.send_json({"type": "pong"})
+        elif kind == "send":
+            await self._send(actor, frame)
+        elif kind == "read":
+            conversation_id = uuid_of(frame.get("conversation_id"))
+            await self._conversations.read(actor, conversation_id, positive(frame.get("seq")))
+        elif kind in {"subscribe", "typing"} or kind in CALL_FRAMES:
+            await self._conversation_frame(socket, actor, known, frame)
+        else:
+            await send_error(socket, "bad_frame")
 
-    async def _subscribe(
+    async def _conversation_frame(
         self,
         socket: GatewaySocket,
         actor: Actor,
-        pubsub: PubSub,
+        known: dict[UUID, Parties],
         frame: dict[str, Any],
     ) -> None:
-        conversation_id = _uuid(frame.get("conversation_id"))
-        try:
-            await self._conversations.get(actor, conversation_id)
-        except AppError as refused:
-            await _error(socket, refused.code)
+        """A frame about one conversation of the account: checked before anything is relayed."""
+        conversation_id = uuid_of(frame.get("conversation_id"))
+        parties = await self._parties(actor, known, conversation_id)
+        kind = frame["type"]
+        if kind == "subscribe":
+            await socket.send_json({"type": "subscribed", "conversation_id": str(conversation_id)})
             return
-        await pubsub.subscribe(channel(conversation_id))
-        await socket.send_json({"type": "subscribed", "conversation_id": str(conversation_id)})
-
-    async def _call(self, actor: Actor, frame: dict[str, Any]) -> None:
-        """Check the conversation and relay a WebRTC signal to both of its sides."""
-        conversation_id = _uuid(frame.get("conversation_id"))
-        call_id = _uuid(frame.get("call_id"))
-        await self._conversations.get(actor, conversation_id)
-        relay: dict[str, Any] = {
-            "type": str(frame["type"]),
-            "conversation_id": str(conversation_id),
-            "call_id": str(call_id),
-            "from": str(actor.org_id),
-        }
-        media = frame.get("media")
-        if media is not None:
-            relay["media"] = "video" if media == "video" else "audio"
-        sdp = frame.get("sdp")
-        if isinstance(sdp, str):
-            relay["sdp"] = sdp[:20_000]
-        candidate = frame.get("candidate")
-        if isinstance(candidate, dict):
-            relay["candidate"] = candidate
-        outcome = frame.get("outcome")
-        if outcome in {"ended", "missed", "declined"}:
-            relay["outcome"] = outcome
-        duration = frame.get("duration")
-        if isinstance(duration, int) and not isinstance(duration, bool):
-            relay["duration"] = max(0, min(duration, 86_400))
-        await self._topics.call(conversation_id, relay)
-        if frame["type"] in {"call.decline", "call.end"}:
-            await self._record_call(actor, conversation_id, call_id, relay)
-
-    async def _record_call(
-        self,
-        actor: Actor,
-        conversation_id: UUID,
-        call_id: UUID,
-        relay: dict[str, Any],
-    ) -> None:
-        """Leave one service message in the thread; signalling still succeeds if it cannot."""
-        outcome = (
-            "declined" if relay["type"] == "call.decline" else str(relay.get("outcome", "ended"))
-        )
-        if outcome not in {"ended", "missed", "declined"}:
-            outcome = "ended"
-        media = "video" if relay.get("media") == "video" else "audio"
-        duration = int(relay.get("duration", 0))
-        try:
-            await self._messages.send(
-                actor,
-                conversation_id,
-                IncomingMessage(
-                    f"call-{call_id}-{outcome}",
-                    MessageKind.CALL,
-                    {"media": media, "status": outcome, "duration": duration},
-                    None,
-                    None,
-                    (),
-                ),
-            )
-        except AppError:
+        if kind == "typing":
+            await self._topics.typing(parties, conversation_id, actor.user_id, actor.org_id)
             return
+        if kind == "call.invite":
+            facts = await self._conversations.get(actor, conversation_id)
+            if facts.counterpart.blocked:
+                raise AppError("conversation_blocked", HTTPStatus.FORBIDDEN)
+        await self._calls.relay(actor, parties, frame)
+
+    async def _parties(
+        self, actor: Actor, known: dict[UUID, Parties], conversation_id: UUID
+    ) -> Parties:
+        """The conversation's accounts; a foreign conversation is `conversation_not_found`."""
+        found = known.get(conversation_id)
+        if found is None:
+            found = await self._conversations.parties(actor, conversation_id)
+            if len(known) >= PARTIES_CACHED:
+                known.clear()
+            known[conversation_id] = found
+        return found
 
     async def _send(self, actor: Actor, frame: dict[str, Any]) -> None:
         body = frame.get("body") or {}
@@ -269,14 +234,14 @@ class MessagingSessions:
             raise ValueError("body is not an object")
         await self._messages.send(
             actor,
-            _uuid(frame.get("conversation_id")),
+            uuid_of(frame.get("conversation_id")),
             IncomingMessage(
                 str(frame["client_id"]),
                 MessageKind(str(frame["kind"])),
                 body,
-                _optional_uuid(frame.get("reply_to")),
-                _optional_text(frame.get("forwarded_from")),
-                _sources(frame.get("attachments")),
+                optional_uuid(frame.get("reply_to")),
+                optional_text(frame.get("forwarded_from")),
+                sources(frame.get("attachments")),
             ),
         )
 
@@ -285,7 +250,7 @@ class MessagingSessions:
             try:
                 item = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
             except RuntimeError:
-                # No subscription yet: the session subscribes on its first frame.
+                # Подписка ещё не установлена: сессия подписывается сразу после hello.
                 await asyncio.sleep(0.05)
                 continue
             except RedisError, OSError, TimeoutError:
@@ -297,44 +262,3 @@ class MessagingSessions:
                 data = data.decode()
             if isinstance(data, str):
                 await socket.send_json(json.loads(data))
-
-
-def _uuid(value: object) -> UUID:
-    return UUID(str(value))
-
-
-def _optional_uuid(value: object) -> UUID | None:
-    return None if value is None else _uuid(value)
-
-
-def _optional_text(value: object) -> str | None:
-    return None if value is None else str(value)[:120]
-
-
-def _positive(value: object) -> int:
-    number = int(str(value))
-    if number < 0:
-        raise ValueError("negative")
-    return number
-
-
-def _sources(value: object) -> tuple[FromUpload | FromFile, ...]:
-    if value in (None, []):
-        return ()
-    if not isinstance(value, list):
-        raise ValueError("attachments is not a list")
-    sources: list[FromUpload | FromFile] = []
-    for item in value:
-        if not isinstance(item, dict):
-            raise ValueError("attachment is not an object")
-        if item.get("upload_id"):
-            sources.append(FromUpload(_uuid(item["upload_id"])))
-        elif item.get("file_id"):
-            sources.append(FromFile(_uuid(item["file_id"])))
-        else:
-            raise ValueError("attachment has no source")
-    return tuple(sources)
-
-
-async def _error(socket: GatewaySocket, code: str) -> None:
-    await socket.send_json({"type": "error", "code": code})

@@ -1,6 +1,7 @@
-import { refreshChats } from "./actions";
 import { markMessagesRead, mergeMessage, removeMessages, setPinned, setPresence } from "./merge";
+import { refreshChats } from "./refresh";
 import type { GetMessenger, SetMessenger } from "./state";
+import { TYPING_SHOWN_MS, withoutTyping } from "./typing";
 import type { SocketMessage } from "./wire";
 import { socketMessageOf } from "./wire";
 
@@ -17,7 +18,14 @@ export function handleFrame(set: SetMessenger, get: GetMessenger, frame: Record<
     const message = socketMessageOf(row, get().accountId);
     set((state) => ({
       chats: mergeMessage(state.chats, conversationId, message, state.activeId),
+      typingUntil: message.from === "them" ? withoutTyping(state.typingUntil, conversationId) : state.typingUntil,
     }));
+    return;
+  }
+  if (frame.type === "typing") {
+    if (String(frame.account_id ?? "") === get().accountId) return;
+    const conversationId = String(frame.conversation_id ?? "");
+    set((state) => ({ typingUntil: { ...state.typingUntil, [conversationId]: Date.now() + TYPING_SHOWN_MS } }));
     return;
   }
   if (frame.type === "message.deleted") {

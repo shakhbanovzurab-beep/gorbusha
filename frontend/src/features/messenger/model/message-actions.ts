@@ -10,8 +10,8 @@ import {
 } from "../api/messaging-api";
 import type { Message } from "../domain/types";
 import { readChat } from "./actions";
+import { forwardContent } from "./forward";
 import { mergeMessage, removeMessages, withConversation } from "./merge";
-import { forwardContent } from "./send";
 import type { GetMessenger, SetMessenger } from "./state";
 import { conversationOf, messageOf } from "./wire";
 

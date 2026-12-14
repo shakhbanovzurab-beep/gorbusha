@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.messaging.application.conversation_models import Actor
+from gorbusha.features.messaging.application.conversation_models import Actor, Parties
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.infrastructure.records import (
     Conversation,
@@ -20,6 +20,7 @@ from gorbusha.features.messaging.infrastructure.records import (
     Message,
     MessagePin,
 )
+from gorbusha.features.messaging.infrastructure.sealing import BodySeal
 from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
 
 
@@ -56,6 +57,20 @@ class ConversationFacts:
     hidden: bool
 
 
+@dataclass(frozen=True, slots=True)
+class ListSources:
+    """Where the list's live parts come from: presence, accounts and the at-rest seal."""
+
+    presence: PresenceReader
+    ports: PortDirectory
+    seal: BodySeal
+
+
+def parties_of(row: Conversation) -> Parties:
+    """The conversation's two accounts as the live frames address them."""
+    return Parties(row.store_org_id, row.supplier_org_id, row.store_name, row.supplier_name)
+
+
 def not_found() -> AppError:
     """No such conversation this account may read."""
     return AppError("conversation_not_found", HTTPStatus.NOT_FOUND)
@@ -81,16 +96,16 @@ async def conversation_facts(
     session: AsyncSession,
     rows: list[Conversation],
     actor: Actor,
-    presence: PresenceReader,
-    ports: PortDirectory,
+    sources: ListSources,
 ) -> tuple[ConversationFacts, ...]:
     """The list's rows with each account's pin, block, hide and unread state."""
+    presence, ports, seal = sources.presence, sources.ports, sources.seal
     org_id = actor.org_id
     user_id = actor.user_id
     ids = [row.id for row in rows]
     pins = await _pins(session, ids, org_id)
     pinned_messages = await _message_pins(session, ids)
-    hidden = await _hidden(session, ids, org_id)
+    hidden = await _hidden(session, rows, org_id)
     blocks = await _blocks(session, ids)
     unread = await _unread(session, ids, org_id, user_id)
     others = tuple({_counterpart(row, org_id) for row in rows})
@@ -123,7 +138,7 @@ async def conversation_facts(
                 blocked=blocks.get(row.id, False),
                 avatar_url=avatars.get(other),
             ),
-            last_message=_last(row, org_id),
+            last_message=_last(row, org_id, seal),
             pinned_message_id=row.pinned_message_id,
             pinned_message_ids=pinned_messages.get(row.id, ()),
             pinned=pins.get(row.id, False),
@@ -138,13 +153,13 @@ def _counterpart(row: Conversation, org_id: UUID) -> UUID:
     return row.supplier_org_id if org_id == row.store_org_id else row.store_org_id
 
 
-def _last(row: Conversation, org_id: UUID) -> LastMessageFacts | None:
+def _last(row: Conversation, org_id: UUID, seal: BodySeal) -> LastMessageFacts | None:
     if row.last_message_at is None or row.last_message_kind is None:
         return None
     return LastMessageFacts(
         seq=row.last_seq,
         kind=row.last_message_kind,
-        text=row.last_message_text,
+        text=seal.open_text(row.last_message_text, row.last_message_sealed),
         at=row.last_message_at,
         from_me=row.last_message_sender_org_id == org_id,
     )
@@ -175,15 +190,24 @@ async def _message_pins(session: AsyncSession, ids: list[UUID]) -> dict[UUID, tu
     return {conversation_id: tuple(items) for conversation_id, items in found.items()}
 
 
-async def _hidden(session: AsyncSession, ids: list[UUID], org_id: UUID) -> dict[UUID, bool]:
-    if not ids:
+async def _hidden(
+    session: AsyncSession, conversations: list[Conversation], org_id: UUID
+) -> dict[UUID, bool]:
+    """Hidden is the account's choice until a message newer than the one it hid at."""
+    if not conversations:
         return {}
+    last = {row.id: row.last_seq for row in conversations}
     rows = await session.execute(
-        select(ConversationPin.conversation_id, ConversationPin.hidden).where(
-            ConversationPin.conversation_id.in_(ids), ConversationPin.org_id == org_id
-        )
+        select(
+            ConversationPin.conversation_id,
+            ConversationPin.hidden,
+            ConversationPin.hidden_through_seq,
+        ).where(ConversationPin.conversation_id.in_(last), ConversationPin.org_id == org_id)
     )
-    return {conversation_id: hidden for conversation_id, hidden in rows}
+    return {
+        conversation_id: hidden and through >= last[conversation_id]
+        for conversation_id, hidden, through in rows
+    }
 
 
 async def _blocks(session: AsyncSession, ids: list[UUID]) -> dict[UUID, bool]:

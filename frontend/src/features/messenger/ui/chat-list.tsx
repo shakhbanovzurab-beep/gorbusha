@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 
 import type { Chat } from "../domain/types";
 import { ChatAvatar } from "./chat-avatar";
+import { ChatPreview } from "./chat-preview";
 import { lastMessageOf, listTime, previewOf } from "./format";
 
 /** Conversations sorted by pin and the latest message, with search, counters and a right-click menu. */
@@ -42,7 +43,6 @@ export function ChatList({
   onDelete: (id: string) => void;
 }) {
   const [deleting, setDeleting] = useState<Chat | null>(null);
-  const unread = chats.reduce((sum, chat) => sum + chat.unread, 0);
   const term = query.trim().toLowerCase();
   const visible = chats
     .filter((chat) => {
@@ -58,17 +58,8 @@ export function ChatList({
 
   return (
     <>
-      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
-        <h2 className="font-semibold text-lg tracking-tight">Сообщения</h2>
-        {unread > 0 ? (
-          <span className="rounded-full bg-primary px-2 py-0.5 font-medium text-primary-foreground text-xs tabular-nums">
-            {unread}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="shrink-0 p-3">
-        <div className="relative">
+      <div className="flex h-16 shrink-0 items-center border-b px-3">
+        <div className="relative w-full">
           <Search
             className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -77,14 +68,15 @@ export function ChatList({
             type="search"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Поиск по чатам"
+            placeholder="Поиск"
             aria-label="Поиск по чатам"
-            className="ps-8"
+            autoComplete="off"
+            className="h-10 rounded-full border-transparent bg-muted ps-8 focus-visible:bg-background"
           />
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
         {visible.length === 0 ? (
           <p className="px-3 py-8 text-center text-muted-foreground text-sm">Чаты не найдены</p>
         ) : (
@@ -113,7 +105,7 @@ export function ChatList({
                             </span>
                           </span>
                           <span className="mt-0.5 flex items-center justify-between gap-2">
-                            <span className="truncate text-muted-foreground text-xs">{previewOf(last)}</span>
+                            <ChatPreview chatId={chat.id} text={previewOf(last)} />
                             <span className="flex shrink-0 items-center gap-1">
                               {chat.blocked ? (
                                 <Lock className="size-3.5 text-muted-foreground" aria-label="Заблокирован" />

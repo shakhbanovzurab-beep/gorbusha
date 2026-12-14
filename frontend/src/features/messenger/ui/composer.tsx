@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { Chat, Message, MessageContent } from "../domain/types";
-import { attachmentMessage, recordingContent } from "../model/upload";
+import { useMessengerStore } from "../model/store";
+import { fileContent, recordingContent } from "../model/upload";
 import { AttachMenu } from "./attach-menu";
 import { ComposerActions } from "./composer-actions";
 import { ComposerInput } from "./composer-input";
@@ -33,6 +34,7 @@ export function Composer({
   const [locating, setLocating] = useState(false);
   const clickTimer = useRef<number | null>(null);
   const recorder = useRecorder();
+  const typing = useMessengerStore((state) => state.typing);
   const { text, textareaRef, sendText, insertEmoji, changeText, setCaret } = useComposerDraft(onSend);
 
   useEffect(
@@ -42,17 +44,9 @@ export function Composer({
     [],
   );
 
-  const addFiles = async (files: FileList | null, kind: "image" | "video" | "document") => {
-    if (!files?.length) return;
-    await Promise.all(
-      Array.from(files).map(async (file) => {
-        try {
-          onSend(await attachmentMessage(file, kind));
-        } catch {
-          toast.error("Не удалось загрузить файл", { description: file.name });
-        }
-      }),
-    );
+  // Каждый файл виден сразу: пузырь с превью и прогрессом, байты уходят следом.
+  const addFiles = (files: FileList | null, kind: "image" | "video" | "document") => {
+    for (const file of Array.from(files ?? [])) onSend(fileContent(file, kind));
   };
 
   const sendLocation = () => {
@@ -107,6 +101,10 @@ export function Composer({
   const finishRecording = async () => {
     const result = await recorder.stop();
     if (!result) return;
+    if (result.blob.size === 0) {
+      toast.error("Запись не получилась: микрофон не передал звук");
+      return;
+    }
     // The bubble appears at once; the bytes upload behind it.
     onSend(recordingContent(result.blob, result.seconds, mode));
   };
@@ -115,7 +113,7 @@ export function Composer({
   const holdRecording = async () => {
     const levels = recorder.levels;
     const result = await recorder.stop();
-    if (!result) return;
+    if (!result || result.blob.size === 0) return;
     setRecorded({ ...result, mode, levels });
   };
 
@@ -159,16 +157,15 @@ export function Composer({
       ) : null}
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1 rounded-2xl border bg-background px-1.5 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
-          <AttachMenu
-            locating={locating}
-            onFiles={(files, kind) => void addFiles(files, kind)}
-            onLocation={sendLocation}
-          />
+          <AttachMenu locating={locating} onFiles={addFiles} onLocation={sendLocation} />
           <ComposerInput
             value={text}
             textareaRef={textareaRef}
             placeholder={`Сообщение для «${chat.name}»`}
-            onChange={changeText}
+            onChange={(value, caret) => {
+              changeText(value, caret);
+              if (value.trim()) typing(chat.id);
+            }}
             onSelect={setCaret}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {

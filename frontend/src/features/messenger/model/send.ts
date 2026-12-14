@@ -7,124 +7,121 @@ import type { Message, MessageContent } from "../domain/types";
 import { mergeMessage } from "./merge";
 import { requestOf } from "./request";
 import type { GetMessenger, SendOptions, SetMessenger } from "./state";
-import { revokeAttachmentUrl, uploaded } from "./upload";
+import { hasPendingBytes, revokeAttachmentUrl, uploaded } from "./upload";
 import { messageOf, optimisticMessage } from "./wire";
 
-/** Show the bubble at once, then replace it with the stored one.
-
-A voice message or a video note shows with its local bytes at once; its upload finishes in
-the background and the message is sent then. Everything else is sent as it is.
- */
-export function sendContent(
-  set: SetMessenger,
-  get: GetMessenger,
-  chatId: string,
-  content: MessageContent,
-  options: SendOptions = {},
-): void {
-  const clientId = crypto.randomUUID();
-  const uploading = keepsBytes(content);
-  const optimistic: Message = {
-    ...optimisticMessage(content, clientId, clientId, Date.now()),
-    ...(uploading ? { uploading: true, uploadProgress: 0 } : {}),
-  };
+/** Change one message of a chat, found by its client id. */
+function patch(set: SetMessenger, chatId: string, clientId: string, change: (message: Message) => Message): void {
   set((state) => ({
-    chats: mergeMessage(state.chats, chatId, optimistic, state.activeId),
+    chats: state.chats.map((chat) =>
+      chat.id === chatId
+        ? { ...chat, messages: chat.messages.map((item) => (item.clientId === clientId ? change(item) : item)) }
+        : chat,
+    ),
   }));
-  const drop = () => {
-    if ("url" in content) revokeAttachmentUrl(content.url);
-    set((state) => ({
-      chats: state.chats.map((chat) =>
-        chat.id === chatId ? { ...chat, messages: chat.messages.filter((item) => item.clientId !== clientId) } : chat,
-      ),
-    }));
-  };
-  if (requestOf(content, clientId, options) === null && !uploading) {
-    drop();
-    toast.error("Файл ещё не загружен");
-    return;
-  }
+}
+
+/** Take a message off the screen and let its local preview go. */
+function drop(set: SetMessenger, chatId: string, message: Message): void {
+  if ("url" in message) revokeAttachmentUrl(message.url);
+  set((state) => ({
+    chats: state.chats.map((chat) =>
+      chat.id === chatId
+        ? { ...chat, messages: chat.messages.filter((item) => item.clientId !== message.clientId) }
+        : chat,
+    ),
+  }));
+}
+
+/**
+ * Upload what still needs it, then send. A failure keeps the bubble, marked failed, with the
+ * same client id: «retry» repeats the request and the server returns the message once.
+ */
+function deliver(set: SetMessenger, chatId: string, message: Message, onFailed?: () => void): void {
+  const clientId = message.clientId ?? message.id;
   let shown = 0;
   const progress = (fraction: number) => {
     const percent = Math.round(fraction * 100);
     if (percent === shown) return;
     shown = percent;
-    set((state) => ({
-      chats: state.chats.map((chat) =>
-        chat.id === chatId
-          ? {
-              ...chat,
-              messages: chat.messages.map((item) =>
-                item.clientId === clientId ? { ...item, uploadProgress: fraction } : item,
-              ),
-            }
-          : chat,
-      ),
-    }));
+    patch(set, chatId, clientId, (item) => ({ ...item, uploadProgress: fraction }));
   };
-  void uploaded(content, progress)
+  const options: SendOptions = { replyTo: message.replyTo, forwardedFrom: message.forwardedFrom };
+  void uploaded(message, progress)
     .then((ready) => {
+      if ("uploadId" in ready && ready.uploadId) {
+        // Байты уже в бакете: повтор отправит ту же загрузку, а не начнёт её заново.
+        patch(set, chatId, clientId, (item) => ({ ...item, uploadId: ready.uploadId }) as Message);
+      }
       const request = requestOf(ready, clientId, options);
       if (request === null) throw new Error("файл не загружен");
-      return sendMessage(chatId, request).then((row) => {
-        const stored = messageOf(row);
-        set((state) => ({
-          chats: mergeMessage(state.chats, chatId, stored, state.activeId),
-        }));
-      });
+      return sendMessage(chatId, request);
+    })
+    .then((row) => {
+      set((state) => ({ chats: mergeMessage(state.chats, chatId, messageOf(row), state.activeId) }));
     })
     .catch((error: unknown) => {
-      drop();
-      options.onFailed?.();
+      if (onFailed) {
+        drop(set, chatId, message);
+        onFailed();
+      } else {
+        patch(set, chatId, clientId, (item) => ({ ...item, failed: true, uploading: false }));
+      }
       toast.error("Сообщение не отправлено", { description: refusalText(error) });
     });
 }
 
-/** A recording on screen whose bytes are still uploading. */
-function keepsBytes(content: MessageContent): boolean {
-  return (content.kind === "audio" || content.kind === "videoNote") && content.pending !== undefined;
+/** Show the bubble at once, then replace it with the stored one. */
+export function sendContent(
+  set: SetMessenger,
+  _get: GetMessenger,
+  chatId: string,
+  content: MessageContent,
+  options: SendOptions = {},
+): void {
+  const clientId = crypto.randomUUID();
+  const uploading = hasPendingBytes(content);
+  const message: Message = {
+    ...optimisticMessage(content, clientId, clientId, Date.now()),
+    replyTo: options.replyTo,
+    forwardedFrom: options.forwardedFrom,
+    ...(uploading ? { uploading: true, uploadProgress: 0 } : {}),
+  };
+  if (!uploading && requestOf(content, clientId, options) === null) {
+    toast.error("Файл ещё не загружен");
+    return;
+  }
+  set((state) => ({ chats: mergeMessage(state.chats, chatId, message, state.activeId) }));
+  deliver(set, chatId, message, options.onFailed);
 }
 
-/** Forward what can be re-sent without the other side's bytes: text and a location. */
-export function forwardContent(
-  set: SetMessenger,
-  get: GetMessenger,
-  sourceChatId: string,
-  ids: string[],
-  targetChatId: string,
-): void {
-  const source = get().chats.find((chat) => chat.id === sourceChatId);
-  if (!source) return;
-  const selected = new Set(ids);
-  const originals = source.messages.filter((message) => selected.has(message.id));
-  let sent = 0;
-  for (const message of originals) {
-    const forwardedFrom = message.forwardedFrom ?? source.name;
-    if (message.kind === "call") continue;
-    if (message.kind === "text") {
-      sendContent(set, get, targetChatId, { kind: "text", text: message.text }, { forwardedFrom });
-      sent += 1;
-    } else if (message.kind === "location") {
-      sendContent(
-        set,
-        get,
-        targetChatId,
-        { kind: "location", lat: message.lat, lon: message.lon, accuracy: message.accuracy },
-        { forwardedFrom },
-      );
-      sent += 1;
-    } else if (message.uploadId) {
-      sendContent(set, get, targetChatId, message, { forwardedFrom });
-      sent += 1;
-    }
-  }
-  if (sent < originals.length) toast.error("Файлы без загрузки переслать нельзя");
+function failedMessage(get: GetMessenger, chatId: string, clientId: string): Message | undefined {
+  return get()
+    .chats.find((chat) => chat.id === chatId)
+    ?.messages.find((item) => item.clientId === clientId && item.failed);
+}
+
+/** Send a failed message again; the same client id keeps it one message on the server. */
+export function retrySend(set: SetMessenger, get: GetMessenger, chatId: string, clientId: string): void {
+  const message = failedMessage(get, chatId, clientId);
+  if (!message) return;
+  const again: Message = { ...message, failed: false, ...(hasPendingBytes(message) ? { uploading: true } : {}) };
+  patch(set, chatId, clientId, () => again);
+  deliver(set, chatId, again);
+}
+
+/** Forget a failed message. */
+export function discardSend(set: SetMessenger, get: GetMessenger, chatId: string, clientId: string): void {
+  const message = failedMessage(get, chatId, clientId);
+  if (message) drop(set, chatId, message);
 }
 
 /** Why a send failed, in the person's words where the platform's code has none. */
 function refusalText(error: unknown): string {
-  if (error instanceof ApiError && error.code === "upload_too_large") {
-    return "Файл слишком большой для сообщения";
+  if (error instanceof ApiError) {
+    if (error.code === "upload_too_large") return "Файл слишком большой для сообщения";
+    if (error.code === "conversation_blocked") return "Чат заблокирован";
   }
+  if (error instanceof TypeError) return "Нет соединения — нажмите «Повторить»";
   return String(error);
 }

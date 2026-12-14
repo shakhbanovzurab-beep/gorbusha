@@ -23,8 +23,12 @@
    `WS /v1/ws/messaging` takes `hello`, `subscribe`, `send`, `read`, `typing` and `ping`, and
    sends `hello`, `message`, `message.updated`, `message.deleted`, `read`, `typing`,
    `presence`, `conversation.pinned`, `error` and `pong`. Sending uses the same application
-   service as REST; the message is persisted before it is published. Subscriptions are
-   checked against the account, and reconnecting clients fill a gap from REST `after_seq`.
+   service as REST; the message is persisted before it is published. Since ADR 0099 every
+   frame goes to the Valkey topic of both accounts and a socket listens to its own account
+   from `hello`, so a new or hidden conversation reaches the other side with its first
+   message or call; `subscribe` only acknowledges. Typing and call frames are checked against
+   the account. The client sends `ping` every 25 s, reconnects with backoff after any drop and
+   fills the gap from REST `after_seq`.
 5. **Presence and receipts.** An account's online key lives 90 seconds in Valkey, is
    published when its first socket opens or its last closes, and is refreshed by every
    frame. Read state is per person; the sender's bubble shows two checks after the other
@@ -33,6 +37,18 @@
    optimistic sends and the existing composer (uploads, voice, video note, location,
    emoji). `features/store-messenger` and both demo chat lists are gone; `/store/messages`
    uses the same screen and `?chat=<counterpart account>` opens the conversation.
+
+7. **At rest and visibility (ADR 0099).** Bodies and list previews are Fernet ciphertext in
+   `messages.sealed_body` and `conversations.last_message_sealed`, opened by the application
+   for both accounts, Leo and the data export; `MESSAGE_BODIES_SEALED` and the
+   `messaging.seal_bodies` / `messaging.rotate_sealed` ticks move rows between forms and keys.
+   A conversation is listed for both sides only after its first message; a hidden one returns
+   with a newer message (`hidden_through_seq`).
+8. **Cabinet (2026-12-14).** Search sits where the «Сообщения» title was; a failed send keeps
+   its bubble with «retry» on the same `client_id`; files and photos show at once with upload
+   progress; «печатает…» in the header and the list; older history loads on scrolling up and
+   a button returns to the newest; one emoji alone is large, two or three medium, four or more
+   plain text.
 
 ## API surface
 
@@ -64,9 +80,15 @@ is visible when the person returns. The call socket lives in the cabinet shell, 
 on Messages, so an incoming call rings on any supplier or store page. The caller hears a
 425 Hz ringback while the call is outgoing; the callee hears a repeating two-note ring.
 
+Since ADR 0099 both sides show the call's key: four emoji from SHA-256 of the two DTLS
+fingerprints, sorted. A relay that swapped a fingerprint makes the two people see different
+emoji, so comparing them aloud verifies the call is end to end. A blocked conversation cannot
+be called, and an invite carries the caller's name for a conversation the callee has not
+listed yet.
+
 Scope: this is an in-app 1:1 call. Group calls remain on the LiveKit meetings slice.
-Background ringing when the cabinet is closed, push wake-ups, group E2EE and
-Telegram-style safety-number verification are not part of it yet.
+Background ringing when the cabinet is closed, push wake-ups and group E2EE are not part of
+it yet.
 
 ## Verified
 

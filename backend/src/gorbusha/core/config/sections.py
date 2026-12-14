@@ -138,10 +138,16 @@ class ObservabilitySettings(SettingsSection):
 
 
 class CryptoSettings(SettingsSection):
-    """The Fernet key ring: the active key encrypts, previous keys only decrypt."""
+    """The Fernet key ring: the active key encrypts, previous keys only decrypt.
+
+    `message_bodies_sealed` encrypts messenger bodies and previews at rest with the same ring
+    (ADR 0099); switched off, new messages are stored plain and the tick opens sealed ones,
+    which is the way back to a release that cannot read them.
+    """
 
     fernet_key: FernetKey | None = None
     fernet_keys_previous: FernetKeys = ()
+    message_bodies_sealed: bool = True
 
 
 class AiSettings(SettingsSection):

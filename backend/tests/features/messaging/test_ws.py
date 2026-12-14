@@ -8,6 +8,7 @@ from typing import Any
 from redis.asyncio import Redis
 from websockets.asyncio.client import ClientConnection, connect
 
+from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.workspaces.contracts import AccountKind
 from tests.features.messaging.ws_bench import CABINET, WsBench
 
@@ -119,3 +120,109 @@ async def test_a_ticket_works_once_and_a_foreign_conversation_is_refused(
         await socket.close()
     assert error["code"] == "conversation_not_found"
     del valkey
+
+
+async def test_a_socket_hears_a_conversation_it_never_subscribed_to(ws_bench: WsBench) -> None:
+    supplier, _ = await joined(ws_bench, ws_bench.supplier_user, ws_bench.supplier_org)
+    store, _ = await joined(ws_bench, ws_bench.store_user, ws_bench.store_org)
+    try:
+        await store.send(
+            json.dumps(
+                {
+                    "type": "send",
+                    "conversation_id": str(ws_bench.conversation),
+                    "client_id": "first",
+                    "kind": "text",
+                    "body": {"text": "Здравствуйте"},
+                }
+            )
+        )
+        heard = await until(supplier, "message")
+        await store.send(
+            json.dumps({"type": "typing", "conversation_id": str(ws_bench.conversation)})
+        )
+        typing = await until(supplier, "typing")
+    finally:
+        await store.close()
+        await supplier.close()
+
+    assert heard["conversation_id"] == str(ws_bench.conversation)
+    assert heard["message"]["body"] == {"text": "Здравствуйте"}
+    assert typing["account_id"] == str(ws_bench.store_org)
+
+
+async def test_call_signals_reach_the_other_side_with_the_callers_name(ws_bench: WsBench) -> None:
+    supplier, _ = await joined(ws_bench, ws_bench.supplier_user, ws_bench.supplier_org)
+    store, _ = await joined(ws_bench, ws_bench.store_user, ws_bench.store_org)
+    call_id = str(uuid.uuid4())
+    try:
+        await store.send(
+            json.dumps(
+                {
+                    "type": "call.invite",
+                    "conversation_id": str(ws_bench.conversation),
+                    "call_id": call_id,
+                    "media": "audio",
+                    "sdp": "v=0",
+                }
+            )
+        )
+        invite = await until(supplier, "call.invite")
+    finally:
+        await store.close()
+        await supplier.close()
+
+    assert (invite["call_id"], invite["from"]) == (call_id, str(ws_bench.store_org))
+    assert invite["from_name"] == "Техномир"
+    assert invite["sdp"] == "v=0"
+
+
+async def test_typing_and_calls_into_a_foreign_conversation_are_refused(
+    ws_bench: WsBench,
+) -> None:
+    other_org = ws_bench.messaging.accounts.add("Чужой магазин", AccountKind.STORE)
+    other_user = uuid.uuid4()
+    ws_bench.messaging.accounts.join(other_user, other_org)
+    socket, _ = await joined(ws_bench, other_user, other_org)
+    try:
+        await socket.send(
+            json.dumps({"type": "typing", "conversation_id": str(ws_bench.conversation)})
+        )
+        typing = await until(socket, "error")
+        await socket.send(
+            json.dumps(
+                {
+                    "type": "call.invite",
+                    "conversation_id": str(ws_bench.conversation),
+                    "call_id": str(uuid.uuid4()),
+                    "sdp": "v=0",
+                }
+            )
+        )
+        call = await until(socket, "error")
+    finally:
+        await socket.close()
+
+    assert typing["code"] == call["code"] == "conversation_not_found"
+
+
+async def test_a_blocked_conversation_cannot_be_called(ws_bench: WsBench) -> None:
+    supplier = Actor(ws_bench.supplier_org, ws_bench.supplier_user, AccountKind.SUPPLIER)
+    await ws_bench.messaging.conversations.block(supplier, ws_bench.conversation, blocked=True)
+    store, _ = await joined(ws_bench, ws_bench.store_user, ws_bench.store_org)
+    try:
+        await store.send(
+            json.dumps(
+                {
+                    "type": "call.invite",
+                    "conversation_id": str(ws_bench.conversation),
+                    "call_id": str(uuid.uuid4()),
+                    "sdp": "v=0",
+                }
+            )
+        )
+        error = await until(store, "error")
+    finally:
+        await store.close()
+
+    assert error["code"] == "conversation_blocked"

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { cn } from "cn";
 import { Download, FileText, Phone, Play, Video } from "lucide-react";
 
+import { emojiScale } from "../domain/emoji";
 import type { MediaItem, Message } from "../domain/types";
 import { AudioPlayer } from "./audio-player";
 import { duration as durationLabel, fileSize } from "./format";
@@ -34,8 +35,20 @@ function callTone(message: CallMessage, mine: boolean): string {
 /** Тело сообщения по его виду: текст, фото, видео, файл, голос, видеозаметка или геометка. */
 function contentOf({ message, mine, onOpenMedia }: ContentProps): ReactNode {
   switch (message.kind) {
-    case "text":
-      return <p className="whitespace-pre-wrap break-words px-0.5">{message.text}</p>;
+    case "text": {
+      const scale = emojiScale(message.text);
+      return (
+        <p
+          className={cn(
+            "whitespace-pre-wrap break-words px-0.5",
+            scale === "large" && "text-6xl leading-none",
+            scale === "medium" && "text-4xl leading-tight tracking-wide",
+          )}
+        >
+          {message.text}
+        </p>
+      );
+    }
 
     case "image":
       return (

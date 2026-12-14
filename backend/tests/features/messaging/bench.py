@@ -7,7 +7,10 @@ from datetime import UTC, datetime, timedelta
 from typing import cast
 
 import pytest_asyncio
+from cryptography.fernet import Fernet
+from pydantic import SecretStr
 
+from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -25,12 +28,15 @@ from gorbusha.features.identity.contracts import (
 )
 from gorbusha.features.identity.contracts.avatars import AVATAR_URLS, AvatarUrlReader
 from gorbusha.features.messaging.application.attachment_releases import MessageAttachmentReleases
+from gorbusha.features.messaging.application.conversation_models import Parties
 from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import Messages
+from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.messaging.infrastructure.records import Conversation
+from gorbusha.features.messaging.infrastructure.sealing import BodySeal
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
     PUBLIC_ACCOUNT_READER,
@@ -119,35 +125,50 @@ class Held:
 
 
 class Topics:
-    """The frames a test's publishes carried."""
+    """The frames a test's publishes carried, with the accounts they went to."""
 
     def __init__(self) -> None:
         self.frames: list[tuple[str, object]] = []
+        self.accounts: list[tuple[uuid.UUID, ...]] = []
 
-    async def message(self, conversation_id: uuid.UUID, facts: object) -> None:
-        self.frames.append(("message", (conversation_id, facts)))
+    def _add(self, kind: str, parties: Parties, payload: object) -> None:
+        self.frames.append((kind, payload))
+        self.accounts.append(parties.accounts)
 
-    async def updated(self, conversation_id: uuid.UUID, facts: object) -> None:
-        self.frames.append(("updated", (conversation_id, facts)))
+    async def message(self, parties: Parties, conversation_id: uuid.UUID, facts: object) -> None:
+        self._add("message", parties, (conversation_id, facts))
 
-    async def deleted(self, conversation_id: uuid.UUID, ids: object) -> None:
-        self.frames.append(("deleted", (conversation_id, ids)))
+    async def updated(self, parties: Parties, conversation_id: uuid.UUID, facts: object) -> None:
+        self._add("updated", parties, (conversation_id, facts))
 
-    async def pinned(self, conversation_id: uuid.UUID, message_id: object) -> None:
-        self.frames.append(("pinned", (conversation_id, message_id)))
+    async def deleted(self, parties: Parties, conversation_id: uuid.UUID, ids: object) -> None:
+        self._add("deleted", parties, (conversation_id, ids))
+
+    async def pinned(self, parties: Parties, conversation_id: uuid.UUID, ids: object) -> None:
+        self._add("pinned", parties, (conversation_id, ids))
 
     async def read(
-        self, conversation_id: uuid.UUID, user_id: uuid.UUID, org_id: uuid.UUID, seq: int
+        self,
+        parties: Parties,
+        conversation_id: uuid.UUID,
+        user_id: uuid.UUID,
+        org_id: uuid.UUID,
+        seq: int,
     ) -> None:
-        self.frames.append(("read", (conversation_id, user_id, org_id, seq)))
+        self._add("read", parties, (conversation_id, user_id, org_id, seq))
 
     async def typing(
-        self, conversation_id: uuid.UUID, user_id: uuid.UUID, org_id: uuid.UUID
+        self, parties: Parties, conversation_id: uuid.UUID, user_id: uuid.UUID, org_id: uuid.UUID
     ) -> None:
-        self.frames.append(("typing", (conversation_id, user_id, org_id)))
+        self._add("typing", parties, (conversation_id, user_id, org_id))
 
-    async def presence(self, conversation_ids: object, org_id: uuid.UUID, *, online: bool) -> None:
-        self.frames.append(("presence", (conversation_ids, org_id, online)))
+    async def presence(self, counterparts: object, org_id: uuid.UUID, *, online: bool) -> None:
+        self.frames.append(("presence", (counterparts, org_id, online)))
+
+
+def seal_with_test_key() -> BodySeal:
+    """Sealing on, with a key made for the test: every test runs the at-rest path."""
+    return BodySeal(FernetKeyRing(SecretStr(Fernet.generate_key().decode())), enabled=True)
 
 
 class NobodyOnline:
@@ -171,6 +192,7 @@ class Messaging:
     releases: MessageAttachmentReleases
     held: Held
     topics: Topics
+    seal: BodySeal
 
     async def conversation(
         self, store: uuid.UUID, supplier: uuid.UUID, user: uuid.UUID
@@ -211,20 +233,17 @@ async def messaging(db: DatabaseAccess) -> Messaging:
     presence = cast("PresenceReader", NobodyOnline())
     topics = Topics()
     releases = MessageAttachmentReleases(db.transactions, ports)
+    seal = seal_with_test_key()
+    parts = MessagingParts(db.transactions, ports, outbox, cast("MessageTopics", topics), seal)
     return Messaging(
         db,
         ports,
         accounts,
         profiles,
-        Conversations(db.transactions, ports, outbox, presence, cast("MessageTopics", topics)),
-        Messages(
-            db.transactions,
-            ports,
-            outbox,
-            releases,
-            cast("MessageTopics", topics),
-        ),
+        Conversations(parts, presence),
+        Messages(parts, releases),
         releases,
         held,
         topics,
+        seal,
     )

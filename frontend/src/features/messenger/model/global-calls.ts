@@ -20,7 +20,6 @@ export function connectGlobalCalls(): () => void {
       const page = await listConversations();
       if (!alive) return;
       names = new Map(page.items.map((row) => [row.id, row.counterpart.name]));
-      for (const row of page.items) socket?.subscribe(row.id);
     } catch {
       // The call socket is an enhancement; REST and the messages page still work.
     }
@@ -37,14 +36,15 @@ export function connectGlobalCalls(): () => void {
           return;
         }
         if (String(frame.type).startsWith("call.")) {
-          handleCallFrame(frame, account.account_id, names.get(String(frame.conversation_id ?? "")));
+          // Звонок по беседе без сообщений не в списке: имя приходит в самом кадре.
+          const fallback = typeof frame.from_name === "string" && frame.from_name ? frame.from_name : undefined;
+          handleCallFrame(frame, account.account_id, names.get(String(frame.conversation_id ?? "")) ?? fallback);
         }
       },
       status: () => undefined,
     });
     setCallFrameSender((frame) => socket?.send(frame));
     void socket.open(account.account_id);
-    for (const row of page.items) socket.subscribe(row.id);
   });
 
   const timer = window.setInterval(() => void refresh(), 30_000);

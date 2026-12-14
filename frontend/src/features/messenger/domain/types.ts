@@ -3,11 +3,11 @@ export type MessageFrom = "me" | "them";
 /** What a message carries; every kind is sent and rendered by the messenger. */
 export type MessageContent =
   | { kind: "text"; text: string }
-  | { kind: "image"; url: string; name: string; uploadId?: string }
-  | { kind: "video"; url: string; name: string; uploadId?: string }
-  | { kind: "document"; url: string; name: string; size: number; uploadId?: string }
-  // `pending` — the bytes of a recording that is already on screen and still uploading:
-  // the bubble shows at once, the upload goes on in the background.
+  | { kind: "image"; url: string; name: string; uploadId?: string; pending?: File }
+  | { kind: "video"; url: string; name: string; uploadId?: string; pending?: File }
+  | { kind: "document"; url: string; name: string; size: number; uploadId?: string; pending?: File }
+  // `pending` — the bytes of a file or a recording that is already on screen and still
+  // uploading: the bubble shows at once, the upload goes on in the background.
   | { kind: "audio"; url: string; duration: number; uploadId?: string; pending?: File }
   | { kind: "videoNote"; url: string; duration: number; uploadId?: string; pending?: File }
   | { kind: "location"; lat: number; lon: number; accuracy?: number }
@@ -24,6 +24,8 @@ export type Message = MessageContent & {
   /** The recording is on screen and its bytes are still uploading: 0..1. */
   uploading?: boolean;
   uploadProgress?: number;
+  /** The send did not go through; the bubble stays with «retry» and «delete». */
+  failed?: boolean;
   replyTo?: string;
   forwardedFrom?: string;
   editedAt?: number;

@@ -19,6 +19,7 @@ from gorbusha.core.web.sockets import SocketGateway, SocketMetrics
 from gorbusha.features.messaging.application.attachment_releases import MessageAttachmentReleases
 from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import Messages
+from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.application.presence import Presence
 from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.application.tickets import Tickets
@@ -26,7 +27,7 @@ from gorbusha.features.messaging.channels.ws import build_ws_router
 from gorbusha.features.messaging.channels.ws_session import ROUTE, MessagingSessions, SessionParts
 from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.workspaces.contracts import AccountKind
-from tests.features.messaging.bench import Messaging
+from tests.features.messaging.bench import Messaging, seal_with_test_key
 from tests.harness.process_environ import LOOPBACK, loopback_socket
 
 CABINET: Final = Origin("https://gorbusha.example")
@@ -71,10 +72,11 @@ async def ws_bench(messaging: Messaging, valkey: Redis) -> AsyncIterator[WsBench
     topics = MessageTopics(valkey)
     releases = MessageAttachmentReleases(messaging.db.transactions, messaging.ports)
     outbox = EventOutbox(EventTypes(MESSAGING_EVENTS))
-    conversations = Conversations(
-        messaging.db.transactions, messaging.ports, outbox, presence, topics
+    parts = MessagingParts(
+        messaging.db.transactions, messaging.ports, outbox, topics, seal_with_test_key()
     )
-    messages = Messages(messaging.db.transactions, messaging.ports, outbox, releases, topics)
+    conversations = Conversations(parts, presence)
+    messages = Messages(parts, releases)
     tickets = Tickets(valkey)
     sessions = MessagingSessions(
         SessionParts(

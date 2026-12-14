@@ -12,11 +12,13 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.conversations import Conversations
-from gorbusha.features.messaging.application.messages import (
+from gorbusha.features.messaging.application.message_files import (
     AttachmentSource,
     FromFile,
     FromUpload,
-    IncomingMessage,
+)
+from gorbusha.features.messaging.application.message_sending import IncomingMessage
+from gorbusha.features.messaging.application.messages import (
     MessagePage,
     Messages,
 )

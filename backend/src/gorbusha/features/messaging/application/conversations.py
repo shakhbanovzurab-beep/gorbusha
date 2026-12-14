@@ -8,20 +8,23 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, case, delete, func, or_, select
 
-from gorbusha.core.db.transactions import Transactions
-from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversation_facts import (
     ConversationFacts,
+    ListSources,
     conversation_facts,
     find_conversation,
+    parties_of,
 )
-from gorbusha.features.messaging.application.conversation_models import Actor, ConversationQuery
+from gorbusha.features.messaging.application.conversation_models import (
+    Actor,
+    ConversationQuery,
+    Parties,
+)
+from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.application.presence import PresenceReader
-from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.contracts.events import ConversationBlocked, MessageRead
 from gorbusha.features.messaging.domain.messages import ConversationKind
 from gorbusha.features.messaging.infrastructure.records import (
@@ -42,27 +45,26 @@ MAX_LIMIT = 100
 class Conversations:
     """Opens and manages one account's conversations."""
 
-    def __init__(
-        self,
-        transactions: Transactions,
-        ports: PortDirectory,
-        outbox: EventOutbox,
-        presence: PresenceReader,
-        topics: MessageTopics,
-    ) -> None:
-        self._transactions = transactions
-        self._ports = ports
-        self._outbox = outbox
-        self._presence = presence
-        self._topics = topics
+    def __init__(self, parts: MessagingParts, presence: PresenceReader) -> None:
+        self._transactions = parts.transactions
+        self._ports = parts.ports
+        self._outbox = parts.outbox
+        self._topics = parts.topics
+        self._sources = ListSources(presence, parts.ports, parts.seal)
 
     async def list(self, actor: Actor, query: ConversationQuery) -> tuple[ConversationFacts, ...]:
-        """The account's visible conversations, pinned first, newest message first."""
+        """The account's visible conversations, pinned first, newest message first.
+
+        A conversation shows once its first message is sent: opening a chat creates nothing
+        either side sees, and a hidden chat comes back with a newer message.
+        """
         after = _cursor(query.cursor)
         async with self._transactions.begin(
             TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
-            statement = self._mine(actor).where(~_pin_exists(actor.org_id))
+            statement = self._mine(actor).where(
+                Conversation.last_seq > 0, ~_hidden_exists(actor.org_id)
+            )
             if term := (query.query or "").strip():
                 name = case(
                     (
@@ -87,7 +89,7 @@ class Conversations:
             )
             if len(rows) > min(query.limit, MAX_LIMIT):
                 rows = rows[: min(query.limit, MAX_LIMIT)]
-            facts = await conversation_facts(session, rows, actor, self._presence, self._ports)
+            facts = await conversation_facts(session, rows, actor, self._sources)
         ordered = sorted(facts, key=lambda item: not item.pinned)
         return tuple(ordered)
 
@@ -97,8 +99,15 @@ class Conversations:
             TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             row = await find_conversation(session, actor.org_id, conversation_id)
-            [facts] = await conversation_facts(session, [row], actor, self._presence, self._ports)
+            [facts] = await conversation_facts(session, [row], actor, self._sources)
         return facts
+
+    async def parties(self, actor: Actor, conversation_id: UUID) -> Parties:
+        """Both accounts of a conversation of this account; a foreign one is 404."""
+        async with self._transactions.begin(
+            TenancyScope(actor.user_id, actor.org_id), read_only=True
+        ) as session:
+            return parties_of(await find_conversation(session, actor.org_id, conversation_id))
 
     async def create(self, actor: Actor, counterpart_id: UUID) -> ConversationFacts:
         """The direct conversation with this account; a repeat returns the one that exists."""
@@ -155,6 +164,7 @@ class Conversations:
                 record.pinned = pinned
             if hidden is not None:
                 record.hidden = hidden
+                record.hidden_through_seq = row.last_seq if hidden else 0
         return await self.get(actor, conversation_id)
 
     async def block(
@@ -221,23 +231,20 @@ class Conversations:
                     seq=record.last_read_seq,
                 ),
             )
-            read_seq = record.last_read_seq
-        await self._topics.read(conversation_id, actor.user_id, actor.org_id, read_seq)
+            read_seq, parties = record.last_read_seq, parties_of(row)
+        await self._topics.read(parties, conversation_id, actor.user_id, actor.org_id, read_seq)
 
-    async def ids(self, actor: Actor) -> tuple[UUID, ...]:
-        """The conversations this account is in, for presence frames."""
+    async def counterparts(self, actor: Actor) -> frozenset[UUID]:
+        """The accounts this account talks to, for presence frames."""
+        other = case(
+            (Conversation.store_org_id == actor.org_id, Conversation.supplier_org_id),
+            else_=Conversation.store_org_id,
+        )
         async with self._transactions.begin(
             TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
-            return tuple(
-                await session.scalars(
-                    select(Conversation.id).where(
-                        or_(
-                            Conversation.store_org_id == actor.org_id,
-                            Conversation.supplier_org_id == actor.org_id,
-                        )
-                    )
-                )
+            return frozenset(
+                await session.scalars(self._mine(actor).with_only_columns(other).distinct())
             )
 
     def _mine(self, actor: Actor) -> Select[Conversation]:
@@ -249,13 +256,14 @@ class Conversations:
         )
 
 
-def _pin_exists(org_id: UUID) -> ColumnElement[bool]:
+def _hidden_exists(org_id: UUID) -> ColumnElement[bool]:
     return (
         select(ConversationPin.conversation_id)
         .where(
             ConversationPin.conversation_id == Conversation.id,
             ConversationPin.org_id == org_id,
             ConversationPin.hidden.is_(True),
+            ConversationPin.hidden_through_seq >= Conversation.last_seq,
         )
         .exists()
     )

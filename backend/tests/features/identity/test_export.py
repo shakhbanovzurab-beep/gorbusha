@@ -41,6 +41,7 @@ from tests.features.identity.account_bench import (
 )
 from tests.features.identity.test_profile import bearer, png
 from tests.features.identity.test_sign_in import EMAIL, account, login
+from tests.features.messaging.bench import seal_with_test_key
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -81,7 +82,9 @@ def runner_of(
             ACCOUNT_DATA_HANDLERS.bind(ConnectorsAccountData(db.transactions)),
             ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(db.transactions, objects)),
             ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(db.transactions)),
-            ACCOUNT_DATA_HANDLERS.bind(MessagingAccountData(db.transactions, ports)),
+            ACCOUNT_DATA_HANDLERS.bind(
+                MessagingAccountData(db.transactions, ports, seal=seal_with_test_key())
+            ),
             ACCOUNT_DATA_HANDLERS.bind(CalendarAccountData(db.transactions)),
             ACCOUNT_DATA_HANDLERS.bind(WhiteboardsAccountData(db.transactions)),
         ]

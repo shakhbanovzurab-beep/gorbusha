@@ -10,50 +10,74 @@ export function messagingUrl(href: string): string {
 export interface SocketHandlers {
   frame: (frame: Record<string, unknown>) => void;
   status: (open: boolean) => void;
+  /** The socket is back after a drop: what happened meanwhile is read from REST. */
+  resumed?: () => void;
+}
+
+// Сервер закрывает сокет после 75 с без кадров; пульс раз в 25 с держит его открытым.
+const HEARTBEAT_MS = 25_000;
+const FIRST_RETRY_MS = 1_000;
+const LONGEST_RETRY_MS = 30_000;
+
+/** The wait before the next attempt: doubling, capped, with jitter so tabs do not stampede. */
+export function retryDelay(attempt: number, random: () => number = Math.random): number {
+  const base = Math.min(LONGEST_RETRY_MS, FIRST_RETRY_MS * 2 ** Math.max(0, attempt));
+  return Math.round(base / 2 + random() * (base / 2));
 }
 
 /**
- * The messaging socket: a ticket becomes `hello`, subscriptions are replayed after a reconnect,
- * and a gateway restart or an expired ticket is retried once with a fresh ticket.
+ * The messaging socket of one account. Every conversation's frames arrive on it without a
+ * subscription; a heartbeat keeps it open; any drop that this tab did not ask for is retried
+ * with a fresh ticket, sooner when the network or the tab comes back.
  */
 export class MessagingSocket {
   private socket: WebSocket | null = null;
-  private readonly subscriptions = new Set<string>();
   private accountId: string | null = null;
-  private retried = false;
   private closed = false;
+  private everOpened = false;
+  private attempt = 0;
+  private heartbeat: number | null = null;
+  private retryTimer: number | null = null;
+  private readonly wake = () => this.retryNow();
 
   constructor(private readonly handlers: SocketHandlers) {}
 
   async open(accountId: string | null): Promise<void> {
     this.accountId = accountId;
-    try {
-      this.connect(await issueTicket());
-    } catch {
-      this.handlers.status(false);
-    }
+    this.closed = false;
+    window.addEventListener("online", this.wake);
+    document.addEventListener("visibilitychange", this.wake);
+    await this.connect();
   }
 
-  subscribe(conversationId: string): void {
-    this.subscriptions.add(conversationId);
-    if (this.socket?.readyState === WebSocket.OPEN) {
-      this.send({ type: "subscribe", conversation_id: conversationId, after_seq: 0 });
-    }
-  }
-
-  send(frame: Record<string, unknown>): void {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(frame));
+  send(frame: Record<string, unknown>): boolean {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify(frame));
+    return true;
   }
 
   close(): void {
     this.closed = true;
+    window.removeEventListener("online", this.wake);
+    document.removeEventListener("visibilitychange", this.wake);
+    this.stopTimers();
     this.socket?.close(1000);
+    this.socket = null;
   }
 
-  private connect(ticket: string): void {
+  private async connect(): Promise<void> {
+    if (this.closed) return;
+    let ticket: string;
+    try {
+      ticket = await issueTicket();
+    } catch {
+      this.handlers.status(false);
+      this.schedule();
+      return;
+    }
+    if (this.closed) return;
     const socket = new WebSocket(messagingUrl(window.location.href));
     socket.onopen = () => {
-      this.handlers.status(true);
       socket.send(
         JSON.stringify({
           type: "hello",
@@ -62,34 +86,60 @@ export class MessagingSocket {
           ...(this.accountId ? { account_id: this.accountId } : {}),
         }),
       );
-      for (const id of this.subscriptions) {
-        socket.send(JSON.stringify({ type: "subscribe", conversation_id: id, after_seq: 0 }));
-      }
     };
     socket.onmessage = (event: MessageEvent<string>) => {
       if (typeof event.data !== "string") return;
+      let frame: Record<string, unknown>;
       try {
-        const frame = JSON.parse(event.data) as Record<string, unknown>;
-        this.retried = false;
-        this.handlers.frame(frame);
+        frame = JSON.parse(event.data) as Record<string, unknown>;
       } catch {
-        // A malformed frame is the server's bug; the next one may still be useful.
+        // Испорченный кадр — ошибка сервера; следующие кадры ещё полезны.
+        return;
       }
+      if (frame.type === "hello") this.opened();
+      if (frame.type === "pong") return;
+      this.handlers.frame(frame);
     };
-    socket.onclose = (event) => void this.reconnect(event.code);
+    socket.onclose = () => {
+      if (this.socket !== socket) return;
+      this.socket = null;
+      this.stopTimers();
+      this.handlers.status(false);
+      this.schedule();
+    };
     this.socket = socket;
   }
 
-  private async reconnect(code: number): Promise<void> {
-    this.socket = null;
-    this.handlers.status(false);
-    if (this.closed || this.retried) return;
-    if (code !== 1012 && code !== 1013 && code !== 1011 && code !== 4401) return;
-    this.retried = true;
-    try {
-      this.connect(await issueTicket());
-    } catch {
-      this.handlers.status(false);
-    }
+  private opened(): void {
+    const resumed = this.everOpened;
+    this.everOpened = true;
+    this.attempt = 0;
+    this.handlers.status(true);
+    this.heartbeat = window.setInterval(() => this.send({ type: "ping" }), HEARTBEAT_MS);
+    if (resumed) this.handlers.resumed?.();
+  }
+
+  private schedule(): void {
+    if (this.closed || this.retryTimer !== null) return;
+    const delay = retryDelay(this.attempt);
+    this.attempt += 1;
+    this.retryTimer = window.setTimeout(() => {
+      this.retryTimer = null;
+      void this.connect();
+    }, delay);
+  }
+
+  private retryNow(): void {
+    if (this.closed || this.socket !== null || document.visibilityState === "hidden") return;
+    if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    void this.connect();
+  }
+
+  private stopTimers(): void {
+    if (this.heartbeat !== null) window.clearInterval(this.heartbeat);
+    this.heartbeat = null;
+    if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
+    this.retryTimer = null;
   }
 }

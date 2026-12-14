@@ -3,9 +3,11 @@ import { cn } from "cn";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 
 import type { Chat, MediaItem, Message } from "../domain/types";
+import { FailedActions } from "./failed-actions";
 import type { MessageActions } from "./message-actions";
 import { MessageBubble } from "./message-bubble";
 import { MessageContextMenu } from "./message-context-menu";
+import { MessageReactions } from "./message-reactions";
 
 /** One message with its reactions and right-click actions, plus multi-select support. */
 export function MessageRow({
@@ -31,7 +33,6 @@ export function MessageRow({
 }) {
   const mine = message.from === "me";
   const replied = message.replyTo ? chat.messages.find((item) => item.id === message.replyTo) : undefined;
-  const reactions = Object.entries(message.reactions ?? {});
 
   return (
     <ContextMenu>
@@ -71,25 +72,8 @@ export function MessageRow({
             selected={selected}
             onOpenMedia={onOpenMedia}
           />
-          {!selecting && reactions.length > 0 ? (
-            <div className={cn("mt-1 flex flex-wrap gap-1", mine ? "justify-end" : "justify-start")}>
-              {reactions.map(([emoji, count]) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => actions.react(message, emoji)}
-                  className={cn(
-                    "flex h-6 items-center gap-1 rounded-full border bg-background px-1.5 text-xs shadow-xs transition-colors hover:bg-muted",
-                    message.myReaction === emoji && "border-primary/40 bg-primary/10",
-                  )}
-                  aria-label={`Реакция ${emoji}: ${count}`}
-                >
-                  {emoji}
-                  <span className="tabular-nums">{count}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
+          {message.failed ? <FailedActions message={message} actions={actions} /> : null}
+          {selecting ? null : <MessageReactions message={message} mine={mine} onReact={actions.react} />}
         </div>
       </ContextMenuTrigger>
       <MessageContextMenu message={message} pinned={pinned} actions={actions} />

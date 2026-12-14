@@ -1,4 +1,5 @@
-"""Messaging's tick: giving deleted attachments back to files (G4.3)."""
+"""Messaging's ticks: deleted attachments go back to files (G4.3); stored bodies follow the
+at-rest setting and are re-encrypted on key rotation (ADR 0099)."""
 
 from datetime import timedelta
 from typing import Any, Final
@@ -11,22 +12,46 @@ from gorbusha.features.messaging.application.attachment_releases import (
     TICK_EVERY,
     MessageAttachmentReleases,
 )
+from gorbusha.features.messaging.application.seal_sweep import SealSweep
 
-RELEASE_ATTACHMENTS: Final = TaskDeclaration(
-    name="messaging.release_attachments",
-    queue=TaskQueue.BULK,
-    payload=ScopedTaskPayload,
-    deadline=timedelta(minutes=10),
-    retry=NO_RETRY,
-    kind=TaskKind.TICK,
+
+def _tick(name: str, deadline: timedelta) -> TaskDeclaration[ScopedTaskPayload]:
+    return TaskDeclaration(
+        name=name,
+        queue=TaskQueue.BULK,
+        payload=ScopedTaskPayload,
+        deadline=deadline,
+        retry=NO_RETRY,
+        kind=TaskKind.TICK,
+    )
+
+
+RELEASE_ATTACHMENTS: Final = _tick("messaging.release_attachments", timedelta(minutes=10))
+SEAL_BODIES: Final = _tick("messaging.seal_bodies", timedelta(minutes=10))
+ROTATE_SEALED: Final = _tick("messaging.rotate_sealed", timedelta(minutes=60))
+PERIODIC_JOBS: Final = (
+    PeriodicJob(RELEASE_ATTACHMENTS, every=TICK_EVERY),
+    PeriodicJob(SEAL_BODIES, every=timedelta(minutes=5)),
+    PeriodicJob(ROTATE_SEALED, every=timedelta(days=7)),
 )
-PERIODIC_JOBS: Final = (PeriodicJob(RELEASE_ATTACHMENTS, every=TICK_EVERY),)
 
 
-def task_handlers(releases: MessageAttachmentReleases) -> tuple[TaskHandler[Any], ...]:
+def task_handlers(
+    releases: MessageAttachmentReleases, sweep: SealSweep
+) -> tuple[TaskHandler[Any], ...]:
     """The handlers of messaging's tasks in this process."""
 
     async def release_attachments(payload: ScopedTaskPayload) -> None:
         await releases.drain()
 
-    return (TaskHandler(RELEASE_ATTACHMENTS, release_attachments),)
+    async def seal_bodies(payload: ScopedTaskPayload) -> None:
+        await sweep.converge()
+
+    async def rotate_sealed(payload: ScopedTaskPayload) -> None:
+        await sweep.rotate()
+
+    return (
+        TaskHandler(RELEASE_ATTACHMENTS, release_attachments),
+        TaskHandler(SEAL_BODIES, seal_bodies),
+        TaskHandler(ROTATE_SEALED, rotate_sealed),
+    )

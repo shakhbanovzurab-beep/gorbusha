@@ -7,12 +7,8 @@ import pytest
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.messaging.application.conversation_models import Actor
-from gorbusha.features.messaging.application.messages import (
-    FromFile,
-    FromUpload,
-    IncomingMessage,
-    MessagePage,
-)
+from gorbusha.features.messaging.application.message_files import FromFile, FromUpload
+from gorbusha.features.messaging.application.messages import IncomingMessage, MessagePage
 from gorbusha.features.messaging.domain.messages import MessageKind
 from gorbusha.features.workspaces.contracts import AccountKind
 from tests.features.messaging.bench import Messaging

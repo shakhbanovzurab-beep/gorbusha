@@ -17,6 +17,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Text,
     UniqueConstraint,
     Uuid,
@@ -75,6 +76,8 @@ class Conversation(ModelBase):
     last_message_at: Mapped[datetime | None] = moment(nullable=True)
     last_message_kind: Mapped[str | None] = mapped_column(Text)
     last_message_text: Mapped[str] = mapped_column(Text, server_default="")
+    # Превью, зашифрованное кольцом Fernet (ADR 0099); тогда last_message_text пуст.
+    last_message_sealed: Mapped[bytes | None] = mapped_column(LargeBinary)
     last_message_sender_org_id: Mapped[UUID | None] = mapped_column(Uuid)
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
@@ -98,6 +101,7 @@ class Message(ModelBase):
         ),
         Index("ix_messages_conversation_seq", "conversation_id", "seq"),
         Index("ix_messages_conversation_time", "conversation_id", "created_at"),
+        Index("ix_messages_unsealed", "id", postgresql_where=text("sealed_body IS NULL")),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -112,6 +116,8 @@ class Message(ModelBase):
     client_id: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(Text)
     body: Mapped[dict[str, object]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    # Тело, зашифрованное кольцом Fernet (ADR 0099); тогда body — пустой объект.
+    sealed_body: Mapped[bytes | None] = mapped_column(LargeBinary)
     reply_to_id: Mapped[UUID | None] = mapped_column(
         Uuid, ForeignKey("messages.id", ondelete="SET NULL")
     )
@@ -218,6 +224,8 @@ class ConversationPin(ModelBase):
     supplier_org_id: Mapped[UUID] = mapped_column(Uuid)
     pinned: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     hidden: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # Чат скрыт, пока в нём нет сообщений новее этого номера: новое сообщение возвращает его.
+    hidden_through_seq: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     updated_at: Mapped[datetime] = moment(default_now=True)
 
 

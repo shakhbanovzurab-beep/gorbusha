@@ -28,8 +28,6 @@ backend/src/gorbusha/features/mail/channels/agent_tools.py:329
 backend/src/gorbusha/features/mail/channels/http/messages.py:301
 backend/src/gorbusha/features/meetings/application/recording.py:903
 backend/src/gorbusha/features/meetings/infrastructure/livekit_server.py:310
-backend/src/gorbusha/features/messaging/application/messages.py:667
-backend/src/gorbusha/features/messaging/channels/ws_session.py:340
 backend/src/gorbusha/features/notes/application/library.py:309
 backend/src/gorbusha/features/notes/application/transcribe_stage.py:349
 backend/src/gorbusha/features/orders/application/open_orders.py:326

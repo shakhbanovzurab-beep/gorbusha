@@ -17,6 +17,7 @@ from gorbusha.features.messaging.infrastructure.records import (
     MessageAttachment,
     MessageReaction,
 )
+from gorbusha.features.messaging.infrastructure.sealing import BodySeal
 from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS
 
 
@@ -86,6 +87,7 @@ async def message_facts(
     ports: PortDirectory,
     rows: list[Message],
     scope: MessageScope,
+    seal: BodySeal,
 ) -> tuple[MessageFacts, ...]:
     """Messages with sender names, reactions, read receipts and attachment links."""
     if not rows:
@@ -114,7 +116,7 @@ async def message_facts(
             sender_name=(accounts[row.sender_org_id].name if row.sender_org_id in accounts else ""),
             at=row.created_at,
             kind=row.kind,
-            body=dict(row.body),
+            body=seal.open_body(row.body, row.sealed_body),
             read=(scope.peer_read >= row.seq)
             if row.sender_org_id == scope.org_id
             else (my_read >= row.seq),

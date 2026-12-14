@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
+from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.messaging.application.account_data import (
@@ -16,8 +17,10 @@ from gorbusha.features.messaging.application.attachment_releases import (
 )
 from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.messages import Messages
+from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.application.presence import Presence
 from gorbusha.features.messaging.application.realtime import MessageTopics
+from gorbusha.features.messaging.application.seal_sweep import SealSweep
 from gorbusha.features.messaging.application.tickets import Tickets
 from gorbusha.features.messaging.channels.agent_specs import MESSAGING_TOOLS
 from gorbusha.features.messaging.channels.agent_tools import messaging_tools
@@ -39,6 +42,7 @@ from gorbusha.features.messaging.channels.ws_session import (
 )
 from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.messaging.infrastructure.records import MESSAGING_MODELS
+from gorbusha.features.messaging.infrastructure.sealing import BodySeal
 from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
 
 
@@ -47,12 +51,15 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The conversation and message routes; attachments and the socket follow."""
     presence = Presence(services.valkey)
     topics = MessageTopics(services.valkey)
-    conversations = Conversations(
-        services.transactions, services.ports, services.outbox, presence, topics
-    )
+    crypto = services.settings.crypto
+    ring = FernetKeyRing.from_settings(crypto) if crypto.fernet_key is not None else None
+    seal = BodySeal(ring, enabled=crypto.message_bodies_sealed)
+    parts = MessagingParts(services.transactions, services.ports, services.outbox, topics, seal)
+    conversations = Conversations(parts, presence)
     tickets = Tickets(services.valkey)
     releases = MessageAttachmentReleases(services.transactions, services.ports)
-    messages = Messages(services.transactions, services.ports, services.outbox, releases, topics)
+    messages = Messages(parts, releases)
+    sweep = SealSweep(services.transactions, seal, rotating=bool(crypto.fernet_keys_previous))
     sessions = MessagingSessions(
         SessionParts(
             services.transactions,
@@ -84,10 +91,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             services.transactions,
             ActionItems(services.effects, services.outbox),
         ),
-        task_handlers=task_handlers(releases),
+        task_handlers=task_handlers(releases, sweep),
         periodic_jobs=PERIODIC_JOBS,
         provides=(
-            ACCOUNT_DATA_HANDLERS.bind(MessagingAccountData(services.transactions, services.ports)),
+            ACCOUNT_DATA_HANDLERS.bind(
+                MessagingAccountData(services.transactions, services.ports, seal=seal)
+            ),
         ),
     )
 

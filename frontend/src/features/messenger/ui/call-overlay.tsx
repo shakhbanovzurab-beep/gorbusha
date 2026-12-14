@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-import { Lock } from "lucide-react";
-
 import { usePathname } from "@/lib/navigation";
 
 import { inMessenger } from "../domain/call-surface";
@@ -11,6 +9,7 @@ import { useCallStore } from "../model/call";
 import { startRingback, startRinging } from "../model/call-ring";
 import type { CallStatus } from "../model/call-state";
 import { CallFooter } from "./call-footer";
+import { CallKey } from "./call-key";
 import { CallMedia } from "./call-media";
 import { ChatAvatar } from "./chat-avatar";
 import { IncomingCallNotice } from "./incoming-call-notice";
@@ -65,10 +64,7 @@ export function CallOverlay() {
         <header className="flex flex-col items-center gap-1 px-6 pt-8 text-center">
           <p className="max-w-full truncate font-semibold text-lg">{peerName}</p>
           <p className="text-sm text-white/60">{statusTextOf(status, video, startedAt, now)}</p>
-          <span className="mt-1 inline-flex items-center gap-1 text-[10px] text-white/45 uppercase tracking-widest">
-            <Lock className="size-3" aria-hidden="true" />
-            E2E-шифрование
-          </span>
+          <CallKey />
         </header>
 
         <main className="flex min-h-0 flex-1 items-center justify-center">

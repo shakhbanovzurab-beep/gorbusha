@@ -1,7 +1,9 @@
 import { cn } from "cn";
-import { Check, CheckCheck, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 
+import { emojiScale } from "../domain/emoji";
 import type { MediaItem, Message } from "../domain/types";
+import { DeliveryMark } from "./delivery-mark";
 import { clock, duration, previewOf } from "./format";
 import { MessageContent } from "./message-content";
 
@@ -27,15 +29,7 @@ function MessageMeta({
     >
       <span className="tabular-nums">{clock(message.at)}</span>
       {message.editedAt ? <span className="opacity-80">изм.</span> : null}
-      {mine ? (
-        message.uploading ? (
-          <Loader2 className="size-3.5 shrink-0 animate-spin" aria-label="Загружается" />
-        ) : message.read ? (
-          <CheckCheck className="size-3.5 shrink-0" aria-label="Прочитано" />
-        ) : (
-          <Check className="size-3.5 shrink-0" aria-label="Отправлено" />
-        )
-      ) : null}
+      {mine ? <DeliveryMark message={message} /> : null}
       {message.kind === "audio" || message.kind === "videoNote" ? (
         <span className="sr-only">Длительность {duration(message.duration)}</span>
       ) : null}
@@ -106,7 +100,9 @@ function ForwardedLabel({ from, mine, bare }: { from: string; mine: boolean; bar
 function describeMessage(message: Message) {
   const mine = message.from === "me";
   const media = message.kind === "image" || message.kind === "video";
-  const bare = message.kind === "videoNote" || message.kind === "location" || media;
+  // Одни эмодзи (до трёх) рисуются крупно и без подложки, как в Telegram.
+  const emoji = message.kind === "text" && emojiScale(message.text) !== null;
+  const bare = message.kind === "videoNote" || message.kind === "location" || media || emoji;
   return { mine, media, bare };
 }
 

@@ -10,6 +10,9 @@ export interface MessageActions {
   remove: (message: Message) => void;
   select: (message: Message) => void;
   react: (message: Message, emoji: string) => void;
+  /** Send a failed message again, or drop it. */
+  retry: (message: Message) => void;
+  discard: (message: Message) => void;
 }
 
 /** Telegram lets an author edit a message for one hour. */

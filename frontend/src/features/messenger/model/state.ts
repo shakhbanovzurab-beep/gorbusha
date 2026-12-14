@@ -16,10 +16,19 @@ export interface MessengerState {
   role: "store" | "supplier" | null;
   connected: boolean;
   accountId: string | null;
+  /** Until when the other side shows as typing, by chat; a stale entry is ignored. */
+  typingUntil: Record<string, number>;
   init: () => void;
   ensureConversation: (requested: string) => void;
   select: (id: string) => void;
   send: (chatId: string, content: MessageContent, options?: SendOptions) => void;
+  /** Send a failed message again with the same client id, so a late success is not doubled. */
+  retry: (chatId: string, clientId: string) => void;
+  /** Drop a failed message the person no longer wants to send. */
+  discard: (chatId: string, clientId: string) => void;
+  /** Read older messages above the loaded ones; false when the beginning is reached. */
+  loadOlder: (chatId: string) => Promise<boolean>;
+  typing: (chatId: string) => void;
   react: (chatId: string, messageId: string, emoji: string) => void;
   pinMessage: (chatId: string, messageId: string) => void;
   focusMessage: (chatId: string, message: Message) => Promise<void>;
