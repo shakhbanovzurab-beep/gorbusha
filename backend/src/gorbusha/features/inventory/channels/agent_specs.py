@@ -1,0 +1,153 @@
+"""Leo's `inventory` toolset as the model sees it: the store's own goods (ADR 0098 package 4).
+
+A store's «Мои товары» are the goods it bought on the platform and the items it added by hand,
+with their stock and the retail price it sells at; its markup prices every bought good that has
+no retail price of its own. Prices and stock are the store's own data, so changing them can be
+undone and Leo makes the change itself in a clean run; removing an item cannot, so it waits.
+"""
+
+from datetime import timedelta
+from decimal import Decimal
+from typing import Final, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
+from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING
+
+TOOLSET: Final = "inventory"
+
+
+class Strict(BaseModel):
+    """Arguments the model sends: a field the schema lacks is refused."""
+
+    model_config = {"extra": "forbid"}
+
+
+class ListGoods(Strict):
+    query: str = Field(default="", max_length=120, description="Words of a name or SKU.")
+    stock: Literal["all", "in", "out", "negative"] = Field(
+        default="all", description="all, in stock, out of stock, or below zero."
+    )
+    limit: int = Field(default=30, ge=1, le=100, description="How many goods to return.")
+
+
+class Good(BaseModel):
+    """One good the store sells."""
+
+    id: UUID | None = Field(description="Its row: a manual item's id, or a bought good's settings.")
+    product_id: UUID | None = Field(description="The platform product a bought good comes from.")
+    sku: str = Field(description="Its SKU.")
+    name: str = Field(description="Its name.")
+    supplier: str = Field(description="Who it was bought from.")
+    source: str = Field(description="bought on the platform, or manual.")
+    purchase_price: Decimal | None = Field(description="What a unit cost the store.")
+    retail_price: Decimal | None = Field(description="What the store sells a unit at.")
+    stock: int = Field(description="Units on hand: bought − sold + correction.")
+    sold: int = Field(description="Units sold.")
+
+
+class Goods(BaseModel):
+    goods: list[Good] = Field(description="The goods, as the page lists them.")
+    total: int = Field(description="How many goods match.")
+    markup_kind: str = Field(description="The store markup: percent or fixed.")
+    markup_value: Decimal = Field(description="Its value; it prices goods with no retail price.")
+
+
+class GoodChange(Strict):
+    """New values of one good; null keeps a field."""
+
+    product_id: UUID | None = Field(default=None, description="A bought good's product_id.")
+    id: UUID | None = Field(default=None, description="A manual item's id.")
+    retail_price: Decimal | None = Field(default=None, gt=0, description="New retail price.")
+    stock: int | None = Field(default=None, ge=0, le=1_000_000, description="Units on hand now.")
+
+
+class EditGoods(Strict):
+    changes: list[GoodChange] = Field(min_length=1, max_length=50, description="The changes.")
+
+
+class NewItem(Strict):
+    sku: str = Field(min_length=1, max_length=80, description="Its SKU, unique in the store.")
+    name: str = Field(min_length=1, max_length=300, description="Its name.")
+    supplier_name: str = Field(default="", max_length=200, description="Where it comes from.")
+    purchase_price: Decimal | None = Field(default=None, ge=0, description="Unit cost.")
+    retail_price: Decimal | None = Field(default=None, gt=0, description="Retail price.")
+    stock: int = Field(default=0, ge=0, le=1_000_000, description="Units on hand.")
+
+
+class AddGoods(Strict):
+    items: list[NewItem] = Field(min_length=1, max_length=20, description="The items to add.")
+
+
+class RemoveGoods(Strict):
+    ids: list[UUID] = Field(
+        min_length=1,
+        max_length=50,
+        description="Rows to remove: a manual item goes; a bought good loses its own price and "
+        "stock correction but stays, as its orders do.",
+    )
+
+
+class SetMarkup(Strict):
+    kind: Literal["percent", "fixed"] = Field(description="A share of the cost, or a fixed sum.")
+    value: Decimal = Field(ge=0, le=1_000_000, description="The markup's value.")
+
+
+class Changed(BaseModel):
+    """What a change did."""
+
+    done: int = Field(description="Goods changed.")
+    refused: list[str] = Field(description="Codes of the goods that refused, in order.")
+
+
+def _write(name: str, description: str, models: tuple[type[BaseModel], type[BaseModel]],
+           reversibility: Reversibility) -> ToolSpec[BaseModel, BaseModel]:  # fmt: skip
+    return ToolSpec(
+        name=name, toolset=TOOLSET, description=description, input=models[0], output=models[1],
+        effect=ToolEffect.WRITE, reversibility=reversibility, invalidates=("inventory",),
+        result_budget=800, timeout=timedelta(seconds=30), previews=(CHANGE_WORDING,),
+    )  # fmt: skip
+
+
+GOODS: Final = ToolSpec(
+    name="inventory.products",
+    toolset=TOOLSET,
+    description=(
+        "List the store's own goods (the My products page): bought on the platform and added "
+        "by hand, with SKU, supplier, unit cost, retail price, units sold and on hand, and the "
+        "store markup that prices goods without a retail price. Filter by words and stock."
+    ),
+    input=ListGoods,
+    output=Goods,
+    effect=ToolEffect.READ,
+    result_budget=6_000,
+    timeout=timedelta(seconds=10),
+    step_detail="query",
+)
+EDIT: Final = _write(
+    "inventory.edit",
+    "Change the retail price or the units on hand of up to 50 of the store's goods, a bought "
+    "good by product_id and a manual item by id, as inventory.products lists them.",
+    (EditGoods, Changed), Reversibility.REVERSIBLE,
+)  # fmt: skip
+ADD: Final = _write(
+    "inventory.add",
+    "Add up to 20 items the store sells but did not buy on the platform, with SKU, name, cost, "
+    "retail price and units on hand.",
+    (AddGoods, Changed), Reversibility.REVERSIBLE,
+)  # fmt: skip
+REMOVE: Final = _write(
+    "inventory.remove",
+    "Remove goods by their row ids: a manual item is deleted; a bought good keeps its orders and "
+    "loses only its own retail price and stock correction. It cannot be undone.",
+    (RemoveGoods, Changed), Reversibility.IRREVERSIBLE,
+)  # fmt: skip
+MARKUP: Final = _write(
+    "inventory.markup",
+    "Set the store markup that prices every bought good without its own retail price, and the "
+    "Telegram showcase: a percent of the cost or a fixed sum per unit.",
+    (SetMarkup, Changed), Reversibility.REVERSIBLE,
+)  # fmt: skip
+INVENTORY_TOOLS: Final = (GOODS, EDIT, ADD, REMOVE, MARKUP)

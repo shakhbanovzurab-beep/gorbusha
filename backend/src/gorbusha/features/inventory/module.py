@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.tasks.declaration import TaskHandler
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
 from gorbusha.features.files.contracts import UPLOADS
@@ -15,6 +16,8 @@ from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
 from gorbusha.features.inventory.application.tasks import IMPORT_PRICE_LIST
+from gorbusha.features.inventory.channels.agent_specs import INVENTORY_TOOLS
+from gorbusha.features.inventory.channels.agent_tools import inventory_tools
 from gorbusha.features.inventory.channels.http.categories import build_categories_router
 from gorbusha.features.inventory.channels.http.markup import build_markup_router
 from gorbusha.features.inventory.channels.http.pdf_export import build_pdf_router
@@ -51,12 +54,18 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             INVENTORY_ANALYTICS.bind(InventoryAnalyticsReader(products)),
         ),
         task_handlers=(TaskHandler(IMPORT_PRICE_LIST, imports.run),),
+        agent_tools=inventory_tools(
+            services.transactions,
+            services.ports,
+            (products, markups, ActionItems(services.effects, services.outbox)),
+        ),
     )
 
 
 INVENTORY: Final = FeatureModule(
     name="inventory",
     build=build,
+    agent_tools=INVENTORY_TOOLS,
     models=STORE_PRODUCT_MODELS,
     requires=(STORE_PURCHASES, STORE_SALES, UPLOADS, PRICE_LIST_READER),
 )

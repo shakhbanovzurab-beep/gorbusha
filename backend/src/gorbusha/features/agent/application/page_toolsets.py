@@ -26,6 +26,7 @@ STORE_SURFACE_TOOLSETS: Final[Mapping[str, tuple[str, ...]]] = {
     "products": ("catalog", "orders"),
     "suppliers": ("catalog", "orders"),
     "orders": ("orders", "catalog"),
+    "my-products": ("inventory", "analytics"),
 }
 SUBJECT_TOOLSETS: Final[Mapping[SubjectKind, str]] = {
     SubjectKind.MEETING: "notes",

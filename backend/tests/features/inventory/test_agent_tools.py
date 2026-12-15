@@ -1,0 +1,130 @@
+"""Leo works with a store's own goods and markup (ADR 0098 package 4).
+
+The store bought two phones and sold one. Leo lists the goods, sets the phone's retail price
+and the units on hand — the correction is worked out from what was bought and sold — adds a
+manual item, sets the store markup and removes the manual item; a supplier gets none of it.
+"""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel
+
+from gorbusha.core.agent_tools.bindings import ReadTool, WriteTool
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
+from gorbusha.core.agent_tools.spec import Reversibility
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.markup import StoreMarkups
+from gorbusha.features.inventory.channels.agent_specs import (
+    REMOVE,
+    AddGoods,
+    EditGoods,
+    GoodChange,
+    ListGoods,
+    NewItem,
+    RemoveGoods,
+    SetMarkup,
+)
+from gorbusha.features.inventory.channels.agent_tools import inventory_tools
+from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
+from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
+from gorbusha.features.sales.contracts.inventory import STORE_SALES
+from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from tests.features.catalog.catalog_seats import account, action_items
+from tests.features.inventory.test_products import products, seed
+from tests.harness.database_access import DatabaseAccess
+
+
+class Tools:
+    """The store's inventory tools, by name."""
+
+    def __init__(self, db: DatabaseAccess) -> None:
+        ports = PortDirectory()
+        ports.install(
+            [
+                ACCOUNT_READER.bind(AccountDirectory()),
+                STORE_PURCHASES.bind(STORE_PURCHASES_READER),
+                STORE_SALES.bind(STORE_SALES_READER),
+            ]
+        )
+        parts = (products(db), StoreMarkups(db.transactions), action_items())
+        self._tools = {t.spec.name: t for t in inventory_tools(db.transactions, ports, parts)}
+
+    def read(self, name: str) -> ReadTool[Any, Any]:
+        tool = self._tools[name]
+        assert isinstance(tool, ReadTool)
+        return tool
+
+    def write(self, name: str) -> WriteTool[Any, Any]:
+        tool = self._tools[name]
+        assert isinstance(tool, WriteTool)
+        return tool
+
+    async def apply(self, name: str, arguments: BaseModel, call: ToolContext, key: str) -> Any:  # noqa: ANN401 — ответ инструмента
+        tool = self.write(name)
+        planned = await tool.plan(arguments, call)
+        assert isinstance(planned, PlannedEffect)
+        result = await tool.execute(planned, call, key)
+        assert result.output is not None
+        return result.output
+
+
+def context(user: uuid.UUID, org: uuid.UUID) -> ToolContext:
+    return ToolContext(
+        TenancyScope(user, org), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
+    )
+
+
+def test_only_removing_waits_for_a_card() -> None:
+    assert REMOVE.reversibility is Reversibility.IRREVERSIBLE
+
+
+async def test_leo_prices_counts_adds_marks_up_and_removes_the_store_s_goods(
+    db: DatabaseAccess,
+) -> None:
+    store, user, product = await seed(db)
+    tools, call = Tools(db), context(user, store)
+
+    listed = await tools.read("inventory.products").run(ListGoods(), call)
+    edit = tools.write("inventory.edit")
+    change = GoodChange(product_id=product, retail_price=Decimal(1500), stock=5)
+    planned = await edit.plan(EditGoods(changes=[change]), call)
+    assert isinstance(planned, PlannedEffect)
+    card = await edit.preview(planned, call)
+    await edit.execute(planned, call, "a:0")
+    case = NewItem(sku="M-1", name="Case", stock=4)
+    await tools.apply("inventory.add", AddGoods(items=[case]), call, "b:0")
+    await tools.apply("inventory.markup", SetMarkup(kind="percent", value=Decimal(20)), call, "c:0")
+    goods = {item.sku: item for item in await products(db).assortment(store)}
+    manual = goods["M-1"].id
+    assert manual is not None
+    removed = await tools.apply("inventory.remove", RemoveGoods(ids=[manual]), call, "d:0")
+    after = await products(db).list(store, AssortmentFilters())
+
+    assert listed.output is not None
+    assert [(g.sku, g.stock) for g in listed.output.goods] == [("A-1", 1)]
+    assert "stock 1 → 5" in str(card.params["lines"])
+    assert (goods["A-1"].retail_price, goods["A-1"].stock) == (Decimal(1500), 5)
+    assert goods["M-1"].stock == 4
+    assert (await StoreMarkups(db.transactions).get(store)).value == Decimal(20)
+    assert removed.done == 1
+    assert [item.sku for item in after.items] == ["A-1"]
+
+
+async def test_a_supplier_has_no_store_goods(db: DatabaseAccess) -> None:
+    supplier, user = await account(db, "supplier")
+    refused = (
+        await Tools(db)
+        .write("inventory.markup")
+        .plan(SetMarkup(kind="fixed", value=Decimal(100)), context(user, supplier))
+    )
+
+    assert isinstance(refused, ToolError)
+    assert refused.code is ToolErrorCode.FORBIDDEN

@@ -1,7 +1,7 @@
 # LEO-operations — Leo as each role's operational assistant
 
-- **Status:** package 1 done and released on 2026-12-14 (f54eb1dc); packages 2 and 3 done on 2026-12-15;
-  packages 4–5 todo.
+- **Status:** package 1 done and released on 2026-12-14 (f54eb1dc); packages 2–4 done on 2026-12-15;
+  package 5 todo.
 - **Decisions:** [ADR 0098](../../adr/0098-leo-operational-assistant.md) (LO-D1–LO-D7).
 - **Brief:** the owner's of 2026-12-14 — Leo as assistant, analyst and executor of the administrator,
   the supplier and the store, with the deepest access each role allows and real actions inside the
@@ -85,10 +85,17 @@
 - **Tests:** `tests/features/catalog/test_agent_edit.py`, `tests/features/orders/test_agent_store_history.py`,
   `tests/features/messaging/test_agent_write_to.py`.
 
-## 5. Package 4 — the store's own goods
+## 5. Package 4 — the store's own goods (done)
 
-- `inventory.products` (read), `inventory.edit` (write): retail prices, stock corrections, own items;
-  `inventory.markup` (read, write) over ADR 0082's markup; `store_products` in the analytics allowlist.
+- A toolset `inventory` for the store (`inventory/channels/agent_*.py`): `inventory.products`
+  reads «Мои товары» with stock, cost, retail price and the store markup; `inventory.edit` sets
+  retail prices and units on hand of up to 50 goods (the correction is worked out from bought and
+  sold, and only the named fields change); `inventory.add` adds manual items; `inventory.markup`
+  sets the store markup — all reversible, so Leo makes them itself in a clean run;
+  `inventory.remove` deletes manual items or clears a bought good's own settings and always waits
+  for a card.
+- The store's «Мои товары» page brings `inventory` and `analytics`.
+- **Tests:** `tests/features/inventory/test_agent_tools.py`.
 
 ## 6. Package 5 — the administrator
 
