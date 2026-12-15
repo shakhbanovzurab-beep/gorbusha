@@ -120,9 +120,10 @@ def test_a_page_brings_the_toolsets_of_its_section_and_its_subject() -> None:
     assert surface_toolsets(payload("/app/billing?tab=plans")) == {"account"}
     assert surface_toolsets(payload("/app/dashboard")) == {"analytics"}
     assert surface_toolsets(payload("/app/orders")) == {"orders"}
-    assert surface_toolsets(payload("/app/products")) == {"catalog"}
+    assert surface_toolsets(payload("/app/products")) == {"catalog", "catalog_sql"}
     assert surface_toolsets(payload("/app/support")) == {"support"}
-    assert surface_toolsets(payload("/store/products")) == {"catalog"}
+    assert surface_toolsets(payload("/store/products")) == {"catalog", "orders"}
+    assert surface_toolsets(payload("/store/orders")) == {"orders", "catalog"}
     assert surface_toolsets(payload("/store/sales")) == {"analytics"}
     assert surface_toolsets(payload("/store/calendar")) == {"calendar"}
     assert surface_toolsets(payload("https://example.com/app/notes")) == frozenset()

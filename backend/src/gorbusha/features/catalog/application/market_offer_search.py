@@ -6,6 +6,7 @@ less what orders already hold, and the country of the offer the price comes from
 prices and counts exactly what `orders` will quote when it sends the order.
 """
 
+import re
 from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any, Final
@@ -19,11 +20,19 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.market_query import MARKET
 from gorbusha.features.catalog.contracts.market_offers import MarketOffer
-from gorbusha.features.catalog.domain.sameness import sameness_key
+from gorbusha.features.catalog.domain.sameness import color_of, sameness_key
 from gorbusha.features.catalog.infrastructure.records import MarketListing, ProductOffer
 
 WORDS_MAX: Final = 12
 COUNTRY: Final = "country"
+TOKEN: Final = re.compile(r"[^\W_]+")
+# «256GB» и «256 GB» в названиях пишут по-разному: число и единица — отдельные слова поиска.
+BOUNDARY: Final = re.compile(r"(?<=\d)(?=[^\W\d_])|(?<=[^\W\d_])(?=\d)")
+
+
+def words_of(query: str) -> list[str]:
+    """The search words of a product's description, numbers apart from their units."""
+    return [part for token in TOKEN.findall(query.casefold()) for part in BOUNDARY.split(token)]
 
 
 def _pattern(word: str) -> str:
@@ -37,9 +46,10 @@ class MarketOfferSearch:
     def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
 
-    async def find(self, words: Sequence[str], limit: int) -> tuple[MarketOffer, ...]:
-        """The listings holding every word in their brand, name or SKU, cheapest first."""
-        terms = [word.strip() for word in words if word.strip()][:WORDS_MAX]
+    async def find(self, query: str, limit: int) -> tuple[MarketOffer, ...]:
+        """The listings holding every word of the query in their brand, name or SKU, cheapest
+        first."""
+        terms = words_of(query)[:WORDS_MAX]
         if not terms:
             return ()
         text = sa.func.concat_ws(" ", MARKET.c.brand, MARKET.c.name, MARKET.c.sku)
@@ -91,7 +101,8 @@ class MarketOfferSearch:
             offers.append(
                 MarketOffer(
                     supplier_id=supplier_id, supplier_name=row[1], min_order=int(row[2] or 0),
-                    product_id=row[3], name=row[4], brand=row[5], storage=row[6], color=row[7],
+                    product_id=row[3], name=row[4], brand=row[5], storage=row[6],
+                    color=color_of(row[4], row[7]) or None,
                     sameness=sameness_key(row[5], row[4], row[6], row[7]),
                     country=places.get((row[3], listing.best_offer_id)),
                     countries=tuple(sorted({c for (p, _), c in places.items() if p == row[3]})),

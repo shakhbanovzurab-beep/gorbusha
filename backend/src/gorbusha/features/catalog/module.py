@@ -17,6 +17,7 @@ from gorbusha.features.catalog.application.bulk_snapshot import CatalogSnapshots
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.exports import CatalogExports
 from gorbusha.features.catalog.application.importer import PriceListImporter
+from gorbusha.features.catalog.application.market_offer_search import MarketOfferSearch
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.market_stock import MarketStockService
 from gorbusha.features.catalog.application.markup import Markup
@@ -28,6 +29,7 @@ from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.sql_query import SqlRunner, StoreSqlRunner
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.application.views import SavedViews
+from gorbusha.features.catalog.channels.agent_compare import COMPARE, compare_tool
 from gorbusha.features.catalog.channels.agent_rows import rows_tool
 from gorbusha.features.catalog.channels.agent_tools import CATALOG_TOOLS, catalog_tools
 from gorbusha.features.catalog.channels.http.automation import build_automation_router
@@ -46,6 +48,7 @@ from gorbusha.features.catalog.channels.tasks import task_handlers
 from gorbusha.features.catalog.contracts.analytics import CATALOG_ANALYTICS
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
+from gorbusha.features.catalog.contracts.market_offers import MARKET_OFFERS
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
 from gorbusha.features.catalog.infrastructure.analytics_reader import (
@@ -122,6 +125,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
             MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),
+            MARKET_OFFERS.bind(MarketOfferSearch(services.transactions)),
             OPEN_CATALOG.bind(OpenCatalogService(services.transactions)),
             CATALOG_ANALYTICS.bind(CATALOG_ANALYTICS_READER),
             PRICE_LIST_READER.bind(reader),
@@ -132,11 +136,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
 def _agent_tools(
     services: CoreServices, markup: Markup, automation: Automation
 ) -> tuple[AgentTool, ...]:
-    """Leo's `catalog` and `catalog_sql` toolsets, bound (ADR 0098 LO-D4)."""
+    """Leo's `catalog` and `catalog_sql` toolsets, bound (ADR 0098 LO-D4, LO-D7)."""
     items = ActionItems(services.effects, services.outbox)
     return (
         *catalog_tools(services.transactions, services.ports, markup, automation, items),
         rows_tool(services.transactions, services.ports, (items, services.tasks)),
+        compare_tool(services.transactions, services.ports),
     )
 
 
@@ -146,6 +151,6 @@ CATALOG: Final = FeatureModule(
     models=CATALOG_MODELS,
     events=CATALOG_EVENTS,
     account_data=(CATALOG_ACCOUNT_DATA,),
-    agent_tools=CATALOG_TOOLS,
+    agent_tools=(*CATALOG_TOOLS, COMPARE),
     requires=(UPLOADS, ACCOUNT_AVATAR_URLS),
 )

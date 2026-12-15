@@ -5,9 +5,11 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
+from gorbusha.core.agent_tools.bindings import AgentTool
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
+from gorbusha.features.catalog.contracts.market_offers import MARKET_OFFERS
 from gorbusha.features.orders.application.account_data import (
     ORDERS_ACCOUNT_DATA,
     OrdersAccountData,
@@ -18,6 +20,8 @@ from gorbusha.features.orders.application.intake import OrderIntakeService
 from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
+from gorbusha.features.orders.channels.agent_purchase import purchase_tools
+from gorbusha.features.orders.channels.agent_purchase_specs import PURCHASE_TOOLS
 from gorbusha.features.orders.channels.agent_tools import ORDERS_TOOLS, order_tools
 from gorbusha.features.orders.channels.http.drafts import build_drafts_router
 from gorbusha.features.orders.channels.http.orders import build_orders_router
@@ -61,12 +65,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ExpireReservations(services.transactions, services.ports, services.outbox)
         ),
         periodic_jobs=PERIODIC_JOBS,
-        agent_tools=order_tools(
-            services.transactions,
-            services.ports,
-            services.outbox,
-            ActionItems(services.effects, services.outbox),
-        ),
+        agent_tools=_agent_tools(services),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(services.transactions)),
             OPEN_ORDERS.bind(
@@ -79,12 +78,19 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     )
 
 
+def _agent_tools(services: CoreServices) -> tuple[AgentTool, ...]:
+    """Leo's `orders` toolset, the store's purchase included (ADR 0098 LO-D7), bound."""
+    items = ActionItems(services.effects, services.outbox)
+    parts = (services.transactions, services.ports, services.outbox, items)
+    return (*order_tools(*parts), *purchase_tools(*parts))
+
+
 ORDERS: Final = FeatureModule(
     name="orders",
     build=build,
     models=ORDERS_MODELS,
     events=ORDERS_EVENTS,
     account_data=(ORDERS_ACCOUNT_DATA,),
-    agent_tools=ORDERS_TOOLS,
-    requires=(MARKET_STOCK, PUBLIC_ACCOUNTS, ACCOUNT_AVATAR_URLS),
+    agent_tools=(*ORDERS_TOOLS, *PURCHASE_TOOLS),
+    requires=(MARKET_STOCK, MARKET_OFFERS, PUBLIC_ACCOUNTS, ACCOUNT_AVATAR_URLS),
 )

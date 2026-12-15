@@ -19,6 +19,13 @@ SURFACE_TOOLSETS: Final[Mapping[str, tuple[str, ...]]] = {
     "mail": ("mail",), "messages": ("messages",), "calendar": ("calendar",),
     "whiteboards": ("whiteboards",),
 }  # fmt: skip
+# В кабинете магазина (`/store/<раздел>`) рынок и закупки идут вместе (ADR 0098 LO-D7).
+STORE_SURFACE_TOOLSETS: Final[Mapping[str, tuple[str, ...]]] = {
+    **SURFACE_TOOLSETS,
+    "products": ("catalog", "orders"),
+    "suppliers": ("catalog", "orders"),
+    "orders": ("orders", "catalog"),
+}
 SUBJECT_TOOLSETS: Final[Mapping[SubjectKind, str]] = {
     SubjectKind.MEETING: "notes",
     SubjectKind.TASK: "tasks",
@@ -38,7 +45,14 @@ def surface_toolsets(payload: TurnPayload) -> frozenset[str]:
     """The toolsets the page brings: its section and the subject it shows."""
     names: set[str] = set()
     section = page_section(payload)
-    names.update(SURFACE_TOOLSETS.get(section, ()))
+    surfaces = STORE_SURFACE_TOOLSETS if _in_store(payload) else SURFACE_TOOLSETS
+    names.update(surfaces.get(section, ()))
     if payload.subject_kind is not None:
         names.add(SUBJECT_TOOLSETS[payload.subject_kind])
     return frozenset(names)
+
+
+def _in_store(payload: TurnPayload) -> bool:
+    """Whether the turn was asked in the store's cabinet (`/store/…`)."""
+    path = clean_path(payload.path)
+    return path is not None and path.strip("/").split("/", 1)[0] == "store"

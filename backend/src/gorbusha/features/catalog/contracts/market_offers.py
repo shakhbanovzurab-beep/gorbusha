@@ -6,7 +6,6 @@ listings are the same product only when their sameness key agrees (ADR 0097); th
 is the listing's own, and `countries` names every country the supplier has it from.
 """
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Protocol
@@ -41,8 +40,9 @@ class MarketOffer:
 class MarketOffers(Protocol):
     """Finds the market's orderable listings by the words of a product."""
 
-    async def find(self, words: Sequence[str], limit: int) -> tuple[MarketOffer, ...]:
-        """The listings whose brand, name or SKU hold every word, cheapest first."""
+    async def find(self, query: str, limit: int) -> tuple[MarketOffer, ...]:
+        """The listings whose brand, name or SKU hold every word of the query, cheapest first;
+        a number and its unit are separate words, so «256GB» finds «256 GB» too."""
         ...
 
 

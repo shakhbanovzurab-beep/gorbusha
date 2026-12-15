@@ -1,6 +1,7 @@
 # LEO-operations — Leo as each role's operational assistant
 
-- **Status:** package 1 done on 2026-12-14 (awaits the owner's «Принято»); packages 2–5 todo.
+- **Status:** package 1 done and released on 2026-12-14 (f54eb1dc); package 2 done on 2026-12-15;
+  packages 3–5 todo.
 - **Decisions:** [ADR 0098](../../adr/0098-leo-operational-assistant.md) (LO-D1–LO-D7).
 - **Brief:** the owner's of 2026-12-14 — Leo as assistant, analyst and executor of the administrator,
   the supplier and the store, with the deepest access each role allows and real actions inside the
@@ -43,19 +44,29 @@
   row changes (`tests/features/catalog/test_agent_sql.py`, `test_agent_rows.py`), the safety suite's
   new channels, the settings API, the policy's pinned digest.
 
-## 3. Package 2 — the store's purchasing
+## 3. Package 2 — the store's purchasing (done)
 
-- A catalogue contract over the market: the offers of the products identical to a description, by
-  the sameness key and the country, with price, stock, supplier and the supplier's minimum order.
-- `catalog.compare` (read): duplicates and overlaps across suppliers for one product or a list.
-- `orders.plan_purchase` (read): the exact cheapest allocation of a list of wanted items across the
-  suppliers' offers under stock and each supplier's minimum order (an integer program small enough
-  to solve exactly: a few suppliers, tens of lines), with what could not be matched, what is short
-  and the saving against the best single supplier.
-- `orders.purchase` (write, irreversible): the plan placed on one card — every line with its
-  supplier, quantity, price and sum, each supplier's subtotal and the total; at execution every
-  price and stock is re-checked, and a changed one fails the item instead of buying blind.
-- The store's market pages bring the toolsets; evaluation scenarios for the purchase flow.
+- **Market offers** (`catalog/contracts/market_offers.py`, `MARKET_OFFERS`): every supplier's
+  orderable listing that holds the words of a product — a number apart from its unit, so «256GB»
+  finds «256 GB» — at the price an order is charged now, with the stock left after reservations,
+  the country of the offer the price comes from, every country the supplier has it from, the
+  sameness key (ADR 0097) and the supplier's minimum order.
+- `catalog.compare` (read, store): the listings grouped by exact product, with each supplier's
+  price, stock and country, the cheapest, the spread, overlaps and duplicate listings.
+- `orders.plan_purchase` (read, store): each wanted item resolved to one exact product — words that
+  fit several come back as variants to choose from, never guessed — then the cheapest allocation
+  under stock and minimum orders (`orders/domain/purchase_plan.py`): every set of suppliers is
+  tried, a set is filled from its cheapest listings, and a set short of a supplier's minimum is
+  repaired by the cheapest moves. The answer carries `exact`, a certificate that no set could do
+  better, and the saving against the best single supplier.
+- `orders.purchase` (write, irreversible): the planned lines frozen on one card with every line,
+  price and the total; refused when a price moved, stock is short, a minimum is not met or the
+  store's draft holds other lines; on approval checked again, put into an empty draft and sent —
+  one order per supplier — and a failure empties the draft.
+- In the store's cabinet the products, suppliers and purchases pages bring `catalog` and `orders`.
+- **Tests:** the planner against a brute force over every allocation of small random markets
+  (`tests/features/orders/test_purchase_plan.py`); comparison, split plan, variants, purchase,
+  refusals and minimums on a real database (`test_agent_purchase.py`).
 
 ## 4. Package 3 — the supplier
 
