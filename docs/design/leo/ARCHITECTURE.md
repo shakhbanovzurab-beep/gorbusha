@@ -325,7 +325,7 @@ caller ──decide(point, subject, features, snippets)──► Decision Servic
 | `memory.admit` | Memory, after a turn (background) | `choice` kind (preference, fact, relationship, goal, none); `noul` durable beyond a week; `noul` sensitive personal data; `noul` updates an existing fact (with neighbours in state) | store · ask the user · supersede · skip | 2 s | explicit requests stored; every other durable statement asked as a candidate (≤ 3 a day) (ADR 0071) |
 | `proactive.value` | Proactive, per candidate | `score` value to the user (5 levels); `score` urgency (4); `noul` the user already knows; `noul` actionable now | keep (with value, urgency) · drop | 2 s | the kind's static urgency, the draft's rules (`restraint.decide`) |
 | `proactive.moment` | Proactive, at delivery time | `choice` now · next break · next session · digest · drop; inputs include the user-state features | deliver now · defer to moment · add to digest · drop | 1 s | defer to next session; quiet hours respected |
-| `mail.triage` | `mail`, per new message | `choice` needs_you · fyi · low | triage label | 2 s | `importance.decide` rules from the draft |
+| `mail.triage` | `mail`, per new message | read by the Leo model with a structured answer, not Jev ([ADR 0100](../../adr/0100-mail-client-and-leo-reading.md)): needs_you · fyi · low with reason, action, deadline, consequence | triage label and the "Waiting for you" card | async job | language-independent header rules |
 
 `turn.route` replaces sending 130 schemas every round. Its miss rate is measured, and the model can recover a missed toolset with the meta-tool `load_toolset` (§8.2).
 

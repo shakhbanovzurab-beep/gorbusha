@@ -1,169 +1,203 @@
-"""The IMAP side of an account mailbox: folders, new messages, flags and the sent copy.
+"""The IMAP side of an account mailbox: one login per session, many commands (ADR 0100).
 
-Blocking `imaplib` calls run in a worker thread; the caller stores what they return. The
-password is only held for the duration of one operation.
+`imaplib` blocks, so a whole session runs in a worker thread (`ImapClient.run`). Fetches use
+`BODY.PEEK[]`: reading the mailbox never marks a message seen on the server. Every failure
+becomes `MailboxAuthError` (the password was refused) or `ImapUnavailableError` (network,
+server or protocol): nothing is swallowed.
 """
 
 import asyncio
 import imaplib
-import re
+import socket
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final
 
-TIMEOUT: Final = 20
-SPECIAL: Final[dict[str, str]] = {
-    "\\inbox": "inbox",
-    "\\sent": "sent",
-    "\\drafts": "drafts",
-    "\\trash": "trash",
-    "\\junk": "spam",
-    "\\spam": "spam",
-    "\\archive": "archive",
-}
-FLAG_RE: Final = re.compile(rb"FLAGS \(([^)]*)\)")
-LIST_RE: Final = re.compile(rb'^\((?P<flags>[^)]*)\)\s+"(?P<sep>[^"]*)"\s+"?(?P<name>.*?)"?$')
+from gorbusha.features.mail.infrastructure.imap_replies import (
+    RemoteFolder,
+    RemoteMessage,
+    copied_uid,
+    fetched_flags,
+    fetched_messages,
+    folder_of,
+    quote,
+)
+
+TIMEOUT: Final = 30
+FETCH_BATCH: Final = 25
+CHANGES: Final = frozenset({"EXISTS", "EXPUNGE", "FETCH", "RECENT", "VANISHED"})
+
+
+class ImapUnavailableError(Exception):
+    """The server, the network or the protocol failed; the operation may be retried."""
+
+
+class MailboxAuthError(Exception):
+    """The server refused the mailbox's password."""
 
 
 @dataclass(frozen=True, slots=True)
-class RemoteFolder:
-    """One folder the server lists, and the role its flags give it."""
+class FolderState:
+    """A selected folder: its UIDVALIDITY, the next UID and how many messages it holds."""
 
-    name: str
-    role: str
+    uid_validity: int | None
+    uid_next: int | None
+    exists: int
 
 
 @dataclass(frozen=True, slots=True)
-class RemoteMessage:
-    """A fetched message: its UID, flags, size and raw bytes."""
+class Credentials:
+    """Where and as whom one session logs in."""
 
-    uid: int
-    flags: tuple[str, ...]
-    size: int
-    raw: bytes
+    host: str
+    port: int
+    address: str
+    password: str
+
+
+class ImapSession:
+    """An open, logged-in IMAP connection; used only inside `ImapClient.run`."""
+
+    def __init__(self, connection: imaplib.IMAP4_SSL) -> None:
+        self._imap = connection
+
+    def folders(self) -> list[RemoteFolder]:
+        status, rows = self._imap.list()
+        _ok(status, "LIST")
+        return [found for row in rows or () if (found := folder_of(row)) is not None]
+
+    def select(self, folder: str, *, readonly: bool = True) -> FolderState:
+        status, data = self._imap.select(quote(folder), readonly=readonly)
+        _ok(status, "SELECT")
+        exists = int(data[0]) if data and isinstance(data[0], bytes) and data[0].isdigit() else 0
+        return FolderState(
+            _number(self._imap.response("UIDVALIDITY")),
+            _number(self._imap.response("UIDNEXT")),
+            exists,
+        )
+
+    def uids_after(self, last_uid: int) -> list[int]:
+        status, data = self._imap.uid("SEARCH", f"UID {last_uid + 1}:*")
+        _ok(status, "SEARCH")
+        found = [int(part) for part in (data[0] or b"").split() if part.isdigit()]
+        # «N:*» всегда отдаёт последнее письмо, даже если его UID не больше N.
+        return sorted(uid for uid in found if uid > last_uid)
+
+    def fetch(self, uids: Iterable[int]) -> list[RemoteMessage]:
+        found: list[RemoteMessage] = []
+        ordered = list(uids)
+        for start in range(0, len(ordered), FETCH_BATCH):
+            batch = ",".join(str(uid) for uid in ordered[start : start + FETCH_BATCH])
+            status, parts = self._imap.uid("FETCH", batch, "(UID FLAGS RFC822.SIZE BODY.PEEK[])")
+            _ok(status, "FETCH")
+            found.extend(fetched_messages(parts))
+        return found
+
+    def flags(self, first_uid: int) -> dict[int, frozenset[str]]:
+        status, parts = self._imap.uid("FETCH", f"{max(first_uid, 1)}:*", "(UID FLAGS)")
+        _ok(status, "FETCH FLAGS")
+        return fetched_flags(parts)
+
+    def store(self, uid: int, flag: str, *, on: bool) -> None:
+        status, _ = self._imap.uid("STORE", str(uid), "+FLAGS" if on else "-FLAGS", f"({flag})")
+        _ok(status, "STORE")
+
+    def move(self, uid: int, target: str) -> int | None:
+        """Move one message; its UID in the target when the server tells it (UIDPLUS)."""
+        if "MOVE" in self._imap.capabilities:
+            status, _ = self._imap.uid("MOVE", str(uid), quote(target))
+            _ok(status, "MOVE")
+            return copied_uid(self._imap.response("COPYUID")[1])
+        status, data = self._imap.uid("COPY", str(uid), quote(target))
+        _ok(status, "COPY")
+        new_uid = copied_uid(data)
+        self.store(uid, "\\Deleted", on=True)
+        if "UIDPLUS" in self._imap.capabilities:
+            status, _ = self._imap.uid("EXPUNGE", str(uid))
+        else:
+            status, _ = self._imap.expunge()
+        _ok(status, "EXPUNGE")
+        return new_uid
+
+    def expunge(self) -> None:
+        status, _ = self._imap.expunge()
+        _ok(status, "EXPUNGE")
+
+    def append(self, folder: str, raw: bytes, flags: str) -> None:
+        moment = imaplib.Time2Internaldate(datetime.now(UTC))
+        status, _ = self._imap.append(quote(folder), flags, moment, raw)
+        _ok(status, "APPEND")
+
+    def create(self, folder: str) -> None:
+        status, _ = self._imap.create(quote(folder))
+        _ok(status, "CREATE")
+        self._imap.subscribe(quote(folder))
+
+    def rename(self, folder: str, target: str) -> None:
+        status, _ = self._imap.rename(quote(folder), quote(target))
+        _ok(status, "RENAME")
+
+    def delete(self, folder: str) -> None:
+        status, _ = self._imap.delete(quote(folder))
+        _ok(status, "DELETE")
+
+    def idle(self, seconds: int) -> bool:
+        """Wait in IDLE on the selected folder; whether the server reported a change."""
+        if "IDLE" not in self._imap.capabilities:
+            return False
+        with self._imap.idle(duration=seconds) as idler:
+            for kind, _ in idler:
+                if kind in CHANGES:
+                    return True
+        return False
+
+    def abort(self) -> None:
+        """Break a blocking read from another thread: IDLE returns with an error."""
+        connection = self._imap.sock
+        if connection is not None:
+            try:
+                connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                # Сокет уже закрыт сервером: читать из него и так нечего.
+                return
 
 
 class ImapClient:
-    """One short-lived IMAP session for the account's mailbox."""
+    """Opens sessions for one mailbox; the password lives as long as the client."""
 
-    def __init__(self, host: str, port: int, address: str, password: str) -> None:
-        self._host = host
-        self._port = port
-        self._address = address
-        self._password = password
+    def __init__(self, credentials: Credentials) -> None:
+        self._credentials = credentials
 
-    async def folders(self) -> tuple[RemoteFolder, ...]:
-        return await asyncio.to_thread(self._folders)
+    async def run[T](self, work: Callable[[ImapSession], T]) -> T:
+        """Log in, do `work` in a worker thread, log out."""
+        return await asyncio.to_thread(self.run_blocking, work)
 
-    async def fetch_new(
-        self, folder: str, last_uid: int, limit: int = 200
-    ) -> tuple[RemoteMessage, ...]:
-        return await asyncio.to_thread(self._fetch_new, folder, last_uid, limit)
-
-    async def flags(self, folder: str, uid: int, name: str, *, on: bool) -> None:
-        await asyncio.to_thread(self._flags, folder, uid, name, on=on)
-
-    async def move(self, folder: str, uid: int, target: str) -> None:
-        """Copy a message into the target folder and mark the source deleted."""
-        await asyncio.to_thread(self._move, folder, uid, target)
-
-    async def append_sent(self, folder: str, raw: bytes) -> None:
-        await asyncio.to_thread(self._append, folder, raw)
-
-    def _connect(self) -> imaplib.IMAP4_SSL:
-        client = imaplib.IMAP4_SSL(self._host, self._port, timeout=TIMEOUT)
-        client.login(self._address, self._password)
-        return client
-
-    def _folders(self) -> tuple[RemoteFolder, ...]:
-        with self._connect() as client:
-            status, rows = client.list()
-        if status != "OK":
-            return ()
-        found: list[RemoteFolder] = []
-        for row in rows or ():
-            if not isinstance(row, bytes):
-                continue
-            match = LIST_RE.match(row)
-            if match is None:
-                continue
-            flags = match.group("flags").decode(errors="ignore").lower()
-            name = match.group("name").decode(errors="replace").strip()
-            role = next((role for flag, role in SPECIAL.items() if flag in flags), "other")
-            found.append(RemoteFolder(name, "inbox" if name.lower() == "inbox" else role))
-        return tuple(found)
-
-    def _fetch_new(self, folder: str, last_uid: int, limit: int) -> tuple[RemoteMessage, ...]:
-        with self._connect() as client:
-            status, _ = client.select(_quote(folder), readonly=False)
-            if status != "OK":
-                return ()
-            if last_uid > 0:
-                status, data = client.uid("SEARCH", f"UID {last_uid + 1}:*")
-            else:
-                status, data = client.uid("SEARCH", "ALL")
-            if status != "OK" or not data or data[0] is None:
-                return ()
-            uids = [int(part) for part in data[0].split() if part.isdigit()]
-            uids = uids[-limit:] if last_uid == 0 else uids[:limit]
-            found: list[RemoteMessage] = []
-            for uid in uids:
-                status, parts = client.uid("FETCH", str(uid), "(RFC822 FLAGS)")
-                if status != "OK":
-                    continue
-                raw, flags = _fetched(parts)
-                if raw is not None and not _deleted(flags):
-                    found.append(RemoteMessage(uid, flags, len(raw), raw))
-        return tuple(found)
-
-    def _flags(self, folder: str, uid: int, name: str, *, on: bool) -> None:
-        with self._connect() as client:
-            client.select(_quote(folder))
-            client.uid("STORE", str(uid), "+FLAGS" if on else "-FLAGS", f"({name})")
-
-    def _move(self, folder: str, uid: int, target: str) -> None:
-        with self._connect() as client:
-            client.select(_quote(folder))
-            client.uid("COPY", str(uid), _quote(target))
-            client.uid("STORE", str(uid), "+FLAGS", "(\\Deleted)")
-            status, _ = client.uid("EXPUNGE", str(uid))
-            if status != "OK":
-                client.expunge()
-
-    def _append(self, folder: str, raw: bytes) -> None:
-        with self._connect() as client:
-            client.append(
-                _quote(folder),
-                "\\Seen",
-                imaplib.Time2Internaldate(datetime.now(UTC)),
-                raw,
-            )
+    def run_blocking[T](self, work: Callable[[ImapSession], T]) -> T:
+        """The same session in the calling thread: for the IDLE watcher's own thread."""
+        target = self._credentials
+        try:
+            with imaplib.IMAP4_SSL(target.host, target.port, timeout=TIMEOUT) as connection:
+                try:
+                    connection.login(target.address, target.password)
+                except imaplib.IMAP4.abort:
+                    raise
+                except imaplib.IMAP4.error as error:
+                    # NO на LOGIN — отказ в пароле; обрыв связи (abort) — это сеть.
+                    raise MailboxAuthError(type(error).__name__) from error
+                return work(ImapSession(connection))
+        except MailboxAuthError:
+            raise
+        except (imaplib.IMAP4.error, OSError, EOFError, ValueError) as error:
+            raise ImapUnavailableError(type(error).__name__) from error
 
 
-def _deleted(flags: tuple[str, ...]) -> bool:
-    return any(flag.lower() == "\\deleted" for flag in flags)
+def _ok(status: str, command: str) -> None:
+    if status != "OK":
+        raise imaplib.IMAP4.error(f"{command} {status}")
 
 
-def _fetched(parts: object) -> tuple[bytes | None, tuple[str, ...]]:
-    """The raw bytes and flags of one UID FETCH answer, in the shape imaplib gives."""
-    if not isinstance(parts, (list, tuple)):
-        return None, ()
-    raw: bytes | None = None
-    flags: tuple[str, ...] = ()
-    for part in parts:
-        if not isinstance(part, tuple) or len(part) != 2:
-            continue
-        head, body = part
-        if isinstance(body, bytes):
-            raw = body
-        if isinstance(head, bytes):
-            match = FLAG_RE.search(head)
-            if match:
-                flags = tuple(
-                    item.decode(errors="ignore") for item in match.group(1).split() if item
-                )
-    return raw, flags
-
-
-def _quote(folder: str) -> str:
-    return '"' + folder.replace("\\", "\\\\").replace('"', '\\"') + '"'
+def _number(response: tuple[str, list[bytes | None]]) -> int | None:
+    values = response[1]
+    value = values[0] if values else None
+    return int(value) if isinstance(value, bytes) and value.isdigit() else None

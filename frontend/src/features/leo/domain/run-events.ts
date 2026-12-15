@@ -2,7 +2,7 @@ import type { LeoArtifact } from "./artifacts";
 import { finishMessage } from "./messages";
 import type { LeoProposal } from "./proposals";
 import type { LeoSource } from "./sources";
-import type { SseEvent } from "./sse";
+import type { SseEvent } from "@/lib/sse";
 import type { LeoMessage, LeoStep } from "./types";
 
 /*

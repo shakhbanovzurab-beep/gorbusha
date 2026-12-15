@@ -36,6 +36,10 @@ class UnusedObjects:
         """Never reached."""
         _unreached("head")
 
+    async def copy(self, source: str, target: str) -> None:
+        """Never reached."""
+        _unreached("copy")
+
     async def delete(self, key: str) -> None:
         """Never reached."""
         _unreached("delete")

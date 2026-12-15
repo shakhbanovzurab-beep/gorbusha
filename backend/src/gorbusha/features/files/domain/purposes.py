@@ -28,6 +28,8 @@ class UploadPurpose(StrEnum):
     TASK_ATTACHMENT = "task_attachment"
     MESSAGE_ATTACHMENT = "message_attachment"
     PRICE_LIST = "price_list"
+    # Файл исходящего письма: почта копирует его к черновику и шлёт по SMTP (ADR 0100).
+    MAIL_ATTACHMENT = "mail_attachment"
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +60,9 @@ PURPOSES: Final = {
     UploadPurpose.MESSAGE_ATTACHMENT: PurposeRules(100 * MIB, in_file_manager=False, held=True),
     # A supplier's price list is parsed by catalog and never becomes a File Manager file.
     UploadPurpose.PRICE_LIST: PurposeRules(100 * MIB, in_file_manager=False),
+    # Письмо уходит в base64 (+33 %), а SMTP Timeweb держит его до 30 МиБ: файлы письма вместе —
+    # до 20 МиБ, и один файл не больше (ADR 0100).
+    UploadPurpose.MAIL_ATTACHMENT: PurposeRules(20 * MIB, in_file_manager=False),
 }
 
 

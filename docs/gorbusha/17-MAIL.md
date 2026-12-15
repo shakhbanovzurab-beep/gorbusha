@@ -54,21 +54,19 @@ provisioner records `last_error=smtp_unreachable` so the failure is visible.
 
 ## Leo in the inbox
 
-`GET /v1/mail/insights?folder_id=` triages the folder (waiting, priority, next step, reply
-date) and `GET /v1/mail/messages/{id}/insight` returns the full card: summary, key points,
-next step, labels and a reply draft. The cabinet shows a "Needs you" tab and tags, and the
-reader's Leo card opens Compose with the draft. The reading is deterministic over the
-message text for now; the contract can take the agent's model later.
+Leo reads every new message in a background job with the Leo model (ADR 0100): importance,
+why, what to do, by when and what happens otherwise. "Waiting for you" lists what needs the
+person, with done, snooze and dismiss; replies in the person's style, thread summaries,
+rewrites, attachment analysis and questions over the mailbox end in the composer or on
+screen. Leo never sends mail.
 
 ## The inbox controls
 
-Every sidebar row is a real folder: the screen asks the API for that folder's messages, so
-Spam, Sent, Drafts, Archive and Trash each show their own list. The list's menus and the
-reader's toolbar persist read flags and folder moves over IMAP, with an Undo on the move
-toast; attachments download through a presigned link; Compose, Reply, Reply all and Forward
-open the account's composer; the paperclip uploads through Files, when the plan includes
-storage. Pin and Priority are local views over the list, and Leo's sort corrections stay in
-the session.
+The mailbox is mirrored in the database and kept live by an IMAP IDLE watcher with
+Server-Sent Events (`/v1/mail/events`). Every sidebar row is a real place: folders, the
+"Waiting for you" view, starred, unread, attachments and labels, with counts. Flags, moves
+and deletes go to IMAP; drafts autosave on the server with their files; HTML mail is
+sanitised and shown in a sandbox with remote pictures off until allowed.
 
 ## Seams
 

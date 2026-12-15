@@ -38,6 +38,7 @@ from gorbusha.features.catalog.infrastructure.price_intake.text_prompt import (
 from gorbusha.features.catalog.infrastructure.price_intake.text_prompt import extraction_schema
 from gorbusha.features.decisions.domain.policies import policy_wording
 from gorbusha.features.decisions.infrastructure.generation_texts import generation_texts
+from gorbusha.features.mail.infrastructure.leo_prompts import PROMPT_TEXTS as MAIL_PROMPTS
 from gorbusha.features.memory.infrastructure.embeddings import EMBEDDING_TEXTS
 from gorbusha.features.memory.infrastructure.extraction_prompts import EXTRACTION_TEXTS
 from gorbusha.features.memory.infrastructure.summary_prompts import SUMMARY_TEXTS
@@ -89,6 +90,7 @@ MODEL_FACING_SOURCES: tuple[ModelFacingSource, ...] = (
     ModelFacingSource(owner="core.ai", name="failure texts", collect=ai_failure_texts),
     ModelFacingSource(owner="core.agent_tools", name="error texts", collect=tool_error_texts),
     ModelFacingSource(owner="notes", name="notes prompts", collect=lambda: NOTES_PROMPTS),
+    ModelFacingSource(owner="mail", name="Leo in Mail", collect=lambda: MAIL_PROMPTS),
     ModelFacingSource(owner="agent", name="Leo's policy", collect=lambda: AGENT_PROMPTS),
     ModelFacingSource(owner="agent", name="Leo's voice", collect=lambda: VOICE_PROMPT_TEXTS),
     ModelFacingSource(owner="agent", name="Leo's own changes", collect=lambda: AUTONOMY_TEXTS),

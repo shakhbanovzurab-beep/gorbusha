@@ -1,109 +1,158 @@
-"""Reading and flagging stored messages (G8.12)."""
+"""Views, search, conversations, labels and «Waiting for you» over the mirror (ADR 0100)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from pydantic import SecretStr
+from redis.asyncio import Redis
+from sqlalchemy import select
 
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.mail.application.mail import FlagChange, Mail, MailParts
-from gorbusha.features.mail.infrastructure.message_records import Folder, Message
-from gorbusha.features.mail.infrastructure.records import Mailbox
-from gorbusha.features.mail.settings import TimewebMailSettings
-from tests.features.orders.test_send import seed
+from gorbusha.features.mail.application.changes import MailChanges
+from gorbusha.features.mail.application.facts import MailView, SearchFilter
+from gorbusha.features.mail.application.leo_waiting import LeoWaiting
+from gorbusha.features.mail.application.organizing import MailOrganizing
+from gorbusha.features.mail.application.reads import MailReads
+from gorbusha.features.mail.application.sync import MailSync
+from gorbusha.features.mail.application.sync_store import SyncStore
+from gorbusha.features.mail.infrastructure.message_records import Message
+from gorbusha.features.mail.infrastructure.reading_records import Reading, SenderFeedback
+from tests.features.mail.world import ADDRESS, MemoryGate, account, email, locks_of, server
 from tests.harness.database_access import DatabaseAccess
 from tests.support.unused_objects import UNUSED_OBJECTS
 
 
-async def test_a_folder_lists_its_messages_and_reading_marks_one_seen(db: DatabaseAccess) -> None:
-    store, user, _ = await seed(db)
-    folder_id, message_id = uuid.uuid4(), uuid.uuid4()
-    now = datetime.now(UTC)
-    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
-        session.add(
-            Mailbox(
-                id=uuid.uuid4(),
-                org_id=store,
-                created_by=user,
-                address="shop@x-trajectory.ru",
-                local_part="shop",
-                password_ciphertext=b"x",
-                status="ready",
-                imap_host="imap.timeweb.ru",
-                imap_port=993,
-                smtp_host="smtp.timeweb.ru",
-                smtp_port=465,
-            )
+async def nothing(org_id: uuid.UUID, ids: object) -> None:
+    del org_id, ids
+
+
+async def mirrored(db: DatabaseAccess, valkey: Redis) -> tuple[uuid.UUID, MemoryGate]:
+    """An account whose mirror holds a conversation, a newsletter and a sent reply."""
+    org_id, _ = await account(db)
+    mailbox = server()
+    inbox = mailbox.folders["INBOX"]
+    inbox.add(
+        email(
+            "Поставка iPhone 17",
+            "Сможете ли подтвердить цену до пятницы?",
+            Message_ID="<a@x>",
+            ago=30,
         )
-        session.add(
-            Folder(
-                id=folder_id,
-                org_id=store,
-                name="INBOX",
-                role="inbox",
-                unread=1,
-                total=1,
-                last_uid=1,
-            )
-        )
-        session.add(
-            Message(
-                id=message_id,
-                org_id=store,
-                folder_id=folder_id,
-                uid=1,
-                message_id="<m1@example.com>",
-                thread_key="m1@example.com",
-                subject="Заказ 42",
-                from_name="Анна",
-                from_address="anna@example.com",
-                to_addresses=[{"name": "", "address": "shop@x-trajectory.ru"}],
-                cc_addresses=[],
-                sent_at=now,
-                received_at=now,
-                size_bytes=10,
-                seen=False,
-                starred=False,
-                deleted=False,
-                draft=False,
-                has_attachments=False,
-                snippet="Привет",
-                body_text="Привет",
-                body_html=None,
-            )
-        )
-    mail = Mail(
-        db.transactions,
-        MailParts(
-            TimewebMailSettings(
-                timeweb_token=SecretStr("t"), timeweb_mail_domain="x-trajectory.ru"
-            ),
-            None,
-            UNUSED_OBJECTS,
-            PortDirectory(),
-            lambda: now,
-        ),
     )
+    inbox.add(
+        email(
+            "Re: Поставка iPhone 17",
+            "Ждём ответа 🙏",
+            Message_ID="<b@x>",
+            In_Reply_To="<a@x>",
+            References="<a@x>",
+            ago=10,
+        ),
+        {"\\Flagged"},
+    )
+    inbox.add(
+        email(
+            "Скидки недели",
+            "Распродажа",
+            sender="news@shop.example",
+            List_Unsubscribe="<mailto:u@x>",
+        )
+    )
+    mailbox.folders["Sent"].add(
+        email(
+            "Re: Поставка iPhone 17",
+            "Подтвердим завтра",
+            sender=ADDRESS,
+            to="anna@example.com",
+            In_Reply_To="<a@x>",
+            References="<a@x>",
+            ago=20,
+        ),
+        {"\\Seen"},
+    )
+    locks = locks_of(valkey)
+    gate = MemoryGate(db, mailbox, locks)
+    await MailSync(gate, SyncStore(db.transactions, UNUSED_OBJECTS), locks, nothing, nothing).sync(
+        org_id
+    )
+    return org_id, gate
 
-    folders = await mail.folders(store)
-    rows = await mail.messages(store, folder_id=folder_id, query=None, limit=10)
-    detail = await mail.message(store, message_id)
-    changed = await mail.set_flags(store, message_id, FlagChange(seen=True, starred=True))
 
-    assert [(item.role, item.unread) for item in folders] == [("inbox", 1)]
-    assert [(item.subject, item.from_address) for item in rows] == [
-        ("Заказ 42", "anna@example.com")
+async def test_views_search_and_conversations(db: DatabaseAccess, valkey: Redis) -> None:
+    org_id, _ = await mirrored(db, valkey)
+    reads = MailReads(db.transactions, UNUSED_OBJECTS)
+
+    inbox = await reads.page(org_id, SearchFilter(view=MailView.INBOX, threads=True), None, 10)
+    important = await reads.page(org_id, SearchFilter(view=MailView.IMPORTANT), None, 10)
+    found = await reads.page(org_id, SearchFilter(view=MailView.ALL, query="цену"), None, 10)
+    by_sender = await reads.page(org_id, SearchFilter(view=MailView.ALL, sender="news@"), None, 10)
+    paged = await reads.page(org_id, SearchFilter(view=MailView.INBOX), None, 2)
+    rest = await reads.page(org_id, SearchFilter(view=MailView.INBOX), paged.next_cursor, 2)
+
+    assert [(m.subject, m.thread_size) for m in inbox.items] == [
+        ("Скидки недели", 1),
+        ("Re: Поставка iPhone 17", 3),
     ]
-    assert detail.body_text == "Привет"
-    assert (changed.seen, changed.starred) == (True, True)
+    assert [m.subject for m in important.items] == ["Re: Поставка iPhone 17"]
+    assert [m.subject for m in found.items] == ["Поставка iPhone 17"]
+    assert [m.from_address for m in by_sender.items] == ["news@shop.example"]
+    assert len(paged.items) == 2
+    assert len(rest.items) == 1
+    assert rest.next_cursor is None
+    thread = await reads.thread(org_id, inbox.items[1].id)
+    assert [item.folder_role for item in thread] == ["inbox", "sent", "inbox"]
+    assert "🙏" in thread[-1].body_text
 
-    insight = await mail.insight(store, message_id)
-    assert insight.waiting is False
-    assert insight.summary == "Привет"
 
-    archive_id = uuid.uuid4()
-    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
-        session.add(Folder(id=archive_id, org_id=store, name="Archive", role="archive"))
-    moved = await mail.move(store, message_id, archive_id)
-    assert moved.folder_id == archive_id
+async def test_labels_put_on_messages_and_counted(db: DatabaseAccess, valkey: Redis) -> None:
+    org_id, gate = await mirrored(db, valkey)
+    organizing = MailOrganizing(db.transactions, gate)
+    reads = MailReads(db.transactions, UNUSED_OBJECTS)
+    label = await organizing.create_label(org_id, "Поставщики 📦", "violet")
+    page = await reads.page(org_id, SearchFilter(view=MailView.INBOX), None, 10)
+
+    await MailChanges(db.transactions, gate).label(org_id, [page.items[0].id], label.id, on=True)
+    labelled = await reads.page(
+        org_id, SearchFilter(view=MailView.LABEL, label_id=label.id), None, 10
+    )
+    labels = await reads.labels(org_id)
+
+    assert [m.id for m in labelled.items] == [page.items[0].id]
+    assert [(item.name, item.total) for item in labels] == [("Поставщики 📦", 1)]
+
+
+async def test_waiting_for_you_takes_corrections_and_teaches_the_sender(
+    db: DatabaseAccess, valkey: Redis
+) -> None:
+    org_id, _ = await mirrored(db, valkey)
+    async with db.transactions.begin(TenancyScope(org_id=org_id)) as session:
+        rows = list(await session.scalars(select(Message).where(Message.folder_id.is_not(None))))
+        by_subject = {row.subject: row for row in rows if row.from_address != ADDRESS}
+        question = by_subject["Поставка iPhone 17"]
+        follow_up = by_subject["Re: Поставка iPhone 17"]
+        news = by_subject["Скидки недели"]
+        for row, triage in ((question, "needs_you"), (follow_up, "needs_you"), (news, "low")):
+            reading = await session.get(Reading, row.id)
+            assert reading is not None
+            reading.status, reading.source, reading.triage = "ready", "model", triage
+            reading.urgency = "high"
+            reading.reply_by = datetime.now(UTC) + timedelta(days=1)
+    waiting = LeoWaiting(db.transactions)
+
+    listed = await waiting.waiting(org_id)
+    await waiting.act(org_id, follow_up.id, "dismiss", None)
+    after = await waiting.waiting(org_id)
+    async with db.transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
+        feedback = await session.get(SenderFeedback, (org_id, "anna@example.com"))
+
+    # Первое письмо цепочки уже отвечено из «Отправленных»: оно не ждёт человека.
+    assert [item.message.subject for item in listed] == ["Re: Поставка iPhone 17"]
+    assert after == ()
+    assert feedback is not None
+    assert feedback.dismissed == 1
+    await waiting.act(org_id, follow_up.id, "confirm", None)
+    await waiting.act(org_id, follow_up.id, "snooze", datetime.now(UTC) + timedelta(hours=3))
+    assert await waiting.waiting(org_id) == ()
+    await waiting.act(org_id, follow_up.id, "undo", None)
+    assert [item.message.subject for item in await waiting.waiting(org_id)] == [
+        "Re: Поставка iPhone 17"
+    ]

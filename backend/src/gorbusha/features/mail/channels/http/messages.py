@@ -1,301 +1,191 @@
-"""The account's mailbox routes: folders, messages, attachments, sync and send (G8.12)."""
+"""The mailbox's reading and changing routes (ADR 0100)."""
 
+from collections.abc import Awaitable, Callable
 from datetime import datetime
-from http import HTTPStatus
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.mail.application.insights import MailInsight, MailInsightSummary
-from gorbusha.features.mail.application.mail import (
-    AddressFacts,
-    FlagChange,
-    FolderFacts,
-    Mail,
-    MessageDetail,
-    MessageFacts,
-    SendRequest,
-    SyncResult,
-)
+from gorbusha.features.mail.application.facts import FlagChange, MailView, SearchFilter
+from gorbusha.features.mail.application.services import MailServices
 from gorbusha.features.mail.channels.http.access import MailAccess, require_mail
+from gorbusha.features.mail.channels.http.schemas import (
+    MailCountOut,
+    MailCountsOut,
+    MailFlagsBody,
+    MailFolderOut,
+    MailIdsBody,
+    MailLabelChangeBody,
+    MailLabelOut,
+    MailLinkOut,
+    MailMessageDetailOut,
+    MailMoveBody,
+    MailPageOut,
+    MailSyncOut,
+    detail_out,
+    folder_out,
+    label_out,
+    message_out,
+)
 
-Email = Annotated[
-    str,
-    StringConstraints(
-        strip_whitespace=True, min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
-    ),
-]
-
-
-class MailFolderOut(BaseModel):
-    id: UUID
-    name: str
-    role: str
-    unread: int
-    total: int
-
-
-class MailAddressOut(BaseModel):
-    name: str
-    address: str
-
-
-class MailMessageOut(BaseModel):
-    id: UUID
-    folder_id: UUID
-    subject: str
-    from_name: str
-    from_address: str
-    to: list[MailAddressOut]
-    cc: list[MailAddressOut]
-    sent_at: datetime
-    snippet: str
-    seen: bool
-    starred: bool
-    has_attachments: bool
+type Access = Callable[..., Awaitable[MailAccess]]
 
 
-class MailAttachmentOut(BaseModel):
-    id: UUID
-    filename: str
-    content_type: str
-    size_bytes: int
+class MessageQuery(BaseModel):
+    """A list or a search: one view and any filters, which combine."""
 
-
-class MailMessageDetailOut(MailMessageOut):
-    body_text: str
-    body_html: str | None
-    attachments: list[MailAttachmentOut]
-
-
-class MailFlagsBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    seen: bool | None = None
-    starred: bool | None = None
-    deleted: bool | None = None
+    view: MailView = MailView.INBOX
+    folder_id: UUID | None = None
+    label_id: UUID | None = None
+    q: str | None = Field(default=None, max_length=200)
+    sender: str | None = Field(default=None, max_length=200)
+    recipient: str | None = Field(default=None, max_length=200)
+    subject: str | None = Field(default=None, max_length=200)
+    after: datetime | None = None
+    before: datetime | None = None
+    has_attachments: bool | None = None
+    unread: bool | None = None
+    important: bool | None = None
+    threads: bool = False
+    cursor: str | None = Field(default=None, max_length=200)
+    limit: int = Field(default=50, ge=1, le=100)
+
+    def wanted(self) -> SearchFilter:
+        return SearchFilter(
+            view=self.view,
+            folder_id=self.folder_id,
+            label_id=self.label_id,
+            query=self.q,
+            sender=self.sender,
+            recipient=self.recipient,
+            subject=self.subject,
+            after=self.after,
+            before=self.before,
+            has_attachments=self.has_attachments,
+            unread=self.unread,
+            important=self.important,
+            threads=self.threads,
+        )
 
 
-class MailSendBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    to: list[Email] = Field(min_length=1, max_length=50)
-    cc: list[Email] = Field(default_factory=list, max_length=50)
-    subject: str = Field(min_length=1, max_length=1000)
-    text: str = Field(min_length=1, max_length=200_000)
-    html: str | None = Field(default=None, max_length=200_000)
-    attachment_file_ids: list[UUID] = Field(default_factory=list, max_length=20)
-
-
-class MailSyncOut(BaseModel):
-    folders: int
-    messages: int
-
-
-class MailAttachmentLinkOut(BaseModel):
-    url: str
-    filename: str
-    content_type: str
-
-
-class MailInsightOut(BaseModel):
-    summary: str
-    key_points: list[str]
-    next_step: str | None
-    reply_by: datetime | None
-    waiting: bool
-    priority: str
-    labels: list[str]
-    draft: str | None
-
-
-class MailInsightSummaryOut(BaseModel):
-    message_id: UUID
-    summary: str
-    key_points: list[str]
-    next_step: str | None
-    reply_by: datetime | None
-    waiting: bool
-    priority: str
-    draft: str | None
-
-
-class MoveBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    folder_id: UUID
-
-
-class MailSendAnswer(BaseModel):
-    """The message was handed to the mail server."""
-
-    status: Literal["sent"]
-
-
-def folder_out(facts: FolderFacts) -> MailFolderOut:
-    return MailFolderOut(
-        id=facts.id,
-        name=facts.name,
-        role=facts.role,
-        unread=facts.unread,
-        total=facts.total,
-    )
-
-
-def address_out(facts: AddressFacts) -> MailAddressOut:
-    return MailAddressOut(name=facts.name, address=facts.address)
-
-
-def message_out(facts: MessageFacts) -> MailMessageOut:
-    return MailMessageOut(
-        id=facts.id,
-        folder_id=facts.folder_id,
-        subject=facts.subject,
-        from_name=facts.from_name,
-        from_address=facts.from_address,
-        to=[address_out(item) for item in facts.to],
-        cc=[address_out(item) for item in facts.cc],
-        sent_at=facts.sent_at,
-        snippet=facts.snippet,
-        seen=facts.seen,
-        starred=facts.starred,
-        has_attachments=facts.has_attachments,
-    )
-
-
-def detail_out(detail: MessageDetail) -> MailMessageDetailOut:
-    return MailMessageDetailOut(
-        **message_out(detail.summary).model_dump(),
-        body_text=detail.body_text,
-        body_html=detail.body_html,
-        attachments=[
-            MailAttachmentOut(
-                id=item.id,
-                filename=item.filename,
-                content_type=item.content_type,
-                size_bytes=item.size_bytes,
-            )
-            for item in detail.attachments
-        ],
-    )
-
-
-def insight_summary_out(facts: MailInsightSummary) -> MailInsightSummaryOut:
-    return MailInsightSummaryOut(
-        message_id=facts.message_id,  # type: ignore[arg-type]
-        summary=facts.summary,
-        key_points=list(facts.key_points),
-        next_step=facts.next_step,
-        reply_by=facts.reply_by,
-        waiting=facts.waiting,
-        priority=facts.priority,
-        draft=facts.draft,
-    )
-
-
-def insight_out(facts: MailInsight) -> MailInsightOut:
-    return MailInsightOut(
-        summary=facts.summary,
-        key_points=list(facts.key_points),
-        next_step=facts.next_step,
-        reply_by=facts.reply_by,
-        waiting=facts.waiting,
-        priority=facts.priority,
-        labels=list(facts.labels),
-        draft=facts.draft,
-    )
-
-
-def _insight_routes(router: APIRouter, mail: Mail, access: object) -> None:
-    @router.get("/insights")
-    async def list_insights(
-        who: Annotated[MailAccess, Depends(access)], folder_id: UUID | None = None
-    ) -> list[MailInsightSummaryOut]:
-        rows = await mail.insights(who.account_id, folder_id)
-        return [insight_summary_out(row) for row in rows]
-
-    @router.get("/messages/{message_id}/insight")
-    async def read_insight(
-        who: Annotated[MailAccess, Depends(access)], message_id: UUID
-    ) -> MailInsightOut:
-        return insight_out(await mail.insight(who.account_id, message_id))
-
-    @router.post("/messages/{message_id}/move")
-    async def move_message(
-        who: Annotated[MailAccess, Depends(access)], message_id: UUID, body: MoveBody
-    ) -> MailMessageOut:
-        return message_out(await mail.move(who.account_id, message_id, body.folder_id))
-
-
-def build_mail_router(mail: Mail, transactions: Transactions, ports: PortDirectory) -> APIRouter:
+def build_mail_router(
+    mail: MailServices, transactions: Transactions, ports: PortDirectory
+) -> APIRouter:
     """The account's mailbox routes."""
     router = APIRouter(prefix="/v1/mail", tags=["mail"])
     access = require_mail(transactions, ports)
-    _insight_routes(router, mail, access)
+    _reads(router, mail, access)
+    _changes(router, mail, access)
+    return router
 
+
+def _reads(router: APIRouter, mail: MailServices, access: Access) -> None:
     @router.get("/folders")
     async def list_folders(who: Annotated[MailAccess, Depends(access)]) -> list[MailFolderOut]:
-        return [folder_out(item) for item in await mail.folders(who.account_id)]
+        """The mailbox's folders with their unread and total counts."""
+        return [folder_out(item) for item in await mail.reads.folders(who.account_id)]
 
-    @router.post("/sync", status_code=HTTPStatus.OK)
-    async def sync(who: Annotated[MailAccess, Depends(access)]) -> MailSyncOut:
-        result: SyncResult = await mail.sync(who.account_id)
-        return MailSyncOut(folders=result.folders, messages=result.messages)
+    @router.get("/labels")
+    async def list_labels(who: Annotated[MailAccess, Depends(access)]) -> list[MailLabelOut]:
+        """The account's labels with their counts."""
+        return [label_out(item) for item in await mail.reads.labels(who.account_id)]
+
+    @router.get("/counts")
+    async def read_counts(who: Annotated[MailAccess, Depends(access)]) -> MailCountsOut:
+        """The sidebar's badges."""
+        counts = await mail.reads.counts(who.account_id)
+        waiting = await mail.waiting.count(who.account_id)
+        drafts = len(await mail.drafts.listed(who.account_id, who.user_id))
+        return MailCountsOut(**counts, waiting=waiting, drafts=drafts)
 
     @router.get("/messages")
     async def list_messages(
         who: Annotated[MailAccess, Depends(access)],
-        folder_id: UUID | None = None,
-        q: Annotated[str | None, Query(max_length=200)] = None,
-        limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    ) -> list[MailMessageOut]:
-        rows = await mail.messages(who.account_id, folder_id=folder_id, query=q, limit=limit)
-        return [message_out(row) for row in rows]
+        query: Annotated[MessageQuery, Query()],
+    ) -> MailPageOut:
+        """A page of a view or a search, newest first."""
+        page = await mail.reads.page(who.account_id, query.wanted(), query.cursor, query.limit)
+        items = [message_out(item) for item in page.items]
+        return MailPageOut(items=items, next_cursor=page.next_cursor)
 
     @router.get("/messages/{message_id}")
     async def read_message(
         who: Annotated[MailAccess, Depends(access)], message_id: UUID
     ) -> MailMessageDetailOut:
-        return detail_out(await mail.message(who.account_id, message_id))
+        """One message ready to show: sanitised HTML, text and files."""
+        return detail_out(await mail.reads.message(who.account_id, message_id))
 
-    @router.patch("/messages/{message_id}")
-    async def change_message(
-        who: Annotated[MailAccess, Depends(access)], message_id: UUID, body: MailFlagsBody
-    ) -> MailMessageOut:
-        facts = await mail.set_flags(
-            who.account_id,
-            message_id,
-            FlagChange(seen=body.seen, starred=body.starred, deleted=body.deleted),
-        )
-        return message_out(facts)
+    @router.get("/messages/{message_id}/thread")
+    async def read_thread(
+        who: Annotated[MailAccess, Depends(access)], message_id: UUID
+    ) -> list[MailMessageDetailOut]:
+        """The message's conversation, oldest first."""
+        return [detail_out(item) for item in await mail.reads.thread(who.account_id, message_id)]
 
     @router.get("/attachments/{attachment_id}")
-    async def download_attachment(
-        who: Annotated[MailAccess, Depends(access)], attachment_id: UUID
-    ) -> MailAttachmentLinkOut:
-        url, filename, content_type, _key = await mail.attachment(who.account_id, attachment_id)
-        return MailAttachmentLinkOut(url=url, filename=filename, content_type=content_type)
-
-    @router.post("/send", status_code=HTTPStatus.ACCEPTED)
-    async def send_message(
-        who: Annotated[MailAccess, Depends(access)], body: MailSendBody
-    ) -> MailSendAnswer:
-        await mail.send(
-            who.account_id,
-            who.user_id,
-            SendRequest(
-                to=tuple(body.to),
-                cc=tuple(body.cc),
-                subject=body.subject,
-                text=body.text,
-                html=body.html,
-                file_ids=tuple(body.attachment_file_ids),
-            ),
+    async def attachment_link(
+        who: Annotated[MailAccess, Depends(access)],
+        attachment_id: UUID,
+        *,
+        inline: bool = False,
+    ) -> MailLinkOut:
+        """A short-lived link to download or preview a file of a message."""
+        url, filename, content_type = await mail.reads.attachment(
+            who.account_id, attachment_id, inline=inline
         )
-        return MailSendAnswer(status="sent")
+        return MailLinkOut(url=url, filename=filename, content_type=content_type)
 
-    return router
+
+def _changes(router: APIRouter, mail: MailServices, access: Access) -> None:
+    @router.post("/sync")
+    async def sync(who: Annotated[MailAccess, Depends(access)]) -> MailSyncOut:
+        """Bring the mirror up to the server now."""
+        result = await mail.sync.sync(who.account_id)
+        return MailSyncOut(folders=result.folders, messages=result.messages, changed=result.changed)
+
+    @router.post("/messages/flags")
+    async def change_flags(
+        who: Annotated[MailAccess, Depends(access)], body: MailFlagsBody
+    ) -> MailCountOut:
+        """Mark messages read or unread, important or not."""
+        change = FlagChange(body.seen, body.starred)
+        return MailCountOut(changed=await mail.changes.flag(who.account_id, body.ids, change))
+
+    @router.post("/messages/move")
+    async def move_messages(
+        who: Annotated[MailAccess, Depends(access)], body: MailMoveBody
+    ) -> MailCountOut:
+        """Move messages to a folder."""
+        return MailCountOut(
+            changed=await mail.changes.move(who.account_id, body.ids, body.folder_id)
+        )
+
+    @router.post("/messages/delete")
+    async def delete_messages(
+        who: Annotated[MailAccess, Depends(access)], body: MailIdsBody
+    ) -> MailCountOut:
+        """Move messages to the trash; in the trash, delete them for good."""
+        return MailCountOut(changed=await mail.changes.remove(who.account_id, body.ids))
+
+    @router.post("/messages/labels/{label_id}")
+    async def label_messages(
+        who: Annotated[MailAccess, Depends(access)],
+        label_id: UUID,
+        body: MailLabelChangeBody,
+    ) -> MailCountOut:
+        """Put a label on messages or take it off."""
+        changed = await mail.changes.label(who.account_id, body.ids, label_id, on=body.on)
+        return MailCountOut(changed=changed)
+
+    @router.post("/folders/{folder_id}/read")
+    async def read_folder(
+        who: Annotated[MailAccess, Depends(access)], folder_id: UUID
+    ) -> MailCountOut:
+        """Mark every message of a folder read."""
+        return MailCountOut(changed=await mail.changes.read_all(who.account_id, folder_id))

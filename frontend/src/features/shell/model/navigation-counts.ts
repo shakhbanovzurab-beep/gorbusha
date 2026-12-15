@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { complaintsApi } from "@/features/admin-complaints/api/complaints-api";
 import { supportApi } from "@/features/admin-support/api/support-api";
 import { listOrders as listSupplierOrders } from "@/features/commerce/api/orders-api";
-import { mailApi } from "@/features/mail/api/account-mail-api";
+import { mailApi } from "@/features/mail/api/mail-api";
 import { listConversations } from "@/features/messenger/api/messaging-api";
 import { listOrders as listStoreOrders } from "@/features/store-orders/api/orders-api";
 import { listSales } from "@/features/store-sales/api/sales-api";
@@ -13,16 +13,8 @@ import type { Panel } from "@/lib/panel";
 
 export type NavigationCounts = Record<string, number>;
 
-const MAIL_SYNC_MS = 60_000;
-let lastMailSync = 0;
-
-/** Ask IMAP for new mail at most once a minute; the next count poll reads the folders. */
+/** Папки ящика со счётчиками: новые письма приносит наблюдатель IMAP IDLE на сервере, синхронизировать не нужно. */
 function mailFolders() {
-  const now = Date.now();
-  if (now - lastMailSync > MAIL_SYNC_MS) {
-    lastMailSync = now;
-    void mailApi.sync().catch(() => undefined);
-  }
   return mailApi.folders();
 }
 

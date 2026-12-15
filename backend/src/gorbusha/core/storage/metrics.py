@@ -12,6 +12,7 @@ type StorageOperation = Literal[
     "PutObject",
     "GetObject",
     "HeadObject",
+    "CopyObject",
     "DeleteObject",
     "DeleteObjects",
     "ListObjectsV2",

@@ -24,6 +24,8 @@ import type leoCards from "./messages/en/leoCards.json";
 import type leoRoleSuggestions from "./messages/en/leoRoleSuggestions.json";
 import type leoVoice from "./messages/en/leoVoice.json";
 import type mail from "./messages/en/mail.json";
+import type mailAssist from "./messages/en/mailAssist.json";
+import type mailCompose from "./messages/en/mailCompose.json";
 import type mailLeo from "./messages/en/mailLeo.json";
 import type meetingBroadcast from "./messages/en/meetingBroadcast.json";
 import type meetingRoom from "./messages/en/meetingRoom.json";
@@ -84,6 +86,8 @@ export type Messages = {
   leoVoice: typeof leoVoice;
   leoCards: typeof leoCards;
   mail: typeof mail;
+  mailAssist: typeof mailAssist;
+  mailCompose: typeof mailCompose;
   mailLeo: typeof mailLeo;
   memory: typeof memory;
   meetingBroadcast: typeof meetingBroadcast;

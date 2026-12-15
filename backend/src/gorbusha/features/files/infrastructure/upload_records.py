@@ -30,7 +30,7 @@ from gorbusha.core.db.model_base import ModelBase
 
 PURPOSES = (
     "'file_manager', 'recording', 'leo_attachment', 'ticket_attachment', 'workspace_upload', "
-    "'app_build', 'task_attachment', 'message_attachment', 'price_list'"
+    "'app_build', 'task_attachment', 'message_attachment', 'price_list', 'mail_attachment'"
 )
 STATES = "'pending', 'ready', 'claimed', 'rejected', 'expired'"
 

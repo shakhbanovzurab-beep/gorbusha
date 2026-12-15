@@ -31,6 +31,8 @@ export const NAMESPACES = [
   "leoVoice",
   "leoCards",
   "mail",
+  "mailAssist",
+  "mailCompose",
   "mailLeo",
   "memory",
   "meetingBroadcast",

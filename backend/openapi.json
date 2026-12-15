@@ -3072,258 +3072,13 @@
         }
       }
     },
-    "/v1/mail/insights": {
-      "get": {
-        "tags": [
-          "mail"
-        ],
-        "summary": "List Insights",
-        "operationId": "list_insights_v1_mail_insights_get",
-        "parameters": [
-          {
-            "name": "folder_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Folder Id"
-            }
-          },
-          {
-            "name": "X-Portal-Role",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Portal-Role"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MailInsightSummaryOut"
-                  },
-                  "title": "Response List Insights V1 Mail Insights Get"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/mail/messages/{message_id}/insight": {
-      "get": {
-        "tags": [
-          "mail"
-        ],
-        "summary": "Read Insight",
-        "operationId": "read_insight_v1_mail_messages__message_id__insight_get",
-        "parameters": [
-          {
-            "name": "message_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Message Id"
-            }
-          },
-          {
-            "name": "X-Portal-Role",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Portal-Role"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MailInsightOut"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/mail/messages/{message_id}/move": {
-      "post": {
-        "tags": [
-          "mail"
-        ],
-        "summary": "Move Message",
-        "operationId": "move_message_v1_mail_messages__message_id__move_post",
-        "parameters": [
-          {
-            "name": "message_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Message Id"
-            }
-          },
-          {
-            "name": "X-Portal-Role",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Portal-Role"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MoveBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MailMessageOut"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/mail/folders": {
       "get": {
         "tags": [
           "mail"
         ],
         "summary": "List Folders",
+        "description": "The mailbox's folders with their unread and total counts.",
         "operationId": "list_folders_v1_mail_folders_get",
         "parameters": [
           {
@@ -3385,15 +3140,90 @@
             }
           }
         }
-      }
-    },
-    "/v1/mail/sync": {
+      },
       "post": {
         "tags": [
           "mail"
         ],
-        "summary": "Sync",
-        "operationId": "sync_v1_mail_sync_post",
+        "summary": "Create Folder",
+        "description": "A new folder on the mail server.",
+        "operationId": "create_folder_v1_mail_folders_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailFolderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailFolderOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/labels": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "List Labels",
+        "description": "The account's labels with their counts.",
+        "operationId": "list_labels_v1_mail_labels_get",
         "parameters": [
           {
             "name": "X-Portal-Role",
@@ -3434,7 +3264,151 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MailSyncOut"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MailLabelOut"
+                  },
+                  "title": "Response List Labels V1 Mail Labels Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Create Label",
+        "description": "A new label.",
+        "operationId": "create_label_v1_mail_labels_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailLabelBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailLabelOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/counts": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Read Counts",
+        "description": "The sidebar's badges.",
+        "operationId": "read_counts_v1_mail_counts_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCountsOut"
                 }
               }
             }
@@ -3458,8 +3432,18 @@
           "mail"
         ],
         "summary": "List Messages",
+        "description": "A page of a view or a search, newest first.",
         "operationId": "list_messages_v1_mail_messages_get",
         "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/MailView",
+              "default": "inbox"
+            }
+          },
           {
             "name": "folder_id",
             "in": "query",
@@ -3478,6 +3462,23 @@
             }
           },
           {
+            "name": "label_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Label Id"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -3492,6 +3493,166 @@
                 }
               ],
               "title": "Q"
+            }
+          },
+          {
+            "name": "sender",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sender"
+            }
+          },
+          {
+            "name": "recipient",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recipient"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "has_attachments",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Attachments"
+            }
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unread"
+            }
+          },
+          {
+            "name": "important",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Important"
+            }
+          },
+          {
+            "name": "threads",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Threads"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
             }
           },
           {
@@ -3545,11 +3706,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/MailMessageOut"
-                  },
-                  "title": "Response List Messages V1 Mail Messages Get"
+                  "$ref": "#/components/schemas/MailPageOut"
                 }
               }
             }
@@ -3573,6 +3730,7 @@
           "mail"
         ],
         "summary": "Read Message",
+        "description": "One message ready to show: sanitised HTML, text and files.",
         "operationId": "read_message_v1_mail_messages__message_id__get",
         "parameters": [
           {
@@ -3640,13 +3798,16 @@
             }
           }
         }
-      },
-      "patch": {
+      }
+    },
+    "/v1/mail/messages/{message_id}/thread": {
+      "get": {
         "tags": [
           "mail"
         ],
-        "summary": "Change Message",
-        "operationId": "change_message_v1_mail_messages__message_id__patch",
+        "summary": "Read Thread",
+        "description": "The message's conversation, oldest first.",
+        "operationId": "read_thread_v1_mail_messages__message_id__thread_get",
         "parameters": [
           {
             "name": "message_id",
@@ -3658,6 +3819,228 @@
               "title": "Message Id"
             }
           },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MailMessageDetailOut"
+                  },
+                  "title": "Response Read Thread V1 Mail Messages  Message Id  Thread Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/attachments/{attachment_id}": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Attachment Link",
+        "description": "A short-lived link to download or preview a file of a message.",
+        "operationId": "attachment_link_v1_mail_attachments__attachment_id__get",
+        "parameters": [
+          {
+            "name": "attachment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Attachment Id"
+            }
+          },
+          {
+            "name": "inline",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Inline"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailLinkOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/sync": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Sync",
+        "description": "Bring the mirror up to the server now.",
+        "operationId": "sync_v1_mail_sync_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSyncOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/messages/flags": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Change Flags",
+        "description": "Mark messages read or unread, important or not.",
+        "operationId": "change_flags_v1_mail_messages_flags_post",
+        "parameters": [
           {
             "name": "X-Portal-Role",
             "in": "header",
@@ -3707,7 +4090,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MailMessageOut"
+                  "$ref": "#/components/schemas/MailCountOut"
                 }
               }
             }
@@ -3725,13 +4108,1862 @@
         }
       }
     },
-    "/v1/mail/attachments/{attachment_id}": {
+    "/v1/mail/messages/move": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Move Messages",
+        "description": "Move messages to a folder.",
+        "operationId": "move_messages_v1_mail_messages_move_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailMoveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCountOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/messages/delete": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Delete Messages",
+        "description": "Move messages to the trash; in the trash, delete them for good.",
+        "operationId": "delete_messages_v1_mail_messages_delete_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailIdsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCountOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/messages/labels/{label_id}": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Label Messages",
+        "description": "Put a label on messages or take it off.",
+        "operationId": "label_messages_v1_mail_messages_labels__label_id__post",
+        "parameters": [
+          {
+            "name": "label_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Label Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailLabelChangeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCountOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/folders/{folder_id}/read": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Read Folder",
+        "description": "Mark every message of a folder read.",
+        "operationId": "read_folder_v1_mail_folders__folder_id__read_post",
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Folder Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailCountOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/labels/{label_id}": {
+      "patch": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Change Label",
+        "description": "Rename a label or change its colour.",
+        "operationId": "change_label_v1_mail_labels__label_id__patch",
+        "parameters": [
+          {
+            "name": "label_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Label Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailLabelEditBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Delete Label",
+        "description": "Delete a label; its messages stay.",
+        "operationId": "delete_label_v1_mail_labels__label_id__delete",
+        "parameters": [
+          {
+            "name": "label_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Label Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/folders/{folder_id}": {
+      "patch": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Rename Folder",
+        "description": "Rename a folder of the person's own.",
+        "operationId": "rename_folder_v1_mail_folders__folder_id__patch",
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Folder Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailFolderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Delete Folder",
+        "description": "Delete a folder of the person's own with its messages.",
+        "operationId": "delete_folder_v1_mail_folders__folder_id__delete",
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Folder Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/drafts": {
       "get": {
         "tags": [
           "mail"
         ],
-        "summary": "Download Attachment",
-        "operationId": "download_attachment_v1_mail_attachments__attachment_id__get",
+        "summary": "List Drafts",
+        "description": "The person's drafts, newest first.",
+        "operationId": "list_drafts_v1_mail_drafts_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MailDraftOut"
+                  },
+                  "title": "Response List Drafts V1 Mail Drafts Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Create Draft",
+        "description": "A new draft; a forward brings the original's files.",
+        "operationId": "create_draft_v1_mail_drafts_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailDraftBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailDraftOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/drafts/{draft_id}": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Read Draft",
+        "description": "A draft with its files.",
+        "operationId": "read_draft_v1_mail_drafts__draft_id__get",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailDraftOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Save Draft",
+        "description": "Save a draft made from `version`; an older version is refused with 409.",
+        "operationId": "save_draft_v1_mail_drafts__draft_id__put",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailDraftSaveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailDraftOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Delete Draft",
+        "description": "Discard a draft and its files.",
+        "operationId": "delete_draft_v1_mail_drafts__draft_id__delete",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/drafts/{draft_id}/files": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Attach File",
+        "description": "Attach a ready `mail_attachment` upload.",
+        "operationId": "attach_file_v1_mail_drafts__draft_id__files_post",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailAttachBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailDraftFileOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/drafts/{draft_id}/files/{file_id}": {
+      "delete": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Detach File",
+        "description": "Remove a file from a draft.",
+        "operationId": "detach_file_v1_mail_drafts__draft_id__files__file_id__delete",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "File Link",
+        "description": "A short-lived link to show a draft's file.",
+        "operationId": "file_link_v1_mail_drafts__draft_id__files__file_id__get",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailLinkOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/drafts/{draft_id}/send": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Send Draft",
+        "description": "Send the draft over SMTP; the draft is gone once the server took the message.",
+        "operationId": "send_draft_v1_mail_drafts__draft_id__send_post",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSentOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/waiting": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "List Waiting",
+        "description": "The messages that need the person, most urgent first.",
+        "operationId": "list_waiting_v1_mail_waiting_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MailWaitingOut"
+                  },
+                  "title": "Response List Waiting V1 Mail Waiting Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/messages/{message_id}/reading": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Read Reading",
+        "description": "Leo's reading of a message; 404 while there is none.",
+        "operationId": "read_reading_v1_mail_messages__message_id__reading_get",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailReadingOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Request Reading",
+        "description": "Read a message now, for one Leo skipped.",
+        "operationId": "request_reading_v1_mail_messages__message_id__reading_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailReadingOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/messages/{message_id}/attention": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Handle Attention",
+        "description": "Done, undo, snooze, dismiss from «Waiting for you», or confirm it belongs there.",
+        "operationId": "handle_attention_v1_mail_messages__message_id__attention_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailAttentionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailReadingOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/messages/{message_id}/reply": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Draft Reply",
+        "description": "A reply for the person to review in the composer; Leo never sends it.",
+        "operationId": "draft_reply_v1_mail_messages__message_id__reply_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailReplyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailTextOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/assist/rewrite": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Rewrite Text",
+        "description": "The composer's selected text rewritten as asked.",
+        "operationId": "rewrite_text_v1_mail_assist_rewrite_post",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailRewriteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailTextOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/messages/{message_id}/analysis": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Analyse Thread",
+        "description": "Summary, agreements, open questions, tasks, facts and conflicts of the thread.",
+        "operationId": "analyse_thread_v1_mail_messages__message_id__analysis_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Analyse Thread V1 Mail Messages  Message Id  Analysis Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/attachments/{attachment_id}/analysis": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Analyse Document",
+        "description": "What an attached document says and whether it needs the person.",
+        "operationId": "analyse_document_v1_mail_attachments__attachment_id__analysis_post",
         "parameters": [
           {
             "name": "attachment_id",
@@ -3782,7 +6014,9 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MailAttachmentLinkOut"
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Analyse Document V1 Mail Attachments  Attachment Id  Analysis Post"
                 }
               }
             }
@@ -3800,13 +6034,14 @@
         }
       }
     },
-    "/v1/mail/send": {
+    "/v1/mail/ask": {
       "post": {
         "tags": [
           "mail"
         ],
-        "summary": "Send Message",
-        "operationId": "send_message_v1_mail_send_post",
+        "summary": "Ask Leo",
+        "description": "An answer over the mailbox by meaning, with the messages it relies on.",
+        "operationId": "ask_leo_v1_mail_ask_post",
         "parameters": [
           {
             "name": "X-Portal-Role",
@@ -3846,18 +6081,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MailSendBody"
+                "$ref": "#/components/schemas/MailAskBody"
               }
             }
           }
         },
         "responses": {
-          "202": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MailSendAnswer"
+                  "$ref": "#/components/schemas/MailAnswerOut"
                 }
               }
             }
@@ -3866,6 +6101,87 @@
             "description": "Error. The body is the error envelope; see `ErrorResponse`.",
             "content": {
               "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/events": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Events",
+        "description": "The account's mail frames as they happen, with a comment every 20 s.",
+        "operationId": "events_v1_mail_events_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "text/event-stream": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -47414,28 +49730,62 @@
         ],
         "title": "MailAddressOut"
       },
-      "MailAttachmentLinkOut": {
+      "MailAnswerOut": {
         "properties": {
-          "url": {
+          "answer": {
             "type": "string",
-            "title": "Url"
+            "title": "Answer"
           },
-          "filename": {
-            "type": "string",
-            "title": "Filename"
-          },
-          "content_type": {
-            "type": "string",
-            "title": "Content Type"
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
           }
         },
         "type": "object",
         "required": [
-          "url",
-          "filename",
-          "content_type"
+          "answer",
+          "sources"
         ],
-        "title": "MailAttachmentLinkOut"
+        "title": "MailAnswerOut"
+      },
+      "MailAskBody": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Question"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "MailAskBody"
+      },
+      "MailAttachBody": {
+        "properties": {
+          "upload_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Upload Id"
+          },
+          "inline": {
+            "type": "boolean",
+            "title": "Inline",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "upload_id"
+        ],
+        "title": "MailAttachBody"
       },
       "MailAttachmentOut": {
         "properties": {
@@ -47455,6 +49805,10 @@
           "size_bytes": {
             "type": "integer",
             "title": "Size Bytes"
+          },
+          "inline": {
+            "type": "boolean",
+            "title": "Inline"
           }
         },
         "type": "object",
@@ -47462,12 +49816,396 @@
           "id",
           "filename",
           "content_type",
-          "size_bytes"
+          "size_bytes",
+          "inline"
         ],
         "title": "MailAttachmentOut"
       },
+      "MailAttentionBody": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "done",
+              "undo",
+              "snooze",
+              "dismiss",
+              "confirm"
+            ],
+            "title": "Action"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "MailAttentionBody"
+      },
+      "MailCountOut": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed"
+        ],
+        "title": "MailCountOut"
+      },
+      "MailCountsOut": {
+        "properties": {
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          },
+          "important": {
+            "type": "integer",
+            "title": "Important"
+          },
+          "important_unread": {
+            "type": "integer",
+            "title": "Important Unread"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "drafts": {
+            "type": "integer",
+            "title": "Drafts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unread",
+          "important",
+          "important_unread",
+          "waiting",
+          "drafts"
+        ],
+        "title": "MailCountsOut"
+      },
+      "MailDraftBody": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "new",
+              "reply",
+              "reply_all",
+              "forward"
+            ],
+            "title": "Mode",
+            "default": "new"
+          },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Message Id"
+          },
+          "to": {
+            "items": {
+              "type": "string",
+              "maxLength": 254,
+              "minLength": 3,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "To"
+          },
+          "cc": {
+            "items": {
+              "type": "string",
+              "maxLength": 254,
+              "minLength": 3,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Cc"
+          },
+          "bcc": {
+            "items": {
+              "type": "string",
+              "maxLength": 254,
+              "minLength": 3,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Bcc"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Subject",
+            "default": ""
+          },
+          "html": {
+            "type": "string",
+            "maxLength": 2000000,
+            "title": "Html",
+            "default": ""
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000000,
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MailDraftBody"
+      },
+      "MailDraftFileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "inline": {
+            "type": "boolean",
+            "title": "Inline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "content_type",
+          "size_bytes",
+          "inline"
+        ],
+        "title": "MailDraftFileOut"
+      },
+      "MailDraftOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Message Id"
+          },
+          "to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "To"
+          },
+          "cc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cc"
+          },
+          "bcc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bcc"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "html": {
+            "type": "string",
+            "title": "Html"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/MailDraftFileOut"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mode",
+          "source_message_id",
+          "to",
+          "cc",
+          "bcc",
+          "subject",
+          "html",
+          "text",
+          "version",
+          "updated_at",
+          "files"
+        ],
+        "title": "MailDraftOut"
+      },
+      "MailDraftSaveBody": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "new",
+              "reply",
+              "reply_all",
+              "forward"
+            ],
+            "title": "Mode",
+            "default": "new"
+          },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Message Id"
+          },
+          "to": {
+            "items": {
+              "type": "string",
+              "maxLength": 254,
+              "minLength": 3,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "To"
+          },
+          "cc": {
+            "items": {
+              "type": "string",
+              "maxLength": 254,
+              "minLength": 3,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Cc"
+          },
+          "bcc": {
+            "items": {
+              "type": "string",
+              "maxLength": 254,
+              "minLength": 3,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Bcc"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Subject",
+            "default": ""
+          },
+          "html": {
+            "type": "string",
+            "maxLength": 2000000,
+            "title": "Html",
+            "default": ""
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000000,
+            "title": "Text",
+            "default": ""
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "MailDraftSaveBody"
+      },
       "MailFlagsBody": {
         "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids"
+          },
           "seen": {
             "anyOf": [
               {
@@ -47489,22 +50227,30 @@
               }
             ],
             "title": "Starred"
-          },
-          "deleted": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Deleted"
           }
         },
         "additionalProperties": false,
         "type": "object",
+        "required": [
+          "ids"
+        ],
         "title": "MailFlagsBody"
+      },
+      "MailFolderBody": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "MailFolderBody"
       },
       "MailFolderOut": {
         "properties": {
@@ -47540,155 +50286,181 @@
         ],
         "title": "MailFolderOut"
       },
-      "MailInsightOut": {
+      "MailIdsBody": {
         "properties": {
-          "summary": {
-            "type": "string",
-            "title": "Summary"
-          },
-          "key_points": {
+          "ids": {
             "items": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "type": "array",
-            "title": "Key Points"
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "MailIdsBody"
+      },
+      "MailLabelBody": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
           },
-          "next_step": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+          "color": {
+            "type": "string",
+            "enum": [
+              "gray",
+              "red",
+              "orange",
+              "yellow",
+              "green",
+              "teal",
+              "blue",
+              "violet",
+              "pink"
             ],
-            "title": "Next Step"
+            "title": "Color",
+            "default": "gray"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "MailLabelBody"
+      },
+      "MailLabelChangeBody": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids"
           },
-          "reply_by": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids",
+          "on"
+        ],
+        "title": "MailLabelChangeBody"
+      },
+      "MailLabelEditBody": {
+        "properties": {
+          "name": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "date-time"
+                "maxLength": 60,
+                "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Reply By"
+            "title": "Name"
           },
-          "waiting": {
-            "type": "boolean",
-            "title": "Waiting"
-          },
-          "priority": {
-            "type": "string",
-            "title": "Priority"
-          },
-          "labels": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Labels"
-          },
-          "draft": {
+          "color": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "gray",
+                  "red",
+                  "orange",
+                  "yellow",
+                  "green",
+                  "teal",
+                  "blue",
+                  "violet",
+                  "pink"
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Draft"
+            "title": "Color"
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "required": [
-          "summary",
-          "key_points",
-          "next_step",
-          "reply_by",
-          "waiting",
-          "priority",
-          "labels",
-          "draft"
-        ],
-        "title": "MailInsightOut"
+        "title": "MailLabelEditBody"
       },
-      "MailInsightSummaryOut": {
+      "MailLabelOut": {
         "properties": {
-          "message_id": {
+          "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Message Id"
+            "title": "Id"
           },
-          "summary": {
+          "name": {
             "type": "string",
-            "title": "Summary"
+            "title": "Name"
           },
-          "key_points": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Key Points"
-          },
-          "next_step": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Step"
-          },
-          "reply_by": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reply By"
-          },
-          "waiting": {
-            "type": "boolean",
-            "title": "Waiting"
-          },
-          "priority": {
+          "color": {
             "type": "string",
-            "title": "Priority"
+            "title": "Color"
           },
-          "draft": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Draft"
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
           }
         },
         "type": "object",
         "required": [
-          "message_id",
-          "summary",
-          "key_points",
-          "next_step",
-          "reply_by",
-          "waiting",
-          "priority",
-          "draft"
+          "id",
+          "name",
+          "color",
+          "unread",
+          "total"
         ],
-        "title": "MailInsightSummaryOut"
+        "title": "MailLabelOut"
+      },
+      "MailLinkOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "filename",
+          "content_type"
+        ],
+        "title": "MailLinkOut"
       },
       "MailMessageDetailOut": {
         "properties": {
@@ -47701,6 +50473,10 @@
             "type": "string",
             "format": "uuid",
             "title": "Folder Id"
+          },
+          "thread_key": {
+            "type": "string",
+            "title": "Thread Key"
           },
           "subject": {
             "type": "string",
@@ -47745,15 +50521,31 @@
             "type": "boolean",
             "title": "Starred"
           },
+          "answered": {
+            "type": "boolean",
+            "title": "Answered"
+          },
           "has_attachments": {
             "type": "boolean",
             "title": "Has Attachments"
           },
-          "body_text": {
-            "type": "string",
-            "title": "Body Text"
+          "labels": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Labels"
           },
-          "body_html": {
+          "thread_size": {
+            "type": "integer",
+            "title": "Thread Size"
+          },
+          "thread_unread": {
+            "type": "integer",
+            "title": "Thread Unread"
+          },
+          "triage": {
             "anyOf": [
               {
                 "type": "string"
@@ -47762,7 +50554,41 @@
                 "type": "null"
               }
             ],
-            "title": "Body Html"
+            "title": "Triage"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
+          },
+          "folder_role": {
+            "type": "string",
+            "title": "Folder Role"
+          },
+          "body_text": {
+            "type": "string",
+            "title": "Body Text"
+          },
+          "html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Html"
+          },
+          "remote_images": {
+            "type": "integer",
+            "title": "Remote Images"
           },
           "attachments": {
             "items": {
@@ -47776,6 +50602,7 @@
         "required": [
           "id",
           "folder_id",
+          "thread_key",
           "subject",
           "from_name",
           "from_address",
@@ -47785,9 +50612,17 @@
           "snippet",
           "seen",
           "starred",
+          "answered",
           "has_attachments",
+          "labels",
+          "thread_size",
+          "thread_unread",
+          "triage",
+          "urgency",
+          "folder_role",
           "body_text",
-          "body_html",
+          "html",
+          "remote_images",
           "attachments"
         ],
         "title": "MailMessageDetailOut"
@@ -47804,6 +50639,10 @@
             "format": "uuid",
             "title": "Folder Id"
           },
+          "thread_key": {
+            "type": "string",
+            "title": "Thread Key"
+          },
           "subject": {
             "type": "string",
             "title": "Subject"
@@ -47847,15 +50686,58 @@
             "type": "boolean",
             "title": "Starred"
           },
+          "answered": {
+            "type": "boolean",
+            "title": "Answered"
+          },
           "has_attachments": {
             "type": "boolean",
             "title": "Has Attachments"
+          },
+          "labels": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "thread_size": {
+            "type": "integer",
+            "title": "Thread Size"
+          },
+          "thread_unread": {
+            "type": "integer",
+            "title": "Thread Unread"
+          },
+          "triage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triage"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
           }
         },
         "type": "object",
         "required": [
           "id",
           "folder_id",
+          "thread_key",
           "subject",
           "from_name",
           "from_address",
@@ -47865,92 +50747,316 @@
           "snippet",
           "seen",
           "starred",
-          "has_attachments"
+          "answered",
+          "has_attachments",
+          "labels",
+          "thread_size",
+          "thread_unread",
+          "triage",
+          "urgency"
         ],
         "title": "MailMessageOut"
       },
-      "MailSendAnswer": {
+      "MailMoveBody": {
         "properties": {
-          "status": {
-            "type": "string",
-            "const": "sent",
-            "title": "Status"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status"
-        ],
-        "title": "MailSendAnswer",
-        "description": "The message was handed to the mail server."
-      },
-      "MailSendBody": {
-        "properties": {
-          "to": {
-            "items": {
-              "type": "string",
-              "maxLength": 254,
-              "minLength": 3,
-              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
-            },
-            "type": "array",
-            "maxItems": 50,
-            "minItems": 1,
-            "title": "To"
-          },
-          "cc": {
-            "items": {
-              "type": "string",
-              "maxLength": 254,
-              "minLength": 3,
-              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Cc"
-          },
-          "subject": {
-            "type": "string",
-            "maxLength": 1000,
-            "minLength": 1,
-            "title": "Subject"
-          },
-          "text": {
-            "type": "string",
-            "maxLength": 200000,
-            "minLength": 1,
-            "title": "Text"
-          },
-          "html": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200000
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Html"
-          },
-          "attachment_file_ids": {
+          "ids": {
             "items": {
               "type": "string",
               "format": "uuid"
             },
             "type": "array",
-            "maxItems": 20,
-            "title": "Attachment File Ids"
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids"
+          },
+          "folder_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Folder Id"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "to",
-          "subject",
-          "text"
+          "ids",
+          "folder_id"
         ],
-        "title": "MailSendBody"
+        "title": "MailMoveBody"
+      },
+      "MailPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MailMessageOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "MailPageOut"
+      },
+      "MailReadingOut": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "triage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triage"
+          },
+          "leo_triage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leo Triage"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "consequence": {
+            "type": "string",
+            "title": "Consequence"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "reply_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply By"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          },
+          "snoozed_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snoozed Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "status",
+          "source",
+          "triage",
+          "leo_triage",
+          "urgency",
+          "reason",
+          "action",
+          "consequence",
+          "summary",
+          "reply_by",
+          "details",
+          "error",
+          "done_at",
+          "snoozed_until"
+        ],
+        "title": "MailReadingOut"
+      },
+      "MailReplyBody": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "my_style",
+              "short",
+              "detailed",
+              "formal",
+              "friendly",
+              "business",
+              "softer",
+              "confident"
+            ],
+            "title": "Mode"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "MailReplyBody"
+      },
+      "MailRewriteBody": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "task": {
+            "type": "string",
+            "enum": [
+              "rephrase",
+              "fix",
+              "structure",
+              "formal",
+              "friendly",
+              "business",
+              "softer",
+              "confident",
+              "shorter",
+              "longer",
+              "translate"
+            ],
+            "title": "Task"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "task"
+        ],
+        "title": "MailRewriteBody"
+      },
+      "MailSentOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "sent",
+            "title": "Status"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message_id"
+        ],
+        "title": "MailSentOut"
       },
       "MailSyncOut": {
         "properties": {
@@ -47961,14 +51067,71 @@
           "messages": {
             "type": "integer",
             "title": "Messages"
+          },
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
           }
         },
         "type": "object",
         "required": [
           "folders",
-          "messages"
+          "messages",
+          "changed"
         ],
         "title": "MailSyncOut"
+      },
+      "MailTextOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "MailTextOut"
+      },
+      "MailView": {
+        "type": "string",
+        "enum": [
+          "inbox",
+          "important",
+          "unread",
+          "sent",
+          "archive",
+          "attachments",
+          "spam",
+          "trash",
+          "folder",
+          "label",
+          "all"
+        ],
+        "title": "MailView",
+        "description": "A list of the sidebar; `folder` and `label` name theirs by id."
+      },
+      "MailWaitingOut": {
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/MailMessageOut"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/MailReadingOut"
+          },
+          "outgoing": {
+            "type": "boolean",
+            "title": "Outgoing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "reading",
+          "outgoing"
+        ],
+        "title": "MailWaitingOut"
       },
       "MailboxOut": {
         "properties": {
@@ -50686,21 +53849,6 @@
         ],
         "title": "MonthRule",
         "description": "Every month on this day; 29 to 31 fall on a shorter month's last day."
-      },
-      "MoveBody": {
-        "properties": {
-          "folder_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Folder Id"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "folder_id"
-        ],
-        "title": "MoveBody"
       },
       "MyNotesIn": {
         "properties": {
@@ -64019,7 +67167,8 @@
           "app_build",
           "task_attachment",
           "message_attachment",
-          "price_list"
+          "price_list",
+          "mail_attachment"
         ],
         "title": "UploadPurpose",
         "description": "Who takes the bytes once they are uploaded."

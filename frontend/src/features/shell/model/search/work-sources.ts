@@ -1,7 +1,7 @@
 import { calendarApi } from "@/features/calendar/api/calendar-api";
 import { filesApi } from "@/features/file-manager/api/files-api";
 import { tasksApi } from "@/features/kanban/api/tasks-api";
-import { mailApi } from "@/features/mail/api/account-mail-api";
+import { mailApi } from "@/features/mail/api/mail-api";
 import { roomApi } from "@/features/meetings/api/room-api";
 import { searchConversations } from "@/features/messenger/api/messaging-api";
 import { notesApi } from "@/features/notes/api/notes-api";
@@ -82,7 +82,7 @@ export function workSources(panel: "dashboard" | "store"): GlobalSource[] {
     {
       id: "mail",
       search: async (query) => {
-        const messages = await mailApi.messages(null, query, HITS_PER_SOURCE);
+        const messages = await mailApi.search(query, HITS_PER_SOURCE);
         return messages.map((message) => ({
           id: message.id,
           source: "mail" as const,

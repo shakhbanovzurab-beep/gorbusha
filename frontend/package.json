@@ -3,7 +3,9 @@
   "version": "1.4.5",
   "private": true,
   "type": "module",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "vite",
     "dev:api": "vite --mode api",
@@ -24,7 +26,9 @@
     "doctor": "REACT_DOCTOR_NO_TELEMETRY=1 react-doctor --verbose"
   },
   "lint-staged": {
-    "*.{js,ts,jsx,tsx}": ["biome check --write --no-errors-on-unmatched"]
+    "*.{js,ts,jsx,tsx}": [
+      "biome check --write --no-errors-on-unmatched"
+    ]
   },
   "dependencies": {
     "@dnd-kit/abstract": "0.5.1",
@@ -56,6 +60,9 @@
     "@tanstack/react-query": "5.104.0",
     "@tanstack/react-virtual": "3.14.29",
     "@tiptap/core": "^3.31.4",
+    "@tiptap/extension-image": "3.31.4",
+    "@tiptap/extension-text-align": "3.31.4",
+    "@tiptap/extension-text-style": "3.31.4",
     "@tiptap/extensions": "^3.31.4",
     "@tiptap/markdown": "^3.31.4",
     "@tiptap/pm": "^3.31.4",

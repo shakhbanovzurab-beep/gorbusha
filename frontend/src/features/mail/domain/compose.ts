@@ -1,58 +1,73 @@
-import type { Mail } from "./mail";
+import { textDocumentHtml } from "./html-frame";
+import type { MailDetail, MailDraftBody } from "./types";
 
-export type ComposeAttachment = { id: string; name: string };
+export type ComposeMode = MailDraftBody["mode"];
 
-export type ComposeDraft = {
-  to: string;
-  cc: string;
-  subject: string;
-  text: string;
-  attachments: ComposeAttachment[];
-};
+const RE = /^\s*re\s*:/i;
+const FWD = /^\s*fwd?\s*:/i;
 
-export const emptyCompose = (): ComposeDraft => ({
-  to: "",
-  cc: "",
-  subject: "",
-  text: "",
-  attachments: [],
-});
+export function emptyDraft(): MailDraftBody {
+  return { mode: "new", source_message_id: null, to: [], cc: [], bcc: [], subject: "", html: "", text: "" };
+}
 
-const quoted = (text: string) =>
-  text
-    .split("\n")
-    .map((line) => `> ${line}`)
-    .join("\n");
+/** Строка над цитатой: «12 дек. 2026 г., 10:05, Анна <anna@…>:» — на языке интерфейса. */
+export type QuoteHeader = (message: MailDetail) => string;
 
-export const replyCompose = (mail: Mail): ComposeDraft => ({
-  to: mail.from.email,
-  cc: "",
-  subject: mail.subject.toLowerCase().startsWith("re:") ? mail.subject : `Re: ${mail.subject}`,
-  text: `\n\n${quoted(mail.body)}`,
-  attachments: [],
-});
+function quoted(message: MailDetail, header: QuoteHeader): string {
+  const body = message.html ?? textDocumentHtml(message.body_text);
+  const line = header(message).replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  return `${QUOTE_OPEN}<p>${line}</p><blockquote type="cite">${body}</blockquote></div>`;
+}
 
-const addresses = (items: { email: string }[], self: string) =>
-  [
-    ...new Set(
-      items
-        .map((item) => item.email.trim())
-        .filter((email) => email !== "" && email.toLowerCase() !== self.toLowerCase()),
-    ),
-  ].join(", ");
+/** Цитата исходного письма хранится после редактируемой части и не проходит через редактор. */
+const QUOTE_OPEN = '<div data-mail-quote="">';
 
-export const replyAllCompose = (mail: Mail, self: string): ComposeDraft => ({
-  to: addresses([mail.from, ...mail.to], self),
-  cc: addresses(mail.cc ?? [], self),
-  subject: mail.subject.toLowerCase().startsWith("re:") ? mail.subject : `Re: ${mail.subject}`,
-  text: `\n\n${quoted(mail.body)}`,
-  attachments: [],
-});
+export function splitQuote(html: string): { own: string; quote: string } {
+  const at = html.indexOf(QUOTE_OPEN);
+  return at < 0 ? { own: html, quote: "" } : { own: html.slice(0, at), quote: html.slice(at) };
+}
 
-export const forwardCompose = (mail: Mail): ComposeDraft => ({
-  to: "",
-  cc: "",
-  subject: mail.subject.toLowerCase().startsWith("fwd:") ? mail.subject : `Fwd: ${mail.subject}`,
-  text: `\n\n---------- Forwarded message ----------\nFrom: ${mail.from.name} <${mail.from.email}>\nDate: ${mail.receivedAt}\nSubject: ${mail.subject}\n\n${mail.body}`,
-  attachments: [],
-});
+export function joinQuote(own: string, quote: string): string {
+  return own + quote;
+}
+
+const lower = (value: string) => value.toLowerCase();
+
+/** Ответ, ответ всем или пересылка письма как новый черновик. `self` — адрес ящика. */
+export function draftFor(mode: ComposeMode, message: MailDetail, self: string, header: QuoteHeader): MailDraftBody {
+  const subject = message.subject;
+  if (mode === "forward") {
+    return {
+      ...emptyDraft(),
+      mode,
+      source_message_id: message.id,
+      subject: FWD.test(subject) ? subject : `Fwd: ${subject}`,
+      html: quoted(message, header),
+    };
+  }
+  const outgoing = lower(message.from_address) === lower(self);
+  const to = outgoing ? message.to.map((item) => item.address) : [message.from_address];
+  const taken = new Set([lower(self), ...to.map(lower)]);
+  const others =
+    mode === "reply_all"
+      ? [...message.to, ...message.cc].map((item) => item.address).filter((address) => !taken.has(lower(address)))
+      : [];
+  return {
+    ...emptyDraft(),
+    mode,
+    source_message_id: message.id,
+    to,
+    cc: [...new Set(others)],
+    subject: RE.test(subject) ? subject : `Re: ${subject}`,
+    html: quoted(message, header),
+  };
+}
+
+/** Текст ответа Leo как абзацы HTML для редактора; цитата исходного письма остаётся под ним. */
+export function paragraphs(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((block) => block.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("\n", "<br>"))
+    .map((block) => `<p>${block}</p>`)
+    .join("");
+}

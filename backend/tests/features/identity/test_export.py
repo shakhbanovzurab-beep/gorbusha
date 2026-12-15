@@ -23,6 +23,7 @@ from gorbusha.features.connectors.application.account_data import ConnectorsAcco
 from gorbusha.features.files.application.account_data import FilesAccountData
 from gorbusha.features.identity.application.account_data import IdentityAccountData
 from gorbusha.features.identity.application.export_runner import ExportRunner
+from gorbusha.features.mail.application.account_data import MailAccountData
 from gorbusha.features.meetings.application.account_data import MeetingsAccountData
 from gorbusha.features.memory.application.account_data import MemoryAccountData
 from gorbusha.features.messaging.application.account_data import MessagingAccountData
@@ -85,6 +86,7 @@ def runner_of(
             ACCOUNT_DATA_HANDLERS.bind(
                 MessagingAccountData(db.transactions, ports, seal=seal_with_test_key())
             ),
+            ACCOUNT_DATA_HANDLERS.bind(MailAccountData(db.transactions, objects)),
             ACCOUNT_DATA_HANDLERS.bind(CalendarAccountData(db.transactions)),
             ACCOUNT_DATA_HANDLERS.bind(WhiteboardsAccountData(db.transactions)),
         ]

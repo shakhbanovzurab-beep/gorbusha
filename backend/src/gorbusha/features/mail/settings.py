@@ -7,7 +7,7 @@ them no mailbox is created and the account's mail row says `provider_unavailable
 
 from typing import Self
 
-from pydantic import HttpUrl, SecretStr, model_validator
+from pydantic import Field, HttpUrl, SecretStr, model_validator
 
 from gorbusha.core.config.sections import SettingsSection
 
@@ -26,6 +26,9 @@ class TimewebMailSettings(SettingsSection):
     timeweb_imap_port: int = 993
     timeweb_smtp_host: str = "smtp.timeweb.ru"
     timeweb_smtp_port: int = 465
+    # Сколько ящиков один процесс воркеров default держит в IMAP IDLE (ADR 0100): по потоку
+    # на ящик; ящики сверх ёмкости берут другие реплики.
+    mail_watch_capacity: int = Field(default=300, ge=0, le=2_000)
 
     @property
     def configured(self) -> bool:

@@ -7,6 +7,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
@@ -17,12 +18,18 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase
 
 ROLES = "'inbox', 'sent', 'drafts', 'trash', 'spam', 'archive', 'other'"
+# Поисковый вектор без языка (`simple`): поиск одинаков на всех 16 языках платформы.
+SEARCH = (
+    "to_tsvector('simple'::regconfig, ((((((COALESCE(subject, ''::text) || ' '::text) "
+    "|| COALESCE(from_name, ''::text)) || ' '::text) || COALESCE(from_address, ''::text)) "
+    "|| ' '::text) || \"left\"(COALESCE(body_text, ''::text), 200000)))"
+)
 
 
 class Folder(ModelBase):
@@ -33,14 +40,18 @@ class Folder(ModelBase):
         CheckConstraint(f"role IN ({ROLES})", name="role_known"),
         CheckConstraint("length(name) BETWEEN 1 AND 200", name="name_length"),
         UniqueConstraint("org_id", "name", name="uq_mail_folders_org_name"),
+        UniqueConstraint("org_id", "remote_name", name="uq_mail_folders_org_remote"),
         Index("ix_mail_folders_org_role", "org_id", "role"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     org_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("organizations.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(Text)
+    # Имя папки на сервере IMAP (modified UTF-7); `name` — то же имя, прочитанное человеком.
+    remote_name: Mapped[str] = mapped_column(Text)
     role: Mapped[str] = mapped_column(Text, server_default="other")
     uid_validity: Mapped[int | None] = mapped_column(BigInteger)
+    uid_next: Mapped[int | None] = mapped_column(BigInteger)
     last_uid: Mapped[int] = mapped_column(BigInteger, server_default="0")
     unread: Mapped[int] = mapped_column(Integer, server_default="0")
     total: Mapped[int] = mapped_column(Integer, server_default="0")
@@ -49,7 +60,7 @@ class Folder(ModelBase):
 
 
 class Message(ModelBase):
-    """One message of a folder; its body is text and, when present, safe HTML."""
+    """One message of a folder: its headers, flags, text and the HTML as the sender wrote it."""
 
     __tablename__ = "mail_messages"
     __table_args__ = (
@@ -85,6 +96,14 @@ class Message(ModelBase):
             postgresql_using="gin",
             postgresql_ops={"snippet": "gin_trgm_ops"},
         ),
+        Index("ix_mail_messages_search", "search", postgresql_using="gin"),
+        Index(
+            "ix_mail_messages_attachments",
+            "org_id",
+            "sent_at",
+            postgresql_where=text("has_attachments AND NOT deleted"),
+        ),
+        Index("ix_mail_messages_org_message_id", "org_id", "message_id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -92,6 +111,9 @@ class Message(ModelBase):
     folder_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("mail_folders.id", ondelete="CASCADE"))
     uid: Mapped[int] = mapped_column(BigInteger)
     message_id: Mapped[str | None] = mapped_column(Text)
+    in_reply_to: Mapped[str | None] = mapped_column(Text)
+    # Message-ID цепочки через пробел, как в заголовке References.
+    reference_ids: Mapped[str | None] = mapped_column(Text)
     thread_key: Mapped[str] = mapped_column(Text)
     subject: Mapped[str] = mapped_column(Text, server_default="")
     from_name: Mapped[str] = mapped_column(Text, server_default="")
@@ -109,10 +131,14 @@ class Message(ModelBase):
     starred: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     deleted: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     draft: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    answered: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # Рассылка: List-Unsubscribe, List-Id или Precedence bulk/list.
+    bulk: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     has_attachments: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     snippet: Mapped[str] = mapped_column(Text, server_default="")
     body_text: Mapped[str] = mapped_column(Text, server_default="")
     body_html: Mapped[str | None] = mapped_column(Text)
+    search: Mapped[str | None] = mapped_column(TSVECTOR, Computed(SEARCH, persisted=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

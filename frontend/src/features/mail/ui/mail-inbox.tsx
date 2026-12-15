@@ -1,7 +1,8 @@
 "use client";
 
-import * as React from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
 import { useDirection } from "@/components/ui/direction";
@@ -10,125 +11,100 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { useSidebar } from "@/components/ui/sidebar";
 import { setClientCookie } from "@/lib/cookie.client";
 
-import type { Mail } from "../domain/mail";
 import {
   DEFAULT_MAIL_LAYOUT,
   MAIL_DETAIL_PANEL_ID,
   MAIL_LAYOUT_COOKIE,
   MAIL_LIST_PANEL_ID,
 } from "../domain/mail-layout";
-import { useAccountMail } from "../model/account-mail";
-import { useMailItems } from "../model/mail-store";
-import { useMail } from "../model/use-mail";
-import { InboxPane } from "./inbox-pane";
-import { MailView } from "./mail-view";
-
-interface MailProps {
-  defaultLayout: readonly number[] | undefined;
-}
+import { ensureMailbox } from "../model/mail-commands";
+import { mailRoute, useOpenId } from "../model/mail-route";
+import { mailKeys, useMailbox } from "../model/queries";
+import { useDraftSync } from "../model/use-draft-sync";
+import { useMailLive } from "../model/use-mail-live";
+import { ComposerWindow } from "./composer/composer-window";
+import { ListPane } from "./list/list-pane";
+import { MailboxNotice } from "./mailbox-notice";
+import { ReaderPane } from "./reader/reader-pane";
 
 const subscribeToNothing = () => () => undefined;
-const getIsClient = (): boolean => true;
-const getIsServer = (): boolean => false;
+const onClient = (): boolean => true;
+const onServer = (): boolean => false;
 
-/** The full-height inbox screen: the message list and the reader, resizable on desktop, a drawer on mobile. */
-export function MailInbox({ defaultLayout }: MailProps) {
+/** Почта: список и письмо рядом на компьютере, письмо в шторке на телефоне; новые письма приходят сами. */
+export function MailInbox({ defaultLayout }: { defaultLayout: readonly number[] | undefined }) {
+  const mailbox = useMailbox();
+  const client = useQueryClient();
+  const ready = mailbox.data?.status === "ready";
+  useMailLive(ready);
+  useDraftSync();
+
+  // Ящик аккаунта, созданного до почты, создаётся при первом открытии; ошибку показывает плашка.
+  useEffect(() => {
+    if (!mailbox.isError) return;
+    void ensureMailbox().then(() => client.invalidateQueries({ queryKey: mailKeys.all() }));
+  }, [client, mailbox.isError]);
+
+  const isClient = useSyncExternalStore(subscribeToNothing, onClient, onServer);
+  const { isMobile } = useSidebar();
+  if (!isClient) return null;
+
   return (
-    <div className="h-dvh min-h-0 overflow-hidden">
-      <MailPanels defaultLayout={defaultLayout} />
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden">
+      <MailboxNotice mailbox={mailbox.data} />
+      <div className="min-h-0 flex-1">{isMobile ? <MobileMail /> : <DesktopMail defaultLayout={defaultLayout} />}</div>
+      <ComposerWindow />
     </div>
   );
 }
 
-/** The mailbox lives in a client store (model/mail-store), so menu actions update the list and the reader at once. */
-function MailPanels({ defaultLayout }: MailProps) {
-  useAccountMail();
-  const mails = useMailItems();
-  const { isMobile } = useSidebar();
-  const t = useTranslations("common");
-  // The layout depends on the viewport, so render it only after hydration.
-  const isClient = React.useSyncExternalStore(subscribeToNothing, getIsClient, getIsServer);
-
-  if (!isClient) {
-    return (
-      <div className="flex size-full items-center justify-center text-muted-foreground text-sm" role="status">
-        {t("feedback.loading")}
-      </div>
-    );
-  }
-
-  return isMobile ? (
-    <MailMobileLayout mails={mails} />
-  ) : (
-    <MailDesktopLayout mails={mails} defaultLayout={defaultLayout} />
-  );
-}
-
-function MailMobileLayout({ mails }: { mails: Mail[] }) {
-  const t = useTranslations("mail");
-  const [mail] = useMail();
-  const [isMailOpen, setIsMailOpen] = React.useState(false);
-  const selectedMail = mails.find((item) => item.id === mail.selected) || null;
-
+function MobileMail() {
+  const t = useTranslations("mail.reader");
+  const openId = useOpenId();
   return (
     <>
-      <InboxPane mails={mails} onSelectMail={() => setIsMailOpen(true)} />
-
-      <Drawer open={isMailOpen} onOpenChange={setIsMailOpen}>
-        <DrawerContent>
-          <DrawerTitle className="sr-only">{t("reader.drawerTitle")}</DrawerTitle>
-          <DrawerDescription className="sr-only">{t("reader.drawerDescription")}</DrawerDescription>
-          <MailView mail={selectedMail} onClose={() => setIsMailOpen(false)} />
+      <ListPane />
+      <Drawer open={openId !== null} onOpenChange={(open) => (open ? undefined : mailRoute.open(null))}>
+        <DrawerContent className="h-[92dvh]">
+          <DrawerTitle className="sr-only">{t("drawerTitle")}</DrawerTitle>
+          <DrawerDescription className="sr-only">{t("drawerDescription")}</DrawerDescription>
+          <ReaderPane />
         </DrawerContent>
       </Drawer>
     </>
   );
 }
 
-function MailDesktopLayout({ mails, defaultLayout }: MailProps & { mails: Mail[] }) {
-  const [mail] = useMail();
+function DesktopMail({ defaultLayout }: { defaultLayout: readonly number[] | undefined }) {
   const direction = useDirection();
   const layout = defaultLayout ?? DEFAULT_MAIL_LAYOUT;
-
   const list = (
-    <ResizablePanel
-      key="list"
-      id={MAIL_LIST_PANEL_ID}
-      dir={direction}
-      defaultSize={`${layout[0]}%`}
-      minSize="30%"
-      className="min-h-0"
-    >
-      <InboxPane mails={mails} />
+    <ResizablePanel key="list" id={MAIL_LIST_PANEL_ID} defaultSize={`${layout[0]}%`} minSize="28%" className="min-h-0">
+      <ListPane />
     </ResizablePanel>
   );
   const detail = (
     <ResizablePanel
       key="detail"
       id={MAIL_DETAIL_PANEL_ID}
-      dir={direction}
       defaultSize={`${layout[1]}%`}
-      minSize="30%"
+      minSize="34%"
       className="min-h-0"
     >
-      <MailView mail={mails.find((item) => item.id === mail.selected) || null} />
+      <ReaderPane />
     </ResizablePanel>
   );
   const handle = <ResizableHandle key="handle" withHandle />;
-
   return (
-    // The panels library measures the pointer left to right only. So the group is always laid out left to
-    // right, and in a right-to-left language the panels swap places: the list still starts the reading side,
-    // and the handle follows the pointer and the arrow keys as the user sees them. A new direction remounts it.
+    // Библиотека панелей меряет слева направо: в RTL панели меняются местами, а группа остаётся LTR.
     <ResizablePanelGroup
       key={direction}
       dir="ltr"
       orientation="horizontal"
-      onLayoutChanged={(layout) => {
-        const sizes = [layout[MAIL_LIST_PANEL_ID], layout[MAIL_DETAIL_PANEL_ID]];
-        setClientCookie(MAIL_LAYOUT_COOKIE, JSON.stringify(sizes));
-      }}
       className="h-full"
+      onLayoutChanged={(sizes) =>
+        setClientCookie(MAIL_LAYOUT_COOKIE, JSON.stringify([sizes[MAIL_LIST_PANEL_ID], sizes[MAIL_DETAIL_PANEL_ID]]))
+      }
     >
       {direction === "rtl" ? [detail, handle, list] : [list, handle, detail]}
     </ResizablePanelGroup>

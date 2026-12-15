@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "Разобрать переписку",
+    "reading": "Leo читает письмо…",
+    "notRead": "Leo ещё не читал это письмо.",
+    "readNow": "Прочитать сейчас",
+    "byRules": "Без модели",
+    "triage": {
+      "needs_you": "Ждёт вас",
+      "fyi": "К сведению",
+      "low": "Может подождать"
+    },
+    "urgency": {
+      "high": "Срочно",
+      "medium": "В ближайшие дни",
+      "low": "Не к спеху"
+    },
+    "labels": {
+      "why": "Почему:",
+      "action": "Что сделать:",
+      "consequence": "Если не ответить:",
+      "tasks": "Задачи",
+      "facts": "Главное",
+      "questions": "Вопросы к вам:",
+      "myCommitments": "Вы обещали:",
+      "theirCommitments": "Вам обещали:"
+    },
+    "facts": {
+      "date": "Дата",
+      "amount": "Сумма",
+      "deadline": "Срок",
+      "condition": "Условие",
+      "contact": "Контакт",
+      "document": "Документ"
+    },
+    "rules": {
+      "rule_outgoing": "Ваше письмо",
+      "rule_bulk": "Рассылка или уведомление",
+      "rule_sender_dismissed": "Письма этого отправителя вы отмечали неважными",
+      "rule_copied": "Вы в копии",
+      "rule_answered": "Вы уже ответили",
+      "rule_known_correspondent": "Отправитель, с которым вы переписываетесь",
+      "rule_direct": "Письмо вам"
+    },
+    "limits": {
+      "consent_required": "Leo нужно ваше согласие на обработку данных за рубежом (Настройки › Конфиденциальность).",
+      "model_role_unconfigured": "Модель Leo ещё не настроена.",
+      "token_limit": "Лимит Leo на этот период исчерпан.",
+      "model_failed": "Модель Leo не ответила.",
+      "daily_cap": "Leo прочитал сегодня наибольшее число писем.",
+      "answer_truncated": "Ответ Leo оказался слишком длинным.",
+      "invalid_answer": "Ответ Leo не удалось разобрать.",
+      "unknown": "Модель Leo недоступна."
+    },
+    "limitsShort": {
+      "leo_consent_required": "Leo нужно ваше согласие на обработку данных за рубежом.",
+      "leo_model_role_unconfigured": "Модель Leo ещё не настроена.",
+      "leo_token_limit": "Лимит Leo на этот период исчерпан.",
+      "leo_model_failed": "Модель Leo не ответила. Попробуйте ещё раз.",
+      "leo_answer_truncated": "Текст слишком длинный для Leo.",
+      "leo_invalid_answer": "Ответ Leo не удалось разобрать. Попробуйте ещё раз."
+    },
+    "done": "Готово",
+    "undo": "Вернуть",
+    "doneNote": "Отмечено выполненным.",
+    "snooze": "Отложить",
+    "snoozedNote": "Отложено.",
+    "snoozeUntil": {
+      "hours": "На 3 часа",
+      "tomorrow": "До завтра, 9:00",
+      "nextWeek": "До понедельника, 9:00"
+    },
+    "dismiss": "Не важно",
+    "dismissed": "Leo учтёт это в письмах этого отправителя.",
+    "confirm": "Это важно",
+    "toTask": "Создать задачу",
+    "taskFrom": "Из письма «{subject}» от {sender}",
+    "taskCreated": "Задача создана",
+    "failed": "Что-то пошло не так. Попробуйте ещё раз.",
+    "replyWithLeo": "Ответить с Leo",
+    "replyModes": "Как ответить с Leo?",
+    "writing": "Leo пишет…",
+    "draftReady": "Ответ Leo — в черновике. Проверьте его перед отправкой.",
+    "modes": {
+      "my_style": "В моём стиле",
+      "short": "Кратко",
+      "detailed": "Подробно",
+      "formal": "Официально",
+      "friendly": "Дружелюбно",
+      "business": "По-деловому",
+      "softer": "Мягче",
+      "confident": "Увереннее"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "Перефразировать",
+      "fix": "Исправить орфографию и грамматику",
+      "structure": "Улучшить структуру",
+      "formal": "Официальнее",
+      "friendly": "Дружелюбнее",
+      "business": "Более по-деловому",
+      "softer": "Мягче",
+      "confident": "Увереннее",
+      "shorter": "Короче",
+      "longer": "Подробнее",
+      "translate": "Перевести"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "Leo нужно ваше согласие на обработку данных за рубежом. Включите его в Настройках › Конфиденциальность.",
+    "leo_model_role_unconfigured": "Модель Leo ещё не настроена. Обратитесь к администратору.",
+    "leo_token_limit": "Лимит Leo на этот период исчерпан.",
+    "leo_model_failed": "Модель Leo не ответила. Попробуйте через минуту.",
+    "leo_answer_truncated": "Переписка слишком длинная для одного ответа.",
+    "leo_invalid_answer": "Ответ Leo не удалось разобрать. Попробуйте ещё раз.",
+    "document_unreadable": "Leo не может прочитать текст этого файла.",
+    "document_too_large": "Файл слишком большой для Leo.",
+    "unknown": "Leo не смог ответить. Попробуйте ещё раз."
+  },
+  "analysis": {
+    "title": "Разбор переписки",
+    "description": "Что Leo нашёл во всей переписке.",
+    "agreements": "Договорённости",
+    "openQuestions": "Открытые вопросы",
+    "tasks": "Задачи и обещания",
+    "facts": "Даты, суммы и условия",
+    "conflicts": "Противоречия",
+    "documentDescription": "О чём документ и нужен ли он вам.",
+    "needsAttention": "Нужно ваше внимание",
+    "noAction": "Действий не нужно",
+    "keyFacts": "Главное"
+  }
+}

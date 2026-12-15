@@ -133,6 +133,11 @@ class GuardedObjects:
         self._guard.check()
         return await self._inner.put(key, body, content_type=content_type)
 
+    async def copy(self, source: str, target: str) -> None:
+        """Copy one object inside the bucket."""
+        self._guard.check()
+        await self._inner.copy(source, target)
+
     async def delete(self, key: str) -> None:
         """Delete one object."""
         self._guard.check()

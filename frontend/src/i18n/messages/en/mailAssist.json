@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "Summarize the conversation",
+    "reading": "Leo is reading this email…",
+    "notRead": "Leo hasn’t read this email yet.",
+    "readNow": "Read now",
+    "byRules": "Without the model",
+    "triage": {
+      "needs_you": "Needs you",
+      "fyi": "For your information",
+      "low": "Can wait"
+    },
+    "urgency": {
+      "high": "Urgent",
+      "medium": "Within a few days",
+      "low": "No rush"
+    },
+    "labels": {
+      "why": "Why:",
+      "action": "What to do:",
+      "consequence": "If ignored:",
+      "tasks": "Tasks",
+      "facts": "Key facts",
+      "questions": "Questions to you:",
+      "myCommitments": "You promised:",
+      "theirCommitments": "They promised:"
+    },
+    "facts": {
+      "date": "Date",
+      "amount": "Amount",
+      "deadline": "Due date",
+      "condition": "Condition",
+      "contact": "Contact",
+      "document": "Document"
+    },
+    "rules": {
+      "rule_outgoing": "Your own email",
+      "rule_bulk": "A mailing or notification",
+      "rule_sender_dismissed": "You marked this sender’s emails as not important",
+      "rule_copied": "You are in copy",
+      "rule_answered": "You already answered",
+      "rule_known_correspondent": "A sender you write to",
+      "rule_direct": "Sent to you"
+    },
+    "limits": {
+      "consent_required": "Leo needs your consent to process data abroad (Settings › Privacy).",
+      "model_role_unconfigured": "Leo’s model is not set up yet.",
+      "token_limit": "Leo’s limit for this period is used up.",
+      "model_failed": "Leo’s model didn’t answer.",
+      "daily_cap": "Leo has read today’s maximum of emails.",
+      "answer_truncated": "Leo’s answer was too long.",
+      "invalid_answer": "Leo’s answer couldn’t be read.",
+      "unknown": "Leo’s model is unavailable."
+    },
+    "limitsShort": {
+      "leo_consent_required": "Leo needs your consent to process data abroad.",
+      "leo_model_role_unconfigured": "Leo’s model is not set up yet.",
+      "leo_token_limit": "Leo’s limit for this period is used up.",
+      "leo_model_failed": "Leo’s model didn’t answer. Try again.",
+      "leo_answer_truncated": "The text is too long for Leo.",
+      "leo_invalid_answer": "Leo’s answer couldn’t be read. Try again."
+    },
+    "done": "Done",
+    "undo": "Undo",
+    "doneNote": "Marked as done.",
+    "snooze": "Snooze",
+    "snoozedNote": "Snoozed.",
+    "snoozeUntil": {
+      "hours": "For 3 hours",
+      "tomorrow": "Until tomorrow, 9:00",
+      "nextWeek": "Until Monday, 9:00"
+    },
+    "dismiss": "Not important",
+    "dismissed": "Leo will take this into account for this sender’s emails.",
+    "confirm": "This is important",
+    "toTask": "Create task",
+    "taskFrom": "From the email “{subject}” by {sender}",
+    "taskCreated": "Task created",
+    "failed": "Something went wrong. Try again.",
+    "replyWithLeo": "Reply with Leo",
+    "replyModes": "How should Leo reply?",
+    "writing": "Leo is writing…",
+    "draftReady": "Leo’s reply is in the draft. Check it before sending.",
+    "modes": {
+      "my_style": "In my style",
+      "short": "Short",
+      "detailed": "Detailed",
+      "formal": "Formal",
+      "friendly": "Friendly",
+      "business": "Businesslike",
+      "softer": "Softer",
+      "confident": "More confident"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "Rephrase",
+      "fix": "Fix spelling and grammar",
+      "structure": "Improve the structure",
+      "formal": "More formal",
+      "friendly": "Friendlier",
+      "business": "More businesslike",
+      "softer": "Softer",
+      "confident": "More confident",
+      "shorter": "Shorter",
+      "longer": "Longer",
+      "translate": "Translate"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "Leo needs your consent to process data abroad. Turn it on in Settings › Privacy.",
+    "leo_model_role_unconfigured": "Leo’s model is not set up yet. Ask the administrator.",
+    "leo_token_limit": "Leo’s limit for this period is used up.",
+    "leo_model_failed": "Leo’s model didn’t answer. Try again in a minute.",
+    "leo_answer_truncated": "The conversation is too long for one answer.",
+    "leo_invalid_answer": "Leo’s answer couldn’t be read. Try again.",
+    "document_unreadable": "Leo can’t read this file’s text.",
+    "document_too_large": "The file is too large for Leo.",
+    "unknown": "Leo couldn’t answer. Try again."
+  },
+  "analysis": {
+    "title": "Conversation summary",
+    "description": "What Leo found in the whole conversation.",
+    "agreements": "Agreements",
+    "openQuestions": "Open questions",
+    "tasks": "Tasks and promises",
+    "facts": "Dates, amounts and conditions",
+    "conflicts": "Contradictions",
+    "documentDescription": "What the document says and whether it needs you.",
+    "needsAttention": "Needs your attention",
+    "noAction": "No action needed",
+    "keyFacts": "Key information"
+  }
+}

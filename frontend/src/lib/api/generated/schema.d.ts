@@ -808,57 +808,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/mail/insights": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Insights */
-        get: operations["list_insights_v1_mail_insights_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/mail/messages/{message_id}/insight": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Insight */
-        get: operations["read_insight_v1_mail_messages__message_id__insight_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/mail/messages/{message_id}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Move Message */
-        post: operations["move_message_v1_mail_messages__message_id__move_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/mail/folders": {
         parameters: {
             query?: never;
@@ -866,8 +815,139 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Folders */
+        /**
+         * List Folders
+         * @description The mailbox's folders with their unread and total counts.
+         */
         get: operations["list_folders_v1_mail_folders_get"];
+        put?: never;
+        /**
+         * Create Folder
+         * @description A new folder on the mail server.
+         */
+        post: operations["create_folder_v1_mail_folders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Labels
+         * @description The account's labels with their counts.
+         */
+        get: operations["list_labels_v1_mail_labels_get"];
+        put?: never;
+        /**
+         * Create Label
+         * @description A new label.
+         */
+        post: operations["create_label_v1_mail_labels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Counts
+         * @description The sidebar's badges.
+         */
+        get: operations["read_counts_v1_mail_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Messages
+         * @description A page of a view or a search, newest first.
+         */
+        get: operations["list_messages_v1_mail_messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Message
+         * @description One message ready to show: sanitised HTML, text and files.
+         */
+        get: operations["read_message_v1_mail_messages__message_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/{message_id}/thread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Thread
+         * @description The message's conversation, oldest first.
+         */
+        get: operations["read_thread_v1_mail_messages__message_id__thread_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/attachments/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attachment Link
+         * @description A short-lived link to download or preview a file of a message.
+         */
+        get: operations["attachment_link_v1_mail_attachments__attachment_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -885,7 +965,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sync */
+        /**
+         * Sync
+         * @description Bring the mirror up to the server now.
+         */
         post: operations["sync_v1_mail_sync_post"];
         delete?: never;
         options?: never;
@@ -893,59 +976,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/mail/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Messages */
-        get: operations["list_messages_v1_mail_messages_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/mail/messages/{message_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Message */
-        get: operations["read_message_v1_mail_messages__message_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Change Message */
-        patch: operations["change_message_v1_mail_messages__message_id__patch"];
-        trace?: never;
-    };
-    "/v1/mail/attachments/{attachment_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download Attachment */
-        get: operations["download_attachment_v1_mail_attachments__attachment_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/mail/send": {
+    "/v1/mail/messages/flags": {
         parameters: {
             query?: never;
             header?: never;
@@ -954,8 +985,439 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send Message */
-        post: operations["send_message_v1_mail_send_post"];
+        /**
+         * Change Flags
+         * @description Mark messages read or unread, important or not.
+         */
+        post: operations["change_flags_v1_mail_messages_flags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Messages
+         * @description Move messages to a folder.
+         */
+        post: operations["move_messages_v1_mail_messages_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Messages
+         * @description Move messages to the trash; in the trash, delete them for good.
+         */
+        post: operations["delete_messages_v1_mail_messages_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/labels/{label_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Label Messages
+         * @description Put a label on messages or take it off.
+         */
+        post: operations["label_messages_v1_mail_messages_labels__label_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/folders/{folder_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Folder
+         * @description Mark every message of a folder read.
+         */
+        post: operations["read_folder_v1_mail_folders__folder_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/labels/{label_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Label
+         * @description Delete a label; its messages stay.
+         */
+        delete: operations["delete_label_v1_mail_labels__label_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Label
+         * @description Rename a label or change its colour.
+         */
+        patch: operations["change_label_v1_mail_labels__label_id__patch"];
+        trace?: never;
+    };
+    "/v1/mail/folders/{folder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Folder
+         * @description Delete a folder of the person's own with its messages.
+         */
+        delete: operations["delete_folder_v1_mail_folders__folder_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Folder
+         * @description Rename a folder of the person's own.
+         */
+        patch: operations["rename_folder_v1_mail_folders__folder_id__patch"];
+        trace?: never;
+    };
+    "/v1/mail/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Drafts
+         * @description The person's drafts, newest first.
+         */
+        get: operations["list_drafts_v1_mail_drafts_get"];
+        put?: never;
+        /**
+         * Create Draft
+         * @description A new draft; a forward brings the original's files.
+         */
+        post: operations["create_draft_v1_mail_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Draft
+         * @description A draft with its files.
+         */
+        get: operations["read_draft_v1_mail_drafts__draft_id__get"];
+        /**
+         * Save Draft
+         * @description Save a draft made from `version`; an older version is refused with 409.
+         */
+        put: operations["save_draft_v1_mail_drafts__draft_id__put"];
+        post?: never;
+        /**
+         * Delete Draft
+         * @description Discard a draft and its files.
+         */
+        delete: operations["delete_draft_v1_mail_drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/drafts/{draft_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach File
+         * @description Attach a ready `mail_attachment` upload.
+         */
+        post: operations["attach_file_v1_mail_drafts__draft_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/drafts/{draft_id}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * File Link
+         * @description A short-lived link to show a draft's file.
+         */
+        get: operations["file_link_v1_mail_drafts__draft_id__files__file_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Detach File
+         * @description Remove a file from a draft.
+         */
+        delete: operations["detach_file_v1_mail_drafts__draft_id__files__file_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/drafts/{draft_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Draft
+         * @description Send the draft over SMTP; the draft is gone once the server took the message.
+         */
+        post: operations["send_draft_v1_mail_drafts__draft_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Waiting
+         * @description The messages that need the person, most urgent first.
+         */
+        get: operations["list_waiting_v1_mail_waiting_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/{message_id}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Reading
+         * @description Leo's reading of a message; 404 while there is none.
+         */
+        get: operations["read_reading_v1_mail_messages__message_id__reading_get"];
+        put?: never;
+        /**
+         * Request Reading
+         * @description Read a message now, for one Leo skipped.
+         */
+        post: operations["request_reading_v1_mail_messages__message_id__reading_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/{message_id}/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handle Attention
+         * @description Done, undo, snooze, dismiss from «Waiting for you», or confirm it belongs there.
+         */
+        post: operations["handle_attention_v1_mail_messages__message_id__attention_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/{message_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Reply
+         * @description A reply for the person to review in the composer; Leo never sends it.
+         */
+        post: operations["draft_reply_v1_mail_messages__message_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/assist/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rewrite Text
+         * @description The composer's selected text rewritten as asked.
+         */
+        post: operations["rewrite_text_v1_mail_assist_rewrite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/messages/{message_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyse Thread
+         * @description Summary, agreements, open questions, tasks, facts and conflicts of the thread.
+         */
+        post: operations["analyse_thread_v1_mail_messages__message_id__analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/attachments/{attachment_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyse Document
+         * @description What an attached document says and whether it needs the person.
+         */
+        post: operations["analyse_document_v1_mail_attachments__attachment_id__analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Leo
+         * @description An answer over the mailbox by meaning, with the messages it relies on.
+         */
+        post: operations["ask_leo_v1_mail_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events
+         * @description The account's mail frames as they happen, with a comment every 20 s.
+         */
+        get: operations["events_v1_mail_events_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12511,14 +12973,30 @@ export interface components {
             /** Address */
             address: string;
         };
-        /** MailAttachmentLinkOut */
-        MailAttachmentLinkOut: {
-            /** Url */
-            url: string;
-            /** Filename */
-            filename: string;
-            /** Content Type */
-            content_type: string;
+        /** MailAnswerOut */
+        MailAnswerOut: {
+            /** Answer */
+            answer: string;
+            /** Sources */
+            sources: string[];
+        };
+        /** MailAskBody */
+        MailAskBody: {
+            /** Question */
+            question: string;
+        };
+        /** MailAttachBody */
+        MailAttachBody: {
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+            /**
+             * Inline
+             * @default false
+             */
+            inline: boolean;
         };
         /** MailAttachmentOut */
         MailAttachmentOut: {
@@ -12533,15 +13011,165 @@ export interface components {
             content_type: string;
             /** Size Bytes */
             size_bytes: number;
+            /** Inline */
+            inline: boolean;
+        };
+        /** MailAttentionBody */
+        MailAttentionBody: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "done" | "undo" | "snooze" | "dismiss" | "confirm";
+            /** Until */
+            until?: string | null;
+        };
+        /** MailCountOut */
+        MailCountOut: {
+            /** Changed */
+            changed: number;
+        };
+        /** MailCountsOut */
+        MailCountsOut: {
+            /** Unread */
+            unread: number;
+            /** Important */
+            important: number;
+            /** Important Unread */
+            important_unread: number;
+            /** Waiting */
+            waiting: number;
+            /** Drafts */
+            drafts: number;
+        };
+        /** MailDraftBody */
+        MailDraftBody: {
+            /**
+             * Mode
+             * @default new
+             * @enum {string}
+             */
+            mode: "new" | "reply" | "reply_all" | "forward";
+            /** Source Message Id */
+            source_message_id?: string | null;
+            /** To */
+            to?: string[];
+            /** Cc */
+            cc?: string[];
+            /** Bcc */
+            bcc?: string[];
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * Html
+             * @default
+             */
+            html: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** MailDraftFileOut */
+        MailDraftFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Inline */
+            inline: boolean;
+        };
+        /** MailDraftOut */
+        MailDraftOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mode */
+            mode: string;
+            /** Source Message Id */
+            source_message_id: string | null;
+            /** To */
+            to: string[];
+            /** Cc */
+            cc: string[];
+            /** Bcc */
+            bcc: string[];
+            /** Subject */
+            subject: string;
+            /** Html */
+            html: string;
+            /** Text */
+            text: string;
+            /** Version */
+            version: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Files */
+            files: components["schemas"]["MailDraftFileOut"][];
+        };
+        /** MailDraftSaveBody */
+        MailDraftSaveBody: {
+            /**
+             * Mode
+             * @default new
+             * @enum {string}
+             */
+            mode: "new" | "reply" | "reply_all" | "forward";
+            /** Source Message Id */
+            source_message_id?: string | null;
+            /** To */
+            to?: string[];
+            /** Cc */
+            cc?: string[];
+            /** Bcc */
+            bcc?: string[];
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * Html
+             * @default
+             */
+            html: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Version */
+            version: number;
         };
         /** MailFlagsBody */
         MailFlagsBody: {
+            /** Ids */
+            ids: string[];
             /** Seen */
             seen?: boolean | null;
             /** Starred */
             starred?: boolean | null;
-            /** Deleted */
-            deleted?: boolean | null;
+        };
+        /** MailFolderBody */
+        MailFolderBody: {
+            /** Name */
+            name: string;
         };
         /** MailFolderOut */
         MailFolderOut: {
@@ -12559,46 +13187,60 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** MailInsightOut */
-        MailInsightOut: {
-            /** Summary */
-            summary: string;
-            /** Key Points */
-            key_points: string[];
-            /** Next Step */
-            next_step: string | null;
-            /** Reply By */
-            reply_by: string | null;
-            /** Waiting */
-            waiting: boolean;
-            /** Priority */
-            priority: string;
-            /** Labels */
-            labels: string[];
-            /** Draft */
-            draft: string | null;
+        /** MailIdsBody */
+        MailIdsBody: {
+            /** Ids */
+            ids: string[];
         };
-        /** MailInsightSummaryOut */
-        MailInsightSummaryOut: {
+        /** MailLabelBody */
+        MailLabelBody: {
+            /** Name */
+            name: string;
             /**
-             * Message Id
+             * Color
+             * @default gray
+             * @enum {string}
+             */
+            color: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink";
+        };
+        /** MailLabelChangeBody */
+        MailLabelChangeBody: {
+            /** Ids */
+            ids: string[];
+            /** On */
+            on: boolean;
+        };
+        /** MailLabelEditBody */
+        MailLabelEditBody: {
+            /** Name */
+            name?: string | null;
+            /** Color */
+            color?: ("gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink") | null;
+        };
+        /** MailLabelOut */
+        MailLabelOut: {
+            /**
+             * Id
              * Format: uuid
              */
-            message_id: string;
-            /** Summary */
-            summary: string;
-            /** Key Points */
-            key_points: string[];
-            /** Next Step */
-            next_step: string | null;
-            /** Reply By */
-            reply_by: string | null;
-            /** Waiting */
-            waiting: boolean;
-            /** Priority */
-            priority: string;
-            /** Draft */
-            draft: string | null;
+            id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Unread */
+            unread: number;
+            /** Total */
+            total: number;
+        };
+        /** MailLinkOut */
+        MailLinkOut: {
+            /** Url */
+            url: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
         };
         /** MailMessageDetailOut */
         MailMessageDetailOut: {
@@ -12612,6 +13254,8 @@ export interface components {
              * Format: uuid
              */
             folder_id: string;
+            /** Thread Key */
+            thread_key: string;
             /** Subject */
             subject: string;
             /** From Name */
@@ -12633,12 +13277,28 @@ export interface components {
             seen: boolean;
             /** Starred */
             starred: boolean;
+            /** Answered */
+            answered: boolean;
             /** Has Attachments */
             has_attachments: boolean;
+            /** Labels */
+            labels: string[];
+            /** Thread Size */
+            thread_size: number;
+            /** Thread Unread */
+            thread_unread: number;
+            /** Triage */
+            triage: string | null;
+            /** Urgency */
+            urgency: string | null;
+            /** Folder Role */
+            folder_role: string;
             /** Body Text */
             body_text: string;
-            /** Body Html */
-            body_html: string | null;
+            /** Html */
+            html: string | null;
+            /** Remote Images */
+            remote_images: number;
             /** Attachments */
             attachments: components["schemas"]["MailAttachmentOut"][];
         };
@@ -12654,6 +13314,8 @@ export interface components {
              * Format: uuid
              */
             folder_id: string;
+            /** Thread Key */
+            thread_key: string;
             /** Subject */
             subject: string;
             /** From Name */
@@ -12675,34 +13337,107 @@ export interface components {
             seen: boolean;
             /** Starred */
             starred: boolean;
+            /** Answered */
+            answered: boolean;
             /** Has Attachments */
             has_attachments: boolean;
+            /** Labels */
+            labels: string[];
+            /** Thread Size */
+            thread_size: number;
+            /** Thread Unread */
+            thread_unread: number;
+            /** Triage */
+            triage: string | null;
+            /** Urgency */
+            urgency: string | null;
         };
-        /**
-         * MailSendAnswer
-         * @description The message was handed to the mail server.
-         */
-        MailSendAnswer: {
+        /** MailMoveBody */
+        MailMoveBody: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Folder Id
+             * Format: uuid
+             */
+            folder_id: string;
+        };
+        /** MailPageOut */
+        MailPageOut: {
+            /** Items */
+            items: components["schemas"]["MailMessageOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** MailReadingOut */
+        MailReadingOut: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Status */
+            status: string;
+            /** Source */
+            source: string | null;
+            /** Triage */
+            triage: string | null;
+            /** Leo Triage */
+            leo_triage: string | null;
+            /** Urgency */
+            urgency: string | null;
+            /** Reason */
+            reason: string;
+            /** Action */
+            action: string;
+            /** Consequence */
+            consequence: string;
+            /** Summary */
+            summary: string;
+            /** Reply By */
+            reply_by: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Error */
+            error: string | null;
+            /** Done At */
+            done_at: string | null;
+            /** Snoozed Until */
+            snoozed_until: string | null;
+        };
+        /** MailReplyBody */
+        MailReplyBody: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "my_style" | "short" | "detailed" | "formal" | "friendly" | "business" | "softer" | "confident";
+            /** Language */
+            language?: string | null;
+        };
+        /** MailRewriteBody */
+        MailRewriteBody: {
+            /** Text */
+            text: string;
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "rephrase" | "fix" | "structure" | "formal" | "friendly" | "business" | "softer" | "confident" | "shorter" | "longer" | "translate";
+            /** Language */
+            language?: string | null;
+        };
+        /** MailSentOut */
+        MailSentOut: {
             /**
              * Status
              * @constant
              */
             status: "sent";
-        };
-        /** MailSendBody */
-        MailSendBody: {
-            /** To */
-            to: string[];
-            /** Cc */
-            cc?: string[];
-            /** Subject */
-            subject: string;
-            /** Text */
-            text: string;
-            /** Html */
-            html?: string | null;
-            /** Attachment File Ids */
-            attachment_file_ids?: string[];
+            /** Message Id */
+            message_id: string;
         };
         /** MailSyncOut */
         MailSyncOut: {
@@ -12710,6 +13445,26 @@ export interface components {
             folders: number;
             /** Messages */
             messages: number;
+            /** Changed */
+            changed: number;
+        };
+        /** MailTextOut */
+        MailTextOut: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * MailView
+         * @description A list of the sidebar; `folder` and `label` name theirs by id.
+         * @enum {string}
+         */
+        MailView: "inbox" | "important" | "unread" | "sent" | "archive" | "attachments" | "spam" | "trash" | "folder" | "label" | "all";
+        /** MailWaitingOut */
+        MailWaitingOut: {
+            message: components["schemas"]["MailMessageOut"];
+            reading: components["schemas"]["MailReadingOut"];
+            /** Outgoing */
+            outgoing: boolean;
         };
         /**
          * MailboxOut
@@ -13848,14 +14603,6 @@ export interface components {
             every: "month";
             /** Day */
             day: number;
-        };
-        /** MoveBody */
-        MoveBody: {
-            /**
-             * Folder Id
-             * Format: uuid
-             */
-            folder_id: string;
         };
         /**
          * MyNotesIn
@@ -19075,7 +19822,7 @@ export interface components {
          * @description Who takes the bytes once they are uploaded.
          * @enum {string}
          */
-        UploadPurpose: "file_manager" | "recording" | "leo_attachment" | "ticket_attachment" | "workspace_upload" | "app_build" | "task_attachment" | "message_attachment" | "price_list";
+        UploadPurpose: "file_manager" | "recording" | "leo_attachment" | "ticket_attachment" | "workspace_upload" | "app_build" | "task_attachment" | "message_attachment" | "price_list" | "mail_attachment";
         /**
          * UploadResponse
          * @description The files made from ready uploads.
@@ -21052,112 +21799,6 @@ export interface operations {
             };
         };
     };
-    list_insights_v1_mail_insights_get: {
-        parameters: {
-            query?: {
-                folder_id?: string | null;
-            };
-            header?: {
-                "X-Portal-Role"?: string | null;
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MailInsightSummaryOut"][];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    read_insight_v1_mail_messages__message_id__insight_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Portal-Role"?: string | null;
-                authorization?: string | null;
-            };
-            path: {
-                message_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MailInsightOut"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    move_message_v1_mail_messages__message_id__move_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Portal-Role"?: string | null;
-                authorization?: string | null;
-            };
-            path: {
-                message_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MoveBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MailMessageOut"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     list_folders_v1_mail_folders_get: {
         parameters: {
             query?: never;
@@ -21190,7 +21831,43 @@ export interface operations {
             };
         };
     };
-    sync_v1_mail_sync_post: {
+    create_folder_v1_mail_folders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailFolderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailFolderOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_labels_v1_mail_labels_get: {
         parameters: {
             query?: never;
             header?: {
@@ -21208,7 +21885,75 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MailSyncOut"];
+                    "application/json": components["schemas"]["MailLabelOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_label_v1_mail_labels_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailLabelBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailLabelOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_counts_v1_mail_counts_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCountsOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
@@ -21225,8 +21970,20 @@ export interface operations {
     list_messages_v1_mail_messages_get: {
         parameters: {
             query?: {
+                view?: components["schemas"]["MailView"];
                 folder_id?: string | null;
+                label_id?: string | null;
                 q?: string | null;
+                sender?: string | null;
+                recipient?: string | null;
+                subject?: string | null;
+                after?: string | null;
+                before?: string | null;
+                has_attachments?: boolean | null;
+                unread?: boolean | null;
+                important?: boolean | null;
+                threads?: boolean;
+                cursor?: string | null;
                 limit?: number;
             };
             header?: {
@@ -21244,7 +22001,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MailMessageOut"][];
+                    "application/json": components["schemas"]["MailPageOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
@@ -21292,7 +22049,7 @@ export interface operations {
             };
         };
     };
-    change_message_v1_mail_messages__message_id__patch: {
+    read_thread_v1_mail_messages__message_id__thread_get: {
         parameters: {
             query?: never;
             header?: {
@@ -21302,6 +22059,106 @@ export interface operations {
             path: {
                 message_id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailMessageDetailOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    attachment_link_v1_mail_attachments__attachment_id__get: {
+        parameters: {
+            query?: {
+                inline?: boolean;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailLinkOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sync_v1_mail_sync_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSyncOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_flags_v1_mail_messages_flags_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -21316,7 +22173,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MailMessageOut"];
+                    "application/json": components["schemas"]["MailCountOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
@@ -21330,7 +22187,847 @@ export interface operations {
             };
         };
     };
-    download_attachment_v1_mail_attachments__attachment_id__get: {
+    move_messages_v1_mail_messages_move_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailMoveBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCountOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_messages_v1_mail_messages_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailIdsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCountOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    label_messages_v1_mail_messages_labels__label_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                label_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailLabelChangeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCountOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_folder_v1_mail_folders__folder_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailCountOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_label_v1_mail_labels__label_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                label_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_label_v1_mail_labels__label_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                label_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailLabelEditBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_folder_v1_mail_folders__folder_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_folder_v1_mail_folders__folder_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                folder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailFolderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_drafts_v1_mail_drafts_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailDraftOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_draft_v1_mail_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailDraftBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailDraftOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_draft_v1_mail_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailDraftOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_draft_v1_mail_drafts__draft_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailDraftSaveBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailDraftOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_draft_v1_mail_drafts__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    attach_file_v1_mail_drafts__draft_id__files_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailAttachBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailDraftFileOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    file_link_v1_mail_drafts__draft_id__files__file_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailLinkOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    detach_file_v1_mail_drafts__draft_id__files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_draft_v1_mail_drafts__draft_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSentOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_waiting_v1_mail_waiting_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailWaitingOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_reading_v1_mail_messages__message_id__reading_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailReadingOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_reading_v1_mail_messages__message_id__reading_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailReadingOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    handle_attention_v1_mail_messages__message_id__attention_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailAttentionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailReadingOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    draft_reply_v1_mail_messages__message_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailReplyBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTextOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rewrite_text_v1_mail_assist_rewrite_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailRewriteBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailTextOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analyse_thread_v1_mail_messages__message_id__analysis_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analyse_document_v1_mail_attachments__attachment_id__analysis_post: {
         parameters: {
             query?: never;
             header?: {
@@ -21350,7 +23047,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MailAttachmentLinkOut"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
@@ -21364,7 +23063,7 @@ export interface operations {
             };
         };
     };
-    send_message_v1_mail_send_post: {
+    ask_leo_v1_mail_ask_post: {
         parameters: {
             query?: never;
             header?: {
@@ -21376,17 +23075,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MailSendBody"];
+                "application/json": components["schemas"]["MailAskBody"];
             };
         };
         responses: {
             /** @description Successful Response */
-            202: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MailSendAnswer"];
+                    "application/json": components["schemas"]["MailAnswerOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
@@ -21396,6 +23095,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    events_v1_mail_events_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
                 };
             };
         };

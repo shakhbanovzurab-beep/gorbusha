@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { SseParser } from "@/lib/sse";
+
 import { applyRunEvent, type RunEvent, runEventOf } from "./run-events";
-import { SseParser } from "./sse";
 import type { LeoMessage } from "./types";
 
 const reply: LeoMessage = { id: "r", role: "assistant", content: "", status: "streaming", steps: [] };

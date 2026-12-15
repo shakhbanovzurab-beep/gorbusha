@@ -1,5 +1,6 @@
+import { SseParser } from "@/lib/sse";
+
 import { type NumberedEvent, runEventOf } from "../domain/run-events";
-import { SseParser } from "../domain/sse";
 
 /**
  * События потока прогона по порядку. `handle` говорит, дочитан ли поток: тогда чтение кончается, а остаток потока

@@ -10,94 +10,169 @@
   },
   "nav": {
     "inbox": "Inbox",
-    "priority": "Priority",
-    "drafts": "Drafts",
+    "waiting": "Waiting for you",
+    "important": "Important",
+    "unread": "Unread",
     "sent": "Sent",
-    "spam": "Spam",
+    "drafts": "Drafts",
     "archive": "Archive",
+    "attachments": "Attachments",
+    "spam": "Spam",
     "trash": "Trash"
   },
   "sidebar": {
-    "newEmail": "New email",
-    "folders": "Folders"
+    "newEmail": "New email"
   },
-  "accounts": {
-    "switchTo": "Switch to {name}",
-    "menu": "Account menu",
-    "title": "Accounts",
-    "add": "Add account",
-    "manage": "Manage accounts",
-    "settings": "Account settings",
-    "signOut": "Sign out"
+  "mailbox": {
+    "provisioning": "The mailbox is being set up",
+    "failed": "The mailbox is unavailable",
+    "reason": "Reason: {code}. Mail will start working as soon as the mailbox is ready."
   },
-  "inbox": {
-    "filter": "Filter mail",
-    "refresh": "Refresh inbox",
-    "noSelection": "No email selected",
-    "needsYou": "Needs you",
-    "allMail": "All mail",
-    "pinnedGroup": "Pinned ({count, number})",
-    "inboxGroup": "Inbox ({count, number})",
-    "unreadOnly": "Unread only",
-    "empty": "No messages here"
+  "search": {
+    "placeholder": "Search mail",
+    "clear": "Clear search",
+    "filters": "Search filters",
+    "askLeo": "Ask Leo about your mail",
+    "askLeoShort": "Ask Leo",
+    "sender": "From",
+    "recipient": "To",
+    "subject": "Subject",
+    "after": "From date",
+    "before": "To date",
+    "attachments": "With attachments",
+    "unread": "Unread only",
+    "important": "Important only",
+    "reset": "Reset",
+    "apply": "Apply"
+  },
+  "ask": {
+    "title": "Ask Leo about your mail",
+    "description": "Leo searches your mail by meaning, not only by exact words, and shows the emails it relied on.",
+    "placeholder": "What did Anna promise to send me?",
+    "submit": "Ask",
+    "nothing": "Leo found no emails that answer this question.",
+    "source": "Email {number}"
+  },
+  "list": {
+    "label": "Emails",
+    "selectAll": "Select all",
+    "select": "Select “{subject}”",
+    "refresh": "Check for new mail",
+    "syncFailed": "Couldn’t reach the mail server. New mail will arrive when the connection is back.",
+    "readAll": "Mark all as read",
+    "selected": "{count, plural, one {# selected} other {# selected}}",
+    "count": "{count, plural, one {# email} other {# emails}}",
+    "threads": "{count, plural, one {# conversation} other {# conversations}}",
+    "empty": "No emails here",
+    "emptyHint": "New emails appear here by themselves.",
+    "loadFailed": "Couldn’t load emails",
+    "retry": "Try again",
+    "unread": "Unread",
+    "needsYou": "Waiting for you",
+    "hasFiles": "Has attachments",
+    "noSubject": "(no subject)",
+    "star": "Mark as important",
+    "unstar": "Remove from important",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "This week",
+      "month": "This month",
+      "earlier": "Earlier"
+    }
+  },
+  "actions": {
+    "back": "Back to the list",
+    "archive": "Archive",
+    "toInbox": "Move to Inbox",
+    "spam": "Spam",
+    "delete": "Delete",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "star": "Mark as important",
+    "unstar": "Remove from important",
+    "label": "Labels",
+    "noLabels": "No labels yet",
+    "moveTo": "Move to folder",
+    "copySender": "Copy sender address",
+    "copied": "Address copied",
+    "copyFailed": "Couldn’t copy the address"
   },
   "reader": {
     "drawerTitle": "Email",
-    "drawerDescription": "Read the selected email",
-    "to": "To: <names>{list}</names>",
-    "cc": "Cc: <names>{list}</names>",
-    "attachments": "Attachments ({count, number})"
-  },
-  "toolbar": {
-    "close": "Close email",
-    "previous": "Previous email",
-    "next": "Next email",
-    "pin": "Pin thread",
+    "drawerDescription": "The selected conversation",
+    "noSelection": "Select an email to read it",
+    "noSubject": "(no subject)",
+    "to": "To: {list}",
+    "cc": "Cc: {list}",
+    "expand": "Show the email",
+    "collapse": "Hide the email",
     "reply": "Reply",
-    "more": "More actions",
     "replyAll": "Reply all",
     "forward": "Forward",
-    "addLabel": "Add label"
+    "replyPlaceholder": "Reply to the email…",
+    "composeFailed": "Couldn’t open the composer. Try again.",
+    "quoteHeader": "On {date}, {sender} wrote:",
+    "quote": "•••",
+    "body": "Email: {subject}",
+    "imagesBlocked": "{count, plural, one {# image from the internet is hidden to protect your privacy.} other {# images from the internet are hidden to protect your privacy.}}",
+    "showImages": "Show images",
+    "attachments": "{count, plural, one {# attachment} other {# attachments}}",
+    "download": "Download {name}",
+    "analyse": "Ask Leo about {name}"
   },
-  "menu": {
-    "markRead": "Mark as read",
-    "markUnread": "Mark as unread",
-    "pin": "Pin to top",
-    "unpin": "Unpin",
-    "markPriority": "Mark as priority",
-    "removePriority": "Remove from Priority",
-    "labels": "Labels",
-    "copySender": "Copy sender address",
-    "archive": "Archive",
-    "trash": "Move to trash",
-    "spam": "Move to spam"
+  "labels": {
+    "title": "Labels",
+    "create": "New label",
+    "edit": "Edit label",
+    "delete": "Delete label",
+    "empty": "No labels yet",
+    "name": "Name",
+    "color": "Colour",
+    "colors": {
+      "gray": "Grey",
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "violet": "Violet",
+      "pink": "Pink"
+    }
   },
-  "replyBar": {
-    "placeholder": "Reply to {name}…",
-    "label": "Reply to {name}",
-    "addEmoji": "Add emoji",
-    "attachFile": "Attach file",
-    "send": "Send"
+  "folders": {
+    "title": "Folders",
+    "create": "New folder",
+    "createAction": "Create",
+    "rename": "Rename folder",
+    "renameAction": "Rename",
+    "delete": "Delete folder",
+    "empty": "No folders of your own yet"
+  },
+  "drafts": {
+    "draft": "Draft",
+    "noRecipients": "(no recipients)",
+    "noSubject": "(no subject)",
+    "delete": "Delete draft",
+    "empty": "No drafts",
+    "openFailed": "Couldn’t open the draft",
+    "deleteFailed": "Couldn’t delete the draft"
+  },
+  "waiting": {
+    "intro": "{count, plural, one {Leo found # email that needs you. Mark it done, snooze it or remove it from the list.} other {Leo found # emails that need you. Mark them done, snooze them or remove them from the list.}}",
+    "reply": "Waiting for your answer",
+    "promises": "Your promises",
+    "emptyTitle": "Nothing is waiting for you",
+    "emptyHint": "Leo reads new mail and brings here what needs your answer, decision or action."
   },
   "toasts": {
-    "senderCopied": "Copied {email}",
-    "senderCopyFailed": "Couldn’t copy the address",
-    "replySent": "Reply sent to {name}",
-    "archived": "{count, plural, one {Archived # email} other {Archived # emails}}",
-    "moved": "{folder, select, inbox {Moved “{subject}” to Inbox} drafts {Moved “{subject}” to Drafts} sent {Moved “{subject}” to Sent} archive {Moved “{subject}” to Archive} trash {Moved “{subject}” to Trash} other {Moved “{subject}”}}",
-    "sendFailed": "The message was not sent. Check the connection to the mail server.",
-    "actionFailed": "That didn’t work. Try again."
-  },
-  "compose": {
-    "title": "New email",
-    "to": "To",
-    "cc": "Cc",
-    "subject": "Subject",
-    "body": "Write a message…",
-    "send": "Send",
-    "sent": "Email sent",
-    "failed": "Enter a recipient, a subject and a message",
-    "removeAttachment": "Remove {name}"
+    "actionFailed": "Couldn’t do that. Try again.",
+    "moved": "{count, plural, one {Email moved to “{folder}”} other {# emails moved to “{folder}”}}",
+    "deleted": "{count, plural, one {Email deleted} other {# emails deleted}}",
+    "labelDeleted": "Label deleted",
+    "folderDeleted": "Folder deleted",
+    "nameTaken": "That name is already taken"
   },
   "title": "Mail"
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { AtSign, PenLine } from "lucide-react";
+import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -9,55 +10,46 @@ import { Separator } from "@/components/ui/separator";
 import { useSidebar } from "@/components/ui/sidebar";
 import { SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar-menu";
 import { Sidebar } from "@/components/ui/sidebar-panel";
-import { SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarHeader } from "@/components/ui/sidebar-sections";
+import { SidebarContent, SidebarGroup, SidebarHeader } from "@/components/ui/sidebar-sections";
 
-import { emptyCompose } from "../domain/compose";
-import type { MailFolderView } from "../domain/mail";
-import { useMailboxAccount, useMailFolders } from "../model/account-mail";
-import { useCompose } from "../model/compose-store";
-import { useFolder } from "../model/use-mail";
-import { ComposeMail } from "./compose-mail";
-import { type MailNavItem, mailNavigation } from "./mail-navigation";
+import { emptyDraft } from "../domain/compose";
+import { samePlace } from "../domain/places";
+import { mailRoute, useMailPlace } from "../model/mail-route";
+import { useCounts, useFolders, useMailbox } from "../model/queries";
+import { openDraft } from "../model/use-draft-sync";
+import { PLACES } from "./places-nav";
+import { SidebarFolders } from "./sidebar/sidebar-folders";
+import { SidebarLabels } from "./sidebar/sidebar-labels";
 
 export function MailSidebar() {
   const t = useTranslations("mail");
+  const format = useFormatter();
   const { state } = useSidebar();
-  const isCollapsed = state === "collapsed";
-  const mailbox = useMailboxAccount();
-  const address = mailbox.data?.address ?? "…";
-  const folders = useMailFolders();
-  const [folder, setFolder] = useFolder();
-  const compose = useCompose();
-  const byRole = new Map((folders.data ?? []).map((item) => [item.role, item]));
-  const countOf = (id: MailFolderView) => {
-    if (id === "priority") return undefined;
-    const found = byRole.get(id);
-    if (!found) return undefined;
-    const count = id === "inbox" ? found.unread : found.total;
-    return count || undefined;
-  };
-  // The sidebar sits where reading starts: on the right in a right-to-left language.
+  const mailbox = useMailbox();
+  const counts = useCounts();
+  const folders = useFolders();
+  const place = useMailPlace();
+  const inboxUnread = folders.data?.find((item) => item.role === "inbox")?.unread ?? 0;
+  // Панель стоит там, где начинается чтение: справа в языках справа налево.
   const side = useDirection() === "rtl" ? "right" : "left";
 
+  const compose = () => {
+    openDraft(emptyDraft()).catch(() => toast.error(t("toasts.actionFailed")));
+  };
+
   return (
-    <Sidebar
-      side={side}
-      collapsible="icon"
-      className="absolute inset-y-0 h-full **:data-[sidebar=sidebar]:bg-background"
-    >
+    <Sidebar side={side} collapsible="icon" className="absolute inset-y-0 h-full **:data-[sidebar=sidebar]:bg-muted/40">
       <SidebarHeader className="gap-3 py-3 pb-1">
-        <div className="flex min-w-0 items-center gap-2 px-1" dir="ltr">
-          <AtSign className="size-4 shrink-0 text-muted-foreground" />
-          <span className="truncate font-medium text-sm">{address}</span>
+        <div className="flex min-w-0 items-center gap-2 px-1 group-data-[state=collapsed]:hidden" dir="ltr">
+          <AtSign className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="truncate font-medium text-sm">{mailbox.data?.address ?? "…"}</span>
         </div>
-
-        <Separator />
-
         <Button
-          size={isCollapsed ? "icon-sm" : "default"}
-          variant="outline"
+          size={state === "collapsed" ? "icon-sm" : "lg"}
           className="group-data-[state=expanded]:w-full"
-          onClick={() => compose.openCompose(emptyCompose())}
+          onClick={compose}
+          disabled={mailbox.data?.status !== "ready"}
+          aria-label={t("sidebar.newEmail")}
         >
           <PenLine data-icon="inline-start" />
           <span className="group-data-[state=collapsed]:hidden">{t("sidebar.newEmail")}</span>
@@ -65,61 +57,32 @@ export function MailSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarMenu className="gap-1">
-            {mailNavigation.navMain.map((nav) => (
-              <NavItem
-                key={nav.id}
-                nav={nav}
-                count={countOf(nav.id)}
-                active={folder === nav.id}
-                onSelect={() => setFolder(nav.id)}
-              />
-            ))}
+          <SidebarMenu className="gap-0.5">
+            {PLACES.map((item) => {
+              const count = counts.data && item.count ? item.count(counts.data, inboxUnread) : 0;
+              const title = t(`nav.${item.id}`);
+              return (
+                <SidebarMenuItem key={item.id}>
+                  <SidebarMenuButton
+                    isActive={samePlace(place, item.place)}
+                    tooltip={title}
+                    onClick={() => mailRoute.go(item.place)}
+                  >
+                    <item.icon className={item.id === "waiting" ? "text-primary" : undefined} />
+                    <span className="font-medium text-sm">{title}</span>
+                  </SidebarMenuButton>
+                  {count > 0 ? (
+                    <SidebarMenuBadge className="font-medium tabular-nums">{format.number(count)}</SidebarMenuBadge>
+                  ) : null}
+                </SidebarMenuItem>
+              );
+            })}
           </SidebarMenu>
         </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel className="font-normal text-sm">{t("sidebar.folders")}</SidebarGroupLabel>
-          <SidebarMenu className="gap-1">
-            {mailNavigation.folders.map((nav) => (
-              <NavItem
-                key={nav.id}
-                nav={nav}
-                count={countOf(nav.id)}
-                active={folder === nav.id}
-                onSelect={() => setFolder(nav.id)}
-              />
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
+        <Separator className="mx-2 w-auto group-data-[state=collapsed]:hidden" />
+        <SidebarLabels />
+        <SidebarFolders />
       </SidebarContent>
-      <ComposeMail />
     </Sidebar>
-  );
-}
-
-function NavItem({
-  nav,
-  count,
-  active,
-  onSelect,
-}: {
-  nav: MailNavItem;
-  count: number | undefined;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  const t = useTranslations("mail.nav");
-  const format = useFormatter();
-  const title = t(nav.id);
-
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton isActive={active} tooltip={title} onClick={onSelect}>
-        <nav.icon />
-        <span className="font-medium text-sm">{title}</span>
-      </SidebarMenuButton>
-      {count === undefined ? null : <SidebarMenuBadge className="font-medium">{format.number(count)}</SidebarMenuBadge>}
-    </SidebarMenuItem>
   );
 }

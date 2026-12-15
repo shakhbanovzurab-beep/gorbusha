@@ -1,102 +1,129 @@
-"use client";
-
-import { useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { mailApi } from "../api/account-mail-api";
-import type { Flags } from "../domain/api-contract";
-import type { Mail, MailFolder } from "../domain/mail";
-import { mailFoldersKey, useMailFolders } from "./account-mail";
-import { updateMail } from "./mail-store";
+import { mailApi } from "../api/mail-api";
+import type { MailFolder, MailMessage, MailPage } from "../domain/types";
+import { mailRoute } from "./mail-route";
+import { mailKeys, useFolders } from "./queries";
 
-/** The mailbox actions that change the server: folder moves, read flags and attachment links. */
-export function useMailCommands() {
+type Pages = InfiniteData<MailPage, string | null>;
+
+/** Меняет письма во всех открытых списках сразу и возвращает, как было, — для отката. */
+function patchLists(client: QueryClient, change: (item: MailMessage) => MailMessage | null) {
+  const before = client.getQueriesData<Pages>({ queryKey: mailKeys.lists() });
+  client.setQueriesData<Pages>({ queryKey: mailKeys.lists() }, (data) =>
+    data
+      ? {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.flatMap((item) => {
+              const next = change(item);
+              return next ? [next] : [];
+            }),
+          })),
+        }
+      : data,
+  );
+  return () => {
+    for (const [key, value] of before) client.setQueryData(key, value);
+  };
+}
+
+const roleFolder = (folders: MailFolder[] | undefined, role: string) => folders?.find((item) => item.role === role);
+
+/** Действия с письмами: сразу видны в списке, подтверждаются сервером, откатываются при отказе. */
+export function useMailActions() {
   const client = useQueryClient();
-  const t = useTranslations("mail");
+  const t = useTranslations("mail.toasts");
   const common = useTranslations("common");
-  const folders = useMailFolders();
-  const folderId = (role: MailFolder) => folders.data?.find((item) => item.role === role)?.id;
-  const settle = async () => {
-    await client.invalidateQueries({ queryKey: ["mail"] });
-    await client.invalidateQueries({ queryKey: mailFoldersKey() });
+  const folders = useFolders();
+  const settle = () => {
+    for (const queryKey of [
+      mailKeys.lists(),
+      mailKeys.folders(),
+      mailKeys.counts(),
+      mailKeys.labels(),
+      mailKeys.waiting(),
+    ])
+      void client.invalidateQueries({ queryKey });
+    void client.invalidateQueries({ queryKey: [...mailKeys.all(), "thread"] });
+  };
+  const run = (undo: () => void, call: Promise<unknown>) =>
+    call
+      .catch(() => {
+        undo();
+        toast.error(t("actionFailed"));
+      })
+      .finally(settle);
+
+  const flags = (ids: string[], change: { seen?: boolean; starred?: boolean }) => {
+    const set = new Set(ids);
+    const undo = patchLists(client, (item) => (set.has(item.id) ? { ...item, ...change } : item));
+    return run(undo, mailApi.flags(ids, change));
   };
 
-  const move = async (mail: Mail, role: MailFolder): Promise<boolean> => {
-    const target = folderId(role);
-    if (!target) {
-      toast.error(t("toasts.actionFailed"));
-      return false;
-    }
-    const previous = mail.folder;
-    updateMail(mail.id, () => ({ folder: role }));
-    try {
-      await mailApi.move(mail.id, target);
-      toast(t("toasts.moved", { subject: mail.subject, folder: role }), {
-        action: {
-          label: common("actions.undo"),
-          onClick: () => {
-            const back = folderId(previous);
-            if (!back) return;
-            void mailApi.move(mail.id, back).then(settle, () => toast.error(t("toasts.actionFailed")));
-          },
-        },
-      });
-      await settle();
-      return true;
-    } catch {
-      updateMail(mail.id, () => ({ folder: previous }));
-      toast.error(t("toasts.actionFailed"));
-      return false;
-    }
+  const move = async (ids: string[], folder: MailFolder | undefined) => {
+    if (!folder || ids.length === 0) return;
+    const set = new Set(ids);
+    const undo = patchLists(client, (item) => (set.has(item.id) ? null : item));
+    mailRoute.clearSelection();
+    if (ids.includes(mailRoute.current().openId ?? "")) mailRoute.open(null);
+    await run(undo, mailApi.move(ids, folder.id));
+    toast(t("moved", { count: ids.length, folder: folder.name }));
   };
 
-  const archiveMany = async (ids: readonly string[]) => {
-    const target = folderId("archive");
-    if (!target || ids.length === 0) return;
-    ids.forEach((id) => updateMail(id, () => ({ folder: "archive" })));
-    try {
-      await Promise.all(ids.map((id) => mailApi.move(id, target)));
-      toast(t("toasts.archived", { count: ids.length }));
-      await settle();
-    } catch {
-      toast.error(t("toasts.actionFailed"));
-      await settle();
-    }
+  const remove = async (ids: string[]) => {
+    const set = new Set(ids);
+    const undo = patchLists(client, (item) => (set.has(item.id) ? null : item));
+    mailRoute.clearSelection();
+    if (ids.includes(mailRoute.current().openId ?? "")) mailRoute.open(null);
+    await run(undo, mailApi.remove(ids));
+    const trash = roleFolder(folders.data, "trash");
+    toast(t("deleted", { count: ids.length }), {
+      action: trash ? { label: common("actions.undo"), onClick: () => void restore(ids) } : undefined,
+    });
   };
 
-  const setRead = async (mail: Mail, seen: boolean) => {
-    updateMail(mail.id, () => ({ isRead: seen }));
-    try {
-      await mailApi.flags(mail.id, { seen } satisfies Flags);
-      await settle();
-    } catch {
-      updateMail(mail.id, () => ({ isRead: !seen }));
-      toast.error(t("toasts.actionFailed"));
-    }
-  };
-
-  const download = async (attachmentId: string) => {
-    try {
-      const link = await mailApi.attachment(attachmentId);
-      const anchor = document.createElement("a");
-      anchor.href = link.url;
-      anchor.download = link.filename;
-      anchor.rel = "noreferrer";
-      anchor.click();
-    } catch {
-      toast.error(t("toasts.actionFailed"));
-    }
+  const restore = async (ids: string[]) => {
+    const inbox = roleFolder(folders.data, "inbox");
+    if (inbox) await run(() => undefined, mailApi.move(ids, inbox.id));
   };
 
   return {
-    move,
-    archive: (mail: Mail) => move(mail, "archive"),
-    spam: (mail: Mail) => move(mail, "spam"),
-    trash: (mail: Mail) => move(mail, "trash"),
-    archiveMany,
-    setRead,
-    download,
     folders,
+    read: (ids: string[], seen: boolean) => flags(ids, { seen }),
+    star: (ids: string[], starred: boolean) => flags(ids, { starred }),
+    move,
+    archive: (ids: string[]) => move(ids, roleFolder(folders.data, "archive")),
+    spam: (ids: string[]) => move(ids, roleFolder(folders.data, "spam")),
+    inbox: (ids: string[]) => move(ids, roleFolder(folders.data, "inbox")),
+    remove,
+    label: (labelId: string, ids: string[], on: boolean) => {
+      const set = new Set(ids);
+      const undo = patchLists(client, (item) =>
+        set.has(item.id)
+          ? {
+              ...item,
+              labels: on ? [...new Set([...item.labels, labelId])] : item.labels.filter((id) => id !== labelId),
+            }
+          : item,
+      );
+      return run(undo, mailApi.label(labelId, ids, on));
+    },
+    readAll: (folderId: string) => run(() => undefined, mailApi.readFolder(folderId)),
+    download: async (attachmentId: string) => {
+      try {
+        const link = await mailApi.attachment(attachmentId);
+        const anchor = document.createElement("a");
+        anchor.href = link.url;
+        anchor.download = link.filename;
+        anchor.rel = "noopener";
+        anchor.click();
+      } catch {
+        toast.error(t("actionFailed"));
+      }
+    },
   };
 }

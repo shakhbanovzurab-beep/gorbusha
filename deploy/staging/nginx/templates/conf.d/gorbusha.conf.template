@@ -252,6 +252,23 @@ server {
         proxy_buffering off;
     }
 
+    # Живой поток почты (ADR 0100): SSE держится открытым, пока открыт ящик; сервер шлёт пульс каждые 20 с,
+    # поэтому час ожидания ответа — потолок, а не обычный случай. Буфер edge задержал бы каждое событие.
+    location = /v1/mail/events {
+        otel_trace $gorbusha_otel_trace;
+        otel_trace_context inject;
+        proxy_pass http://gorbusha_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        include /etc/nginx/gorbusha/proxy-headers.conf;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_next_upstream off;
+    }
+
     # Mail talks to IMAP and SMTP providers whose answers can take minutes on a cold
     # mailbox (folder discovery and the first full sync). The generic 30 s API timeout
     # turned that into a 504 in the cabinet; mail routes get their own budget.

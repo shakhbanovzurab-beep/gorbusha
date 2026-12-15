@@ -122,6 +122,15 @@ class S3ObjectStorage:
             content_type=reply.get("ContentType"),
         )
 
+    async def copy(self, source: str, target: str) -> None:
+        """Copy an object server-side: the bytes never pass through this process."""
+        async with self._calls.call("CopyObject"):
+            await self._client.copy_object(
+                Bucket=self._bucket,
+                Key=self._full(target),
+                CopySource={"Bucket": self._bucket, "Key": self._full(source)},
+            )
+
     async def delete(self, key: str) -> None:
         """Delete an object; deleting a missing object succeeds."""
         async with self._calls.call("DeleteObject"):

@@ -1,0 +1,35 @@
+/* Редактор письма (Tiptap): preflight Tailwind снимает списки и цитаты, здесь они возвращаются такими, какими
+   их увидит получатель. */
+.mail-editor ul {
+  list-style: disc;
+  padding-inline-start: 1.5rem;
+}
+.mail-editor ol {
+  list-style: decimal;
+  padding-inline-start: 1.5rem;
+}
+.mail-editor blockquote {
+  border-inline-start: 3px solid var(--border);
+  padding-inline-start: 0.75rem;
+  color: var(--muted-foreground);
+}
+.mail-editor a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.mail-editor img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.25rem;
+}
+.mail-editor p {
+  margin-block: 0.25rem;
+}
+.mail-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}

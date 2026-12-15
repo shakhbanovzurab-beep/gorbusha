@@ -78,8 +78,9 @@ export default defineConfig(({ mode }) => ({
       output: {
         minify: { compress: { dropConsole: true } },
         // Иконки lucide, общие для многих страниц, — одним чанком, а не сотней запросов по 200 байт
-        // (замер на /app/productivity: 147 файлов JS → 92, gzip 463 → 467 КБ).
-        codeSplitting: { groups: [{ name: "icons", test: /node_modules[\\/]lucide-react[\\/]/ }] },
+        // (замер на /app/productivity: 147 файлов JS → 92, gzip 463 → 467 КБ). Иконка одной страницы едет с ней:
+        // иначе каждая новая иконка растит начальный JS всех страниц (почта 2026-12-15: начальный 221 → 218 КБ).
+        codeSplitting: { groups: [{ name: "icons", test: /node_modules[\\/]lucide-react[\\/]/, minShareCount: 2 }] },
         // Редактор доски (meetings A11b) — с постоянным именем, нарезка та же: его бюджет в tooling/check-dist.ts.
         chunkFileNames: (chunk) =>
           chunk.facadeModuleId && BOARD_EDITOR.test(chunk.facadeModuleId)

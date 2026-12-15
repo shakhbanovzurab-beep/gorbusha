@@ -90,6 +90,11 @@ class ObjectStorage(Protocol):
         """The object's metadata, or None when it does not exist."""
         ...
 
+    async def copy(self, source: str, target: str) -> None:
+        """Copy an object inside the bucket without reading it; `ObjectNotFoundError` when
+        the source does not exist."""
+        ...
+
     async def delete(self, key: str) -> None:
         """Delete an object; deleting a missing object succeeds."""
         ...
