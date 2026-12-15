@@ -74,7 +74,8 @@
       "provider_unavailable": "Mail isn’t connected on the platform. Contact the platform administrator.",
       "provision_failed": "The mailbox couldn’t be created. Try again.",
       "mailbox_taken": "The mailbox address is already taken. Contact the platform administrator.",
-      "mailbox_name_unavailable": "The mail provider won’t create a mailbox at this address: a deleted mailbox still holds it. Try again in a few minutes or contact the platform administrator."
+      "mailbox_name_unavailable": "The mail provider won’t create a mailbox at this address: a deleted mailbox still holds it. Try again in a few minutes or contact the platform administrator.",
+      "provider_no_funds": "The platform’s balance at the mail provider has run out, so the mailbox wasn’t created. Ask the platform administrator to top up the Timeweb balance, then create the mailbox again."
     }
   }
 }

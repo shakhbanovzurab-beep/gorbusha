@@ -62,6 +62,10 @@ class TimewebMail:
                 "filter_action": "directory",
             },
         )
+        if response.status_code == 409 and _provider_code(response) == "no_money":
+            # 409 у Timeweb — не только «ящик есть»: при пустом балансе он тоже отвечает 409.
+            _log_refusal(response, "Timeweb не создал ящик: на балансе нет денег")
+            raise MailProviderRefusedError("provider_no_funds")
         if response.status_code == 409:
             # Timeweb считает имя занятым: если ящика при этом нет, имя держит удалённый ящик.
             _log_refusal(response, "Timeweb не создал ящик: имя занято")
@@ -138,3 +142,13 @@ def _log_refusal(response: httpx.Response, message: str) -> None:
         provider_message=str(provider_message)[:300] if provider_message else None,
         path=response.request.url.path,
     )
+
+
+def _provider_code(response: httpx.Response) -> str | None:
+    """Timeweb's own error code from the answer's body, if it has one."""
+    try:
+        payload = response.json()
+    except ValueError:
+        return None
+    code = payload.get("error_code") if isinstance(payload, dict) else None
+    return str(code) if code else None

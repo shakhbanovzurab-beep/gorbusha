@@ -39,6 +39,10 @@ const MAILBOX_ERRORS: Readonly<Record<string, string>> = {
   provider_busy: "Timeweb перегружен — ящик не создан, повторите позже.",
   provider_unreachable: "Timeweb не ответил — ящик не создан, повторите позже.",
   provider_unavailable: "Почта платформы не настроена — ящик не создан.",
+  provider_no_funds: "На балансе Timeweb нет денег — ящик не создан. Пополните баланс и повторите создание ящика.",
+  mailbox_missing: "Ящика нет у Timeweb — его удалили или он не был создан. Повторите создание ящика.",
+  mailbox_name_unavailable: "Timeweb не даёт создать ящик с этим именем — попробуйте позже или другое имя.",
+  provider_error: "Timeweb ответил ошибкой — ящик не создан, повторите позже.",
 };
 
 /** Итог создания ящика для уведомления администратору. */

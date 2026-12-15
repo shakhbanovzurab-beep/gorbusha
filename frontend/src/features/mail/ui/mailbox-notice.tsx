@@ -19,6 +19,7 @@ import { mailKeys } from "../model/queries";
 const KNOWN = [
   "mailbox_missing",
   "mailbox_name_unavailable",
+  "provider_no_funds",
   "mailbox_auth_failed",
   "provider_error",
   "provider_unreachable",
