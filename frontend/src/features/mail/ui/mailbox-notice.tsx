@@ -18,6 +18,7 @@ import { mailKeys } from "../model/queries";
 /** Причины, которые кабинет объясняет словами; остальные показываются кодом. */
 const KNOWN = [
   "mailbox_missing",
+  "mailbox_name_unavailable",
   "mailbox_auth_failed",
   "provider_error",
   "provider_unreachable",

@@ -157,3 +157,18 @@ async def test_a_mailbox_the_provider_lost_is_reported_as_missing() -> None:
             await TimewebMail(client, "token", "gorbusha.tech").set_password("khamza", "secret")
 
     assert refused.value.code == "mailbox_missing"
+
+
+async def test_a_name_the_provider_holds_without_a_mailbox_is_unavailable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            return httpx.Response(409, json={"error_code": "mail_exists", "message": "exists"})
+        return httpx.Response(404, json={"error_code": "mail_not_found"})
+
+    async with httpx.AsyncClient(
+        base_url="https://api.timeweb.cloud", transport=httpx.MockTransport(handler)
+    ) as client:
+        with pytest.raises(MailProviderRefusedError) as refused:
+            await TimewebMail(client, "token", "gorbusha.tech").create("khamza", "secret", "Shop")
+
+    assert refused.value.code == "mailbox_name_unavailable"

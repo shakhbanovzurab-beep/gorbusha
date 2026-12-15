@@ -33,7 +33,9 @@ attachments were uploaded but never sent, and Leo's "reading" was keyword rules.
 3. **One repair of the provider password.** On `AUTHENTICATIONFAILED` the gate sets a new
    password through the Timeweb API under a lock, once, and retries; a second failure is an
    explicit `mailbox_auth_failed` error, never a silent empty inbox. A mailbox the provider no
-   longer has is `mailbox_missing`; the cabinet explains every failure in words and offers
+   longer has is `mailbox_missing`, and a name Timeweb refuses to create while no mailbox holds
+   it is `mailbox_name_unavailable`; every refusal is logged with Timeweb's status, code and
+   message. The cabinet explains every failure in words and offers
    "Create the mailbox again" (`POST /v1/mail/mailbox/retry`), which creates it anew at the
    same address.
 4. **HTML is sanitised on the server and shown in a sandbox.** `nh3` (ammonia) keeps formatting,

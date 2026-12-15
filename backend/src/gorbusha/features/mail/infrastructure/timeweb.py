@@ -63,7 +63,14 @@ class TimewebMail:
             },
         )
         if response.status_code == 409:
-            await self.set_password(local_part, password)
+            # Timeweb считает имя занятым: если ящика при этом нет, имя держит удалённый ящик.
+            _log_refusal(response, "Timeweb не создал ящик: имя занято")
+            try:
+                await self.set_password(local_part, password)
+            except MailProviderRefusedError as error:
+                if error.code == "mailbox_missing":
+                    raise MailProviderRefusedError("mailbox_name_unavailable") from error
+                raise
             return
         if response.status_code not in {200, 201}:
             raise _refused(response)
@@ -111,16 +118,23 @@ def _code(status: int) -> str:
 
 
 def _refused(response: httpx.Response) -> MailProviderRefusedError:
-    """The refusal to raise, logged with Timeweb's status and error code (never the body)."""
+    """The refusal to raise, logged with Timeweb's status, error code and message."""
+    _log_refusal(response, "Timeweb отказал в операции с ящиком")
+    return MailProviderRefusedError(_code(response.status_code))
+
+
+def _log_refusal(response: httpx.Response, message: str) -> None:
+    """Timeweb's status, error code and short message; the request body is never logged."""
     try:
         payload = response.json()
     except ValueError:
         payload = {}
-    provider_code = payload.get("error_code") if isinstance(payload, dict) else None
+    details = payload if isinstance(payload, dict) else {}
+    provider_code, provider_message = details.get("error_code"), details.get("message")
     log.warning(
-        "Timeweb отказал в операции с ящиком",
+        message,
         status=response.status_code,
         provider_code=str(provider_code) if provider_code else None,
+        provider_message=str(provider_message)[:300] if provider_message else None,
         path=response.request.url.path,
     )
-    return MailProviderRefusedError(_code(response.status_code))

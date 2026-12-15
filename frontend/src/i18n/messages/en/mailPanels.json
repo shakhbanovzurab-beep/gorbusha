@@ -73,7 +73,8 @@
       "provider_refused": "The mail provider refused access. Contact the platform administrator.",
       "provider_unavailable": "Mail isn’t connected on the platform. Contact the platform administrator.",
       "provision_failed": "The mailbox couldn’t be created. Try again.",
-      "mailbox_taken": "The mailbox address is already taken. Contact the platform administrator."
+      "mailbox_taken": "The mailbox address is already taken. Contact the platform administrator.",
+      "mailbox_name_unavailable": "The mail provider won’t create a mailbox at this address: a deleted mailbox still holds it. Try again in a few minutes or contact the platform administrator."
     }
   }
 }
