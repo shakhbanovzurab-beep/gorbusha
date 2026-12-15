@@ -10,10 +10,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.mail.application.contacts import ContactOrder
 from gorbusha.features.mail.application.facts import FlagChange, MailView, SearchFilter
 from gorbusha.features.mail.application.services import MailServices
 from gorbusha.features.mail.channels.http.access import MailAccess, require_mail
 from gorbusha.features.mail.channels.http.schemas import (
+    MailContactOut,
     MailCountOut,
     MailCountsOut,
     MailFlagsBody,
@@ -26,6 +28,7 @@ from gorbusha.features.mail.channels.http.schemas import (
     MailMoveBody,
     MailPageOut,
     MailSyncOut,
+    contact_out,
     detail_out,
     folder_out,
     label_out,
@@ -95,6 +98,16 @@ def _reads(router: APIRouter, mail: MailServices, access: Access) -> None:
     async def list_labels(who: Annotated[MailAccess, Depends(access)]) -> list[MailLabelOut]:
         """The account's labels with their counts."""
         return [label_out(item) for item in await mail.reads.labels(who.account_id)]
+
+    @router.get("/contacts")
+    async def list_contacts(
+        who: Annotated[MailAccess, Depends(access)],
+        q: Annotated[str, Query(max_length=200)] = "",
+        order: ContactOrder = ContactOrder.RECENT,
+    ) -> list[MailContactOut]:
+        """Everyone the account has written with, recent first or by name."""
+        found = await mail.contacts.contacts(who.account_id, q, order)
+        return [contact_out(item) for item in found]
 
     @router.get("/counts")
     async def read_counts(who: Annotated[MailAccess, Depends(access)]) -> MailCountsOut:

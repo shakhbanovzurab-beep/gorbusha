@@ -15,6 +15,7 @@ from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.mail.application.account_data import MAIL_ACCOUNT_DATA, MailAccountData
 from gorbusha.features.mail.application.changes import MailChanges
+from gorbusha.features.mail.application.contacts import MailContacts
 from gorbusha.features.mail.application.drafts import MailDrafts
 from gorbusha.features.mail.application.leo_assist import LeoAssist
 from gorbusha.features.mail.application.leo_reading import LeoReading
@@ -74,6 +75,7 @@ def services_of(
         ports=ports,
         gate=gate,
         reads=reads,
+        contacts=MailContacts(transactions),
         changes=MailChanges(transactions, gate),
         organizing=MailOrganizing(transactions, gate),
         drafts=drafts,

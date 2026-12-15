@@ -1,7 +1,7 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 
-import type { LabelColor } from "../domain/types";
+import type { FolderIcon, FolderLooks, LabelColor } from "../domain/types";
 import { portalRole } from "./mail-api";
 
 const headers = () => ({ "X-Portal-Role": portalRole() }) as const;
@@ -13,14 +13,16 @@ export const organizingApi = {
     dataOf(apiClient.PATCH("/v1/mail/labels/{label_id}", { headers: headers(), params: { path: { label_id } }, body })),
   deleteLabel: (label_id: string) =>
     dataOf(apiClient.DELETE("/v1/mail/labels/{label_id}", { headers: headers(), params: { path: { label_id } } })),
-  createFolder: (name: string) => dataOf(apiClient.POST("/v1/mail/folders", { headers: headers(), body: { name } })),
-  renameFolder: (folder_id: string, name: string) =>
+  createFolder: (looks: FolderLooks) =>
     dataOf(
-      apiClient.PATCH("/v1/mail/folders/{folder_id}", {
+      apiClient.POST("/v1/mail/folders", {
         headers: headers(),
-        params: { path: { folder_id } },
-        body: { name },
+        body: { name: looks.name, icon: looks.icon, color: looks.color, parent_id: looks.parentId },
       }),
+    ),
+  editFolder: (folder_id: string, body: { name?: string; icon?: FolderIcon; color?: LabelColor }) =>
+    dataOf(
+      apiClient.PATCH("/v1/mail/folders/{folder_id}", { headers: headers(), params: { path: { folder_id } }, body }),
     ),
   deleteFolder: (folder_id: string) =>
     dataOf(apiClient.DELETE("/v1/mail/folders/{folder_id}", { headers: headers(), params: { path: { folder_id } } })),

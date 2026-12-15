@@ -19,14 +19,16 @@ export type FrameOptions = {
   remoteImages: boolean;
   /** Подпись свёрнутой цитаты на языке интерфейса. */
   quoteLabel: string;
+  /** Тёмная тема кабинета для текстового письма; HTML-письмо всегда на белом листе, под который свёрстано. */
   dark: boolean;
+  /** Белый лист с полями: HTML-письмо в тёмной теме кабинета. */
+  paper?: boolean;
 };
 
 const STYLE = `
-:root{color-scheme:light dark}
 html,body{margin:0;padding:0}
 body{font:14px/1.55 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji";
-color:CanvasText;background:transparent;overflow-wrap:anywhere;word-break:break-word}
+color:CanvasText;overflow-wrap:anywhere;word-break:break-word}
 img{max-width:100%;height:auto}
 table{max-width:100%!important}
 pre{white-space:pre-wrap}
@@ -82,7 +84,9 @@ export function frameDocument(html: string, options: FrameOptions): string {
   }
   const csp = policy(options.remoteImages, ownImageOrigins(doc));
   const scheme = options.dark ? "dark" : "light";
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="color-scheme" content="${scheme}"><meta name="referrer" content="no-referrer"><style>${STYLE}</style></head><body>${doc.body.innerHTML}</body></html>`;
+  // Схема задаётся явно: иначе рамка берёт тему системы, а не тему кабинета.
+  const page = `:root{color-scheme:${scheme}}body{background:${options.dark ? "transparent" : "Canvas"}${options.paper ? ";padding:16px;border-radius:8px" : ""}}`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="color-scheme" content="${scheme}"><meta name="referrer" content="no-referrer"><style>${STYLE}${page}</style></head><body>${doc.body.innerHTML}</body></html>`;
 }
 
 /** Текст письма без HTML: абзацы и ссылки, безопасно экранированные. */

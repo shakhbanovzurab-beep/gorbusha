@@ -1,12 +1,12 @@
 """The mail API's public shapes (ADR 0100)."""
 
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from gorbusha.features.mail.application.drafts import DraftFacts, DraftFile
+from gorbusha.features.mail.application.contacts import ContactFacts
 from gorbusha.features.mail.application.facts import (
     AttachmentFacts,
     FolderFacts,
@@ -14,7 +14,6 @@ from gorbusha.features.mail.application.facts import (
     MessageDetail,
     MessageFacts,
 )
-from gorbusha.features.mail.application.leo_waiting import ReadingFacts, WaitingItem
 
 Email = Annotated[
     str,
@@ -23,6 +22,20 @@ Email = Annotated[
     ),
 ]
 Color = Literal["gray", "red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"]
+FolderIcon = Literal[
+    "folder",
+    "briefcase",
+    "star",
+    "heart",
+    "flag",
+    "bookmark",
+    "receipt",
+    "truck",
+    "package",
+    "users",
+    "tag",
+    "archive",
+]
 
 
 class MailStrict(BaseModel):
@@ -32,9 +45,13 @@ class MailStrict(BaseModel):
 class MailFolderOut(BaseModel):
     id: UUID
     name: str
+    leaf: str
     role: str
     unread: int
     total: int
+    parent_id: UUID | None
+    icon: str
+    color: str
 
 
 class MailLabelOut(BaseModel):
@@ -147,126 +164,41 @@ class MailLabelEditBody(MailStrict):
 
 class MailFolderBody(MailStrict):
     name: str = Field(min_length=1, max_length=100)
+    icon: FolderIcon = "folder"
+    color: Color = "gray"
+    parent_id: UUID | None = None
 
 
-class MailDraftBody(MailStrict):
-    mode: Literal["new", "reply", "reply_all", "forward"] = "new"
-    source_message_id: UUID | None = None
-    to: list[Email] = Field(default_factory=list, max_length=50)
-    cc: list[Email] = Field(default_factory=list, max_length=50)
-    bcc: list[Email] = Field(default_factory=list, max_length=50)
-    subject: str = Field(default="", max_length=1000)
-    html: str = Field(default="", max_length=2_000_000)
-    text: str = Field(default="", max_length=1_000_000)
+class MailFolderEditBody(MailStrict):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    icon: FolderIcon | None = None
+    color: Color | None = None
 
 
-class MailDraftSaveBody(MailDraftBody):
-    version: int = Field(ge=1)
+class MailContactOut(BaseModel):
+    address: str
+    name: str
+    messages: int
+    last_at: datetime
 
 
-class MailDraftFileOut(BaseModel):
-    id: UUID
-    filename: str
-    content_type: str
-    size_bytes: int
-    inline: bool
-
-
-class MailDraftOut(BaseModel):
-    id: UUID
-    mode: str
-    source_message_id: UUID | None
-    to: list[str]
-    cc: list[str]
-    bcc: list[str]
-    subject: str
-    html: str
-    text: str
-    version: int
-    updated_at: datetime
-    files: list[MailDraftFileOut]
-
-
-class MailAttachBody(MailStrict):
-    upload_id: UUID
-    inline: bool = False
-
-
-class MailSentOut(BaseModel):
-    status: Literal["sent"]
-    message_id: str
-
-
-class MailReadingOut(BaseModel):
-    message_id: UUID
-    status: str
-    source: str | None
-    triage: str | None
-    leo_triage: str | None
-    urgency: str | None
-    reason: str
-    action: str
-    consequence: str
-    summary: str
-    reply_by: datetime | None
-    details: dict[str, Any]
-    error: str | None
-    done_at: datetime | None
-    snoozed_until: datetime | None
-
-
-class MailWaitingOut(BaseModel):
-    message: MailMessageOut
-    reading: MailReadingOut
-    outgoing: bool
-
-
-class MailAttentionBody(MailStrict):
-    action: Literal["done", "undo", "snooze", "dismiss", "confirm"]
-    until: datetime | None = None
-
-
-class MailReplyBody(MailStrict):
-    mode: Literal[
-        "my_style", "short", "detailed", "formal", "friendly", "business", "softer", "confident"
-    ]
-    language: str | None = Field(default=None, min_length=2, max_length=12)
-
-
-class MailRewriteBody(MailStrict):
-    text: str = Field(min_length=1, max_length=20_000)
-    task: Literal[
-        "rephrase",
-        "fix",
-        "structure",
-        "formal",
-        "friendly",
-        "business",
-        "softer",
-        "confident",
-        "shorter",
-        "longer",
-        "translate",
-    ]
-    language: str | None = Field(default=None, min_length=2, max_length=12)
-
-
-class MailTextOut(BaseModel):
-    text: str
-
-
-class MailAskBody(MailStrict):
-    question: str = Field(min_length=2, max_length=500)
-
-
-class MailAnswerOut(BaseModel):
-    answer: str
-    sources: list[str]
+def contact_out(facts: ContactFacts) -> MailContactOut:
+    return MailContactOut(
+        address=facts.address, name=facts.name, messages=facts.messages, last_at=facts.last_at
+    )
 
 
 def folder_out(facts: FolderFacts) -> MailFolderOut:
     return MailFolderOut(
-        id=facts.id, name=facts.name, role=facts.role, unread=facts.unread, total=facts.total
+        id=facts.id,
+        name=facts.name,
+        leaf=facts.leaf or facts.name,
+        role=facts.role,
+        unread=facts.unread,
+        total=facts.total,
+        parent_id=facts.parent_id,
+        icon=facts.icon,
+        color=facts.color,
     )
 
 
@@ -318,42 +250,4 @@ def detail_out(detail: MessageDetail) -> MailMessageDetailOut:
         html=detail.html,
         remote_images=detail.remote_images,
         attachments=[attachment_out(item) for item in detail.attachments],
-    )
-
-
-def file_out(item: DraftFile) -> MailDraftFileOut:
-    return MailDraftFileOut(
-        id=item.id,
-        filename=item.filename,
-        content_type=item.content_type,
-        size_bytes=item.size_bytes,
-        inline=item.inline,
-    )
-
-
-def draft_out(facts: DraftFacts) -> MailDraftOut:
-    content = facts.content
-    return MailDraftOut(
-        id=facts.id,
-        mode=content.mode,
-        source_message_id=content.source_message_id,
-        to=list(content.to),
-        cc=list(content.cc),
-        bcc=list(content.bcc),
-        subject=content.subject,
-        html=content.html,
-        text=content.text,
-        version=facts.version,
-        updated_at=facts.updated_at,
-        files=[file_out(item) for item in facts.files],
-    )
-
-
-def reading_out(facts: ReadingFacts) -> MailReadingOut:
-    return MailReadingOut(**{name: getattr(facts, name) for name in MailReadingOut.model_fields})
-
-
-def waiting_out(item: WaitingItem) -> MailWaitingOut:
-    return MailWaitingOut(
-        message=message_out(item.message), reading=reading_out(item.reading), outgoing=item.outgoing
     )

@@ -1,40 +1,32 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { Activity, useEffect } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "use-intl";
 
-import { useDirection } from "@/components/ui/direction";
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import { useSidebar } from "@/components/ui/sidebar";
-import { setClientCookie } from "@/lib/cookie.client";
-
-import {
-  DEFAULT_MAIL_LAYOUT,
-  MAIL_DETAIL_PANEL_ID,
-  MAIL_LAYOUT_COOKIE,
-  MAIL_LIST_PANEL_ID,
-} from "../domain/mail-layout";
 import { ensureMailbox } from "../model/mail-commands";
-import { mailRoute, useOpenId } from "../model/mail-route";
+import { useOpenId, useSidePanel } from "../model/mail-route";
 import { mailKeys, useMailbox } from "../model/queries";
 import { useDraftSync } from "../model/use-draft-sync";
 import { useMailLive } from "../model/use-mail-live";
 import { ComposerWindow } from "./composer/composer-window";
 import { ListPane } from "./list/list-pane";
 import { MailboxNotice } from "./mailbox-notice";
+import { CalendarPanel } from "./panels/calendar-panel";
+import { ContactsPanel } from "./panels/contacts-panel";
 import { ReaderPane } from "./reader/reader-pane";
+import { TopBar } from "./top-bar";
 
-const subscribeToNothing = () => () => undefined;
-const onClient = (): boolean => true;
-const onServer = (): boolean => false;
-
-/** Почта: список и письмо рядом на компьютере, письмо в шторке на телефоне; новые письма приходят сами. */
-export function MailInbox({ defaultLayout }: { defaultLayout: readonly number[] | undefined }) {
+/**
+ * Почта одним экраном, как в Timeweb: список во всю ширину, открытое письмо — вместо списка, справа по кнопке —
+ * календарь дня или контакты. Список при чтении письма скрыт, но не размонтирован: прокрутка и подгруженные
+ * страницы остаются на месте. Новые письма приходят сами.
+ */
+export function MailInbox() {
   const mailbox = useMailbox();
   const client = useQueryClient();
+  const openId = useOpenId();
+  const panel = useSidePanel();
   const ready = mailbox.data?.status === "ready";
   useMailLive(ready);
   useDraftSync();
@@ -45,68 +37,21 @@ export function MailInbox({ defaultLayout }: { defaultLayout: readonly number[] 
     void ensureMailbox().then(() => client.invalidateQueries({ queryKey: mailKeys.all() }));
   }, [client, mailbox.isError]);
 
-  const isClient = useSyncExternalStore(subscribeToNothing, onClient, onServer);
-  const { isMobile } = useSidebar();
-  if (!isClient) return null;
-
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden">
       <MailboxNotice mailbox={mailbox.data} />
-      <div className="min-h-0 flex-1">{isMobile ? <MobileMail /> : <DesktopMail defaultLayout={defaultLayout} />}</div>
+      <TopBar />
+      <div className="flex min-h-0 flex-1">
+        <div className="min-w-0 flex-1">
+          <Activity mode={openId === null ? "visible" : "hidden"}>
+            <ListPane />
+          </Activity>
+          {openId === null ? null : <ReaderPane />}
+        </div>
+        {panel === "calendar" ? <CalendarPanel /> : null}
+        {panel === "contacts" ? <ContactsPanel /> : null}
+      </div>
       <ComposerWindow />
     </div>
-  );
-}
-
-function MobileMail() {
-  const t = useTranslations("mail.reader");
-  const openId = useOpenId();
-  return (
-    <>
-      <ListPane />
-      <Drawer open={openId !== null} onOpenChange={(open) => (open ? undefined : mailRoute.open(null))}>
-        <DrawerContent className="h-[92dvh]">
-          <DrawerTitle className="sr-only">{t("drawerTitle")}</DrawerTitle>
-          <DrawerDescription className="sr-only">{t("drawerDescription")}</DrawerDescription>
-          <ReaderPane />
-        </DrawerContent>
-      </Drawer>
-    </>
-  );
-}
-
-function DesktopMail({ defaultLayout }: { defaultLayout: readonly number[] | undefined }) {
-  const direction = useDirection();
-  const layout = defaultLayout ?? DEFAULT_MAIL_LAYOUT;
-  const list = (
-    <ResizablePanel key="list" id={MAIL_LIST_PANEL_ID} defaultSize={`${layout[0]}%`} minSize="28%" className="min-h-0">
-      <ListPane />
-    </ResizablePanel>
-  );
-  const detail = (
-    <ResizablePanel
-      key="detail"
-      id={MAIL_DETAIL_PANEL_ID}
-      defaultSize={`${layout[1]}%`}
-      minSize="34%"
-      className="min-h-0"
-    >
-      <ReaderPane />
-    </ResizablePanel>
-  );
-  const handle = <ResizableHandle key="handle" withHandle />;
-  return (
-    // Библиотека панелей меряет слева направо: в RTL панели меняются местами, а группа остаётся LTR.
-    <ResizablePanelGroup
-      key={direction}
-      dir="ltr"
-      orientation="horizontal"
-      className="h-full"
-      onLayoutChanged={(sizes) =>
-        setClientCookie(MAIL_LAYOUT_COOKIE, JSON.stringify([sizes[MAIL_LIST_PANEL_ID], sizes[MAIL_DETAIL_PANEL_ID]]))
-      }
-    >
-      {direction === "rtl" ? [detail, handle, list] : [list, handle, detail]}
-    </ResizablePanelGroup>
   );
 }

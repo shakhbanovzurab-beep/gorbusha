@@ -8,10 +8,12 @@ from fastapi import APIRouter, Depends
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.mail.application.organizing import FolderChange, FolderWanted
 from gorbusha.features.mail.application.services import MailServices
 from gorbusha.features.mail.channels.http.access import MailAccess, require_mail
 from gorbusha.features.mail.channels.http.schemas import (
     MailFolderBody,
+    MailFolderEditBody,
     MailFolderOut,
     MailLabelBody,
     MailLabelEditBody,
@@ -51,15 +53,17 @@ def build_organizing_router(
     async def create_folder(
         who: Annotated[MailAccess, Depends(access)], body: MailFolderBody
     ) -> MailFolderOut:
-        """A new folder on the mail server."""
-        return folder_out(await mail.organizing.create_folder(who.account_id, body.name))
+        """A new folder on the mail server, at the top or inside one of the person's folders."""
+        wanted = FolderWanted(body.name, body.icon, body.color, body.parent_id)
+        return folder_out(await mail.organizing.create_folder(who.account_id, wanted))
 
     @router.patch("/folders/{folder_id}", status_code=HTTPStatus.NO_CONTENT)
-    async def rename_folder(
-        who: Annotated[MailAccess, Depends(access)], folder_id: UUID, body: MailFolderBody
+    async def change_folder(
+        who: Annotated[MailAccess, Depends(access)], folder_id: UUID, body: MailFolderEditBody
     ) -> None:
-        """Rename a folder of the person's own."""
-        await mail.organizing.rename_folder(who.account_id, folder_id, body.name)
+        """Rename a folder of the person's own, or change its icon or colour."""
+        change = FolderChange(body.name, body.icon, body.color)
+        await mail.organizing.change_folder(who.account_id, folder_id, change)
 
     @router.delete("/folders/{folder_id}", status_code=HTTPStatus.NO_CONTENT)
     async def delete_folder(who: Annotated[MailAccess, Depends(access)], folder_id: UUID) -> None:

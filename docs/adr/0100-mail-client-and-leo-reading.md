@@ -45,7 +45,10 @@ attachments were uploaded but never sent, and Leo's "reading" was keyword rules.
    the Sent folder and sets `\Answered` on the original. Drafts are the person's data: exported
    and erased with the account (`mail` handler of the account-data registry).
 6. **Labels are the platform's, folders are IMAP's.** Labels live in `mail_labels` and do not
-   touch the mailbox; folders are created, renamed and deleted over IMAP (top level only).
+   touch the mailbox; folders are created, renamed and deleted over IMAP and nest by the
+   server's hierarchy separator, read from `LIST` (a folder keeps its full path as `name`, its
+   parent and the separator). A folder's icon and colour are the platform's own columns and
+   never reach the server. A folder with subfolders is not deleted.
 7. **Leo reads each new message with the Leo model and a structured answer — amending Leo
    architecture §6.3.** The decision point `mail.triage` was planned on Jev (`choice`
    needs_you · fyi · low). Jev returns a label, not the reasons, the action, the deadline and
@@ -56,8 +59,18 @@ attachments were uploaded but never sent, and Leo's "reading" was keyword rules.
    (headers, bulk markers, addressing) decide. The person's feedback (done, snooze, dismiss,
    "not important from this sender") is stored per sender and fed into later readings.
 8. **Leo never sends mail.** Replies in the person's style (eight modes), rewrites of selected
-   text, thread and attachment analysis and questions over the mailbox all end in the composer
-   or on screen; sending is always the person's click.
+   text and thread and attachment analysis all end in the composer or on screen; sending is
+   always the person's click. Questions over the mailbox belong to Leo's own chat, which reads
+   mail through the slice's agent tools; Mail has no second question box (owner, 2026-12-15).
+9. **One screen, side panels.** The list takes the whole width and an opened conversation
+   replaces it (the list stays mounted, hidden, so its scroll and pages survive). Calendar and
+   Contacts open a panel on the right: the day of the platform's calendar, read through its
+   HTTP API (`/v1/calendar/events`), and the account's correspondents, aggregated from the
+   stored mail (`GET /v1/mail/contacts`: senders of received mail and recipients of sent mail,
+   spam, drafts and trash aside, the account's own address excluded).
+10. **Reads across every company run under the sweep role.** The watcher's scan of ready
+   mailboxes and the sweep of stalled readings read `mailboxes` and `mail_readings` under the
+   sweep role, granted `SELECT` on both.
 
 ## Consequences
 
@@ -65,6 +78,6 @@ attachments were uploaded but never sent, and Leo's "reading" was keyword rules.
   mailboxes fall back to periodic sync without losing mail.
 - The cabinet needs `proxy_buffering off` and a long read timeout on `/v1/mail/events`.
 - A mail-specific Leo read costs a model call per new message, capped per account per day.
-- Not done in this package: nested folders, several mailboxes per account, a Leo agent tool
-  for "Waiting for you", and the cabinet's translations beyond English and Russian (the
-  owner's decision: Russian only for now).
+- Not done in this package: several mailboxes per account, moving a folder under another
+  parent, a Leo agent tool for "Waiting for you", and the cabinet's translations beyond
+  English and Russian (the owner's decision: Russian only for now).

@@ -20,6 +20,7 @@ from uuid import UUID
 
 import structlog
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
@@ -85,7 +86,8 @@ class MailWatcher:
         while True:
             try:
                 await self._scan()
-            except (AppError, OSError, ConnectionError, TimeoutError) as error:
+            except (AppError, SQLAlchemyError, OSError, TimeoutError) as error:
+                # Сбой базы не должен останавливать наблюдение: следующий обход повторит.
                 log.warning("Обход почтовых ящиков не удался", error=type(error).__name__)
             await asyncio.sleep(SCAN_EVERY)
 
@@ -151,7 +153,13 @@ class MailWatcher:
                     await self._parts.sync(org_id)
                     last_sync = time.monotonic()
                 delay = 15.0
-            except (AppError, ImapUnavailableError, MailboxAuthError, OSError) as error:
+            except (
+                AppError,
+                ImapUnavailableError,
+                MailboxAuthError,
+                SQLAlchemyError,
+                OSError,
+            ) as error:
                 log.warning(
                     "Наблюдение за ящиком прервано", org_id=str(org_id), error=type(error).__name__
                 )

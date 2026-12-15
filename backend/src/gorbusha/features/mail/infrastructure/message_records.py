@@ -24,6 +24,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from gorbusha.core.db.model_base import ModelBase
 
 ROLES = "'inbox', 'sent', 'drafts', 'trash', 'spam', 'archive', 'other'"
+FOLDER_ICONS = (
+    "'folder', 'briefcase', 'star', 'heart', 'flag', 'bookmark', 'receipt', 'truck',"
+    " 'package', 'users', 'tag', 'archive'"
+)
+COLORS = "'gray', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'violet', 'pink'"
 # Поисковый вектор без языка (`simple`): поиск одинаков на всех 16 языках платформы.
 SEARCH = (
     "to_tsvector('simple'::regconfig, ((((((COALESCE(subject, ''::text) || ' '::text) "
@@ -39,9 +44,13 @@ class Folder(ModelBase):
     __table_args__ = (
         CheckConstraint(f"role IN ({ROLES})", name="role_known"),
         CheckConstraint("length(name) BETWEEN 1 AND 200", name="name_length"),
+        CheckConstraint(f"icon IN ({FOLDER_ICONS})", name="icon_known"),
+        CheckConstraint(f"color IN ({COLORS})", name="color_known"),
+        CheckConstraint("length(separator) BETWEEN 1 AND 4", name="separator_short"),
         UniqueConstraint("org_id", "name", name="uq_mail_folders_org_name"),
         UniqueConstraint("org_id", "remote_name", name="uq_mail_folders_org_remote"),
         Index("ix_mail_folders_org_role", "org_id", "role"),
+        Index("ix_mail_folders_parent_id", "parent_id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -50,6 +59,14 @@ class Folder(ModelBase):
     # Имя папки на сервере IMAP (modified UTF-7); `name` — то же имя, прочитанное человеком.
     remote_name: Mapped[str] = mapped_column(Text)
     role: Mapped[str] = mapped_column(Text, server_default="other")
+    # `name` — полный путь; вложенность — по родителю и разделителю сервера.
+    # Иконка и цвет хранятся только на платформе.
+    parent_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("mail_folders.id", ondelete="SET NULL")
+    )
+    separator: Mapped[str] = mapped_column(Text, server_default="/")
+    icon: Mapped[str] = mapped_column(Text, server_default="folder")
+    color: Mapped[str] = mapped_column(Text, server_default="gray")
     uid_validity: Mapped[int | None] = mapped_column(BigInteger)
     uid_next: Mapped[int | None] = mapped_column(BigInteger)
     last_uid: Mapped[int] = mapped_column(BigInteger, server_default="0")

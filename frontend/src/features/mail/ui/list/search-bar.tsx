@@ -2,21 +2,19 @@
 
 import { type FormEvent, useState } from "react";
 
-import { Search, Sparkles, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 
 import { mailRoute, useMailFilters } from "../../model/mail-route";
-import { AskLeoDialog } from "./ask-leo-dialog";
 import { FiltersPopover } from "./filters-popover";
 
-/** Поиск по всей почте; фильтры уточняют его, Leo отвечает на вопрос по смыслу. */
+/** Поиск по всей почте; фильтры уточняют его. Вопросы по смыслу — в чате Leo. */
 export function SearchBar() {
   const t = useTranslations("mail.search");
   const filters = useMailFilters();
   const [text, setText] = useState(filters.q ?? "");
-  const [asking, setAsking] = useState(false);
   const active = Object.values(filters).some((value) => value !== undefined && value !== "");
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -57,18 +55,6 @@ export function SearchBar() {
             <FiltersPopover />
           </InputGroupAddon>
         </InputGroup>
-        <InputGroupButton
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => setAsking(true)}
-          aria-label={t("askLeo")}
-          title={t("askLeo")}
-        >
-          <Sparkles data-icon="inline-start" className="text-primary" />
-          <span className="hidden lg:inline">{t("askLeoShort")}</span>
-        </InputGroupButton>
-        <AskLeoDialog open={asking} onOpenChange={setAsking} initial={text} />
       </form>
     </search>
   );

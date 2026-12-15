@@ -29,6 +29,10 @@ class FolderFacts:
     role: str
     unread: int
     total: int
+    leaf: str = ""
+    parent_id: UUID | None = None
+    icon: str = "folder"
+    color: str = "gray"
 
 
 @dataclass(frozen=True, slots=True)

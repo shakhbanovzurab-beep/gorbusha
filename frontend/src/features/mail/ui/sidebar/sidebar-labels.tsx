@@ -23,11 +23,13 @@ export function SidebarLabels() {
   const t = useTranslations("mail.labels");
   const labels = useLabels();
   const organizing = useOrganizing();
+  const panels = useTranslations("mailPanels");
   const [request, setRequest] = useState<LabelRequest | null>(null);
 
   const create = () =>
     setRequest({
       title: t("create"),
+      submitLabel: panels("labelDialog.add"),
       name: "",
       color: "blue",
       onSubmit: (name, color) => organizing.createLabel(name, color),
@@ -47,6 +49,7 @@ export function SidebarLabels() {
             onEdit={() =>
               setRequest({
                 title: t("edit"),
+                submitLabel: panels("labelDialog.save"),
                 name: label.name,
                 color: label.color as LabelColor,
                 onSubmit: (name, color) => organizing.editLabel(label.id, name, color),

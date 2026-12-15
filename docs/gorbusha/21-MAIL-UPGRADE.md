@@ -68,6 +68,6 @@ the mailbox and its provisioning stay as [17-MAIL.md](17-MAIL.md) describes.
 
 ## 4. Status
 
-Done and released on 2026-12-15; decisions in [ADR 0100](../adr/0100-mail-client-and-leo-reading.md). Open: nested
-folders, several mailboxes per account, a Leo tool for "Waiting for you", translations beyond
+Done and released on 2026-12-15; decisions in [ADR 0100](../adr/0100-mail-client-and-leo-reading.md). Open: several
+mailboxes per account, moving a folder under another parent, a Leo tool for "Waiting for you", translations beyond
 English and Russian.

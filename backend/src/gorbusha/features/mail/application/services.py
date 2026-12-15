@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.mail.application.changes import MailChanges
+from gorbusha.features.mail.application.contacts import MailContacts
 from gorbusha.features.mail.application.drafts import MailDrafts
 from gorbusha.features.mail.application.leo_assist import LeoAssist
 from gorbusha.features.mail.application.leo_reading import LeoReading
@@ -25,6 +26,7 @@ class MailServices:
     ports: PortDirectory
     gate: MailboxGate
     reads: MailReads
+    contacts: MailContacts
     changes: MailChanges
     organizing: MailOrganizing
     drafts: MailDrafts

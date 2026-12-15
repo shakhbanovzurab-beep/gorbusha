@@ -823,7 +823,7 @@ export interface paths {
         put?: never;
         /**
          * Create Folder
-         * @description A new folder on the mail server.
+         * @description A new folder on the mail server, at the top or inside one of the person's folders.
          */
         post: operations["create_folder_v1_mail_folders_post"];
         delete?: never;
@@ -850,6 +850,26 @@ export interface paths {
          * @description A new label.
          */
         post: operations["create_label_v1_mail_labels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mail/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Contacts
+         * @description Everyone the account has written with, recent first or by name.
+         */
+        get: operations["list_contacts_v1_mail_contacts_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1118,10 +1138,10 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Rename Folder
-         * @description Rename a folder of the person's own.
+         * Change Folder
+         * @description Rename a folder of the person's own, or change its icon or colour.
          */
-        patch: operations["rename_folder_v1_mail_folders__folder_id__patch"];
+        patch: operations["change_folder_v1_mail_folders__folder_id__patch"];
         trace?: never;
     };
     "/v1/mail/drafts": {
@@ -1378,26 +1398,6 @@ export interface paths {
          * @description What an attached document says and whether it needs the person.
          */
         post: operations["analyse_document_v1_mail_attachments__attachment_id__analysis_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/mail/ask": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Ask Leo
-         * @description An answer over the mailbox by meaning, with the messages it relies on.
-         */
-        post: operations["ask_leo_v1_mail_ask_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10224,6 +10224,12 @@ export interface components {
             /** Share Location */
             share_location?: boolean | null;
         };
+        /**
+         * ContactOrder
+         * @description How the contacts are sorted.
+         * @enum {string}
+         */
+        ContactOrder: "recent" | "name";
         /** ConversationAttachmentOut */
         ConversationAttachmentOut: {
             /**
@@ -12973,18 +12979,6 @@ export interface components {
             /** Address */
             address: string;
         };
-        /** MailAnswerOut */
-        MailAnswerOut: {
-            /** Answer */
-            answer: string;
-            /** Sources */
-            sources: string[];
-        };
-        /** MailAskBody */
-        MailAskBody: {
-            /** Question */
-            question: string;
-        };
         /** MailAttachBody */
         MailAttachBody: {
             /**
@@ -13023,6 +13017,20 @@ export interface components {
             action: "done" | "undo" | "snooze" | "dismiss" | "confirm";
             /** Until */
             until?: string | null;
+        };
+        /** MailContactOut */
+        MailContactOut: {
+            /** Address */
+            address: string;
+            /** Name */
+            name: string;
+            /** Messages */
+            messages: number;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
         };
         /** MailCountOut */
         MailCountOut: {
@@ -13170,6 +13178,29 @@ export interface components {
         MailFolderBody: {
             /** Name */
             name: string;
+            /**
+             * Icon
+             * @default folder
+             * @enum {string}
+             */
+            icon: "folder" | "briefcase" | "star" | "heart" | "flag" | "bookmark" | "receipt" | "truck" | "package" | "users" | "tag" | "archive";
+            /**
+             * Color
+             * @default gray
+             * @enum {string}
+             */
+            color: "gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink";
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /** MailFolderEditBody */
+        MailFolderEditBody: {
+            /** Name */
+            name?: string | null;
+            /** Icon */
+            icon?: ("folder" | "briefcase" | "star" | "heart" | "flag" | "bookmark" | "receipt" | "truck" | "package" | "users" | "tag" | "archive") | null;
+            /** Color */
+            color?: ("gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink") | null;
         };
         /** MailFolderOut */
         MailFolderOut: {
@@ -13180,12 +13211,20 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Leaf */
+            leaf: string;
             /** Role */
             role: string;
             /** Unread */
             unread: number;
             /** Total */
             total: number;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Icon */
+            icon: string;
+            /** Color */
+            color: string;
         };
         /** MailIdsBody */
         MailIdsBody: {
@@ -21935,6 +21974,41 @@ export interface operations {
             };
         };
     };
+    list_contacts_v1_mail_contacts_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                order?: components["schemas"]["ContactOrder"];
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailContactOut"][];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     read_counts_v1_mail_counts_get: {
         parameters: {
             query?: never;
@@ -22431,7 +22505,7 @@ export interface operations {
             };
         };
     };
-    rename_folder_v1_mail_folders__folder_id__patch: {
+    change_folder_v1_mail_folders__folder_id__patch: {
         parameters: {
             query?: never;
             header?: {
@@ -22445,7 +22519,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MailFolderBody"];
+                "application/json": components["schemas"]["MailFolderEditBody"];
             };
         };
         responses: {
@@ -23050,42 +23124,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    ask_leo_v1_mail_ask_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Portal-Role"?: string | null;
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MailAskBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MailAnswerOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

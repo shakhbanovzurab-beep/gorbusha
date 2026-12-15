@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { organizingApi } from "../api/organizing-api";
-import type { LabelColor } from "../domain/types";
+import type { FolderLooks, LabelColor } from "../domain/types";
 import { mailRoute } from "./mail-route";
 import { mailKeys } from "./queries";
 
@@ -20,7 +20,8 @@ export function useOrganizing() {
       .then(() => (done ? toast.success(done) : undefined))
       .catch((error: unknown) => {
         const code = (error as { code?: string }).code;
-        toast.error(code === "label_exists" || code === "folder_exists" ? t("nameTaken") : t("actionFailed"));
+        if (code === "folder_has_subfolders") toast.error(t("folderHasSubfolders"));
+        else toast.error(code === "label_exists" || code === "folder_exists" ? t("nameTaken") : t("actionFailed"));
       })
       .finally(refresh);
   /** Удалённое место, если оно открыто, сменяется входящими. */
@@ -37,8 +38,9 @@ export function useOrganizing() {
       leave(id);
       return run(() => organizingApi.deleteLabel(id), t("labelDeleted"));
     },
-    createFolder: (name: string) => run(() => organizingApi.createFolder(name)),
-    renameFolder: (id: string, name: string) => run(() => organizingApi.renameFolder(id, name)),
+    createFolder: (looks: FolderLooks) => run(() => organizingApi.createFolder(looks)),
+    editFolder: (id: string, looks: FolderLooks) =>
+      run(() => organizingApi.editFolder(id, { name: looks.name, icon: looks.icon, color: looks.color })),
     deleteFolder: (id: string) => {
       leave(id);
       return run(() => organizingApi.deleteFolder(id), t("folderDeleted"));

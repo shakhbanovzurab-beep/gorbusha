@@ -57,8 +57,8 @@ provisioner records `last_error=smtp_unreachable` so the failure is visible.
 Leo reads every new message in a background job with the Leo model (ADR 0100): importance,
 why, what to do, by when and what happens otherwise. "Waiting for you" lists what needs the
 person, with done, snooze and dismiss; replies in the person's style, thread summaries,
-rewrites, attachment analysis and questions over the mailbox end in the composer or on
-screen. Leo never sends mail.
+rewrites and attachment analysis end in the composer or on screen. Questions over the
+mailbox go to Leo's own chat. Leo never sends mail.
 
 ## The inbox controls
 
@@ -66,7 +66,10 @@ The mailbox is mirrored in the database and kept live by an IMAP IDLE watcher wi
 Server-Sent Events (`/v1/mail/events`). Every sidebar row is a real place: folders, the
 "Waiting for you" view, starred, unread, attachments and labels, with counts. Flags, moves
 and deletes go to IMAP; drafts autosave on the server with their files; HTML mail is
-sanitised and shown in a sandbox with remote pictures off until allowed.
+sanitised and shown in a sandbox with remote pictures off until allowed; an HTML email lies
+on a white sheet in the dark theme, a plain one follows the cabinet's theme. The list takes
+the whole screen and an opened email replaces it; Calendar and Contacts open a panel on the
+right. Folders nest and carry an icon and a colour.
 
 ## Seams
 

@@ -1,11 +1,11 @@
-"""Leo at the person's request in Mail: replies, edits, threads, documents, questions.
+"""Leo at the person's request in Mail: replies, edits, threads and documents.
 
 Every answer is text for the person to use: a reply lands in the composer as a draft and is
 never sent by Leo. Calls are interactive and paid by the person who asked.
 """
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import timedelta
 from http import HTTPStatus
 from typing import Any, Final
 from uuid import UUID
@@ -19,19 +19,17 @@ from gorbusha.core.documents.formats import FileKind, sniff
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import ObjectStorage
-from gorbusha.features.mail.application.facts import MailView, SearchFilter
 from gorbusha.features.mail.application.leo_style import LeoStyle, style_text
 from gorbusha.features.mail.application.reads import MailReads
 from gorbusha.features.mail.domain.text import cut, without_quotes
 from gorbusha.features.mail.infrastructure import leo_prompts as prompts
 from gorbusha.features.mail.infrastructure.leo_model import MailModel, ModelCall
-from gorbusha.features.mail.infrastructure.message_records import Attachment, Message
+from gorbusha.features.mail.infrastructure.message_records import Attachment
 
 INTERACTIVE: Final = timedelta(seconds=45)
 THREAD_TEXT: Final = 3_000
 DOCUMENT_BYTES: Final = 15 * 1024 * 1024
 DOCUMENT_TEXT: Final = 40_000
-ASK_SOURCES: Final = 12
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,55 +169,6 @@ class LeoAssist:
             ),
         )
 
-    async def ask(self, who: Asker, question: str) -> dict[str, Any]:
-        """An answer to a question over the mailbox, with the messages it relies on."""
-        plan = await self._ask(
-            who,
-            Question(
-                "mail.search_plan",
-                prompts.PLAN_SYSTEM,
-                question,
-                ("mail_search_plan", prompts.PLAN_SCHEMA),
-                400,
-            ),
-        )
-        terms = [str(item) for item in plan.get("terms", []) if str(item).strip()][:6] or [question]
-        found: dict[UUID, Any] = {}
-        for term in terms:
-            page = await self._reads.page(
-                who.org_id,
-                SearchFilter(
-                    view=MailView.ALL,
-                    query=term,
-                    sender=_string(plan, "sender") or None,
-                    after=_day(plan.get("after")),
-                    before=_day(plan.get("before")),
-                ),
-                None,
-                8,
-            )
-            for item in page.items:
-                found.setdefault(item.id, item)
-            if len(found) >= ASK_SOURCES:
-                break
-        if not found:
-            return {"answer": "", "sources": []}
-        bodies = await self._bodies(who.org_id, list(found)[:ASK_SOURCES])
-        person = await self._model.person(who.org_id, who.user_id)
-        answer = await self._ask(
-            who,
-            Question(
-                "mail.ask",
-                prompts.ANSWER_SYSTEM.format(language=_language(person.language)),
-                f"Question: {question}\n\nEmails:\n{prompts.untrusted(bodies)}",
-                ("mail_answer", prompts.ANSWER_SCHEMA),
-                1_500,
-            ),
-        )
-        known = {str(key) for key in found}
-        sources = [item for item in answer.get("sources", []) if str(item) in known]
-        return {"answer": _string(answer, "answer"), "sources": sources}
-
     async def _ask(self, who: Asker, question: Question) -> dict[str, Any]:
         return await self._model.ask(
             ModelCall(
@@ -250,30 +199,10 @@ class LeoAssist:
             )
         return "\n\n".join(parts)
 
-    async def _bodies(self, org_id: UUID, ids: list[UUID]) -> str:
-        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
-            rows = list(await session.scalars(select(Message).where(Message.id.in_(ids))))
-        return "\n\n".join(
-            f"--- id {row.id}\nFrom: {row.from_name} <{row.from_address}>\n"
-            f"Date: {row.sent_at:%Y-%m-%d}\nSubject: {row.subject}\n\n"
-            f"{cut(without_quotes(row.body_text) or row.body_text, 1_500)}"
-            for row in rows
-        )
-
 
 def _string(answer: dict[str, Any], key: str) -> str:
     value = answer.get(key)
     return value.strip() if isinstance(value, str) else ""
-
-
-def _day(value: object) -> datetime | None:
-    if not isinstance(value, str) or not value.strip():
-        return None
-    try:
-        day = date.fromisoformat(value.strip()[:10])
-    except ValueError:
-        return None
-    return datetime(day.year, day.month, day.day, tzinfo=UTC)
 
 
 def _language(code: str) -> str:

@@ -33,6 +33,7 @@ export const NAMESPACES = [
   "mail",
   "mailAssist",
   "mailCompose",
+  "mailPanels",
   "mailLeo",
   "memory",
   "meetingBroadcast",

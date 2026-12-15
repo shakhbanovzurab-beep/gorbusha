@@ -18,9 +18,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.mail.application.leo_assist import Asker
 from gorbusha.features.mail.application.services import MailServices
 from gorbusha.features.mail.channels.http.access import MailAccess, require_mail
-from gorbusha.features.mail.channels.http.schemas import (
-    MailAnswerOut,
-    MailAskBody,
+from gorbusha.features.mail.channels.http.leo_schemas import (
     MailAttentionBody,
     MailReadingOut,
     MailReplyBody,
@@ -112,16 +110,6 @@ def _assist(
     ) -> dict[str, Any]:
         """What an attached document says and whether it needs the person."""
         return await mail.assist.document(_asker(who), attachment_id)
-
-    @router.post("/ask")
-    async def ask_leo(
-        who: Annotated[MailAccess, Depends(access)], body: MailAskBody
-    ) -> MailAnswerOut:
-        """An answer over the mailbox by meaning, with the messages it relies on."""
-        found = await mail.assist.ask(_asker(who), body.question)
-        return MailAnswerOut(
-            answer=str(found["answer"]), sources=[str(item) for item in found["sources"]]
-        )
 
     @router.get("/events", response_class=EventSourceResponse)
     async def events(who: Annotated[MailAccess, Depends(access)]) -> AsyncIterable[ServerSentEvent]:

@@ -32,8 +32,6 @@
     "placeholder": "Search mail",
     "clear": "Clear search",
     "filters": "Search filters",
-    "askLeo": "Ask Leo about your mail",
-    "askLeoShort": "Ask Leo",
     "sender": "From",
     "recipient": "To",
     "subject": "Subject",
@@ -44,14 +42,6 @@
     "important": "Important only",
     "reset": "Reset",
     "apply": "Apply"
-  },
-  "ask": {
-    "title": "Ask Leo about your mail",
-    "description": "Leo searches your mail by meaning, not only by exact words, and shows the emails it relied on.",
-    "placeholder": "What did Anna promise to send me?",
-    "submit": "Ask",
-    "nothing": "Leo found no emails that answer this question.",
-    "source": "Email {number}"
   },
   "list": {
     "label": "Emails",
@@ -99,8 +89,6 @@
     "copyFailed": "Couldn’t copy the address"
   },
   "reader": {
-    "drawerTitle": "Email",
-    "drawerDescription": "The selected conversation",
     "noSelection": "Select an email to read it",
     "noSubject": "(no subject)",
     "to": "To: {list}",
@@ -172,7 +160,8 @@
     "deleted": "{count, plural, one {Email deleted} other {# emails deleted}}",
     "labelDeleted": "Label deleted",
     "folderDeleted": "Folder deleted",
-    "nameTaken": "That name is already taken"
+    "nameTaken": "That name is already taken",
+    "folderHasSubfolders": "Delete or move its subfolders first"
   },
   "title": "Mail"
 }

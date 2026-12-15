@@ -3146,7 +3146,7 @@
           "mail"
         ],
         "summary": "Create Folder",
-        "description": "A new folder on the mail server.",
+        "description": "A new folder on the mail server, at the top or inside one of the person's folders.",
         "operationId": "create_folder_v1_mail_folders_post",
         "parameters": [
           {
@@ -3343,6 +3343,96 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MailLabelOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/contacts": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "List Contacts",
+        "description": "Everyone the account has written with, recent first or by name.",
+        "operationId": "list_contacts_v1_mail_contacts_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ContactOrder",
+              "default": "recent"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MailContactOut"
+                  },
+                  "title": "Response List Contacts V1 Mail Contacts Get"
                 }
               }
             }
@@ -4573,9 +4663,9 @@
         "tags": [
           "mail"
         ],
-        "summary": "Rename Folder",
-        "description": "Rename a folder of the person's own.",
-        "operationId": "rename_folder_v1_mail_folders__folder_id__patch",
+        "summary": "Change Folder",
+        "description": "Rename a folder of the person's own, or change its icon or colour.",
+        "operationId": "change_folder_v1_mail_folders__folder_id__patch",
         "parameters": [
           {
             "name": "folder_id",
@@ -4625,7 +4715,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MailFolderBody"
+                "$ref": "#/components/schemas/MailFolderEditBody"
               }
             }
           }
@@ -6017,82 +6107,6 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Analyse Document V1 Mail Attachments  Attachment Id  Analysis Post"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/mail/ask": {
-      "post": {
-        "tags": [
-          "mail"
-        ],
-        "summary": "Ask Leo",
-        "description": "An answer over the mailbox by meaning, with the messages it relies on.",
-        "operationId": "ask_leo_v1_mail_ask_post",
-        "parameters": [
-          {
-            "name": "X-Portal-Role",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Portal-Role"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MailAskBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MailAnswerOut"
                 }
               }
             }
@@ -43041,6 +43055,15 @@
         "title": "ConsentsPatch",
         "description": "The consents to change; personal data is not among them."
       },
+      "ContactOrder": {
+        "type": "string",
+        "enum": [
+          "recent",
+          "name"
+        ],
+        "title": "ContactOrder",
+        "description": "How the contacts are sorted."
+      },
       "ConversationAttachmentOut": {
         "properties": {
           "id": {
@@ -49730,43 +49753,6 @@
         ],
         "title": "MailAddressOut"
       },
-      "MailAnswerOut": {
-        "properties": {
-          "answer": {
-            "type": "string",
-            "title": "Answer"
-          },
-          "sources": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Sources"
-          }
-        },
-        "type": "object",
-        "required": [
-          "answer",
-          "sources"
-        ],
-        "title": "MailAnswerOut"
-      },
-      "MailAskBody": {
-        "properties": {
-          "question": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 2,
-            "title": "Question"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "question"
-        ],
-        "title": "MailAskBody"
-      },
       "MailAttachBody": {
         "properties": {
           "upload_id": {
@@ -49853,6 +49839,35 @@
           "action"
         ],
         "title": "MailAttentionBody"
+      },
+      "MailContactOut": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "last_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "name",
+          "messages",
+          "last_at"
+        ],
+        "title": "MailContactOut"
       },
       "MailCountOut": {
         "properties": {
@@ -50243,6 +50258,53 @@
             "maxLength": 100,
             "minLength": 1,
             "title": "Name"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "folder",
+              "briefcase",
+              "star",
+              "heart",
+              "flag",
+              "bookmark",
+              "receipt",
+              "truck",
+              "package",
+              "users",
+              "tag",
+              "archive"
+            ],
+            "title": "Icon",
+            "default": "folder"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "gray",
+              "red",
+              "orange",
+              "yellow",
+              "green",
+              "teal",
+              "blue",
+              "violet",
+              "pink"
+            ],
+            "title": "Color",
+            "default": "gray"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
           }
         },
         "additionalProperties": false,
@@ -50251,6 +50313,73 @@
           "name"
         ],
         "title": "MailFolderBody"
+      },
+      "MailFolderEditBody": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "folder",
+                  "briefcase",
+                  "star",
+                  "heart",
+                  "flag",
+                  "bookmark",
+                  "receipt",
+                  "truck",
+                  "package",
+                  "users",
+                  "tag",
+                  "archive"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gray",
+                  "red",
+                  "orange",
+                  "yellow",
+                  "green",
+                  "teal",
+                  "blue",
+                  "violet",
+                  "pink"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MailFolderEditBody"
       },
       "MailFolderOut": {
         "properties": {
@@ -50263,6 +50392,10 @@
             "type": "string",
             "title": "Name"
           },
+          "leaf": {
+            "type": "string",
+            "title": "Leaf"
+          },
           "role": {
             "type": "string",
             "title": "Role"
@@ -50274,15 +50407,39 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
+          "leaf",
           "role",
           "unread",
-          "total"
+          "total",
+          "parent_id",
+          "icon",
+          "color"
         ],
         "title": "MailFolderOut"
       },

@@ -52,7 +52,7 @@ class MailReads:
                     select(Folder).where(Folder.org_id == org_id).order_by(Folder.role, Folder.name)
                 )
             )
-        return tuple(FolderFacts(row.id, row.name, row.role, row.unread, row.total) for row in rows)
+        return tuple(folder_facts(row) for row in rows)
 
     async def labels(self, org_id: UUID) -> tuple[LabelFacts, ...]:
         async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
@@ -265,3 +265,11 @@ async def _message(session: AsyncSession, org_id: UUID, message_id: UUID) -> Mes
     if row is None:
         raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
     return row
+
+
+def folder_facts(row: Folder) -> FolderFacts:
+    """A stored folder as the API shows it: the full path, its last part and its looks."""
+    leaf = row.name.rsplit(row.separator, 1)[-1] if row.role == "other" else row.name
+    return FolderFacts(
+        row.id, row.name, row.role, row.unread, row.total, leaf, row.parent_id, row.icon, row.color
+    )

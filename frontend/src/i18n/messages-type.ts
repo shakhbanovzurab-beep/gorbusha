@@ -27,6 +27,7 @@ import type mail from "./messages/en/mail.json";
 import type mailAssist from "./messages/en/mailAssist.json";
 import type mailCompose from "./messages/en/mailCompose.json";
 import type mailLeo from "./messages/en/mailLeo.json";
+import type mailPanels from "./messages/en/mailPanels.json";
 import type meetingBroadcast from "./messages/en/meetingBroadcast.json";
 import type meetingRoom from "./messages/en/meetingRoom.json";
 import type meetings from "./messages/en/meetings.json";
@@ -88,6 +89,7 @@ export type Messages = {
   mail: typeof mail;
   mailAssist: typeof mailAssist;
   mailCompose: typeof mailCompose;
+  mailPanels: typeof mailPanels;
   mailLeo: typeof mailLeo;
   memory: typeof memory;
   meetingBroadcast: typeof meetingBroadcast;

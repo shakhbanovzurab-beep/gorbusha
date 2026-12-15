@@ -27,6 +27,7 @@ from gorbusha.features.mail.infrastructure.imap import (
 )
 from gorbusha.features.mail.infrastructure.imap_replies import RemoteFolder, RemoteMessage
 from gorbusha.features.mail.infrastructure.records import Mailbox
+from gorbusha.features.mail.infrastructure.utf7 import decode_folder
 from gorbusha.features.mail.settings import TimewebMailSettings
 from tests.features.orders.test_send import seed
 from tests.harness.database_access import DatabaseAccess
@@ -71,7 +72,8 @@ class MemorySession(ImapSession):
         return self._server.folders[self._server.selected]
 
     def folders(self) -> list[RemoteFolder]:
-        return [RemoteFolder(name, name, item.role) for name, item in self._server.folders.items()]
+        folders = self._server.folders.items()
+        return [RemoteFolder(name, decode_folder(name), item.role) for name, item in folders]
 
     def select(self, folder: str, *, readonly: bool = True) -> FolderState:
         del readonly
@@ -115,6 +117,21 @@ class MemorySession(ImapSession):
 
     def append(self, folder: str, raw: bytes, flags: str) -> None:
         self._server.folders[folder].add(raw, {flags.strip("()")})
+
+    def create(self, folder: str) -> None:
+        self._server.folders[folder] = ServerFolder(folder, "other")
+
+    def rename(self, folder: str, target: str) -> None:
+        # Как настоящий сервер: вложенные папки переезжают вместе с родителем.
+        for name in [
+            name for name in self._server.folders if name == folder or name.startswith(f"{folder}/")
+        ]:
+            moved = self._server.folders.pop(name)
+            moved.name = target + name[len(folder) :]
+            self._server.folders[moved.name] = moved
+
+    def delete(self, folder: str) -> None:
+        del self._server.folders[folder]
 
 
 class MemoryClient(ImapClient):

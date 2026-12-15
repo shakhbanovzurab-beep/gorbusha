@@ -40,5 +40,4 @@ export const leoMailApi = {
         params: { path: { attachment_id } },
       }),
     ),
-  ask: (question: string) => dataOf(apiClient.POST("/v1/mail/ask", { headers: headers(), body: { question } })),
 };

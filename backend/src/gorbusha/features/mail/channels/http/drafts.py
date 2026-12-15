@@ -11,17 +11,17 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.mail.application.drafts import DraftInput
 from gorbusha.features.mail.application.services import MailServices
 from gorbusha.features.mail.channels.http.access import MailAccess, require_mail
-from gorbusha.features.mail.channels.http.schemas import (
+from gorbusha.features.mail.channels.http.draft_schemas import (
     MailAttachBody,
     MailDraftBody,
     MailDraftFileOut,
     MailDraftOut,
     MailDraftSaveBody,
-    MailLinkOut,
     MailSentOut,
     draft_out,
     file_out,
 )
+from gorbusha.features.mail.channels.http.schemas import MailLinkOut
 
 
 def _content(body: MailDraftBody) -> DraftInput:

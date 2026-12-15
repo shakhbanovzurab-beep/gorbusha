@@ -42,6 +42,7 @@ class RemoteFolder:
     remote_name: str
     name: str
     role: str
+    separator: str = "/"
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,9 +68,8 @@ def folder_of(row: object) -> RemoteFolder | None:
     name = decode_folder(remote)
     separator = match.group("sep").decode() if match.group("sep") else "/"
     role = _role(flags, remote, name.rsplit(separator, 1)[-1])
-    return RemoteFolder(
-        remote, "INBOX" if role == "inbox" and remote.upper() == "INBOX" else name, role
-    )
+    shown = "INBOX" if role == "inbox" and remote.upper() == "INBOX" else name
+    return RemoteFolder(remote, shown, role, separator[:4] or "/")
 
 
 def _list_line(row: object) -> bytes | None:

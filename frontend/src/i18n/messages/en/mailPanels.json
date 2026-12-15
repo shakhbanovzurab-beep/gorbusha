@@ -1,0 +1,62 @@
+{
+  "close": "Close",
+  "top": {
+    "calendar": "Calendar",
+    "contacts": "Contacts"
+  },
+  "folderDialog": {
+    "create": "Create folder",
+    "edit": "Edit folder",
+    "createInside": "Create folder inside",
+    "icon": "Icon",
+    "color": "Colour",
+    "name": "Folder name",
+    "parent": "Inside folder",
+    "noParent": "None",
+    "submitCreate": "Create folder",
+    "submitEdit": "Save",
+    "icons": {
+      "folder": "Folder",
+      "briefcase": "Briefcase",
+      "star": "Star",
+      "heart": "Heart",
+      "flag": "Flag",
+      "bookmark": "Bookmark",
+      "receipt": "Invoices",
+      "truck": "Delivery",
+      "package": "Parcel",
+      "users": "People",
+      "tag": "Tag",
+      "archive": "Archive"
+    }
+  },
+  "labelDialog": {
+    "add": "Add",
+    "save": "Save"
+  },
+  "contacts": {
+    "title": "Contacts",
+    "search": "Search contacts",
+    "total": "{count, plural, one {{shown} contact} other {{shown} contacts}}",
+    "orderLabel": "Contact order",
+    "order": {
+      "recent": "Recent",
+      "name": "By name"
+    },
+    "noName": "No name",
+    "write": "Write to {name}",
+    "showMail": "Emails from {name}",
+    "emptyTitle": "No contacts yet",
+    "empty": "Everyone you exchange emails with will appear here.",
+    "nothing": "No one found",
+    "error": "Couldn’t load contacts"
+  },
+  "calendar": {
+    "today": "Today",
+    "previous": "Previous day",
+    "next": "Next day",
+    "open": "Open calendar",
+    "empty": "Nothing planned for this day",
+    "error": "Couldn’t load the calendar"
+  }
+}

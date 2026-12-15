@@ -6,6 +6,7 @@ import { ImageOff } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { useDarkTheme } from "@/hooks/use-dark-theme";
 
 import { frameDocument, textDocumentHtml } from "../../domain/html-frame";
 import type { MailDetail } from "../../domain/types";
@@ -21,9 +22,16 @@ export function MailFrame({ message }: { message: MailDetail }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(MIN_HEIGHT);
   const [images, setImages] = useState(false);
-  const dark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+  const darkTheme = useDarkTheme();
   const source = message.html ?? textDocumentHtml(message.body_text);
-  const srcDoc = frameDocument(source, { remoteImages: images, quoteLabel: t("quote"), dark });
+  // HTML-письмо свёрстано под белый фон: в тёмной теме оно лежит на белом листе, текстовое следует теме.
+  const isHtml = message.html !== null;
+  const srcDoc = frameDocument(source, {
+    remoteImages: images,
+    quoteLabel: t("quote"),
+    dark: darkTheme && !isHtml,
+    paper: darkTheme && isHtml,
+  });
 
   const [body, setBody] = useState<HTMLElement | null>(null);
 

@@ -24,16 +24,6 @@ export const useDocumentAnalysis = (attachmentId: string | null) =>
     retry: false,
   });
 
-/** Ответ Leo на заданный вопрос по всей почте; null — вопроса ещё нет. */
-export const useAskLeo = (question: string | null) =>
-  useQuery({
-    queryKey: [...mailKeys.all(), "ask", question],
-    queryFn: () => leoMailApi.ask(question ?? ""),
-    enabled: question !== null,
-    staleTime: 60_000,
-    retry: false,
-  });
-
 /** Текст редактора, переписанный Leo. */
 export const rewriteText = (text: string, task: RewriteTask, language?: string) =>
   leoMailApi.rewrite(text, task, language).then((answer) => answer.text);

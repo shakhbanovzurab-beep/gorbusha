@@ -83,6 +83,8 @@ class SyncStore:
                     rows[item.remote_name] = row
                 else:
                     row.name, row.role = item.name[:200], role
+                row.separator = item.separator
+            _nest(rows, remote)
             listed = {item.remote_name for item in remote}
             gone = [row.id for name, row in rows.items() if name not in listed]
             if listed and gone:
@@ -278,3 +280,12 @@ def attachment_key(org_id: UUID, message_id: UUID, attachment_id: str, filename:
     """The bucket key of one attachment, with a filename safe for a URL path."""
     safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in filename)[:100]
     return f"mail/{org_id}/{message_id}/{attachment_id}/{safe}"
+
+
+def _nest(rows: dict[str, Folder], remote: Sequence[RemoteFolder]) -> None:
+    """A folder's parent is the listed folder its server name continues; system ones nest none."""
+    for item in remote:
+        parent_name, cut, _ = item.remote_name.rpartition(item.separator)
+        parent = rows.get(parent_name) if cut else None
+        row = rows[item.remote_name]
+        row.parent_id = parent.id if parent is not None and parent.role == "other" else None
