@@ -7,6 +7,7 @@ from typing import Final
 import httpx
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
+from gorbusha.core.agent_tools.bindings import AgentTool
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
@@ -29,6 +30,7 @@ from gorbusha.features.messaging.application.tickets import Tickets
 from gorbusha.features.messaging.application.transcripts import MessageTranscripts, SpeechParts
 from gorbusha.features.messaging.channels.agent_specs import MESSAGING_TOOLS
 from gorbusha.features.messaging.channels.agent_tools import messaging_tools
+from gorbusha.features.messaging.channels.agent_write_to import WRITE_TO, write_to_tool
 from gorbusha.features.messaging.channels.http.conversations import (
     build_conversation_state_router,
     build_conversations_router,
@@ -105,13 +107,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 build_transcripts_router(transcripts, services.transactions, services.ports),
             ),
             ws_routers=(build_ws_router(services.sockets, sessions),),
-            agent_tools=messaging_tools(
-                conversations,
-                messages,
-                services.ports,
-                services.transactions,
-                ActionItems(services.effects, services.outbox),
-            ),
+            agent_tools=_agent_tools(services, conversations, messages),
             task_handlers=task_handlers(releases, sweep),
             periodic_jobs=PERIODIC_JOBS,
             provides=(
@@ -122,13 +118,25 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         )
 
 
+def _agent_tools(
+    services: CoreServices, conversations: Conversations, messages: Messages
+) -> tuple[AgentTool, ...]:
+    """Leo's `messages` toolset, a message to new counterparts included (ADR 0098), bound."""
+    items = ActionItems(services.effects, services.outbox)
+    parts = (services.ports, services.transactions, items)
+    return (
+        *messaging_tools(conversations, messages, *parts),
+        write_to_tool((conversations, messages, items), services.transactions, services.ports),
+    )
+
+
 MESSAGING: Final = FeatureModule(
     name="messaging",
     build=build,
     models=MESSAGING_MODELS,
     events=MESSAGING_EVENTS,
     account_data=(MESSAGING_ACCOUNT_DATA,),
-    agent_tools=MESSAGING_TOOLS,
+    agent_tools=(*MESSAGING_TOOLS, WRITE_TO),
     settings=(MessagingSettings,),
     requires=(PUBLIC_ACCOUNTS, ACCOUNT_AVATAR_URLS),
 )

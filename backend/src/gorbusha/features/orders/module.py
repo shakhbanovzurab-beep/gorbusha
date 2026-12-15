@@ -20,6 +20,7 @@ from gorbusha.features.orders.application.intake import OrderIntakeService
 from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
+from gorbusha.features.orders.channels.agent_history import HISTORY, history_tool
 from gorbusha.features.orders.channels.agent_purchase import purchase_tools
 from gorbusha.features.orders.channels.agent_purchase_specs import PURCHASE_TOOLS
 from gorbusha.features.orders.channels.agent_tools import ORDERS_TOOLS, order_tools
@@ -82,7 +83,11 @@ def _agent_tools(services: CoreServices) -> tuple[AgentTool, ...]:
     """Leo's `orders` toolset, the store's purchase included (ADR 0098 LO-D7), bound."""
     items = ActionItems(services.effects, services.outbox)
     parts = (services.transactions, services.ports, services.outbox, items)
-    return (*order_tools(*parts), *purchase_tools(*parts))
+    return (
+        *order_tools(*parts),
+        *purchase_tools(*parts),
+        history_tool(services.transactions, services.ports),
+    )
 
 
 ORDERS: Final = FeatureModule(
@@ -91,6 +96,6 @@ ORDERS: Final = FeatureModule(
     models=ORDERS_MODELS,
     events=ORDERS_EVENTS,
     account_data=(ORDERS_ACCOUNT_DATA,),
-    agent_tools=(*ORDERS_TOOLS, *PURCHASE_TOOLS),
+    agent_tools=(*ORDERS_TOOLS, *PURCHASE_TOOLS, HISTORY),
     requires=(MARKET_STOCK, MARKET_OFFERS, PUBLIC_ACCOUNTS, ACCOUNT_AVATAR_URLS),
 )

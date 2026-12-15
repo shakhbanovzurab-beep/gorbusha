@@ -1,7 +1,7 @@
 # LEO-operations — Leo as each role's operational assistant
 
-- **Status:** package 1 done and released on 2026-12-14 (f54eb1dc); package 2 done on 2026-12-15;
-  packages 3–5 todo.
+- **Status:** package 1 done and released on 2026-12-14 (f54eb1dc); packages 2 and 3 done on 2026-12-15;
+  packages 4–5 todo.
 - **Decisions:** [ADR 0098](../../adr/0098-leo-operational-assistant.md) (LO-D1–LO-D7).
 - **Brief:** the owner's of 2026-12-14 — Leo as assistant, analyst and executor of the administrator,
   the supplier and the store, with the deepest access each role allows and real actions inside the
@@ -68,14 +68,22 @@
   (`tests/features/orders/test_purchase_plan.py`); comparison, split plan, variants, purchase,
   refusals and minimums on a real database (`test_agent_purchase.py`).
 
-## 4. Package 3 — the supplier
+## 4. Package 3 — the supplier (done)
 
-- `catalog.edit_products` (write, reversible): name, brand, category, memory, colour, price and stock
-  of up to 50 products by key, the card listing each change before and after.
-- `stores.profile` (read): one store's profile and its history with the supplier — orders, revenue,
-  last order, average order, top products.
-- Messages to a store or supplier with no conversation yet, and one message to several of them on
-  one card.
+- `catalog.edit_products` (write, reversible — Leo makes it itself in a clean run): up to 50
+  products at once — name, brand, category, memory, colour, purchase price, stock, the sale price
+  the stores see — through the catalogue's own product edits; the card lists every field before
+  and after, each product changes in its own transaction with its listing rebuilt, and a refused
+  product does not stop the others.
+- `orders.store_history` (read, supplier): one store's orders with the supplier, statuses, the
+  revenue without cancelled orders, the average order, the first and latest order, the days since
+  it last bought and the products it buys most.
+- `messages.write_to` (write, compensable — always a card): one message to one or up to 50
+  counterparts, opening each conversation that does not exist yet; the card names every recipient
+  and shows the text; each message is sent once, and the answer says who got it.
+- The supplier's stores page brings `stores`, `orders` and `messages`.
+- **Tests:** `tests/features/catalog/test_agent_edit.py`, `tests/features/orders/test_agent_store_history.py`,
+  `tests/features/messaging/test_agent_write_to.py`.
 
 ## 5. Package 4 — the store's own goods
 
