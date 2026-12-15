@@ -3,7 +3,8 @@ import type { LeoMessage } from "./types";
 /*
  * Ход, который идёт сейчас: вопрос и ответ, пока сервер не записал их в историю. История — источник истины:
  * как только в ней появился ответ хода, живой ход уступает ей место. «Ещё раз» и правка последнего вопроса
- * прячут прежний ответ этого вопроса: новый его заменит.
+ * прячут прежний ответ этого вопроса: новый его заменит. Ответ, которого история не запишет никогда (остановлен
+ * до первого слова), стоит сразу за своим вопросом, а не в конце: иначе он всплывал бы после каждого нового ответа.
  */
 
 export type TurnKind = "new" | "regenerate" | "edit";
@@ -30,6 +31,12 @@ const removedAnswers = (history: LeoMessage[], questionId: string): LeoMessage[]
   return [...history.slice(0, at + 1), ...history.slice(end)];
 };
 
+/** Ответ хода сразу за его вопросом, который история уже записала. */
+const afterQuestion = (messages: LeoMessage[], turn: LiveTurn): LeoMessage[] => {
+  const at = messages.findIndex((message) => message.id === turn.question.id);
+  return [...messages.slice(0, at + 1), turn.reply, ...messages.slice(at + 1)];
+};
+
 /** Разговор, как его видит человек: история и поверх неё ходы, которых в ней ещё нет. */
 export function mergedConversation(history: LeoMessage[], turns: readonly LiveTurn[]): LeoMessage[] {
   let messages = history;
@@ -37,7 +44,7 @@ export function mergedConversation(history: LeoMessage[], turns: readonly LiveTu
   for (const turn of turns) {
     if (known.has(turn.reply.id)) continue;
     if (turn.kind === "new") {
-      messages = [...messages, turn.question, turn.reply];
+      messages = known.has(turn.question.id) ? afterQuestion(messages, turn) : [...messages, turn.question, turn.reply];
       continue;
     }
     messages = removedAnswers(messages, turn.question.id);

@@ -15,7 +15,13 @@ const turn = (kind: LiveTurn["kind"], question: LeoMessage, replyId: string): Li
   kind,
   threadId: "t",
   question,
-  reply: { id: replyId, role: "assistant", content: "…", status: "streaming", steps: [] },
+  reply: {
+    id: replyId,
+    role: "assistant",
+    content: "…",
+    status: "streaming",
+    steps: [],
+  },
   runId: null,
   seq: 1,
   startedAt: 0,
@@ -45,7 +51,10 @@ describe("the conversation a person sees", () => {
 
   it("lets the history take over once it holds the answer", () => {
     const live = turn("new", said("q3", "user"), "a3");
-    const ended = { ...live, reply: { ...live.reply, status: "done" as const } };
+    const ended = {
+      ...live,
+      reply: { ...live.reply, status: "done" as const },
+    };
     const recorded = [...history, said("q3", "user"), said("a3", "assistant")];
 
     expect(mergedConversation(recorded, [live]).map((m) => m.id)).toEqual(["q1", "a1", "q2", "a2", "q3", "a3"]);
@@ -54,5 +63,25 @@ describe("the conversation a person sees", () => {
       true,
       false,
     ]);
+  });
+
+  it("keeps an answer stopped before its first word once, right after its question", () => {
+    const live = turn("new", said("q3", "user"), "a3");
+    const stopped = {
+      ...live,
+      reply: { ...live.reply, content: "", status: "stopped" as const },
+    };
+    const next = turn("new", said("q4", "user"), "a4");
+    const later = [...history, said("q3", "user"), said("q4", "user"), said("a4", "assistant")];
+
+    const merged = mergedConversation(later, [stopped, { ...next, reply: { ...next.reply, status: "done" } }]);
+
+    expect(merged.map((m) => m.id)).toEqual(["q1", "a1", "q2", "a2", "q3", "a3", "q4", "a4"]);
+  });
+
+  it("does not repeat a question the history already holds while its answer streams", () => {
+    const merged = mergedConversation([...history, said("q3", "user")], [turn("new", said("q3", "user"), "a3")]);
+
+    expect(merged.map((m) => m.id)).toEqual(["q1", "a1", "q2", "a2", "q3", "a3"]);
   });
 });
