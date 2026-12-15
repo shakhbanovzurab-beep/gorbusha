@@ -21,6 +21,7 @@ from gorbusha.core.agent_tools.results import TOOL_ERROR_TEXTS, ToolErrorCode
 from gorbusha.core.agent_tools.spec import ToolSpec
 from gorbusha.core.ai.errors import MODEL_TEXTS
 from gorbusha.features.agent.application.surface_digest import SUBJECT_TEXTS
+from gorbusha.features.agent.application.thinking import THINK_LONGER_NOTE
 from gorbusha.features.agent.domain.cabinet_pages import CABINET_PAGES
 from gorbusha.features.agent.domain.context import CONTEXT_TEXTS
 from gorbusha.features.agent.infrastructure.autonomy_prompts import AUTONOMY_TEXTS
@@ -94,6 +95,9 @@ MODEL_FACING_SOURCES: tuple[ModelFacingSource, ...] = (
     ModelFacingSource(owner="agent", name="Leo's policy", collect=lambda: AGENT_PROMPTS),
     ModelFacingSource(owner="agent", name="Leo's voice", collect=lambda: VOICE_PROMPT_TEXTS),
     ModelFacingSource(owner="agent", name="Leo's own changes", collect=lambda: AUTONOMY_TEXTS),
+    ModelFacingSource(
+        owner="agent", name="the think-longer note", collect=lambda: (THINK_LONGER_NOTE,)
+    ),
     ModelFacingSource(owner="capture", name="voice tool failure", collect=lambda: VOICE_TEXTS),
     ModelFacingSource(owner="agent", name="Leo's context", collect=lambda: CONTEXT_TEXTS),
     ModelFacingSource(owner="agent", name="Leo's page subjects", collect=lambda: SUBJECT_TEXTS),

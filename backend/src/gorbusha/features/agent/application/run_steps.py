@@ -26,7 +26,7 @@ import structlog
 
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRoute
-from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ImagePart, ReasoningEffort, Role
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ImagePart, Role
 from gorbusha.features.agent.application.effort_judging import EffortJudging
 from gorbusha.features.agent.application.egress_answers import EgressAnswers, kept_call
 from gorbusha.features.agent.application.model_stream import AnswerBuffer, stream_answer
@@ -37,6 +37,7 @@ from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_manifest import record_manifest
 from gorbusha.features.agent.application.run_telemetry import TurnTimes
 from gorbusha.features.agent.application.run_work import RunWork
+from gorbusha.features.agent.application.thinking import shaped
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.application.tool_read_back import ResultReader
 from gorbusha.features.agent.application.tool_round import ToolRound
@@ -172,8 +173,8 @@ class RunSteps:
     ) -> None:
         work, payload = self._run.work, self._run.payload
         work.offer = offer
-        if self._run.payload.think_longer:
-            request = replace(request, reasoning=ReasoningEffort.HIGH)
+        limit = payload.route.output_limit if payload.route is not None else None
+        request = shaped(request, limit, think_longer=payload.think_longer)
         for provenance, text in labels:
             work.read_wrapped(Label.of(provenance), unwrapped(text))
         self._run.times.sizes[Segment.TOOLS] = offer.tokens()
@@ -188,7 +189,7 @@ class RunSteps:
             message = "раунд модели без маршрута"
             raise RuntimeError(message)
         number = work.round_number + 1
-        policy = round_policy(number)
+        policy = round_policy(number, think_longer=payload.think_longer)
         tools = work.offer.schemas() if policy.tools and work.offer is not None else ()
         note = LAST_ROUND if not policy.tools else CONCLUDE if policy.conclude else None
         if note is not None:

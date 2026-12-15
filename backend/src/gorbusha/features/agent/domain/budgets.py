@@ -3,7 +3,8 @@
 The model's input is split into eight segments with hard caps, ordered from the most static
 to the most volatile so the provider's prefix cache covers as much as possible; time and the
 surface go last. A round may call at most eight tools; after the fourth round the model is
-asked to conclude, and the tenth has no tools. A tool result over its budget enters the
+asked to conclude, and the tenth has no tools — a turn the person asked to think longer has
+twice the rounds. A tool result over its budget enters the
 context as a digest; the rest is paged with `read_result`. Token counts here are estimates
 for budgeting — the provider reports the real ones — and never depend on the text's language.
 """
@@ -16,6 +17,9 @@ from typing import Final
 
 SOFT_ROUNDS: Final = 4
 HARD_ROUNDS: Final = 10
+# «Думать дольше»: вдвое больше раундов до просьбы закончить и до раунда без инструментов.
+DEEP_SOFT_ROUNDS: Final = 2 * SOFT_ROUNDS
+DEEP_HARD_ROUNDS: Final = 2 * HARD_ROUNDS
 CALLS_PER_ROUND: Final = 8
 # Доля сегмента недавних сообщений, после которой фон сворачивает старые ходы в сводку.
 COMPACTION_SHARE: Final = 0.7
@@ -63,12 +67,16 @@ class RoundPolicy:
     conclude: bool
 
 
-def round_policy(round_number: int) -> RoundPolicy:
-    """Rounds count from 1: from the fifth Leo is asked to conclude; the tenth has no tools."""
+def round_policy(round_number: int, *, think_longer: bool = False) -> RoundPolicy:
+    """Rounds count from 1: from the fifth Leo is asked to conclude; the tenth has no tools —
+    the ninth and the twentieth when the person asked it to think longer."""
     if round_number < 1:
         message = "раунды считаются с первого"
         raise ValueError(message)
-    return RoundPolicy(tools=round_number < HARD_ROUNDS, conclude=round_number > SOFT_ROUNDS)
+    soft, hard = (
+        (DEEP_SOFT_ROUNDS, DEEP_HARD_ROUNDS) if think_longer else (SOFT_ROUNDS, HARD_ROUNDS)
+    )
+    return RoundPolicy(tools=round_number < hard, conclude=round_number > soft)
 
 
 def recent_window(newest_first: Sequence[int], cap: int = SEGMENT_CAPS[Segment.RECENT]) -> int:

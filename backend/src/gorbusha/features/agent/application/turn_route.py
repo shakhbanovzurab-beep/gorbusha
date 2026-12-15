@@ -50,6 +50,8 @@ class TurnRoute(BaseModel):
     # Температура, которую администратор задал Leo (Admin > AI models); None — модель её не берёт.
     requested_temperature: float | None = None
     max_tokens: int = DEFAULT_MAX_TOKENS
+    # Предел вывода самой модели: комната ответа не выходит за него; None — у задач до него.
+    output_limit: int | None = None
 
     @classmethod
     def of(cls, resolved: ResolvedRoute) -> TurnRoute:
@@ -64,6 +66,7 @@ class TurnRoute(BaseModel):
             substitution=resolved.substitution.value if resolved.substitution else None,
             requested_temperature=resolved.temperature,
             max_tokens=resolved.max_tokens,
+            output_limit=resolved.output_limit,
         )
 
     def model_route(self, reasoning: ReasoningEffort | None) -> ModelRoute:

@@ -30,12 +30,13 @@ from pydantic import JsonValue
 
 from gorbusha.core.ai.requests import ToolCall
 from gorbusha.core.ai.results import Usage
-from gorbusha.features.agent.domain.budgets import HARD_ROUNDS
+from gorbusha.features.agent.domain.budgets import DEEP_HARD_ROUNDS
 
 # Причина остановки модели, после которой ответ обрезан пределом токенов.
 LENGTH_FINISH: Final = "length"
 # Узлов за ход не больше: контекст, по модели, инструментам и одобрению на раунд — с запасом.
-STEPS_LIMIT: Final = 3 * HARD_ROUNDS + 4
+# Предел шагов графа — по самому длинному ходу, «Думать дольше»; раунды обрезает round_policy.
+STEPS_LIMIT: Final = 3 * DEEP_HARD_ROUNDS + 4
 # Ключ LangGraph, под которым кадр отдаёт прерывания, на которых он встал.
 INTERRUPTS: Final = "__interrupt__"
 

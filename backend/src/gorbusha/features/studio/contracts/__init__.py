@@ -75,6 +75,8 @@ class ResolvedRoute:
     reasoning: bool
     substitution: Substitution | None = None
     token_route: TokenRoute = TokenRoute.WITHIN_ALLOWANCE
+    # Сколько токенов модель может вывести вообще; None — неизвестно.
+    output_limit: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

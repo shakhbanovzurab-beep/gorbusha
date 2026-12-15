@@ -154,6 +154,7 @@ class StudioModelRoutes:
             reasoning=asked.reasoning,
             substitution=picked.substitution,
             token_route=tokens,
+            output_limit=primary.output_limit,
         )
 
     @staticmethod
