@@ -8,11 +8,8 @@ through their contracts.
 
 from typing import Any
 
-from pydantic import BaseModel
-
 from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool, RunHandler
-from gorbusha.core.agent_tools.context import ToolContext
-from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
+from gorbusha.core.agent_tools.operator import operator_only
 from gorbusha.core.agent_tools.spec import ToolSpec
 from gorbusha.features.agent.application.platform_images import PlatformImages
 from gorbusha.features.agent.channels.image_specs import DRAW_IMAGE
@@ -27,18 +24,6 @@ from gorbusha.features.agent.channels.platform_specs import (
     SPEND_FORECAST,
     SPEND_SUMMARY,
 )
-from gorbusha.features.agent.domain.operator import is_operator
-
-
-def operator_only[I: BaseModel, O: BaseModel](run: RunHandler[I, O]) -> RunHandler[I, O]:
-    """The handler, for the operator alone: anyone else is refused, whatever offered it."""
-
-    async def guarded(arguments: I, context: ToolContext) -> ToolResult[O]:
-        if not is_operator(context.scope.user_id):
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        return await run(arguments, context)
-
-    return guarded
 
 
 def platform_tools(reads: PlatformReads, images: PlatformImages) -> tuple[AgentTool, ...]:

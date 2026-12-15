@@ -31,6 +31,10 @@ from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.application.views import SavedViews
 from gorbusha.features.catalog.channels.agent_compare import COMPARE, compare_tool
 from gorbusha.features.catalog.channels.agent_edit import EDIT, edit_tool
+from gorbusha.features.catalog.channels.agent_market_admin import (
+    MARKET_OFFERS_SPEC,
+    market_admin_tools,
+)
 from gorbusha.features.catalog.channels.agent_rows import rows_tool
 from gorbusha.features.catalog.channels.agent_tools import CATALOG_TOOLS, catalog_tools
 from gorbusha.features.catalog.channels.http.automation import build_automation_router
@@ -148,6 +152,7 @@ def _agent_tools(
             services.ports,
             (ProductEdits(services.transactions, services.outbox), items),
         ),
+        *market_admin_tools(MarketOfferSearch(services.transactions)),
     )
 
 
@@ -157,6 +162,6 @@ CATALOG: Final = FeatureModule(
     models=CATALOG_MODELS,
     events=CATALOG_EVENTS,
     account_data=(CATALOG_ACCOUNT_DATA,),
-    agent_tools=(*CATALOG_TOOLS, COMPARE, EDIT),
+    agent_tools=(*CATALOG_TOOLS, COMPARE, EDIT, MARKET_OFFERS_SPEC),
     requires=(UPLOADS, ACCOUNT_AVATAR_URLS),
 )

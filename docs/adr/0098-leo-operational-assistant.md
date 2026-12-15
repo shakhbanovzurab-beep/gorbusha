@@ -8,7 +8,7 @@
   inv-12 of the [target architecture](../design/ARCHITECTURE.md) §9; LO-D6 amends
   [ADR 0068](0068-leo-agent-slice.md) AG-D5.
 - **Package:** [LEO-operations](../plan/packages/LEO-operations.md) — package 1 (LO-D1–LO-D5) is
-  built with this ADR; packages 2–5 follow it.
+  built with this ADR; packages 2–5 followed it, package 5 (LO-D6) on 2026-12-15.
 - **Context documents:** [Leo architecture](../design/leo/ARCHITECTURE.md) §6.3, §7.3–§7.4, §8.1–§8.4,
   §9.2; [ADR 0025](0025-leo-action-gateway.md), [ADR 0028](0028-leo-skills-and-autonomy-levels.md),
   [ADR 0029](0029-leo-tools-owned-by-domain-slices.md), [ADR 0068](0068-leo-agent-slice.md),
@@ -80,7 +80,11 @@ Leo had tools over most of the cabinet, but it did not act as the person's right
    content is written to the operator's audit. It acts only through the admin panel's own
    operations — blocking and returning accounts and people, support replies, complaints and
    sanctions, plans and promo codes — each on a card; it never changes anything inside a company's
-   cabinet. Built in package 5; until then AG-D5 holds.
+   cabinet. Built in package 5 (2026-12-15): an operator tool's spec is marked `operator` — offered
+   to the operator alone, never on MCP, its write never reversible — and its handler refuses any
+   other caller; the reads of conversations write `conversation_read`, `leo_threads_listed` and
+   `leo_thread_read` to the admin's audit log; the operator's cards are decided under
+   `/v1/admin/agent/actions`.
 7. **LO-D7 — the order of the rest.** Package 2: the store's purchasing — identical offers of every
    supplier, an exact plan of the cheapest combination under stock and each supplier's minimum
    order, and the purchase placed on one card with every line, price and total, re-checked at

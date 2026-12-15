@@ -14,6 +14,7 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from fastapi import APIRouter
 from opentelemetry.trace import Tracer
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
@@ -23,6 +24,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.agent.application.account_data import ACCOUNT_DATA, AgentAccountData
 from gorbusha.features.agent.application.action_cards import ActionCards
+from gorbusha.features.agent.application.action_decisions import ActionDecisions
 from gorbusha.features.agent.application.action_inbox import ActionInbox
 from gorbusha.features.agent.application.after_turn import AfterTurn
 from gorbusha.features.agent.application.case_care import CasePurge
@@ -74,6 +76,7 @@ from gorbusha.features.agent.channels.http.skills import build_skills_router
 from gorbusha.features.agent.channels.http.threads import build_threads_router
 from gorbusha.features.agent.channels.http.turns import build_turns_router
 from gorbusha.features.agent.channels.image_specs import IMAGE_TOOLS
+from gorbusha.features.agent.channels.oversight_tools import OVERSIGHT_TOOLS
 from gorbusha.features.agent.channels.platform_specs import PLATFORM_TOOLS
 from gorbusha.features.agent.channels.subscriptions import subscriptions
 from gorbusha.features.agent.channels.tasks import PERIODIC_JOBS, Handlers, task_handlers
@@ -170,20 +173,18 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         departures, lost_runs, engine, care, actions, (CasePurge(transactions), images)
     )
     proposals = PortProposals(transactions, (services.agent_tools, cards, threads))
-    person, operator = person_mount(ports), operator_mount(ports)
+    history, inbox = History(transactions, threads, cards), ActionInbox(transactions, cards)
     try:
         yield FeatureParts(
             http_routers=(
                 build_settings_router(preferences, ports),
-                build_threads_router((threads, History(transactions, threads, cards)), person),
-                build_turns_router((starter, streams), person),
-                build_threads_router((threads, History(transactions, threads, cards)), operator),
-                build_turns_router((starter, streams), operator),
-                build_actions_router((decisions, ActionInbox(transactions, cards)), ports),
+                *_conversations(
+                    ((threads, history), (starter, streams), (decisions, inbox)), ports
+                ),
                 build_feedback_router(feedback, ports),
                 build_native_proxy_router(native_proxy(services, settings), ports),
                 build_skills_router(skill_store(services, skill_clients), ports),
-                build_images_router(images, operator),
+                build_images_router(images, operator_mount(ports)),
             ),
             task_handlers=task_handlers(upkeep),
             subscriptions=subscriptions(departures, AfterTurn(services.tasks)),
@@ -205,6 +206,26 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         await asyncio.gather(*(client.aclose() for client in skill_clients))
 
 
+def _conversations(
+    parts: tuple[
+        tuple[Threads, History], tuple[TurnStarter, RunStreams], tuple[ActionDecisions, ActionInbox]
+    ],
+    ports: PortDirectory,
+) -> tuple[APIRouter, ...]:
+    """Threads, turns and cards, for a person by bearer token and for the operator by the admin's
+    session (AG-D5, ADR 0098 LO-D6)."""
+    threads, turns, actions = parts
+    return tuple(
+        router
+        for mount in (person_mount(ports), operator_mount(ports))
+        for router in (
+            build_threads_router(threads, mount),
+            build_turns_router(turns, mount),
+            build_actions_router(actions, mount),
+        )
+    )
+
+
 AGENT = FeatureModule(
     name="agent",
     build=build,
@@ -212,7 +233,7 @@ AGENT = FeatureModule(
     events=(TurnCompleted, SkillRemoved),
     settings=(AgentSettings,),
     production_checks=(agent_model_set,),
-    agent_tools=(*CORE_TOOLS, *WEB_TOOLS, *PLATFORM_TOOLS, *IMAGE_TOOLS),
+    agent_tools=(*CORE_TOOLS, *WEB_TOOLS, *PLATFORM_TOOLS, *IMAGE_TOOLS, *OVERSIGHT_TOOLS),
     objectives=AGENT_OBJECTIVES,
     monitors=AGENT_MONITORS,
     tracked=AGENT_TRACKED,

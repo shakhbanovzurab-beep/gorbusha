@@ -21,6 +21,7 @@ from gorbusha.features.agent.application.egress_calls import EgressCalls
 from gorbusha.features.agent.application.friction_judging import FrictionJudging
 from gorbusha.features.agent.application.memory_context import MemoryContext
 from gorbusha.features.agent.application.native_proxy import NativeProxy
+from gorbusha.features.agent.application.oversight_threads import OversightThreads
 from gorbusha.features.agent.application.paused_runs import PausedRuns
 from gorbusha.features.agent.application.platform_images import PlatformImages
 from gorbusha.features.agent.application.platform_ratings import PlatformRatings
@@ -32,6 +33,7 @@ from gorbusha.features.agent.application.tool_round import ToolParts
 from gorbusha.features.agent.application.voice_approval import VoiceApproval
 from gorbusha.features.agent.application.voice_turns import AgentVoiceTurns, VoiceParts
 from gorbusha.features.agent.channels.agent_tools import core_tools
+from gorbusha.features.agent.channels.oversight_tools import oversight_tools
 from gorbusha.features.agent.channels.platform_reads import PlatformReads
 from gorbusha.features.agent.channels.platform_tools import platform_tools
 from gorbusha.features.agent.channels.web_tools import web_tools
@@ -130,7 +132,8 @@ def platform_images(services: CoreServices, settings: AgentSettings) -> Platform
 def own_tools(
     services: CoreServices, pages: ResultPages, drawing: tuple[AgentSettings, PlatformImages]
 ) -> tuple[AgentTool, ...]:
-    """Leo's own toolsets: core, web, and the operator's platform with its pictures (AG-D5)."""
+    """Leo's own toolsets: core, web, and the operator's platform with its pictures (AG-D5)
+    and its reads of people's Leo threads (LO-D6)."""
     settings, images = drawing
     ratings = PlatformRatings(services.transactions)
     reads = PlatformReads((services.ai_spend, ratings, services.ports))
@@ -138,4 +141,5 @@ def own_tools(
         *core_tools(pages),
         *web_tools(services.ai, settings.standard_route),
         *platform_tools(reads, images),
+        *oversight_tools(OversightThreads(services.transactions, services.ports)),
     )

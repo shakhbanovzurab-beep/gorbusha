@@ -4,23 +4,25 @@ The admin is not a person's account (ADR 0049): their conversations with Leo are
 kept under one fixed operator id, so the personal row-level security that keeps
 every person's threads apart keeps the operator's apart too. A turn of the operator's is paid
 by the platform's `admin_assistant` account, within its own ceilings, never by a plan; it is
-answered in Russian, the admin panel's language; and it reads platform aggregates only: the
-`platform` toolset, and of the core toolset what pages a kept result. A person's turn is never
-offered `platform`, and a `platform` tool refuses any caller but the operator.
+answered in Russian, the admin panel's language. It is offered the tools whose spec is marked
+`operator` — the platform's figures, every account's data and the admin panel's operations
+(ADR 0098 LO-D6) — and of the core toolset what pages a result and loads a toolset. A person's
+turn is never offered an operator tool, and every operator tool refuses any other caller.
 """
 
-from typing import Final
+from typing import Any, Final
 from uuid import UUID
 
+from gorbusha.core.agent_tools.operator import PLATFORM_OPERATOR_ID
+from gorbusha.core.agent_tools.spec import ToolSpec
 from gorbusha.core.ai.calls import PlatformAccount
 from gorbusha.core.kernel.tenancy import TenancyScope
 
-OPERATOR_ID: Final = UUID("01a10000-0000-7000-8000-00000000ad31")
+OPERATOR_ID: Final = PLATFORM_OPERATOR_ID
 OPERATOR_LANGUAGE: Final = "ru"
 PLATFORM_TOOLSET: Final = "platform"
 # Картинки оператора — свой набор: в наборе не больше восьми инструментов (Leo §8.1).
 IMAGES_TOOLSET: Final = "images"
-OPERATOR_TOOLSETS: Final = frozenset({PLATFORM_TOOLSET, IMAGES_TOOLSET})
 # Из ядра оператору нужно только дочитать хранимый результат и подгрузить набор.
 OPERATOR_CORE_TOOLS: Final = frozenset({"core.read_result", "core.load_toolset"})
 
@@ -42,9 +44,9 @@ def payer_of(scope: TenancyScope) -> tuple[TenancyScope | None, PlatformAccount 
     return scope, None
 
 
-def offered_to(toolset: str, tool: str, *, operator: bool) -> bool:
-    """Whether a tool may be offered: `platform` and `images` to the operator only, and to the
-    operator nothing else but what pages a result."""
+def offered_to(spec: ToolSpec[Any, Any], *, operator: bool) -> bool:
+    """Whether a tool may be offered: an operator tool to the operator only, and to the operator
+    nothing else but what pages a result and loads a toolset."""
     if operator:
-        return toolset in OPERATOR_TOOLSETS or tool in OPERATOR_CORE_TOOLS
-    return toolset not in OPERATOR_TOOLSETS
+        return spec.operator or spec.name in OPERATOR_CORE_TOOLS
+    return not spec.operator

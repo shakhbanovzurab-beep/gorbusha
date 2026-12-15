@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from gorbusha.core.features import CoreServices, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.features.identity.application.account_counts import AccountCountsReader
 from gorbusha.features.identity.application.account_states import AccountStates
@@ -13,6 +14,7 @@ from gorbusha.features.identity.application.admin_users import AdminUsers
 from gorbusha.features.identity.application.erasure import ERASE_ACCOUNT
 from gorbusha.features.identity.application.operator_journal import OperatorJournal
 from gorbusha.features.identity.application.passwords import Passwords
+from gorbusha.features.identity.channels.agent_admin import admin_people_tools
 from gorbusha.features.identity.channels.http.admin_accounts import build_admin_accounts_router
 from gorbusha.features.identity.channels.http.admin_session import build_admin_session_router
 from gorbusha.features.identity.channels.http.admin_users import build_admin_users_router
@@ -81,6 +83,9 @@ def admin_parts(
                 services.ports,
             ),
             build_admin_accounts_router(accounts, passwords, services.ports),
+        ),
+        agent_tools=admin_people_tools(
+            users, states, (services.transactions, ActionItems(services.effects, services.outbox))
         ),
         provides=(
             ADMIN_GATE.bind(admin),

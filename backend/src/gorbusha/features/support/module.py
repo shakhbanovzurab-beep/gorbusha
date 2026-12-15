@@ -10,9 +10,11 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.support.application.notify import SupportNotifier
 from gorbusha.features.support.application.operator import OperatorTickets
 from gorbusha.features.support.application.tickets import Tickets
+from gorbusha.features.support.channels.agent_desk import SUPPORT_DESK_TOOLS, support_desk_tools
 from gorbusha.features.support.channels.agent_tools import SUPPORT_TOOLS, support_tools
 from gorbusha.features.support.channels.http.operator import build_operator_router
 from gorbusha.features.support.channels.http.tickets import build_tickets_router
@@ -35,7 +37,13 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_operator_router(operator, services.ports),
         ),
         email_templates=(ACKNOWLEDGED, REPLIED),
-        agent_tools=support_tools(tickets),
+        agent_tools=(
+            *support_tools(tickets),
+            *support_desk_tools(
+                operator,
+                (services.transactions, ActionItems(services.effects, services.outbox)),
+            ),
+        ),
     )
 
 
@@ -44,5 +52,5 @@ SUPPORT: Final = FeatureModule(
     build=build,
     models=SUPPORT_MODELS,
     events=SUPPORT_EVENTS,
-    agent_tools=SUPPORT_TOOLS,
+    agent_tools=(*SUPPORT_TOOLS, *SUPPORT_DESK_TOOLS),
 )

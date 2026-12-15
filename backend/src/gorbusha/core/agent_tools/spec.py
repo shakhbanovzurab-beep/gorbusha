@@ -94,6 +94,9 @@ class ToolSpec[I: BaseModel, O: BaseModel]:
     previews: tuple[PreviewWording, ...] = ()
     # Предлагается ли инструмент внешним агентам по MCP; запись в слова человека о себе — нет.
     mcp: bool = True
+    # Инструмент оператора платформы в админке (AG-D5, LO-D6): человеку не предлагается, по MCP
+    # не отдаётся, а запись оператора всегда ждёт карточки.
+    operator: bool = False
 
     def __post_init__(self) -> None:
         for problem in _problems(self):
@@ -142,6 +145,10 @@ def _effect_problems(spec: ToolSpec[Any, Any]) -> list[str]:
         problems.append("egress-инструмент всегда metered")
     if spec.invalidates and spec.effect is not ToolEffect.WRITE:
         problems.append("invalidates есть только у записи: чтение данных клиента не меняет")
+    if spec.operator and spec.mcp:
+        problems.append("инструмент оператора не отдаётся по MCP")
+    if spec.operator and spec.reversibility is Reversibility.REVERSIBLE:
+        problems.append("запись оператора не обратима сама: каждая ждёт карточки (LO-D6)")
     return problems
 
 

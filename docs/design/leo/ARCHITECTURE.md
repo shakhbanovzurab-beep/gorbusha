@@ -967,7 +967,7 @@ Each lever has a metric (§11.3) and an eval gate on cost (§11.4).
 | `GET /v1/agent/memory` · `PATCH/DELETE /v1/agent/memory/{id}` · `DELETE /v1/agent/memory` · `POST /v1/agent/memory/{id}/accept` · `POST /v1/agent/memory/{id}/restore` · `POST /v1/agent/memory/imported/turn-down` · `GET/PATCH /v1/agent/memory/settings` · `GET /v1/agent/memory/summary` · `POST /v1/agent/memory/summary/refresh` · `POST /v1/agent/memory/summary/messages` | memory controls, the switch and the summary; the full contract is in the [memory plan](../../plan/slices/memory.md) §3.3 (ADR 0071; `POST /v1/agent/memory` is not built) |
 | `GET/POST/DELETE /v1/agent/skills…` | skills |
 | `PUT/DELETE /v1/agent/messages/{id}/feedback` | "Useful / Not useful" under an answer (ADR 0068 AG-D13) |
-| `/v1/admin/agent/*` | Leo in the admin panel: the operator's threads and turns, read-only toolsets over platform aggregates (ADR 0068 AG-D5) |
+| `/v1/admin/agent/*` | Leo in the admin panel: the operator's threads, turns and cards; operator toolsets over every account's data, each read of a conversation audited, and the admin panel's operations on cards (ADR 0068 AG-D5, ADR 0098 LO-D6) |
 
 The full contract — turn body, refusals, page shapes — is in the [agent plan](../../plan/slices/agent.md) §3.3.
 

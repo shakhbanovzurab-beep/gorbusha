@@ -21,6 +21,10 @@ from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels.agent_history import HISTORY, history_tool
+from gorbusha.features.orders.channels.agent_marketplace import (
+    MARKETPLACE_ORDER_TOOLS,
+    marketplace_order_tools,
+)
 from gorbusha.features.orders.channels.agent_purchase import purchase_tools
 from gorbusha.features.orders.channels.agent_purchase_specs import PURCHASE_TOOLS
 from gorbusha.features.orders.channels.agent_tools import ORDERS_TOOLS, order_tools
@@ -87,6 +91,7 @@ def _agent_tools(services: CoreServices) -> tuple[AgentTool, ...]:
         *order_tools(*parts),
         *purchase_tools(*parts),
         history_tool(services.transactions, services.ports),
+        *marketplace_order_tools(services.transactions),
     )
 
 
@@ -96,6 +101,6 @@ ORDERS: Final = FeatureModule(
     models=ORDERS_MODELS,
     events=ORDERS_EVENTS,
     account_data=(ORDERS_ACCOUNT_DATA,),
-    agent_tools=(*ORDERS_TOOLS, *PURCHASE_TOOLS, HISTORY),
+    agent_tools=(*ORDERS_TOOLS, *PURCHASE_TOOLS, HISTORY, *MARKETPLACE_ORDER_TOOLS),
     requires=(MARKET_STOCK, MARKET_OFFERS, PUBLIC_ACCOUNTS, ACCOUNT_AVATAR_URLS),
 )

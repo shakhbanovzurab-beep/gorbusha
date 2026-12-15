@@ -8,7 +8,8 @@ providers allow no dot), and its schema is measured once. Reads, egress, cabinet
 writes are offered; a write's call becomes a card through the Action Gateway (step 9a), never
 an effect, and an egress call waits
 for its card once the run is tainted (step 13b). A tool behind a switch the person turned off,
-or an entitlement their plan lacks, is never offered; `platform` goes to the operator alone (AG-D5).
+or an entitlement their plan lacks, is never offered; an operator tool goes to the operator alone
+(AG-D5, ADR 0098 LO-D6).
 """
 
 from collections.abc import Mapping
@@ -60,13 +61,13 @@ class Gates:
     switches_on: frozenset[str]
     # None — тариф не читался: ни один инструмент не требует возможности тарифа.
     capabilities: frozenset[str] | None = None
-    # Ход оператора платформы: только набор `platform` (AG-D5); человеку он не предлагается.
+    # Ход оператора платформы: только инструменты оператора (AG-D5, LO-D6); человеку — ни один.
     operator: bool = False
 
     def admit(self, spec: ToolSpec[Any, Any]) -> bool:
         """Whether the tool may be offered: to this caller, its switch on, its entitlement in
         the plan."""
-        if not offered_to(spec.toolset, spec.name, operator=self.operator):
+        if not offered_to(spec, operator=self.operator):
             return False
         if spec.switch is not None and spec.switch not in self.switches_on:
             return False

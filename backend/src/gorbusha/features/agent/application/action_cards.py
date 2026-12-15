@@ -39,7 +39,8 @@ from gorbusha.features.agent.domain.actions import (
     public_status,
 )
 from gorbusha.features.agent.domain.friction import Friction, screen_only
-from gorbusha.features.agent.domain.spaces import personal_space
+from gorbusha.features.agent.domain.operator import OPERATOR_LANGUAGE, is_operator
+from gorbusha.features.agent.domain.spaces import PLATFORM_SPACE, personal_space
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from gorbusha.features.workspaces.contracts import WORKSPACE_READER
@@ -81,6 +82,7 @@ def card_of(
         "taint": record.taint_sources[0] if record.taint_sources else None,
         "suspicious": record.taint >= Taint.SUSPICIOUS,
         "auto": record.approved_via == ApprovedVia.AUTO.value,
+        "operator": is_operator(record.user_id),
         "preview": {
             "kind": "fields",
             "fields": [{"label": label, "value": value} for label, value in rendered.fields],
@@ -125,9 +127,7 @@ class ActionCards:
                 record,
                 self.rendered(items_of(record)[0], language),
                 (
-                    personal_space(language)
-                    if record.org_id is None
-                    else spaces.get(record.org_id, EMPTY),
+                    _space(record, language, spaces),
                     invalidated(self._catalog, items_of(record)),
                 ),
             )
@@ -158,6 +158,8 @@ class ActionCards:
         return next((wording for wording in found.spec.previews if wording.key == key), None)
 
     async def _language(self, session: AsyncSession, user_id: UUID) -> str:
+        if is_operator(user_id):
+            return OPERATOR_LANGUAGE
         profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, user_id)
         return profile.language if profile is not None else FALLBACK_LANGUAGE
 
@@ -166,3 +168,13 @@ class ActionCards:
             return {}
         facts = await self._ports.get(WORKSPACE_READER).workspaces(session, org_ids)
         return {org_id: fact.name for org_id, fact in facts.items()}
+
+
+def _space(record: AgentActionRecord, language: str, spaces: Mapping[UUID, str]) -> str:
+    """Where the card writes: the operator's Platform, the person's Personal space or a
+    workspace."""
+    if is_operator(record.user_id):
+        return PLATFORM_SPACE.get(language, PLATFORM_SPACE[FALLBACK_LANGUAGE])
+    if record.org_id is None:
+        return personal_space(language)
+    return spaces.get(record.org_id, EMPTY)

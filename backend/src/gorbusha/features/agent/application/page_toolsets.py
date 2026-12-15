@@ -28,6 +28,13 @@ STORE_SURFACE_TOOLSETS: Final[Mapping[str, tuple[str, ...]]] = {
     "orders": ("orders", "catalog"),
     "my-products": ("inventory", "analytics"),
 }
+# В админке (`/admin/<раздел>`) раздел приносит инструменты оператора (ADR 0098 LO-D6); человеку
+# они не предлагаются, сколько бы путь ни назвал.
+ADMIN_SURFACE_TOOLSETS: Final[Mapping[str, tuple[str, ...]]] = {
+    "dashboard": ("platform", "marketplace"), "plans": ("platform", "pricing"),
+    "support": ("support_desk",), "complaints": ("moderation",),
+    "users": ("oversight", "moderation"),
+}  # fmt: skip
 SUBJECT_TOOLSETS: Final[Mapping[SubjectKind, str]] = {
     SubjectKind.MEETING: "notes",
     SubjectKind.TASK: "tasks",
@@ -36,25 +43,32 @@ SUBJECT_TOOLSETS: Final[Mapping[SubjectKind, str]] = {
 }
 
 
+SURFACES: Final[Mapping[str, Mapping[str, tuple[str, ...]]]] = {
+    "app": SURFACE_TOOLSETS, "store": STORE_SURFACE_TOOLSETS, "admin": ADMIN_SURFACE_TOOLSETS,
+}  # fmt: skip
+CABINETS: Final = frozenset(SURFACES)
+
+
 def page_section(payload: TurnPayload) -> str:
-    """The cabinet section the turn was asked on (`/app/<section>`); empty for none."""
+    """The cabinet section the turn was asked on (`/app/<section>`, `/store/<section>`,
+    `/admin/<section>`); empty for none."""
     path = clean_path(payload.path)
     parts = path.strip("/").split("/") if path is not None else []
-    return parts[1] if len(parts) > 1 and parts[0] in {"app", "store"} else ""
+    return parts[1] if len(parts) > 1 and parts[0] in CABINETS else ""
 
 
 def surface_toolsets(payload: TurnPayload) -> frozenset[str]:
     """The toolsets the page brings: its section and the subject it shows."""
     names: set[str] = set()
     section = page_section(payload)
-    surfaces = STORE_SURFACE_TOOLSETS if _in_store(payload) else SURFACE_TOOLSETS
-    names.update(surfaces.get(section, ()))
+    names.update(SURFACES[_cabinet(payload)].get(section, ()))
     if payload.subject_kind is not None:
         names.add(SUBJECT_TOOLSETS[payload.subject_kind])
     return frozenset(names)
 
 
-def _in_store(payload: TurnPayload) -> bool:
-    """Whether the turn was asked in the store's cabinet (`/store/…`)."""
+def _cabinet(payload: TurnPayload) -> str:
+    """Which cabinet the turn was asked in: `app`, `store` or `admin`."""
     path = clean_path(payload.path)
-    return path is not None and path.strip("/").split("/", 1)[0] == "store"
+    first = path.strip("/").split("/", 1)[0] if path is not None else ""
+    return first if first in CABINETS else "app"

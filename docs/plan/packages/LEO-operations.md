@@ -97,13 +97,32 @@
 - The store's «Мои товары» page brings `inventory` and `analytics`.
 - **Tests:** `tests/features/inventory/test_agent_tools.py`.
 
-## 6. Package 5 — the administrator
+## 6. Package 5 — the administrator (done)
 
-- Read toolsets over every account: accounts with their figures, orders, sales, catalogues, the
-  messenger's conversations and people's Leo threads — each read of a person's content written to
-  the operator's audit.
-- Admin operations on cards: block and return accounts and people, support replies, complaints and
-  sanctions, plans and promo codes.
+- **Who gets what** (`core/agent_tools/operator.py`): a spec marked `operator` is offered to the
+  platform operator alone, never on MCP, and its write is never reversible — every one waits for a
+  card; `operator_only` refuses any other caller. `core/idempotency/operator_writes.py` binds an
+  admin operation as a write: the target and its name frozen at planning, one card wording per
+  operation, the operation once per idempotency key.
+- `oversight`: `oversight.people` (identity), `oversight.leo_threads` and `oversight.leo_thread`
+  (agent; read in the person's transaction with `leo_threads_listed` / `leo_thread_read`),
+  `oversight.conversations` and `oversight.conversation` (messaging; one `conversation_read` row per
+  person whose words were shown). Migration `f8ac64020771` widens the audit log's actions.
+- `marketplace`: `marketplace.orders` and `marketplace.trade` (orders, read by the sweep role of
+  the agent worker), `marketplace.offers` (catalog).
+- `moderation`: `admin.block_account` / `admin.unblock_account` (workspaces),
+  `admin.block_person` / `admin.unblock_person` (identity), `moderation.complaints`,
+  `moderation.complaint`, `admin.settle_complaint`, `admin.sanction` (complaints).
+- `support_desk`: `support_desk.tickets`, `support_desk.ticket`, `admin.reply_ticket`.
+- `pricing`: `admin.create_promo`, `admin.switch_promo` (billing). Plans stay read-only for Leo.
+- Admin pages bring their toolsets (`/admin/support` → `support_desk`, `/admin/complaints` →
+  `moderation`, `/admin/users` → `oversight` and `moderation`, `/admin/dashboard` → `platform` and
+  `marketplace`, `/admin/plans` → `platform` and `pricing`); the operator's cards are decided under
+  `/v1/admin/agent/actions`; the policy names the new scope.
+- **Tests:** every operator tool's guard, audit rows and once-per-key execution on a real database;
+  the audit log accepts every action; the operator's four channels of untrusted text in the
+  injection corpus and the safety suite; the cabinet decides an operator's card under the admin's
+  routes.
 
 ## 7. Gates of every package
 

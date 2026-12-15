@@ -28,6 +28,10 @@ from gorbusha.features.messaging.application.realtime import MessageTopics
 from gorbusha.features.messaging.application.seal_sweep import SealSweep
 from gorbusha.features.messaging.application.tickets import Tickets
 from gorbusha.features.messaging.application.transcripts import MessageTranscripts, SpeechParts
+from gorbusha.features.messaging.channels.agent_oversight import (
+    OVERSIGHT_MESSAGING_TOOLS,
+    oversight_messaging_tools,
+)
 from gorbusha.features.messaging.channels.agent_specs import MESSAGING_TOOLS
 from gorbusha.features.messaging.channels.agent_tools import messaging_tools
 from gorbusha.features.messaging.channels.agent_write_to import WRITE_TO, write_to_tool
@@ -127,6 +131,9 @@ def _agent_tools(
     return (
         *messaging_tools(conversations, messages, *parts),
         write_to_tool((conversations, messages, items), services.transactions, services.ports),
+        *oversight_messaging_tools(
+            (conversations, messages), services.transactions, services.ports
+        ),
     )
 
 
@@ -136,7 +143,7 @@ MESSAGING: Final = FeatureModule(
     models=MESSAGING_MODELS,
     events=MESSAGING_EVENTS,
     account_data=(MESSAGING_ACCOUNT_DATA,),
-    agent_tools=(*MESSAGING_TOOLS, WRITE_TO),
+    agent_tools=(*MESSAGING_TOOLS, WRITE_TO, *OVERSIGHT_MESSAGING_TOOLS),
     settings=(MessagingSettings,),
     requires=(PUBLIC_ACCOUNTS, ACCOUNT_AVATAR_URLS),
 )

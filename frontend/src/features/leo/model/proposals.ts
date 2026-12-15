@@ -6,6 +6,7 @@ import { digestProposalDecided } from "@/features/chats/model/digests";
 import { apiErrorDescription } from "@/lib/api/error-description";
 import { ApiError } from "@/lib/api/errors";
 
+import { agentApi, operatorRoutes } from "../api/agent-api";
 import { proposalsApi } from "../api/proposals-api";
 import type { DecidedProposal, LeoProposal } from "../domain/proposals";
 import { markBusy, proposalArrived, receiveCard } from "./proposal-store";
@@ -20,9 +21,9 @@ import { followRun } from "./run-follower";
 type Words = { failed: string };
 
 /** Карточку решили в другом месте — на другом экране или голосом: её итог виден здесь, а «Нужны вы» перечитывается. */
-export async function rereadCard(id: string) {
+export async function rereadCard(id: string, operator = false) {
   try {
-    receiveCard(await proposalsApi.card(id));
+    receiveCard(await (operator ? proposalsApi.operatorCard(id) : proposalsApi.card(id)));
   } catch (error) {
     // «Нужны вы» всё равно перечитается и уберёт карточку, если она уже не ждёт.
     console.warn("Leo: решённую карточку не удалось перечитать", error);
@@ -40,7 +41,9 @@ async function decide(proposal: LeoProposal, request: () => Promise<DecidedPropo
     return runId;
   } catch (error) {
     toast.error(words.failed, { description: apiErrorDescription(error) });
-    if (error instanceof ApiError && error.code === "action_not_pending") await rereadCard(proposal.id);
+    if (error instanceof ApiError && error.code === "action_not_pending") {
+      await rereadCard(proposal.id, proposal.operator === true);
+    }
     return null;
   } finally {
     markBusy(proposal.id, false);
@@ -50,7 +53,7 @@ async function decide(proposal: LeoProposal, request: () => Promise<DecidedPropo
 /** «Одобрить»: для правки текста — только выбранные замены. Поток прогона ведёт эпилог. */
 export async function approveProposal(proposal: LeoProposal, acceptedChanges: number[] | undefined, words: Words) {
   const runId = await decide(proposal, () => proposalsApi.approve(proposal, acceptedChanges), words);
-  if (runId !== null) void followRun(runId, proposal.id);
+  if (runId !== null) void followRun(runId, proposal.id, proposal.operator ? operatorRoutes : agentApi);
 }
 
 /** «Отклонить»: прогон закрывается без эпилога, его заметку покажет история. */

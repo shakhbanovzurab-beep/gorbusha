@@ -96,7 +96,7 @@ function conversationRoutes(base: RoutesBase) {
 /** Маршруты одного разговора с Leo: человека или оператора. */
 export type AgentRoutes = ReturnType<typeof conversationRoutes>;
 
-/** Оператор платформы в админке: его разговоры — данные платформы, без оценок, вложений и карточек. */
+/** Оператор платформы в админке: его разговоры — данные платформы, без оценок и вложений; карточки — свои. */
 export const operatorRoutes: AgentRoutes = conversationRoutes("/v1/admin/agent");
 
 export const agentApi = {

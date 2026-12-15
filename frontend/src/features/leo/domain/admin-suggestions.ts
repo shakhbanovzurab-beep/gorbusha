@@ -1,8 +1,8 @@
 /*
  * Leo's words in the admin panel: its ready-made questions and how its panel names the platform. The admin
  * panel is written in Russian only, so they live here rather than in the message catalogs (see docs/i18n.md).
- * The questions are only those the operator's Leo can answer from its `platform` tools (agent step 16):
- * AI spend and its forecast, OpenRouter's balance, plans and promo codes, accounts, and answer ratings.
+ * The questions are those the operator's Leo answers with its tools (agent step 16, ADR 0098 LO-D6): the platform's
+ * figures, every account's trade and correspondence, support tickets, complaints and promo codes.
  */
 
 const ADMIN_DEFAULT = [
@@ -16,7 +16,7 @@ const ADMIN_BY_PREFIX: readonly { prefix: string; suggestions: string[] }[] = [
     prefix: "/admin/dashboard",
     suggestions: [
       "Сводка: расходы на ИИ, аккаунты и подписчики",
-      "Сколько новых аккаунтов за неделю?",
+      "Какие поставщики продали больше всех за месяц?",
       "Спрогнозируй расходы на ИИ на месяц",
     ],
   },
@@ -24,9 +24,17 @@ const ADMIN_BY_PREFIX: readonly { prefix: string; suggestions: string[] }[] = [
     prefix: "/admin/users",
     suggestions: [
       "Сколько аккаунтов зарегистрировалось за 30 дней?",
-      "Сколько аккаунтов в каждом доме данных?",
+      "Найди человека по имени и покажи его аккаунт",
       "Сколько аккаунтов заморожено или ждёт удаления?",
     ],
+  },
+  {
+    prefix: "/admin/support",
+    suggestions: ["Какие обращения ждут ответа?", "Разбери самое старое открытое обращение"],
+  },
+  {
+    prefix: "/admin/complaints",
+    suggestions: ["Какие жалобы новые?", "Разбери последнюю жалобу и предложи решение"],
   },
   {
     prefix: "/admin/ai-models",
@@ -47,6 +55,6 @@ export const adminSuggestions = (pathname: string) =>
 export const PLATFORM_PLACE = {
   label: "Платформа",
   scope:
-    "Отвечаю по сводным данным платформы: расходам на ИИ, тарифам и промокодам, аккаунтам и оценкам ответов. " +
-    "Ничьих писем, заметок и файлов я здесь не вижу.",
+    "Вижу данные платформы: заказы и обороты поставщиков и магазинов, их переписку, разговоры людей с Leo, " +
+    "обращения и жалобы. Каждое чтение переписки пишется в журнал аудита; действия — только на карточке.",
 };

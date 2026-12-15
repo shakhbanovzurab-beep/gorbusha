@@ -16,6 +16,7 @@ import httpx
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.billing.application.account_data import ACCOUNT_DATA, BillingAccountData
 from gorbusha.features.billing.application.account_seats import AccountSeats
 from gorbusha.features.billing.application.catalogue import Catalogue
@@ -32,6 +33,7 @@ from gorbusha.features.billing.application.registration_payments import (
 from gorbusha.features.billing.application.sales import SalesInquiries
 from gorbusha.features.billing.application.subscription_ledger import SubscriptionLedger
 from gorbusha.features.billing.application.tokens import TokenSettlement, TokenStanding
+from gorbusha.features.billing.channels.agent_promos import PROMO_TOOLS, promo_tools
 from gorbusha.features.billing.channels.agent_tools import BILLING_TOOLS, billing_tools
 from gorbusha.features.billing.channels.http.admin_plans import build_admin_plans_router
 from gorbusha.features.billing.channels.http.admin_promo_codes import (
@@ -132,7 +134,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 ACCOUNT_DATA_HANDLERS.bind(BillingAccountData(services.transactions)),
             ),
             cost_settlements=(TokenSettlement(snapshots, business),),
-            agent_tools=billing_tools(views, standing),
+            agent_tools=(
+                *billing_tools(views, standing),
+                *promo_tools(
+                    codes, (services.transactions, ActionItems(services.effects, services.outbox))
+                ),
+            ),
         )
 
 
@@ -161,7 +168,7 @@ BILLING = FeatureModule(
     settings=(BillingSettings,),
     account_data=(ACCOUNT_DATA,),
     monitors=BILLING_MONITORS,
-    agent_tools=BILLING_TOOLS,
+    agent_tools=(*BILLING_TOOLS, *PROMO_TOOLS),
     models=(
         TariffRecord,
         PromoCodeRecord,

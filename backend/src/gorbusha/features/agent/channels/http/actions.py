@@ -3,10 +3,12 @@
 A card (`LeoProposal`) is what the person decides with, in their language: the title and the
 labelled fields its slice words, the space, the origin, how it can be undone, whether it asks
 for a careful decision, the label of the text the run read before it, its state and its
-times, and the nonce a decision carries. `GET /v1/agent/actions?status=` lists the person's
-cards newest first by cursor — "Needs you" reads `status=proposed` — and `GET …/{id}` reads
-one. `approve` answers within 20 s with the action's end, or `executing` when it takes longer —
-the end follows as `action.updated` on the run's stream — with the run that resumes after it.
+times, and the nonce a decision carries. The operator's cards are the same routes under
+`/v1/admin/agent/actions`, behind the admin's session (ADR 0098 LO-D6).
+`GET /v1/agent/actions?status=` lists the person's cards newest first by cursor — "Needs you"
+reads `status=proposed` — and `GET …/{id}` reads one. `approve` answers within 20 s with the
+action's end, or `executing` when it takes longer — the end follows as `action.updated` on the
+run's stream — with the run that resumes after it.
 Errors use the platform's envelope: `action_not_found` (404: no card of the person by that id)
 and `action_not_pending` (409: the card no longer waits, or it is not the one the person saw).
 """
@@ -19,12 +21,12 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import Field
 
 from gorbusha.core.pagination.page import Page, PageParameters
-from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.action_decisions import ActionDecisions
 from gorbusha.features.agent.application.action_inbox import ActionInbox
+from gorbusha.features.agent.channels.http.callers import Mount
 from gorbusha.features.agent.channels.http.shapes import Out, Strict
 from gorbusha.features.agent.domain.actions import NONCE_BYTES, PublicStatus
-from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.identity.contracts import Principal
 
 # Nonce — token_urlsafe(16): 22 символа; запас на смену длины.
 NONCE_MAX = NONCE_BYTES * 4
@@ -80,6 +82,13 @@ class ProposalOut(Out):
             "undone, in a run that read nothing from outside (ADR 0098)."
         ),
     )
+    operator: bool = Field(
+        default=False,
+        description=(
+            "The platform operator's card, decided under `/v1/admin/agent/actions` (ADR 0098 "
+            "LO-D6)."
+        ),
+    )
     preview: PreviewOut
     status: PublicStatus
     outcome: str | None = Field(description="The code of an item that did not succeed.")
@@ -99,13 +108,11 @@ class DecidedOut(ProposalOut):
     run_id: UUID | None = Field(description="The run whose stream carries the outcome.")
 
 
-def build_actions_router(
-    services: tuple[ActionDecisions, ActionInbox], ports: PortDirectory
-) -> APIRouter:
-    """The routes of the person's cards."""
+def build_actions_router(services: tuple[ActionDecisions, ActionInbox], mount: Mount) -> APIRouter:
+    """The routes of the cards of the mount's caller: a person's, or the operator's."""
     decisions, inbox = services
-    router = APIRouter(prefix="/v1/agent/actions", tags=["agent"])
-    person = Annotated[Principal, Depends(bearer_principal(ports))]
+    router = APIRouter(prefix=f"{mount.prefix}/actions", tags=list(mount.tags))
+    person = Annotated[Principal, Depends(mount.caller)]
 
     @router.get("")
     async def list_actions(

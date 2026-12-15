@@ -8,7 +8,7 @@ and the model has to load it.
 
 import asyncio
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any, Final
@@ -103,7 +103,9 @@ PROBE_WORDING: Final = PreviewWording(
     fields=(PreviewField("count", dict.fromkeys(LANGUAGES, "Tasks")),),
 )
 # Пробное чтение платформы: набор оператора (AG-D5), человеку не предлагается никогда.
-PLATFORM_PROBE: Final = read("platform.probe", Gates(step_detail=None))
+PLATFORM_PROBE: Final = replace(
+    read("platform.probe", Gates(step_detail=None)), operator=True, mcp=False
+)
 # Пробный поиск в сети: выход наружу за переключателем, со своей карточкой.
 WEB_LOOKUP: Final = ToolSpec(
     name="web.lookup", toolset="web", description="Probe egress.", input=Query, output=Found,

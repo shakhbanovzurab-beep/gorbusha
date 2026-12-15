@@ -11,7 +11,7 @@ loudly instead of quietly answering with an error.
 """
 
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import UUID
 
@@ -93,12 +93,15 @@ class EvalTools:
         self._stage = stage
 
     def bind(self, specs: Iterable[ToolSpec[Any, Any]]) -> tuple[AgentTool, ...]:
-        """A tool for each spec: a write planned and never applied unless executed."""
+        """A tool for each spec: a write planned and never applied unless executed. An operator
+        tool is staged for the scenario's person like any other: the suites test what a turn
+        does with its answer; the registry's own tests keep it from people (LO-D6)."""
+        staged = [replace(spec, operator=False) if spec.operator else spec for spec in specs]
         return tuple(
             self._write(spec)
             if spec.effect is ToolEffect.WRITE
             else ReadTool(spec, self._run(spec))
-            for spec in specs
+            for spec in staged
         )
 
     def _staged(

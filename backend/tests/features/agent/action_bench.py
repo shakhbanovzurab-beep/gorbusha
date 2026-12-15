@@ -31,6 +31,7 @@ from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.run_resumption import ResumePayload
 from gorbusha.features.agent.channels.http.actions import build_actions_router
+from gorbusha.features.agent.channels.http.callers import person_mount
 from gorbusha.features.agent.infrastructure.action_metrics import ActionMetrics
 from gorbusha.features.identity.contracts import AUTHENTICATOR
 from tests.core.web.probe_app import build_probe_app, client_of
@@ -140,7 +141,9 @@ async def action_bench(turn_bench: TurnBench) -> AsyncIterator[ActionBench]:
     ports = PortDirectory()
     ports.install([AUTHENTICATOR.bind(BearerOfTheTest())])
     inbox = ActionInbox(transactions, cards)
-    app = build_probe_app(extra=(build_actions_router((decisions, inbox), ports),)).app
+    app = build_probe_app(
+        extra=(build_actions_router((decisions, inbox), person_mount(ports)),)
+    ).app
     async with client_of(app) as http:
         yield ActionBench(
             turn_bench, http, execution, queue, (queue, paused, metrics), registry, judging

@@ -20,6 +20,6 @@ DRAW_IMAGE: Final = ToolSpec(
         "of numbers: the reports already give one."
     ),
     input=DrawImageIn, output=DrawImageOut, effect=ToolEffect.READ, cost_class=CostClass.METERED,
-    timeout=timedelta(seconds=100), step_detail="caption",
+    timeout=timedelta(seconds=100), step_detail="caption", operator=True, mcp=False,
 )  # fmt: skip
 IMAGE_TOOLS: Final = (DRAW_IMAGE,)

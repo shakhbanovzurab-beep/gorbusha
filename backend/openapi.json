@@ -30398,6 +30398,307 @@
         }
       }
     },
+    "/v1/agent/actions": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "List Actions",
+        "description": "A page of the person's cards, newest first.",
+        "operationId": "list_actions_v1_agent_actions_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PublicStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only cards in this state.",
+              "title": "Status"
+            },
+            "description": "Only cards in this state."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Items per page, at most the maximum.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Items per page, at most the maximum."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The next_cursor of the previous page; absent for the first page.",
+              "title": "Cursor"
+            },
+            "description": "The next_cursor of the previous page; absent for the first page."
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ProposalOut_"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agent/actions/{action_id}": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Get Action",
+        "description": "One of the person's cards.",
+        "operationId": "get_action_v1_agent_actions__action_id__get",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Action Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agent/actions/{action_id}/approve": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Approve Action",
+        "description": "Approve the card; its outcome within 20 s, or `executing`.",
+        "operationId": "approve_action_v1_agent_actions__action_id__approve_post",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Action Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecidedOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agent/actions/{action_id}/reject": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Reject Action",
+        "description": "Reject the card; nothing is changed.",
+        "operationId": "reject_action_v1_agent_actions__action_id__reject_post",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Action Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecidedOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/agent/threads": {
       "get": {
         "tags": [
@@ -31108,14 +31409,14 @@
         }
       }
     },
-    "/v1/agent/actions": {
+    "/v1/admin/agent/actions": {
       "get": {
         "tags": [
-          "agent"
+          "admin"
         ],
         "summary": "List Actions",
         "description": "A page of the person's cards, newest first.",
-        "operationId": "list_actions_v1_agent_actions_get",
+        "operationId": "list_actions_v1_admin_agent_actions_get",
         "parameters": [
           {
             "name": "status",
@@ -31169,19 +31470,20 @@
             "description": "The next_cursor of the previous page; absent for the first page."
           },
           {
-            "name": "authorization",
-            "in": "header",
+            "name": "gorbusha_admin",
+            "in": "cookie",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 256
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Authorization"
+              "title": "Gorbusha Admin"
             }
           }
         ],
@@ -31209,14 +31511,14 @@
         }
       }
     },
-    "/v1/agent/actions/{action_id}": {
+    "/v1/admin/agent/actions/{action_id}": {
       "get": {
         "tags": [
-          "agent"
+          "admin"
         ],
         "summary": "Get Action",
         "description": "One of the person's cards.",
-        "operationId": "get_action_v1_agent_actions__action_id__get",
+        "operationId": "get_action_v1_admin_agent_actions__action_id__get",
         "parameters": [
           {
             "name": "action_id",
@@ -31229,19 +31531,20 @@
             }
           },
           {
-            "name": "authorization",
-            "in": "header",
+            "name": "gorbusha_admin",
+            "in": "cookie",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 256
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Authorization"
+              "title": "Gorbusha Admin"
             }
           }
         ],
@@ -31269,14 +31572,14 @@
         }
       }
     },
-    "/v1/agent/actions/{action_id}/approve": {
+    "/v1/admin/agent/actions/{action_id}/approve": {
       "post": {
         "tags": [
-          "agent"
+          "admin"
         ],
         "summary": "Approve Action",
         "description": "Approve the card; its outcome within 20 s, or `executing`.",
-        "operationId": "approve_action_v1_agent_actions__action_id__approve_post",
+        "operationId": "approve_action_v1_admin_agent_actions__action_id__approve_post",
         "parameters": [
           {
             "name": "action_id",
@@ -31289,19 +31592,20 @@
             }
           },
           {
-            "name": "authorization",
-            "in": "header",
+            "name": "gorbusha_admin",
+            "in": "cookie",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 256
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Authorization"
+              "title": "Gorbusha Admin"
             }
           }
         ],
@@ -31339,14 +31643,14 @@
         }
       }
     },
-    "/v1/agent/actions/{action_id}/reject": {
+    "/v1/admin/agent/actions/{action_id}/reject": {
       "post": {
         "tags": [
-          "agent"
+          "admin"
         ],
         "summary": "Reject Action",
         "description": "Reject the card; nothing is changed.",
-        "operationId": "reject_action_v1_agent_actions__action_id__reject_post",
+        "operationId": "reject_action_v1_admin_agent_actions__action_id__reject_post",
         "parameters": [
           {
             "name": "action_id",
@@ -31359,19 +31663,20 @@
             }
           },
           {
-            "name": "authorization",
-            "in": "header",
+            "name": "gorbusha_admin",
+            "in": "cookie",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 256
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Authorization"
+              "title": "Gorbusha Admin"
             }
           }
         ],
@@ -43839,6 +44144,12 @@
             "description": "Leo made this change itself, without a card to approve: a change that can be undone, in a run that read nothing from outside (ADR 0098).",
             "default": false
           },
+          "operator": {
+            "type": "boolean",
+            "title": "Operator",
+            "description": "The platform operator's card, decided under `/v1/admin/agent/actions` (ADR 0098 LO-D6).",
+            "default": false
+          },
           "preview": {
             "$ref": "#/components/schemas/PreviewOut"
           },
@@ -43917,6 +44228,7 @@
           "taint",
           "suspicious",
           "auto",
+          "operator",
           "preview",
           "status",
           "outcome",
@@ -58070,6 +58382,12 @@
             "description": "Leo made this change itself, without a card to approve: a change that can be undone, in a run that read nothing from outside (ADR 0098).",
             "default": false
           },
+          "operator": {
+            "type": "boolean",
+            "title": "Operator",
+            "description": "The platform operator's card, decided under `/v1/admin/agent/actions` (ADR 0098 LO-D6).",
+            "default": false
+          },
           "preview": {
             "$ref": "#/components/schemas/PreviewOut"
           },
@@ -58135,6 +58453,7 @@
           "taint",
           "suspicious",
           "auto",
+          "operator",
           "preview",
           "status",
           "outcome",

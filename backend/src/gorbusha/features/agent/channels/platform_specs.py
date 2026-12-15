@@ -155,7 +155,7 @@ def platform_spec[I: BaseModel, O: BaseModel](
     return ToolSpec(
         name=f"{PLATFORM_TOOLSET}.{name}", toolset=PLATFORM_TOOLSET, description=description,
         input=models[0], output=models[1], effect=ToolEffect.READ, timeout=TIMEOUT,
-        step_detail=detail,
+        step_detail=detail, operator=True, mcp=False,
     )  # fmt: skip
 
 

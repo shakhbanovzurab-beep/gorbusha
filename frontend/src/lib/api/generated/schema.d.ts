@@ -6255,6 +6255,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agent/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Actions
+         * @description A page of the person's cards, newest first.
+         */
+        get: operations["list_actions_v1_agent_actions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/actions/{action_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Action
+         * @description One of the person's cards.
+         */
+        get: operations["get_action_v1_agent_actions__action_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/actions/{action_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Action
+         * @description Approve the card; its outcome within 20 s, or `executing`.
+         */
+        post: operations["approve_action_v1_agent_actions__action_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/actions/{action_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Action
+         * @description Reject the card; nothing is changed.
+         */
+        post: operations["reject_action_v1_agent_actions__action_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/agent/threads": {
         parameters: {
             query?: never;
@@ -6387,7 +6467,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/agent/actions": {
+    "/v1/admin/agent/actions": {
         parameters: {
             query?: never;
             header?: never;
@@ -6398,7 +6478,7 @@ export interface paths {
          * List Actions
          * @description A page of the person's cards, newest first.
          */
-        get: operations["list_actions_v1_agent_actions_get"];
+        get: operations["list_actions_v1_admin_agent_actions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6407,7 +6487,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/agent/actions/{action_id}": {
+    "/v1/admin/agent/actions/{action_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -6418,7 +6498,7 @@ export interface paths {
          * Get Action
          * @description One of the person's cards.
          */
-        get: operations["get_action_v1_agent_actions__action_id__get"];
+        get: operations["get_action_v1_admin_agent_actions__action_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6427,7 +6507,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/agent/actions/{action_id}/approve": {
+    "/v1/admin/agent/actions/{action_id}/approve": {
         parameters: {
             query?: never;
             header?: never;
@@ -6440,14 +6520,14 @@ export interface paths {
          * Approve Action
          * @description Approve the card; its outcome within 20 s, or `executing`.
          */
-        post: operations["approve_action_v1_agent_actions__action_id__approve_post"];
+        post: operations["approve_action_v1_admin_agent_actions__action_id__approve_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/agent/actions/{action_id}/reject": {
+    "/v1/admin/agent/actions/{action_id}/reject": {
         parameters: {
             query?: never;
             header?: never;
@@ -6460,7 +6540,7 @@ export interface paths {
          * Reject Action
          * @description Reject the card; nothing is changed.
          */
-        post: operations["reject_action_v1_agent_actions__action_id__reject_post"];
+        post: operations["reject_action_v1_admin_agent_actions__action_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10556,6 +10636,12 @@ export interface components {
              * @default false
              */
             auto: boolean;
+            /**
+             * Operator
+             * @description The platform operator's card, decided under `/v1/admin/agent/actions` (ADR 0098 LO-D6).
+             * @default false
+             */
+            operator: boolean;
             preview: components["schemas"]["PreviewOut"];
             status: components["schemas"]["PublicStatus"];
             /**
@@ -16168,6 +16254,12 @@ export interface components {
              * @default false
              */
             auto: boolean;
+            /**
+             * Operator
+             * @description The platform operator's card, decided under `/v1/admin/agent/actions` (ADR 0098 LO-D6).
+             * @default false
+             */
+            operator: boolean;
             preview: components["schemas"]["PreviewOut"];
             status: components["schemas"]["PublicStatus"];
             /**
@@ -34305,6 +34397,151 @@ export interface operations {
             };
         };
     };
+    list_actions_v1_agent_actions_get: {
+        parameters: {
+            query?: {
+                /** @description Only cards in this state. */
+                status?: components["schemas"]["PublicStatus"] | null;
+                /** @description Items per page, at most the maximum. */
+                limit?: number;
+                /** @description The next_cursor of the previous page; absent for the first page. */
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProposalOut_"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_action_v1_agent_actions__action_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_action_v1_agent_actions__action_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecidedOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_action_v1_agent_actions__action_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecidedOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_threads_v1_admin_agent_threads_get: {
         parameters: {
             query: {
@@ -34631,7 +34868,7 @@ export interface operations {
             };
         };
     };
-    list_actions_v1_agent_actions_get: {
+    list_actions_v1_admin_agent_actions_get: {
         parameters: {
             query?: {
                 /** @description Only cards in this state. */
@@ -34641,11 +34878,11 @@ export interface operations {
                 /** @description The next_cursor of the previous page; absent for the first page. */
                 cursor?: string | null;
             };
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -34669,16 +34906,16 @@ export interface operations {
             };
         };
     };
-    get_action_v1_agent_actions__action_id__get: {
+    get_action_v1_admin_agent_actions__action_id__get: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
                 action_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -34702,16 +34939,16 @@ export interface operations {
             };
         };
     };
-    approve_action_v1_agent_actions__action_id__approve_post: {
+    approve_action_v1_admin_agent_actions__action_id__approve_post: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
                 action_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -34739,16 +34976,16 @@ export interface operations {
             };
         };
     };
-    reject_action_v1_agent_actions__action_id__reject_post: {
+    reject_action_v1_admin_agent_actions__action_id__reject_post: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
                 action_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
         };
         requestBody: {
             content: {

@@ -167,7 +167,7 @@ def test_today_s_catalog_outgrows_the_room_so_the_router_ranks_what_is_left() ->
     reads: Counter[str] = Counter()
     for spec in specs:
         # Ход человека: наборы оператора платформы (`platform`, `images`) ему не предлагаются.
-        if spec.effect in OFFERED_EFFECTS and offered_to(spec.toolset, spec.name, operator=False):
+        if spec.effect in OFFERED_EFFECTS and offered_to(spec, operator=False):
             schema: dict[str, JsonValue] = {
                 "name": wire_name(spec.name), "description": spec.description,
                 "parameters": spec.input_schema(),

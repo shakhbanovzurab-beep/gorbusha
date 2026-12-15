@@ -13,6 +13,7 @@ from PIL import Image
 from prometheus_client import CollectorRegistry
 
 from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.operator import operator_only
 from gorbusha.core.agent_tools.results import ToolErrorCode
 from gorbusha.core.agent_tools.sources import ArtifactKind, ArtifactRef
 from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, PlatformAccount, Provider
@@ -30,7 +31,6 @@ from gorbusha.features.agent.application.tool_round import artifact_of
 from gorbusha.features.agent.channels.http.callers import operator_mount
 from gorbusha.features.agent.channels.http.images import build_images_router
 from gorbusha.features.agent.channels.http.threads import ARTIFACTS, ImageArtifactOut
-from gorbusha.features.agent.channels.platform_tools import operator_only
 from gorbusha.features.agent.domain.operator import OPERATOR_ID, operator_scope
 from gorbusha.features.agent.domain.threads import ScopeKind, ThreadScope
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord

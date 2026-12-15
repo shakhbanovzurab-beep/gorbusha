@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api/errors";
 
-import { agentApi } from "../api/agent-api";
+import { type AgentRoutes, agentApi } from "../api/agent-api";
 import { isTerminal } from "../domain/run-events";
 import { onCardEvent } from "./card-events";
 import { endEpilogue, queueEpilogueEvent, startEpilogue } from "./epilogues";
@@ -21,9 +21,9 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type Reading = { seq: number; pausedOn: string | null };
 type Outcome = "ended" | "waiting" | "gone";
 
-async function readOnce(runId: string, actionId: string, reading: Reading): Promise<Outcome> {
+async function readOnce(runId: string, actionId: string, reading: Reading, routes: AgentRoutes): Promise<Outcome> {
   try {
-    const stream = await agentApi.resume(runId, reading.seq, new AbortController().signal);
+    const stream = await routes.resume(runId, reading.seq, new AbortController().signal);
     const ended = await readRun(stream, (event) => {
       reading.seq = event.seq;
       if (event.kind === "run.paused") reading.pausedOn = event.data.action_id;
@@ -40,8 +40,11 @@ async function readOnce(runId: string, actionId: string, reading: Reading): Prom
   }
 }
 
-/** Вести поток прогона одобренной карточки до конца эпилога; повторный вызов для того же прогона не нужен. */
-export async function followRun(runId: string, actionId: string): Promise<void> {
+/**
+ * Вести поток прогона одобренной карточки до конца эпилога; повторный вызов для того же прогона не нужен. Прогон
+ * оператора читается его маршрутами.
+ */
+export async function followRun(runId: string, actionId: string, routes: AgentRoutes = agentApi): Promise<void> {
   if (following.has(runId)) return;
   following.add(runId);
   startEpilogue(runId);
@@ -49,7 +52,7 @@ export async function followRun(runId: string, actionId: string): Promise<void> 
   try {
     for (const pause of [0, ...PAUSES_MS]) {
       if (pause > 0) await sleep(pause);
-      if ((await readOnce(runId, actionId, reading)) !== "waiting") return;
+      if ((await readOnce(runId, actionId, reading, routes)) !== "waiting") return;
     }
   } finally {
     following.delete(runId);

@@ -15,7 +15,10 @@ export type ProposalStatus =
   | "outcome_unknown";
 
 /** Откуда просьба: чат, поручение (errand) или внешний клиент через MCP. */
-export type ProposalOrigin = { kind: "thread" | "errand" | "mcp"; app: string | null };
+export type ProposalOrigin = {
+  kind: "thread" | "errand" | "mcp";
+  app: string | null;
+};
 
 /** Можно ли отыграть назад: отменить, компенсировать или нельзя совсем. */
 export type Reversibility = "reversible" | "compensable" | "irreversible";
@@ -25,7 +28,11 @@ export type DiffSegment = { type: "equal"; text: string } | { type: "change"; re
 
 /** Превью считает сервер, а не модель: поля действия или правки текста. */
 export type ProposalPreview =
-  | { kind: "fields"; fields: { label: string; value: string }[]; body: string | null }
+  | {
+      kind: "fields";
+      fields: { label: string; value: string }[];
+      body: string | null;
+    }
   | { kind: "diff"; target: string; segments: DiffSegment[] };
 
 export type LeoProposal = {
@@ -45,6 +52,8 @@ export type LeoProposal = {
   suspicious?: boolean;
   /** Leo внёс обратимую правку сам, без карточки (ADR 0098): карточка приходит уже решённой. */
   auto?: boolean;
+  /** Карточка оператора платформы в админке: решается его маршрутами (ADR 0098 LO-D6). */
+  operator?: boolean;
   preview: ProposalPreview;
   status: ProposalStatus;
   /** Код неудачи пункта действия (`not_found`, `timeout` …), когда оно не удалось целиком. */

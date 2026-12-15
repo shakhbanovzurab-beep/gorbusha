@@ -24,6 +24,7 @@ from gorbusha.features.identity.application.passwords import Passwords, Password
 from gorbusha.features.identity.application.profile import AVATAR_PREFIX, Profiles
 from gorbusha.features.identity.application.sessions import Sessions
 from gorbusha.features.identity.application.sign_in import SignIn, SignInServices
+from gorbusha.features.identity.channels.agent_admin import ADMIN_PEOPLE_TOOLS
 from gorbusha.features.identity.channels.agent_tools import ACCOUNT_TOOLS, account_tools
 from gorbusha.features.identity.channels.http.cookies import CookiePolicy
 from gorbusha.features.identity.channels.http.desktop import build_desktop_router
@@ -211,7 +212,7 @@ IDENTITY: Final = FeatureModule(
     production_checks=(identity_secrets_safe,),
     settings=(IdentitySettings,),
     account_data=(IDENTITY_ACCOUNT_DATA,),
-    agent_tools=ACCOUNT_TOOLS,
+    agent_tools=(*ACCOUNT_TOOLS, *ADMIN_PEOPLE_TOOLS),
     objectives=SIGN_IN_OBJECTIVES,
     monitors=IDENTITY_MONITORS,
     requires=(ACCOUNT_READER, REGISTRATION_ACCOUNTS),

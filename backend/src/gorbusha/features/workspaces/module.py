@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.workspaces.application.account_avatars import AccountAvatars
 from gorbusha.features.workspaces.application.account_data import OWNER, WorkspacesAccountData
 from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
@@ -25,6 +26,10 @@ from gorbusha.features.workspaces.application.registration_accounts import (
 )
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.application.team import Team as TeamService
+from gorbusha.features.workspaces.channels.agent_admin import (
+    ADMIN_ACCOUNT_TOOLS,
+    admin_account_tools,
+)
 from gorbusha.features.workspaces.channels.agent_stores import STORES_TOOLS, stores_tools
 from gorbusha.features.workspaces.channels.consumers import AccountWindow
 from gorbusha.features.workspaces.channels.file_consumers import DeletedFiles
@@ -122,7 +127,14 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ),
             build_admin_accounts_router(admin_accounts, services.ports),
         ),
-        agent_tools=stores_tools(services.transactions, services.ports),
+        agent_tools=(
+            *stores_tools(services.transactions, services.ports),
+            *admin_account_tools(
+                services.transactions,
+                admin_accounts,
+                ActionItems(services.effects, services.outbox),
+            ),
+        ),
         task_handlers=task_handlers(services.transactions, checks),
         periodic_jobs=PERIODIC_JOBS,
         subscriptions=(
@@ -157,7 +169,7 @@ WORKSPACES = FeatureModule(
     name="workspaces",
     build=build,
     account_data=(ACCOUNT_DATA,),
-    agent_tools=STORES_TOOLS,
+    agent_tools=(*STORES_TOOLS, *ADMIN_ACCOUNT_TOOLS),
     monitors=WORKSPACES_MONITORS,
     models=(
         Organization,
