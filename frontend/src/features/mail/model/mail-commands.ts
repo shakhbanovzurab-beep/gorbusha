@@ -17,6 +17,8 @@ export function useSyncNow(onError: () => void) {
 
 /** Ящик аккаунта, открытого до появления почты, создаётся при первом визите. */
 export const ensureMailbox = () => mailApi.ensureMailbox();
+/** Попросить провайдера снова: ящик создаётся заново (или получает новый пароль), если его не было. */
+export const retryMailbox = () => mailApi.retryMailbox();
 
 /** Черновик сервера в окне письма. */
 export const openSavedDraft = (id: string) => draftsApi.get(id).then(composer.load);

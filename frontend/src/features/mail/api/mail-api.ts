@@ -20,6 +20,7 @@ export type ListQuery = MailFilters & {
 export const mailApi = {
   mailbox: () => dataOf(apiClient.GET("/v1/mail/mailbox", { headers: headers() })),
   ensureMailbox: () => dataOf(apiClient.POST("/v1/mail/mailbox", { headers: headers() })),
+  retryMailbox: () => dataOf(apiClient.POST("/v1/mail/mailbox/retry", { headers: headers() })),
   folders: () => dataOf(apiClient.GET("/v1/mail/folders", { headers: headers() })),
   labels: () => dataOf(apiClient.GET("/v1/mail/labels", { headers: headers() })),
   counts: () => dataOf(apiClient.GET("/v1/mail/counts", { headers: headers() })),

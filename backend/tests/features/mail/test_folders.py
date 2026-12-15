@@ -47,3 +47,34 @@ async def test_subfolders_are_created_kept_by_sync_and_renamed_with_their_parent
     assert (own[projects.id].name, own[projects.id].leaf) == ("Дела/Проекты", "Проекты")
     assert own[projects.id].parent_id == work.id
     assert refused.value.code == "folder_has_subfolders"
+
+
+async def test_a_folder_moves_under_another_parent_and_back_to_the_top(
+    db: DatabaseAccess, valkey: Redis
+) -> None:
+    org_id, _ = await account(db)
+    mailbox = server()
+    organizing = MailOrganizing(db.transactions, MemoryGate(db, mailbox, locks_of(valkey)))
+    reads = MailReads(db.transactions, UNUSED_OBJECTS)
+    clients = await organizing.create_folder(org_id, FolderWanted("Clients"))
+    archive = await organizing.create_folder(org_id, FolderWanted("Old"))
+    nested = await organizing.create_folder(org_id, FolderWanted("2024", parent_id=archive.id))
+
+    await organizing.change_folder(
+        org_id, archive.id, FolderChange(move=True, parent_id=clients.id)
+    )
+    moved = {item.id: item for item in await reads.folders(org_id)}
+    on_server = set(mailbox.folders)
+    with pytest.raises(AppError) as looped:
+        await organizing.change_folder(
+            org_id, clients.id, FolderChange(move=True, parent_id=nested.id)
+        )
+    await organizing.change_folder(org_id, archive.id, FolderChange(move=True, parent_id=None))
+    back = {item.id: item for item in await reads.folders(org_id)}
+
+    assert (moved[archive.id].name, moved[archive.id].parent_id) == ("Clients/Old", clients.id)
+    assert moved[nested.id].name == "Clients/Old/2024"
+    assert {"Clients/Old", "Clients/Old/2024"} <= on_server
+    assert looped.value.code == "folder_move_into_itself"
+    assert (back[archive.id].name, back[archive.id].parent_id) == ("Old", None)
+    assert (back[nested.id].name, back[nested.id].parent_id) == ("Old/2024", archive.id)

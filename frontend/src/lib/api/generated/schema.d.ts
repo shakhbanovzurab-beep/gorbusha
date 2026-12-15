@@ -1139,7 +1139,7 @@ export interface paths {
         head?: never;
         /**
          * Change Folder
-         * @description Rename a folder of the person's own, or change its icon or colour.
+         * @description Rename or move a folder of the person's own, or change its icon or colour.
          */
         patch: operations["change_folder_v1_mail_folders__folder_id__patch"];
         trace?: never;
@@ -13193,7 +13193,10 @@ export interface components {
             /** Parent Id */
             parent_id?: string | null;
         };
-        /** MailFolderEditBody */
+        /**
+         * MailFolderEditBody
+         * @description What changes; `parent_id` moves the folder, and null moves it to the top level.
+         */
         MailFolderEditBody: {
             /** Name */
             name?: string | null;
@@ -13201,6 +13204,8 @@ export interface components {
             icon?: ("folder" | "briefcase" | "star" | "heart" | "flag" | "bookmark" | "receipt" | "truck" | "package" | "users" | "tag" | "archive") | null;
             /** Color */
             color?: ("gray" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink") | null;
+            /** Parent Id */
+            parent_id?: string | null;
         };
         /** MailFolderOut */
         MailFolderOut: {

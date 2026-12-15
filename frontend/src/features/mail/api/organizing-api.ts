@@ -20,7 +20,10 @@ export const organizingApi = {
         body: { name: looks.name, icon: looks.icon, color: looks.color, parent_id: looks.parentId },
       }),
     ),
-  editFolder: (folder_id: string, body: { name?: string; icon?: FolderIcon; color?: LabelColor }) =>
+  editFolder: (
+    folder_id: string,
+    body: { name?: string; icon?: FolderIcon; color?: LabelColor; parent_id?: string | null },
+  ) =>
     dataOf(
       apiClient.PATCH("/v1/mail/folders/{folder_id}", { headers: headers(), params: { path: { folder_id } }, body }),
     ),

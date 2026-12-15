@@ -47,6 +47,9 @@ class FolderChange:
     name: str | None = None
     icon: str | None = None
     color: str | None = None
+    # Перенос: `move` включает его, `parent_id` — новая папка-родитель или None для верхнего уровня.
+    move: bool = False
+    parent_id: UUID | None = None
 
 
 class MailOrganizing:
@@ -128,19 +131,26 @@ class MailOrganizing:
         return folder_facts(row)
 
     async def change_folder(self, org_id: UUID, folder_id: UUID, change: FolderChange) -> None:
-        """Rename a folder on the server, or change only its icon or colour on the platform."""
+        """Rename or move a folder on the server, or change only its icon or colour."""
         row = await self._folder(org_id, folder_id)
-        if change.name is not None:
-            await self._rename(org_id, row, _folder_name(change.name))
+        if change.name is not None or change.move:
+            await self._relocate(org_id, row, change)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             found = await session.get(Folder, folder_id)
             if found is not None:
                 found.icon = change.icon or found.icon
                 found.color = change.color or found.color
 
-    async def _rename(self, org_id: UUID, row: Folder, leaf: str) -> None:
-        head, cut, _ = row.remote_name.rpartition(row.separator)
-        remote = head + cut + encode_folder(leaf)
+    async def _relocate(self, org_id: UUID, row: Folder, change: FolderChange) -> None:
+        """The folder's new server path under its old or new parent; subfolders follow it."""
+        head, cut, old_leaf = row.remote_name.rpartition(row.separator)
+        leaf = old_leaf if change.name is None else encode_folder(_folder_name(change.name))
+        prefix, parent_id = head + cut, row.parent_id
+        if change.move:
+            parent = await self._new_parent(org_id, row, change.parent_id)
+            prefix = "" if parent is None else parent.remote_name + parent.separator
+            parent_id = None if parent is None else parent.id
+        remote = prefix + leaf
         if remote == row.remote_name:
             return
 
@@ -149,15 +159,31 @@ class MailOrganizing:
 
         await self._gate.imap(org_id, lambda client: client.run(work))
         old = row.remote_name + row.separator
-        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            inside = select(Folder).where(
-                Folder.org_id == org_id,
-                (Folder.id == row.id) | Folder.remote_name.startswith(old, autoescape=True),
-            )
-            # Сервер переименовал и вложенные папки: их пути меняются тем же префиксом.
-            for found in await session.scalars(inside):
-                found.remote_name = remote + found.remote_name[len(row.remote_name) :]
-                found.name = decode_folder(found.remote_name)[:200]
+        try:
+            async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+                inside = select(Folder).where(
+                    Folder.org_id == org_id,
+                    (Folder.id == row.id) | Folder.remote_name.startswith(old, autoescape=True),
+                )
+                # Сервер переносит и вложенные папки: их пути меняются тем же префиксом.
+                for found in await session.scalars(inside):
+                    found.remote_name = remote + found.remote_name[len(row.remote_name) :]
+                    found.name = decode_folder(found.remote_name)[:200]
+                    if found.id == row.id:
+                        found.parent_id = parent_id
+                await session.flush()
+        except IntegrityError as error:
+            raise AppError("folder_exists", HTTPStatus.CONFLICT) from error
+
+    async def _new_parent(self, org_id: UUID, row: Folder, parent_id: UUID | None) -> Folder | None:
+        """The folder to move into; never the folder itself or one inside it."""
+        if parent_id is None:
+            return None
+        parent = await self._folder(org_id, parent_id)
+        inside = parent.remote_name.startswith(row.remote_name + row.separator)
+        if parent.id == row.id or inside:
+            raise AppError("folder_move_into_itself", HTTPStatus.CONFLICT)
+        return parent
 
     async def delete_folder(self, org_id: UUID, folder_id: UUID) -> None:
         row = await self._folder(org_id, folder_id)

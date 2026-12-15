@@ -11,7 +11,7 @@ import { ContextMenuItem } from "@/components/ui/context-menu-items";
 import { SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar-menu";
 import { SidebarGroup, SidebarGroupAction, SidebarGroupLabel } from "@/components/ui/sidebar-sections";
 
-import { folderTree, LABEL_TEXT } from "../../domain/places";
+import { folderTree, folderWithInside, LABEL_TEXT } from "../../domain/places";
 import type { FolderIcon, LabelColor, MailFolder } from "../../domain/types";
 import { mailRoute, useMailPlace } from "../../model/mail-route";
 import { useFolders } from "../../model/queries";
@@ -27,7 +27,8 @@ export function SidebarFolders() {
   const folders = useFolders();
   const organizing = useOrganizing();
   const [request, setRequest] = useState<FolderRequest | null>(null);
-  const tree = folderTree((folders.data ?? []).filter((item) => item.role === "other"));
+  const own = (folders.data ?? []).filter((item) => item.role === "other");
+  const tree = folderTree(own);
 
   const create = (parentId: string | null) =>
     setRequest({ mode: "create", looks: { ...NEW_FOLDER, parentId }, onSubmit: organizing.createFolder });
@@ -48,13 +49,14 @@ export function SidebarFolders() {
             onEdit={() =>
               setRequest({
                 mode: "edit",
+                exclude: folderWithInside(own, folder.id),
                 looks: {
                   name: folder.leaf,
                   icon: folder.icon as FolderIcon,
                   color: folder.color as LabelColor,
                   parentId: folder.parent_id,
                 },
-                onSubmit: (looks) => organizing.editFolder(folder.id, looks),
+                onSubmit: (looks) => organizing.editFolder(folder.id, looks, folder.parent_id),
               })
             }
             onDelete={() => void organizing.deleteFolder(folder.id)}

@@ -170,9 +170,12 @@ class MailFolderBody(MailStrict):
 
 
 class MailFolderEditBody(MailStrict):
+    """What changes; `parent_id` moves the folder, and null moves it to the top level."""
+
     name: str | None = Field(default=None, min_length=1, max_length=100)
     icon: FolderIcon | None = None
     color: Color | None = None
+    parent_id: UUID | None = None
 
 
 class MailContactOut(BaseModel):

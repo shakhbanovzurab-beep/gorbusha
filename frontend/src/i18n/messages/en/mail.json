@@ -25,8 +25,7 @@
   },
   "mailbox": {
     "provisioning": "The mailbox is being set up",
-    "failed": "The mailbox is unavailable",
-    "reason": "Reason: {code}. Mail will start working as soon as the mailbox is ready."
+    "failed": "The mailbox is unavailable"
   },
   "search": {
     "placeholder": "Search mail",
@@ -161,7 +160,8 @@
     "labelDeleted": "Label deleted",
     "folderDeleted": "Folder deleted",
     "nameTaken": "That name is already taken",
-    "folderHasSubfolders": "Delete or move its subfolders first"
+    "folderHasSubfolders": "Delete or move its subfolders first",
+    "folderMoveIntoItself": "A folder can’t be moved into itself or into one of its subfolders"
   },
   "title": "Mail"
 }

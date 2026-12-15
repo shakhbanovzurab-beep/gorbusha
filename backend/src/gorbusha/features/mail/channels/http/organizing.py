@@ -61,8 +61,9 @@ def build_organizing_router(
     async def change_folder(
         who: Annotated[MailAccess, Depends(access)], folder_id: UUID, body: MailFolderEditBody
     ) -> None:
-        """Rename a folder of the person's own, or change its icon or colour."""
-        change = FolderChange(body.name, body.icon, body.color)
+        """Rename or move a folder of the person's own, or change its icon or colour."""
+        moving = "parent_id" in body.model_fields_set
+        change = FolderChange(body.name, body.icon, body.color, moving, body.parent_id)
         await mail.organizing.change_folder(who.account_id, folder_id, change)
 
     @router.delete("/folders/{folder_id}", status_code=HTTPStatus.NO_CONTENT)

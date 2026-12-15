@@ -104,6 +104,9 @@ def _code(status: int) -> str:
         return "provider_refused"
     if status == 429:
         return "provider_busy"
+    if status == 404:
+        # Ящика у провайдера нет (удалён в панели или не был создан): его создаёт повтор.
+        return "mailbox_missing"
     return "provider_error"
 
 

@@ -32,7 +32,10 @@ attachments were uploaded but never sent, and Leo's "reading" was keyword rules.
    sync is serialised by the lock `mail.sync.{org}` and messages are unique per folder and UID.
 3. **One repair of the provider password.** On `AUTHENTICATIONFAILED` the gate sets a new
    password through the Timeweb API under a lock, once, and retries; a second failure is an
-   explicit `mailbox_auth_failed` error, never a silent empty inbox.
+   explicit `mailbox_auth_failed` error, never a silent empty inbox. A mailbox the provider no
+   longer has is `mailbox_missing`; the cabinet explains every failure in words and offers
+   "Create the mailbox again" (`POST /v1/mail/mailbox/retry`), which creates it anew at the
+   same address.
 4. **HTML is sanitised on the server and shown in a sandbox.** `nh3` (ammonia) keeps formatting,
    tables, quotes and inline `cid:` pictures and drops scripts, handlers, forms and unsafe
    styles; the cabinet renders the result in an `<iframe sandbox>` without `allow-scripts` and
@@ -48,7 +51,9 @@ attachments were uploaded but never sent, and Leo's "reading" was keyword rules.
    touch the mailbox; folders are created, renamed and deleted over IMAP and nest by the
    server's hierarchy separator, read from `LIST` (a folder keeps its full path as `name`, its
    parent and the separator). A folder's icon and colour are the platform's own columns and
-   never reach the server. A folder with subfolders is not deleted.
+   never reach the server. A folder moves under another of the person's folders or to the top
+   by one IMAP `RENAME`, its subfolders with it; never into itself. A folder with subfolders is
+   not deleted.
 7. **Leo reads each new message with the Leo model and a structured answer — amending Leo
    architecture §6.3.** The decision point `mail.triage` was planned on Jev (`choice`
    needs_you · fyi · low). Jev returns a label, not the reasons, the action, the deadline and
@@ -78,6 +83,5 @@ attachments were uploaded but never sent, and Leo's "reading" was keyword rules.
   mailboxes fall back to periodic sync without losing mail.
 - The cabinet needs `proxy_buffering off` and a long read timeout on `/v1/mail/events`.
 - A mail-specific Leo read costs a model call per new message, capped per account per day.
-- Not done in this package: several mailboxes per account, moving a folder under another
-  parent, a Leo agent tool for "Waiting for you", and the cabinet's translations beyond
+- Not done in this package: several mailboxes per account, a Leo agent tool for "Waiting for you", and the cabinet's translations beyond
   English and Russian (the owner's decision: Russian only for now).

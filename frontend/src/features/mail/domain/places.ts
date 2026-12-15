@@ -62,3 +62,22 @@ export function folderTree<T extends { id: string; parent_id: string | null; lea
   walk(null, 0);
   return ordered;
 }
+
+/** Папка и все вложенные в неё: в них нельзя перенести саму папку. */
+export function folderWithInside(
+  folders: readonly { id: string; parent_id: string | null }[],
+  id: string,
+): Set<string> {
+  const found = new Set([id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const folder of folders) {
+      if (folder.parent_id !== null && found.has(folder.parent_id) && !found.has(folder.id)) {
+        found.add(folder.id);
+        grew = true;
+      }
+    }
+  }
+  return found;
+}

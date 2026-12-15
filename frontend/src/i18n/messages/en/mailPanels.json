@@ -58,5 +58,22 @@
     "open": "Open calendar",
     "empty": "Nothing planned for this day",
     "error": "Couldn’t load the calendar"
+  },
+  "mailbox": {
+    "wait": "The mail provider is creating the mailbox. This usually takes under a minute.",
+    "retry": "Create the mailbox again",
+    "retryFailed": "The mailbox couldn’t be created. Try again in a minute.",
+    "unknown": "Error code: {code}. Try creating the mailbox again.",
+    "reasons": {
+      "mailbox_missing": "The mail provider has no such mailbox: it was deleted or never created. Create it again — the address stays the same.",
+      "mailbox_auth_failed": "The mail server doesn’t accept the mailbox password. Create the mailbox again to restore access.",
+      "provider_error": "The mail provider returned an error. Try creating the mailbox again.",
+      "provider_unreachable": "The mail provider isn’t responding. Try again in a minute.",
+      "provider_busy": "The mail provider is busy. Try again in a minute.",
+      "provider_refused": "The mail provider refused access. Contact the platform administrator.",
+      "provider_unavailable": "Mail isn’t connected on the platform. Contact the platform administrator.",
+      "provision_failed": "The mailbox couldn’t be created. Try again.",
+      "mailbox_taken": "The mailbox address is already taken. Contact the platform administrator."
+    }
   }
 }

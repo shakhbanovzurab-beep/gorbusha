@@ -15,6 +15,7 @@ from gorbusha.features.mail.application.provisioning import MailboxProvisioner
 from gorbusha.features.mail.contracts import MailboxOutcome, MailboxRequest
 from gorbusha.features.mail.infrastructure.connections import MailboxTransport
 from gorbusha.features.mail.infrastructure.records import Mailbox
+from gorbusha.features.mail.infrastructure.timeweb import MailProviderRefusedError, TimewebMail
 from gorbusha.features.mail.settings import TimewebMailSettings
 from tests.features.orders.test_send import seed
 from tests.harness.database_access import DatabaseAccess
@@ -143,3 +144,16 @@ async def test_without_a_provider_no_name_passes(db: DatabaseAccess) -> None:
     async with httpx.AsyncClient() as client:
         mailboxes = MailboxProvisioner(db.transactions, TimewebMailSettings(), keys(), client)
         assert await mailboxes.vet("sales") == "provider_unavailable"
+
+
+async def test_a_mailbox_the_provider_lost_is_reported_as_missing() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"error_code": "mail_not_found"})
+
+    async with httpx.AsyncClient(
+        base_url="https://api.timeweb.cloud", transport=httpx.MockTransport(handler)
+    ) as client:
+        with pytest.raises(MailProviderRefusedError) as refused:
+            await TimewebMail(client, "token", "gorbusha.tech").set_password("khamza", "secret")
+
+    assert refused.value.code == "mailbox_missing"

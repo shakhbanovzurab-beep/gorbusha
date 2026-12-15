@@ -17,8 +17,10 @@ import { FOLDER_ICONS } from "./folder-icons";
 import { IconAndColorFields, ParentField } from "./folder-looks-fields";
 
 export type FolderRequest = {
-  /** Новая папка выбирает, куда вложиться; у существующей меняются имя, иконка и цвет. */
+  /** Новая папка выбирает, куда вложиться; существующая меняет имя, иконку, цвет и родителя. */
   mode: "create" | "edit";
+  /** Папки, в которые нельзя вложить: сама папка и всё внутри неё. */
+  exclude?: ReadonlySet<string>;
   looks: FolderLooks;
   onSubmit: (looks: FolderLooks) => void;
 };
@@ -92,13 +94,11 @@ function FolderForm({
             dir="auto"
           />
         </Field>
-        {creating ? (
-          <ParentField
-            value={looks.parentId}
-            folders={parents}
-            onChange={(parentId) => setLooks((current) => ({ ...current, parentId }))}
-          />
-        ) : null}
+        <ParentField
+          value={looks.parentId}
+          folders={request.exclude ? parents.filter(({ folder }) => !request.exclude?.has(folder.id)) : parents}
+          onChange={(parentId) => setLooks((current) => ({ ...current, parentId }))}
+        />
       </FieldGroup>
       <Button type="submit" size="lg" className="w-full" disabled={!looks.name.trim()}>
         {creating ? t("submitCreate") : t("submitEdit")}

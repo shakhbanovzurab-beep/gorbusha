@@ -21,6 +21,7 @@ export function useOrganizing() {
       .catch((error: unknown) => {
         const code = (error as { code?: string }).code;
         if (code === "folder_has_subfolders") toast.error(t("folderHasSubfolders"));
+        else if (code === "folder_move_into_itself") toast.error(t("folderMoveIntoItself"));
         else toast.error(code === "label_exists" || code === "folder_exists" ? t("nameTaken") : t("actionFailed"));
       })
       .finally(refresh);
@@ -39,8 +40,16 @@ export function useOrganizing() {
       return run(() => organizingApi.deleteLabel(id), t("labelDeleted"));
     },
     createFolder: (looks: FolderLooks) => run(() => organizingApi.createFolder(looks)),
-    editFolder: (id: string, looks: FolderLooks) =>
-      run(() => organizingApi.editFolder(id, { name: looks.name, icon: looks.icon, color: looks.color })),
+    /** Правка папки; родитель отправляется, только если человек его сменил, — тогда папка переносится. */
+    editFolder: (id: string, looks: FolderLooks, parentBefore: string | null) =>
+      run(() =>
+        organizingApi.editFolder(id, {
+          name: looks.name,
+          icon: looks.icon,
+          color: looks.color,
+          ...(looks.parentId === parentBefore ? {} : { parent_id: looks.parentId }),
+        }),
+      ),
     deleteFolder: (id: string) => {
       leave(id);
       return run(() => organizingApi.deleteFolder(id), t("folderDeleted"));
