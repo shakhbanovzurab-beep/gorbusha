@@ -1,6 +1,7 @@
 /** Источник строки «Моих товаров»: закупка на платформе или ручное добавление. */
 export type ProductSource = "purchase" | "manual";
 export type StockFilter = "all" | "in" | "out";
+export type ProductRowAction = "move" | "markup" | "stock";
 
 export interface StoreProduct {
   id: string | null;

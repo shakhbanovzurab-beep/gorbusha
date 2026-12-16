@@ -27,12 +27,14 @@ from gorbusha.core.agent_tools.results import (
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
+from gorbusha.features.inventory.channels.agent_category_tools import category_tools
 from gorbusha.features.inventory.channels.agent_changes import MANUAL, edit_entry, target_of
+from gorbusha.features.inventory.channels.agent_scope import store_org
 from gorbusha.features.inventory.channels.agent_specs import (
     ADD,
     EDIT,
@@ -50,7 +52,6 @@ from gorbusha.features.inventory.channels.agent_specs import (
 )
 from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING
 from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft, ProductPatch
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -58,8 +59,9 @@ log = structlog.stdlib.get_logger(__name__)
 def _good(item: AssortmentItem) -> Good:
     return Good(
         id=item.id, product_id=item.product_id, sku=item.sku, name=item.name,
-        supplier=item.supplier_name, source=item.source, purchase_price=item.purchase_price,
-        retail_price=item.retail_price, stock=item.stock, sold=item.sold,
+        supplier=item.supplier_name, source=item.source, category=item.category,
+        purchase_price=item.purchase_price, retail_price=item.retail_price,
+        stock=item.stock, sold=item.sold,
     )  # fmt: skip
 
 
@@ -81,33 +83,40 @@ class _Inventory:
         self._ports = ports
         self._products, self._markups, self._items = parts
 
-    async def store(self, context: ToolContext) -> UUID | None:
-        org = context.scope.org_id
-        if org is None:
-            return None
-        async with self._transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-            facts = await self._ports.get(ACCOUNT_READER).account(session, org)
-        return org if facts is not None and facts.kind is AccountKind.STORE else None
-
     async def goods(self, arguments: ListGoods, context: ToolContext) -> ToolResult[Goods]:
-        org = await self.store(context)
+        org = await store_org(self._transactions, self._ports, context)
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        raw_category = arguments.category
+        uncategorized = raw_category is not None and not raw_category.strip()
         filters = AssortmentFilters(
-            query=arguments.query, stock=arguments.stock, limit=arguments.limit
+            query=arguments.query,
+            stock=arguments.stock,
+            category="" if uncategorized else (raw_category or ""),
+            uncategorized=uncategorized,
+            limit=arguments.limit,
+            cursor=arguments.cursor,
         )
-        page = await self._products.list(org, filters)
+        try:
+            page = await self._products.list(org, filters)
+        except AppError as error:
+            if error.code == "store_product_cursor_invalid":
+                return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="cursor")
+            raise
         markup = await self._markups.get(org)
         return ToolResult(
             Goods(
-                goods=[_good(item) for item in page.items], total=page.totals.count,
-                markup_kind=markup.kind, markup_value=markup.value,
+                goods=[_good(item) for item in page.items],
+                total=page.totals.count,
+                next_cursor=page.next_cursor,
+                markup_kind=markup.kind,
+                markup_value=markup.value,
             )
         )  # fmt: skip
 
     async def plan(self, arguments: object, context: ToolContext) -> PlannedEffect | ToolError:
         """Any of the four changes frozen with each good before and after."""
-        org = await self.store(context)
+        org = await store_org(self._transactions, self._ports, context)
         if org is None:
             return ToolError(ToolErrorCode.FORBIDDEN)
         try:
@@ -132,7 +141,12 @@ class _Inventory:
             return (
                 "add",
                 list(items),
-                [f"{i.sku} {i.name}: {i.retail_price} × {i.stock}" for i in arguments.items],
+                [
+                    f"{i.sku} {i.name}"
+                    + (f" [{i.category}]" if i.category else "")
+                    + f": {i.retail_price} × {i.stock}"
+                    for i in arguments.items
+                ],
             )
         goods = await self._products.assortment(org)
         if isinstance(arguments, RemoveGoods):
@@ -177,7 +191,7 @@ class _Inventory:
         self, planned: PlannedEffect, context: ToolContext, key: str
     ) -> ToolResult[Changed]:
         """Each good changed once; one refusal does not stop the rest."""
-        org = await self.store(context)
+        org = await store_org(self._transactions, self._ports, context)
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         action, entries = str(planned.data["action"]), _entries(planned)
@@ -215,23 +229,27 @@ class _Inventory:
         retail = entry.get("retail_price")
         price = None if retail is None else Decimal(str(retail))
         adjustment = entry.get("adjustment")
+        target = entry.get("new_category")
         if entry.get("row") is None:
             # Своих настроек у купленного товара нет: цены нет, коррекция нулевая.
-            settings = PurchaseSettings(
-                price, int(str(adjustment or 0)), str(entry.get("category") or "")
-            )
+            category = str(target if target is not None else entry.get("category") or "")
+            settings = PurchaseSettings(price, int(str(adjustment or 0)), category)
             await self._products.set_purchase_settings(
                 org, UUID(str(entry["product_id"])), settings
             )
             return
-        provided = frozenset(
+        provided = {
             name
             for name, value in (("retail_price", retail), ("stock_adjustment", adjustment))
             if value is not None
-        )
+        }
+        if target is not None:
+            provided.add("category")
         patch = ProductPatch(
-            provided, retail_price=price,
+            frozenset(provided),
+            retail_price=price,
             stock_adjustment=None if adjustment is None else int(str(adjustment)),
+            category=None if target is None else str(target),
         )  # fmt: skip
         await self._products.update(org, UUID(str(entry["row"])), patch)
 
@@ -244,6 +262,7 @@ def _draft(entry: dict[str, JsonValue]) -> ManualDraft:
     return ManualDraft(
         sku=str(entry["sku"]), name=str(entry["name"]),
         supplier_name=str(entry.get("supplier_name") or ""),
+        category=str(entry.get("category") or ""),
         purchase_price=money("purchase_price"), retail_price=money("retail_price"),
         stock=int(str(entry.get("stock") or 0)),
     )  # fmt: skip
@@ -252,12 +271,14 @@ def _draft(entry: dict[str, JsonValue]) -> ManualDraft:
 def inventory_tools(
     transactions: Transactions,
     ports: PortDirectory,
-    parts: tuple[StoreProducts, StoreMarkups, ActionItems],
+    parts: tuple[StoreProducts, StoreCategories, StoreMarkups, ActionItems],
 ) -> tuple[AgentTool, ...]:
-    """The bound read and writes of Leo's `inventory` toolset, for a store."""
-    inventory = _Inventory(transactions, ports, parts)
+    """The bound goods and category tools of Leo's `inventory` toolset, for a store."""
+    products, categories, markups, items = parts
+    inventory = _Inventory(transactions, ports, (products, markups, items))
     return (
         ReadTool(GOODS, inventory.goods),
         *(WriteTool(spec, inventory.plan, inventory.preview, inventory.execute)
           for spec in (EDIT, ADD, REMOVE, MARKUP)),
+        *category_tools(transactions, ports, (categories, products, items)),
     )  # fmt: skip

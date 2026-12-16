@@ -23,7 +23,7 @@ def target_of(
     manual: dict[UUID, AssortmentItem],
 ) -> AssortmentItem:
     """The good a change names: a bought one by product, a manual one by row."""
-    if change.retail_price is None and change.stock is None:
+    if change.retail_price is None and change.stock is None and change.category is None:
         raise ValueError
     item = bought.get(change.product_id) if change.product_id is not None else None
     if item is None and change.product_id is None and change.id is not None:
@@ -47,4 +47,10 @@ def edit_entry(item: AssortmentItem, change: GoodChange) -> tuple[JsonValue, Jso
     if change.stock is not None:
         entry["adjustment"] = adjustment(item, change.stock)
         parts.append(f"stock {item.stock} → {change.stock}")
+    if change.category is not None:
+        clean = change.category.strip()
+        if len(clean) > 120:
+            raise ValueError
+        entry["new_category"] = clean
+        parts.append(f"category {item.category or 'none'} → {clean or 'none'}")
     return entry, f"{item.name}: " + "; ".join(parts)

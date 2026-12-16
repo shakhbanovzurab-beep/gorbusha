@@ -10,6 +10,7 @@ interface Watchable {
 }
 
 const domains = new Map<string, Set<Watchable>>();
+const listeners = new Map<string, Set<() => void>>();
 
 /** Отнести ресурс к домену данных; возвращает тот же ресурс. */
 export function inDomain<R extends Watchable>(domain: string, resource: R): R {
@@ -19,10 +20,23 @@ export function inDomain<R extends Watchable>(domain: string, resource: R): R {
   return resource;
 }
 
-/** Перечитать показанные ресурсы этих доменов; незнакомый домен ничего не перечитывает. */
+/** Слушать изменения домена данных; возвращает отписку. */
+export function onDomainChange(domain: string, listener: () => void): () => void {
+  const known = listeners.get(domain) ?? new Set<() => void>();
+  listeners.set(domain, known);
+  known.add(listener);
+  return () => {
+    known.delete(listener);
+    if (known.size === 0) listeners.delete(domain);
+  };
+}
+
+/** Перечитать показанные ресурсы и подписчиков этих доменов; незнакомый домен ничего не перечитывает. */
 export function refreshDomains(changed: readonly string[]) {
-  for (const domain of new Set(changed))
+  for (const domain of new Set(changed)) {
     for (const resource of domains.get(domain) ?? []) void resource.refreshIfWatched();
+    for (const listener of listeners.get(domain) ?? []) listener();
+  }
 }
 
 /** Перечитать все показанные ресурсы всех доменов. */

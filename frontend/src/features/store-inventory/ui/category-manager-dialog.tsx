@@ -7,9 +7,8 @@ import { toast } from "sonner";
 
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { integer } from "@/features/store-portal/domain/format";
 
 import { addCategory, deleteCategory, type ProductCategory } from "../model/categories";
@@ -83,19 +82,15 @@ export function CategoryManagerDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>Категории товаров</DialogTitle>
-            <DialogDescription>
-              Создавайте категории, переименовывайте их и управляйте товарами в них.
-            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={create} className="flex items-end gap-2">
-            <div className="grid min-w-0 flex-1 gap-1.5">
-              <Label htmlFor="new-category-name">Новая категория</Label>
+          <form onSubmit={create} className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
               <Input
-                id="new-category-name"
+                aria-label="Название категории"
                 value={name}
                 maxLength={120}
                 onChange={(event) => setName(event.target.value)}

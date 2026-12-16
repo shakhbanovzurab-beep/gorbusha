@@ -21,6 +21,7 @@ class AssortmentFilters:
     query: str = ""
     stock: str = "all"
     category: str = ""
+    uncategorized: bool = False
     limit: int = DEFAULT_LIMIT
     cursor: str | None = None
 
@@ -53,7 +54,10 @@ def filter_items(
     category = filters.category.strip().casefold()
     visible: list[AssortmentItem] = []
     for item in items:
-        if category and item.category.strip().casefold() != category:
+        if filters.uncategorized:
+            if item.category.strip():
+                continue
+        elif category and item.category.strip().casefold() != category:
             continue
         if filters.stock == "in" and item.stock <= 0:
             continue

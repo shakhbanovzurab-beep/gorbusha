@@ -57,7 +57,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         agent_tools=inventory_tools(
             services.transactions,
             services.ports,
-            (products, markups, ActionItems(services.effects, services.outbox)),
+            (products, categories, markups, ActionItems(services.effects, services.outbox)),
         ),
     )
 

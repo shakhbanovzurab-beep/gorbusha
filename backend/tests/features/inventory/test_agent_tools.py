@@ -19,6 +19,7 @@ from gorbusha.core.agent_tools.spec import Reversibility
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.channels.agent_specs import (
     REMOVE,
@@ -54,7 +55,12 @@ class Tools:
                 STORE_SALES.bind(STORE_SALES_READER),
             ]
         )
-        parts = (products(db), StoreMarkups(db.transactions), action_items())
+        parts = (
+            products(db),
+            StoreCategories(db.transactions),
+            StoreMarkups(db.transactions),
+            action_items(),
+        )
         self._tools = {t.spec.name: t for t in inventory_tools(db.transactions, ports, parts)}
 
     def read(self, name: str) -> ReadTool[Any, Any]:

@@ -179,9 +179,11 @@ class StoreProducts:
             if row is None or row.org_id != org_id:
                 raise AppError("store_product_not_found", HTTPStatus.NOT_FOUND)
             if not row.manual:
-                forbidden = patch.provided - {"retail_price", "stock_adjustment"}
+                forbidden = patch.provided - {"retail_price", "stock_adjustment", "category"}
                 if forbidden:
                     raise AppError("store_product_settings_only", HTTPStatus.UNPROCESSABLE_ENTITY)
+                if "category" in patch.provided:
+                    row.category = (patch.category or "").strip()[:120]
             else:
                 if patch.stock_adjustment is not None and patch.stock_adjustment < 0:
                     raise AppError("store_product_stock_negative", HTTPStatus.UNPROCESSABLE_ENTITY)

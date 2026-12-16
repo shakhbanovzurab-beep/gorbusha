@@ -14,6 +14,11 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
+from gorbusha.features.inventory.channels.agent_category_specs import (
+    CATEGORIES,
+    CATEGORY,
+    DELETE_CATEGORY,
+)
 from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING
 
 TOOLSET: Final = "inventory"
@@ -30,7 +35,18 @@ class ListGoods(Strict):
     stock: Literal["all", "in", "out", "negative"] = Field(
         default="all", description="all, in stock, out of stock, or below zero."
     )
+    category: str | None = Field(
+        default=None,
+        max_length=120,
+        description="Only goods in this exact category; an empty string lists goods without a "
+        "category; null lists every category.",
+    )
     limit: int = Field(default=30, ge=1, le=100, description="How many goods to return.")
+    cursor: str | None = Field(
+        default=None,
+        max_length=4_000,
+        description="The next_cursor from the previous page; null for the first page.",
+    )
 
 
 class Good(BaseModel):
@@ -42,6 +58,7 @@ class Good(BaseModel):
     name: str = Field(description="Its name.")
     supplier: str = Field(description="Who it was bought from.")
     source: str = Field(description="bought on the platform, or manual.")
+    category: str = Field(description="Its category; an empty string means uncategorized.")
     purchase_price: Decimal | None = Field(description="What a unit cost the store.")
     retail_price: Decimal | None = Field(description="What the store sells a unit at.")
     stock: int = Field(description="Units on hand: bought − sold + correction.")
@@ -50,7 +67,10 @@ class Good(BaseModel):
 
 class Goods(BaseModel):
     goods: list[Good] = Field(description="The goods, as the page lists them.")
-    total: int = Field(description="How many goods match.")
+    total: int = Field(description="How many goods match the filters.")
+    next_cursor: str | None = Field(
+        description="Pass as cursor for the next page; null at the last page."
+    )
     markup_kind: str = Field(description="The store markup: percent or fixed.")
     markup_value: Decimal = Field(description="Its value; it prices goods with no retail price.")
 
@@ -60,18 +80,28 @@ class GoodChange(Strict):
 
     product_id: UUID | None = Field(default=None, description="A bought good's product_id.")
     id: UUID | None = Field(default=None, description="A manual item's id.")
+    category: str | None = Field(
+        default=None,
+        max_length=120,
+        description=(
+            "New category name; an empty string returns it to uncategorized; null keeps it."
+        ),
+    )
     retail_price: Decimal | None = Field(default=None, gt=0, description="New retail price.")
     stock: int | None = Field(default=None, ge=0, le=1_000_000, description="Units on hand now.")
 
 
 class EditGoods(Strict):
-    changes: list[GoodChange] = Field(min_length=1, max_length=50, description="The changes.")
+    changes: list[GoodChange] = Field(
+        min_length=1, max_length=100, description="The changes, up to 100 goods per call."
+    )
 
 
 class NewItem(Strict):
     sku: str = Field(min_length=1, max_length=80, description="Its SKU, unique in the store.")
     name: str = Field(min_length=1, max_length=300, description="Its name.")
     supplier_name: str = Field(default="", max_length=200, description="Where it comes from.")
+    category: str = Field(default="", max_length=120, description="Category; empty means none.")
     purchase_price: Decimal | None = Field(default=None, ge=0, description="Unit cost.")
     retail_price: Decimal | None = Field(default=None, gt=0, description="Retail price.")
     stock: int = Field(default=0, ge=0, le=1_000_000, description="Units on hand.")
@@ -116,26 +146,31 @@ GOODS: Final = ToolSpec(
     toolset=TOOLSET,
     description=(
         "List the store's own goods (the My products page): bought on the platform and added "
-        "by hand, with SKU, supplier, unit cost, retail price, units sold and on hand, and the "
-        "store markup that prices goods without a retail price. Filter by words and stock."
+        "by hand, with SKU, supplier, category, unit cost, retail price, units sold and on "
+        "hand, and the store markup that prices goods without a retail price. Filter by words, "
+        "stock and category (empty category lists uncategorized). Results are keyset-paged: "
+        "pass next_cursor as cursor until it is null to read the whole assortment; keep limit "
+        "at 50 or less for whole pages."
     ),
     input=ListGoods,
     output=Goods,
     effect=ToolEffect.READ,
-    result_budget=6_000,
+    result_budget=12_000,
     timeout=timedelta(seconds=10),
     step_detail="query",
 )
 EDIT: Final = _write(
     "inventory.edit",
-    "Change the retail price or the units on hand of up to 50 of the store's goods, a bought "
-    "good by product_id and a manual item by id, as inventory.products lists them.",
+    "Change the category, retail price or units on hand of up to 100 of the store's goods, a "
+    "bought good by product_id and a manual item by id, as inventory.products lists them; an "
+    "empty category returns a good to uncategorized. Repeat calls in batches for a big "
+    "assortment.",
     (EditGoods, Changed), Reversibility.REVERSIBLE,
 )  # fmt: skip
 ADD: Final = _write(
     "inventory.add",
-    "Add up to 20 items the store sells but did not buy on the platform, with SKU, name, cost, "
-    "retail price and units on hand.",
+    "Add up to 20 items the store sells but did not buy on the platform, with SKU, name, "
+    "category, cost, retail price and units on hand.",
     (AddGoods, Changed), Reversibility.REVERSIBLE,
 )  # fmt: skip
 REMOVE: Final = _write(
@@ -150,4 +185,13 @@ MARKUP: Final = _write(
     "Telegram showcase: a percent of the cost or a fixed sum per unit.",
     (SetMarkup, Changed), Reversibility.REVERSIBLE,
 )  # fmt: skip
-INVENTORY_TOOLS: Final = (GOODS, EDIT, ADD, REMOVE, MARKUP)
+INVENTORY_TOOLS: Final = (
+    GOODS,
+    EDIT,
+    ADD,
+    REMOVE,
+    MARKUP,
+    CATEGORIES,
+    CATEGORY,
+    DELETE_CATEGORY,
+)

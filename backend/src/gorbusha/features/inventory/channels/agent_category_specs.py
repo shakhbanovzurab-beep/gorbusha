@@ -1,0 +1,155 @@
+"""Leo's `inventory` category tools as the model sees them (ADR 0098 package 4).
+
+The store's categories and the goods filed into them: listing every category with its goods
+count, creating, renaming, moving, marking up, setting stock or deleting a category. A category
+edit is reversible and Leo makes it itself in a clean run; deleting a category cannot be undone
+and waits for the person's card.
+"""
+
+from datetime import timedelta
+from decimal import Decimal
+from typing import Final, Literal
+
+from pydantic import BaseModel, Field
+
+from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
+from gorbusha.features.inventory.channels.agent_category_words import (
+    CATEGORY_WORDING,
+    DELETE_WORDING,
+)
+
+TOOLSET: Final = "inventory"
+
+
+class Strict(BaseModel):
+    """Arguments the model sends: a field the schema lacks is refused."""
+
+    model_config = {"extra": "forbid"}
+
+
+class ListCategories(Strict):
+    """No arguments: lists every category of the store's goods."""
+
+
+class CategorySummary(BaseModel):
+    """One category and how many goods are filed into it."""
+
+    name: str = Field(description="The category name.")
+    goods: int = Field(description="How many goods are in this category.")
+
+
+class Categories(BaseModel):
+    """All categories of the store's own goods."""
+
+    categories: list[CategorySummary] = Field(
+        description="Every category, including empty ones, sorted by name."
+    )
+    uncategorized: int = Field(description="How many goods have no category.")
+    total: int = Field(description="How many goods the store has in total.")
+
+
+class CategoryArgs(Strict):
+    """One category action: create, rename, move, markup or stock."""
+
+    action: Literal["create", "rename", "move", "markup", "stock"] = Field(
+        description="The action to perform."
+    )
+    name: str = Field(
+        min_length=1,
+        max_length=120,
+        description="For create, the new category name; for other actions, the category to change.",
+    )
+    new_name: str | None = Field(
+        default=None, max_length=120, description="New name, for rename only."
+    )
+    destination: str | None = Field(
+        default=None,
+        max_length=120,
+        description="Target category, for move only; an empty string moves goods to uncategorized.",
+    )
+    markup_percent: Decimal | None = Field(
+        default=None,
+        ge=0,
+        le=10_000,
+        description="Markup over purchase price, for markup only.",
+    )
+    stock: int | None = Field(
+        default=None,
+        ge=0,
+        le=999_999,
+        description="New units on hand for every good, for stock only.",
+    )
+
+
+class CategoryChanged(BaseModel):
+    """What a category action did."""
+
+    action: str = Field(description="The action that ran.")
+    name: str = Field(description="Resulting or target category; empty for uncategorized.")
+    goods: int = Field(description="How many goods changed.")
+
+
+class DeleteCategory(Strict):
+    """The category to delete."""
+
+    name: str = Field(min_length=1, max_length=120, description="The category name to delete.")
+
+
+class CategoryDeleted(BaseModel):
+    """What deleting a category did."""
+
+    name: str = Field(description="The deleted category.")
+    goods: int = Field(description="How many goods moved to uncategorized.")
+
+
+CATEGORIES: Final = ToolSpec(
+    name="inventory.categories",
+    toolset=TOOLSET,
+    description=(
+        "List every category of the store's own goods, including empty ones, with how many "
+        "goods each holds, how many goods have no category and the total goods. Read this "
+        "before creating categories so existing names are reused, and use inventory.products "
+        "with category or an empty category to see a category's goods."
+    ),
+    input=ListCategories,
+    output=Categories,
+    effect=ToolEffect.READ,
+    result_budget=2_000,
+    timeout=timedelta(seconds=10),
+)
+CATEGORY: Final = ToolSpec(
+    name="inventory.edit_category",
+    toolset=TOOLSET,
+    description=(
+        "Create, rename, move, set markup or set stock for one of a store's product categories: "
+        "create adds a category (an existing name is returned, no duplicate); rename changes a "
+        "category and every good in it; move moves every good from the category to destination, "
+        "or to uncategorized when destination is empty; markup sets every good's retail price "
+        "from its purchase price; stock sets every good's units on hand. Call it again for "
+        "another category. Changes can be undone, so Leo makes them itself in a clean run."
+    ),
+    input=CategoryArgs,
+    output=CategoryChanged,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.REVERSIBLE,
+    invalidates=("inventory",),
+    result_budget=500,
+    timeout=timedelta(seconds=60),
+    previews=(CATEGORY_WORDING,),
+)
+DELETE_CATEGORY: Final = ToolSpec(
+    name="inventory.delete_category",
+    toolset=TOOLSET,
+    description=(
+        "Delete a store product category and move all its goods to uncategorized. The category "
+        "name disappears; this cannot be undone, so it waits for the person's card."
+    ),
+    input=DeleteCategory,
+    output=CategoryDeleted,
+    effect=ToolEffect.WRITE,
+    reversibility=Reversibility.IRREVERSIBLE,
+    invalidates=("inventory",),
+    result_budget=400,
+    timeout=timedelta(seconds=30),
+    previews=(DELETE_WORDING,),
+)

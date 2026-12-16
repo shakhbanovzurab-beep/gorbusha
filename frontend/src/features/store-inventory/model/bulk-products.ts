@@ -41,3 +41,17 @@ export async function bulkEditProducts(products: StoreProduct[], edit: BulkEditI
 export async function bulkRemoveProducts(products: StoreProduct[]): Promise<number> {
   return (await bulkDeleteProducts(bulkRefs(products))).deleted;
 }
+
+/** Applies one category action to a single row through the same bulk rules as selected products. */
+export async function editProduct(
+  product: StoreProduct,
+  edit: { category?: string; markupPercent?: number; stock?: number },
+): Promise<number> {
+  return bulkEditProducts([product], {
+    retailPriceSet: false,
+    retailPrice: null,
+    markupPercent: edit.markupPercent ?? null,
+    stock: edit.stock ?? null,
+    category: edit.category ?? null,
+  });
+}

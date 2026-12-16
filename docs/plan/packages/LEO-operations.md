@@ -89,13 +89,19 @@
 
 - A toolset `inventory` for the store (`inventory/channels/agent_*.py`): `inventory.products`
   reads «Мои товары» with stock, cost, retail price and the store markup; `inventory.edit` sets
-  retail prices and units on hand of up to 50 goods (the correction is worked out from bought and
-  sold, and only the named fields change); `inventory.add` adds manual items; `inventory.markup`
+  the category, retail price or units on hand of up to 100 goods (the correction is worked out
+  from bought and sold, and only the named fields change); `inventory.add` adds manual items; `inventory.markup`
   sets the store markup — all reversible, so Leo makes them itself in a clean run;
   `inventory.remove` deletes manual items or clears a bought good's own settings and always waits
   for a card.
 - The store's «Мои товары» page brings `inventory` and `analytics`.
-- **Tests:** `tests/features/inventory/test_agent_tools.py`.
+- Categories: `inventory.categories` lists categories with counts, `inventory.products` filters
+  by category and pages through large assortments with `next_cursor`, `inventory.edit_category`
+  creates, renames, moves, marks up or sets stock for a whole category, `inventory.edit` moves
+  goods between categories (including uncategorized) in batches up to 100, and
+  `inventory.delete_category` deletes a category on a card.
+- **Tests:** `tests/features/inventory/test_agent_tools.py`,
+  `tests/features/inventory/test_agent_categories.py`.
 
 ## 6. Package 5 — the administrator (done)
 

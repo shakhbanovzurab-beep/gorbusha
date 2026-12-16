@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
+import { useDomainRefresh } from "@/hooks/use-domain-refresh";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { useSearchParams } from "@/lib/navigation";
 
-import type { StockFilter, StoreProduct } from "../domain/product";
+import { type ProductRowAction, productKey, type StockFilter, type StoreProduct } from "../domain/product";
 import { loadCategories } from "../model/categories";
 import { loadProducts } from "../model/products";
 import { resultsStatus } from "../model/results-status";
@@ -16,6 +17,7 @@ import { useProductActions } from "../model/use-product-actions";
 import { useProductBulk } from "../model/use-product-bulk";
 import { CategoryManagerDialog } from "./category-manager-dialog";
 import { PriceImportDialog } from "./price-import-dialog";
+import { ProductActionDialog } from "./product-action-dialog";
 import { ProductForm } from "./product-form";
 import { ProductSheet } from "./product-sheet";
 import { ProductsBulkBar } from "./products-bulk-bar";
@@ -38,6 +40,7 @@ export function ProductsScreen() {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [managingCategories, setManagingCategories] = useState(false);
+  const [productAction, setProductAction] = useState<{ kind: ProductRowAction; product: StoreProduct } | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedQuery(query), 250);
@@ -62,6 +65,7 @@ export function ProductsScreen() {
     void categories.refetch();
     void products.refetch();
   };
+  useDomainRefresh("inventory", refreshCategories);
   const bulk = useProductBulk({ items, refresh: () => void products.refetch() });
 
   const actions = useProductActions({
@@ -107,7 +111,9 @@ export function ProductsScreen() {
           <ProductsTable
             products={items}
             selected={bulk.selectedKeys}
+            categories={categoryNames}
             onOpen={setSelected}
+            onAction={(kind, product) => setProductAction({ kind, product })}
             onDelete={(product) => {
               bulk.toggle(product, false);
               void actions.removeFromList(product);
@@ -171,6 +177,15 @@ export function ProductsScreen() {
         onSave={actions.save}
         onDelete={actions.remove}
       />
+      {productAction ? (
+        <ProductActionDialog
+          key={`${productAction.kind}-${productKey(productAction.product)}`}
+          action={productAction}
+          categories={categoryNames}
+          onClose={() => setProductAction(null)}
+          onApplied={refreshCategories}
+        />
+      ) : null}
     </div>
   );
 }

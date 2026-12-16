@@ -53,6 +53,19 @@ bought product's settings; `DELETE /v1/store/products/purchases/{product_id}` hi
 bought product from the assortment without touching its order history. The caller names
 the store panel with `X-Portal-Role`; the `orders` permission is required.
 
+## Leo
+
+Leo's `inventory` toolset covers the same manager: `inventory.categories` reads every category
+with its goods count and uncategorized goods; `inventory.products` filters by category (an empty
+category means uncategorized) and keyset-pages goods with `next_cursor`, so an assortment over a
+thousand goods is read page by page. `inventory.edit_category` creates, renames, moves (including
+to uncategorized), sets markup or stock for every good in a category — the bulk actions freeze
+the exact goods at planning; `inventory.delete_category` deletes a category and returns its goods
+to uncategorized on a card. `inventory.edit` accepts a category per good (empty clears it) and
+batches up to 100 goods; `inventory.add` files a manual item into a category. Category reads and
+writes run only for a store account, and every write goes through the Action Gateway's once-per-key
+ledger and `inventory` invalidation domain.
+
 ## Boundaries
 
 The slice owns no order, sale or catalogue row. It reads orders and sales only through

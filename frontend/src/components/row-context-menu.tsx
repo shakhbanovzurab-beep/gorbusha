@@ -7,16 +7,18 @@ import { Pencil, Trash2 } from "lucide-react";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 
-/** Right-click menu for a table row: open the record or delete it. */
+/** Right-click menu for a table row: open the record, run its actions or delete it. */
 export function RowContextMenu({
   onOpen,
   onDelete,
   deleteLabel,
+  actions,
   children,
 }: {
   onOpen: () => void;
   onDelete: () => void;
   deleteLabel: string;
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -27,6 +29,7 @@ export function RowContextMenu({
           <Pencil />
           Открыть
         </ContextMenuItem>
+        {actions}
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive" onSelect={onDelete}>
           <Trash2 />

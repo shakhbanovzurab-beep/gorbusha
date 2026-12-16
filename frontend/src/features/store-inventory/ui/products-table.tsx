@@ -1,13 +1,14 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, FolderInput, Package, Percent } from "lucide-react";
 
 import { RowContextMenu } from "@/components/row-context-menu";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { integer, money } from "@/features/store-portal/domain/format";
 import { selectionState } from "@/hooks/use-row-selection";
 
-import { PRODUCT_SOURCE_LABELS, productKey, type StoreProduct } from "../domain/product";
+import { PRODUCT_SOURCE_LABELS, type ProductRowAction, productKey, type StoreProduct } from "../domain/product";
 
 const stockClass = (stock: number) => {
   if (stock < 0) return "font-medium text-destructive tabular-nums";
@@ -19,15 +20,19 @@ const stockClass = (stock: number) => {
 export function ProductsTable({
   products,
   selected,
+  categories,
   onOpen,
   onDelete,
+  onAction,
   onToggle,
   onToggleAll,
 }: {
   products: StoreProduct[];
   selected: Set<string>;
+  categories: string[];
   onOpen: (product: StoreProduct) => void;
   onDelete: (product: StoreProduct) => void;
+  onAction: (action: ProductRowAction, product: StoreProduct) => void;
   onToggle: (product: StoreProduct, checked: boolean) => void;
   onToggleAll: (checked: boolean) => void;
 }) {
@@ -61,6 +66,29 @@ export function ProductsTable({
               onOpen={() => onOpen(product)}
               onDelete={() => onDelete(product)}
               deleteLabel="Удалить"
+              actions={
+                <>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    disabled={product.category === "" && categories.length === 0}
+                    onSelect={() => onAction("move", product)}
+                  >
+                    <FolderInput />
+                    Переместить
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    disabled={product.purchasePrice === null}
+                    onSelect={() => onAction("markup", product)}
+                  >
+                    <Percent />
+                    Установить наценку
+                  </ContextMenuItem>
+                  <ContextMenuItem onSelect={() => onAction("stock", product)}>
+                    <Package />
+                    Изменить остаток
+                  </ContextMenuItem>
+                </>
+              }
             >
               <TableRow
                 data-selected={selected.has(productKey(product))}

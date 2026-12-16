@@ -41,30 +41,38 @@ class StoreCategories:
     async def list(self, org_id: UUID) -> tuple[CategoryFacts, ...]:
         """Every category of the store, with the products filed into it."""
         async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
-            used = dict(
-                (str(name).strip(), int(count))
-                for name, count in (
-                    await session.execute(
-                        select(StoreProduct.category, func.count())
-                        .where(StoreProduct.org_id == org_id, StoreProduct.category != "")
-                        .group_by(StoreProduct.category)
-                    )
+            counts = (
+                await session.execute(
+                    select(StoreProduct.category, func.count())
+                    .where(StoreProduct.org_id == org_id, StoreProduct.category != "")
+                    .group_by(StoreProduct.category)
                 )
-            )
+            ).all()
             stored = list(
                 await session.scalars(
                     select(StoreProductCategory.name).where(StoreProductCategory.org_id == org_id)
                 )
             )
         merged: dict[str, CategoryFacts] = {}
-        for name, count in used.items():
-            merged[name.casefold()] = CategoryFacts(name, count)
-        for name in stored:
-            merged.setdefault(name.casefold(), CategoryFacts(name, 0))
+        for raw_name, raw_count in counts:
+            name = str(raw_name).strip()
+            if not name:
+                continue
+            key = name.casefold()
+            known = merged.get(key)
+            merged[key] = (
+                CategoryFacts(name, int(raw_count))
+                if known is None
+                else CategoryFacts(known.name, known.products + int(raw_count))
+            )
+        for raw_name in stored:
+            name = str(raw_name).strip()
+            if name:
+                merged.setdefault(name.casefold(), CategoryFacts(name, 0))
         return tuple(sorted(merged.values(), key=lambda item: item.name.casefold()))
 
     async def create(self, org_id: UUID, name: str) -> CategoryFacts:
-        """Add a category the store can file products into; a repeat returns the same name."""
+        """Add a category the store can file products into; an existing one returns its name."""
         clean = _clean_name(name)
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
@@ -74,17 +82,29 @@ class StoreCategories:
                     func.lower(StoreProductCategory.name) == clean.casefold(),
                 )
             )
-            if found is None:
-                found = StoreProductCategory(
-                    id=new_id(),
-                    org_id=org_id,
-                    name=clean,
-                    created_at=now,
-                    updated_at=now,
-                )
-                session.add(found)
-                await session.flush()
-        return CategoryFacts(found.name, 0)
+            if found is not None:
+                return CategoryFacts(found.name, 0)
+            used = await session.execute(
+                select(StoreProduct.category, func.count())
+                .where(StoreProduct.org_id == org_id, StoreProduct.category != "")
+                .group_by(StoreProduct.category)
+            )
+            products = 0
+            for raw_name, raw_count in used:
+                existing = str(raw_name).strip()
+                if existing and existing.casefold() == clean.casefold():
+                    clean, products = existing, int(raw_count)
+                    break
+            row = StoreProductCategory(
+                id=new_id(),
+                org_id=org_id,
+                name=clean,
+                created_at=now,
+                updated_at=now,
+            )
+            session.add(row)
+            await session.flush()
+        return CategoryFacts(row.name, products)
 
     async def rename(self, org_id: UUID, name: str, new_name: str) -> CategoryFacts:
         """Rename a category for every product in it and keep the new empty one."""

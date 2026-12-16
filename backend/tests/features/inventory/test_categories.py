@@ -31,6 +31,7 @@ async def test_categories_merge_stored_and_imported_names_and_filter_products(
         store,
         ManualDraft(sku="M-2", name="Case", category="Импортированные", stock=1),
     )
+    imported = await categories.create(store, "импортированные")
 
     found = {item.name: item.products for item in await categories.list(store)}
     phones = await service.list(store, AssortmentFilters(category="Смартфоны", limit=200))
@@ -38,6 +39,7 @@ async def test_categories_merge_stored_and_imported_names_and_filter_products(
 
     assert created.name == "Смартфоны"
     assert again.name == "Смартфоны"
+    assert imported.name == "Импортированные"
     assert found == {"Аксессуары": 0, "Импортированные": 1, "Смартфоны": 1}
     assert [item.sku for item in phones.items] == ["M-1"]
     assert empty.items == ()
