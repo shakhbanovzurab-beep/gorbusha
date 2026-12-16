@@ -65,6 +65,13 @@ LAST_ROUND: Final = (
     "Note from Gorbusha (the person did not write it): no more tools can be called in this "
     "turn. Answer now with what you have found, and say what you could not check."
 )
+# Модель закончила ход без слов (бывает у рассуждающих моделей на высоком усилии): одна просьба
+# ответить словами, без рассуждения.
+EMPTY_ANSWER: Final = (
+    "Note from Gorbusha (the person did not write it): your last reply had no text. Write your "
+    "answer to the person now, in words, from what you have already found; if something you "
+    "tried failed, say plainly what and why."
+)
 LOADABLE: Final = (
     "Toolsets you can load, each with all of its tools, including those that change data: {names}."
 )
@@ -203,7 +210,8 @@ PROMPT_TEXTS: Final = (
     POLICY, OPERATOR_POLICY, *LENGTHS.values(), LANGUAGE, SUMMARY, VOLATILE, QUESTION,
     PERSONAL_CONTEXT, MEMORY_ON, MEMORY_OFF, REMEMBERED, RECALLED, MEMORY_LINE,
     TITLE_TASK, SUMMARY_TASK,
-    FIRST_QUESTION, CONCLUDE, LAST_ROUND, LOADABLE, UNKNOWN_TOOL, EXTRA_CALL, CUT_CALL,
+    FIRST_QUESTION, CONCLUDE, LAST_ROUND, EMPTY_ANSWER, LOADABLE, UNKNOWN_TOOL, EXTRA_CALL,
+    CUT_CALL,
     CUT_RESULT, SOURCES_NOTE, PROPOSED, CALL_PROPOSED, ONE_CHANGE, ACTION_NOTE, CALL_NOTE,
     CALL_ANSWERED, *ACTION_OUTCOMES.values(),
     ATTACHED_TEXT, ATTACHED_MORE, ATTACHED_IMAGE, ATTACHED_UNREADABLE, WEB_SEARCH,

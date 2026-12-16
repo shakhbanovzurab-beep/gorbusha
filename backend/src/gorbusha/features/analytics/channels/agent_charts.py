@@ -92,7 +92,7 @@ class ChartArgs(Strict):
     )
 
 
-_AXIS_TYPES: Final = frozenset(
+AXIS_TYPES: Final = frozenset(
     {
         "line",
         "bar",
@@ -111,7 +111,7 @@ _AXIS_TYPES: Final = frozenset(
         "violin",
     }
 )
-_SERIES_TYPES: Final = frozenset(
+SERIES_TYPES: Final = frozenset(
     {
         "line",
         "bar",
@@ -183,9 +183,9 @@ def _type_problem(requested: ChartArgs, known: set[str]) -> str | None:
 
 def _shape_problem(requested: ChartArgs, *, heatmap_long: bool) -> str | None:
     """The axis, series and correlation a shape requires."""
-    if requested.shape in _AXIS_TYPES and requested.x is None and not heatmap_long:
+    if requested.shape in AXIS_TYPES and requested.x is None and not heatmap_long:
         return "x_required"
-    if requested.shape in _SERIES_TYPES and not requested.series and not heatmap_long:
+    if requested.shape in SERIES_TYPES and not requested.series and not heatmap_long:
         return "series_required"
     if requested.shape == "correlation" and len(requested.series) < 2:
         return "two_series_required"

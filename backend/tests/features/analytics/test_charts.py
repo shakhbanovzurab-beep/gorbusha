@@ -333,5 +333,5 @@ async def test_the_data_chart_tool_names_the_column_it_lacks() -> None:
     )
     result = await tool.run(DataChartArgs(chart=spec(shape="bar", x="nope"), rows=ROWS), context)
     assert result.output is not None
-    assert result.output.chart_error == "x_not_in_columns"
+    assert (result.output.chart_error or "").startswith("x_not_in_columns: chart.x must be")
     assert result.artifacts == ()

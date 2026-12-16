@@ -23,6 +23,7 @@ from gorbusha.features.analytics.channels.agent_charts import (
     chart,
     chart_problem,
 )
+from gorbusha.features.analytics.channels.chart_defaults import completed, explained
 
 TOOLSET: Final = "analytics"
 BUDGET: Final = 800
@@ -84,12 +85,14 @@ def chart_tool() -> ReadTool[DataChartArgs, DataChartOut]:
 
     async def draw(arguments: DataChartArgs, context: ToolContext) -> ToolResult[DataChartOut]:
         columns = _columns(arguments.rows)
-        requested = arguments.chart
+        requested = completed(arguments.chart, columns, arguments.rows)
         error = chart_problem(requested, columns, arguments.rows)
         if error is not None:
             return ToolResult(
                 DataChartOut(
-                    title=requested.title, row_count=len(arguments.rows), chart_error=error
+                    title=requested.title,
+                    row_count=len(arguments.rows),
+                    chart_error=explained(error, columns),
                 )
             )
         digest = hashlib.sha256(

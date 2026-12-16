@@ -28,6 +28,7 @@ from gorbusha.features.agent.infrastructure.autonomy_prompts import AUTONOMY_TEX
 from gorbusha.features.agent.infrastructure.eval_prompts import JUDGE_TEXTS
 from gorbusha.features.agent.infrastructure.prompts import PROMPT_TEXTS as AGENT_PROMPTS
 from gorbusha.features.agent.infrastructure.voice_prompts import VOICE_PROMPT_TEXTS
+from gorbusha.features.analytics.channels.chart_defaults import CHART_HINTS, HINT
 from gorbusha.features.capture.infrastructure.voice_texts import VOICE_TEXTS
 from gorbusha.features.catalog.infrastructure.price_intake.mapping_prompt import (
     PROMPT_TEXTS as PRICE_MAPPING_TEXTS,
@@ -97,6 +98,9 @@ MODEL_FACING_SOURCES: tuple[ModelFacingSource, ...] = (
     ModelFacingSource(owner="agent", name="Leo's own changes", collect=lambda: AUTONOMY_TEXTS),
     ModelFacingSource(
         owner="agent", name="the think-longer note", collect=lambda: (THINK_LONGER_NOTE,)
+    ),
+    ModelFacingSource(
+        owner="analytics", name="chart fixes", collect=lambda: (*CHART_HINTS.values(), HINT)
     ),
     ModelFacingSource(owner="capture", name="voice tool failure", collect=lambda: VOICE_TEXTS),
     ModelFacingSource(owner="agent", name="Leo's context", collect=lambda: CONTEXT_TEXTS),

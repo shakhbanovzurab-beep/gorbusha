@@ -21,6 +21,7 @@ from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.sql_query import SqlRunner
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.features.analytics.channels.agent_charts import ChartArgs, chart, chart_problem
+from gorbusha.features.analytics.channels.chart_defaults import completed, explained
 
 TOOLSET: Final = "analytics"
 QUERY_BUDGET: Final = 6_000
@@ -187,9 +188,9 @@ def query_tool(transactions: Transactions) -> ReadTool[QueryArgs, QueryOut]:
         chart_error = None
         artifacts: tuple[ArtifactRef, ...] = ()
         if arguments.chart is not None:
-            chart_error = chart_problem(arguments.chart, answer.columns, rows)
+            requested = completed(arguments.chart, answer.columns, rows)
+            chart_error = explained(chart_problem(requested, answer.columns, rows), answer.columns)
             if chart_error is None:
-                requested = arguments.chart
                 digest = hashlib.sha256(
                     f"{arguments.sql}\n{requested.model_dump_json()}".encode()
                 ).hexdigest()[:16]

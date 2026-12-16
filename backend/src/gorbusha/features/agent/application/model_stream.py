@@ -28,6 +28,11 @@ class ModelStalledError(Exception):
     """The model wrote nothing for longer than the stall limit."""
 
 
+class EmptyAnswerError(ModelStalledError):
+    """The model ended its answer without a word, and again when asked for one: the turn fails
+    as when the model is unavailable, never as an empty answer."""
+
+
 class AnswerBuffer:
     """The text so far, the part not yet written to the log, and the round's last facts."""
 
