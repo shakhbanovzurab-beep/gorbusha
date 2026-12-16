@@ -25,7 +25,8 @@ publishes `orders.order.created`.
 Every order carries `source`: `cabinet` when the store sent the draft from its panel,
 `api` when the open API created it. The supplier's «Продажи» page splits its incoming
 orders by this field, so the queue from the cabinet and the integration channel stay two
-readable lists over the same order store.
+readable lists over the same order store. Telegram showcase requests are not purchase
+orders: they live only in `/store/sales` as `channel=telegram` sales.
 
 ## Stock
 

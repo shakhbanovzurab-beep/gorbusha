@@ -50,13 +50,14 @@ commands keep working.
   buyer's explicit consent before the first cross-border call, is limited per buyer and
   uses the OpenRouter model from `SHOP_BOT_AI_MODEL` (`deepseek/deepseek-v4.1-flash-1017`
   on staging); without that setting the smart search still works.
-- A submitted request is mirrored into the platform's **«Продажи -> API»** as an `orders`
-  row with `source=api` and recorded as a **Telegram sale** in `/store/sales` through
-  `OPEN_SALES.record` (line cost, total, margin, buyer and bot username). New, confirmed,
-  packed and shipped requests stay `pending`; `done` becomes `paid`, `cancelled` becomes
+- A submitted request is recorded only as a **Telegram sale** in `/store/sales` through
+  `OPEN_SALES.record` (channel `telegram`, line cost, total, margin, buyer and bot
+  username), never in the store's purchase orders `/store/orders`. New, confirmed, packed
+  and shipped requests stay `pending`; `done` becomes `paid`, `cancelled` becomes
   `refunded`, and the sale row follows every bot status change. The Telegram manager card
   is sent only to a manager chat separate from the buyer; the buyer gets the «Заявка
-  принята» confirmation and every status change.
+  принята» confirmation and every status change. Old purchase-order mirrors are hidden
+  from `/store/orders` by migration `957e29dbd828`.
 - A supplier's **minimum order** (`supplier_profiles.min_order`) is checked against the
   basket total in the cart and again before submitting, so a request below the minimum is
   never placed. A store has no minimum.
@@ -79,7 +80,8 @@ from `shop_order_number_seq` (`БТ-00001`).
 - `GET /v1/shop-bot`, `PATCH /v1/shop-bot` — settings; the `team` permission.
 - `GET /v1/shop-bot/orders`, `GET /v1/shop-bot/orders/{id}`,
   `PATCH /v1/shop-bot/orders/{id}` — the buyer's full requests; the `orders` permission.
-  The platform's «Продажи -> API» reads the mirrored `orders` rows instead.
+  The store's sales section reads the Telegram sale rows synchronized from these requests;
+  purchases `/store/orders` contain only orders to suppliers.
 - The bot itself speaks through `api_access`'s existing webhook and polling; no second
   webhook URL exists per token.
 

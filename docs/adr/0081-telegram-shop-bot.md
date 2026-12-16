@@ -111,6 +111,15 @@
   `/orders`, `/sale` for a store). Menus are best-effort on later changes: a Telegram
   refusal never fails saving the settings.
 
+## Amendment 2026-12-16 — Telegram requests live only in Sales
+
+- **Owner's correction:** a Telegram request belongs exclusively to the store's sales section
+  `/store/sales` (channel `telegram`) and to the buyer's history in `shop_orders`; it must
+  never appear in the store's purchases `/store/orders`. The earlier `orders` mirror
+  (`source=api`), the `ORDER_INTAKE` contract, the `shop_bot.order_status` subscription and
+  the platform status sync are removed. Migration `957e29dbd828` hides the old mirrored
+  purchase orders from `/store/orders`; the sale rows stay.
+
 ## Consequences
 
 - New tables `shop_bot_settings`, `shop_customers`, `shop_carts`, `shop_cart_items`,
@@ -120,9 +129,8 @@
 - New routes for the cabinet: `/v1/shop-bot`, `/v1/shop-bot/orders`.
 - The staff commands stay in the code for accounts that have not enabled the showcase; when
   the showcase is on, the same bot is customer-facing only.
-- A showcase request is mirrored into `orders` with `source=api`; the full request stays in
-  `shop_orders`/`shop_order_items` for the buyer's history. The mirror is best-effort: a
-  failed mirror never loses the buyer's request or blocks the confirmation.
+- A showcase request stays in `shop_orders`/`shop_order_items` for the buyer's history and
+  in `/store/sales` as a Telegram sale; it is not written into platform purchase orders.
 
 ## Alternatives rejected
 

@@ -7,7 +7,6 @@ from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.settings import SettingsPatch
 from gorbusha.features.shop_bot.contracts.bot import BotUser
-from tests.features.shop_bot.doubles import Intake
 from tests.features.shop_bot.support import (
     Step,
     labels,
@@ -23,8 +22,7 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
-    intake = Intake()
-    sc = await showcase(db, intake=intake, description="Телефоны и аксессуары")
+    sc = await showcase(db, description="Телефоны и аксессуары")
     buyer = BotUser(555, "buyer", "Иван")
     await submit(sc, Step(555, buyer, 1, text="/start"))
     assert "телефон" in sc.sender.sent[-1][1].lower()
@@ -74,7 +72,6 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     order = page.items[0]
     assert order.status == "new"
     assert order.total == 1000
-    assert len(intake.orders) == 1
     assert any(chat == sc.manager and "Phone" in text for chat, text in sc.sender.sent)
 
     await submit(

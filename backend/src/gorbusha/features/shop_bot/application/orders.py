@@ -8,16 +8,13 @@ from typing import Any
 from uuid import UUID
 
 import sqlalchemy as sa
-import structlog
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.orders.contracts.intake import ORDER_INTAKE, OrderIntake
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.customers import CustomerFacts
 from gorbusha.features.shop_bot.application.order_facts import (
@@ -33,22 +30,13 @@ from gorbusha.features.shop_bot.application.order_reads import (
     order_facts,
     order_of,
 )
-from gorbusha.features.shop_bot.application.order_write import incoming_order, write_order
+from gorbusha.features.shop_bot.application.order_write import write_order
 from gorbusha.features.shop_bot.application.sale_sync import SaleSync
 from gorbusha.features.shop_bot.contracts.events import ShopOrderCreated, ShopOrderStatusChanged
-from gorbusha.features.shop_bot.domain.shop import (
-    PLATFORM_STATUS,
-    OrderStatus,
-    may_cancel,
-    next_status,
-)
-from gorbusha.features.shop_bot.infrastructure.records import (
-    ShopCartItem,
-    ShopOrder,
-)
+from gorbusha.features.shop_bot.domain.shop import OrderStatus, may_cancel, next_status
+from gorbusha.features.shop_bot.infrastructure.records import ShopOrder
 
 MAX_LIMIT = 100
-log = structlog.stdlib.get_logger(__name__)
 __all__ = ["Checkout", "OrderFacts", "OrderLineFacts", "OrderPage", "ShopOrders"]
 
 
@@ -61,27 +49,23 @@ class ShopOrders:
         outbox: EventOutbox | None = None,
         *,
         ports: PortDirectory | None = None,
-        intake: OrderIntake | None = None,
     ) -> None:
         self._transactions = transactions
         self._outbox = outbox
-        self._ports = ports
-        self._intake = intake
         self._sales = SaleSync(transactions, ports)
 
-    async def place(  # noqa: PLR0913 — the buyer, checkout, shop and live product view
+    async def place(
         self,
         account_id: UUID,
         customer: CustomerFacts,
         checkout: Checkout,
         *,
-        shop_name: str = "Магазин",
         bot_username: str = "telegram_bot",
         products: Mapping[str, ShopProduct] | None = None,
     ) -> OrderFacts:
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
-            order, items = await write_order(
+            order, _ = await write_order(
                 session,
                 account_id,
                 customer,
@@ -101,38 +85,8 @@ class ShopOrders:
                     ),
                 )
             facts = await order_facts(session, order)
-        await self._mirror(account_id, order, items, shop_name, products)
         await self._sales.record_for(account_id, order.id)
         return facts
-
-    async def _mirror(
-        self,
-        account_id: UUID,
-        order: ShopOrder,
-        items: list[ShopCartItem],
-        shop_name: str,
-        products: Mapping[str, ShopProduct] | None,
-    ) -> None:
-        """Mirror the request into Sales -> API; a mirror failure keeps the order."""
-        intake = self._intake
-        if intake is None and self._ports is not None:
-            try:
-                intake = self._ports.get(ORDER_INTAKE)
-            except LookupError:
-                intake = None
-        if intake is None:
-            return
-        try:
-            platform_order_id = await intake.record(
-                account_id, incoming_order(order, items, shop_name, products)
-            )
-            async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
-                row = await session.get(ShopOrder, order.id)
-                if row is not None:
-                    row.platform_order_id = platform_order_id
-                    row.updated_at = datetime.now(UTC)
-        except Exception as error:  # noqa: BLE001 — the buyer's order stands even if mirror fails
-            log.warning("Заявка не попала в Продажи -> API", error=str(error)[:200])
 
     async def list(
         self,
@@ -225,30 +179,3 @@ class ShopOrders:
         if changed:
             await self._sales.record_for(account_id, order_id)
         return facts
-
-    async def sync_platform_status(
-        self,
-        session: AsyncSession,
-        account_id: UUID,
-        platform_order_id: UUID,
-        target: str,
-    ) -> OrderFacts | None:
-        """A platform Sales -> API status change reaches its mirrored request."""
-        mapped = PLATFORM_STATUS.get(target)
-        if mapped is None:
-            return None
-        row = await session.scalar(
-            select(ShopOrder)
-            .where(
-                ShopOrder.account_id == account_id,
-                ShopOrder.platform_order_id == platform_order_id,
-            )
-            .with_for_update()
-        )
-        if row is None:
-            return None
-        if row.status != mapped:
-            row.status = mapped
-            row.updated_at = datetime.now(UTC)
-            await session.flush()
-        return await order_facts(session, row)

@@ -158,11 +158,11 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   (sale price for a supplier, retail price for a store), opens the Russian category list,
   runs the hybrid search — words and the model over widened candidates — with a `до`/`от`
   price range, keeps favorites, takes a basket and a request with name, phone and address,
-  and mirrors the request into the platform's «Продажи -> API» as an `orders` row with
-  `source=api`. The manager moves it through `new → confirmed → packed → shipped → done` or
-  cancels it in the cabinet; the buyer is notified of each change. A manager Telegram card
-  goes only to a manager chat separate from the buyer. Staff commands stay available only
-  while the showcase is off. The assistant needs the buyer's consent, a
+  and records it only as a Telegram sale in `/store/sales` (`channel=telegram`), never in
+  the store's purchase orders `/store/orders`. The manager moves it through
+  `new → confirmed → packed → shipped → done` or cancels it; the buyer is notified of each
+  change. A manager Telegram card goes only to a manager chat separate from the buyer. Staff
+  commands stay available only while the showcase is off. The assistant needs the buyer's consent, a
   `SHOP_BOT_AI_MODEL` (`deepseek/deepseek-v4.1-flash-1017` on staging) and is rate-limited
   per buyer; its Markdown is rendered into Telegram HTML. The cabinet gives a store product
   its category. No payment, photographs or multilingual copy in v1. Details:

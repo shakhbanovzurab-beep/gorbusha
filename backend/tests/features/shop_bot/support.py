@@ -38,7 +38,6 @@ from tests.features.shop_bot.doubles import (
     MANAGER_CHAT,
     PRODUCT,
     Assortment,
-    Intake,
     Sender,
     Step,
     SupplierCatalog,
@@ -48,7 +47,6 @@ from tests.harness.database_access import DatabaseAccess
 __all__ = [
     "PRODUCT",
     "Assortment",
-    "Intake",
     "Sender",
     "Showcase",
     "Step",
@@ -118,7 +116,6 @@ async def showcase(  # noqa: PLR0913 — the test names every switch of the show
     catalog: SupplierCatalog | None = None,
     supplier_products: tuple[OpenProduct, ...] = (),
     with_sales: bool = False,
-    intake: Intake | None = None,
     description: str = "",
     assistant: ShopAssistant | None = None,
 ) -> Showcase:
@@ -153,7 +150,7 @@ async def showcase(  # noqa: PLR0913 — the test names every switch of the show
     )
     customers = ShopCustomers(db.transactions)
     carts = Carts(db.transactions)
-    orders = ShopOrders(db.transactions, ports=ports, intake=intake)
+    orders = ShopOrders(db.transactions, ports=ports)
     sessions = ShopSessions(db.transactions)
     favorites = Favorites(db.transactions)
     catalog_service = ShopCatalog(ports)

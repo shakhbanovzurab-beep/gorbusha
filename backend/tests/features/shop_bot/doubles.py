@@ -63,18 +63,6 @@ class Sender:
         self.menu_syncs.append(account_id)
 
 
-class Intake:
-    """Captures the platform orders mirror."""
-
-    def __init__(self) -> None:
-        self.orders: list[object] = []
-
-    async def record(self, org_id: object, order: object) -> uuid.UUID:
-        del org_id
-        self.orders.append(order)
-        return uuid.uuid4()
-
-
 class Assortment:
     """A storefront whose products and categories the test may change."""
 

@@ -5,10 +5,10 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.orders.infrastructure.records import Order as PurchaseOrder
 from gorbusha.features.sales.application.reads import SalesQuery, SalesReads
 from gorbusha.features.shop_bot.contracts.bot import BotUser
 from gorbusha.features.shop_bot.infrastructure.records import ShopOrder, ShopOrderItem
-from tests.features.shop_bot.doubles import Intake
 from tests.features.shop_bot.support import Step, onboard, showcase, submit
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -16,8 +16,7 @@ from tests.harness.run_slot import RunSlot
 
 async def test_a_bot_request_becomes_a_telegram_sale(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    intake = Intake()
-    sc = await showcase(db, with_sales=True, intake=intake)
+    sc = await showcase(db, with_sales=True)
     buyer = BotUser(771, "buyer", "Иван")
     facts = await sc.customers.touch(sc.account, buyer)
     await sc.customers.update_profile(
@@ -33,7 +32,12 @@ async def test_a_bot_request_becomes_a_telegram_sale(db: DatabaseAccess, run_slo
     )
     order = (await sc.orders.list(sc.account)).items[0]
     assert order.status == "new"
-    assert len(intake.orders) == 1
+
+    async with db.transactions.begin(TenancyScope(org_id=sc.account), read_only=True) as session:
+        purchases = list(
+            await session.scalars(select(PurchaseOrder).where(PurchaseOrder.org_id == sc.account))
+        )
+    assert purchases == []
 
     sales = SalesReads(db.transactions)
     page = await sales.page(sc.account, SalesQuery())

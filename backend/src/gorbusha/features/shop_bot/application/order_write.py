@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
-from gorbusha.features.orders.contracts.intake import OpenIncomingLine, OpenIncomingOrder
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.customers import CustomerFacts
 from gorbusha.features.shop_bot.application.order_facts import Checkout
@@ -104,40 +103,3 @@ def _priced(
 def _cost(item: ShopCartItem, products: Mapping[str, ShopProduct] | None) -> Decimal:
     product = None if products is None else products.get(item.ref)
     return Decimal("0") if product is None else Decimal(product.cost)
-
-
-def incoming_order(
-    order: ShopOrder,
-    items: list[ShopCartItem],
-    shop_name: str,
-    products: Mapping[str, ShopProduct] | None = None,
-) -> OpenIncomingOrder:
-    """The request as the platform's orders slice sees it."""
-    return OpenIncomingOrder(
-        customer_name=order.customer_name,
-        phone=order.phone,
-        address=order.address,
-        comment=order.comment,
-        total=Decimal(order.total),
-        currency=order.currency,
-        supplier_name=shop_name,
-        created_at=order.created_at,
-        lines=tuple(
-            OpenIncomingLine(
-                product_id=_uuid_or_new(item.ref),
-                name=name,
-                sku=sku,
-                price=price,
-                quantity=item.quantity,
-                currency=item.currency,
-            )
-            for item, price, name, sku in (_priced(item, products) for item in items)
-        ),
-    )
-
-
-def _uuid_or_new(value: str) -> UUID:
-    try:
-        return UUID(value)
-    except ValueError:
-        return new_id()

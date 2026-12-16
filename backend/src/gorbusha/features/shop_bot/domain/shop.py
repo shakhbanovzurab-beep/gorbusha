@@ -14,14 +14,6 @@ STATUS_LABELS = {
     "cancelled": "отменён",
 }
 # The platform's order statuses as the showcase's buyer sees them.
-PLATFORM_STATUS = {
-    "sent": "new",
-    "processing": "confirmed",
-    "packed": "packed",
-    "shipped": "shipped",
-    "delivered": "done",
-    "cancelled": "cancelled",
-}
 NEXT_STATUS = {
     "new": "confirmed",
     "confirmed": "packed",

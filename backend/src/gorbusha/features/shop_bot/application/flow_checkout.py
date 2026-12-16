@@ -149,7 +149,6 @@ class CheckoutFlow:
                     phone=customer.phone or "",
                     address=customer.address,
                 ),
-                shop_name=turn.settings.title or turn.account.name,
                 bot_username=turn.update.bot_username or "telegram_bot",
                 products=products,
             )

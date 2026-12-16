@@ -1,9 +1,8 @@
 """The Telegram showcase: settings, customers, carts, requests and dialog state.
 
 Every row belongs to a supplier or a store account. A customer is a Telegram person, not a
-platform account; a request is mirrored into the platform orders projection and recorded
-as a Telegram sale. The cart and the checkout state survive a process restart so a buyer
-never loses the basket.
+platform account; a request is recorded as a Telegram sale in the store's sales section.
+The cart and the checkout state survive a process restart so a buyer never loses the basket.
 """
 
 from datetime import datetime
@@ -172,7 +171,7 @@ class ShopOrder(ModelBase):
     customer_id: Mapped[UUID] = mapped_column(
         Uuid, ForeignKey("shop_customers.id", ondelete="CASCADE")
     )
-    # The platform's «Продажи -> API» row this request was mirrored into.
+    # Legacy link to an old purchase-order mirror; new requests never fill it.
     platform_order_id: Mapped[UUID | None] = mapped_column(Uuid)
     status: Mapped[str] = mapped_column(Text, server_default="new")
     customer_name: Mapped[str] = mapped_column(Text)
