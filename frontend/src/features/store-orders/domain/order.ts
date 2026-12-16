@@ -32,9 +32,9 @@ export interface StoreOrder {
 
 export const STORE_ORDER_STATUSES: { key: StoreOrderStatus; label: string }[] = [
   { key: "draft", label: "Черновик" },
-  { key: "sent", label: "Отправлен" },
+  { key: "sent", label: "Отправлен поставщику" },
   { key: "processing", label: "Подтверждён" },
-  { key: "packed", label: "Подтверждён" },
+  { key: "packed", label: "Собирается" },
   { key: "shipped", label: "В пути" },
   { key: "delivered", label: "Получен" },
   { key: "cancelled", label: "Отменён" },
@@ -44,11 +44,17 @@ export const STORE_ORDER_STATUS_LABELS: Record<StoreOrderStatus, string> = {
   draft: "Черновик",
   sent: "Отправлен поставщику",
   processing: "Подтверждён",
-  packed: "Подтверждён",
+  packed: "Собирается",
   shipped: "В пути",
   delivered: "Получен",
   cancelled: "Отменён",
 };
+
+export const isStoreOrderStatus = (value: unknown): value is StoreOrderStatus =>
+  typeof value === "string" && Object.hasOwn(STORE_ORDER_STATUS_LABELS, value);
+
+export const isStorePaymentStatus = (value: unknown): value is StorePaymentStatus =>
+  value === "paid" || value === "pending";
 
 export const STORE_ORDER_STATUS_STYLE: Record<StoreOrderStatus, string> = {
   draft: "border-border bg-muted/50 text-muted-foreground",

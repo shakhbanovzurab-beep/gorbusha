@@ -16,6 +16,7 @@ from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.infrastructure.records import CatalogProduct, MarketListing
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
 from gorbusha.features.orders.application.orders import OrdersView
+from gorbusha.features.orders.application.realtime import OrderTopics
 from gorbusha.features.orders.application.send import DraftSender, OrderOrigin
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.domain.orders import OrderSource
@@ -115,7 +116,9 @@ async def seed(
     return store, store_user, offers
 
 
-def services(db: DatabaseAccess) -> tuple[Drafts, DraftSender, OrdersView]:
+def services(
+    db: DatabaseAccess, topics: OrderTopics | None = None
+) -> tuple[Drafts, DraftSender, OrdersView]:
     directory = PortDirectory()
     directory.install(
         [
@@ -129,7 +132,7 @@ def services(db: DatabaseAccess) -> tuple[Drafts, DraftSender, OrdersView]:
     return (
         Drafts(db.transactions, directory),
         DraftSender(db.transactions, directory, outbox),
-        OrdersView(db.transactions, directory, outbox),
+        OrdersView(db.transactions, directory, outbox, topics),
     )
 
 

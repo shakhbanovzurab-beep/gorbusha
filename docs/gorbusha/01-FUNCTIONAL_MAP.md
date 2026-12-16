@@ -324,11 +324,11 @@ Canonical statuses and projections:
 | Canonical | Supplier label | Store label | Allowed next |
 |---|---|---|---|
 | `draft` | — | Черновик | `sent` (send), deleted |
-| `sent` | Новый | Отправлен | `processing`, `cancelled` |
-| `processing` | В работе | Подтверждён | `packed`, `cancelled` |
-| `packed` | Собран | Подтверждён | `shipped`, `cancelled` |
-| `shipped` | Отправлен | В пути | `delivered` |
-| `delivered` | Доставлен | Получен | — |
+| `sent` | Отправлен поставщику | Отправлен поставщику | `processing`, `cancelled` |
+| `processing` | Подтверждён | Подтверждён | `packed`, `cancelled` |
+| `packed` | Собирается | Собирается | `shipped`, `cancelled` |
+| `shipped` | В пути | В пути | `delivered` |
+| `delivered` | Получен | Получен | — |
 | `cancelled` | Отменён | Отменён | — |
 
 - A draft belongs to one store and may contain lines from many suppliers. Sending creates one order per
@@ -340,6 +340,8 @@ Canonical statuses and projections:
 - Payment is informational (`pending|paid`); there is no order payment provider in the frontend.
 - The order number is one sequence shared by both sides (`ЗК-#####`).
 - Every transition writes an order event with the actor; the timeline and audit read it.
+- Both sides listen to `GET /v1/orders/events` (SSE) and update an order's status and payment
+  inline when the other side moves it; a reconnect refetches the list.
 
 ### 4.3 Sales
 

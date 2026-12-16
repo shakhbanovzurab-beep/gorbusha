@@ -35,9 +35,18 @@ or shortage reopens the draft. Cancellation releases, delivery consumes `stock` 
 `reserved_stock` together, and a daily sweep cancels orders left `sent` for seven days.
 An import overwrites `stock` but not reservations.
 
+## Realtime
+
+After a status change commits, the slice publishes `order.status_changed` (order id, status,
+payment) to the account topics of both the store and the supplier on Valkey. Either side
+reads its account stream through `GET /v1/orders/events` (SSE, heartbeat every 20 s) and
+patches the order inline. A lost frame costs a refetch, never a status; the database stays
+the source of truth, and the store's and supplier's periodic refreshes remain the fallback.
+
 ## Routes
 
-`/v1/drafts*` for the store, and `/v1/orders*` for both projections. `POST
+`/v1/drafts*` for the store, and `/v1/orders*` for both projections. `GET /v1/orders/events`
+is the SSE stream of status changes for the active panel's account. `POST
 /v1/drafts/{id}/send` is idempotent: a repeat returns the orders the first send created.
 `DELETE /v1/orders/{id}`, `POST /v1/orders/bulk/delete` and `POST
 /v1/orders/bulk/transition` let either side hide its own view of orders or move several

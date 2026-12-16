@@ -1,7 +1,5 @@
 """The open API's order projections (G5.2)."""
 
-import base64
-import binascii
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -10,7 +8,7 @@ from typing import Any
 from uuid import UUID
 
 import sqlalchemy as sa
-from sqlalchemy import Row, func, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,12 +16,18 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.drafts import AddLine, DraftFacts, DraftPatch, Drafts
-from gorbusha.features.orders.application.facts import OrderFacts
+from gorbusha.features.orders.application.open_order_rows import (
+    decode_cursor,
+    encode_order,
+    encode_store,
+    facts_of,
+    order_of,
+)
 from gorbusha.features.orders.application.orders import OrdersView
+from gorbusha.features.orders.application.realtime import OrderTopics
 from gorbusha.features.orders.application.send import DraftSender, OrderOrigin
 from gorbusha.features.orders.contracts.open import (
     OpenOrder,
@@ -48,10 +52,12 @@ class OpenOrderService:
         transactions: Transactions,
         ports: PortDirectory | None = None,
         outbox: EventOutbox | None = None,
+        topics: OrderTopics | None = None,
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._outbox = outbox
+        self._topics = topics
 
     async def list(self, org_id: UUID, kind: str, filters: OpenOrderFilter) -> OpenOrderPage:
         size = max(1, min(filters.limit, MAX_LIMIT))
@@ -66,7 +72,7 @@ class OpenOrderService:
             conditions.append(Order.status == filters.status)
         if filters.since is not None:
             conditions.append(Order.created_at >= filters.since)
-        after = _cursor(filters.cursor)
+        after = decode_cursor(filters.cursor)
         if after is not None:
             at, order_id = after
             conditions.append(
@@ -89,8 +95,8 @@ class OpenOrderService:
             ).all()
         extra = len(rows) > size
         rows = rows[:size]
-        items = tuple(_order(row.Order, Decimal(row.total)) for row in rows)
-        return OpenOrderPage(items, _encode_order(rows[-1].Order) if extra and rows else None)
+        items = tuple(order_of(row.Order, Decimal(row.total)) for row in rows)
+        return OpenOrderPage(items, encode_order(rows[-1].Order) if extra and rows else None)
 
     async def get(
         self,
@@ -114,7 +120,7 @@ class OpenOrderService:
                 .group_by(Order.id)
             )
         ).one_or_none()
-        return None if row is None else _order(row.Order, Decimal(row.total))
+        return None if row is None else order_of(row.Order, Decimal(row.total))
 
     async def stores(
         self, supplier_id: UUID, *, limit: int = 50, cursor: str | None = None
@@ -140,7 +146,7 @@ class OpenOrderService:
             .subquery("stores")
         )
         conditions: list[Any] = []
-        after = _cursor(cursor)
+        after = decode_cursor(cursor)
         if after is not None:
             name, store_id = after
             conditions.append(
@@ -172,7 +178,7 @@ class OpenOrderService:
             )
             for row in rows
         )
-        return items, _encode_store(rows[-1]) if extra and rows else None
+        return items, encode_store(rows[-1]) if extra and rows else None
 
     async def transition(
         self,
@@ -184,10 +190,10 @@ class OpenOrderService:
         if self._ports is None or self._outbox is None:
             raise NotImplementedError
         actor = ActorContext(org_id, user_id, AccountKind(kind))
-        facts = await OrdersView(self._transactions, self._ports, self._outbox).transition(
-            actor, change.order_id, change.status
-        )
-        return _facts(facts)
+        facts = await OrdersView(
+            self._transactions, self._ports, self._outbox, self._topics
+        ).transition(actor, change.order_id, change.status)
+        return facts_of(facts)
 
     async def create(self, org_id: UUID, draft: OpenOrderDraft) -> OpenOrder:
         if self._ports is None or self._outbox is None:
@@ -248,7 +254,7 @@ class OpenOrderService:
         )
         if not orders:
             raise AppError("order_not_created", HTTPStatus.CONFLICT)
-        return _facts(orders[0])
+        return facts_of(orders[0])
 
     async def _replayed(
         self,
@@ -286,56 +292,4 @@ class OpenOrderService:
             return None
         if request_hash is not None and row.Order.api_idempotency_hash != request_hash:
             raise AppError("idempotency_key_reused", HTTPStatus.UNPROCESSABLE_ENTITY)
-        return _order(row.Order, Decimal(row.total))
-
-
-def _facts(facts: OrderFacts) -> OpenOrder:
-    return OpenOrder(
-        facts.id,
-        facts.number,
-        facts.store_id,
-        facts.supplier_id,
-        facts.status,
-        facts.total,
-        "RUB",
-        facts.created_at,
-        facts.updated_at,
-    )
-
-
-def _order(row: Order, total: Decimal) -> OpenOrder:
-    return OpenOrder(
-        row.id,
-        row.number,
-        row.org_id,
-        row.supplier_org_id,
-        row.status,
-        total,
-        "RUB",
-        row.created_at,
-        row.updated_at,
-    )
-
-
-def _encode_order(row: Order) -> str:
-    raw = f"{row.created_at.isoformat()}|{row.id}"
-    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
-
-
-def _encode_store(row: Row[tuple[object, ...]]) -> str:
-    raw = f"{row.store_name}|{row.store_id}"
-    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
-
-
-def _cursor(value: str | None) -> tuple[Any, ...] | None:
-    if not value:
-        return None
-    try:
-        raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode()
-        left, right = raw.split("|", 1)
-        try:
-            return datetime.fromisoformat(left), UUID(right)
-        except ValueError:
-            return left, UUID(right)
-    except (ValueError, UnicodeDecodeError, binascii.Error) as error:
-        raise InvalidCursorError from error
+        return order_of(row.Order, Decimal(row.total))

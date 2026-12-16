@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 
-import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/orders";
+import { ORDER_STATUS_LABELS, type Order, type OrderStatus, type PaymentStatus } from "../domain/orders";
 import { matchesOrderFilter, matchesOrderQuery, type OrderFilter } from "../model/order-filters";
 import { loadOrders, moveOrder } from "../model/orders";
 import { useCommerceOrdersBulk } from "../model/use-orders-bulk";
+import { useOrdersLive } from "../model/use-orders-live";
 import { OrderSheet } from "./order-sheet";
 import { OrdersBulkBar } from "./orders-bulk-bar";
 import { OrdersBulkDialog } from "./orders-bulk-dialog";
@@ -41,6 +42,14 @@ export function OrdersScreen() {
       .catch(() => undefined);
   useRefreshOnFocus(() => void refresh());
   useLiveRefresh(refresh);
+  useOrdersLive(
+    (id: string, status: OrderStatus, payment?: PaymentStatus) => {
+      setOrders((current) =>
+        current.map((order) => (order.id === id ? { ...order, status, payment: payment ?? order.payment } : order)),
+      );
+    },
+    () => void refresh(),
+  );
 
   const visible = useMemo(
     () =>

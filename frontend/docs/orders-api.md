@@ -20,5 +20,12 @@ Calls send `X-Portal-Role: store`.
 `POST /v1/orders/{id}/transition`; cancellation uses the same route with `cancelled`.
 Calls send `X-Portal-Role: supplier`.
 
-The API is the source of truth for statuses and totals. `processing` and `packed` both show
-as «Подтверждён» to the store; the supplier sees «В работе» and «Собран».
+The API is the source of truth for statuses and totals. Both sides use the same names:
+`sent` — «Отправлен поставщику», `processing` — «Подтверждён», `packed` — «Собирается»,
+`shipped` — «В пути», `delivered` — «Получен», `cancelled` — «Отменён».
+
+Both screens also listen to `GET /v1/orders/events` (SSE): a status change made by one side
+updates the other side's list, counters and open order card inline without a reload. After a
+reconnect the screen reloads the list because frames of the gap are lost; the existing
+periodic refresh stays as a safety net. The event carries the order id, its new status and
+payment state.

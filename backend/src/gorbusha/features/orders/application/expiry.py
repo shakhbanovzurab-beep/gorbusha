@@ -13,6 +13,7 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
+from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
 from gorbusha.features.orders.contracts.events import OrderStatusChanged
 from gorbusha.features.orders.domain.orders import ActorSide, OrderStatus, ReservationState
 from gorbusha.features.orders.infrastructure.records import Order, OrderEvent, OrderReservation
@@ -26,11 +27,16 @@ class ExpireReservations:
     """Cancels stale `sent` orders and returns their stock."""
 
     def __init__(
-        self, transactions: Transactions, ports: PortDirectory, outbox: EventOutbox
+        self,
+        transactions: Transactions,
+        ports: PortDirectory,
+        outbox: EventOutbox,
+        topics: OrderTopics | None = None,
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._outbox = outbox
+        self._topics = topics
 
     async def run(self) -> int:
         """Release every stale order's reservation; how many orders were cancelled."""
@@ -114,6 +120,15 @@ class ExpireReservations:
                     created_at=order.created_at,
                 ),
             )
+            change = OrderStatusChange(
+                order_id=order.id,
+                store_org_id=order.org_id,
+                supplier_org_id=order.supplier_org_id,
+                status=OrderStatus.CANCELLED.value,
+                payment=order.payment,
+            )
+        if self._topics is not None:
+            await self._topics.status_changed(change)
         return True
 
 

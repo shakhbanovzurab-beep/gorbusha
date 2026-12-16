@@ -19,6 +19,7 @@ import {
 } from "../domain/order";
 import { useStoreOrdersStore } from "../model/store";
 import { useStoreOrdersBulk } from "../model/use-orders-bulk";
+import { useStoreOrdersLive } from "../model/use-orders-live";
 import { OrderDraftSheet } from "./order-draft-sheet";
 import { OrderSheet } from "./order-sheet";
 import { StoreOrdersBulkBar } from "./orders-bulk-bar";
@@ -46,6 +47,7 @@ export function OrdersScreen() {
   }, [load]);
   useRefreshOnFocus(() => void load().catch(() => undefined));
   useLiveRefresh(() => load().catch(() => undefined));
+  useStoreOrdersLive();
 
   const visible = useMemo(
     () =>

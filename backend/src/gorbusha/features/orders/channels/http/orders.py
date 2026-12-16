@@ -1,17 +1,24 @@
 """The shared order routes (`/v1/orders`, G2.4)."""
 
+from collections.abc import AsyncIterable
 from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.orders import OrdersView
-from gorbusha.features.orders.channels.http.access import OrderAccess, require_orders
+from gorbusha.features.orders.application.realtime import OrderTopics
+from gorbusha.features.orders.channels.http.access import (
+    AccountDependency,
+    OrderAccess,
+    require_orders,
+)
 from gorbusha.features.orders.channels.http.order_out import OrderList, OrderOut, order_out
 from gorbusha.features.orders.domain.orders import OrderStatus
 
@@ -55,11 +62,15 @@ class OrderBulkTransitionOut(BaseModel):
 
 
 def build_orders_router(
-    orders: OrdersView, transactions: Transactions, ports: PortDirectory
+    orders: OrdersView,
+    transactions: Transactions,
+    ports: PortDirectory,
+    topics: OrderTopics,
 ) -> APIRouter:
     """Both sides read their own projection of the same order."""
     router = APIRouter(prefix="/v1/orders", tags=["orders"])
     dependency = require_orders(transactions, ports)
+    _add_events_route(router, dependency, topics)
 
     @router.get("")
     async def list_orders(
@@ -123,6 +134,21 @@ def build_orders_router(
         )
 
     return router
+
+
+def _add_events_route(
+    router: APIRouter, dependency: AccountDependency, topics: OrderTopics
+) -> None:
+    @router.get("/events", response_class=EventSourceResponse)
+    async def events(
+        access: Annotated[OrderAccess, Depends(dependency)],
+    ) -> AsyncIterable[ServerSentEvent]:
+        """The account's order status changes as they happen, with a comment every 20 s."""
+        async for frame in topics.stream(access.account_id):
+            if frame is None:
+                yield ServerSentEvent(comment="ping")
+            else:
+                yield ServerSentEvent(data=frame, event=str(frame.get("type", "order")))
 
 
 def _actor(access: OrderAccess) -> ActorContext:

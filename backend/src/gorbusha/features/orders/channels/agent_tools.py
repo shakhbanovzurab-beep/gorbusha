@@ -3,12 +3,11 @@ a store's draft and send, either side's status moves — each on a card, since t
 sees them."""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
-from decimal import Decimal
-from typing import Final, Literal
+from datetime import timedelta
+from typing import Final
 from uuid import UUID
 
-from pydantic import BaseModel, Field, JsonValue
+from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool, WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
@@ -29,83 +28,23 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
 from gorbusha.features.orders.application.orders import OrdersView
+from gorbusha.features.orders.application.realtime import OrderTopics
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels import agent_previews as words
 from gorbusha.features.orders.channels.agent_detail import DETAIL, detail_tool
+from gorbusha.features.orders.channels.agent_models import (
+    ChangeDraft,
+    ChangeOrder,
+    FoundOrder,
+    FoundOrders,
+    ListOrders,
+    OrderWriteOut,
+    SendDraft,
+)
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "orders"
 BUDGET: Final = 4_000
-OrderStatusName = Literal["sent", "processing", "packed", "shipped", "delivered", "cancelled"]
-
-
-class Strict(BaseModel):
-    """Arguments the model sends: a field the schema lacks is refused."""
-
-    model_config = {"extra": "forbid"}
-
-
-class ListOrders(Strict):
-    """Which orders to list."""
-
-    status: OrderStatusName | None = Field(
-        default=None, description="Only orders in this status; null lists every status."
-    )
-    limit: int = Field(default=10, ge=1, le=20, description="How many orders to return.")
-
-
-class FoundOrder(BaseModel):
-    """One order as the account sees it."""
-
-    id: UUID = Field(description="The order's id.")
-    number: str = Field(description="The order's number.")
-    status: str = Field(description="The order's status.")
-    total: Decimal = Field(description="The order's total, in its currency.")
-    units: int = Field(description="How many units the order holds.")
-    counterparty: str = Field(description="The store or the supplier on the other side.")
-    created_at: datetime = Field(description="When the order was made.")
-    expected_at: datetime | None = Field(description="When delivery is expected; null is unknown.")
-
-
-class FoundOrders(BaseModel):
-    """The orders found, with more of them behind the limit."""
-
-    orders: list[FoundOrder] = Field(description="The orders, newest first.")
-    more: bool = Field(description="Whether the account has more orders in this status.")
-
-
-class DraftLine(Strict):
-    supplier_id: UUID = Field(description="The market supplier's id.")
-    product_id: UUID = Field(description="The market product's id.")
-    quantity: int = Field(ge=1, le=999, description="How many units.")
-
-
-class ChangeDraft(Strict):
-    draft_id: UUID | None = Field(
-        default=None, description="The open draft's id; null makes or reuses one."
-    )
-    items: list[DraftLine] = Field(min_length=1, max_length=50, description="The lines to add.")
-
-
-class SendDraft(Strict):
-    draft_id: UUID = Field(description="The open draft's id.")
-
-
-class ChangeOrder(Strict):
-    order_id: UUID = Field(description="The order's id from orders.list.")
-    status: OrderStatusName = Field(description="Its new status.")
-
-
-class OrderWriteOut(BaseModel):
-    """What a store-order write made or changed."""
-
-    action: str = Field(description="draft, send or status.")
-    draft_id: UUID | None = Field(description="The draft touched, when there is one.")
-    order_ids: list[UUID] = Field(description="The orders a draft became.")
-    order_id: UUID | None = Field(description="The order changed, when there is one.")
-    status: str | None = Field(description="The order's status now.")
-    items: int | None = Field(description="The draft's lines now.")
-    total: Decimal | None = Field(description="The draft's total now.")
 
 
 LIST_ORDERS: Final = ToolSpec(
@@ -432,10 +371,11 @@ def order_tools(
     ports: PortDirectory,
     outbox: EventOutbox,
     items: ActionItems,
+    topics: OrderTopics | None = None,
 ) -> tuple[AgentTool, ...]:
     """The bound orders read and store writes of Leo's `orders` toolset."""
     orders = _Orders(
-        views=OrdersView(transactions, ports, outbox),
+        views=OrdersView(transactions, ports, outbox, topics),
         drafts=Drafts(transactions, ports),
         sender=DraftSender(transactions, ports, outbox),
         transactions=transactions,

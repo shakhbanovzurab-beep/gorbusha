@@ -17,6 +17,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.context import ActorContext
+from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
 from gorbusha.features.orders.contracts.events import OrderDeleted, OrderStatusChanged
 from gorbusha.features.orders.domain.orders import (
     ActorSide,
@@ -55,11 +56,16 @@ class OrderBulk:
     """Deletes orders and moves several at once for one side."""
 
     def __init__(
-        self, transactions: Transactions, ports: PortDirectory, outbox: EventOutbox
+        self,
+        transactions: Transactions,
+        ports: PortDirectory,
+        outbox: EventOutbox,
+        topics: OrderTopics | None = None,
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._outbox = outbox
+        self._topics = topics
 
     async def delete(
         self,
@@ -119,6 +125,7 @@ class OrderBulk:
             return BulkOrderTransition(0, 0)
         side = _side(actor.kind)
         updated = skipped = 0
+        changes: list[OrderStatusChange] = []
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             context = _MoveContext(session, self._ports, self._outbox, actor.user_id, side)
             orders = list(
@@ -135,8 +142,19 @@ class OrderBulk:
                     skipped += 1
                     continue
                 await _move(context, order, current, wanted)
+                changes.append(
+                    OrderStatusChange(
+                        order_id=order.id,
+                        store_org_id=order.org_id,
+                        supplier_org_id=order.supplier_org_id,
+                        status=wanted.value,
+                        payment=order.payment,
+                    )
+                )
                 updated += 1
             await session.flush()
+        if self._topics is not None:
+            await self._topics.statuses_changed(changes)
         return BulkOrderTransition(updated, skipped)
 
 

@@ -30,22 +30,27 @@ export interface Order {
 }
 
 export const ORDER_STATUSES: { key: OrderStatus; label: string }[] = [
-  { key: "sent", label: "Новый" },
-  { key: "processing", label: "В работе" },
-  { key: "packed", label: "Собран" },
-  { key: "shipped", label: "Отправлен" },
-  { key: "delivered", label: "Доставлен" },
+  { key: "sent", label: "Отправлен поставщику" },
+  { key: "processing", label: "Подтверждён" },
+  { key: "packed", label: "Собирается" },
+  { key: "shipped", label: "В пути" },
+  { key: "delivered", label: "Получен" },
   { key: "cancelled", label: "Отменён" },
 ];
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  sent: "Новый",
-  processing: "В работе",
-  packed: "Собран",
-  shipped: "Отправлен",
-  delivered: "Доставлен",
+  sent: "Отправлен поставщику",
+  processing: "Подтверждён",
+  packed: "Собирается",
+  shipped: "В пути",
+  delivered: "Получен",
   cancelled: "Отменён",
 };
+
+export const isOrderStatus = (value: unknown): value is OrderStatus =>
+  typeof value === "string" && Object.hasOwn(ORDER_STATUS_LABELS, value);
+
+export const isPaymentStatus = (value: unknown): value is PaymentStatus => value === "paid" || value === "pending";
 
 export const ORDER_STATUS_STYLE: Record<OrderStatus, string> = {
   sent: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-400",

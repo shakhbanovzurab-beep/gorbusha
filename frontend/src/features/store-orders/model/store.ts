@@ -15,7 +15,7 @@ import {
   transitionOrder,
   transitionOrders,
 } from "../api/orders-api";
-import type { StoreOrder, StoreOrderStatus } from "../domain/order";
+import type { StoreOrder, StoreOrderStatus, StorePaymentStatus } from "../domain/order";
 import { draftOf, orderOf } from "./order-map";
 
 export interface AddOrderItemInput {
@@ -44,6 +44,7 @@ interface StoreOrdersState {
   removeItems: (orderId: string, itemIds: string[]) => Promise<void>;
   sendDraft: (orderId: string) => Promise<number>;
   setStatus: (id: string, status: StoreOrderStatus) => Promise<void>;
+  applyStatus: (id: string, status: StoreOrderStatus, payment?: StorePaymentStatus) => void;
   remove: (id: string) => Promise<void>;
   removeMany: (ids: string[]) => Promise<number>;
   bulkTransition: (
@@ -144,6 +145,13 @@ export const useStoreOrdersStore = create<StoreOrdersState>((set, get) => ({
     else if (status !== "draft") await transitionOrder(id, status);
     await get().load();
   },
+
+  applyStatus: (id, status, payment) =>
+    set((state) => ({
+      orders: state.orders.map((order) =>
+        order.id === id ? { ...order, status, payment: payment ?? order.payment } : order,
+      ),
+    })),
 
   remove: async (id) => {
     const order = get().orders.find((item) => item.id === id);

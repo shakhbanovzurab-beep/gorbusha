@@ -221,6 +221,7 @@
     "GET /v1/open/stores",
     "GET /v1/open/suppliers",
     "GET /v1/orders",
+    "GET /v1/orders/events",
     "GET /v1/orders/{order_id}",
     "GET /v1/sales",
     "GET /v1/settings/usage",

@@ -19,6 +19,7 @@ from gorbusha.features.orders.application.expiry import ExpireReservations
 from gorbusha.features.orders.application.intake import OrderIntakeService
 from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.application.orders import OrdersView
+from gorbusha.features.orders.application.realtime import OrderTopics
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels.agent_history import HISTORY, history_tool
 from gorbusha.features.orders.channels.agent_marketplace import (
@@ -51,14 +52,12 @@ from gorbusha.features.workspaces.contracts.batches import (
 
 @asynccontextmanager
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
-    """The slice has no routes or tasks yet; step 2 adds the draft API."""
+    """The slice's routes, live order stream and scheduled reservation sweep."""
+    topics = OrderTopics(services.valkey)
+    views = OrdersView(services.transactions, services.ports, services.outbox, topics)
     yield FeatureParts(
         http_routers=(
-            build_orders_router(
-                OrdersView(services.transactions, services.ports, services.outbox),
-                services.transactions,
-                services.ports,
-            ),
+            build_orders_router(views, services.transactions, services.ports, topics),
             build_drafts_router(
                 Drafts(services.transactions, services.ports),
                 DraftSender(services.transactions, services.ports, services.outbox),
@@ -67,14 +66,14 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ),
         ),
         task_handlers=task_handlers(
-            ExpireReservations(services.transactions, services.ports, services.outbox)
+            ExpireReservations(services.transactions, services.ports, services.outbox, topics)
         ),
         periodic_jobs=PERIODIC_JOBS,
-        agent_tools=_agent_tools(services),
+        agent_tools=_agent_tools(services, topics),
         provides=(
             ACCOUNT_DATA_HANDLERS.bind(OrdersAccountData(services.transactions)),
             OPEN_ORDERS.bind(
-                OpenOrderService(services.transactions, services.ports, services.outbox)
+                OpenOrderService(services.transactions, services.ports, services.outbox, topics)
             ),
             ORDER_INTAKE.bind(OrderIntakeService(services.transactions)),
             STORE_PURCHASES.bind(STORE_PURCHASES_READER),
@@ -83,12 +82,12 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     )
 
 
-def _agent_tools(services: CoreServices) -> tuple[AgentTool, ...]:
+def _agent_tools(services: CoreServices, topics: OrderTopics) -> tuple[AgentTool, ...]:
     """Leo's `orders` toolset, the store's purchase included (ADR 0098 LO-D7), bound."""
     items = ActionItems(services.effects, services.outbox)
     parts = (services.transactions, services.ports, services.outbox, items)
     return (
-        *order_tools(*parts),
+        *order_tools(*parts, topics),
         *purchase_tools(*parts),
         history_tool(services.transactions, services.ports),
         *marketplace_order_tools(services.transactions),

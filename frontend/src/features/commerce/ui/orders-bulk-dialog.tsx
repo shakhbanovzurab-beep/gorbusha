@@ -5,10 +5,10 @@ import { BulkStatusDialog } from "@/components/bulk-status-dialog";
 import type { OrderStatus } from "../domain/orders";
 
 const OPTIONS = [
-  { value: "processing", label: "В работе" },
-  { value: "packed", label: "Собран" },
-  { value: "shipped", label: "Отправлен" },
-  { value: "delivered", label: "Доставлен" },
+  { value: "processing", label: "Подтверждён" },
+  { value: "packed", label: "Собирается" },
+  { value: "shipped", label: "В пути" },
+  { value: "delivered", label: "Получен" },
   { value: "cancelled", label: "Отменён" },
 ];
 

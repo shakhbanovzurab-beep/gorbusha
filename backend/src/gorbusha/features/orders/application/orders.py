@@ -18,6 +18,7 @@ from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.bulk_orders import BulkOrderTransition, OrderBulk
 from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.facts import OrderFacts, live_orders, order_facts
+from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
 from gorbusha.features.orders.contracts.events import OrderStatusChanged
 from gorbusha.features.orders.domain.orders import (
     ActorSide,
@@ -33,12 +34,17 @@ class OrdersView:
     """The list, detail and transitions of one side's orders."""
 
     def __init__(
-        self, transactions: Transactions, ports: PortDirectory, outbox: EventOutbox
+        self,
+        transactions: Transactions,
+        ports: PortDirectory,
+        outbox: EventOutbox,
+        topics: OrderTopics | None = None,
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._outbox = outbox
-        self._bulk = OrderBulk(transactions, ports, outbox)
+        self._topics = topics
+        self._bulk = OrderBulk(transactions, ports, outbox, topics)
 
     async def list_orders(
         self, actor: ActorContext, *, status: str | None = None, text: str | None = None
@@ -148,7 +154,18 @@ class OrdersView:
             )
             await session.flush()
             facts = await order_facts(session, order)
-            return (await live_orders(session, [facts], self._ports))[0]
+            found = (await live_orders(session, [facts], self._ports))[0]
+        if self._topics is not None:
+            await self._topics.status_changed(
+                OrderStatusChange(
+                    order_id=found.id,
+                    store_org_id=found.store_id,
+                    supplier_org_id=found.supplier_id,
+                    status=found.status,
+                    payment=found.payment,
+                )
+            )
+        return found
 
     async def delete(self, actor: ActorContext, order_id: UUID) -> None:
         """Delete one of the account's orders and return any held stock."""
