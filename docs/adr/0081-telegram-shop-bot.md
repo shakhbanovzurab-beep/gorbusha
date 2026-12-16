@@ -120,6 +120,19 @@
   the platform status sync are removed. Migration `957e29dbd828` hides the old mirrored
   purchase orders from `/store/orders`; the sale rows stay.
 
+## Amendment 2026-12-16 — Telegram categories follow the platform tree
+
+- **One source of truth:** `/store/my-products` owns the nested categories; the bot keeps no
+  category structure of its own. `STORE_ASSORTMENT.categories` exposes the platform tree as
+  `StorefrontCategory(id, name, parent_id)`, and every Telegram category callback carries
+  the platform id. The bot re-reads the tree on every screen and resolves the id again, so
+  platform renames, moves, created and deleted categories are reflected automatically.
+- **Navigation:** «Каталог» shows the top-level categories; a category opens its
+  subcategories (with a `▸` mark when they have children of their own) and the first page of
+  products from the category and all its subcategories, with «Ещё →» and «← Назад» to the
+  parent. A leaf category shows its products directly; an empty category shows its
+  subcategories or «В этой категории пока нет товаров». Suppliers keep model-line families.
+
 ## Consequences
 
 - New tables `shop_bot_settings`, `shop_customers`, `shop_carts`, `shop_cart_items`,

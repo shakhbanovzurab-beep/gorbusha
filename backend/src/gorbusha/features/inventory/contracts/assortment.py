@@ -27,6 +27,15 @@ class StorefrontPage:
     next_cursor: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class StorefrontCategory:
+    """One category of the store's platform tree, including its parent."""
+
+    id: UUID
+    name: str
+    parent_id: UUID | None
+
+
 class StoreAssortment(Protocol):
     """The store's assortment as a public storefront may read it."""
 
@@ -46,8 +55,8 @@ class StoreAssortment(Protocol):
         """One item of the storefront by its callback reference."""
         ...
 
-    async def categories(self, org_id: UUID) -> tuple[str, ...]:
-        """The store's own categories from Its My products page."""
+    async def categories(self, org_id: UUID) -> tuple[StorefrontCategory, ...]:
+        """The store's platform category tree from its My products page."""
         ...
 
 

@@ -11,7 +11,12 @@ from gorbusha.features.catalog.contracts.open import (
     OpenProductPage,
     OpenSupplier,
 )
-from gorbusha.features.inventory.contracts.assortment import StorefrontPage, StorefrontProduct
+from gorbusha.features.inventory.contracts.assortment import (
+    StorefrontCategory,
+    StorefrontPage,
+    StorefrontProduct,
+)
+from gorbusha.features.shop_bot.application.store_categories import subtree_names
 from gorbusha.features.shop_bot.contracts.bot import BotKeyboard, BotTarget, BotUser
 
 MANAGER_CHAT = 999_000_001
@@ -63,21 +68,30 @@ class Sender:
         self.menu_syncs.append(account_id)
 
 
+def test_category(value: str | StorefrontCategory) -> StorefrontCategory:
+    if isinstance(value, StorefrontCategory):
+        return value
+    return StorefrontCategory(uuid.uuid5(uuid.NAMESPACE_URL, f"shop-bot-test:{value}"), value, None)
+
+
 class Assortment:
     """A storefront whose products and categories the test may change."""
 
     def __init__(
         self,
         products: tuple[StorefrontProduct, ...] = (PRODUCT,),
-        categories: tuple[str, ...] = ("phones",),
+        categories: tuple[str | StorefrontCategory, ...] = ("phones",),
     ) -> None:
         self.products = products
-        self.store_categories = categories
+        self.store_categories = tuple(test_category(item) for item in categories)
 
     def set_stock(self, ref: str, stock: int) -> None:
         self.products = tuple(
             replace(item, stock=stock) if item.ref == ref else item for item in self.products
         )
+
+    def set_categories(self, categories: tuple[str | StorefrontCategory, ...]) -> None:
+        self.store_categories = tuple(test_category(item) for item in categories)
 
     async def storefront(
         self,
@@ -91,8 +105,8 @@ class Assortment:
         del org_id, cursor
         found = self.products
         if category is not None:
-            key = category.strip().casefold()
-            found = tuple(item for item in found if item.category.strip().casefold() == key)
+            scope = subtree_names(self.store_categories, category)
+            found = tuple(item for item in found if item.category.strip().casefold() in scope)
         tokens = query.casefold().split()
         if tokens:
             found = tuple(
@@ -106,7 +120,7 @@ class Assortment:
         del org_id
         return next((item for item in self.products if item.ref == ref), None)
 
-    async def categories(self, org_id: object) -> tuple[str, ...]:
+    async def categories(self, org_id: object) -> tuple[StorefrontCategory, ...]:
         del org_id
         return self.store_categories
 

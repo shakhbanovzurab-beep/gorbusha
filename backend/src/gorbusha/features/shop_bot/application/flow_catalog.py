@@ -2,12 +2,12 @@
 
 import asyncio
 
+from gorbusha.features.inventory.contracts.assortment import StorefrontCategory
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import (
     CatalogQuery,
     ShopCatalog,
     ShopProduct,
-    category_label,
 )
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
@@ -15,6 +15,11 @@ from gorbusha.features.shop_bot.application.reply import notify, reply
 from gorbusha.features.shop_bot.application.screens import catalog_page, product_card
 from gorbusha.features.shop_bot.application.screens import categories as categories_screen
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
+from gorbusha.features.shop_bot.application.store_categories import (
+    find_category,
+    store_categories_screen,
+    store_category_screen,
+)
 from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget
 from gorbusha.features.workspaces.contracts import AccountKind
 
@@ -35,6 +40,9 @@ class CatalogFlow:
         self._favorites = favorites
         self._sessions = sessions
 
+    async def _remember(self, turn: Turn, payload: dict[str, object]) -> None:
+        await self._sessions.set(turn.account_id, turn.update.user.id, "browse", payload)
+
     async def catalog(self, turn: Turn, data: str) -> None:
         del data
         await self._sessions.clear(turn.account_id, turn.update.user.id)
@@ -43,27 +51,17 @@ class CatalogFlow:
     async def categories(self, turn: Turn, data: str) -> None:
         del data
         if turn.kind is AccountKind.STORE:
-            items = await self._catalog.categories(turn.account_id, turn.kind)
-            if not items:
-                await self._show(turn, None, None)
+            store_categories = await self._catalog.store_categories(turn.account_id)
+            if not store_categories:
+                await self._show_all(turn, None)
                 return
-            await self._sessions.set(
-                turn.account_id,
-                turn.update.user.id,
-                "browse",
-                {"family": "", "category": "", "sort": "", "cursor": ""},
-            )
-            text, keyboard = categories_screen(items, prefix="cat", title="Категории")
+            await self._remember(turn, {"family": "", "category_id": "", "sort": "", "cursor": ""})
+            text, keyboard = store_categories_screen(store_categories)
             await reply(turn, text, keyboard)
             return
-        items = await self._catalog.families(turn.account_id, turn.kind)
-        await self._sessions.set(
-            turn.account_id,
-            turn.update.user.id,
-            "browse",
-            {"family": "", "category": "", "sort": "", "cursor": ""},
-        )
-        text, keyboard = categories_screen(items)
+        families = await self._catalog.families(turn.account_id, turn.kind)
+        await self._remember(turn, {"family": "", "category_id": "", "sort": "", "cursor": ""})
+        text, keyboard = categories_screen(families)
         await reply(turn, text, keyboard)
 
     async def family(self, turn: Turn, data: str) -> None:
@@ -91,21 +89,22 @@ class CatalogFlow:
         if family:
             await self._show_family(turn, family, sort=action)
             return
-        await self._show(
-            turn,
-            str(payload.get("category") or "") or None,
-            str(payload.get("cursor") or "") or None,
-        )
+        category_id = str(payload.get("category_id") or "")
+        if category_id and turn.kind is AccountKind.STORE:
+            chosen = find_category(
+                await self._catalog.store_categories(turn.account_id), category_id
+            )
+            if chosen is not None:
+                await self._show_category(turn, chosen, str(payload.get("cursor") or "") or None)
+                return
+        await self._show_all(turn, str(payload.get("cursor") or "") or None)
 
     async def _show_family(self, turn: Turn, family: str, *, sort: str = "") -> None:
         page = await self._catalog.family_page(
             turn.account_id, turn.kind, family, sort=sort, limit=50
         )
-        await self._sessions.set(
-            turn.account_id,
-            turn.update.user.id,
-            "browse",
-            {"family": family, "category": "", "sort": sort, "cursor": ""},
+        await self._remember(
+            turn, {"family": family, "category_id": "", "sort": sort, "cursor": ""}
         )
         text, keyboard = catalog_page(
             family,
@@ -118,26 +117,27 @@ class CatalogFlow:
 
     async def all(self, turn: Turn, data: str) -> None:
         del data
-        await self._show(turn, None, None)
+        await self._show_all(turn, None)
 
     async def category(self, turn: Turn, data: str) -> None:
-        try:
-            index = int(data[4:])
-        except ValueError:
-            index = -1
-        items = await self._catalog.categories(turn.account_id, turn.kind)
-        chosen = items[index] if 0 <= index < len(items) else None
-        await self._show(turn, chosen, None)
+        chosen = find_category(await self._catalog.store_categories(turn.account_id), data[4:])
+        if chosen is None:
+            await self.categories(turn, "")
+            return
+        await self._show_category(turn, chosen, None)
 
     async def next(self, turn: Turn, data: str) -> None:
         del data
         session = await self._sessions.get(turn.account_id, turn.update.user.id)
         payload = {} if session is None else session.payload
-        await self._show(
-            turn,
-            str(payload.get("category") or "") or None,
-            str(payload.get("cursor") or "") or None,
-        )
+        category_id = str(payload.get("category_id") or "")
+        if category_id and turn.kind is AccountKind.STORE:
+            categories = await self._catalog.store_categories(turn.account_id)
+            chosen = find_category(categories, category_id)
+            if chosen is not None:
+                await self._show_category(turn, chosen, str(payload.get("cursor") or "") or None)
+                return
+        await self._show_all(turn, str(payload.get("cursor") or "") or None)
 
     async def product(self, turn: Turn, data: str) -> None:
         product = await self._catalog.product(turn.account_id, turn.kind, data[2:])
@@ -171,15 +171,16 @@ class CatalogFlow:
         session = await self._sessions.get(turn.account_id, turn.update.user.id)
         payload = {} if session is None else session.payload
         family = str(payload.get("family") or "")
-        category = str(payload.get("category") or "")
         if family:
             families = await self._catalog.families(turn.account_id, turn.kind)
             if family in families:
                 return f"fam:{families.index(family)}"
-        if category:
-            categories = await self._catalog.categories(turn.account_id, turn.kind)
-            if category in categories:
-                return f"cat:{categories.index(category)}"
+            return "catalog"
+        category_id = str(payload.get("category_id") or "")
+        if category_id:
+            categories = await self._catalog.store_categories(turn.account_id)
+            if find_category(categories, category_id) is not None:
+                return f"cat:{category_id}"
         return "catalog"
 
     async def add(self, turn: Turn, data: str) -> None:
@@ -228,12 +229,7 @@ class CatalogFlow:
 
     async def search(self, turn: Turn, query: str) -> None:
         page = await self._catalog.search(turn.account_id, turn.kind, query, limit=PAGE)
-        await self._sessions.set(
-            turn.account_id,
-            turn.update.user.id,
-            "browse",
-            {"family": "", "category": "", "cursor": ""},
-        )
+        await self._remember(turn, {"family": "", "category_id": "", "cursor": ""})
         text, keyboard = catalog_page(
             f"Поиск: {query}",
             page.items,
@@ -243,32 +239,46 @@ class CatalogFlow:
         )
         await reply(turn, text, keyboard)
 
-    async def _show(self, turn: Turn, category: str | None, cursor: str | None) -> None:
+    async def _show_all(self, turn: Turn, cursor: str | None) -> None:
         page = await self._catalog.page(
             turn.account_id,
-            CatalogQuery(turn.kind, category, "", cursor, PAGE),
+            CatalogQuery(turn.kind, None, "", cursor, PAGE),
         )
-        await self._sessions.set(
-            turn.account_id,
-            turn.update.user.id,
-            "browse",
-            {"category": category or "", "cursor": page.next_cursor or ""},
+        await self._remember(
+            turn,
+            {"family": "", "category_id": "", "sort": "", "cursor": page.next_cursor or ""},
         )
-        if category is None:
-            title = "Все товары"
-        elif turn.kind is AccountKind.STORE:
-            title = category
-        else:
-            title = category_label(category)
         text, keyboard = catalog_page(
-            title,
+            "Все товары",
             page.items,
             has_next=page.next_cursor is not None,
             show_categories=await self._categories_visible(turn),
         )
         await reply(turn, text, keyboard)
 
+    async def _show_category(
+        self, turn: Turn, category: StorefrontCategory, cursor: str | None
+    ) -> None:
+        categories = await self._catalog.store_categories(turn.account_id)
+        page = await self._catalog.page(
+            turn.account_id,
+            CatalogQuery(turn.kind, category.name, "", cursor, PAGE),
+        )
+        await self._remember(
+            turn,
+            {
+                "family": "",
+                "category_id": str(category.id),
+                "sort": "",
+                "cursor": page.next_cursor or "",
+            },
+        )
+        text, keyboard = store_category_screen(
+            category, categories, page.items, has_next=page.next_cursor is not None
+        )
+        await reply(turn, text, keyboard)
+
     async def _categories_visible(self, turn: Turn) -> bool:
         if turn.kind is not AccountKind.STORE:
             return True
-        return bool(await self._catalog.categories(turn.account_id, turn.kind))
+        return bool(await self._catalog.store_categories(turn.account_id))

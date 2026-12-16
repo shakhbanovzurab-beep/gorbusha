@@ -7,32 +7,17 @@ from uuid import UUID
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.search import parse_search
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG, OpenProduct, OpenProductFilter
-from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT, StorefrontProduct
+from gorbusha.features.inventory.contracts.assortment import (
+    STORE_ASSORTMENT,
+    StorefrontCategory,
+    StorefrontProduct,
+)
 from gorbusha.features.shop_bot.application.families import (
     FamilyClassifier,
     details_from,
     family_of,
 )
 from gorbusha.features.workspaces.contracts import AccountKind
-
-CATEGORY_LABELS = {
-    "accessories": "Аксессуары",
-    "audio": "Аудио",
-    "desktops": "Настольные компьютеры",
-    "glasses": "Очки",
-    "laptops": "Ноутбуки",
-    "phones": "Смартфоны",
-    "smart_home": "Умный дом",
-    "tablets": "Планшеты",
-    "vr": "VR и AR",
-    "wearables": "Носимые устройства",
-}
-
-
-def category_label(value: str) -> str:
-    """The Russian name of a catalogue category; an unknown slug stays as it is."""
-    slug = value.strip().casefold()
-    return CATEGORY_LABELS.get(slug, value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,10 +197,9 @@ class ShopCatalog:
             country=offer.country,
         )
 
-    async def categories(self, account_id: UUID, kind: AccountKind) -> tuple[str, ...]:
-        if kind is not AccountKind.SUPPLIER:
-            return await self._ports.get(STORE_ASSORTMENT).categories(account_id)
-        return await self._ports.get(OPEN_CATALOG).categories(account_id)
+    async def store_categories(self, account_id: UUID) -> tuple[StorefrontCategory, ...]:
+        """The store's live category tree from /store/my-products."""
+        return await self._ports.get(STORE_ASSORTMENT).categories(account_id)
 
     async def min_order(self, account_id: UUID, kind: AccountKind) -> int:
         """The supplier's minimum request total; a store has none."""

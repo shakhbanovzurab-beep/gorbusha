@@ -27,10 +27,14 @@ commands keep working.
   their sections directly while the showcase is enabled. When it is closed the same button
   lists the staff commands of the account kind instead. Opening or closing the showcase
   updates the button and commands through `api_access` without blocking the settings save.
-- A store's «Каталог» lists its **platform categories** from `/store/my-products`
-  (including created empty ones) as two-column buttons and filters products by category;
-  products are never classified automatically. When the store has no categories, the
-  catalogue opens with all products immediately and hides the «Категории» button.
+- A store's «Каталог» mirrors the live **platform category tree** of `/store/my-products`
+  (including created empty categories): top-level categories open their subcategories
+  (marked `▸`) and the products of the whole selected subtree, with «← Назад» returning to
+  the parent category. Category callbacks carry the platform category id; the bot re-reads
+  the tree on every screen, so renames, moves, new or deleted categories appear without a
+  separate bot structure. Products are never classified automatically. When the store has
+  no categories, the catalogue opens with all products immediately and hides the
+  «Категории» button.
 - Adding a good changes the card's own «В корзину» button to «Добавлено» for half a
   second, then returns it; no separate notification is sent. If the basket would exceed
   the stock shown in `/store/my-products`, the button shows «Доступно N шт.» for half a

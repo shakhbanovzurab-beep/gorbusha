@@ -1,14 +1,18 @@
 """The public projection of a store's assortment for the Telegram showcase."""
 
 from decimal import Decimal
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from gorbusha.core.search import SearchQuery, matches_tokens, parse_search
 from gorbusha.features.inventory.application.assortment import AssortmentFilters, page_of
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.category_tree import CategoryNode, subtree_keys
 from gorbusha.features.inventory.application.products import StoreProducts
-from gorbusha.features.inventory.contracts.assortment import StorefrontPage, StorefrontProduct
+from gorbusha.features.inventory.contracts.assortment import (
+    StorefrontCategory,
+    StorefrontPage,
+    StorefrontProduct,
+)
 from gorbusha.features.inventory.domain.products import AssortmentItem
 
 
@@ -48,11 +52,21 @@ class StoreAssortmentReader:
                 return _product(item)
         return None
 
-    async def categories(self, org_id: UUID) -> tuple[str, ...]:
+    async def categories(self, org_id: UUID) -> tuple[StorefrontCategory, ...]:
         if self._categories is not None:
-            return tuple(item.name for item in await self._categories.list(org_id))
+            return tuple(
+                StorefrontCategory(item.id, item.name, item.parent_id)
+                for item in await self._categories.list(org_id)
+            )
         items = _sellable(await self._products.assortment(org_id))
-        return tuple(sorted({item.category for item in items if item.category.strip()}))
+        return tuple(
+            StorefrontCategory(_fallback_category_id(org_id, name), name, None)
+            for name in sorted({item.category.strip() for item in items if item.category.strip()})
+        )
+
+
+def _fallback_category_id(org_id: UUID, name: str) -> UUID:
+    return uuid5(NAMESPACE_URL, f"gorbusha:store-category:{org_id}:{name.casefold()}")
 
 
 def _sellable(items: tuple[AssortmentItem, ...]) -> tuple[AssortmentItem, ...]:

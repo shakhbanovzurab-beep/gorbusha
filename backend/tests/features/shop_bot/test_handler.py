@@ -48,7 +48,11 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     assert "Категории" in sc.sender.edited[-1][1]
     assert "phones" in labels(sc.sender.keyboards[-1])
     assert "Другое" not in labels(sc.sender.keyboards[-1])
-    await submit(sc, Step(555, buyer, 5, callback="cat:0", message_id=1))
+    phones_data = next(
+        button.data for row in sc.sender.keyboards[-1] for button in row if button.text == "phones"
+    )
+    assert phones_data is not None
+    await submit(sc, Step(555, buyer, 5, callback=phones_data, message_id=1))
     assert "phones" in sc.sender.edited[-1][1]
     assert "Phone — 1 000 ₽" in labels(sc.sender.keyboards[-1])
     await submit(sc, Step(555, buyer, 6, callback="p:p1", message_id=1))

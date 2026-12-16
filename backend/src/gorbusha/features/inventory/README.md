@@ -45,7 +45,9 @@ so products still carry a category by name while the tree gives it a parent. Fil
 by a category includes its subcategories, and `POST /v1/store/product-categories/bulk` applies
 the same stock, markup or category edit as `/v1/store/products/bulk` to every product in the
 subtree. `DELETE /v1/store/product-categories?name=…` removes a category and all its
-subcategories and returns all their products to «Без категории».
+subcategories and returns all their products to «Без категории». `STORE_ASSORTMENT.categories`
+returns the same tree with ids and parents for the Telegram showcase, and
+`STORE_ASSORTMENT.storefront(category=…)` includes the chosen category's subtree.
 
 ## Routes
 

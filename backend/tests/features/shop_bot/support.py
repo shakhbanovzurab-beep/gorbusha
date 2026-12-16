@@ -11,6 +11,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG, OpenCatalog, OpenProduct
 from gorbusha.features.inventory.contracts.assortment import (
     STORE_ASSORTMENT,
+    StorefrontCategory,
     StorefrontProduct,
 )
 from gorbusha.features.sales.application.open_sales import OpenSaleService
@@ -112,7 +113,7 @@ async def showcase(  # noqa: PLR0913 — the test names every switch of the show
     *,
     kind: AccountKind = AccountKind.STORE,
     products: tuple[StorefrontProduct, ...] = (PRODUCT,),
-    categories: tuple[str, ...] = ("phones",),
+    categories: tuple[str | StorefrontCategory, ...] = ("phones",),
     catalog: SupplierCatalog | None = None,
     supplier_products: tuple[OpenProduct, ...] = (),
     with_sales: bool = False,
@@ -134,7 +135,12 @@ async def showcase(  # noqa: PLR0913 — the test names every switch of the show
     else:
         catalog_port = cast(
             "OpenCatalog",
-            catalog or SupplierCatalog(account, supplier_products, categories=categories),
+            catalog
+            or SupplierCatalog(
+                account,
+                supplier_products,
+                categories=tuple(item for item in categories if isinstance(item, str)),
+            ),
         )
         bindings.append(OPEN_CATALOG.bind(catalog_port))
     ports.install(bindings)
