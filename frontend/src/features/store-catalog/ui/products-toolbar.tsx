@@ -55,8 +55,8 @@ export function ProductsToolbar({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-56 flex-1">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+        <div className="relative min-w-0 grow basis-full md:basis-56 xl:basis-0">
           <Search
             className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -77,7 +77,7 @@ export function ProductsToolbar({
             onChange({ ...filters, categories: value === "all" ? [] : [value as ProductCategory] })
           }
         >
-          <SelectTrigger className="w-44" aria-label="Категория">
+          <SelectTrigger className="w-36 shrink-0" aria-label="Категория">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -92,7 +92,7 @@ export function ProductsToolbar({
           </SelectContent>
         </Select>
 
-        <SortSelect value={sort} onChange={onSortChange} options={STORE_SORT_LABELS} className="w-52" />
+        <SortSelect value={sort} onChange={onSortChange} options={STORE_SORT_LABELS} className="w-48 shrink-0" />
 
         <Popover>
           <PopoverTrigger asChild>
@@ -126,7 +126,7 @@ export function ProductsToolbar({
         </Button>
 
         {active > 0 || filters.query ? (
-          <Button type="button" variant="ghost" onClick={() => onChange(EMPTY_STORE_PRODUCT_FILTERS)}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => onChange(EMPTY_STORE_PRODUCT_FILTERS)}>
             <X />
             Сбросить
           </Button>
