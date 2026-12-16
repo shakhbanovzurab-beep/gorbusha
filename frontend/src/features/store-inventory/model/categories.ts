@@ -1,14 +1,19 @@
+import type { StoreProductCategoryOut } from "../api/products-api";
 import {
   bulkUpdateProductCategory,
   createProductCategory,
   deleteProductCategory,
   listProductCategories,
+  moveProductCategory,
   renameProductCategory,
 } from "../api/products-api";
 
 export interface ProductCategory {
+  id: string;
   name: string;
+  parentId: string | null;
   products: number;
+  totalProducts: number;
 }
 
 export interface CategoryBulkInput {
@@ -18,17 +23,31 @@ export interface CategoryBulkInput {
   category?: string;
 }
 
-export async function loadCategories(): Promise<ProductCategory[]> {
-  const page = await listProductCategories();
-  return page.items;
+function categoryOf(row: StoreProductCategoryOut): ProductCategory {
+  return {
+    id: row.id,
+    name: row.name,
+    parentId: row.parent_id,
+    products: row.products,
+    totalProducts: row.total_products,
+  };
 }
 
-export async function addCategory(name: string): Promise<ProductCategory> {
-  return createProductCategory(name.trim());
+export async function loadCategories(): Promise<ProductCategory[]> {
+  const page = await listProductCategories();
+  return page.items.map(categoryOf);
+}
+
+export async function addCategory(name: string, parentId: string | null = null): Promise<ProductCategory> {
+  return categoryOf(await createProductCategory(name.trim(), parentId));
 }
 
 export async function renameCategory(name: string, newName: string): Promise<ProductCategory> {
-  return renameProductCategory(name.trim(), newName.trim());
+  return categoryOf(await renameProductCategory(name.trim(), newName.trim()));
+}
+
+export async function moveCategory(name: string, parentId: string | null): Promise<ProductCategory> {
+  return categoryOf(await moveProductCategory(name.trim(), parentId));
 }
 
 export async function deleteCategory(name: string): Promise<void> {

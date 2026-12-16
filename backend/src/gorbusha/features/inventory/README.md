@@ -36,12 +36,16 @@ the global markup.
 
 ## Categories
 
-`GET/POST /v1/store/product-categories` lists the categories used by products plus the
-stored empty ones, and creates a new one. `PATCH /v1/store/product-categories` renames a
-category and moves every product carrying it to the new name;
-`DELETE /v1/store/product-categories?name=…` deletes it and returns its products to «Без
-категории». `POST /v1/store/product-categories/bulk` applies the same stock, markup or
-category bulk edit as `/v1/store/products/bulk` to every product of one category.
+`GET/POST /v1/store/product-categories` lists the category tree — every stored category and
+every category named on a product — with its parent, direct product count and subtree total;
+creating a category accepts an optional `parent_id`. `PATCH /v1/store/product-categories`
+renames a category, moves it under another parent (`parent_id`, null for the top level), or
+both; a move into the category itself or its descendant is refused. Names are unique in a store,
+so products still carry a category by name while the tree gives it a parent. Filtering products
+by a category includes its subcategories, and `POST /v1/store/product-categories/bulk` applies
+the same stock, markup or category edit as `/v1/store/products/bulk` to every product in the
+subtree. `DELETE /v1/store/product-categories?name=…` removes a category and all its
+subcategories and returns all their products to «Без категории».
 
 ## Routes
 
@@ -56,15 +60,16 @@ the store panel with `X-Portal-Role`; the `orders` permission is required.
 ## Leo
 
 Leo's `inventory` toolset covers the same manager: `inventory.categories` reads every category
-with its goods count and uncategorized goods; `inventory.products` filters by category (an empty
-category means uncategorized) and keyset-pages goods with `next_cursor`, so an assortment over a
-thousand goods is read page by page. `inventory.edit_category` creates, renames, moves (including
-to uncategorized), sets markup or stock for every good in a category — the bulk actions freeze
-the exact goods at planning; `inventory.delete_category` deletes a category and returns its goods
-to uncategorized on a card. `inventory.edit` accepts a category per good (empty clears it) and
-batches up to 100 goods; `inventory.add` files a manual item into a category. Category reads and
-writes run only for a store account, and every write goes through the Action Gateway's once-per-key
-ledger and `inventory` invalidation domain.
+with its parent, subtree goods count and uncategorized goods; `inventory.products` filters by
+category (an empty category means uncategorized) and keyset-pages goods with `next_cursor`, so an
+assortment over a thousand goods is read page by page. `inventory.edit_category` creates
+(optionally under a parent), renames, reparents, moves goods (including to uncategorized), sets
+markup or stock for every good in a category and its subcategories — the bulk actions freeze the
+exact goods at planning; `inventory.delete_category` deletes a category and its subcategories and
+returns all their goods to uncategorized on a card. `inventory.edit` accepts a category per good
+(empty clears it) and batches up to 100 goods; `inventory.add` files a manual item into a
+category. Category reads and writes run only for a store account, and every write goes through the
+Action Gateway's once-per-key ledger and `inventory` invalidation domain.
 
 ## Boundaries
 

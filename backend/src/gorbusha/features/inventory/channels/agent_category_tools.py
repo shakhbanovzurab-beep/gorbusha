@@ -1,10 +1,10 @@
 """Leo's category tools bound to the store's product categories and their goods (ADR 0098).
 
-A read lists every category with its goods count and uncategorized goods. A category edit
-creates, renames, moves, sets markup or sets stock — the last three freeze every good currently
-in the category and change those exact targets, so the card and execution cannot diverge. A
-category delete is irreversible and waits for a card; it returns the category's goods to
-uncategorized. Every change goes through the Action Gateway's once-per-key ledger.
+A read lists every category with its parent and goods count plus uncategorized goods. A category
+edit creates, nests, renames, moves goods, sets markup or sets stock — the last three freeze
+every good currently in the category's subtree and change those exact targets, so the card and
+execution cannot diverge. A category delete is irreversible and waits for a card; it returns the
+category's subtree goods to uncategorized. Every change goes through the gateway's ledger.
 """
 
 from decimal import Decimal
@@ -26,10 +26,14 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.bulk_products import BulkEdit
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.products import StoreProducts
-from gorbusha.features.inventory.channels.agent_category_plan import (
+from gorbusha.features.inventory.channels.agent_category_cards import (
     failure,
-    target_count,
-    targets,
+)
+from gorbusha.features.inventory.channels.agent_category_cards import (
+    preview_delete as category_preview_delete,
+)
+from gorbusha.features.inventory.channels.agent_category_cards import (
+    preview_edit as category_preview_edit,
 )
 from gorbusha.features.inventory.channels.agent_category_plan import (
     plan_delete as plan_category_delete,
@@ -37,12 +41,7 @@ from gorbusha.features.inventory.channels.agent_category_plan import (
 from gorbusha.features.inventory.channels.agent_category_plan import (
     plan_edit as plan_category_edit,
 )
-from gorbusha.features.inventory.channels.agent_category_plan import (
-    preview_delete as category_preview_delete,
-)
-from gorbusha.features.inventory.channels.agent_category_plan import (
-    preview_edit as category_preview_edit,
-)
+from gorbusha.features.inventory.channels.agent_category_plan import target_count, targets
 from gorbusha.features.inventory.channels.agent_category_specs import (
     CATEGORIES,
     CATEGORY,
@@ -80,28 +79,19 @@ class _Categories:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         known = await self._categories.list(org)
         goods = await self._products.assortment(org)
-        found: dict[str, CategorySummary] = {}
-        uncategorized = 0
-        for item in goods:
-            name = item.category.strip()
-            if not name:
-                uncategorized += 1
-                continue
-            key = name.casefold()
-            existing = found.get(key)
-            found[key] = (
-                CategorySummary(name=name, goods=1)
-                if existing is None
-                else CategorySummary(name=existing.name, goods=existing.goods + 1)
+        uncategorized = sum(1 for item in goods if not item.category.strip())
+        names: dict[UUID | None, str] = {category.id: category.name for category in known}
+        summaries = [
+            CategorySummary(
+                name=category.name,
+                parent=names.get(category.parent_id),
+                goods=category.total_products,
             )
-        for category in known:
-            found.setdefault(
-                category.name.casefold(),
-                CategorySummary(name=category.name, goods=category.products),
-            )
+            for category in known
+        ]
         return ToolResult(
             Categories(
-                categories=sorted(found.values(), key=lambda item: item.name.casefold()),
+                categories=sorted(summaries, key=lambda item: item.name.casefold()),
                 uncategorized=uncategorized,
                 total=len(goods),
             )
@@ -146,7 +136,16 @@ class _Categories:
         data = planned.data
         action, name = str(data["action"]), str(data["name"])
         if action == "create":
-            facts = await self._categories.create(org, name)
+            parent = data.get("parent_id")
+            facts = await self._categories.create(
+                org, name, None if parent is None else UUID(str(parent))
+            )
+            return CategoryChanged(action=action, name=facts.name, goods=0)
+        if action == "reparent":
+            parent = data.get("parent_id")
+            facts = await self._categories.move(
+                org, name, None if parent is None else UUID(str(parent))
+            )
             return CategoryChanged(action=action, name=facts.name, goods=0)
         if action == "rename":
             facts = await self._categories.rename(org, name, str(data["new_name"]))

@@ -56,7 +56,9 @@ export function CategoryRenameDialog({
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>Переименовать категорию</DialogTitle>
-            <DialogDescription>Новое название получат все товары категории «{category.name}».</DialogDescription>
+            <DialogDescription>
+              Новое название получат категория «{category.name}» и товары, назначенные ей напрямую.
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
             <Label htmlFor="category-rename-name">Название</Label>

@@ -12946,7 +12946,7 @@
           "inventory"
         ],
         "summary": "Create Category",
-        "description": "Create an empty category the store can then file products into.",
+        "description": "Create an empty category, at the top level or inside another category.",
         "operationId": "create_category_v1_store_product_categories_post",
         "parameters": [
           {
@@ -13020,7 +13020,7 @@
           "inventory"
         ],
         "summary": "Rename Category",
-        "description": "Rename a category and move every product carrying it to the new name.",
+        "description": "Rename a category, put it under another parent, or both.",
         "operationId": "rename_category_v1_store_product_categories_patch",
         "parameters": [
           {
@@ -13094,7 +13094,7 @@
           "inventory"
         ],
         "summary": "Delete Category",
-        "description": "Delete a category, returning its products to «Без категории».",
+        "description": "Delete a category and its subcategories, returning their products to uncategorized.",
         "operationId": "delete_category_v1_store_product_categories_delete",
         "parameters": [
           {
@@ -64457,6 +64457,19 @@
             "maxLength": 120,
             "minLength": 1,
             "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id",
+            "description": "The parent category id; null creates a top-level category."
           }
         },
         "additionalProperties": false,
@@ -64465,7 +64478,7 @@
           "name"
         ],
         "title": "StoreProductCategoryIn",
-        "description": "The name of a category to create."
+        "description": "The name and optional parent of a category to create."
       },
       "StoreProductCategoryList": {
         "properties": {
@@ -64486,22 +64499,48 @@
       },
       "StoreProductCategoryOut": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
           },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
           "products": {
             "type": "integer",
-            "title": "Products"
+            "title": "Products",
+            "description": "Products filed directly into this category."
+          },
+          "total_products": {
+            "type": "integer",
+            "title": "Total Products",
+            "description": "Products in this category and all of its subcategories."
           }
         },
         "type": "object",
         "required": [
+          "id",
           "name",
-          "products"
+          "parent_id",
+          "products",
+          "total_products"
         ],
         "title": "StoreProductCategoryOut",
-        "description": "A category and the number of products currently in it."
+        "description": "A category of the tree and the products filed into it."
       },
       "StoreProductCategoryRenameIn": {
         "properties": {
@@ -64512,20 +64551,39 @@
             "title": "Name"
           },
           "new_name": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "New Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id",
+            "description": "The new parent category id; null moves the category to the top level."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "name",
-          "new_name"
+          "name"
         ],
         "title": "StoreProductCategoryRenameIn",
-        "description": "The current and new names of a category to rename."
+        "description": "A category to rename, move under another parent, or both."
       },
       "StoreProductList": {
         "properties": {

@@ -17,7 +17,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+import { categoryOptions } from "../domain/category-tree";
 import type { BulkEditInput } from "../model/bulk-products";
+import type { ProductCategory } from "../model/categories";
 
 type PriceMode = "keep" | "markup" | "retail";
 
@@ -35,7 +37,7 @@ export function ProductsBulkDialog({
   onApply,
 }: {
   open: boolean;
-  categories: string[];
+  categories: ProductCategory[];
   onOpenChange: (open: boolean) => void;
   onApply: (input: BulkEditInput) => Promise<boolean>;
 }) {
@@ -44,6 +46,7 @@ export function ProductsBulkDialog({
   const [stock, setStock] = useState("");
   const [category, setCategory] = useState("__keep__");
   const [pending, setPending] = useState(false);
+  const options = categoryOptions(categories);
 
   const apply = () => {
     const hasPrice = mode !== "keep" && price.trim() !== "";
@@ -140,9 +143,9 @@ export function ProductsBulkDialog({
               <SelectContent>
                 <SelectItem value="__keep__">Не менять</SelectItem>
                 <SelectItem value="__none__">Без категории</SelectItem>
-                {categories.map((name) => (
-                  <SelectItem key={name} value={name}>
-                    {name}
+                {options.map((item) => (
+                  <SelectItem key={item.name} value={item.name}>
+                    {item.label}
                   </SelectItem>
                 ))}
               </SelectContent>

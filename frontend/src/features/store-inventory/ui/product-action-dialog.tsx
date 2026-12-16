@@ -17,8 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+import { categoryOptions } from "../domain/category-tree";
 import type { ProductRowAction, StoreProduct } from "../domain/product";
 import { editProduct } from "../model/bulk-products";
+import type { ProductCategory } from "../model/categories";
 
 const UNCATEGORIZED = "__none__";
 
@@ -30,14 +32,16 @@ export function ProductActionDialog({
   onApplied,
 }: {
   action: { kind: ProductRowAction; product: StoreProduct };
-  categories: string[];
+  categories: ProductCategory[];
   onClose: () => void;
   onApplied: () => void;
 }) {
   const { kind, product } = action;
-  const others = categories.filter((name) => name.toLocaleLowerCase() !== product.category.toLocaleLowerCase());
+  const others = categoryOptions(categories).filter(
+    (item) => item.name.toLocaleLowerCase() !== product.category.toLocaleLowerCase(),
+  );
   const [destination, setDestination] = useState(() =>
-    product.category === "" ? (others[0] ?? UNCATEGORIZED) : UNCATEGORIZED,
+    product.category === "" ? (others[0]?.name ?? UNCATEGORIZED) : UNCATEGORIZED,
   );
   const [value, setValue] = useState(kind === "stock" ? String(product.stock) : "");
   const [pending, setPending] = useState(false);
@@ -112,9 +116,9 @@ export function ProductActionDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={UNCATEGORIZED}>Без категории</SelectItem>
-                {others.map((name) => (
-                  <SelectItem key={name} value={name}>
-                    {name}
+                {others.map((item) => (
+                  <SelectItem key={item.name} value={item.name}>
+                    {item.label}
                   </SelectItem>
                 ))}
               </SelectContent>

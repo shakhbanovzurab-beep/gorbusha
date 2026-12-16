@@ -16,16 +16,20 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+import type { ProductCategory } from "../model/categories";
 import type { ManualProductInput } from "../model/products";
+import { CategorySelect } from "./category-select";
 
 /** Добавление товара, которого нет в закупках. */
 export function ProductForm({
   open,
+  categories,
   onOpenChange,
   onSubmit,
   onImport,
 }: {
   open: boolean;
+  categories: ProductCategory[];
   onOpenChange: (open: boolean) => void;
   onSubmit: (input: ManualProductInput) => Promise<boolean>;
   onImport: () => void;
@@ -36,6 +40,7 @@ export function ProductForm({
   const [memory, setMemory] = useState("");
   const [color, setColor] = useState("");
   const [country, setCountry] = useState("");
+  const [category, setCategory] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [retailPrice, setRetailPrice] = useState("");
   const [stock, setStock] = useState("0");
@@ -49,7 +54,7 @@ export function ProductForm({
       name: name.trim(),
       sku: sku.trim(),
       supplierName: supplierName.trim(),
-      category: "",
+      category,
       memory: memory.trim(),
       color: color.trim(),
       country: country.trim(),
@@ -91,6 +96,7 @@ export function ProductForm({
                 />
               </div>
             </div>
+            <CategorySelect id="manual-category" value={category} categories={categories} onChange={setCategory} />
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="grid gap-1.5">
                 <Label htmlFor="manual-memory">Память</Label>

@@ -3,12 +3,12 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 import { PRODUCT_SOURCE_LABELS, type StoreProduct } from "../domain/product";
+import type { ProductCategory } from "../model/categories";
 import type { ProductEditInput } from "../model/products";
+import { CategorySelect } from "./category-select";
 import { ManualFields } from "./manual-fields";
 import { PriceFields } from "./price-fields";
 import { ProductSummary } from "./product-summary";
@@ -63,11 +63,13 @@ function inputOf(draft: Draft): ProductEditInput {
 /** Карточка товара: цены и остаток закупки или ручной позиции. */
 export function ProductSheet({
   product,
+  categories,
   onOpenChange,
   onSave,
   onDelete,
 }: {
   product: StoreProduct | null;
+  categories: ProductCategory[];
   onOpenChange: (open: boolean) => void;
   onSave: (product: StoreProduct, input: ProductEditInput) => Promise<boolean>;
   onDelete: (product: StoreProduct) => Promise<boolean>;
@@ -118,7 +120,6 @@ export function ProductSheet({
                 name={draft.name}
                 sku={draft.sku}
                 supplierName={draft.supplierName}
-                category={draft.category}
                 memory={draft.memory}
                 color={draft.color}
                 country={draft.country}
@@ -126,24 +127,19 @@ export function ProductSheet({
                 onName={field("name")}
                 onSku={field("sku")}
                 onSupplierName={field("supplierName")}
-                onCategory={field("category")}
                 onMemory={field("memory")}
                 onColor={field("color")}
                 onCountry={field("country")}
                 onPurchasePrice={field("purchasePrice")}
               />
-            ) : (
-              <div className="grid gap-1.5">
-                <Label htmlFor="edit-category">Категория</Label>
-                <Input
-                  id="edit-category"
-                  value={draft.category}
-                  maxLength={120}
-                  onChange={(event) => field("category")(event.target.value)}
-                  placeholder="Например, смартфоны"
-                />
-              </div>
-            )}
+            ) : null}
+
+            <CategorySelect
+              id="edit-category"
+              value={draft.category}
+              categories={categories}
+              onChange={field("category")}
+            />
 
             <PriceFields
               retailPrice={draft.retailPrice}

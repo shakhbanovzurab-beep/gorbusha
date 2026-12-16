@@ -16,6 +16,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+import { categoryOptions } from "../domain/category-tree";
 import { editCategoryProducts, type ProductCategory } from "../model/categories";
 
 const UNCATEGORIZED = "__none__";
@@ -35,7 +36,9 @@ export function CategoryMoveDialog({
   const [destination, setDestination] = useState(UNCATEGORIZED);
   const [pending, setPending] = useState(false);
   const target = destination === UNCATEGORIZED ? "" : destination;
-  const others = categories.filter((item) => item.name.toLocaleLowerCase() !== category.name.toLocaleLowerCase());
+  const others = categoryOptions(categories).filter(
+    (item) => item.name.toLocaleLowerCase() !== category.name.toLocaleLowerCase(),
+  );
 
   const apply = () => {
     setPending(true);
@@ -55,7 +58,8 @@ export function CategoryMoveDialog({
         <DialogHeader>
           <DialogTitle>Переместить товары</DialogTitle>
           <DialogDescription>
-            Все товары категории «{category.name}» ({category.products}) перейдут в выбранную категорию.
+            Все товары категории «{category.name}» и её подкатегорий ({category.totalProducts}) перейдут в выбранную
+            категорию.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">
@@ -68,7 +72,7 @@ export function CategoryMoveDialog({
               <SelectItem value={UNCATEGORIZED}>Без категории</SelectItem>
               {others.map((item) => (
                 <SelectItem key={item.name} value={item.name}>
-                  {item.name}
+                  {item.label}
                 </SelectItem>
               ))}
             </SelectContent>

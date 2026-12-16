@@ -33,8 +33,16 @@ export async function listProductCategories(): Promise<StoreProductCategoryList>
   return dataOf(apiClient.GET("/v1/store/product-categories", { headers: STORE }));
 }
 
-export async function createProductCategory(name: string): Promise<StoreProductCategoryOut> {
-  return dataOf(apiClient.POST("/v1/store/product-categories", { headers: STORE, body: { name } }));
+export async function createProductCategory(
+  name: string,
+  parentId: string | null = null,
+): Promise<StoreProductCategoryOut> {
+  return dataOf(
+    apiClient.POST("/v1/store/product-categories", {
+      headers: STORE,
+      body: { name, parent_id: parentId },
+    }),
+  );
 }
 
 export async function renameProductCategory(name: string, newName: string): Promise<StoreProductCategoryOut> {
@@ -42,6 +50,15 @@ export async function renameProductCategory(name: string, newName: string): Prom
     apiClient.PATCH("/v1/store/product-categories", {
       headers: STORE,
       body: { name, new_name: newName },
+    }),
+  );
+}
+
+export async function moveProductCategory(name: string, parentId: string | null): Promise<StoreProductCategoryOut> {
+  return dataOf(
+    apiClient.PATCH("/v1/store/product-categories", {
+      headers: STORE,
+      body: { name, parent_id: parentId },
     }),
   );
 }

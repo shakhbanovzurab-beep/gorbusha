@@ -6,7 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StoreMarkupControl } from "@/features/store-catalog/ui/markup-control";
 import { integer } from "@/features/store-portal/domain/format";
 
+import { categoryOptions } from "../domain/category-tree";
 import { STOCK_FILTERS, type StockFilter } from "../domain/product";
+import type { ProductCategory } from "../model/categories";
 
 /** Поиск, состояние остатка и добавление товара над «Моими товарами». */
 export function ProductsToolbar({
@@ -26,12 +28,13 @@ export function ProductsToolbar({
   stock: StockFilter;
   onStockChange: (stock: StockFilter) => void;
   category: string;
-  categories: string[];
+  categories: ProductCategory[];
   onCategoryChange: (category: string) => void;
   onManageCategories: () => void;
   total: number;
   onAdd: () => void;
 }) {
+  const options = categoryOptions(categories);
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
@@ -56,9 +59,9 @@ export function ProductsToolbar({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Все категории</SelectItem>
-            {categories.map((name) => (
-              <SelectItem key={name} value={name}>
-                {name}
+            {options.map((item) => (
+              <SelectItem key={item.name} value={item.name}>
+                {item.label}
               </SelectItem>
             ))}
           </SelectContent>

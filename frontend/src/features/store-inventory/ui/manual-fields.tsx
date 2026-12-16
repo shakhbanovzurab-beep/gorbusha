@@ -6,7 +6,6 @@ export function ManualFields({
   name,
   sku,
   supplierName,
-  category,
   memory,
   color,
   country,
@@ -14,7 +13,6 @@ export function ManualFields({
   onName,
   onSku,
   onSupplierName,
-  onCategory,
   onMemory,
   onColor,
   onCountry,
@@ -23,7 +21,6 @@ export function ManualFields({
   name: string;
   sku: string;
   supplierName: string;
-  category: string;
   memory: string;
   color: string;
   country: string;
@@ -31,7 +28,6 @@ export function ManualFields({
   onName: (value: string) => void;
   onSku: (value: string) => void;
   onSupplierName: (value: string) => void;
-  onCategory: (value: string) => void;
   onMemory: (value: string) => void;
   onColor: (value: string) => void;
   onCountry: (value: string) => void;
@@ -50,16 +46,6 @@ export function ManualFields({
       <div className="grid gap-1.5">
         <Label htmlFor="edit-supplier">Поставщик</Label>
         <Input id="edit-supplier" value={supplierName} onChange={(event) => onSupplierName(event.target.value)} />
-      </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor="edit-category">Категория</Label>
-        <Input
-          id="edit-category"
-          value={category}
-          maxLength={120}
-          onChange={(event) => onCategory(event.target.value)}
-          placeholder="Например, смартфоны"
-        />
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="grid gap-1.5">

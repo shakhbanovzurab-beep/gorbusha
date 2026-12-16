@@ -6,13 +6,7 @@ from uuid import UUID
 
 from pydantic import JsonValue
 
-from gorbusha.core.agent_tools.results import (
-    PlannedEffect,
-    Preview,
-    ToolError,
-    ToolErrorCode,
-)
-from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
 from gorbusha.features.inventory.application.assortment import AssortmentFilters, filter_items
 from gorbusha.features.inventory.application.bulk_products import BulkTarget
 from gorbusha.features.inventory.application.categories import (
@@ -20,18 +14,21 @@ from gorbusha.features.inventory.application.categories import (
     CategoryFacts,
     StoreCategories,
 )
-from gorbusha.features.inventory.application.products import StoreProducts
-from gorbusha.features.inventory.channels.agent_category_specs import CategoryArgs, DeleteCategory
-from gorbusha.features.inventory.channels.agent_category_words import (
-    CATEGORY_WORDING,
-    DELETE_WORDING,
+from gorbusha.features.inventory.application.category_tree import (
+    CategoryNode,
+    subtree_keys,
+    would_cycle,
 )
+from gorbusha.features.inventory.application.products import StoreProducts
+from gorbusha.features.inventory.channels.agent_category_cards import ROOT_PARENT
+from gorbusha.features.inventory.channels.agent_category_specs import CategoryArgs, DeleteCategory
 from gorbusha.features.inventory.domain.products import AssortmentItem
 
 _TARGETS = frozenset({"action", "name"})
 _ALLOWED: Mapping[str, frozenset[str]] = {
-    "create": _TARGETS,
+    "create": _TARGETS | {"parent"},
     "rename": _TARGETS | {"new_name"},
+    "reparent": _TARGETS | {"parent"},
     "move": _TARGETS | {"destination"},
     "markup": _TARGETS | {"markup_percent"},
     "stock": _TARGETS | {"stock"},
@@ -52,12 +49,25 @@ def _clean_name(value: str) -> str | None:
     return clean if 1 <= len(clean) <= MAX_NAME else None
 
 
-def _find(categories: tuple[CategoryFacts, ...], name: str) -> tuple[str, int] | None:
+def _find(categories: tuple[CategoryFacts, ...], name: str) -> CategoryFacts | None:
     key = name.strip().casefold()
-    for item in categories:
-        if item.name.strip().casefold() == key:
-            return item.name, item.products
-    return None
+    return next((item for item in categories if item.name.strip().casefold() == key), None)
+
+
+def _nodes(categories: tuple[CategoryFacts, ...]) -> tuple[CategoryNode, ...]:
+    return tuple(CategoryNode(item.id, item.name, item.parent_id) for item in categories)
+
+
+def _parent_target(
+    categories: tuple[CategoryFacts, ...], raw: str | None
+) -> tuple[str, CategoryFacts | None] | ToolError:
+    text = "" if raw is None else raw.strip()
+    if not text:
+        return "", None
+    found = _find(categories, text)
+    if found is None:
+        return ToolError(ToolErrorCode.NOT_FOUND, {"fields": "parent"})
+    return found.name, found
 
 
 def _destination(
@@ -71,9 +81,9 @@ def _destination(
     found = _find(categories, raw)
     if found is None:
         return ToolError(ToolErrorCode.NOT_FOUND, {"fields": "destination"})
-    if found[0].casefold() == source.casefold():
+    if found.name.casefold() == source.casefold():
         return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "destination"})
-    return found[0]
+    return found.name
 
 
 def _entries(items: list[AssortmentItem]) -> list[JsonValue]:
@@ -115,17 +125,6 @@ def _decimal_text(value: Decimal) -> str:
     return format(value.normalize(), "f")
 
 
-def failure(error: AppError) -> tuple[ToolErrorCode, str | None]:
-    """The model-facing code of a slice refusal and the field to correct."""
-    if error.code == "store_category_not_found":
-        return ToolErrorCode.NOT_FOUND, "name"
-    if error.code == "store_category_exists":
-        return ToolErrorCode.CONFLICT, "new_name"
-    if error.code == "store_category_name_invalid":
-        return ToolErrorCode.INVALID_ARGUMENTS, "name"
-    return ToolErrorCode.FAILED, None
-
-
 async def plan_edit(
     org: UUID,
     arguments: CategoryArgs,
@@ -142,10 +141,11 @@ async def plan_edit(
     source = _find(found, arguments.name)
     if source is None:
         return ToolError(ToolErrorCode.NOT_FOUND, {"fields": "name"})
-    name, count = source
     if arguments.action == "rename":
-        return _plan_rename(arguments, found, org, name, count)
-    return await _plan_bulk(org, arguments, found, name, products)
+        return _plan_rename(arguments, found, org, source)
+    if arguments.action == "reparent":
+        return _plan_reparent(arguments, found, org, source)
+    return await _plan_bulk(org, arguments, found, source, products)
 
 
 def _plan_create(
@@ -154,48 +154,98 @@ def _plan_create(
     clean = _clean_name(arguments.name)
     if clean is None:
         return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "name"})
-    found = _find(found_categories, clean)
-    name = clean if found is None else found[0]
-    return PlannedEffect(
-        (f"category:{name}",), {"action": "create", "name": name, "goods": 0}, org_id=org
-    )
+    existing = _find(found_categories, clean)
+    if existing is not None:
+        payload: dict[str, JsonValue] = {
+            "action": "create",
+            "name": existing.name,
+            "goods": 0,
+        }
+        parent = next((item for item in found_categories if item.id == existing.parent_id), None)
+        if parent is not None:
+            payload["parent"] = parent.name
+        return PlannedEffect((f"category:{existing.name}",), payload, org_id=org)
+    target = _parent_target(found_categories, arguments.parent)
+    if isinstance(target, ToolError):
+        return target
+    parent_name, parent = target
+    payload = {"action": "create", "name": clean, "goods": 0}
+    if parent is not None:
+        payload["parent"] = parent_name
+        payload["parent_id"] = str(parent.id)
+    return PlannedEffect((f"category:{clean}",), payload, org_id=org)
 
 
 def _plan_rename(
     arguments: CategoryArgs,
     found_categories: tuple[CategoryFacts, ...],
     org: UUID,
-    name: str,
-    count: int,
+    source: CategoryFacts,
 ) -> PlannedEffect | ToolError:
     if arguments.new_name is None:
         return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "new_name"})
     clean = _clean_name(arguments.new_name)
     if clean is None:
         return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "new_name"})
-    if clean.casefold() != name.casefold() and _find(found_categories, clean) is not None:
+    conflict = _find(found_categories, clean)
+    if clean.casefold() != source.name.casefold() and conflict is not None:
         return ToolError(ToolErrorCode.CONFLICT, {"fields": "new_name"})
     return PlannedEffect(
-        (f"category:{name}",),
-        {"action": "rename", "name": name, "new_name": clean, "goods": count},
+        (f"category:{source.name}",),
+        {
+            "action": "rename",
+            "name": source.name,
+            "new_name": clean,
+            "goods": source.products,
+        },
         org_id=org,
     )
+
+
+def _plan_reparent(
+    arguments: CategoryArgs,
+    found_categories: tuple[CategoryFacts, ...],
+    org: UUID,
+    source: CategoryFacts,
+) -> PlannedEffect | ToolError:
+    if arguments.parent is None:
+        return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "parent"})
+    target = _parent_target(found_categories, arguments.parent)
+    if isinstance(target, ToolError):
+        return target
+    parent_name, parent = target
+    parent_id = None if parent is None else parent.id
+    if would_cycle(_nodes(found_categories), source.id, parent_id):
+        return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "parent"})
+    payload: dict[str, JsonValue] = {
+        "action": "reparent",
+        "name": source.name,
+        "parent": parent_name or ROOT_PARENT,
+    }
+    if parent is not None:
+        payload["parent_id"] = str(parent.id)
+    return PlannedEffect((f"category:{source.name}",), payload, org_id=org)
 
 
 async def _plan_bulk(
     org: UUID,
     arguments: CategoryArgs,
     found_categories: tuple[CategoryFacts, ...],
-    name: str,
+    source: CategoryFacts,
     products: StoreProducts,
 ) -> PlannedEffect | ToolError:
-    payload = _bulk_payload(arguments, found_categories, name)
+    payload = _bulk_payload(arguments, found_categories, source.name)
     if isinstance(payload, ToolError):
         return payload
-    items = filter_items(await products.assortment(org), AssortmentFilters(category=name))
+    keys = subtree_keys(_nodes(found_categories), source.name)
+    items = filter_items(
+        await products.assortment(org), AssortmentFilters(category=source.name, category_keys=keys)
+    )
     payload["entries"] = _entries(items)
     payload["goods"] = len(items)
-    frozen = tuple(str(item.id or item.product_id) for item in items) or (f"category:{name}",)
+    frozen = tuple(str(item.id or item.product_id) for item in items) or (
+        f"category:{source.name}",
+    )
     return PlannedEffect(frozen, payload, org_id=org)
 
 
@@ -221,43 +271,15 @@ def _bulk_payload(
     return {"action": action, "name": name, "stock": arguments.stock}
 
 
-def preview_edit(planned: PlannedEffect) -> Preview:
-    """The card of a category action with the values it changes."""
-    action, name = str(planned.data["action"]), str(planned.data["name"])
-    goods = int(str(planned.data.get("goods") or 0))
-    params: dict[str, str | int] = {"action": action, "name": name}
-    if action == "create":
-        return Preview(CATEGORY_WORDING.key, params)
-    params["goods"] = goods
-    if action == "rename":
-        params["new_name"] = str(planned.data["new_name"])
-    elif action == "move":
-        destination = str(planned.data.get("destination") or "")
-        if destination:
-            params["action"], params["destination"] = "move", destination
-        else:
-            params["action"] = "uncategorize"
-    elif action == "markup":
-        params["markup"] = f"{planned.data['markup_percent']}%"
-    else:
-        params["stock"] = int(str(planned.data["stock"]))
-    return Preview(CATEGORY_WORDING.key, params)
-
-
 async def plan_delete(
     org: UUID, arguments: DeleteCategory, categories: StoreCategories
 ) -> PlannedEffect | ToolError:
-    """Validate the category and freeze its name and current goods count."""
+    """Validate the category and freeze its name and subtree goods count."""
     found = _find(await categories.list(org), arguments.name)
     if found is None:
         return ToolError(ToolErrorCode.NOT_FOUND, {"fields": "name"})
-    name, count = found
-    return PlannedEffect((f"category:{name}",), {"name": name, "goods": count}, org_id=org)
-
-
-def preview_delete(planned: PlannedEffect) -> Preview:
-    """The card of a category deletion."""
-    return Preview(
-        DELETE_WORDING.key,
-        {"name": str(planned.data["name"]), "goods": int(str(planned.data["goods"]))},
+    return PlannedEffect(
+        (f"category:{found.name}",),
+        {"name": found.name, "goods": found.total_products},
+        org_id=org,
     )

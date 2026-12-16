@@ -40,6 +40,20 @@ MARKUP: Final[Localized] = {
     "hi": "मार्कअप", "id": "Markup", "ja": "値入率", "ko": "마진", "vi": "Mức cộng giá",
     "zh-Hant": "加價",
 }  # fmt: skip
+PARENT: Final[Localized] = {
+    "en": "Parent category", "ru": "Родительская категория", "de": "Übergeordnete Kategorie",
+    "fr": "Catégorie parente", "es": "Categoría superior", "it": "Categoria padre",
+    "pt-BR": "Categoria pai", "nl": "Bovenliggende categorie", "tr": "Üst kategori",
+    "ar": "الفئة الأم", "hi": "मूल श्रेणी", "id": "Kategori induk", "ja": "親カテゴリ",
+    "ko": "상위 카테고리", "vi": "Danh mục cha", "zh-Hant": "上層分類",
+}  # fmt: skip
+PARENT_ROOT: Final[Localized] = {
+    "en": "Top level", "ru": "Верхний уровень", "de": "Oberste Ebene",
+    "fr": "Niveau supérieur", "es": "Nivel superior", "it": "Livello superiore",
+    "pt-BR": "Nível superior", "nl": "Bovenste niveau", "tr": "Üst düzey",
+    "ar": "المستوى الأعلى", "hi": "शीर्ष स्तर", "id": "Tingkat teratas", "ja": "最上位",
+    "ko": "최상위", "vi": "Cấp cao nhất", "zh-Hant": "最上層",
+}  # fmt: skip
 STOCK: Final[Localized] = {
     "en": "Stock", "ru": "Остаток", "de": "Bestand", "fr": "Stock", "es": "Existencias",
     "it": "Scorte", "pt-BR": "Estoque", "nl": "Voorraad", "tr": "Stok", "ar": "المخزون",
@@ -58,6 +72,14 @@ ACTIONS: Final[dict[str, Localized]] = {
         "es": "Renombrar", "it": "Rinomina", "pt-BR": "Renomear", "nl": "Hernoemen",
         "tr": "Yeniden adlandır", "ar": "إعادة تسمية", "hi": "नाम बदलें", "id": "Ganti nama",
         "ja": "名前を変更", "ko": "이름 변경", "vi": "Đổi tên", "zh-Hant": "重新命名",
+    },
+    "reparent": {
+        "en": "Move category", "ru": "Переместить категорию", "de": "Kategorie verschieben",
+        "fr": "Déplacer la catégorie", "es": "Mover categoría", "it": "Sposta categoria",
+        "pt-BR": "Mover categoria", "nl": "Categorie verplaatsen", "tr": "Kategoriyi taşı",
+        "ar": "نقل الفئة", "hi": "श्रेणी ले जाएँ", "id": "Pindahkan kategori",
+        "ja": "カテゴリを移動", "ko": "카테고리 이동", "vi": "Chuyển danh mục",
+        "zh-Hant": "移動分類",
     },
     "move": {
         "en": "Move goods", "ru": "Переместить товары", "de": "Waren verschieben",
@@ -94,7 +116,7 @@ ACTIONS: Final[dict[str, Localized]] = {
 
 CATEGORY_WORDING: Final = PreviewWording(
     key="agent.inventory.category",
-    params=("action", "name", "goods", "new_name", "destination", "markup", "stock"),
+    params=("action", "name", "goods", "new_name", "parent", "destination", "markup", "stock"),
     title={
         "en": "{action}: {name}",
         "ru": "{action}: {name}",
@@ -118,6 +140,7 @@ CATEGORY_WORDING: Final = PreviewWording(
         PreviewField("name", CATEGORY),
         PreviewField("goods", GOODS),
         PreviewField("new_name", NEW_NAME),
+        PreviewField("parent", PARENT, {"__root__": PARENT_ROOT}),
         PreviewField("destination", DESTINATION),
         PreviewField("markup", MARKUP),
         PreviewField("stock", STOCK),

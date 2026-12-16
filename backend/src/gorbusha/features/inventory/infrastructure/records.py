@@ -8,6 +8,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     Numeric,
@@ -91,18 +92,23 @@ class StoreMarkup(ModelBase):
 
 
 class StoreProductCategory(ModelBase):
-    """A category the store keeps even before any product is filed into it."""
+    """A category the store keeps even before any product is filed into it; it may nest."""
 
     __tablename__ = "store_product_categories"
     __table_args__ = (
         CheckConstraint("length(name) BETWEEN 1 AND 120", name="name_length"),
+        CheckConstraint("parent_id IS NULL OR parent_id <> id", name="no_self_parent"),
         UniqueConstraint("org_id", "name", name="uq_store_product_categories_org_name"),
         Index("ix_store_product_categories_org_name", "org_id", "name"),
+        Index("ix_store_product_categories_org_parent", "org_id", "parent_id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     org_id: Mapped[UUID] = mapped_column(Uuid)
     name: Mapped[str] = mapped_column(Text)
+    parent_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("store_product_categories.id", ondelete="CASCADE")
+    )
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
 

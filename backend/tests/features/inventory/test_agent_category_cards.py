@@ -35,7 +35,10 @@ async def test_category_action_previews_render_in_the_person_s_language(
     edit = tools.write("inventory.edit_category")
     cases = [
         (CategoryArgs(action="create", name="Телефоны"), "create"),
+        (CategoryArgs(action="create", name="Планшеты", parent="Смартфоны"), "create"),
         (CategoryArgs(action="rename", name="Смартфоны", new_name="Телефоны"), "rename"),
+        (CategoryArgs(action="reparent", name="Смартфоны", parent="Аксессуары"), "reparent"),
+        (CategoryArgs(action="reparent", name="Смартфоны", parent=""), "reparent"),
         (CategoryArgs(action="move", name="Смартфоны", destination="Аксессуары"), "move"),
         (CategoryArgs(action="move", name="Смартфоны", destination=""), "uncategorize"),
         (CategoryArgs(action="markup", name="Смартфоны", markup_percent=Decimal("15")), "markup"),

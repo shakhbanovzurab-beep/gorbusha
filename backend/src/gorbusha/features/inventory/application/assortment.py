@@ -21,6 +21,8 @@ class AssortmentFilters:
     query: str = ""
     stock: str = "all"
     category: str = ""
+    # Полный набор категорий поддерева; пусто — сравнивать с `category` как раньше.
+    category_keys: frozenset[str] = frozenset()
     uncategorized: bool = False
     limit: int = DEFAULT_LIMIT
     cursor: str | None = None
@@ -52,23 +54,35 @@ def filter_items(
         raise AppError("store_product_stock_filter_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
     needle = filters.query.strip().casefold()
     category = filters.category.strip().casefold()
+    scope = filters.category_keys or (frozenset({category}) if category else frozenset())
     visible: list[AssortmentItem] = []
     for item in items:
-        if filters.uncategorized:
-            if item.category.strip():
-                continue
-        elif category and item.category.strip().casefold() != category:
-            continue
-        if filters.stock == "in" and item.stock <= 0:
-            continue
-        if filters.stock == "out" and item.stock > 0:
-            continue
-        if filters.stock == "negative" and item.stock >= 0:
+        if not _in_scope(item, filters, category, scope) or not _in_stock(
+            item.stock, filters.stock
+        ):
             continue
         if needle and needle not in f"{item.name} {item.sku} {item.supplier_name}".casefold():
             continue
         visible.append(item)
     return visible
+
+
+def _in_scope(
+    item: AssortmentItem, filters: AssortmentFilters, category: str, scope: frozenset[str]
+) -> bool:
+    if filters.uncategorized:
+        return not item.category.strip()
+    return not category or item.category.strip().casefold() in scope
+
+
+def _in_stock(stock: int, wanted: str) -> bool:
+    if wanted == "in":
+        return stock > 0
+    if wanted == "out":
+        return stock <= 0
+    if wanted == "negative":
+        return stock < 0
+    return True
 
 
 def totals_of(items: list[AssortmentItem]) -> AssortmentTotals:

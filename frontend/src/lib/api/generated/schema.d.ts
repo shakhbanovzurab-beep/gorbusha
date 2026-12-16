@@ -2735,19 +2735,19 @@ export interface paths {
         put?: never;
         /**
          * Create Category
-         * @description Create an empty category the store can then file products into.
+         * @description Create an empty category, at the top level or inside another category.
          */
         post: operations["create_category_v1_store_product_categories_post"];
         /**
          * Delete Category
-         * @description Delete a category, returning its products to «Без категории».
+         * @description Delete a category and its subcategories, returning their products to uncategorized.
          */
         delete: operations["delete_category_v1_store_product_categories_delete"];
         options?: never;
         head?: never;
         /**
          * Rename Category
-         * @description Rename a category and move every product carrying it to the new name.
+         * @description Rename a category, put it under another parent, or both.
          */
         patch: operations["rename_category_v1_store_product_categories_patch"];
         trace?: never;
@@ -18574,11 +18574,16 @@ export interface components {
         };
         /**
          * StoreProductCategoryIn
-         * @description The name of a category to create.
+         * @description The name and optional parent of a category to create.
          */
         StoreProductCategoryIn: {
             /** Name */
             name: string;
+            /**
+             * Parent Id
+             * @description The parent category id; null creates a top-level category.
+             */
+            parent_id?: string | null;
         };
         /**
          * StoreProductCategoryList
@@ -18590,23 +18595,43 @@ export interface components {
         };
         /**
          * StoreProductCategoryOut
-         * @description A category and the number of products currently in it.
+         * @description A category of the tree and the products filed into it.
          */
         StoreProductCategoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Name */
             name: string;
-            /** Products */
+            /** Parent Id */
+            parent_id: string | null;
+            /**
+             * Products
+             * @description Products filed directly into this category.
+             */
             products: number;
+            /**
+             * Total Products
+             * @description Products in this category and all of its subcategories.
+             */
+            total_products: number;
         };
         /**
          * StoreProductCategoryRenameIn
-         * @description The current and new names of a category to rename.
+         * @description A category to rename, move under another parent, or both.
          */
         StoreProductCategoryRenameIn: {
             /** Name */
             name: string;
             /** New Name */
-            new_name: string;
+            new_name?: string | null;
+            /**
+             * Parent Id
+             * @description The new parent category id; null moves the category to the top level.
+             */
+            parent_id?: string | null;
         };
         /**
          * StoreProductList

@@ -86,7 +86,7 @@ export function ProductsScreen() {
           stock={stock}
           onStockChange={setStock}
           category={category}
-          categories={categoryNames}
+          categories={categoryItems}
           onCategoryChange={setCategory}
           onManageCategories={() => setManagingCategories(true)}
           total={totalCount}
@@ -141,6 +141,7 @@ export function ProductsScreen() {
         key={adding ? "open" : "closed"}
         open={adding}
         onOpenChange={setAdding}
+        categories={categoryItems}
         onSubmit={actions.create}
         onImport={() => {
           setAdding(false);
@@ -151,7 +152,7 @@ export function ProductsScreen() {
       <ProductsBulkDialog
         key={bulk.editing ? "open" : "closed"}
         open={bulk.editing}
-        categories={categoryNames}
+        categories={categoryItems}
         onOpenChange={bulk.setEditing}
         onApply={bulk.apply}
       />
@@ -166,13 +167,16 @@ export function ProductsScreen() {
         onMoved={(name, destination) => {
           if (category.toLocaleLowerCase() === name.toLocaleLowerCase()) setCategory(destination);
         }}
-        onDeleted={(name) => {
-          if (category.toLocaleLowerCase() === name.toLocaleLowerCase()) setCategory("");
+        onDeleted={(names) => {
+          if (names.some((name) => name.toLocaleLowerCase() === category.toLocaleLowerCase())) {
+            setCategory("");
+          }
         }}
       />
       <ProductSheet
         key={selected ? (selected.productId ?? selected.id ?? selected.sku) : "none"}
         product={selected}
+        categories={categoryItems}
         onOpenChange={(open) => (open ? undefined : setSelected(null))}
         onSave={actions.save}
         onDelete={actions.remove}
@@ -181,7 +185,7 @@ export function ProductsScreen() {
         <ProductActionDialog
           key={`${productAction.kind}-${productKey(productAction.product)}`}
           action={productAction}
-          categories={categoryNames}
+          categories={categoryItems}
           onClose={() => setProductAction(null)}
           onApplied={refreshCategories}
         />

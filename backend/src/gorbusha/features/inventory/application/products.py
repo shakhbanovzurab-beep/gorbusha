@@ -1,6 +1,6 @@
 """The store's assortment: reads, manual items and settings (G11.1)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
@@ -27,6 +27,7 @@ from gorbusha.features.inventory.application.bulk_products import (
     apply_bulk_edit,
     remove_targets,
 )
+from gorbusha.features.inventory.application.category_rows import category_scope
 from gorbusha.features.inventory.application.markup import read_markup
 from gorbusha.features.inventory.application.product_rows import (
     ProductFacts,
@@ -69,8 +70,15 @@ class StoreProducts:
 
     async def list(self, org_id: UUID, filters: AssortmentFilters) -> AssortmentPage:
         """The store's bought and manual goods, filtered and keyset paged."""
+        scoped = filters
+        if filters.category.strip():
+            async with self._transactions.begin(
+                TenancyScope(org_id=org_id), read_only=True
+            ) as session:
+                keys = await category_scope(session, org_id, filters.category)
+            scoped = replace(filters, category_keys=keys)
         items = await self.assortment(org_id)
-        visible = filter_items(items, filters)
+        visible = filter_items(items, scoped)
         page, next_cursor = page_of(visible, filters)
         return AssortmentPage(page, next_cursor, totals_of(visible), len(items))
 
@@ -204,16 +212,17 @@ class StoreProducts:
             return await apply_bulk_edit(session, org_id, targets, edit, lines)
 
     async def bulk_update_category(self, org_id: UUID, category: str, edit: BulkEdit) -> int:
-        """Apply the same bulk edit to every product filed under one category."""
+        """Apply the same bulk edit to every product in a category and its subcategories."""
         key = category.strip().casefold()
         if not key:
             return 0
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            scope = tuple(sorted(await category_scope(session, org_id, category)))
             ids = tuple(
                 await session.scalars(
                     select(StoreProduct.id).where(
                         StoreProduct.org_id == org_id,
-                        func.lower(func.trim(StoreProduct.category)) == key,
+                        func.lower(func.trim(StoreProduct.category)).in_(scope),
                     )
                 )
             )

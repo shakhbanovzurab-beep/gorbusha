@@ -1,9 +1,9 @@
 """Leo's `inventory` category tools as the model sees them (ADR 0098 package 4).
 
-The store's categories and the goods filed into them: listing every category with its goods
-count, creating, renaming, moving, marking up, setting stock or deleting a category. A category
-edit is reversible and Leo makes it itself in a clean run; deleting a category cannot be undone
-and waits for the person's card.
+The store's categories and the goods filed into them: listing every category with its parent
+and goods count, creating, nesting, renaming, moving goods, marking up, setting stock or deleting
+categories. A category edit is reversible and Leo makes it itself in a clean run; deleting waits
+for the person's card.
 """
 
 from datetime import timedelta
@@ -32,26 +32,31 @@ class ListCategories(Strict):
 
 
 class CategorySummary(BaseModel):
-    """One category and how many goods are filed into it."""
+    """One category, its parent and how many goods its subtree holds."""
 
     name: str = Field(description="The category name.")
-    goods: int = Field(description="How many goods are in this category.")
+    parent: str | None = Field(
+        description="The parent category name, or null for a top-level category."
+    )
+    goods: int = Field(
+        description="How many goods are in this category and all of its subcategories."
+    )
 
 
 class Categories(BaseModel):
     """All categories of the store's own goods."""
 
     categories: list[CategorySummary] = Field(
-        description="Every category, including empty ones, sorted by name."
+        description="Every category, including empty ones, sorted by name, with its parent."
     )
     uncategorized: int = Field(description="How many goods have no category.")
     total: int = Field(description="How many goods the store has in total.")
 
 
 class CategoryArgs(Strict):
-    """One category action: create, rename, move, markup or stock."""
+    """One category action: create, rename, reparent, move goods, markup or stock."""
 
-    action: Literal["create", "rename", "move", "markup", "stock"] = Field(
+    action: Literal["create", "rename", "reparent", "move", "markup", "stock"] = Field(
         description="The action to perform."
     )
     name: str = Field(
@@ -61,6 +66,14 @@ class CategoryArgs(Strict):
     )
     new_name: str | None = Field(
         default=None, max_length=120, description="New name, for rename only."
+    )
+    parent: str | None = Field(
+        default=None,
+        max_length=120,
+        description=(
+            "Parent category name, for create and reparent only; an empty string means the "
+            "top level."
+        ),
     )
     destination: str | None = Field(
         default=None,
@@ -106,10 +119,10 @@ CATEGORIES: Final = ToolSpec(
     name="inventory.categories",
     toolset=TOOLSET,
     description=(
-        "List every category of the store's own goods, including empty ones, with how many "
-        "goods each holds, how many goods have no category and the total goods. Read this "
-        "before creating categories so existing names are reused, and use inventory.products "
-        "with category or an empty category to see a category's goods."
+        "List every category of the store's own goods, including empty ones, with its parent, "
+        "how many goods its subtree holds, how many goods have no category and the total "
+        "goods. Read this before creating categories so existing names are reused, and use "
+        "inventory.products with category or an empty category to see a category's goods."
     ),
     input=ListCategories,
     output=Categories,
@@ -141,8 +154,9 @@ DELETE_CATEGORY: Final = ToolSpec(
     name="inventory.delete_category",
     toolset=TOOLSET,
     description=(
-        "Delete a store product category and move all its goods to uncategorized. The category "
-        "name disappears; this cannot be undone, so it waits for the person's card."
+        "Delete a store product category and all its subcategories, moving all their goods to "
+        "uncategorized. The category names disappear; this cannot be undone, so it waits for "
+        "the person's card."
     ),
     input=DeleteCategory,
     output=CategoryDeleted,

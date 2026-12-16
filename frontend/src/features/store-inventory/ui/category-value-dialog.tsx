@@ -71,7 +71,7 @@ export function CategoryValueDialog({
         <DialogHeader>
           <DialogTitle>{markup ? "Установить наценку" : "Изменить остаток"}</DialogTitle>
           <DialogDescription>
-            Для всех товаров категории «{category.name}» ({category.products}).
+            Для всех товаров категории «{category.name}» и её подкатегорий ({category.totalProducts}).
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-1.5">

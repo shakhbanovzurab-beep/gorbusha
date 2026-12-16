@@ -6,6 +6,7 @@ from uuid import UUID
 from gorbusha.core.search import SearchQuery, matches_tokens, parse_search
 from gorbusha.features.inventory.application.assortment import AssortmentFilters, page_of
 from gorbusha.features.inventory.application.categories import StoreCategories
+from gorbusha.features.inventory.application.category_tree import CategoryNode, subtree_keys
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.contracts.assortment import StorefrontPage, StorefrontProduct
 from gorbusha.features.inventory.domain.products import AssortmentItem
@@ -29,8 +30,13 @@ class StoreAssortmentReader:
     ) -> StorefrontPage:
         items = _sellable(await self._products.assortment(org_id))
         search = parse_search(query)
+        scope: frozenset[str] | None = None
+        if category and category.strip() and self._categories is not None:
+            facts = await self._categories.list(org_id)
+            nodes = tuple(CategoryNode(item.id, item.name, item.parent_id) for item in facts)
+            scope = subtree_keys(nodes, category)
         visible = [
-            item for item in items if _matches(item, search) and _in_category(item, category)
+            item for item in items if _matches(item, search) and _in_category(item, category, scope)
         ]
         filters = AssortmentFilters(query="", stock="all", limit=limit, cursor=cursor)
         page, next_cursor = page_of(visible, filters)
@@ -64,13 +70,15 @@ def _matches(item: AssortmentItem, search: SearchQuery) -> bool:
     return matches_tokens(f"{item.name} {item.sku}", search.tokens)
 
 
-def _in_category(item: AssortmentItem, category: str | None) -> bool:
+def _in_category(
+    item: AssortmentItem, category: str | None, scope: frozenset[str] | None = None
+) -> bool:
     if category is None:
         return True
     key = category.strip().casefold()
     if not key:
         return not item.category.strip()
-    return item.category.strip().casefold() == key
+    return item.category.strip().casefold() in (scope or {key})
 
 
 def _ref(item: AssortmentItem) -> str:

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { FolderInput, MoreVertical, Package, Pencil, Percent, Trash2 } from "lucide-react";
+import { FolderInput, FolderPlus, MoreVertical, Package, Pencil, Percent, Trash2 } from "lucide-react";
 
 import { contextKit, dropdownKit, type MenuKit } from "@/components/menu-kit";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/compon
 
 import type { ProductCategory } from "../model/categories";
 
-export type CategoryAction = "rename" | "move" | "markup" | "stock" | "delete";
+export type CategoryAction = "subcategory" | "rename" | "move" | "markup" | "stock" | "delete";
 
 interface MenuProps {
   category: ProductCategory;
@@ -19,9 +19,13 @@ interface MenuProps {
 }
 
 function CategoryMenuItems({ category, onAction, kit }: MenuProps & { kit: MenuKit }) {
-  const empty = category.products === 0;
+  const empty = category.totalProducts === 0;
   return (
     <>
+      <kit.Item onSelect={() => onAction("subcategory", category)}>
+        <FolderPlus />
+        Добавить подкатегорию
+      </kit.Item>
       <kit.Item onSelect={() => onAction("rename", category)}>
         <Pencil />
         Переименовать
@@ -29,7 +33,7 @@ function CategoryMenuItems({ category, onAction, kit }: MenuProps & { kit: MenuK
       <kit.Separator />
       <kit.Item disabled={empty} onSelect={() => onAction("move", category)}>
         <FolderInput />
-        Переместить
+        Переместить товары
       </kit.Item>
       <kit.Item disabled={empty} onSelect={() => onAction("markup", category)}>
         <Percent />
