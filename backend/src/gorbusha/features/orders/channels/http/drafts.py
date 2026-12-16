@@ -1,131 +1,31 @@
 """A store's draft routes (`/v1/drafts`, G2.2)."""
 
-from datetime import datetime
-from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.orders.application.drafts import (
-    AddLine,
-    DraftFacts,
-    DraftItemFacts,
-    DraftPatch,
-    Drafts,
-)
+from gorbusha.features.orders.application.drafts import AddLine, DraftPatch, Drafts
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels.http.access import (
     AccountDependency,
     OrderAccess,
     require_store,
 )
+from gorbusha.features.orders.channels.http.draft_schemas import (
+    DraftBulkAdjustIn,
+    DraftBulkQuantityIn,
+    DraftIn,
+    DraftItemIdsIn,
+    DraftItemsIn,
+    DraftList,
+    DraftOut,
+    QuantityIn,
+    draft_out,
+)
 from gorbusha.features.orders.channels.http.order_out import OrderList, order_out
-
-
-class DraftItemOut(BaseModel):
-    """One line of a draft."""
-
-    id: UUID
-    supplier_id: UUID
-    supplier_name: str
-    product_id: UUID
-    name: str
-    sku: str | None
-    quantity: int
-    price: Decimal
-    currency: str
-
-
-class DraftOut(BaseModel):
-    """A draft and its lines."""
-
-    id: UUID
-    status: str
-    delivery: str
-    payment: str
-    comment: str
-    items: list[DraftItemOut]
-    total: Decimal
-    units: int
-    supplier_count: int
-    created_at: datetime
-    updated_at: datetime
-
-
-class DraftList(BaseModel):
-    """The store's open drafts."""
-
-    items: list[DraftOut]
-
-
-class DraftIn(BaseModel):
-    """The fields of a draft the store may change."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    delivery: str | None = None
-    payment: str | None = None
-    comment: Annotated[str | None, Field(max_length=2000)] = None
-
-
-class DraftItemIn(BaseModel):
-    """One market product to add."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    supplier_id: UUID
-    product_id: UUID
-    quantity: Annotated[int, Field(ge=1, le=9999)] = 1
-
-
-class DraftItemsIn(BaseModel):
-    """A batch of market products to add."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    items: Annotated[list[DraftItemIn], Field(min_length=1, max_length=200)]
-
-
-class QuantityIn(BaseModel):
-    """A new quantity for one line."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    quantity: Annotated[int, Field(ge=1, le=9999)]
-
-
-def item_out(facts: DraftItemFacts) -> DraftItemOut:
-    return DraftItemOut(
-        id=facts.id,
-        supplier_id=facts.supplier_id,
-        supplier_name=facts.supplier_name,
-        product_id=facts.product_id,
-        name=facts.name,
-        sku=facts.sku,
-        quantity=facts.quantity,
-        price=facts.price,
-        currency=facts.currency,
-    )
-
-
-def draft_out(facts: DraftFacts) -> DraftOut:
-    return DraftOut(
-        id=facts.id,
-        status=facts.status,
-        delivery=facts.delivery,
-        payment=facts.payment,
-        comment=facts.comment,
-        items=[item_out(item) for item in facts.items],
-        total=facts.total,
-        units=facts.units,
-        supplier_count=facts.supplier_count,
-        created_at=facts.created_at,
-        updated_at=facts.updated_at,
-    )
 
 
 def build_drafts_router(
@@ -213,6 +113,37 @@ def _item_routes(router: APIRouter, drafts: Drafts, dependency: AccountDependenc
                 [AddLine(item.supplier_id, item.product_id, item.quantity) for item in body.items],
             )
         )
+
+    @router.post("/{draft_id}/items/bulk/quantity")
+    async def change_items_quantity(
+        draft_id: UUID,
+        body: DraftBulkQuantityIn,
+        access: Annotated[OrderAccess, Depends(dependency)],
+    ) -> DraftOut:
+        """Set the same quantity on several lines; unknown ids are ignored."""
+        return draft_out(
+            await drafts.set_items_quantity(access.account_id, draft_id, body.ids, body.quantity)
+        )
+
+    @router.post("/{draft_id}/items/bulk/adjust")
+    async def adjust_items_quantity(
+        draft_id: UUID,
+        body: DraftBulkAdjustIn,
+        access: Annotated[OrderAccess, Depends(dependency)],
+    ) -> DraftOut:
+        """Change several lines' quantities by the same delta."""
+        return draft_out(
+            await drafts.adjust_items_quantity(access.account_id, draft_id, body.ids, body.delta)
+        )
+
+    @router.post("/{draft_id}/items/bulk/delete")
+    async def remove_items(
+        draft_id: UUID,
+        body: DraftItemIdsIn,
+        access: Annotated[OrderAccess, Depends(dependency)],
+    ) -> DraftOut:
+        """Remove several lines at once; ids that are already gone are ignored."""
+        return draft_out(await drafts.remove_items(access.account_id, draft_id, body.ids))
 
     @router.patch("/{draft_id}/items/{item_id}")
     async def change_quantity(

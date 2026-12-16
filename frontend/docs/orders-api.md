@@ -8,8 +8,9 @@
    active basket;
 2. adding from the market calls `POST /v1/drafts` once, then `POST /v1/drafts/{id}/items`
    with `supplier_id`, `catalog_product_id` and quantity;
-3. quantity and line removal use the draft item routes; the price is the supplier's sale
-   price and is no longer editable;
+3. quantity and line removal use the draft item routes; several selected lines change or
+   disappear with one `POST /v1/drafts/{id}/items/bulk/{quantity,adjust,delete}` call; the
+   price is the supplier's sale price and is no longer editable;
 4. `POST /v1/drafts/{id}/send` returns the created orders and the list reloads.
 
 Calls send `X-Portal-Role: store`.

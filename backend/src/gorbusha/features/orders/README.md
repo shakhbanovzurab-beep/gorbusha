@@ -48,6 +48,8 @@ the source of truth, and the store's and supplier's periodic refreshes remain th
 `/v1/drafts*` for the store, and `/v1/orders*` for both projections. `GET /v1/orders/events`
 is the SSE stream of status changes for the active panel's account. `POST
 /v1/drafts/{id}/send` is idempotent: a repeat returns the orders the first send created.
+`POST /v1/drafts/{id}/items/bulk/{quantity,adjust,delete}` changes or removes many draft
+lines atomically; ids that are already gone are ignored, so a retry is safe.
 `DELETE /v1/orders/{id}`, `POST /v1/orders/bulk/delete` and `POST
 /v1/orders/bulk/transition` let either side hide its own view of orders or move several
 orders at once, skipping transitions the state machine refuses. Hiding is side-local: the

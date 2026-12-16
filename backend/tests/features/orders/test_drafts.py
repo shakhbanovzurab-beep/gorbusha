@@ -96,6 +96,40 @@ async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, uui
     return store, store_user, supplier, supplier_user, product
 
 
+async def add_listing(
+    db: DatabaseAccess, supplier: uuid.UUID, supplier_user: uuid.UUID, suffix: str
+) -> uuid.UUID:
+    product = uuid.uuid4()
+    async with db.transactions.begin(TenancyScope(supplier_user, supplier)) as session:
+        session.add(
+            CatalogProduct(
+                id=product,
+                org_id=supplier,
+                key=f"Apple|iphone {suffix}",
+                name=f"iPhone {suffix}",
+                brand="Apple",
+                category="phones",
+            )
+        )
+        await session.flush()
+        session.add(
+            MarketListing(
+                id=uuid.uuid4(),
+                org_id=supplier,
+                product_id=product,
+                best_offer_id=uuid.uuid4(),
+                name=f"iPhone {suffix}",
+                brand="Apple",
+                purchase_price=Decimal("1000"),
+                sale_price=Decimal("1200"),
+                stock=5,
+                sku=f"A-{suffix}",
+                category="phones",
+            )
+        )
+    return product
+
+
 def draft_service(db: DatabaseAccess) -> Drafts:
     directory = PortDirectory()
     market = MarketStockService(db.transactions, directory)
@@ -144,6 +178,32 @@ async def test_a_draft_can_change_quantity_and_comment_and_remove_a_line(
     assert (patched.comment, patched.delivery) == ("Позвонить", "pickup")
     assert changed.items[0].quantity == 7
     assert removed.items == ()
+
+
+async def test_bulk_lines_change_quantity_and_remove_idempotently(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, supplier, supplier_user, first = await seed(db)
+    second = await add_listing(db, supplier, supplier_user, "second")
+    drafts = draft_service(db)
+    created = await drafts.create(store, user)
+    added = await drafts.add_items(
+        store, created.id, [AddLine(supplier, first, 1), AddLine(supplier, second, 2)]
+    )
+    ids = [item.id for item in added.items]
+
+    set_qty = await drafts.set_items_quantity(store, created.id, ids, 5)
+    assert {item.id: item.quantity for item in set_qty.items} == {ids[0]: 5, ids[1]: 5}
+    adjusted = await drafts.adjust_items_quantity(store, created.id, [ids[0], uuid.uuid4()], -2)
+    assert {item.id: item.quantity for item in adjusted.items} == {ids[0]: 3, ids[1]: 5}
+    clamped = await drafts.adjust_items_quantity(store, created.id, ids, 9998)
+    assert {item.quantity for item in clamped.items} == {9999}
+
+    removed = await drafts.remove_items(store, created.id, [ids[0], uuid.uuid4()])
+    assert [item.id for item in removed.items] == [ids[1]]
+    repeated = await drafts.remove_items(store, created.id, [ids[0]])
+    assert [item.id for item in repeated.items] == [ids[1]]
 
 
 async def test_a_foreign_store_does_not_see_the_draft(

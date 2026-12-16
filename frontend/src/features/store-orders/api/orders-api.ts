@@ -42,11 +42,32 @@ export async function setDraftQuantity(draftId: string, itemId: string, quantity
   );
 }
 
-export async function removeDraftItem(draftId: string, itemId: string): Promise<DraftOut> {
+export async function setDraftItemsQuantity(draftId: string, itemIds: string[], quantity: number): Promise<DraftOut> {
   return dataOf(
-    apiClient.DELETE("/v1/drafts/{draft_id}/items/{item_id}", {
+    apiClient.POST("/v1/drafts/{draft_id}/items/bulk/quantity", {
       headers: STORE,
-      params: { path: { draft_id: draftId, item_id: itemId } },
+      params: { path: { draft_id: draftId } },
+      body: { ids: itemIds, quantity },
+    }),
+  );
+}
+
+export async function adjustDraftItemsQuantity(draftId: string, itemIds: string[], delta: number): Promise<DraftOut> {
+  return dataOf(
+    apiClient.POST("/v1/drafts/{draft_id}/items/bulk/adjust", {
+      headers: STORE,
+      params: { path: { draft_id: draftId } },
+      body: { ids: itemIds, delta },
+    }),
+  );
+}
+
+export async function removeDraftItems(draftId: string, itemIds: string[]): Promise<DraftOut> {
+  return dataOf(
+    apiClient.POST("/v1/drafts/{draft_id}/items/bulk/delete", {
+      headers: STORE,
+      params: { path: { draft_id: draftId } },
+      body: { ids: itemIds },
     }),
   );
 }

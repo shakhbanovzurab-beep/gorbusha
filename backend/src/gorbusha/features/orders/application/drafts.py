@@ -1,13 +1,11 @@
 """The store's editable multi-supplier draft (G2.2)."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
-from decimal import Decimal
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -16,7 +14,14 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK, MarketQuote
+from gorbusha.features.orders.application.draft_facts import (
+    AddLine,
+    DraftFacts,
+    DraftItemFacts,
+    DraftPatch,
+)
 from gorbusha.features.orders.domain.orders import (
+    MAX_QUANTITY,
     DeliveryKind,
     DraftStatus,
     PaymentStatus,
@@ -24,64 +29,7 @@ from gorbusha.features.orders.domain.orders import (
 )
 from gorbusha.features.orders.infrastructure.records import OrderDraft, OrderDraftItem
 
-
-@dataclass(frozen=True, slots=True)
-class DraftItemFacts:
-    """One line of a draft, with the supplier name the store can read without RLS."""
-
-    id: UUID
-    supplier_id: UUID
-    supplier_name: str
-    product_id: UUID
-    name: str
-    sku: str | None
-    quantity: int
-    price: Decimal
-    currency: str
-
-
-@dataclass(frozen=True, slots=True)
-class DraftFacts:
-    """A draft and its lines."""
-
-    id: UUID
-    status: str
-    delivery: str
-    payment: str
-    comment: str
-    items: tuple[DraftItemFacts, ...]
-    created_at: datetime
-    updated_at: datetime
-
-    @property
-    def total(self) -> Decimal:
-        return sum((item.price * item.quantity for item in self.items), Decimal("0"))
-
-    @property
-    def units(self) -> int:
-        return sum(item.quantity for item in self.items)
-
-    @property
-    def supplier_count(self) -> int:
-        return len({item.supplier_id for item in self.items})
-
-
-@dataclass(frozen=True, slots=True)
-class DraftPatch:
-    """The fields of a draft to change."""
-
-    delivery: str | None = None
-    payment: str | None = None
-    comment: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class AddLine:
-    """What the store sends when adding a market product to its draft."""
-
-    supplier_id: UUID
-    product_id: UUID
-    quantity: int
+__all__ = ["AddLine", "DraftFacts", "DraftItemFacts", "DraftPatch", "Drafts"]
 
 
 class Drafts:
@@ -212,6 +160,63 @@ class Drafts:
             )
             if removed is None:
                 raise AppError("draft_item_not_found", HTTPStatus.NOT_FOUND)
+            draft.updated_at = datetime.now(UTC)
+            return await self._facts(session, draft)
+
+    async def set_items_quantity(
+        self,
+        org_id: UUID,
+        draft_id: UUID,
+        item_ids: Sequence[UUID],
+        quantity: int,
+    ) -> DraftFacts:
+        """Set one quantity on several lines; unknown ids are ignored."""
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            draft = await self._draft(session, org_id, draft_id, lock=True)
+            now = datetime.now(UTC)
+            await session.execute(
+                update(OrderDraftItem)
+                .where(OrderDraftItem.draft_id == draft_id, OrderDraftItem.id.in_(item_ids))
+                .values(quantity=clamps_quantity(quantity), updated_at=now)
+            )
+            draft.updated_at = now
+            return await self._facts(session, draft)
+
+    async def adjust_items_quantity(
+        self,
+        org_id: UUID,
+        draft_id: UUID,
+        item_ids: Sequence[UUID],
+        delta: int,
+    ) -> DraftFacts:
+        """Change several lines by the same delta, clamping each to the allowed range."""
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            draft = await self._draft(session, org_id, draft_id, lock=True)
+            now = datetime.now(UTC)
+            await session.execute(
+                update(OrderDraftItem)
+                .where(OrderDraftItem.draft_id == draft_id, OrderDraftItem.id.in_(item_ids))
+                .values(
+                    quantity=func.greatest(
+                        1, func.least(MAX_QUANTITY, OrderDraftItem.quantity + delta)
+                    ),
+                    updated_at=now,
+                )
+            )
+            draft.updated_at = now
+            return await self._facts(session, draft)
+
+    async def remove_items(
+        self, org_id: UUID, draft_id: UUID, item_ids: Sequence[UUID]
+    ) -> DraftFacts:
+        """Remove several lines at once; ids that are already gone are ignored."""
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            draft = await self._draft(session, org_id, draft_id, lock=True)
+            await session.execute(
+                delete(OrderDraftItem).where(
+                    OrderDraftItem.draft_id == draft_id, OrderDraftItem.id.in_(item_ids)
+                )
+            )
             draft.updated_at = datetime.now(UTC)
             return await self._facts(session, draft)
 

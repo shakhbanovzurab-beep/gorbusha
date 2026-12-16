@@ -2324,6 +2324,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/drafts/{draft_id}/items/bulk/quantity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Items Quantity
+         * @description Set the same quantity on several lines; unknown ids are ignored.
+         */
+        post: operations["change_items_quantity_v1_drafts__draft_id__items_bulk_quantity_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/drafts/{draft_id}/items/bulk/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adjust Items Quantity
+         * @description Change several lines' quantities by the same delta.
+         */
+        post: operations["adjust_items_quantity_v1_drafts__draft_id__items_bulk_adjust_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/drafts/{draft_id}/items/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Items
+         * @description Remove several lines at once; ids that are already gone are ignored.
+         */
+        post: operations["remove_items_v1_drafts__draft_id__items_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/drafts/{draft_id}/items/{item_id}": {
         parameters: {
             query?: never;
@@ -10966,6 +11026,26 @@ export interface components {
             expires_at: string;
         };
         /**
+         * DraftBulkAdjustIn
+         * @description The selected draft lines and the quantity delta.
+         */
+        DraftBulkAdjustIn: {
+            /** Ids */
+            ids: string[];
+            /** Delta */
+            delta: number;
+        };
+        /**
+         * DraftBulkQuantityIn
+         * @description The selected draft lines and their new quantity.
+         */
+        DraftBulkQuantityIn: {
+            /** Ids */
+            ids: string[];
+            /** Quantity */
+            quantity: number;
+        };
+        /**
          * DraftIn
          * @description The fields of a draft the store may change.
          */
@@ -10976,6 +11056,14 @@ export interface components {
             payment?: string | null;
             /** Comment */
             comment?: string | null;
+        };
+        /**
+         * DraftItemIdsIn
+         * @description The selected draft lines of a bulk action.
+         */
+        DraftItemIdsIn: {
+            /** Ids */
+            ids: string[];
         };
         /**
          * DraftItemIn
@@ -25419,6 +25507,120 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DraftItemsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_items_quantity_v1_drafts__draft_id__items_bulk_quantity_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftBulkQuantityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    adjust_items_quantity_v1_drafts__draft_id__items_bulk_adjust_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftBulkAdjustIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_items_v1_drafts__draft_id__items_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftItemIdsIn"];
             };
         };
         responses: {

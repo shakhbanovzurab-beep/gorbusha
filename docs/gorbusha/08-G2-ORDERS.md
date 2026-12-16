@@ -32,8 +32,9 @@ resulting order to delivery; both see one truth.
 
 `GET/POST /v1/drafts`, `GET/PATCH/DELETE /v1/drafts/{id}`, `POST
 /v1/drafts/{id}/items`, `PATCH/DELETE /v1/drafts/{id}/items/{item_id}`, `POST
-/v1/drafts/{id}/send`; `GET /v1/orders`, `GET /v1/orders/{id}`, `POST
-/v1/orders/{id}/transition`, `POST /v1/orders/{id}/cancel`.
+/v1/drafts/{id}/items/bulk/{quantity,adjust,delete}`, `POST /v1/drafts/{id}/send`;
+`GET /v1/orders`, `GET /v1/orders/{id}`, `POST /v1/orders/{id}/transition`, `POST
+/v1/orders/{id}/cancel`.
 
 ## Deferred by design
 

@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 import {
   addDraftItems,
+  adjustDraftItemsQuantity,
   cancelOrder,
   createDraft,
   deleteDraft,
@@ -9,8 +10,9 @@ import {
   deleteOrders,
   listDrafts,
   listOrders,
-  removeDraftItem,
+  removeDraftItems,
   sendDraft,
+  setDraftItemsQuantity,
   setDraftQuantity,
   transitionOrder,
   transitionOrders,
@@ -113,25 +115,21 @@ export const useStoreOrdersStore = create<StoreOrdersState>((set, get) => ({
   },
 
   setItemsQuantity: async (orderId, itemIds, quantity) => {
-    await Promise.all(itemIds.map((itemId) => setDraftQuantity(orderId, itemId, quantity)));
-    await get().load();
+    if (itemIds.length === 0) return;
+    const next = draftOf(await setDraftItemsQuantity(orderId, itemIds, quantity));
+    set((state) => ({ orders: upsert(state.orders, next) }));
   },
 
   adjustItemsQuantity: async (orderId, itemIds, delta) => {
-    const order = get().orders.find((item) => item.id === orderId);
-    if (!order) return;
-    const chosen = new Set(itemIds);
-    await Promise.all(
-      order.items
-        .filter((item) => chosen.has(item.id))
-        .map((item) => setDraftQuantity(orderId, item.id, item.quantity + delta)),
-    );
-    await get().load();
+    if (itemIds.length === 0) return;
+    const next = draftOf(await adjustDraftItemsQuantity(orderId, itemIds, delta));
+    set((state) => ({ orders: upsert(state.orders, next) }));
   },
 
   removeItems: async (orderId, itemIds) => {
-    await Promise.all(itemIds.map((itemId) => removeDraftItem(orderId, itemId)));
-    await get().load();
+    if (itemIds.length === 0) return;
+    const next = draftOf(await removeDraftItems(orderId, itemIds));
+    set((state) => ({ orders: upsert(state.orders, next) }));
   },
 
   sendDraft: async (orderId) => {
