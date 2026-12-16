@@ -26,11 +26,19 @@ import structlog
 
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRoute
-from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ImagePart, Role
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ImagePart, ReasoningEffort, Role
 from gorbusha.features.agent.application.effort_judging import EffortJudging
 from gorbusha.features.agent.application.egress_answers import EgressAnswers, kept_call
-from gorbusha.features.agent.application.model_round import stream_round, worded_answer
-from gorbusha.features.agent.application.model_stream import AnswerBuffer, stream_answer
+from gorbusha.features.agent.application.model_round import (
+    stream_round,
+    with_backup,
+    worded_answer,
+)
+from gorbusha.features.agent.application.model_stream import (
+    AnswerBuffer,
+    EmptyAnswerError,
+    stream_answer,
+)
 from gorbusha.features.agent.application.page_toolsets import page_section
 from gorbusha.features.agent.application.run_context import PreparedContext, text_message
 from gorbusha.features.agent.application.run_earlier import earlier_work
@@ -89,6 +97,8 @@ class RunSteps:
         self._run = run
         self._monotonic = monotonic
         self._request: ChatRequest | None = None
+        # После пустого ответа рассуждение выключается до конца хода, чтобы раунды дошли до дела.
+        self._reasoning_off = False
 
     async def context(self) -> None:
         """The question's attachments, then the policy, the recent conversation and the
@@ -195,6 +205,8 @@ class RunSteps:
         note = LAST_ROUND if not policy.tools else CONCLUDE if policy.conclude else None
         if note is not None:
             request = replace(request, messages=(*request.messages, text_message(Role.USER, note)))
+        if self._reasoning_off:
+            request = replace(request, reasoning=ReasoningEffort.NONE)
         scope, platform = payer_of(payload.scope())
         context = CallContext(
             effect_key=f"agent.turn:{payload.run_id}:{number}",
@@ -206,13 +218,9 @@ class RunSteps:
             cross_border_consent=payload.cross_border_consent,
             deadline=TURN_DEADLINE,
         )
-        answer = await stream_round(
-            self._run.buffer, self._streamed, context, route, replace(request, tools=tools)
+        answer = await self._answer(
+            context, route, replace(request, tools=tools), tools=bool(tools)
         )
-        if not tools and answer.tool_calls:
-            answer = replace(answer, tool_calls=())
-        if not answer.tool_calls and not answer.text.strip():
-            answer = await worded_answer(self._run.buffer, self._streamed, context, route, request)
         log.info(
             "Leo: раунд модели",
             round=number,
@@ -224,6 +232,29 @@ class RunSteps:
             seed=request.seed,
         )
         work.answers.append(answer)
+        return answer
+
+    async def _answer(
+        self,
+        context: CallContext,
+        route: ModelRoute,
+        asked: ChatRequest,
+        *,
+        tools: bool,
+    ) -> ModelAnswer:
+        answer = await stream_round(self._run.buffer, self._streamed, context, route, asked)
+        if not tools and answer.tool_calls:
+            answer = replace(answer, tool_calls=())
+        if answer.tool_calls or answer.text.strip():
+            return answer
+        self._reasoning_off = True
+        answer = await worded_answer(
+            self._run.buffer, self._streamed, context, with_backup(route, self._parts.route), asked
+        )
+        if not tools and answer.tool_calls:
+            answer = replace(answer, tool_calls=())
+        if not answer.tool_calls and not answer.text.strip():
+            raise EmptyAnswerError
         return answer
 
     async def _streamed(

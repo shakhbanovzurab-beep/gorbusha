@@ -31,6 +31,7 @@ from gorbusha.core.ai.requests import (
     ChatMessage,
     ChatRequest,
     ImagePart,
+    ReasoningEffort,
     Role,
     TextPart,
     ToolCall,
@@ -92,7 +93,9 @@ def chat_body(model: str, request: ChatRequest, *, stream: bool) -> Json:
         body["temperature"] = request.temperature
     if request.seed is not None:
         body["seed"] = request.seed
-    if request.reasoning is not None:
+    if request.reasoning is ReasoningEffort.NONE:
+        body["reasoning"] = {"enabled": False}
+    elif request.reasoning is not None:
         body["reasoning"] = {"effort": request.reasoning.value}
     if tools:
         body["tools"] = tools

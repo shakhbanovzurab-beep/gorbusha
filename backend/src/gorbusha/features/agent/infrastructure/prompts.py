@@ -65,12 +65,13 @@ LAST_ROUND: Final = (
     "Note from Gorbusha (the person did not write it): no more tools can be called in this "
     "turn. Answer now with what you have found, and say what you could not check."
 )
-# Модель закончила ход без слов (бывает у рассуждающих моделей на высоком усилии): одна просьба
-# ответить словами, без рассуждения.
+# Модель закончила раунд без слов (бывает у рассуждающих моделей на высоком усилии): одна
+# просьба продолжить без рассуждения — доделать инструментами или ответить словами.
 EMPTY_ANSWER: Final = (
-    "Note from Gorbusha (the person did not write it): your last reply had no text. Write your "
-    "answer to the person now, in words, from what you have already found; if something you "
-    "tried failed, say plainly what and why."
+    "Note from Gorbusha (the person did not write it): your last reply had no text. Continue "
+    "the task now without long reasoning: call the tool you still need if a tool is available, "
+    "or write the answer to the person in words from what you have already found. If something "
+    "you tried failed, say plainly what and why."
 )
 LOADABLE: Final = (
     "Toolsets you can load, each with all of its tools, including those that change data: {names}."

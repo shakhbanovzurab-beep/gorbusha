@@ -95,6 +95,18 @@ async def test_the_route_s_reasoning_goes_to_its_primary_model_only(
     ]  # fmt: skip
 
 
+async def test_reasoning_can_be_disabled_explicitly(db: DatabaseAccess, valkey: Redis) -> None:
+    bench = await routed(db, valkey)
+    bench.openrouter.answer("chat/completions", chat_answer("Hi.", usage(4, 1, cost=0.0)))
+    request = ChatRequest(
+        messages=QUESTION.messages, max_output_tokens=20, reasoning=ReasoningEffort.NONE
+    )
+
+    await bench.providers.chat(context("turn:none"), ROUTE, request)
+
+    assert bench.openrouter.bodies("chat/completions")[-1].get("reasoning") == {"enabled": False}
+
+
 async def test_a_refusal_of_the_input_is_not_handed_on(db: DatabaseAccess, valkey: Redis) -> None:
     bench = await routed(db, valkey)
     bench.openrouter.answer(

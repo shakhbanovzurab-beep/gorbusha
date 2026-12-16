@@ -74,6 +74,7 @@ class ToolSchema:
 class ReasoningEffort(StrEnum):
     """How hard a reasoning model thinks before it answers (OpenRouter's `reasoning.effort`)."""
 
+    NONE = "none"
     MINIMAL = "minimal"
     LOW = "low"
     MEDIUM = "medium"
