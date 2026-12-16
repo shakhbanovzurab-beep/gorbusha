@@ -10,6 +10,7 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useAutosave } from "@/hooks/use-autosave";
 
 import type { ApiAccount } from "../domain/contract";
 import type { ShopBotSettings, ShopBotSettingsDraft } from "../domain/shop-bot";
@@ -36,6 +37,24 @@ const formOf = (settings: ShopBotSettings): FormState => ({
   deliveryTerms: settings.deliveryTerms,
 });
 
+const draftOf = (form: FormState): ShopBotSettingsDraft => ({
+  enabled: form.enabled,
+  title: form.title,
+  description: form.description,
+  manager_username: form.managerUsername.trim() || null,
+  contact_phone: form.contactPhone,
+  payment_terms: form.paymentTerms,
+  delivery_terms: form.deliveryTerms,
+});
+
+const MANAGER_REQUIRED = "Укажите Telegram-юзернейм менеджера: без него витрину нельзя включить.";
+
+class MissingManagerUsername extends Error {
+  constructor() {
+    super(MANAGER_REQUIRED);
+  }
+}
+
 /** Настройки публичной витрины; включаются только с Telegram-юзернеймом менеджера. */
 export function ShopBotSettingsPanel({ account, botUsername }: { account: ApiAccount; botUsername: string | null }) {
   const settings = useShopBotSettings(account);
@@ -56,23 +75,27 @@ function ShopBotForm({
 }) {
   const [form, setForm] = useState(initial);
   const actions = useShopBotActions(account, showActionError);
-  const set = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }));
-
-  const save = () => {
-    if (form.enabled && !form.managerUsername.trim()) {
-      toast.error("Укажите Telegram-юзернейм менеджера: без него витрину нельзя включить.");
+  const autosave = useAutosave(
+    async (raw) => {
+      const draft = JSON.parse(raw) as ShopBotSettingsDraft;
+      if (draft.enabled && !draft.manager_username) throw new MissingManagerUsername();
+      await actions.save.mutateAsync(draft);
+    },
+    800,
+    (_retry, error) => {
+      if (error instanceof MissingManagerUsername) toast.error(error.message);
+    },
+  );
+  const set = (patch: Partial<FormState>) => {
+    if (patch.enabled && !form.managerUsername.trim()) {
+      toast.error(MANAGER_REQUIRED);
       return;
     }
-    const draft: ShopBotSettingsDraft = {
-      enabled: form.enabled,
-      title: form.title,
-      description: form.description,
-      manager_username: form.managerUsername.trim() || null,
-      contact_phone: form.contactPhone,
-      payment_terms: form.paymentTerms,
-      delivery_terms: form.deliveryTerms,
-    };
-    actions.save.mutate(draft);
+    setForm((current) => {
+      const next = { ...current, ...patch };
+      autosave.schedule(JSON.stringify(draftOf(next)));
+      return next;
+    });
   };
 
   return (
@@ -158,18 +181,15 @@ function ShopBotForm({
         />
       </div>
 
-      <div className="flex items-center justify-end gap-2">
-        {botUsername && form.enabled ? (
+      {botUsername && form.enabled ? (
+        <div className="flex justify-center">
           <Button variant="outline" size="sm" asChild>
             <a href={`https://t.me/${botUsername}?start=shop`} target="_blank" rel="noreferrer">
               Открыть витрину
             </a>
           </Button>
-        ) : null}
-        <Button size="sm" onClick={save} disabled={actions.save.isPending}>
-          Сохранить
-        </Button>
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }
