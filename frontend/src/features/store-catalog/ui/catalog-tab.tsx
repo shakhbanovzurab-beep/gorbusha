@@ -49,6 +49,7 @@ export function CatalogTab() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [bulkQuantity, setBulkQuantity] = useState(1);
+  const [addingSelected, setAddingSelected] = useState(false);
   const [limit, setLimit] = useState(100);
   const [overlapsOpen, setOverlapsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -112,12 +113,14 @@ export function CatalogTab() {
       toast.error("Выбранные товары закончились");
       return;
     }
+    setAddingSelected(true);
     void addItems(chosen.map((row) => rowToOrderItem(row, bulkQuantity)))
       .then(() => {
         toast.success(`Добавлено позиций: ${chosen.length}`);
         setSelected(new Set());
       })
-      .catch((error: unknown) => toast.error("Не удалось добавить в заказ", { description: String(error) }));
+      .catch((error: unknown) => toast.error("Не удалось добавить в заказ", { description: String(error) }))
+      .finally(() => setAddingSelected(false));
   };
 
   return (
@@ -138,6 +141,7 @@ export function CatalogTab() {
       <ProductsBulkBar
         count={selected.size}
         quantity={bulkQuantity}
+        pending={addingSelected}
         onQuantityChange={setBulkQuantity}
         onAdd={addSelected}
         onClear={() => setSelected(new Set())}

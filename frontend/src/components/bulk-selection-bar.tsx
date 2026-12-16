@@ -2,29 +2,39 @@
 
 import type { ReactNode } from "react";
 
+import { cn } from "cn";
 import { CheckSquare, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+
+const COUNT = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
 
 /** The floating bar above a table while rows are selected; actions come in as children. */
 export function BulkSelectionBar({
   count,
   pending = false,
   onClear,
+  className,
   children,
 }: {
   count: number;
   pending?: boolean;
   onClear: () => void;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className="fixed bottom-4 left-1/2 z-50 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border bg-popover px-3 py-2 shadow-lg">
+    <div
+      className={cn(
+        "fixed bottom-4 left-1/2 z-50 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border bg-popover px-3 py-2 shadow-lg",
+        className,
+      )}
+    >
       <span className="flex items-center gap-2 font-medium text-sm">
         <CheckSquare className="size-4 text-muted-foreground" aria-hidden="true" />
-        Выбрано: {count}
+        Выбрано: {COUNT.format(count)}
       </span>
-      <div className="ms-auto flex items-center gap-2">
+      <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
         {children}
         <Button
           type="button"
