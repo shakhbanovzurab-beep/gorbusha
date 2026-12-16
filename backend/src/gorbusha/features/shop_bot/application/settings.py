@@ -1,6 +1,5 @@
-"""The account's storefront settings: open it, describe it, name the manager chat."""
+"""The account's storefront settings: open it, describe it, name the manager contact."""
 
-import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -13,9 +12,9 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.shop_bot.contracts.bot import BOT_SENDER
+from gorbusha.features.shop_bot.domain.shop import TELEGRAM_USERNAME
 from gorbusha.features.shop_bot.infrastructure.records import ShopSettings
 
-CHAT_ID = re.compile(r"^-?\d{1,32}$")
 MAX_TITLE = 120
 MAX_DESCRIPTION = 2000
 MAX_TERMS = 1000
@@ -27,7 +26,7 @@ class SettingsFacts:
     enabled: bool
     title: str
     description: str
-    manager_chat_id: str | None
+    manager_username: str | None
     contact_phone: str
     payment_terms: str
     delivery_terms: str
@@ -40,7 +39,7 @@ class SettingsPatch:
     enabled: bool | None = None
     title: str | None = None
     description: str | None = None
-    manager_chat_id: str | None = None
+    manager_username: str | None = None
     contact_phone: str | None = None
     payment_terms: str | None = None
     delivery_terms: str | None = None
@@ -89,8 +88,8 @@ def _apply(row: ShopSettings, patch: SettingsPatch, now: datetime) -> None:
     _texts(row, patch)
     _manager(row, patch)
     row.updated_at = now
-    if row.enabled and not row.manager_chat_id:
-        raise AppError("shop_manager_chat_required", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if row.enabled and not row.manager_username:
+        raise AppError("shop_manager_username_required", HTTPStatus.UNPROCESSABLE_ENTITY)
 
 
 def _texts(row: ShopSettings, patch: SettingsPatch) -> None:
@@ -106,13 +105,24 @@ def _texts(row: ShopSettings, patch: SettingsPatch) -> None:
 
 
 def _manager(row: ShopSettings, patch: SettingsPatch) -> None:
-    if patch.manager_chat_id is not None:
-        chat = patch.manager_chat_id.strip()
-        if not CHAT_ID.fullmatch(chat):
-            raise AppError("shop_manager_chat_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        row.manager_chat_id = chat
+    if patch.manager_username is not None:
+        row.manager_username = _username(patch.manager_username)
     if patch.clear_manager:
-        row.manager_chat_id = None
+        row.manager_username = None
+
+
+def _username(value: str) -> str:
+    text = value.strip()
+    if text.startswith("@"):
+        text = text[1:]
+    for prefix in ("https://t.me/", "http://t.me/", "t.me/", "telegram.me/"):
+        if text.casefold().startswith(prefix):
+            text = text[len(prefix) :]
+            break
+    text = text.split("?", 1)[0].strip("/")
+    if not TELEGRAM_USERNAME.fullmatch(text):
+        raise AppError("shop_manager_username_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    return text
 
 
 def _short(value: str, limit: int, field: str) -> str:
@@ -130,7 +140,7 @@ def _facts(row: ShopSettings | None) -> SettingsFacts:
             enabled=False,
             title="",
             description="",
-            manager_chat_id=None,
+            manager_username=None,
             contact_phone="",
             payment_terms="",
             delivery_terms="",
@@ -139,7 +149,7 @@ def _facts(row: ShopSettings | None) -> SettingsFacts:
         enabled=row.enabled,
         title=row.title,
         description=row.description,
-        manager_chat_id=row.manager_chat_id,
+        manager_username=row.manager_username,
         contact_phone=row.contact_phone,
         payment_terms=row.payment_terms,
         delivery_terms=row.delivery_terms,

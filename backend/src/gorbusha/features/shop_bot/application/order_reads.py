@@ -55,6 +55,7 @@ def order_of(order: ShopOrder, items: list[ShopOrderItem]) -> OrderFacts:
         number=order.number,
         status=order.status,
         customer_name=order.customer_name,
+        customer_username=order.customer_username,
         phone=order.phone,
         telegram_user_id=order.telegram_user_id,
         address=order.address,

@@ -13,16 +13,15 @@ MANAGER = re.compile(r"^m:([0-9a-f-]{36}):(confirmed|packed|shipped|done|cancell
 
 
 class ManagerFlow:
-    """Only the configured manager chat may move a request."""
+    """Only the configured manager username may move a request from an existing card."""
 
     def __init__(self, orders: ShopOrders) -> None:
         self._orders = orders
 
     async def manager(self, turn: Turn, data: str) -> None:
-        if (
-            turn.settings.manager_chat_id is None
-            or str(turn.update.chat_id) != turn.settings.manager_chat_id
-        ):
+        username = (turn.update.user.username or "").strip().lstrip("@").casefold()
+        manager = (turn.settings.manager_username or "").strip().casefold()
+        if not manager or username != manager:
             await notify(turn, "Недостаточно прав.")
             return
         parsed = MANAGER.fullmatch(data)

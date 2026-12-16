@@ -20,7 +20,6 @@ from gorbusha.features.shop_bot.application.menu_screens import main_menu
 from gorbusha.features.shop_bot.application.reply import reply
 from gorbusha.features.shop_bot.application.screens import contact, customer_orders
 from gorbusha.features.shop_bot.application.search_mode import is_searching, preserves_search
-from gorbusha.features.shop_bot.application.settings import SettingsFacts
 from gorbusha.features.shop_bot.contracts.bot import (
     BotButton,
     BotCommand,
@@ -34,7 +33,7 @@ from gorbusha.features.workspaces.contracts import (
     PublicAccount,
 )
 
-CHECKOUT = frozenset({"name", "phone", "address", "confirm"})
+CHECKOUT = frozenset({"name", "username", "phone", "address", "confirm"})
 
 
 class ShopHandler:
@@ -81,7 +80,7 @@ class ShopHandler:
             await sender.answer(_target(turn), update.callback_id)
             await self._callback(turn)
             return True
-        if self._private(update, settings):
+        if self._private(update):
             if update.document is not None and update.chat_type == "private":
                 await self._sessions.clear(turn.account_id, turn.update.user.id)
                 await self._excel.receive(turn, update.document)
@@ -224,8 +223,8 @@ class ShopHandler:
             return await self._ports.get(PUBLIC_ACCOUNT_READER).public_account(session, account_id)
 
     @staticmethod
-    def _private(update: BotUpdate, settings: SettingsFacts) -> bool:
-        return update.chat_type == "private" or str(update.chat_id) == settings.manager_chat_id
+    def _private(update: BotUpdate) -> bool:
+        return update.chat_type == "private"
 
 
 def _target(turn: Turn) -> BotTarget:

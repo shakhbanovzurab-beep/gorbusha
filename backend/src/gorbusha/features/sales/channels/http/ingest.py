@@ -36,6 +36,9 @@ class OpenSaleIn(BaseModel):
     channel: SaleChannel
     status: SaleStatus
     customer: Annotated[str, Field(max_length=200)] = ""
+    customer_phone: Annotated[str | None, Field(max_length=32)] = None
+    customer_username: Annotated[str | None, Field(max_length=64)] = None
+    customer_address: Annotated[str | None, Field(max_length=500)] = None
     bot_username: Annotated[str | None, Field(max_length=64)] = None
     manager: Annotated[str | None, Field(max_length=120)] = None
     occurred_at: datetime | None = None
@@ -50,6 +53,9 @@ class TelegramSaleIn(BaseModel):
     external_id: Annotated[str, Field(min_length=1, max_length=120)]
     status: SaleStatus = SaleStatus.PAID
     customer: Annotated[str, Field(max_length=200)] = ""
+    customer_phone: Annotated[str | None, Field(max_length=32)] = None
+    customer_username: Annotated[str | None, Field(max_length=64)] = None
+    customer_address: Annotated[str | None, Field(max_length=500)] = None
     bot_username: Annotated[str, Field(min_length=1, max_length=64)]
     manager: Annotated[str | None, Field(max_length=120)] = None
     occurred_at: datetime | None = None
@@ -69,6 +75,9 @@ def draft_of(body: OpenSaleIn | TelegramSaleIn, channel: SaleChannel) -> SaleDra
         bot_username=body.bot_username,
         manager=body.manager,
         occurred_at=body.occurred_at,
+        customer_phone=body.customer_phone,
+        customer_username=body.customer_username,
+        customer_address=body.customer_address,
     )
 
 

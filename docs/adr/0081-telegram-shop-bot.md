@@ -25,8 +25,9 @@
 6. Orders, carts and customer rows are account-scoped; erasure and export are added to the
    account-data registry. Conversation step state is a row in PostgreSQL so a process
    restart cannot lose a checkout.
-7. The manager chat is configured in the storefront settings; the bot sends the new-order
-   card there and checks that manager callbacks come from that chat.
+7. The manager's Telegram username is configured in the storefront settings; it is the
+   manager contact in «Связаться» and the authorization for old manager-card callbacks.
+   New orders go only to the platform (superseded by the 2026-12-16 amendment).
 8. **Smart search** understands several words and a `до`/`от` price range; a supplier's
    search runs over its published listings, a store's over its own assortment. It needs no
    model and works when the AI assistant is off.
@@ -67,7 +68,8 @@
 - **Requests go to the platform's «Продажи -> API»**: a submitted request is mirrored as
   an `orders` row with `source=api` for the manager's cabinet. The manager's Telegram card
   is sent only to a manager chat separate from the buyer; the buyer gets only the
-  «Заявка принята» confirmation.
+  «Заявка принята» confirmation. (Superseded 2026-12-16: the Telegram manager card is no
+  longer sent and the mirror is hidden; the request reaches `/store/sales`.)
 - **A supplier's minimum order** (`supplier_profiles.min_order`) is shown in the cart and
   checked when the buyer starts checkout and again before the request is placed. A total
   below it is refused with the missing amount; a store has no minimum.
@@ -158,6 +160,13 @@
 - **Accepted request:** confirming replaces the checkout confirmation card in place with
   «Заявка … принята» and a «В меню» button below it; the message leaves after 10 minutes
   unless the buyer opens the menu from it. `BotSender.delete` removes it.
+- **Manager contact and platform-only requests:** «Чат менеджера» stores a Telegram
+  username (`manager_username`), normalizing `@name` and `t.me/name`; the bot «Связаться»
+  screen renders `@username` and a «Написать @username» URL button. New requests are no
+  longer sent as manager cards to Telegram: they reach the platform sale with the buyer's
+  name, phone, Telegram username and address snapshot; the order and sale keep the same
+  full contact data. Migration `f9d8c7b6a5e4` adds the columns; `manager_chat_id` stays as
+  the rollback-only physical column.
 - **Excel exchange:** `shop_bot` builds an `.xlsx` with one sheet per brand (supplier
   brand, derived brand for store goods, else «Другое») and selection/quantity columns.
   Uploaded workbooks are read in a thread, guarded by size and uncompressed-size limits,

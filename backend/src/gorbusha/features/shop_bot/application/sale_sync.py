@@ -78,6 +78,9 @@ class SaleSync:
             ),
             bot_username=(order.bot_username or "telegram_bot")[:64],
             occurred_at=order.created_at,
+            customer_phone=order.phone or None,
+            customer_username=order.customer_username or None,
+            customer_address=order.address or None,
         )
         try:
             await sales.record(account_id, draft, f"shop-order:{order.id}:{status.value}")

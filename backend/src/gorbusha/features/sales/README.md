@@ -8,8 +8,9 @@ paging, while only paid sales count in revenue and margin.
 
 `sales` and `sale_items`, company-isolated by the store's `org_id`. A sale carries its
 channel (`telegram|site|retail|api`), status (`paid|pending|refunded`), customer, manager,
-bot username, external id, idempotency key, request hash and the three money totals. The
-number `ПР-NNNNN` comes from `sales_number_seq`.
+bot username, optional buyer contacts (`customer_phone`, `customer_username`,
+`customer_address`), external id, idempotency key, request hash and the three money
+totals. The number `ПР-NNNNN` comes from `sales_number_seq`.
 
 ## Ingestion
 

@@ -45,6 +45,9 @@ class SaleDraft:
     bot_username: str | None = None
     manager: str | None = None
     occurred_at: datetime | None = None
+    customer_phone: str | None = None
+    customer_username: str | None = None
+    customer_address: str | None = None
 
 
 def total_of(lines: tuple[SaleLine, ...]) -> Decimal:
@@ -80,7 +83,23 @@ def request_hash(draft: SaleDraft) -> str:
             for line in draft.lines
         ],
     }
+    # Optional buyer contacts are omitted when empty so hashes of legacy payloads do not change.
+    for field, value in (
+        ("customer_phone", draft.customer_phone),
+        ("customer_username", draft.customer_username),
+        ("customer_address", draft.customer_address),
+    ):
+        optional = _optional(value)
+        if optional is not None:
+            payload[field] = optional
     encoded = json.dumps(
         payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode()
     return hashlib.sha256(encoded).hexdigest()
+
+
+def _optional(value: str | None) -> str | None:
+    if value is None:
+        return None
+    text = value.strip()
+    return text or None

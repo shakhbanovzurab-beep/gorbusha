@@ -20,7 +20,7 @@ class SettingsOut(BaseModel):
     enabled: bool
     title: str
     description: str
-    manager_chat_id: str | None
+    manager_username: str | None
     contact_phone: str
     payment_terms: str
     delivery_terms: str
@@ -32,7 +32,7 @@ class SettingsIn(BaseModel):
     enabled: bool | None = None
     title: str | None = None
     description: str | None = None
-    manager_chat_id: str | None = None
+    manager_username: str | None = None
     contact_phone: str | None = None
     payment_terms: str | None = None
     delivery_terms: str | None = None
@@ -43,7 +43,7 @@ def settings_out(facts: SettingsFacts) -> SettingsOut:
         enabled=facts.enabled,
         title=facts.title,
         description=facts.description,
-        manager_chat_id=facts.manager_chat_id,
+        manager_username=facts.manager_username,
         contact_phone=facts.contact_phone,
         payment_terms=facts.payment_terms,
         delivery_terms=facts.delivery_terms,
@@ -67,19 +67,19 @@ def build_settings_router(
     async def write_settings(
         access: Annotated[ShopAccess, Depends(dependency)], body: SettingsIn
     ) -> SettingsOut:
-        """Change only the fields sent; enabling needs a manager chat."""
+        """Change only the fields sent; enabling needs a manager username."""
         facts = await settings.write(
             access.account_id,
             SettingsPatch(
                 enabled=body.enabled,
                 title=body.title,
                 description=body.description,
-                manager_chat_id=body.manager_chat_id,
+                manager_username=body.manager_username,
                 contact_phone=body.contact_phone,
                 payment_terms=body.payment_terms,
                 delivery_terms=body.delivery_terms,
                 clear_manager=(
-                    "manager_chat_id" in body.model_fields_set and body.manager_chat_id is None
+                    "manager_username" in body.model_fields_set and body.manager_username is None
                 ),
             ),
         )

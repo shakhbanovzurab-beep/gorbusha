@@ -18,7 +18,7 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
+async def test_a_store_showcase_takes_a_request_and_delivers_contacts_on_the_platform(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
@@ -77,7 +77,13 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
     order = page.items[0]
     assert order.status == "new"
     assert order.total == 1000
-    assert any(chat == sc.manager and "Phone" in text for chat, text in sc.sender.sent)
+    assert (order.customer_name, order.customer_username, order.phone, order.address) == (
+        "Иван",
+        "buyer",
+        "+79991234567",
+        "Москва, Ленина 1",
+    )
+    assert all(chat != sc.manager for chat, _ in sc.sender.sent)
 
     await submit(
         sc,
@@ -111,7 +117,9 @@ async def test_search_favorites_and_the_contact_section_are_in_the_menu(
     assert "В избранное" in labels(sc.sender.keyboards[-1])
     await submit(sc, Step(556, buyer, next_id + 4, callback="contact", message_id=1))
     assert "📞" in sc.sender.edited[-1][1]
-    assert labels(sc.sender.keyboards[-1]) == ["← В меню"]
+    assert "@manager" in sc.sender.edited[-1][1]
+    assert labels(sc.sender.keyboards[-1]) == ["Написать @manager", "← В меню"]
+    assert sc.sender.keyboards[-1][0][0].url == "https://t.me/manager"
     await submit(sc, Step(556, buyer, next_id + 5, callback="orders", message_id=1))
     assert "нет заявок" in sc.sender.edited[-1][1]
 

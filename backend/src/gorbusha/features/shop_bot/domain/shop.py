@@ -1,8 +1,11 @@
 """Pure rules of the Telegram showcase: statuses, money and checkout fields."""
 
+import re
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
+
+TELEGRAM_USERNAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{4,31}$")
 
 MAX_QUANTITY = 9999
 STATUS_LABELS = {
@@ -88,9 +91,11 @@ def clean_phone(value: str) -> str:
 
 
 def clean_username(value: str) -> str:
-    """A Telegram username without the leading @ and without spaces."""
-    text = value.strip().lstrip("@").strip()
-    if not 1 <= len(text) <= 64 or any(char.isspace() for char in text):
+    """A Telegram username without the leading @; 5-32 letters, digits or underscores."""
+    text = value.strip()
+    if text.startswith("@"):
+        text = text[1:].strip()
+    if not TELEGRAM_USERNAME.fullmatch(text):
         raise ValueError("username")
     return text
 

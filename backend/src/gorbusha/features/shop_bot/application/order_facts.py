@@ -24,6 +24,7 @@ class OrderFacts:
     number: str
     status: str
     customer_name: str
+    customer_username: str
     phone: str
     telegram_user_id: int
     address: str
@@ -47,4 +48,5 @@ class Checkout:
     name: str
     phone: str
     address: str
+    username: str = ""
     comment: str = ""

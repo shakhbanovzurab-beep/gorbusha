@@ -5,11 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { useAutosave } from "@/hooks/use-autosave";
 
 import { useAccount, useAccountActions } from "../../model/account";
 import { SettingsRow } from "../settings-row";
-import { PhoneInput } from "./phone-input";
 
 interface Draft {
   contactName: string;

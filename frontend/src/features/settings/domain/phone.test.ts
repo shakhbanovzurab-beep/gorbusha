@@ -1,7 +1,7 @@
 import { IMask } from "react-imask";
 import { describe, expect, it } from "vitest";
 
-import { PHONE_MASK } from "./phone";
+import { PHONE_MASK } from "@/lib/phone";
 
 function masked(value: string) {
   const mask = IMask.createMask({ mask: PHONE_MASK, lazy: false, placeholderChar: "_" });

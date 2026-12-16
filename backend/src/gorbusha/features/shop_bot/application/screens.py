@@ -200,6 +200,13 @@ def ask_name() -> tuple[str, BotKeyboard]:
     return "Как вас зовут?", ((BotButton("Отмена", data="cancel"),),)
 
 
+def ask_username() -> tuple[str, BotKeyboard]:
+    return (
+        "Укажите ваш Telegram username (например, @ivan).",
+        ((BotButton("Отмена", data="cancel"),),),
+    )
+
+
 def ask_phone() -> tuple[str, BotKeyboard]:
     return (
         "Напишите номер телефона сообщением — например, +7 999 123-45-67.",
@@ -261,13 +268,26 @@ def contact(settings: SettingsFacts) -> tuple[str, BotKeyboard]:
     lines = ["📞 <b>Связаться с нами</b>"]
     if settings.contact_phone:
         lines.extend(["", f"☎️ <b>Телефон:</b> {escape(settings.contact_phone)}"])
+    if settings.manager_username:
+        lines.extend(["", f"💬 <b>Telegram:</b> @{escape(settings.manager_username)}"])
     if settings.payment_terms:
         lines.extend(["", f"💳 <b>Оплата:</b> {escape(settings.payment_terms)}"])
     if settings.delivery_terms:
         lines.extend(["", f"🚚 <b>Доставка:</b> {escape(settings.delivery_terms)}"])
     if len(lines) == 1:
         lines.extend(["", "📭 Контакты пока не заполнены."])
-    return "\n".join(lines), ((BotButton("← В меню", data="menu"),),)
+    rows: list[list[BotButton]] = []
+    if settings.manager_username:
+        rows.append(
+            [
+                BotButton(
+                    f"Написать @{settings.manager_username}"[:64],
+                    url=f"https://t.me/{settings.manager_username}",
+                )
+            ]
+        )
+    rows.append([BotButton("← В меню", data="menu")])
+    return "\n".join(lines), tuple(tuple(row) for row in rows)
 
 
 def status_message(order: OrderFacts) -> str:

@@ -149,7 +149,7 @@ async def showcase(  # noqa: PLR0913 — the test names every switch of the show
         account,
         SettingsPatch(
             enabled=True,
-            manager_chat_id=str(manager),
+            manager_username="manager",
             title="Витрина",
             description=description,
         ),

@@ -42,6 +42,9 @@ class SaleOut(BaseModel):
     status: str
     status_reason: str | None
     customer: str
+    customer_phone: str | None
+    customer_username: str | None
+    customer_address: str | None
     bot_username: str | None
     manager: str | None
     total: Decimal
@@ -119,6 +122,9 @@ def sale_out(facts: SaleFacts) -> SaleOut:
         status=facts.status,
         status_reason=facts.status_reason,
         customer=facts.customer,
+        customer_phone=facts.customer_phone,
+        customer_username=facts.customer_username,
+        customer_address=facts.customer_address,
         bot_username=facts.bot_username,
         manager=facts.manager,
         total=facts.total,

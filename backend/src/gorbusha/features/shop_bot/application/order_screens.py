@@ -71,14 +71,22 @@ def cart(
     return "\n".join(text), tuple(tuple(row) for row in rows)
 
 
-def confirm(
-    name: str, phone: str, address: str, lines: tuple[CartLine, ...], total: Decimal
+def confirm(  # noqa: PLR0913 — the preview names every buyer field and the basket
+    name: str,
+    phone: str,
+    address: str,
+    lines: tuple[CartLine, ...],
+    total: Decimal,
+    *,
+    username: str = "",
 ) -> tuple[str, BotKeyboard]:
     """A compact request preview that keeps «Подтвердить» available for a large basket."""
+    telegram = f"@{_escaped(username, 64)}" if username else "—"
     head = [
         "<b>Проверьте заявку</b>",
         f"Имя: {_escaped(name, 100)}",
         f"Телефон: {_escaped(phone, 32)}",
+        f"Telegram: {telegram}",
         f"Адрес: {_escaped(address, 300)}",
         f"Товаров: {len(lines)} поз. · {sum(line.quantity for line in lines)} шт.",
         "",
@@ -94,9 +102,11 @@ def confirm(
 
 def manager_card(order: OrderFacts) -> tuple[str, BotKeyboard]:
     """The manager card with a bounded item preview for a large request."""
+    telegram = f"@{_escaped(order.customer_username, 64)}" if order.customer_username else "—"
     head = [
         f"<b>Заявка {escape(order.number)}</b> — {status_label(order.status)}",
         f"Клиент: {_escaped(order.customer_name, 100)}",
+        f"Telegram: {telegram}",
         f"Телефон: {_escaped(order.phone, 32)}",
     ]
     if order.address:

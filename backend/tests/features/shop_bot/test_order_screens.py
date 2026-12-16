@@ -66,10 +66,18 @@ def test_confirm_bounds_a_huge_basket_preview() -> None:
     lines = tuple(
         _line(index, name="Очень длинное название <товара> & " * 5) for index in range(100)
     )
-    text, keyboard = confirm("Иван", "+79991234567", "Москва, Ленина 1", lines, cart_total(lines))
+    text, keyboard = confirm(
+        "Иван",
+        "+79991234567",
+        "Москва, Ленина 1",
+        lines,
+        cart_total(lines),
+        username="ivan_p",
+    )
 
     assert len(text) <= 4096
     assert "Проверьте заявку" in text
+    assert "Telegram: @ivan_p" in text
     assert "Товаров: 100 поз. · 100 шт." in text
     assert "и ещё" in text
     assert "Итого:" in text
@@ -86,6 +94,7 @@ def test_manager_card_bounds_a_huge_order_preview() -> None:
         number="БТ-00001",
         status="new",
         customer_name="Иван",
+        customer_username="ivan_p",
         phone="+79991234567",
         telegram_user_id=42,
         address="Москва, Ленина 1",
@@ -98,6 +107,7 @@ def test_manager_card_bounds_a_huge_order_preview() -> None:
     text, keyboard = manager_card(order)
 
     assert len(text) <= 4096
+    assert "Telegram: @ivan_p" in text
     assert "Товаров: 100 поз. · 200 шт." in text
     assert "и ещё" in text
     assert "Итого: <b>20 000 ₽</b>" in text

@@ -32,7 +32,7 @@ from gorbusha.core.db.model_base import ModelBase
 CART_STATES = "'open', 'ordered'"
 ORDER_STATES = "'new', 'confirmed', 'packed', 'shipped', 'done', 'cancelled'"
 SESSION_STATES = (
-    "'browse', 'name', 'phone', 'address', 'confirm', 'ai', "
+    "'browse', 'name', 'username', 'phone', 'address', 'confirm', 'ai', "
     "'profile_name', 'profile_username', 'profile_phone', 'profile_address'"
 )
 
@@ -55,13 +55,19 @@ class ShopSettings(ModelBase):
         CheckConstraint("length(contact_phone) <= 32", name="phone_length"),
         CheckConstraint("length(payment_terms) <= 1000", name="payment_length"),
         CheckConstraint("length(delivery_terms) <= 1000", name="delivery_length"),
+        CheckConstraint(
+            "manager_username IS NULL OR length(manager_username) <= 32",
+            name="manager_username_length",
+        ),
     )
 
     account_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     title: Mapped[str] = mapped_column(Text, server_default="")
     description: Mapped[str] = mapped_column(Text, server_default="")
+    # Колонка оставлена для отката прежнего образа; новая логика читает manager_username.
     manager_chat_id: Mapped[str | None] = mapped_column(Text)
+    manager_username: Mapped[str | None] = mapped_column(Text)
     contact_phone: Mapped[str] = mapped_column(Text, server_default="")
     payment_terms: Mapped[str] = mapped_column(Text, server_default="")
     delivery_terms: Mapped[str] = mapped_column(Text, server_default="")
@@ -155,6 +161,7 @@ class ShopOrder(ModelBase):
         UniqueConstraint("number", name="uq_shop_orders_number"),
         CheckConstraint("total >= 0", name="total_not_negative"),
         CheckConstraint("length(bot_username) <= 64", name="bot_username_length"),
+        CheckConstraint("length(customer_username) <= 64", name="customer_username_length"),
         Index("ix_shop_orders_account_status", "account_id", "status", "created_at"),
         Index("ix_shop_orders_customer", "customer_id", "created_at"),
         Index(
@@ -175,6 +182,7 @@ class ShopOrder(ModelBase):
     platform_order_id: Mapped[UUID | None] = mapped_column(Uuid)
     status: Mapped[str] = mapped_column(Text, server_default="new")
     customer_name: Mapped[str] = mapped_column(Text)
+    customer_username: Mapped[str] = mapped_column(Text, server_default="")
     phone: Mapped[str] = mapped_column(Text)
     telegram_user_id: Mapped[int] = mapped_column(BigInteger)
     bot_username: Mapped[str] = mapped_column(Text, server_default="")

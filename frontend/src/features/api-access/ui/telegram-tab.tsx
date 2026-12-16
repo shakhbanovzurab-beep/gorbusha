@@ -106,11 +106,7 @@ export function TelegramTab({ account }: { account: ApiAccount }) {
       <>
         <div className="flex flex-col gap-4">
           <Connected account={account} onDisconnect={() => setConfirming(true)} />
-          <ShopBotSettingsPanel
-            account={account}
-            defaultManagerChat={connection.data.chatId}
-            botUsername={connection.data.botUsername}
-          />
+          <ShopBotSettingsPanel account={account} botUsername={connection.data.botUsername} />
         </div>
         <ConfirmAction
           open={confirming}

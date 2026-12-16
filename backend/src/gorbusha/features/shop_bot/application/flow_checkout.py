@@ -9,14 +9,15 @@ from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.customers import CustomerFacts, ShopCustomers
 from gorbusha.features.shop_bot.application.expiring import schedule_delete
 from gorbusha.features.shop_bot.application.order_screens import cart as cart_screen
-from gorbusha.features.shop_bot.application.order_screens import confirm, manager_card
+from gorbusha.features.shop_bot.application.order_screens import confirm
 from gorbusha.features.shop_bot.application.orders import Checkout, ShopOrders
-from gorbusha.features.shop_bot.application.reply import notify, reply, send, send_to
+from gorbusha.features.shop_bot.application.reply import notify, reply, send
 from gorbusha.features.shop_bot.application.screens import (
     ORDER_ACCEPTED_KEYBOARD,
     ask_address,
     ask_name,
     ask_phone,
+    ask_username,
     order_accepted,
 )
 from gorbusha.features.shop_bot.application.sessions import SessionFacts, ShopSessions
@@ -27,6 +28,7 @@ from gorbusha.features.shop_bot.domain.shop import (
     clean_name,
     clean_phone,
     clean_text,
+    clean_username,
     money,
 )
 
@@ -79,6 +81,8 @@ class CheckoutFlow:
     async def step(self, turn: Turn, session: SessionFacts) -> None:
         if session.state == "name":
             await self._step_name(turn)
+        elif session.state == "username":
+            await self._step_username(turn)
         elif session.state == "phone":
             await self._step_phone(turn)
         elif session.state == "address":
@@ -92,6 +96,18 @@ class CheckoutFlow:
             await send(turn, "Напишите имя.")
             return
         await self._customers.update_profile(turn.account_id, turn.customer.id, {"name": name})
+        if not await self._ask_missing_profile(turn, await self._fresh(turn), "username"):
+            await self._begin_confirm(turn)
+
+    async def _step_username(self, turn: Turn) -> None:
+        try:
+            username = clean_username(turn.update.text or "")
+        except ValueError:
+            await send(turn, "Проверьте Telegram username.")
+            return
+        await self._customers.update_profile(
+            turn.account_id, turn.customer.id, {"username": username}
+        )
         if not await self._ask_missing_profile(turn, await self._fresh(turn), "phone"):
             await self._begin_confirm(turn)
 
@@ -152,6 +168,7 @@ class CheckoutFlow:
                     name=customer.name,
                     phone=customer.phone or "",
                     address=customer.address,
+                    username=customer.username or "",
                 ),
                 bot_username=turn.update.bot_username or "telegram_bot",
                 products=products,
@@ -170,16 +187,17 @@ class CheckoutFlow:
                 accepted_id,
                 ACCEPTED_DELETE_SECONDS,
             )
-        manager_chat_id = turn.settings.manager_chat_id
-        if manager_chat_id is not None and int(manager_chat_id) != turn.update.chat_id:
-            text, keyboard = manager_card(order)
-            await send_to(turn, int(manager_chat_id), text, keyboard)
 
     async def _ask_missing_profile(
         self, turn: Turn, customer: CustomerFacts, preferred: str
     ) -> bool:
-        order = ("name", "phone", "address")
-        values = {"name": customer.name, "phone": customer.phone or "", "address": customer.address}
+        order = ("name", "username", "phone", "address")
+        values = {
+            "name": customer.name,
+            "username": customer.username or "",
+            "phone": customer.phone or "",
+            "address": customer.address,
+        }
         if preferred in order and not values[preferred].strip():
             next_state = preferred
         else:
@@ -187,7 +205,12 @@ class CheckoutFlow:
         if not next_state:
             return False
         await self._sessions.set(turn.account_id, turn.update.user.id, next_state)
-        asks = {"name": ask_name, "phone": ask_phone, "address": ask_address}
+        asks = {
+            "name": ask_name,
+            "username": ask_username,
+            "phone": ask_phone,
+            "address": ask_address,
+        }
         text, keyboard = asks[next_state]()
         await reply(turn, text, keyboard)
         return True
@@ -214,6 +237,7 @@ class CheckoutFlow:
             customer.address,
             live_lines,
             cart_total(live_lines),
+            username=customer.username or "",
         )
         await reply(turn, text, keyboard)
 
@@ -259,6 +283,4 @@ class CheckoutFlow:
 
 
 def _checkout_complete(customer: CustomerFacts) -> bool:
-    return bool(
-        customer.name.strip() and (customer.phone or "").strip() and customer.address.strip()
-    )
+    return customer.complete

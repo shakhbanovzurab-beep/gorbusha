@@ -56,6 +56,7 @@ async def write_order(  # noqa: PLR0913 — the order, its buyer, checkout and l
         customer_id=customer.id,
         status="new",
         customer_name=checkout.name[:120],
+        customer_username=checkout.username[:64],
         phone=checkout.phone[:32],
         telegram_user_id=customer.telegram_user_id,
         bot_username=(bot_username or "telegram_bot")[:64],

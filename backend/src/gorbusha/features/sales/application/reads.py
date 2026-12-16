@@ -38,6 +38,9 @@ class SaleFacts:
     status: str
     status_reason: str | None
     customer: str
+    customer_phone: str | None
+    customer_username: str | None
+    customer_address: str | None
     bot_username: str | None
     manager: str | None
     total: Decimal
@@ -126,6 +129,9 @@ def _conditions(org_id: UUID, period: int, channel: str | None, query: str | Non
             or_(
                 Sale.number.ilike(like),
                 Sale.customer.ilike(like),
+                Sale.customer_phone.ilike(like),
+                Sale.customer_username.ilike(like),
+                Sale.customer_address.ilike(like),
                 exists().where(
                     SaleItem.sale_id == Sale.id,
                     SaleItem.org_id == org_id,
@@ -201,6 +207,9 @@ def _sale(row: Sale, items: tuple[SaleItemFacts, ...]) -> SaleFacts:
         status=row.status,
         status_reason=row.status_reason,
         customer=row.customer,
+        customer_phone=row.customer_phone,
+        customer_username=row.customer_username,
+        customer_address=row.customer_address,
         bot_username=row.bot_username,
         manager=row.manager,
         total=row.total,

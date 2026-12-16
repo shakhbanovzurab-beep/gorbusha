@@ -92,6 +92,32 @@ async def test_the_saved_profile_is_editable_from_the_menu(
     assert facts.address == "Санкт-Петербург, Невский 10"
 
 
+async def test_checkout_asks_a_missing_telegram_username(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    sc = await showcase(db)
+    buyer = BotUser(905, None, "Анна")
+    await submit(sc, Step(905, buyer, 1, callback="add:p1", message_id=1))
+    await submit(sc, Step(905, buyer, 2, callback="cart", message_id=1))
+    await submit(sc, Step(905, buyer, 3, callback="checkout", message_id=1))
+    assert "username" in sc.sender.edited[-1][1].lower()
+    await submit(sc, Step(905, buyer, 4, text="@anna_tg"))
+    assert "телефон" in sc.sender.sent[-1][1].lower()
+    await submit(sc, Step(905, buyer, 5, phone="+79991112233"))
+    assert "адрес" in sc.sender.sent[-1][1].lower()
+    await submit(sc, Step(905, buyer, 6, text="Казань, Баумана 5"))
+    assert "Проверьте заявку" in sc.sender.sent[-1][1]
+    assert "Telegram: @anna_tg" in sc.sender.sent[-1][1]
+    await submit(sc, Step(905, buyer, 7, callback="place", message_id=1))
+    order = (await sc.orders.list(sc.account)).items[0]
+    assert (order.customer_username, order.phone, order.address) == (
+        "anna_tg",
+        "+79991112233",
+        "Казань, Баумана 5",
+    )
+
+
 async def test_checkout_saves_missing_profile_once_and_reuses_it(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:

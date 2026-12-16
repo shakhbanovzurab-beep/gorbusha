@@ -53,6 +53,17 @@ class Sale(ModelBase):
         ),
         CheckConstraint("request_hash IS NULL OR length(request_hash) = 64", name="hash_length"),
         CheckConstraint("length(customer) <= 200", name="customer_length"),
+        CheckConstraint(
+            "customer_phone IS NULL OR length(customer_phone) <= 32", name="customer_phone_length"
+        ),
+        CheckConstraint(
+            "customer_username IS NULL OR length(customer_username) <= 64",
+            name="customer_username_length",
+        ),
+        CheckConstraint(
+            "customer_address IS NULL OR length(customer_address) <= 500",
+            name="customer_address_length",
+        ),
         CheckConstraint("bot_username IS NULL OR length(bot_username) <= 64", name="bot_length"),
         CheckConstraint("manager IS NULL OR length(manager) <= 120", name="manager_length"),
         CheckConstraint(
@@ -76,6 +87,9 @@ class Sale(ModelBase):
     status: Mapped[str] = mapped_column(Text, server_default="paid")
     status_reason: Mapped[str | None] = mapped_column(Text)
     customer: Mapped[str] = mapped_column(Text, server_default="")
+    customer_phone: Mapped[str | None] = mapped_column(Text)
+    customer_username: Mapped[str | None] = mapped_column(Text)
+    customer_address: Mapped[str | None] = mapped_column(Text)
     bot_username: Mapped[str | None] = mapped_column(Text)
     manager: Mapped[str | None] = mapped_column(Text)
     total: Mapped[Decimal] = mapped_column(Numeric(14, 2))

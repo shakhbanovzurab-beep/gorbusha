@@ -3299,7 +3299,7 @@ export interface paths {
         head?: never;
         /**
          * Write Settings
-         * @description Change only the fields sent; enabling needs a manager chat.
+         * @description Change only the fields sent; enabling needs a manager username.
          */
         patch: operations["write_settings_v1_shop_bot_patch"];
         trace?: never;
@@ -17136,6 +17136,12 @@ export interface components {
             status_reason: string | null;
             /** Customer */
             customer: string;
+            /** Customer Phone */
+            customer_phone: string | null;
+            /** Customer Username */
+            customer_username: string | null;
+            /** Customer Address */
+            customer_address: string | null;
             /** Bot Username */
             bot_username: string | null;
             /** Manager */
@@ -17638,8 +17644,8 @@ export interface components {
             title?: string | null;
             /** Description */
             description?: string | null;
-            /** Manager Chat Id */
-            manager_chat_id?: string | null;
+            /** Manager Username */
+            manager_username?: string | null;
             /** Contact Phone */
             contact_phone?: string | null;
             /** Payment Terms */
@@ -17655,8 +17661,8 @@ export interface components {
             title: string;
             /** Description */
             description: string;
-            /** Manager Chat Id */
-            manager_chat_id: string | null;
+            /** Manager Username */
+            manager_username: string | null;
             /** Contact Phone */
             contact_phone: string;
             /** Payment Terms */
@@ -17908,6 +17914,8 @@ export interface components {
             status: string;
             /** Customer Name */
             customer_name: string;
+            /** Customer Username */
+            customer_username: string;
             /** Phone */
             phone: string;
             /** Telegram User Id */
@@ -19871,6 +19879,12 @@ export interface components {
              * @default
              */
             customer: string;
+            /** Customer Phone */
+            customer_phone?: string | null;
+            /** Customer Username */
+            customer_username?: string | null;
+            /** Customer Address */
+            customer_address?: string | null;
             /** Bot Username */
             bot_username: string;
             /** Manager */

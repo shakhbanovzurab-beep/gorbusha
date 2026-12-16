@@ -16211,7 +16211,7 @@
           "shop-bot"
         ],
         "summary": "Write Settings",
-        "description": "Change only the fields sent; enabling needs a manager chat.",
+        "description": "Change only the fields sent; enabling needs a manager username.",
         "operationId": "write_settings_v1_shop_bot_patch",
         "parameters": [
           {
@@ -60947,6 +60947,39 @@
             "type": "string",
             "title": "Customer"
           },
+          "customer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Phone"
+          },
+          "customer_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Username"
+          },
+          "customer_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Address"
+          },
           "bot_username": {
             "anyOf": [
               {
@@ -61006,6 +61039,9 @@
           "status",
           "status_reason",
           "customer",
+          "customer_phone",
+          "customer_username",
+          "customer_address",
           "bot_username",
           "manager",
           "total",
@@ -62165,7 +62201,7 @@
             ],
             "title": "Description"
           },
-          "manager_chat_id": {
+          "manager_username": {
             "anyOf": [
               {
                 "type": "string"
@@ -62174,7 +62210,7 @@
                 "type": "null"
               }
             ],
-            "title": "Manager Chat Id"
+            "title": "Manager Username"
           },
           "contact_phone": {
             "anyOf": [
@@ -62228,7 +62264,7 @@
             "type": "string",
             "title": "Description"
           },
-          "manager_chat_id": {
+          "manager_username": {
             "anyOf": [
               {
                 "type": "string"
@@ -62237,7 +62273,7 @@
                 "type": "null"
               }
             ],
-            "title": "Manager Chat Id"
+            "title": "Manager Username"
           },
           "contact_phone": {
             "type": "string",
@@ -62257,7 +62293,7 @@
           "enabled",
           "title",
           "description",
-          "manager_chat_id",
+          "manager_username",
           "contact_phone",
           "payment_terms",
           "delivery_terms"
@@ -62795,6 +62831,10 @@
             "type": "string",
             "title": "Customer Name"
           },
+          "customer_username": {
+            "type": "string",
+            "title": "Customer Username"
+          },
           "phone": {
             "type": "string",
             "title": "Phone"
@@ -62839,6 +62879,7 @@
           "number",
           "status",
           "customer_name",
+          "customer_username",
           "phone",
           "telegram_user_id",
           "address",
@@ -67995,6 +68036,42 @@
             "maxLength": 200,
             "title": "Customer",
             "default": ""
+          },
+          "customer_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Phone"
+          },
+          "customer_username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Username"
+          },
+          "customer_address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Address"
           },
           "bot_username": {
             "type": "string",

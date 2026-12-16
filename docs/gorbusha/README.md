@@ -161,8 +161,9 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   and records it only as a Telegram sale in `/store/sales` (`channel=telegram`), never in
   the store's purchase orders `/store/orders`. The manager moves it through
   `new → confirmed → packed → shipped → done` or cancels it; the buyer is notified of each
-  change. A manager Telegram card goes only to a manager chat separate from the buyer. Staff
-  commands stay available only while the showcase is off. The assistant needs the buyer's consent, a
+  change. New requests reach the platform sale with the buyer's name, phone, Telegram
+  username and address; the manager's Telegram username is a contact button in
+  «Связаться», not a notification chat. Staff commands stay available only while the showcase is off. The assistant needs the buyer's consent, a
   `SHOP_BOT_AI_MODEL` (`deepseek/deepseek-v4.1-flash-1017` on staging) and is rate-limited
   per buyer; its Markdown is rendered into Telegram HTML. The cabinet gives a store product
   its category. No payment, photographs or multilingual copy in v1. Details:

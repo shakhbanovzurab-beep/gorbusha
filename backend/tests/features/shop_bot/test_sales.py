@@ -46,6 +46,11 @@ async def test_a_bot_request_becomes_a_telegram_sale(db: DatabaseAccess, run_slo
     assert sale.external_id == f"shop-order:{order.id}"
     assert (sale.channel, sale.status) == ("telegram", "pending")
     assert (sale.customer, sale.bot_username) == ("Иван", "shop_bot_staging")
+    assert (sale.customer_phone, sale.customer_username, sale.customer_address) == (
+        "+79991234567",
+        "buyer",
+        "Москва, Ленина 1",
+    )
     assert (sale.total, sale.cost, sale.margin) == (
         Decimal("1000"),
         Decimal("700"),
@@ -61,7 +66,7 @@ async def test_a_bot_request_becomes_a_telegram_sale(db: DatabaseAccess, run_slo
             await session.scalars(select(ShopOrderItem).where(ShopOrderItem.order_id == order.id))
         )
     assert stored is not None
-    assert stored.bot_username == "shop_bot_staging"
+    assert (stored.bot_username, stored.customer_username) == ("shop_bot_staging", "buyer")
     assert items[0].cost == Decimal("700")
 
     for status in ("confirmed", "packed", "shipped", "done"):

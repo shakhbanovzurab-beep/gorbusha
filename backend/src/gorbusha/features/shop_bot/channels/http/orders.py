@@ -30,6 +30,7 @@ class ShopOrderOut(BaseModel):
     number: str
     status: str
     customer_name: str
+    customer_username: str
     phone: str
     telegram_user_id: int
     address: str
@@ -56,6 +57,7 @@ def shop_order_out(facts: OrderFacts) -> ShopOrderOut:
         number=facts.number,
         status=facts.status,
         customer_name=facts.customer_name,
+        customer_username=facts.customer_username,
         phone=facts.phone,
         telegram_user_id=facts.telegram_user_id,
         address=facts.address,

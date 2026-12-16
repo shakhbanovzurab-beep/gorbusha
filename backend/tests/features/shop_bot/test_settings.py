@@ -1,4 +1,4 @@
-"""The storefront settings and their manager-chat guard."""
+"""The storefront settings and their manager-username guard."""
 
 import uuid
 
@@ -13,7 +13,7 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-async def test_enabling_needs_a_manager_chat(db: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_enabling_needs_a_manager_username(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     service = ShopSettingsService(db.transactions)
     account = uuid.uuid4()
@@ -21,7 +21,7 @@ async def test_enabling_needs_a_manager_chat(db: DatabaseAccess, run_slot: RunSl
     with pytest.raises(AppError) as refused:
         await service.write(account, SettingsPatch(enabled=True))
 
-    assert refused.value.code == "shop_manager_chat_required"
+    assert refused.value.code == "shop_manager_username_required"
 
 
 async def test_settings_are_written_and_stay_per_account(
@@ -37,7 +37,7 @@ async def test_settings_are_written_and_stay_per_account(
             enabled=True,
             title="ТехноМир",
             description="Телефоны и аксессуары",
-            manager_chat_id="-100123",
+            manager_username="shop_manager",
             contact_phone="+7 999 000-00-00",
         ),
     )
@@ -46,22 +46,37 @@ async def test_settings_are_written_and_stay_per_account(
 
     assert saved.enabled is True
     assert loaded.title == "ТехноМир"
-    assert loaded.manager_chat_id == "-100123"
+    assert loaded.manager_username == "shop_manager"
     assert foreign.enabled is False
     assert foreign.title == ""
 
 
-async def test_a_bad_manager_chat_is_refused(db: DatabaseAccess, run_slot: RunSlot) -> None:
+async def test_a_bad_manager_username_is_refused(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     service = ShopSettingsService(db.transactions)
 
     with pytest.raises(AppError) as refused:
         await service.write(
             uuid.uuid4(),
-            SettingsPatch(enabled=True, manager_chat_id="not-a-chat"),
+            SettingsPatch(enabled=True, manager_username="not a username"),
         )
 
-    assert refused.value.code == "shop_manager_chat_invalid"
+    assert refused.value.code == "shop_manager_username_invalid"
+
+
+async def test_manager_username_accepts_at_prefix_and_link(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    service = ShopSettingsService(db.transactions)
+    account = uuid.uuid4()
+
+    saved = await service.write(
+        account,
+        SettingsPatch(enabled=True, manager_username="https://t.me/shop_manager/?x=1"),
+    )
+
+    assert saved.manager_username == "shop_manager"
 
 
 async def test_opening_and_closing_the_showcase_syncs_the_bot_menu(
@@ -74,7 +89,7 @@ async def test_opening_and_closing_the_showcase_syncs_the_bot_menu(
     service = ShopSettingsService(db.transactions, ports)
     account = uuid.uuid4()
 
-    await service.write(account, SettingsPatch(enabled=True, manager_chat_id="-100123"))
+    await service.write(account, SettingsPatch(enabled=True, manager_username="shop_manager"))
     await service.write(account, SettingsPatch(title="Новое название"))
     await service.write(account, SettingsPatch(enabled=False))
 

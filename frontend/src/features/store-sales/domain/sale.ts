@@ -24,6 +24,10 @@ export interface StoreSale {
   /** Ник бота для продаж из Telegram: по нему видно, какой канал принёс деньги. */
   botUsername?: string;
   manager?: string;
+  /** Контакты покупателя из Telegram-заявки. */
+  customerPhone?: string;
+  customerUsername?: string;
+  customerAddress?: string;
 }
 
 export const SALE_CHANNELS: { key: SaleChannel; label: string }[] = [

@@ -34,7 +34,7 @@ SETTINGS = SettingsFacts(
     enabled=True,
     title="Витрина",
     description="Телефоны и аксессуары",
-    manager_chat_id="1",
+    manager_username="shop_manager",
     contact_phone="+7 999 000-00-00",
     payment_terms="Картой при получении",
     delivery_terms="СДЭК",
@@ -146,7 +146,11 @@ def test_the_menu_has_no_bot_title_and_contact_is_formatted_with_emoji() -> None
 
     contact_text, contact_keyboard = contact(SETTINGS)
     assert all(mark in contact_text for mark in ("📞", "☎️", "💳", "🚚", "Телефон", "СДЭК"))
-    assert _labels(contact_keyboard) == ["← В меню"]
+    assert "@shop_manager" in contact_text
+    assert _labels(contact_keyboard) == ["Написать @shop_manager", "← В меню"]
+    link = contact_keyboard[0][0]
+    assert link.url == "https://t.me/shop_manager"
+    assert link.data is None
 
 
 def test_the_assistant_answer_renders_markdown_as_telegram_html() -> None:

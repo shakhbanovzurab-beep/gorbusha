@@ -95,10 +95,13 @@ commands keep working.
   `OPEN_SALES.record` (channel `telegram`, line cost, total, margin, buyer and bot
   username), never in the store's purchase orders `/store/orders`. New, confirmed, packed
   and shipped requests stay `pending`; `done` becomes `paid`, `cancelled` becomes
-  `refunded`, and the sale row follows every bot status change. The Telegram manager card
-  is sent only to a manager chat separate from the buyer; the buyer gets the «Заявка
-  принята» confirmation and every status change. Old purchase-order mirrors are hidden
-  from `/store/orders` by migration `957e29dbd828`.
+  `refunded`, and the sale row follows every bot status change. New requests are not sent
+  to a Telegram manager chat: the request with the buyer's name, phone, Telegram username
+  and address appears only in the platform (the sale's contact block), while the buyer
+  gets the «Заявка принята» confirmation and every status change. The «Чат менеджера»
+  setting stores the manager's Telegram username (not a chat id); «Связаться» shows that
+  username with a «Написать @username» button opening `https://t.me/<username>`. Old
+  purchase-order mirrors are hidden from `/store/orders` by migration `957e29dbd828`.
 - **After confirming a request** the checkout card is replaced in place by the «Заявка …
   принята» message with a «В меню» button beneath it; no duplicate confirmation stays
   above. That message deletes itself after 10 minutes (`ACCEPTED_DELETE_SECONDS`), unless
@@ -115,10 +118,13 @@ commands keep working.
 `shop_order_items`, `shop_sessions`, `shop_favorites`. All rows are account-scoped with
 company isolation; a favorite is unique per buyer and ref. `shop_customers` keeps the
 saved profile (`name`, `username`, `phone`, `address`); `shop_order_items.cost` snapshots
-the purchase price for the sale and `shop_orders.bot_username` names the bot that took
-the request. The store's category lives on `store_products`; the profile fields and
-sale snapshot columns were added by migration `e5f6a7b8c9d0`. The request number comes
-from `shop_order_number_seq` (`БТ-00001`).
+the purchase price for the sale and `shop_orders.customer_username` snapshots the buyer's
+Telegram username; `shop_orders.bot_username` names the bot that took the request. Sales
+carry the buyer contact snapshot (`customer_phone`, `customer_username`,
+`customer_address`) for Telegram requests. The store's category lives on
+`store_products`; the profile fields and sale snapshot columns were added by migration
+`e5f6a7b8c9d0`, manager username and buyer contacts by `f9d8c7b6a5e4`. The request number
+comes from `shop_order_number_seq` (`БТ-00001`).
 
 ## Routes
 

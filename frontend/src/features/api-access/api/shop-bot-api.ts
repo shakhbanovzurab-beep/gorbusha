@@ -13,7 +13,7 @@ const settingsOf = (row: RawSettings): ShopBotSettings => ({
   enabled: row.enabled,
   title: row.title,
   description: row.description,
-  managerChatId: row.manager_chat_id,
+  managerUsername: row.manager_username,
   contactPhone: row.contact_phone,
   paymentTerms: row.payment_terms,
   deliveryTerms: row.delivery_terms,

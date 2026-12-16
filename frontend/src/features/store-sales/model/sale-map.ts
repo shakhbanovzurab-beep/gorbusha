@@ -19,5 +19,8 @@ export function saleOf(row: SaleOut): StoreSale {
     })),
     botUsername: row.bot_username ?? undefined,
     manager: row.manager ?? undefined,
+    customerPhone: row.customer_phone ?? undefined,
+    customerUsername: row.customer_username ?? undefined,
+    customerAddress: row.customer_address ?? undefined,
   };
 }

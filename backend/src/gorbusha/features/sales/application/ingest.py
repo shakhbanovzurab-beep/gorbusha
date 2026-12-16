@@ -82,6 +82,9 @@ class SalesIngest:
             channel=draft.channel.value,
             status=draft.status.value,
             customer=draft.customer.strip(),
+            customer_phone=_optional(draft.customer_phone),
+            customer_username=_optional(draft.customer_username),
+            customer_address=_optional(draft.customer_address),
             bot_username=draft.bot_username,
             manager=draft.manager,
             total=total_of(draft.lines),
@@ -112,6 +115,9 @@ class SalesIngest:
         sale.status = draft.status.value
         sale.status_reason = None
         sale.customer = draft.customer.strip()
+        sale.customer_phone = _optional(draft.customer_phone)
+        sale.customer_username = _optional(draft.customer_username)
+        sale.customer_address = _optional(draft.customer_address)
         sale.bot_username = draft.bot_username
         sale.manager = draft.manager
         sale.total = total_of(draft.lines)
@@ -167,5 +173,23 @@ def _validate(draft: SaleDraft) -> None:
             raise AppError("sale_name_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
     if len(draft.customer) > 200:
         raise AppError("sale_customer_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    _validate_contacts(draft)
     if draft.channel is SaleChannel.TELEGRAM and not draft.bot_username:
         raise AppError("sale_bot_missing", HTTPStatus.UNPROCESSABLE_ENTITY)
+
+
+def _validate_contacts(draft: SaleDraft) -> None:
+    for value, limit, code in (
+        (draft.customer_phone, 32, "sale_customer_phone_invalid"),
+        (draft.customer_username, 64, "sale_customer_username_invalid"),
+        (draft.customer_address, 500, "sale_customer_address_invalid"),
+    ):
+        if value and len(value.strip()) > limit:
+            raise AppError(code, HTTPStatus.UNPROCESSABLE_ENTITY)
+
+
+def _optional(value: str | None) -> str | None:
+    if value is None:
+        return None
+    text = value.strip()
+    return text or None

@@ -14,6 +14,7 @@ import {
   saleUnits,
 } from "../domain/sale";
 import { ChannelBadge } from "./channel-badge";
+import { SaleBuyerContacts } from "./sale-buyer-contacts";
 import { SaleStatusActions } from "./sale-status-actions";
 
 /** Детали продажи: покупатель, канал, состав и деньги. */
@@ -72,6 +73,8 @@ export function SaleSheet({
                   </span>
                 </div>
               </div>
+
+              <SaleBuyerContacts sale={sale} />
 
               <section className="flex flex-col gap-2">
                 <h3 className="font-medium text-sm">Состав · {itemsLabel(sale.items.length)}</h3>

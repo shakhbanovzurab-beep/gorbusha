@@ -4,10 +4,9 @@ import { cn } from "cn";
 import { IMaskInput } from "react-imask";
 
 import { inputClassName } from "@/components/ui/input";
+import { PHONE_MASK } from "@/lib/phone";
 
-import { PHONE_MASK } from "../../domain/phone";
-
-/** Номер телефона с той же маской, что была в форме регистрации; пустая маска сохраняется как пустая строка. */
+/** Номер телефона с маской +7 (999) 123-45-67; пустая маска сохраняется как пустая строка. */
 export function PhoneInput({
   id,
   value,
