@@ -7,13 +7,13 @@ import type { ChartSpec } from "../../domain/artifacts";
 import { formatCategory, formatTick } from "../../domain/chart-values";
 import { Legend, ValueTooltip } from "./cartesian-shared";
 import { numeric, xKey } from "./chart-data";
-import { MARGIN } from "./chart-geometry";
+import { CARTESIAN_MARGIN } from "./chart-layout";
 
 export function ScatterPlot({ spec, locale, bubble }: { spec: ChartSpec; locale: string; bubble: boolean }) {
   const x = xKey(spec);
   const numericX = spec.rows.every((row) => numeric(row[x]) !== null);
   return (
-    <ScatterChart margin={MARGIN} width={640} height={208} accessibilityLayer>
+    <ScatterChart margin={CARTESIAN_MARGIN} width={640} height={208} accessibilityLayer>
       <CartesianGrid />
       <XAxis
         dataKey={x}

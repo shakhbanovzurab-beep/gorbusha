@@ -10,9 +10,11 @@ import { ChartTooltipContent } from "@/components/ui/chart-tooltip";
 import type { ChartSpec } from "../../domain/artifacts";
 import { formatCategory, formatTick, formatValue } from "../../domain/chart-values";
 import { xKey } from "./chart-data";
+import { categoryTicks } from "./chart-layout";
 
 export function Axes({ spec, locale, integers }: { spec: ChartSpec; locale: string; integers: boolean }) {
   const x = xKey(spec);
+  const labels = spec.rows.map((row) => formatCategory(locale, row[x]));
   return (
     <>
       <CartesianGrid vertical={false} />
@@ -21,7 +23,7 @@ export function Axes({ spec, locale, integers }: { spec: ChartSpec; locale: stri
         tickLine={false}
         axisLine={false}
         tickMargin={8}
-        minTickGap={24}
+        {...categoryTicks(labels)}
         tickFormatter={(value) => formatCategory(locale, value)}
       />
       <YAxis

@@ -7,8 +7,11 @@ import { useLocale } from "use-intl";
 import { ChartContainer } from "@/components/ui/chart";
 
 import type { ChartSpec } from "../../domain/artifacts";
-import { seriesConfig } from "../../domain/chart-values";
-import { BarPlot, HistogramPlot, WaterfallPlot } from "./bar-plots";
+import { formatCategory, seriesConfig } from "../../domain/chart-values";
+import { BarPlot } from "./bar-plots";
+import { HistogramPlot, WaterfallPlot } from "./bar-variants";
+import { xKey } from "./chart-data";
+import { histogramBins, plotHeight, tilted } from "./chart-layout";
 import { ChartEmpty } from "./chart-svg";
 import { AreaPlot, LinePlot } from "./line-area-plots";
 import { ScatterPlot } from "./scatter-plot";
@@ -47,11 +50,22 @@ export function CartesianPlot({ spec, label }: { spec: ChartSpec; label: string 
   return (
     <ChartContainer
       config={seriesConfig(spec.series)}
-      className="aspect-auto h-52 w-full"
+      className="aspect-auto w-full"
+      style={{ height: heightOf(spec, locale) }}
       role="img"
       aria-label={label}
     >
       {chart}
     </ChartContainer>
   );
+}
+
+/** Высота графика по его подписям: горизонтальным столбцам — по категориям, наклонным подписям — с запасом. */
+function heightOf(spec: ChartSpec, locale: string): number {
+  const horizontal = (spec.shape === "bar" || spec.shape === "stacked_bar") && spec.orientation === "horizontal";
+  const labels =
+    spec.shape === "histogram"
+      ? histogramBins(spec, locale).map((row) => row.bin)
+      : spec.rows.map((row) => formatCategory(locale, row[xKey(spec)]));
+  return plotHeight(spec.rows.length, spec.series.length, horizontal, !horizontal && tilted(labels));
 }

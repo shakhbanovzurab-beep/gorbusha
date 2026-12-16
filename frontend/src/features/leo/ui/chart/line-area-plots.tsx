@@ -6,12 +6,12 @@ import { Area, AreaChart, Line, LineChart } from "recharts";
 import type { ChartSpec } from "../../domain/artifacts";
 import { Axes, Legend, ValueTooltip } from "./cartesian-shared";
 import { isIntegerRow } from "./chart-data";
-import { MARGIN } from "./chart-geometry";
+import { CARTESIAN_MARGIN } from "./chart-layout";
 
 export function LinePlot({ spec, locale }: { spec: ChartSpec; locale: string }) {
   const marked = spec.rows.length <= 31;
   return (
-    <LineChart data={spec.rows} margin={MARGIN} width={640} height={208} accessibilityLayer>
+    <LineChart data={spec.rows} margin={CARTESIAN_MARGIN} width={640} height={208} accessibilityLayer>
       <Axes spec={spec} locale={locale} integers={spec.rows.every(isIntegerRow(spec))} />
       <ValueTooltip locale={locale} />
       <Legend count={spec.series.length} />
@@ -45,7 +45,7 @@ export function LinePlot({ spec, locale }: { spec: ChartSpec; locale: string }) 
 
 export function AreaPlot({ spec, locale }: { spec: ChartSpec; locale: string }) {
   return (
-    <AreaChart data={spec.rows} margin={MARGIN} width={640} height={208} accessibilityLayer>
+    <AreaChart data={spec.rows} margin={CARTESIAN_MARGIN} width={640} height={208} accessibilityLayer>
       <Axes spec={spec} locale={locale} integers={spec.rows.every(isIntegerRow(spec))} />
       <ValueTooltip locale={locale} />
       <Legend count={spec.series.length} />
