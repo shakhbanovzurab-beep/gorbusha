@@ -4,9 +4,10 @@ import re
 from uuid import UUID
 
 from gorbusha.features.shop_bot.application.context import Turn
+from gorbusha.features.shop_bot.application.order_screens import manager_card
 from gorbusha.features.shop_bot.application.orders import ShopOrders
 from gorbusha.features.shop_bot.application.reply import notify, reply, send_to
-from gorbusha.features.shop_bot.application.screens import manager_card, status_message
+from gorbusha.features.shop_bot.application.screens import status_message
 
 MANAGER = re.compile(r"^m:([0-9a-f-]{36}):(confirmed|packed|shipped|done|cancelled)$")
 

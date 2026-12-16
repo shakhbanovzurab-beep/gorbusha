@@ -5,7 +5,6 @@ from decimal import Decimal
 from uuid import UUID
 
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.core.search import parse_search
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG, OpenProduct, OpenProductFilter
 from gorbusha.features.inventory.contracts.assortment import (
     STORE_ASSORTMENT,
@@ -22,6 +21,8 @@ from gorbusha.features.shop_bot.application.families import (
     details_from,
     family_of,
 )
+from gorbusha.features.shop_bot.application.search_plan import parse_search_plan
+from gorbusha.features.shop_bot.application.search_rank import search_products
 from gorbusha.features.workspaces.contracts import AccountKind
 
 
@@ -128,21 +129,11 @@ class ShopCatalog:
         *,
         limit: int = 8,
     ) -> ShopPage:
-        """Find by every word first, then by each word — a wider net for AI and search."""
-        page = await self.page(account_id, CatalogQuery(kind, None, query, None, limit))
-        if page.items:
-            return page
-        tokens = parse_search(query).tokens
-        if len(tokens) <= 1:
-            return page
-        found: dict[str, ShopProduct] = {}
-        for token in tokens:
-            partial = await self.page(account_id, CatalogQuery(kind, None, token, None, limit))
-            for item in partial.items:
-                found.setdefault(item.ref, item)
-                if len(found) >= limit:
-                    return ShopPage(tuple(found.values()), None)
-        return ShopPage(tuple(found.values()), None) if found else page
+        """Interpret the phrase, then filter, rank and price-sort the visible catalogue."""
+        plan = parse_search_plan(query)
+        products = await self._all(account_id, kind)
+        found = search_products(products, plan, limit=limit)
+        return ShopPage(found, None)
 
     async def families(self, account_id: UUID, kind: AccountKind) -> tuple[str, ...]:
         """The model lines of the visible catalogue, in a stable Russian order."""
@@ -176,6 +167,9 @@ class ShopCatalog:
 
     async def _all(self, account_id: UUID, kind: AccountKind) -> tuple[ShopProduct, ...]:
         """All visible goods, pages joined; only the catalogue's own limits bound the walk."""
+        if kind is AccountKind.STORE:
+            items = await self._ports.get(STORE_ASSORTMENT).all_products(account_id)
+            return tuple(_storefront(item) for item in items)
         found: list[ShopProduct] = []
         cursor: str | None = None
         while True:

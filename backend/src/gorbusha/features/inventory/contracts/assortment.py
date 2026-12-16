@@ -52,6 +52,10 @@ class StoreAssortment(Protocol):
         """Items with a retail price and stock left, filtered and keyset paged."""
         ...
 
+    async def all_products(self, org_id: UUID) -> tuple[StorefrontProduct, ...]:
+        """Every sellable item of the storefront without paging, for search and export."""
+        ...
+
     async def by_ref(self, org_id: UUID, ref: str) -> StorefrontProduct | None:
         """One item of the storefront by its callback reference."""
         ...

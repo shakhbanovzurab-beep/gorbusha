@@ -7,17 +7,16 @@ from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog, ShopProduct
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.customers import CustomerFacts, ShopCustomers
+from gorbusha.features.shop_bot.application.order_screens import cart as cart_screen
+from gorbusha.features.shop_bot.application.order_screens import confirm, manager_card
 from gorbusha.features.shop_bot.application.orders import Checkout, ShopOrders
 from gorbusha.features.shop_bot.application.reply import notify, reply, send, send_to
 from gorbusha.features.shop_bot.application.screens import (
     ask_address,
     ask_name,
     ask_phone,
-    confirm,
-    manager_card,
     order_accepted,
 )
-from gorbusha.features.shop_bot.application.screens import cart as cart_screen
 from gorbusha.features.shop_bot.application.sessions import SessionFacts, ShopSessions
 from gorbusha.features.shop_bot.domain.shop import (
     CartLine,

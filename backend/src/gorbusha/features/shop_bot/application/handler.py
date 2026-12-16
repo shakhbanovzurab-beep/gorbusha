@@ -171,6 +171,7 @@ class ShopHandler:
             ("co:", self._catalog.country),
             ("p:", self._catalog.product),
             ("add:", self._catalog.add),
+            ("cp:", self._cart.page),
             ("ci:", self._cart.change),
             ("m:", self._manager.manager),
             ("ai:", self._assistant.consent),

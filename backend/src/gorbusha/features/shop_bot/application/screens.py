@@ -1,6 +1,5 @@
 """Telegram HTML screens of the public showcase; pure text and keyboards."""
 
-from decimal import Decimal
 from html import escape
 from typing import Final
 
@@ -10,7 +9,6 @@ from gorbusha.features.shop_bot.application.orders import OrderFacts
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
 from gorbusha.features.shop_bot.contracts.bot import BotButton, BotKeyboard
 from gorbusha.features.shop_bot.domain.shop import (
-    CartLine,
     money,
     status_label,
 )
@@ -197,44 +195,6 @@ def favorites(products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
     return "<b>Избранное</b>", tuple(tuple(row) for row in rows)
 
 
-def cart(
-    lines: tuple[CartLine, ...],
-    total: Decimal,
-    *,
-    min_order: int = 0,
-    notice: tuple[str, str] | None = None,
-) -> tuple[str, BotKeyboard]:
-    if not lines:
-        return "Корзина пуста.", ((BotButton("Каталог", data="catalog"), BACK),)
-    text = ["<b>Корзина</b>", ""]
-    rows: list[list[BotButton]] = []
-    for line in lines:
-        text.append(
-            f"{escape(line.name)} — {money(line.price)} ₽ × {line.quantity} = {money(line.total)} ₽"
-        )
-        plus = (
-            BotButton(notice[1], data="noop")
-            if notice is not None and notice[0] == line.id
-            else BotButton("+", data=f"ci:+:{line.id}")
-        )
-        rows.append(
-            [
-                BotButton("−", data=f"ci:-:{line.id}"),
-                BotButton(str(line.quantity), data=f"ci:+:{line.id}"),
-                plus,
-                BotButton("×", data=f"ci:del:{line.id}"),
-            ]
-        )
-    text.extend(["", f"Итого: <b>{money(total)} ₽</b>"])
-    if min_order > 0:
-        text.append(f"Минимальная сумма заказа: <b>{money(Decimal(min_order))} ₽</b>")
-        if total < min_order:
-            text.append(f"До минимума: {money(Decimal(min_order) - total)} ₽")
-    rows.append([BotButton("Оформить", data="checkout")])
-    rows.append([BotButton("Очистить", data="clearcart"), BACK])
-    return "\n".join(text), tuple(tuple(row) for row in rows)
-
-
 def ask_name() -> tuple[str, BotKeyboard]:
     return "Как вас зовут?", ((BotButton("Отмена", data="cancel"),),)
 
@@ -253,26 +213,6 @@ def ask_address() -> tuple[str, BotKeyboard]:
     return (
         "Укажите адрес доставки или напишите «самовывоз».",
         ((BotButton("Отмена", data="cancel"),),),
-    )
-
-
-def confirm(
-    name: str, phone: str, address: str, lines: tuple[CartLine, ...], total: Decimal
-) -> tuple[str, BotKeyboard]:
-    text = [
-        "<b>Проверьте заявку</b>",
-        f"Имя: {escape(name)}",
-        f"Телефон: {escape(phone)}",
-        f"Адрес: {escape(address)}",
-        "",
-    ]
-    text.extend(
-        [f"{escape(line.name)} × {line.quantity} — {money(line.total)} ₽" for line in lines]
-    )
-    text.extend(["", f"Итого: <b>{money(total)} ₽</b>"])
-    return "\n".join(text), (
-        (BotButton("Подтвердить", data="place"),),
-        (BotButton("Отмена", data="cancel"),),
     )
 
 
@@ -327,39 +267,6 @@ def contact(settings: SettingsFacts) -> tuple[str, BotKeyboard]:
     if len(lines) == 1:
         lines.extend(["", "📭 Контакты пока не заполнены."])
     return "\n".join(lines), ((BotButton("← В меню", data="menu"),),)
-
-
-def manager_card(order: OrderFacts) -> tuple[str, BotKeyboard]:
-    text = [
-        f"<b>Заявка {escape(order.number)}</b> — {status_label(order.status)}",
-        f"Клиент: {escape(order.customer_name)}",
-        f"Телефон: {escape(order.phone)}",
-    ]
-    if order.address:
-        text.append(f"Адрес: {escape(order.address)}")
-    if order.comment:
-        text.append(f"Комментарий: {escape(order.comment)}")
-    text.extend(["", "<b>Состав</b>"])
-    text.extend(
-        [f"{escape(line.name)} × {line.quantity} — {money(line.total)} ₽" for line in order.items]
-    )
-    text.extend(["", f"Итого: <b>{money(order.total)} ₽</b>"])
-    return "\n".join(text), _manager_buttons(order)
-
-
-def _manager_buttons(order: OrderFacts) -> BotKeyboard:
-    actions = {
-        "new": ("Подтвердить", "confirmed"),
-        "confirmed": ("Собрано", "packed"),
-        "packed": ("Отправлено", "shipped"),
-        "shipped": ("Завершено", "done"),
-    }
-    action = actions.get(order.status)
-    if action is None:
-        return ()
-    row = [BotButton(action[0], data=f"m:{order.id}:{action[1]}")]
-    row.append(BotButton("Отменить", data=f"m:{order.id}:cancelled"))
-    return (tuple(row),)
 
 
 def status_message(order: OrderFacts) -> str:

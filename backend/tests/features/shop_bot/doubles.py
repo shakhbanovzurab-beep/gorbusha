@@ -148,6 +148,10 @@ class Assortment:
         next_cursor = str(end) if end < len(found) else None
         return StorefrontPage(tuple(found[start:end]), next_cursor)
 
+    async def all_products(self, org_id: object) -> tuple[StorefrontProduct, ...]:
+        del org_id
+        return self.products
+
     async def by_ref(self, org_id: object, ref: str) -> StorefrontProduct | None:
         del org_id
         return next((item for item in self.products if item.ref == ref), None)

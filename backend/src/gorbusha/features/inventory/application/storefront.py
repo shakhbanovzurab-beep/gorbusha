@@ -53,6 +53,9 @@ class StoreAssortmentReader:
             page, next_cursor = page_of(visible, filters)
         return StorefrontPage(tuple(_product(item) for item in page), next_cursor)
 
+    async def all_products(self, org_id: UUID) -> tuple[StorefrontProduct, ...]:
+        return tuple(_product(item) for item in _sellable(await self._products.assortment(org_id)))
+
     async def by_ref(self, org_id: UUID, ref: str) -> StorefrontProduct | None:
         for item in _sellable(await self._products.assortment(org_id)):
             if _ref(item) == ref:

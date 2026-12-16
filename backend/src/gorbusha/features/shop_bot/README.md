@@ -41,6 +41,15 @@ commands keep working.
   goods and model line sort in `shop_bot`. «Все товары» navigates with «← Назад» and
   «Вперёд →»; the session keeps a bounded cursor history so Back returns to the previous
   page and then to the categories.
+- **Calibrated search:** a structured query planner reads price bounds (`до`/`от`,
+  `10000-20000`, `15к`, `50 тыс`, ₽), in-stock intent, brand aliases, generic synonyms
+  (`телефон` → phone/iPhone, `ноутбук` → MacBook) and small typos, then ranks every
+  visible product (`STORE_ASSORTMENT.all_products` is one read). Price superlatives such
+  as «найди самый дорогой товар в каталоге» are answered deterministically with the exact
+  most-expensive or cheapest product card, including optional brand/budget filters, both
+  with and without the AI assistant; a query with no matches says so instead of showing
+  arbitrary goods. `search_plan` owns interpretation and `search_rank` owns filtering and
+  relevance.
 - **Search mode is persistent.** «Поиск» and `/search` show «Напишите название, бренд или
   модель — найдём в каталоге!» and listen for every following text message without
   pressing Search again, until «Выйти из поиска», a slash command, a document or another
@@ -58,6 +67,11 @@ commands keep working.
   Files over 10 MB, zip bombs, wrong formats and empty selections are refused with a
   clear message. `api_access`'s `BotSender` gained `send_document`/`download_document`
   over Telegram `sendDocument`/`getFile`.
+- **Large baskets** stay within Telegram's message and inline-keyboard limits: the cart
+  shows 8 positions per page with «← Назад» / «Вперёд →» pages and keeps «Оформить» on
+  every page; changing a quantity keeps the current page. The confirmation and the
+  manager's request card show the position and unit count plus a bounded item preview,
+  so a basket with hundreds of positions can still be submitted.
 - Adding a good changes the card's own «В корзину» button to «Добавлено» for half a
   second, then returns it; no separate notification is sent. If the basket would exceed
   the stock shown in `/store/my-products`, the button shows «Доступно N шт.» for half a

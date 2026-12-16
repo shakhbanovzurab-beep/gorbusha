@@ -42,12 +42,14 @@ async def test_the_storefront_uses_platform_categories_and_hides_supplier_names(
     cases = await reader.storefront(store, category="Аксессуары")
     by_supplier = await reader.storefront(store, query="Поставщик")
     by_name = await reader.storefront(store, query="phone")
+    all_products = await reader.all_products(store)
 
     assert tuple(item.name for item in found) == ("Аксессуары", "Пустая", "Смартфоны")
     assert [item.name for item in phones.items] == ["Phone"]
     assert phones.items[0].cost == Decimal("1000")
     assert not hasattr(phones.items[0], "supplier_name")
     assert [item.name for item in cases.items] == ["Case"]
+    assert {item.name for item in all_products} == {"Phone", "Case"}
     assert by_supplier.items == ()
     assert [item.name for item in by_name.items] == ["Phone"]
 

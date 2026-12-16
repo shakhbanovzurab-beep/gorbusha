@@ -145,6 +145,13 @@
 - **Price sorting:** catalogue pages offer «Цена ↓» / «Цена ↑». `STORE_ASSORTMENT.storefront`
   accepts `sort=asc|desc` and returns price-ordered cursor pages; supplier all-products and
   family pages sort by price in `shop_bot`.
+- **Search calibration:** `search_plan` parses price bounds (ranges, `к`/`тыс`, ₽),
+  price superlatives and in-stock intent, drops conversational filler, maps brand aliases
+  and generic synonyms and tolerates small typos; `search_rank` filters and ranks all
+  visible goods (`STORE_ASSORTMENT.all_products`). Singular superlatives («самый дорогой
+  товар», «самый дешёвый айфон») return the exact product card deterministically without
+  an AI call; unmatched queries say nothing was found instead of falling back to arbitrary
+  goods. Unmatched search never calls the model with a random candidate set.
 - **All products navigation:** «Все товары» replaces «Категории» and «Ещё» with «← Назад»
   and «Вперёд →»; the session carries a bounded cursor history so Back walks previous
   pages and then returns to the categories.

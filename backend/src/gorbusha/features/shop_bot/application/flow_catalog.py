@@ -4,12 +4,14 @@ from gorbusha.features.inventory.contracts.assortment import StorefrontCategory
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import CatalogQuery, ShopCatalog
 from gorbusha.features.shop_bot.application.catalog_add import add_product
+from gorbusha.features.shop_bot.application.catalog_sorting import bounded_cursors, page_cursors
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.reply import notify, reply
 from gorbusha.features.shop_bot.application.screens import catalog_page, product_card
 from gorbusha.features.shop_bot.application.screens import categories as categories_screen
 from gorbusha.features.shop_bot.application.search_mode import with_exit
+from gorbusha.features.shop_bot.application.search_plan import extreme_label, parse_search_plan
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.store_categories import (
     find_category,
@@ -19,8 +21,6 @@ from gorbusha.features.shop_bot.application.store_categories import (
 from gorbusha.features.workspaces.contracts import AccountKind
 
 PAGE = 8
-MAX_CURSORS = 20
-MAX_CURSOR_CHARS = 5000
 
 
 class CatalogFlow:
@@ -124,7 +124,7 @@ class CatalogFlow:
         del data
         session = await self._sessions.get(turn.account_id, turn.update.user.id)
         payload = {} if session is None else session.payload
-        cursors = _cursors(payload)
+        cursors = page_cursors(payload)
         if cursors:
             next_cursor = str(payload.get("next") or "")
             if next_cursor:
@@ -151,7 +151,7 @@ class CatalogFlow:
         del data
         session = await self._sessions.get(turn.account_id, turn.update.user.id)
         payload = {} if session is None else session.payload
-        cursors = _cursors(payload)
+        cursors = page_cursors(payload)
         if len(cursors) > 1:
             await self._show_all_at(turn, cursors[:-1], str(payload.get("sort") or ""))
             return
@@ -205,11 +205,22 @@ class CatalogFlow:
         await add_product(turn, self._catalog, self._carts, self._favorites, data)
 
     async def search(self, turn: Turn, query: str, *, persistent: bool = True) -> None:
+        plan = parse_search_plan(query)
         page = await self._catalog.search(turn.account_id, turn.kind, query, limit=PAGE)
         payload: dict[str, object] = {"family": "", "category_id": "", "cursor": ""}
         if persistent:
             payload["search"] = True
         await self._remember(turn, payload)
+        if plan.extreme and page.items:
+            product = page.items[0]
+            favorite = await self._favorites.has(turn.account_id, turn.customer.id, product.ref)
+            card, keyboard = product_card(product, favorite=favorite, back=await self._back(turn))
+            await reply(
+                turn,
+                f"<b>{extreme_label(plan)} по запросу</b>\n\n{card}",
+                with_exit(keyboard) if persistent else keyboard,
+            )
+            return
         text, keyboard = catalog_page(
             f"Поиск: {query}",
             page.items,
@@ -227,7 +238,7 @@ class CatalogFlow:
             turn.account_id,
             CatalogQuery(turn.kind, None, "", cursors[-1] or None, PAGE, sort),
         )
-        kept = _bounded(cursors)
+        kept = bounded_cursors(cursors)
         await self._remember(
             turn,
             {
@@ -274,23 +285,3 @@ class CatalogFlow:
         if turn.kind is not AccountKind.STORE:
             return True
         return bool(await self._catalog.store_categories(turn.account_id))
-
-
-def _cursors(payload: dict[str, object]) -> list[str]:
-    raw = payload.get("cursors")
-    if not isinstance(raw, list):
-        return []
-    return _bounded([item for item in raw if isinstance(item, str)])
-
-
-def _bounded(cursors: list[str]) -> list[str]:
-    kept: list[str] = []
-    size = 0
-    for value in reversed(cursors):
-        if len(kept) >= MAX_CURSORS:
-            break
-        if kept and size + len(value) > MAX_CURSOR_CHARS:
-            break
-        kept.append(value)
-        size += len(value)
-    return list(reversed(kept))

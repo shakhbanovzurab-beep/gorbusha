@@ -5,16 +5,17 @@ from datetime import timedelta
 
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
-from gorbusha.features.shop_bot.application.catalog import CatalogQuery, ShopCatalog
+from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.customers import ShopCustomers
 from gorbusha.features.shop_bot.application.reply import reply, send
-from gorbusha.features.shop_bot.application.screens import ai_answer, ai_consent
+from gorbusha.features.shop_bot.application.screens import ai_answer, ai_consent, product_card
 from gorbusha.features.shop_bot.application.search_mode import (
     EXIT_KEYBOARD,
     SEARCH_PROMPT,
     with_exit,
 )
+from gorbusha.features.shop_bot.application.search_plan import extreme_label, parse_search_plan
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 
 CONSENT = "ai:yes"
@@ -85,17 +86,33 @@ class AssistantFlow:
             await send(turn, "Ассистент пока не настроен.")
             return
         await self._sessions.set(turn.account_id, turn.update.user.id, "browse", {"search": True})
+        plan = parse_search_plan(text)
+        page = await self._catalog.search(turn.account_id, turn.kind, text, limit=CANDIDATES)
+        products = page.items
+        if plan.extreme:
+            if not products:
+                await send(
+                    turn,
+                    "По запросу ничего не нашлось. Уточните название или бренд.",
+                    EXIT_KEYBOARD,
+                )
+                return
+            product = products[0]
+            card, keyboard = product_card(product, back="catalog")
+            await reply(
+                turn, f"<b>{extreme_label(plan)} по запросу</b>\n\n{card}", with_exit(keyboard)
+            )
+            return
+        if not products:
+            await send(
+                turn,
+                "По запросу ничего не нашлось. Уточните название, бренд или модель.",
+                EXIT_KEYBOARD,
+            )
+            return
         if not await self._limiter_allowed(turn):
             await send(turn, "Слишком много запросов к AI. Попробуйте позже.")
             return
-        page = await self._catalog.search(turn.account_id, turn.kind, text, limit=CANDIDATES)
-        products = page.items
-        if not products:
-            fallback = await self._catalog.page(
-                turn.account_id,
-                CatalogQuery(turn.kind, None, "", None, CANDIDATES),
-            )
-            products = fallback.items
         answer = await self._assistant.answer(
             effect_key=f"shop_bot.ai.{turn.account_id}.{turn.update.update_id}",
             shop_name=turn.settings.title,
