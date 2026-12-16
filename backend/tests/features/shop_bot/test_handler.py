@@ -5,6 +5,7 @@ from typing import Any, cast
 
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
+from gorbusha.features.shop_bot.application.settings import SettingsPatch
 from gorbusha.features.shop_bot.contracts.bot import BotUser
 from tests.features.shop_bot.doubles import Intake
 from tests.features.shop_bot.support import (
@@ -110,6 +111,36 @@ async def test_search_favorites_and_the_contact_section_are_in_the_menu(
     assert labels(sc.sender.keyboards[-1]) == ["← В меню"]
     await submit(sc, Step(556, buyer, next_id + 5, callback="orders", message_id=1))
     assert "нет заявок" in sc.sender.edited[-1][1]
+
+
+async def test_the_native_menu_lists_showcase_commands_and_runs_them(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    sc = await showcase(db)
+    buyer = BotUser(558, "buyer4", "Ольга")
+    next_id = await onboard(sc, buyer, 1)
+
+    commands = await sc.handler.menu_commands(sc.account)
+    assert commands is not None
+    assert [item.command for item in commands] == [
+        "start",
+        "catalog",
+        "search",
+        "favorites",
+        "cart",
+        "orders",
+        "profile",
+        "contact",
+    ]
+    await submit(sc, Step(558, buyer, next_id, text="/cart"))
+    assert "Корзина пуста" in sc.sender.sent[-1][1]
+    await submit(sc, Step(558, buyer, next_id + 1, text="/catalog@shop_bot"))
+    assert "Категории" in sc.sender.sent[-1][1]
+    await submit(sc, Step(558, buyer, next_id + 2, text="/profile"))
+    assert "Мои данные" in sc.sender.sent[-1][1]
+    await sc.settings.write(sc.account, SettingsPatch(enabled=False))
+    assert await sc.handler.menu_commands(sc.account) is None
 
 
 class FakeAi:

@@ -48,6 +48,14 @@ BotKeyboard = tuple[tuple[BotButton, ...], ...]
 
 
 @dataclass(frozen=True, slots=True)
+class BotCommand:
+    """One command of Telegram's native bot menu."""
+
+    command: str
+    description: str
+
+
+@dataclass(frozen=True, slots=True)
 class BotTarget:
     """Where a bot message goes: the account's bot in one chat."""
 
@@ -85,12 +93,20 @@ class BotSender(Protocol):
         """Answer a button callback so the client stops its spinner."""
         ...
 
+    async def sync_menu(self, account_id: UUID) -> None:
+        """Update the connected bot's native command menu for its current mode."""
+        ...
+
 
 class ShopBot(Protocol):
     """The account's public showcase, if it is enabled."""
 
     async def handle(self, account_id: UUID, update: BotUpdate, sender: BotSender) -> bool:
         """Handle a verified update; False leaves it to the staff commands."""
+        ...
+
+    async def menu_commands(self, account_id: UUID) -> tuple[BotCommand, ...] | None:
+        """The buyer commands while the showcase is open; None when it is closed."""
         ...
 
 

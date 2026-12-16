@@ -21,8 +21,8 @@ const STATUS: Record<TelegramStatus, { label: string; tone: string }> = {
 };
 
 const COMMANDS: Record<ApiAccount, string> = {
-  supplier: "/price, /stock, /orders",
-  store: "/orders, /sale",
+  supplier: "/start, /price, /stock, /orders",
+  store: "/start, /orders, /sale",
 };
 
 function Connected({ account, onDisconnect }: { account: ApiAccount; onDisconnect: () => void }) {

@@ -101,6 +101,15 @@
 - **Privacy:** supplier names never reach the bot interface, product cards, search or
   orders; the store assortment contract does not expose them and search no longer matches
   them. The assistant prompt uses the storefront title, not the account name.
+- **Native Telegram menu:** the bot sets its native menu button (`setChatMenuButton` with
+  `type=commands`) and command list (`setMyCommands`) on connect, when the showcase opens or
+  closes, and for already connected bots on the first update or 30-second poll tick. An open
+  showcase lists
+  `/start`, `/catalog`, `/search`, `/favorites`, `/cart`, `/orders`, `/profile`, `/contact`
+  and every command opens its section directly; a closed showcase lists the staff commands
+  by account kind (`/start` plus `/price`, `/stock`, `/orders` for a supplier; `/start`,
+  `/orders`, `/sale` for a store). Menus are best-effort on later changes: a Telegram
+  refusal never fails saving the settings.
 
 ## Consequences
 

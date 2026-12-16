@@ -1,8 +1,10 @@
 """The public showcase conversation: catalogue, basket, checkout and manager actions."""
 
+from collections.abc import Awaitable, Callable
 from uuid import UUID
 
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.shop_bot.application.commands import SHOP_COMMANDS, slash_command
 from gorbusha.features.shop_bot.application.context import ShopParts, Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.flow_assistant import AssistantFlow, AssistantParts
@@ -15,7 +17,13 @@ from gorbusha.features.shop_bot.application.flow_profile import ProfileFlow
 from gorbusha.features.shop_bot.application.reply import reply
 from gorbusha.features.shop_bot.application.screens import contact, customer_orders, main_menu
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
-from gorbusha.features.shop_bot.contracts.bot import BotButton, BotSender, BotTarget, BotUpdate
+from gorbusha.features.shop_bot.contracts.bot import (
+    BotButton,
+    BotCommand,
+    BotSender,
+    BotTarget,
+    BotUpdate,
+)
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
     AccountStatus,
@@ -72,12 +80,31 @@ class ShopHandler:
             await self._message(turn)
         return True
 
+    async def menu_commands(self, account_id: UUID) -> tuple[BotCommand, ...] | None:
+        settings = await self._settings.read(account_id)
+        return SHOP_COMMANDS if settings.enabled else None
+
     async def _message(self, turn: Turn) -> None:
         text = (turn.update.text or "").strip()
-        if text == "/start" or text.startswith("/start "):
+        command = slash_command(text)
+        if command == "/start":
             await self._sessions.clear(turn.account_id, turn.update.user.id)
             if not await self._profile.start(turn):
                 await self._menu(turn, "")
+            return
+        actions: dict[str, Callable[[Turn, str], Awaitable[None]]] = {
+            "/catalog": self._catalog.catalog,
+            "/search": self._ask_search,
+            "/favorites": self._favorite.show,
+            "/cart": self._cart.cart,
+            "/orders": self._show_orders,
+            "/profile": self._profile.show,
+            "/contact": self._contact,
+        }
+        action = actions.get(command)
+        if action is not None:
+            await self._sessions.clear(turn.account_id, turn.update.user.id)
+            await action(turn, "")
             return
         session = await self._sessions.get(turn.account_id, turn.update.user.id)
         if session is not None and session.state in CHECKOUT:

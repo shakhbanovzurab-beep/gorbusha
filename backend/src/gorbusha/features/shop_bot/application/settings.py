@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.shop_bot.contracts.bot import BOT_SENDER
 from gorbusha.features.shop_bot.infrastructure.records import ShopSettings
 
 CHAT_ID = re.compile(r"^-?\d{1,32}$")
@@ -48,8 +50,9 @@ class SettingsPatch:
 class ShopSettingsService:
     """Reads defaults for an account that has not opened its showcase yet."""
 
-    def __init__(self, transactions: Transactions) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory | None = None) -> None:
         self._transactions = transactions
+        self._ports = ports
 
     async def get(self, session: AsyncSession, account_id: UUID) -> SettingsFacts:
         row = await session.get(ShopSettings, account_id)
@@ -65,12 +68,16 @@ class ShopSettingsService:
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             row = await session.get(ShopSettings, account_id, with_for_update=True)
+            was_enabled = row.enabled if row is not None else False
             if row is None:
                 row = ShopSettings(account_id=account_id, created_at=now, updated_at=now)
                 session.add(row)
             _apply(row, patch, now)
             await session.flush()
-            return _facts(row)
+            facts = _facts(row)
+        if self._ports is not None and facts.enabled != was_enabled:
+            await self._ports.get(BOT_SENDER).sync_menu(account_id)
+        return facts
 
     async def enabled(self, account_id: UUID) -> bool:
         return (await self.read(account_id)).enabled

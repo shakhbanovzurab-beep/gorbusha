@@ -37,6 +37,9 @@ doubling to 120 s for three attempts, and visible in the endpoint's history.
 
 G5.6 adds one Telegram bot per account: the token is checked with `getMe`, stored encrypted,
 and the webhook secret protects `/v1/telegram/webhook/{account}`. Commands update price and
-stock, list orders and record a sale; polling is the fallback mode. G5.7 adds the playground:
+stock, list orders and record a sale; polling is the fallback mode. Connecting sets the
+native «Меню» button (`setChatMenuButton`) and its command list (`setMyCommands`), matching
+the account kind or the open showcase; the menu is refreshed when the showcase opens or
+closes and once on the first update of an existing connection. G5.7 adds the playground:
 a safe GET runs as the chosen key, returns status/duration/request id/body and writes the
 same request log as an external call.

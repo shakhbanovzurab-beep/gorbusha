@@ -11,6 +11,7 @@ from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderFilter
 from gorbusha.features.sales.contracts import SaleChannel, SaleDraft, SaleLine, SaleStatus
 from gorbusha.features.sales.contracts.open import OPEN_SALES
+from gorbusha.features.shop_bot.contracts.bot import BotCommand
 from gorbusha.features.workspaces.contracts import AccountKind
 
 HELP_SUPPLIER = (
@@ -20,6 +21,22 @@ HELP_SUPPLIER = (
     "/orders — последние заказы"
 )
 HELP_STORE = "Команды магазина:\n/orders — последние заказы\n/sale SKU 1 1500 — продажа"
+SUPPLIER_COMMANDS = (
+    BotCommand("start", "Список команд"),
+    BotCommand("price", "Изменить закупочную цену"),
+    BotCommand("stock", "Изменить остаток"),
+    BotCommand("orders", "Последние заказы"),
+)
+STORE_COMMANDS = (
+    BotCommand("start", "Список команд"),
+    BotCommand("orders", "Последние заказы"),
+    BotCommand("sale", "Записать продажу"),
+)
+
+
+def staff_commands(kind: AccountKind) -> tuple[BotCommand, ...]:
+    """The native menu commands of the staff bot for this account kind."""
+    return SUPPLIER_COMMANDS if kind is AccountKind.SUPPLIER else STORE_COMMANDS
 
 
 @dataclass(frozen=True, slots=True)

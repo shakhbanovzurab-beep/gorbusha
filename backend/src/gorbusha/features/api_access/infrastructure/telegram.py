@@ -1,8 +1,11 @@
 """The Telegram Bot API over HTTPS (G5.6)."""
 
+from collections.abc import Sequence
 from typing import Any, Protocol
 
 import httpx
+
+from gorbusha.features.shop_bot.contracts.bot import BotCommand
 
 Keyboard = list[list[dict[str, Any]]]
 
@@ -15,6 +18,8 @@ class TelegramBot(Protocol):
     async def get_me(self, token: str) -> str: ...
     async def set_webhook(self, token: str, url: str, secret: str) -> None: ...
     async def delete_webhook(self, token: str) -> None: ...
+    async def set_commands(self, token: str, commands: Sequence[BotCommand]) -> None: ...
+    async def set_menu_button(self, token: str) -> None: ...
     async def send_message(
         self, token: str, chat_id: str, text: str, keyboard: Keyboard | None = None
     ) -> int | None: ...
@@ -54,6 +59,20 @@ class TelegramHttp:
 
     async def delete_webhook(self, token: str) -> None:
         await self._call(token, "deleteWebhook", {"drop_pending_updates": False})
+
+    async def set_commands(self, token: str, commands: Sequence[BotCommand]) -> None:
+        await self._call(
+            token,
+            "setMyCommands",
+            {
+                "commands": [
+                    {"command": item.command, "description": item.description} for item in commands
+                ]
+            },
+        )
+
+    async def set_menu_button(self, token: str) -> None:
+        await self._call(token, "setChatMenuButton", {"menu_button": {"type": "commands"}})
 
     async def send_message(
         self, token: str, chat_id: str, text: str, keyboard: Keyboard | None = None

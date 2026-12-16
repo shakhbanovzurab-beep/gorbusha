@@ -11,6 +11,7 @@ from http import HTTPStatus
 from typing import Any
 from uuid import UUID
 
+import structlog
 from sqlalchemy import select, text
 
 from gorbusha.core.db.transactions import Transactions
@@ -21,6 +22,7 @@ from gorbusha.features.api_access.application.telegram_commands import (
     CommandRequest,
     TelegramCommands,
 )
+from gorbusha.features.api_access.application.telegram_menu import ensure_menu, set_menu
 from gorbusha.features.api_access.application.telegram_updates import (
     bot_update as _bot_update,
 )
@@ -49,6 +51,7 @@ LOOKUP = text(
 )
 # Задачи удаления подсказок держим до конца, иначе сборщик может отменить их на полпути.
 _NOTIFICATIONS: set[asyncio.Task[None]] = set()
+log = structlog.stdlib.get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +107,7 @@ class Telegram:
         self._base = parts.public_base.rstrip("/")
         self._ports = parts.ports
         self._clock = clock
+        self._menu_synced: set[UUID] = set()
 
     async def get(self, access: ApiAccess) -> TelegramFacts:
         async with self._transactions.begin(
@@ -131,6 +135,7 @@ class Telegram:
                 await self._bot.set_webhook(token, url, secret)
             else:
                 await self._bot.delete_webhook(token)
+            await set_menu(self._bot, token, self._ports, access.account_id, access.kind)
         except TelegramRefusedError as error:
             raise AppError("telegram_unavailable", HTTPStatus.SERVICE_UNAVAILABLE) from error
         now = self._clock()
@@ -154,6 +159,7 @@ class Telegram:
             row.mode = draft.mode.value
             row.created_by = access.user_id
             row.updated_at = now
+        self._menu_synced.add(access.account_id)
         return await self.get(access)
 
     async def pause(self, access: ApiAccess, *, paused: bool) -> TelegramFacts:
@@ -213,8 +219,7 @@ class Telegram:
             rows = list(
                 await session.scalars(
                     select(TelegramConnectionRecord).where(
-                        TelegramConnectionRecord.status == "active",
-                        TelegramConnectionRecord.mode == "polling",
+                        TelegramConnectionRecord.status == "active"
                     )
                 )
             )
@@ -222,6 +227,14 @@ class Telegram:
         for row in rows:
             token = self._token(row)
             if token is None:
+                continue
+            if row.account_id not in self._menu_synced:
+                kind = await self._kind(row.account_id)
+                if kind is not None and await ensure_menu(
+                    self._bot, token, self._ports, row.account_id, kind
+                ):
+                    self._menu_synced.add(row.account_id)
+            if row.mode != "polling":
                 continue
             try:
                 updates = await self._bot.get_updates(token, int(row.last_update_id) + 1)
@@ -244,6 +257,10 @@ class Telegram:
         token = self._token_from_dict(row)
         if token is None:
             return
+        if org_id not in self._menu_synced:
+            kind = await self._kind(org_id)
+            if kind is not None and await ensure_menu(self._bot, token, self._ports, org_id, kind):
+                self._menu_synced.add(org_id)
         for shop in self._ports.all(SHOP_BOT):
             if await shop.handle(org_id, parsed, self):
                 await self._remember(org_id, update_id)
@@ -339,6 +356,23 @@ class Telegram:
             return
         with suppress(TelegramRefusedError):
             await self._bot.answer_callback(token, callback_id, text)
+
+    async def sync_menu(self, account_id: UUID) -> None:
+        found = await self._find(account_id)
+        if found is None or found.row["status"] == "disconnected":
+            return
+        token = self._token_from_dict(found.row)
+        if token is None:
+            return
+        kind = await self._kind(account_id)
+        if kind is None:
+            return
+        try:
+            await set_menu(self._bot, token, self._ports, account_id, kind)
+        except TelegramRefusedError:
+            log.warning("Не удалось обновить меню Telegram-бота", account_id=str(account_id))
+            return
+        self._menu_synced.add(account_id)
 
     async def _remember(self, org_id: UUID, update_id: int) -> None:
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:

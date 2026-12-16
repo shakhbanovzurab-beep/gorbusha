@@ -35,7 +35,7 @@ from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER
 @asynccontextmanager
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The showcase over the connected bot, the catalogue and the basket store."""
-    settings = ShopSettingsService(services.transactions)
+    settings = ShopSettingsService(services.transactions, services.ports)
     showcase = services.settings.features.get(ShopBotSettings)
     classifier = FamilyClassifier(services.ai, showcase.route())
     customers = ShopCustomers(services.transactions)

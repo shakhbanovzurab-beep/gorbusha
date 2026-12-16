@@ -5,7 +5,10 @@ import uuid
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.shop_bot.application.settings import SettingsPatch, ShopSettingsService
+from gorbusha.features.shop_bot.contracts.bot import BOT_SENDER
+from tests.features.shop_bot.doubles import Sender
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -59,3 +62,20 @@ async def test_a_bad_manager_chat_is_refused(db: DatabaseAccess, run_slot: RunSl
         )
 
     assert refused.value.code == "shop_manager_chat_invalid"
+
+
+async def test_opening_and_closing_the_showcase_syncs_the_bot_menu(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    sender = Sender()
+    ports = PortDirectory()
+    ports.install([BOT_SENDER.bind(sender)])
+    service = ShopSettingsService(db.transactions, ports)
+    account = uuid.uuid4()
+
+    await service.write(account, SettingsPatch(enabled=True, manager_chat_id="-100123"))
+    await service.write(account, SettingsPatch(title="Новое название"))
+    await service.write(account, SettingsPatch(enabled=False))
+
+    assert sender.menu_syncs == [account, account]

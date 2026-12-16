@@ -1,6 +1,7 @@
 """Connecting a bot, its command webhook and the playground (G5.6-G5.7)."""
 
 import uuid
+from collections.abc import Sequence
 from typing import Any, cast
 
 import pytest
@@ -23,6 +24,7 @@ from gorbusha.features.api_access.application.telegram import (
 from gorbusha.features.api_access.application.telegram_commands import (
     CommandRequest,
     TelegramCommands,
+    staff_commands,
 )
 from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import ApiScope, TelegramMode, WebhookEvent
@@ -31,6 +33,7 @@ from gorbusha.features.catalog.application.open_catalog import OpenCatalogServic
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderPage, OpenOrders
+from gorbusha.features.shop_bot.contracts.bot import BotCommand
 from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER, AccountKind, Viewer
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.features.catalog.test_market import row, seed_supplier
@@ -45,6 +48,8 @@ class Bot:
         self.webhook: tuple[str, str, str] | None = None
         self.messages: list[tuple[str, str]] = []
         self.deleted = False
+        self.commands: tuple[BotCommand, ...] | None = None
+        self.menu_button = False
 
     async def get_me(self, token: str) -> str:
         del token
@@ -56,6 +61,18 @@ class Bot:
     async def delete_webhook(self, token: str) -> None:
         del token
         self.deleted = True
+
+    async def set_commands(self, token: str, commands: Sequence[BotCommand]) -> None:
+        del token
+        self.commands = tuple(commands)
+
+    async def set_menu_button(self, token: str) -> None:
+        del token
+        self.menu_button = True
+
+    def reset_menu(self) -> None:
+        self.commands = ()
+        self.menu_button = False
 
     async def send_message(
         self,
@@ -138,6 +155,9 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
     assert facts.bot_username == "shop_bot"
     assert bot.webhook is not None
     assert bot.webhook[1].endswith(f"/v1/telegram/webhook/{supplier}")
+    assert bot.commands is not None
+    assert [command.command for command in bot.commands] == ["start", "price", "stock", "orders"]
+    assert bot.menu_button is True
     with pytest.raises(AppError) as wrong:
         await service.handle_webhook(
             supplier, "wrong", {"update_id": 1, "message": {"chat": {"id": 42}}}
@@ -150,6 +170,11 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
             "message": {"chat": {"id": 42}, "text": "/price APL-15 70000"},
         },
     )
+    bot.reset_menu()
+    await service.sync_menu(supplier)
+    assert bot.commands is not None
+    assert [command.command for command in bot.commands] == ["start", "price", "stock", "orders"]
+    assert bot.menu_button is True
     disconnected = await service.disconnect(access(supplier, user))
 
     assert wrong.value.code == "telegram_secret_invalid"
@@ -193,6 +218,11 @@ async def test_commands_follow_the_account_kind() -> None:
     assert supplier_orders == "Заказов нет"
     assert "только поставщику" in store_price
     assert "/sale" in store_help
+    assert [item.command for item in staff_commands(AccountKind.STORE)] == [
+        "start",
+        "orders",
+        "sale",
+    ]
 
 
 async def test_the_playground_runs_a_read_and_writes_the_log(
