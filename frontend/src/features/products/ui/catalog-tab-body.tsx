@@ -1,4 +1,5 @@
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 import { CatalogCards } from "./catalog-cards";
 import { CatalogNoMatches } from "./catalog-empty";
@@ -33,22 +34,21 @@ export function CatalogTabBody({
   onResetFilters: () => void;
   onRowUpdated: (row: CatalogRow, previousKey?: string) => void;
 }) {
+  // На узком экране таблицу не монтируем: скрытая виртуальная таблица измеряет строки нулевой
+  // высоты, раскрывает весь список и упирается в лимит вложенных обновлений React.
+  const mobile = useIsMobile();
   if (filtered.length === 0) return <CatalogNoMatches onReset={onResetFilters} />;
   if (mode === "excel") return <CatalogExcel rows={filtered} onRowUpdated={onRowUpdated} />;
+  if (mobile) return <CatalogCards rows={visible} selected={selected} onToggle={onToggle} onOpen={onOpen} />;
   return (
-    <>
-      <div className="hidden md:block">
-        <CatalogTable
-          rows={filtered}
-          selected={selected}
-          allSelected={allSelected}
-          onToggleAll={onToggleAll}
-          onToggle={onToggle}
-          columns={columns}
-          onOpen={onOpen}
-        />
-      </div>
-      <CatalogCards rows={visible} selected={selected} onToggle={onToggle} onOpen={onOpen} />
-    </>
+    <CatalogTable
+      rows={filtered}
+      selected={selected}
+      allSelected={allSelected}
+      onToggleAll={onToggleAll}
+      onToggle={onToggle}
+      columns={columns}
+      onOpen={onOpen}
+    />
   );
 }

@@ -2,8 +2,10 @@
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { measureElement as measureRow, useWindowVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "cn";
+
+import { measuredRowHeight } from "@/lib/virtual-table-height";
 
 export interface VirtualTableColumn {
   key: string;
@@ -58,6 +60,8 @@ export function VirtualTable<Row>({
     overscan: 12,
     scrollMargin,
     getItemKey: (index) => rowKey(rows[index]),
+    // Скрытая строка измеряется нулём и иначе заставляет виртуализатор раскрывать весь список.
+    measureElement: (element, entry, instance) => measuredRowHeight(measureRow(element, entry, instance), estimateSize),
   });
   const virtualRows = virtualizer.getVirtualItems();
   const first = virtualRows[0];

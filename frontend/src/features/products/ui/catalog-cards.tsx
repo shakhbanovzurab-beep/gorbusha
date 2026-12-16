@@ -13,7 +13,7 @@ interface CatalogCardsProps {
 /** The catalogue on a narrow screen: one card per product instead of a wide table. */
 export function CatalogCards({ rows, selected, onToggle, onOpen }: CatalogCardsProps) {
   return (
-    <div className="flex flex-col gap-2 md:hidden">
+    <div className="flex flex-col gap-2">
       {rows.map((row) => {
         const { product, purchase, stock } = row;
         return (

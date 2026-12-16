@@ -22,7 +22,7 @@ interface ProductsCardsProps {
 /** The market on a narrow screen: quantity and add controls stay in the card, not behind a details screen. */
 export function ProductsCards({ rows, selected, quantities, onToggle, onQuantity, onAdd, onOpen }: ProductsCardsProps) {
   return (
-    <div className="flex flex-col gap-2 md:hidden">
+    <div className="flex flex-col gap-2">
       {rows.map((row) => {
         const quantity = quantities[row.rowKey] ?? 1;
         const isSelected = selected.has(row.rowKey);
