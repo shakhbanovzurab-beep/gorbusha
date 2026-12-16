@@ -256,7 +256,7 @@ class Telegram:
             return
         org_id = row["account_id"]
         user_id = row["created_by"]
-        token = self._token_from_dict(row)
+        token = _token_from_dict(row, self._secrets)
         if token is None:
             return
         if org_id not in self._menu_synced:
@@ -297,7 +297,7 @@ class Telegram:
         found = await self._find(target.account_id)
         if found is None:
             return None
-        token = self._token_from_dict(found.row)
+        token = _token_from_dict(found.row, self._secrets)
         if token is None:
             return None
         with suppress(TelegramRefusedError):
@@ -310,7 +310,7 @@ class Telegram:
         found = await self._find(target.account_id)
         if found is None:
             return
-        token = self._token_from_dict(found.row)
+        token = _token_from_dict(found.row, self._secrets)
         if token is None:
             return
         chat_id = str(target.chat_id)
@@ -341,7 +341,7 @@ class Telegram:
         found = await self._find(target.account_id)
         if found is None:
             return
-        token = self._token_from_dict(found.row)
+        token = _token_from_dict(found.row, self._secrets)
         if token is None:
             return
         with suppress(TelegramRefusedError):
@@ -349,11 +349,21 @@ class Telegram:
                 token, str(target.chat_id), message_id, text, _keyboard(keyboard)
             )
 
+    async def delete(self, target: BotTarget, message_id: int) -> None:
+        found = await self._find(target.account_id)
+        if found is None:
+            return
+        token = _token_from_dict(found.row, self._secrets)
+        if token is None:
+            return
+        with suppress(TelegramRefusedError):
+            await self._bot.delete_message(token, str(target.chat_id), message_id)
+
     async def answer(self, target: BotTarget, callback_id: str, text: str | None = None) -> None:
         found = await self._find(target.account_id)
         if found is None:
             return
-        token = self._token_from_dict(found.row)
+        token = _token_from_dict(found.row, self._secrets)
         if token is None:
             return
         with suppress(TelegramRefusedError):
@@ -363,7 +373,7 @@ class Telegram:
         found = await self._find(account_id)
         if found is None or found.row["status"] == "disconnected":
             return
-        token = self._token_from_dict(found.row)
+        token = _token_from_dict(found.row, self._secrets)
         if token is None:
             return
         kind = await self._kind(account_id)
@@ -382,7 +392,7 @@ class Telegram:
         found = await self._find(target.account_id)
         if found is None:
             return False
-        token = self._token_from_dict(found.row)
+        token = _token_from_dict(found.row, self._secrets)
         if token is None:
             return False
         try:
@@ -395,7 +405,7 @@ class Telegram:
         found = await self._find(account_id)
         if found is None:
             return None
-        token = self._token_from_dict(found.row)
+        token = _token_from_dict(found.row, self._secrets)
         if token is None:
             return None
         try:
@@ -431,9 +441,10 @@ class Telegram:
             return _Found(dict(row))
         return None
 
-    def _token_from_dict(self, row: dict[str, Any]) -> str | None:
-        cipher = row.get("token_ciphertext")
-        return None if cipher is None else self._secrets.decrypt(cipher)
+
+def _token_from_dict(row: dict[str, Any], secrets: SecretBox) -> str | None:
+    cipher = row.get("token_ciphertext")
+    return None if cipher is None else secrets.decrypt(cipher)
 
 
 def _row_dict(row: TelegramConnectionRecord) -> dict[str, Any]:

@@ -99,6 +99,10 @@ commands keep working.
   is sent only to a manager chat separate from the buyer; the buyer gets the «Заявка
   принята» confirmation and every status change. Old purchase-order mirrors are hidden
   from `/store/orders` by migration `957e29dbd828`.
+- **After confirming a request** the checkout card is replaced in place by the «Заявка …
+  принята» message with a «В меню» button beneath it; no duplicate confirmation stays
+  above. That message deletes itself after 10 minutes (`ACCEPTED_DELETE_SECONDS`), unless
+  the buyer opens the menu from it first. `BotSender` gained `delete` for that expiry.
 - A supplier's **minimum order** (`supplier_profiles.min_order`) is checked against the
   basket total in the cart and again before submitting, so a request below the minimum is
   never placed. A store has no minimum.

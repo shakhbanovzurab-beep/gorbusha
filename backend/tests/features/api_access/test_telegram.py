@@ -48,6 +48,7 @@ class Bot:
         self.webhook: tuple[str, str, str] | None = None
         self.messages: list[tuple[str, str]] = []
         self.deleted = False
+        self.deleted_messages: list[tuple[str, str, int]] = []
         self.commands: tuple[BotCommand, ...] | None = None
         self.menu_button = False
         self.documents: list[tuple[str, str, str, bytes, str]] = []
@@ -99,7 +100,7 @@ class Bot:
         self.messages.append((chat_id, text))
 
     async def delete_message(self, token: str, chat_id: str, message_id: int) -> None:
-        del token, chat_id, message_id
+        self.deleted_messages.append((token, chat_id, message_id))
 
     async def answer_callback(self, token: str, callback_id: str, text: str | None = None) -> None:
         del token, callback_id, text

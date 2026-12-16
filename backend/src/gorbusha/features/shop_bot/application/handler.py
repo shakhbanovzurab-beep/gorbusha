@@ -6,6 +6,7 @@ from uuid import UUID
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.shop_bot.application.commands import SHOP_COMMANDS, slash_command
 from gorbusha.features.shop_bot.application.context import ShopParts, Turn
+from gorbusha.features.shop_bot.application.expiring import cancel_delete
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.flow_assistant import AssistantFlow, AssistantParts
 from gorbusha.features.shop_bot.application.flow_cart import CartFlow
@@ -134,6 +135,8 @@ class ShopHandler:
 
     async def _callback(self, turn: Turn) -> None:
         data = turn.update.callback_data or ""
+        if turn.update.message_id is not None:
+            cancel_delete(turn.account_id, turn.update.chat_id, turn.update.message_id)
         if not preserves_search(data):
             session = await self._sessions.get(turn.account_id, turn.update.user.id)
             if is_searching(session):

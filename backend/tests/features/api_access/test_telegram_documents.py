@@ -51,6 +51,8 @@ async def test_the_connected_bot_sends_and_downloads_documents(
     assert await service.download_document(supplier, "file-1") == b"workbook"
     assert await service.download_document(supplier, "missing") == b""
     assert await service.send_document(BotTarget(uuid.uuid4(), 42), "order.xlsx", b"book") is False
+    await service.delete(BotTarget(supplier, 42), 77)
+    assert bot.deleted_messages == [(TOKEN, "42", 77)]
     token, chat_id, filename, content, caption = bot.documents[-1]
     assert (token, chat_id, filename, content, caption) == (
         TOKEN,

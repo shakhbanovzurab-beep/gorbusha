@@ -4,7 +4,7 @@ from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.contracts.bot import BotKeyboard, BotTarget
 
 
-async def reply(turn: Turn, text: str, keyboard: BotKeyboard = ()) -> None:
+async def reply(turn: Turn, text: str, keyboard: BotKeyboard = ()) -> int | None:
     """Edit the callback's message, or send a new one for a plain message."""
     if turn.update.message_id is not None:
         await turn.sender.edit(
@@ -13,8 +13,8 @@ async def reply(turn: Turn, text: str, keyboard: BotKeyboard = ()) -> None:
             text,
             keyboard,
         )
-    else:
-        await turn.sender.send(BotTarget(turn.account_id, turn.update.chat_id), text, keyboard)
+        return turn.update.message_id
+    return await turn.sender.send(BotTarget(turn.account_id, turn.update.chat_id), text, keyboard)
 
 
 async def send(turn: Turn, text: str, keyboard: BotKeyboard = ()) -> None:

@@ -52,6 +52,7 @@ class Sender:
         self.menu_syncs: list[uuid.UUID] = []
         self.documents: list[tuple[BotTarget, str, bytes, str]] = []
         self.downloads: dict[str, bytes] = {}
+        self.deleted: list[tuple[BotTarget, int]] = []
 
     async def send(self, target: BotTarget, text: str, keyboard: BotKeyboard = ()) -> int | None:
         self.sent.append((target.chat_id, text))
@@ -71,6 +72,9 @@ class Sender:
     async def answer(self, target: BotTarget, callback_id: str, text: str | None = None) -> None:
         del target, text
         self.answered.append(callback_id)
+
+    async def delete(self, target: BotTarget, message_id: int) -> None:
+        self.deleted.append((target, message_id))
 
     async def sync_menu(self, account_id: uuid.UUID) -> None:
         self.menu_syncs.append(account_id)

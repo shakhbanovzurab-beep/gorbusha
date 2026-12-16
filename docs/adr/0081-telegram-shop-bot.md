@@ -155,6 +155,9 @@
 - **All products navigation:** «Все товары» replaces «Категории» and «Ещё» with «← Назад»
   and «Вперёд →»; the session carries a bounded cursor history so Back walks previous
   pages and then returns to the categories.
+- **Accepted request:** confirming replaces the checkout confirmation card in place with
+  «Заявка … принята» and a «В меню» button below it; the message leaves after 10 minutes
+  unless the buyer opens the menu from it. `BotSender.delete` removes it.
 - **Excel exchange:** `shop_bot` builds an `.xlsx` with one sheet per brand (supplier
   brand, derived brand for store goods, else «Другое») and selection/quantity columns.
   Uploaded workbooks are read in a thread, guarded by size and uncompressed-size limits,

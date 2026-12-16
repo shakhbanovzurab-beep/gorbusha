@@ -7,17 +7,20 @@ from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog, ShopProduct
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.customers import CustomerFacts, ShopCustomers
+from gorbusha.features.shop_bot.application.expiring import schedule_delete
 from gorbusha.features.shop_bot.application.order_screens import cart as cart_screen
 from gorbusha.features.shop_bot.application.order_screens import confirm, manager_card
 from gorbusha.features.shop_bot.application.orders import Checkout, ShopOrders
 from gorbusha.features.shop_bot.application.reply import notify, reply, send, send_to
 from gorbusha.features.shop_bot.application.screens import (
+    ORDER_ACCEPTED_KEYBOARD,
     ask_address,
     ask_name,
     ask_phone,
     order_accepted,
 )
 from gorbusha.features.shop_bot.application.sessions import SessionFacts, ShopSessions
+from gorbusha.features.shop_bot.contracts.bot import BotTarget
 from gorbusha.features.shop_bot.domain.shop import (
     CartLine,
     cart_total,
@@ -26,6 +29,8 @@ from gorbusha.features.shop_bot.domain.shop import (
     clean_text,
     money,
 )
+
+ACCEPTED_DELETE_SECONDS = 600.0
 
 
 class CheckoutFlow:
@@ -157,7 +162,14 @@ class CheckoutFlow:
             await self._show_cart(turn)
             return
         await self._sessions.clear(turn.account_id, turn.update.user.id)
-        await send(turn, order_accepted(order))
+        accepted_id = await reply(turn, order_accepted(order), ORDER_ACCEPTED_KEYBOARD)
+        if accepted_id is not None:
+            schedule_delete(
+                turn.sender,
+                BotTarget(turn.account_id, turn.update.chat_id),
+                accepted_id,
+                ACCEPTED_DELETE_SECONDS,
+            )
         manager_chat_id = turn.settings.manager_chat_id
         if manager_chat_id is not None and int(manager_chat_id) != turn.update.chat_id:
             text, keyboard = manager_card(order)

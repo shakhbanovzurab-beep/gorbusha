@@ -100,6 +100,10 @@ class BotSender(Protocol):
         """Replace the text and keyboard of one message."""
         ...
 
+    async def delete(self, target: BotTarget, message_id: int) -> None:
+        """Delete one bot message; a refused deletion stays silent."""
+        ...
+
     async def answer(self, target: BotTarget, callback_id: str, text: str | None = None) -> None:
         """Answer a button callback so the client stops its spinner."""
         ...

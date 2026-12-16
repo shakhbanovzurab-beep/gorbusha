@@ -14,6 +14,7 @@ from gorbusha.features.shop_bot.domain.shop import (
 )
 
 BACK: Final = BotButton("← Назад", data="menu")
+ORDER_ACCEPTED_KEYBOARD: Final = ((BotButton("В меню", data="menu"),),)
 
 
 def categories(
