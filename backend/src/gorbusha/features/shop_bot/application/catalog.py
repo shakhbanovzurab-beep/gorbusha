@@ -12,6 +12,11 @@ from gorbusha.features.inventory.contracts.assortment import (
     StorefrontCategory,
     StorefrontProduct,
 )
+from gorbusha.features.shop_bot.application.catalog_sorting import (
+    decode_price_cursor,
+    encode_price_cursor,
+    price_key,
+)
 from gorbusha.features.shop_bot.application.families import (
     FamilyClassifier,
     details_from,
@@ -51,6 +56,7 @@ class CatalogQuery:
     query: str = ""
     cursor: str | None = None
     limit: int = 8
+    sort: str = ""
 
 
 class ShopCatalog:
@@ -62,6 +68,8 @@ class ShopCatalog:
 
     async def page(self, account_id: UUID, request: CatalogQuery) -> ShopPage:
         if request.kind is AccountKind.SUPPLIER:
+            if request.sort in {"asc", "desc"}:
+                return await self._sorted_supplier(account_id, request)
             supplier_page = await self._ports.get(OPEN_CATALOG).products(
                 account_id,
                 request.kind.value,
@@ -81,6 +89,7 @@ class ShopCatalog:
             account_id,
             query=request.query,
             category=request.category,
+            sort=request.sort,
             cursor=request.cursor,
             limit=request.limit,
         )
@@ -88,6 +97,28 @@ class ShopCatalog:
             tuple(_storefront(item) for item in store_page.items),
             store_page.next_cursor,
         )
+
+    async def all_products(self, account_id: UUID, kind: AccountKind) -> tuple[ShopProduct, ...]:
+        """Every product visible in the showcase, for the Excel export."""
+        return await self._all(account_id, kind)
+
+    async def _sorted_supplier(self, account_id: UUID, request: CatalogQuery) -> ShopPage:
+        items = await self._all(account_id, request.kind)
+        if request.category is not None:
+            items = tuple(item for item in items if item.category == request.category)
+        reverse = request.sort == "desc"
+        ordered = sorted(items, key=price_key, reverse=reverse)
+        after = decode_price_cursor(request.cursor)
+        if after is not None:
+            ordered = [
+                item
+                for item in ordered
+                if (price_key(item) < after if reverse else price_key(item) > after)
+            ]
+        size = max(1, min(request.limit, 200))
+        page = ordered[:size]
+        next_cursor = encode_price_cursor(page[-1]) if len(ordered) > size and page else None
+        return ShopPage(tuple(page), next_cursor)
 
     async def search(
         self,

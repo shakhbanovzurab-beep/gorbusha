@@ -39,12 +39,13 @@ class StorefrontCategory:
 class StoreAssortment(Protocol):
     """The store's assortment as a public storefront may read it."""
 
-    async def storefront(
+    async def storefront(  # noqa: PLR0913 — every storefront filter is named
         self,
         org_id: UUID,
         *,
         query: str = "",
         category: str | None = None,
+        sort: str = "",
         cursor: str | None = None,
         limit: int = 50,
     ) -> StorefrontPage:

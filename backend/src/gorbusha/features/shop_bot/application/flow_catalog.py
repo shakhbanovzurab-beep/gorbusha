@@ -1,32 +1,26 @@
 """Catalogue navigation of the showcase."""
 
-import asyncio
-
 from gorbusha.features.inventory.contracts.assortment import StorefrontCategory
 from gorbusha.features.shop_bot.application.carts import Carts
-from gorbusha.features.shop_bot.application.catalog import (
-    CatalogQuery,
-    ShopCatalog,
-    ShopProduct,
-)
+from gorbusha.features.shop_bot.application.catalog import CatalogQuery, ShopCatalog
+from gorbusha.features.shop_bot.application.catalog_add import add_product
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.reply import notify, reply
 from gorbusha.features.shop_bot.application.screens import catalog_page, product_card
 from gorbusha.features.shop_bot.application.screens import categories as categories_screen
+from gorbusha.features.shop_bot.application.search_mode import with_exit
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.store_categories import (
     find_category,
     store_categories_screen,
     store_category_screen,
 )
-from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget
 from gorbusha.features.workspaces.contracts import AccountKind
 
 PAGE = 8
-ADDED_SECONDS = 0.5
-# Задачи возврата кнопки держим до конца, иначе сборщик может отменить их на полпути.
-_TASKS: set[asyncio.Task[None]] = set()
+MAX_CURSORS = 20
+MAX_CURSOR_CHARS = 5000
 
 
 class CatalogFlow:
@@ -53,7 +47,7 @@ class CatalogFlow:
         if turn.kind is AccountKind.STORE:
             store_categories = await self._catalog.store_categories(turn.account_id)
             if not store_categories:
-                await self._show_all(turn, None)
+                await self._show_all(turn)
                 return
             await self._remember(turn, {"family": "", "category_id": "", "sort": "", "cursor": ""})
             text, keyboard = store_categories_screen(store_categories)
@@ -95,9 +89,9 @@ class CatalogFlow:
                 await self._catalog.store_categories(turn.account_id), category_id
             )
             if chosen is not None:
-                await self._show_category(turn, chosen, str(payload.get("cursor") or "") or None)
+                await self._show_category(turn, chosen, None, action)
                 return
-        await self._show_all(turn, str(payload.get("cursor") or "") or None)
+        await self._show_all(turn, action)
 
     async def _show_family(self, turn: Turn, family: str, *, sort: str = "") -> None:
         page = await self._catalog.family_page(
@@ -117,7 +111,7 @@ class CatalogFlow:
 
     async def all(self, turn: Turn, data: str) -> None:
         del data
-        await self._show_all(turn, None)
+        await self._show_all(turn)
 
     async def category(self, turn: Turn, data: str) -> None:
         chosen = find_category(await self._catalog.store_categories(turn.account_id), data[4:])
@@ -130,14 +124,38 @@ class CatalogFlow:
         del data
         session = await self._sessions.get(turn.account_id, turn.update.user.id)
         payload = {} if session is None else session.payload
+        cursors = _cursors(payload)
+        if cursors:
+            next_cursor = str(payload.get("next") or "")
+            if next_cursor:
+                await self._show_all_at(
+                    turn, [*cursors, next_cursor], str(payload.get("sort") or "")
+                )
+            return
         category_id = str(payload.get("category_id") or "")
         if category_id and turn.kind is AccountKind.STORE:
-            categories = await self._catalog.store_categories(turn.account_id)
-            chosen = find_category(categories, category_id)
+            chosen = find_category(
+                await self._catalog.store_categories(turn.account_id), category_id
+            )
             if chosen is not None:
-                await self._show_category(turn, chosen, str(payload.get("cursor") or "") or None)
+                await self._show_category(
+                    turn,
+                    chosen,
+                    str(payload.get("cursor") or "") or None,
+                    str(payload.get("sort") or ""),
+                )
                 return
-        await self._show_all(turn, str(payload.get("cursor") or "") or None)
+        await self._show_all(turn)
+
+    async def previous(self, turn: Turn, data: str) -> None:
+        del data
+        session = await self._sessions.get(turn.account_id, turn.update.user.id)
+        payload = {} if session is None else session.payload
+        cursors = _cursors(payload)
+        if len(cursors) > 1:
+            await self._show_all_at(turn, cursors[:-1], str(payload.get("sort") or ""))
+            return
+        await self.categories(turn, "")
 
     async def product(self, turn: Turn, data: str) -> None:
         product = await self._catalog.product(turn.account_id, turn.kind, data[2:])
@@ -184,52 +202,14 @@ class CatalogFlow:
         return "catalog"
 
     async def add(self, turn: Turn, data: str) -> None:
-        raw = data[4:]
-        ref, _, country = raw.partition(":")
-        product = await self._catalog.product(turn.account_id, turn.kind, ref)
-        if product is None:
-            await notify(turn, "Товар не найден.")
-            return
-        if country:
-            product = await self._catalog.country_product(turn.account_id, turn.kind, ref, country)
-            if product is None:
-                await notify(turn, "Предложение этой страны не найдено.")
-                return
-        change = await self._carts.add(turn.account_id, turn.customer.id, product)
-        favorite = await self._favorites.has(turn.account_id, turn.customer.id, product.ref)
-        notice = f"Доступно {max(0, product.stock)} шт." if change.limited else None
-        text, keyboard = product_card(
-            product, favorite=favorite, added=not change.limited, add_notice=notice
-        )
-        if turn.update.message_id is not None:
-            target = BotTarget(turn.account_id, turn.update.chat_id)
-            await turn.sender.edit(target, turn.update.message_id, text, keyboard)
-            task = asyncio.create_task(
-                self._restore_added(
-                    turn.sender, target, turn.update.message_id, product, favorite=favorite
-                )
-            )
-            _TASKS.add(task)
-            task.add_done_callback(_TASKS.discard)
-            return
-        await reply(turn, text, keyboard)
+        await add_product(turn, self._catalog, self._carts, self._favorites, data)
 
-    async def _restore_added(
-        self,
-        sender: BotSender,
-        target: BotTarget,
-        message_id: int,
-        product: ShopProduct,
-        *,
-        favorite: bool,
-    ) -> None:
-        await asyncio.sleep(ADDED_SECONDS)
-        text, keyboard = product_card(product, favorite=favorite)
-        await sender.edit(target, message_id, text, keyboard)
-
-    async def search(self, turn: Turn, query: str) -> None:
+    async def search(self, turn: Turn, query: str, *, persistent: bool = True) -> None:
         page = await self._catalog.search(turn.account_id, turn.kind, query, limit=PAGE)
-        await self._remember(turn, {"family": "", "category_id": "", "cursor": ""})
+        payload: dict[str, object] = {"family": "", "category_id": "", "cursor": ""}
+        if persistent:
+            payload["search"] = True
+        await self._remember(turn, payload)
         text, keyboard = catalog_page(
             f"Поиск: {query}",
             page.items,
@@ -237,39 +217,51 @@ class CatalogFlow:
             show_categories=await self._categories_visible(turn),
             empty="По запросу ничего не нашлось. Уточните слова, бренд или цену.",
         )
-        await reply(turn, text, keyboard)
+        await reply(turn, text, with_exit(keyboard) if persistent else keyboard)
 
-    async def _show_all(self, turn: Turn, cursor: str | None) -> None:
+    async def _show_all(self, turn: Turn, sort: str = "") -> None:
+        await self._show_all_at(turn, [""], sort)
+
+    async def _show_all_at(self, turn: Turn, cursors: list[str], sort: str) -> None:
         page = await self._catalog.page(
             turn.account_id,
-            CatalogQuery(turn.kind, None, "", cursor, PAGE),
+            CatalogQuery(turn.kind, None, "", cursors[-1] or None, PAGE, sort),
         )
+        kept = _bounded(cursors)
         await self._remember(
             turn,
-            {"family": "", "category_id": "", "sort": "", "cursor": page.next_cursor or ""},
+            {
+                "family": "",
+                "category_id": "",
+                "sort": sort,
+                "cursor": page.next_cursor or "",
+                "cursors": kept,
+                "next": page.next_cursor or "",
+            },
         )
         text, keyboard = catalog_page(
             "Все товары",
             page.items,
             has_next=page.next_cursor is not None,
-            show_categories=await self._categories_visible(turn),
+            show_sort=True,
+            all_products=True,
         )
         await reply(turn, text, keyboard)
 
     async def _show_category(
-        self, turn: Turn, category: StorefrontCategory, cursor: str | None
+        self, turn: Turn, category: StorefrontCategory, cursor: str | None, sort: str = ""
     ) -> None:
         categories = await self._catalog.store_categories(turn.account_id)
         page = await self._catalog.page(
             turn.account_id,
-            CatalogQuery(turn.kind, category.name, "", cursor, PAGE),
+            CatalogQuery(turn.kind, category.name, "", cursor, PAGE, sort),
         )
         await self._remember(
             turn,
             {
                 "family": "",
                 "category_id": str(category.id),
-                "sort": "",
+                "sort": sort,
                 "cursor": page.next_cursor or "",
             },
         )
@@ -282,3 +274,23 @@ class CatalogFlow:
         if turn.kind is not AccountKind.STORE:
             return True
         return bool(await self._catalog.store_categories(turn.account_id))
+
+
+def _cursors(payload: dict[str, object]) -> list[str]:
+    raw = payload.get("cursors")
+    if not isinstance(raw, list):
+        return []
+    return _bounded([item for item in raw if isinstance(item, str)])
+
+
+def _bounded(cursors: list[str]) -> list[str]:
+    kept: list[str] = []
+    size = 0
+    for value in reversed(cursors):
+        if len(kept) >= MAX_CURSORS:
+            break
+        if kept and size + len(value) > MAX_CURSOR_CHARS:
+            break
+        kept.append(value)
+        size += len(value)
+    return list(reversed(kept))

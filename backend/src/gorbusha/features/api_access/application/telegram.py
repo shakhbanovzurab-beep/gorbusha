@@ -178,7 +178,8 @@ class Telegram:
             TenancyScope(access.user_id, access.account_id), read_only=True
         ) as session:
             row = await session.get(TelegramConnectionRecord, access.account_id)
-            token = self._token(row)
+            cipher = None if row is None else row.token_ciphertext
+        token = self._secrets.decrypt(cipher) if cipher is not None else None
         if token is not None:
             with suppress(TelegramRefusedError):
                 await self._bot.delete_webhook(token)
@@ -225,7 +226,8 @@ class Telegram:
             )
         seen = 0
         for row in rows:
-            token = self._token(row)
+            cipher = row.token_ciphertext
+            token = None if cipher is None else self._secrets.decrypt(cipher)
             if token is None:
                 continue
             if row.account_id not in self._menu_synced:
@@ -374,6 +376,33 @@ class Telegram:
             return
         self._menu_synced.add(account_id)
 
+    async def send_document(
+        self, target: BotTarget, filename: str, content: bytes, caption: str = ""
+    ) -> bool:
+        found = await self._find(target.account_id)
+        if found is None:
+            return False
+        token = self._token_from_dict(found.row)
+        if token is None:
+            return False
+        try:
+            await self._bot.send_document(token, str(target.chat_id), filename, content, caption)
+        except TelegramRefusedError:
+            return False
+        return True
+
+    async def download_document(self, account_id: UUID, file_id: str) -> bytes | None:
+        found = await self._find(account_id)
+        if found is None:
+            return None
+        token = self._token_from_dict(found.row)
+        if token is None:
+            return None
+        try:
+            return await self._bot.download_file(token, file_id)
+        except TelegramRefusedError:
+            return None
+
     async def _remember(self, org_id: UUID, update_id: int) -> None:
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             record = await session.get(TelegramConnectionRecord, org_id)
@@ -401,11 +430,6 @@ class Telegram:
         if row is not None:
             return _Found(dict(row))
         return None
-
-    def _token(self, row: TelegramConnectionRecord | None) -> str | None:
-        if row is None or row.token_ciphertext is None:
-            return None
-        return self._secrets.decrypt(row.token_ciphertext)
 
     def _token_from_dict(self, row: dict[str, Any]) -> str | None:
         cipher = row.get("token_ciphertext")

@@ -19,6 +19,16 @@ class BotUser:
 
 
 @dataclass(frozen=True, slots=True)
+class BotDocument:
+    """A file sent to the bot in a private chat."""
+
+    file_id: str
+    file_name: str | None = None
+    mime_type: str | None = None
+    file_size: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class BotUpdate:
     """One update already verified by the connection: a message or a button callback."""
 
@@ -32,6 +42,7 @@ class BotUpdate:
     message_id: int | None = None
     phone: str | None = None
     bot_username: str | None = None
+    document: BotDocument | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +106,16 @@ class BotSender(Protocol):
 
     async def sync_menu(self, account_id: UUID) -> None:
         """Update the connected bot's native command menu for its current mode."""
+        ...
+
+    async def send_document(
+        self, target: BotTarget, filename: str, content: bytes, caption: str = ""
+    ) -> bool:
+        """Send a file to the chat; False when the bot cannot deliver it."""
+        ...
+
+    async def download_document(self, account_id: UUID, file_id: str) -> bytes | None:
+        """Download a document received by the account's bot, or None on failure."""
         ...
 
 

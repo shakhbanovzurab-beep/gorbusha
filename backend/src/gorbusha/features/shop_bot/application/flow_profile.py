@@ -2,6 +2,7 @@
 
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.customers import CustomerFacts, ShopCustomers
+from gorbusha.features.shop_bot.application.menu_screens import main_menu
 from gorbusha.features.shop_bot.application.profile_screens import (
     FIELDS,
     missing_field,
@@ -10,7 +11,6 @@ from gorbusha.features.shop_bot.application.profile_screens import (
     profile_prompt,
 )
 from gorbusha.features.shop_bot.application.reply import reply, send
-from gorbusha.features.shop_bot.application.screens import main_menu
 from gorbusha.features.shop_bot.application.sessions import SessionFacts, ShopSessions
 from gorbusha.features.shop_bot.domain.shop import (
     clean_name,

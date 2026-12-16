@@ -205,6 +205,7 @@ async def submit(sc: Showcase, step: Step) -> None:
         callback_data=step.callback,
         message_id=step.message_id,
         bot_username=step.bot_username,
+        document=step.document,
     )
     handled = await sc.handler.handle(sc.account, update, sc.sender)
     assert handled is True

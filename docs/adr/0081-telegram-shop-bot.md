@@ -133,6 +133,29 @@
   parent. A leaf category shows its products directly; an empty category shows its
   subcategories or «В этой категории пока нет товаров». Suppliers keep model-line families.
 
+## Amendment 2026-12-16 — Wide menu, persistent search, sorting and Excel
+
+- **Wide buttons:** the main menu, category lists and model lines are one button per row;
+  the menu gains «Скачать» and «Загрузить из Excel».
+- **Persistent search:** «Поиск» and `/search` show «Напишите название, бренд или модель —
+  найдём в каталоге!» and treat every following plain text message as the next query
+  until «Выйти из поиска», a slash command, a document or a callback to another section.
+  The mode stores `search: true` in the existing `browse` session payload; product cards,
+  add-to-cart and favorite toggles keep it.
+- **Price sorting:** catalogue pages offer «Цена ↓» / «Цена ↑». `STORE_ASSORTMENT.storefront`
+  accepts `sort=asc|desc` and returns price-ordered cursor pages; supplier all-products and
+  family pages sort by price in `shop_bot`.
+- **All products navigation:** «Все товары» replaces «Категории» and «Ещё» with «⬅️ Назад»
+  and «Вперёд ➡️»; the session carries a bounded cursor history so Back walks previous
+  pages and then returns to the categories.
+- **Excel exchange:** `shop_bot` builds an `.xlsx` with one sheet per brand (supplier
+  brand, derived brand for store goods, else «Другое») and selection/quantity columns.
+  Uploaded workbooks are read in a thread, guarded by size and uncompressed-size limits,
+  matched by SKU/name/brand against the live catalogue, checked against live stock and
+  the existing basket, added to the basket at the current price, and reported row by row.
+  `api_access` exposes Telegram `sendDocument` and `getFile` through `BotSender`. No
+  database migration is needed.
+
 ## Consequences
 
 - New tables `shop_bot_settings`, `shop_customers`, `shop_carts`, `shop_cart_items`,

@@ -18,17 +18,6 @@ from gorbusha.features.shop_bot.domain.shop import (
 BACK: Final = BotButton("← Назад", data="menu")
 
 
-def main_menu(settings: SettingsFacts) -> tuple[str, BotKeyboard]:
-    text = escape(settings.description) if settings.description else "🛍️"
-    keyboard = (
-        (BotButton("Каталог", data="catalog"), BotButton("Поиск", data="search")),
-        (BotButton("Избранное", data="favorites"), BotButton("Корзина", data="cart")),
-        (BotButton("Мои заказы", data="orders"), BotButton("Связаться", data="contact")),
-        (BotButton("Мои данные", data="profile"),),
-    )
-    return text, keyboard
-
-
 def categories(
     categories: tuple[str, ...],
     *,
@@ -36,16 +25,12 @@ def categories(
     title: str = "Каталог",
     prompt: str = "Выберите категорию:",
 ) -> tuple[str, BotKeyboard]:
-    rows: list[list[BotButton]] = []
-    items = categories
-    for index in range(0, len(items), 2):
-        row = [
-            BotButton(item[:60], data=f"{prefix}:{offset}")
-            for offset, item in enumerate(items[index : index + 2], start=index)
-        ]
-        rows.append(row)
-    rows.append([BotButton("Все товары", data="all"), BACK])
+    rows: list[list[BotButton]] = [
+        [BotButton(item[:60], data=f"{prefix}:{index}")] for index, item in enumerate(categories)
+    ]
+    rows.append([BotButton("Все товары", data="all")])
     rows.append([BotButton("Поиск", data="search"), BotButton("Корзина", data="cart")])
+    rows.append([BACK])
     return f"<b>{title}</b>\n\n{prompt}", tuple(tuple(row) for row in rows)
 
 
@@ -56,6 +41,7 @@ def catalog_page(  # noqa: PLR0913 — the screen names every switch of the cata
     has_next: bool,
     show_categories: bool = True,
     show_sort: bool = False,
+    all_products: bool = False,
     empty: str = "В этой категории пока нет товаров.",
 ) -> tuple[str, BotKeyboard]:
     if not products:
@@ -75,19 +61,16 @@ def catalog_page(  # noqa: PLR0913 — the screen names every switch of the cata
         label = f"{product.name} — {money(product.price)} ₽"
         rows.append([BotButton(label[:64], data=f"p:{product.ref}")])
     navigation: list[BotButton] = []
-    if show_categories:
+    if all_products:
+        navigation.append(BotButton("⬅️ Назад", data="prev"))
+    elif show_categories:
         navigation.append(BotButton("Категории", data="catalog"))
     if has_next:
-        navigation.append(BotButton("Ещё →", data="next"))
+        navigation.append(BotButton("Вперёд ➡️" if all_products else "Ещё →", data="next"))
     if navigation:
         rows.append(navigation)
-    rows.append(
-        [
-            BotButton("Корзина", data="cart"),
-            BotButton("Поиск", data="search"),
-            BACK,
-        ]
-    )
+    rows.append([BotButton("Корзина", data="cart"), BotButton("Поиск", data="search")])
+    rows.append([BACK])
     return f"<b>{escape(title)}</b>", tuple(tuple(row) for row in rows)
 
 

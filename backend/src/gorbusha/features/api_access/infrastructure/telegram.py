@@ -36,6 +36,13 @@ class TelegramBot(Protocol):
         self, token: str, callback_id: str, text: str | None = None
     ) -> None: ...
     async def get_updates(self, token: str, offset: int) -> list[dict[str, Any]]: ...
+    async def send_document(
+        self, token: str, chat_id: str, filename: str, content: bytes, caption: str = ""
+    ) -> None: ...
+    async def download_file(self, token: str, file_id: str) -> bytes: ...
+
+
+FILE_TIMEOUT = 60.0
 
 
 class TelegramHttp:
@@ -123,6 +130,48 @@ class TelegramHttp:
             token, "getUpdates", {"offset": offset, "timeout": 0, "limit": 50}
         )
         return result if isinstance(result, list) else []
+
+    async def send_document(
+        self, token: str, chat_id: str, filename: str, content: bytes, caption: str = ""
+    ) -> None:
+        data: dict[str, str] = {"chat_id": chat_id}
+        if caption:
+            data["caption"] = caption[:1024]
+            data["parse_mode"] = "HTML"
+        files = {
+            "document": (
+                filename,
+                content,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+        }
+        try:
+            response = await self._client.post(
+                f"{self._base}/bot{token}/sendDocument",
+                data=data,
+                files=files,
+                timeout=FILE_TIMEOUT,
+            )
+            answer = response.json()
+        except (httpx.HTTPError, ValueError) as error:
+            raise TelegramRefusedError from error
+        if not response.is_success or not isinstance(answer, dict) or not answer.get("ok"):
+            raise TelegramRefusedError
+
+    async def download_file(self, token: str, file_id: str) -> bytes:
+        result = await self._call(token, "getFile", {"file_id": file_id})
+        path = result.get("file_path") if isinstance(result, dict) else None
+        if not isinstance(path, str) or not path:
+            raise TelegramRefusedError
+        try:
+            response = await self._client.get(
+                f"{self._base}/file/bot{token}/{path}", timeout=FILE_TIMEOUT
+            )
+        except httpx.HTTPError as error:
+            raise TelegramRefusedError from error
+        if not response.is_success:
+            raise TelegramRefusedError
+        return response.content
 
     async def _call(self, token: str, method: str, body: dict[str, Any]) -> object:
         try:

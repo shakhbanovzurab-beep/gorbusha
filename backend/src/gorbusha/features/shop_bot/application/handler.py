@@ -11,11 +11,14 @@ from gorbusha.features.shop_bot.application.flow_assistant import AssistantFlow,
 from gorbusha.features.shop_bot.application.flow_cart import CartFlow
 from gorbusha.features.shop_bot.application.flow_catalog import CatalogFlow
 from gorbusha.features.shop_bot.application.flow_checkout import CheckoutFlow
+from gorbusha.features.shop_bot.application.flow_excel import ExcelFlow
 from gorbusha.features.shop_bot.application.flow_favorites import FavoriteFlow
 from gorbusha.features.shop_bot.application.flow_manager import ManagerFlow
 from gorbusha.features.shop_bot.application.flow_profile import ProfileFlow
+from gorbusha.features.shop_bot.application.menu_screens import main_menu
 from gorbusha.features.shop_bot.application.reply import reply
-from gorbusha.features.shop_bot.application.screens import contact, customer_orders, main_menu
+from gorbusha.features.shop_bot.application.screens import contact, customer_orders
+from gorbusha.features.shop_bot.application.search_mode import is_searching, preserves_search
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
 from gorbusha.features.shop_bot.contracts.bot import (
     BotButton,
@@ -52,6 +55,7 @@ class ShopHandler:
         )
         self._profile = ProfileFlow(parts.customers, parts.sessions)
         self._manager = ManagerFlow(parts.orders)
+        self._excel = ExcelFlow(parts.catalog, parts.carts)
         self._assistant = AssistantFlow(
             AssistantParts(
                 parts.assistant,
@@ -77,7 +81,11 @@ class ShopHandler:
             await self._callback(turn)
             return True
         if self._private(update, settings):
-            await self._message(turn)
+            if update.document is not None and update.chat_type == "private":
+                await self._sessions.clear(turn.account_id, turn.update.user.id)
+                await self._excel.receive(turn, update.document)
+            else:
+                await self._message(turn)
         return True
 
     async def menu_commands(self, account_id: UUID) -> tuple[BotCommand, ...] | None:
@@ -113,21 +121,32 @@ class ShopHandler:
         if session is not None and session.state.startswith("profile_"):
             await self._profile.step(turn, session)
             return
-        if session is not None and session.state == "ai":
-            await self._assistant.question(turn, text)
-            return
         if text.startswith("/") or not text:
             await self._menu(turn, "")
-        else:
-            await self._catalog.search(turn, text)
+            return
+        if is_searching(session):
+            if self._assistant.active(turn):
+                await self._assistant.question(turn, text)
+            else:
+                await self._catalog.search(turn, text, persistent=True)
+            return
+        await self._catalog.search(turn, text, persistent=False)
 
     async def _callback(self, turn: Turn) -> None:
         data = turn.update.callback_data or ""
+        if not preserves_search(data):
+            session = await self._sessions.get(turn.account_id, turn.update.user.id)
+            if is_searching(session):
+                await self._sessions.clear(turn.account_id, turn.update.user.id)
         exact = {
             "menu": self._menu,
             "catalog": self._catalog.catalog,
             "all": self._catalog.all,
+            "prev": self._catalog.previous,
             "search": self._ask_search,
+            "search:exit": self._search_exit,
+            "download": self._excel.download,
+            "upload": self._excel.upload,
             "categories": self._catalog.catalog,
             "next": self._catalog.next,
             "cart": self._cart.cart,
@@ -168,6 +187,10 @@ class ShopHandler:
         await self._sessions.clear(turn.account_id, turn.update.user.id)
         text, keyboard = main_menu(turn.settings)
         await reply(turn, text, keyboard)
+
+    async def _search_exit(self, turn: Turn, data: str) -> None:
+        del data
+        await self._menu(turn, "")
 
     async def _noop(self, turn: Turn, data: str) -> None:
         del turn, data

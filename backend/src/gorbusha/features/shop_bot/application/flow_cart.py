@@ -7,9 +7,9 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
+from gorbusha.features.shop_bot.application.menu_screens import main_menu
 from gorbusha.features.shop_bot.application.reply import notify, reply
 from gorbusha.features.shop_bot.application.screens import cart as cart_screen
-from gorbusha.features.shop_bot.application.screens import main_menu
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget
 from gorbusha.features.shop_bot.domain.shop import cart_total

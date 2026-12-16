@@ -2,7 +2,12 @@
 
 from typing import Any
 
-from gorbusha.features.shop_bot.contracts.bot import BotKeyboard, BotUpdate, BotUser
+from gorbusha.features.shop_bot.contracts.bot import (
+    BotDocument,
+    BotKeyboard,
+    BotUpdate,
+    BotUser,
+)
 
 
 def bot_update(update: dict[str, Any], bot_username: str | None = None) -> BotUpdate | None:
@@ -41,6 +46,7 @@ def bot_update(update: dict[str, Any], bot_username: str | None = None) -> BotUp
         user = {"id": chat["id"]}
     text = incoming.get("text")
     phone = contact.get("phone_number")
+    document = _document(_dict(incoming.get("document")))
     return BotUpdate(
         update_id=update_id,
         chat_id=chat["id"],
@@ -49,6 +55,22 @@ def bot_update(update: dict[str, Any], bot_username: str | None = None) -> BotUp
         text=text if isinstance(text, str) else None,
         phone=phone if isinstance(phone, str) else None,
         bot_username=bot_username,
+        document=document,
+    )
+
+
+def _document(value: dict[str, Any]) -> BotDocument | None:
+    file_id = value.get("file_id")
+    if not isinstance(file_id, str) or not file_id:
+        return None
+    file_name = value.get("file_name")
+    mime_type = value.get("mime_type")
+    file_size = value.get("file_size")
+    return BotDocument(
+        file_id=file_id,
+        file_name=file_name if isinstance(file_name, str) else None,
+        mime_type=mime_type if isinstance(mime_type, str) else None,
+        file_size=file_size if isinstance(file_size, int) else None,
     )
 
 

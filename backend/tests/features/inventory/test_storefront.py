@@ -70,6 +70,46 @@ async def test_empty_categories_fall_back_to_sellable_product_categories(
     assert fallback[0].parent_id is None
 
 
+async def test_the_storefront_sorts_by_price_with_cursor_pages(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, _, _ = await seed(db)
+    service = products(db)
+    categories = StoreCategories(db.transactions)
+    reader = StoreAssortmentReader(service, categories)
+    await categories.create(store, "Смартфоны")
+    for sku, name, price in (
+        ("M-3", "Gamma", "300"),
+        ("M-1", "Alpha", "100"),
+        ("M-2", "Beta", "200"),
+    ):
+        await service.create_manual(
+            store,
+            ManualDraft(
+                sku=sku,
+                name=name,
+                category="Смартфоны",
+                purchase_price=Decimal("50"),
+                retail_price=Decimal(price),
+                stock=2,
+            ),
+        )
+
+    first = await reader.storefront(store, category="Смартфоны", sort="asc", limit=2)
+    second = await reader.storefront(
+        store, category="Смартфоны", sort="asc", limit=2, cursor=first.next_cursor
+    )
+    top = await reader.storefront(store, category="Смартфоны", sort="desc", limit=2)
+
+    assert [item.name for item in first.items] == ["Alpha", "Beta"]
+    assert first.next_cursor is not None
+    assert [item.name for item in second.items] == ["Gamma"]
+    assert second.next_cursor is None
+    assert [item.name for item in top.items] == ["Gamma", "Beta"]
+    assert top.next_cursor is not None
+
+
 async def test_the_storefront_category_includes_its_subcategories(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:

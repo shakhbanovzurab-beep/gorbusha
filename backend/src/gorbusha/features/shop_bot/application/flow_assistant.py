@@ -10,10 +10,14 @@ from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.customers import ShopCustomers
 from gorbusha.features.shop_bot.application.reply import reply, send
 from gorbusha.features.shop_bot.application.screens import ai_answer, ai_consent
+from gorbusha.features.shop_bot.application.search_mode import (
+    EXIT_KEYBOARD,
+    SEARCH_PROMPT,
+    with_exit,
+)
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 
 CONSENT = "ai:yes"
-SEARCH_PROMPT = "Напишите, что ищете — найду по каталогу и с помощью AI."
 CANDIDATES = 24
 
 
@@ -38,17 +42,26 @@ class AssistantFlow:
         self._limiter = parts.limiter
         self._daily = parts.daily
 
+    def active(self, turn: Turn) -> bool:
+        """Whether a search query should go through the model."""
+        return (
+            self._assistant is not None
+            and self._assistant.configured
+            and turn.customer.ai_consented
+        )
+
     async def search(self, turn: Turn) -> None:
-        """The menu's search: lexical first, the model widens the net when configured."""
-        if self._assistant is None or not self._assistant.configured:
-            await self._sessions.set(turn.account_id, turn.update.user.id, "browse")
-            await send(turn, "Напишите, что ищете: товар, бренд или «до 20000».")
-            return
-        if not turn.customer.ai_consented:
+        """Enter the persistent search mode; the model widens the net when configured."""
+        await self._sessions.set(turn.account_id, turn.update.user.id, "browse", {"search": True})
+        if (
+            self._assistant is not None
+            and self._assistant.configured
+            and not turn.customer.ai_consented
+        ):
             text, keyboard = ai_consent()
             await reply(turn, text, keyboard)
             return
-        await self._question_mode(turn, SEARCH_PROMPT)
+        await self._question_mode(turn)
 
     async def ask(self, turn: Turn, data: str) -> None:
         del data
@@ -71,6 +84,7 @@ class AssistantFlow:
         if self._assistant is None or not self._assistant.configured:
             await send(turn, "Ассистент пока не настроен.")
             return
+        await self._sessions.set(turn.account_id, turn.update.user.id, "browse", {"search": True})
         if not await self._limiter_allowed(turn):
             await send(turn, "Слишком много запросов к AI. Попробуйте позже.")
             return
@@ -88,19 +102,15 @@ class AssistantFlow:
             question=text,
             products=products,
         )
-        # Состояние снимается после ответа: сбой модели оставляет режим ассистента для повтора.
-        await self._sessions.clear(turn.account_id, turn.update.user.id)
         if answer is None:
             await send(turn, "Ассистент временно недоступен. Попробуйте поиск.")
             return
         text_out, keyboard = ai_answer(answer, products)
-        await reply(turn, text_out, keyboard)
+        await reply(turn, text_out, with_exit(keyboard))
 
-    async def _question_mode(
-        self, turn: Turn, prompt: str = "Напишите, что ищете: товар, бренд или задачу."
-    ) -> None:
-        await self._sessions.set(turn.account_id, turn.update.user.id, "ai")
-        await send(turn, prompt)
+    async def _question_mode(self, turn: Turn, prompt: str = SEARCH_PROMPT) -> None:
+        await self._sessions.set(turn.account_id, turn.update.user.id, "browse", {"search": True})
+        await send(turn, prompt, EXIT_KEYBOARD)
 
     async def _limiter_allowed(self, turn: Turn) -> bool:
         if self._limiter is None:

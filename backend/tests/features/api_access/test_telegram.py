@@ -50,6 +50,8 @@ class Bot:
         self.deleted = False
         self.commands: tuple[BotCommand, ...] | None = None
         self.menu_button = False
+        self.documents: list[tuple[str, str, str, bytes, str]] = []
+        self.files: dict[str, bytes] = {}
 
     async def get_me(self, token: str) -> str:
         del token
@@ -105,6 +107,15 @@ class Bot:
     async def get_updates(self, token: str, offset: int) -> list[dict[str, Any]]:
         del token, offset
         return []
+
+    async def send_document(
+        self, token: str, chat_id: str, filename: str, content: bytes, caption: str = ""
+    ) -> None:
+        self.documents.append((token, chat_id, filename, content, caption))
+
+    async def download_file(self, token: str, file_id: str) -> bytes:
+        del token
+        return self.files.get(file_id, b"")
 
 
 def box() -> SecretBox:

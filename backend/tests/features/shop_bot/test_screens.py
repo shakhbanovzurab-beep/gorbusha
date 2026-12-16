@@ -5,12 +5,12 @@ from decimal import Decimal
 
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.families import details_of, family_of
+from gorbusha.features.shop_bot.application.menu_screens import main_menu
 from gorbusha.features.shop_bot.application.screens import (
     ai_answer,
     catalog_page,
     contact,
     country_flag,
-    main_menu,
     product_card,
 )
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
@@ -76,6 +76,29 @@ def test_a_category_page_offers_price_sorting() -> None:
     assert [button.data for button in keyboard[0]] == ["sort:desc", "sort:asc"]
 
 
+def test_the_all_products_page_has_back_and_forward_navigation() -> None:
+    _, keyboard = catalog_page(
+        "Все товары",
+        (SHOP_PRODUCT,),
+        has_next=True,
+        show_sort=True,
+        all_products=True,
+    )
+
+    assert _labels(keyboard) == [
+        "Цена ↓",
+        "Цена ↑",
+        "Phone — 1 000 ₽",
+        "⬅️ Назад",
+        "Вперёд ➡️",
+        "Корзина",
+        "Поиск",
+        "← Назад",
+    ]
+    nav = keyboard[2]
+    assert [button.data for button in nav] == ["prev", "next"]
+
+
 def test_a_country_flag_and_the_card_render_from_the_product() -> None:
     assert country_flag("KZ") == "🇰🇿"
     assert country_flag("AE") == "🇦🇪"
@@ -112,9 +135,13 @@ def test_the_menu_has_no_bot_title_and_contact_is_formatted_with_emoji() -> None
         "Избранное",
         "Корзина",
         "Мои заказы",
-        "Связаться",
         "Мои данные",
+        "Связаться",
+        "Скачать",
+        "Загрузить из Excel",
     ]
+    assert all(len(row) == 1 for row in keyboard)
+    assert {button.data for row in keyboard for button in row} >= {"download", "upload"}
     empty_menu, _ = main_menu(replace(SETTINGS, description=""))
     assert empty_menu == "🛍️"
 

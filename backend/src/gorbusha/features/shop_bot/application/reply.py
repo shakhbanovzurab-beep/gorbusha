@@ -17,8 +17,8 @@ async def reply(turn: Turn, text: str, keyboard: BotKeyboard = ()) -> None:
         await turn.sender.send(BotTarget(turn.account_id, turn.update.chat_id), text, keyboard)
 
 
-async def send(turn: Turn, text: str) -> None:
-    await turn.sender.send(BotTarget(turn.account_id, turn.update.chat_id), text)
+async def send(turn: Turn, text: str, keyboard: BotKeyboard = ()) -> None:
+    await turn.sender.send(BotTarget(turn.account_id, turn.update.chat_id), text, keyboard)
 
 
 async def notify(turn: Turn, text: str) -> None:

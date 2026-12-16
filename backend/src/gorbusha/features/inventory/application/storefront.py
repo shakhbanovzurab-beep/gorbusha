@@ -1,10 +1,13 @@
 """The public projection of a store's assortment for the Telegram showcase."""
 
-from decimal import Decimal
+import base64
+import binascii
+import json
+from decimal import Decimal, InvalidOperation
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from gorbusha.core.search import SearchQuery, matches_tokens, parse_search
-from gorbusha.features.inventory.application.assortment import AssortmentFilters, page_of
+from gorbusha.features.inventory.application.assortment import MAX_LIMIT, AssortmentFilters, page_of
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.category_tree import CategoryNode, subtree_keys
 from gorbusha.features.inventory.application.products import StoreProducts
@@ -23,12 +26,13 @@ class StoreAssortmentReader:
         self._products = products
         self._categories = categories
 
-    async def storefront(
+    async def storefront(  # noqa: PLR0913 — every storefront filter is named
         self,
         org_id: UUID,
         *,
         query: str = "",
         category: str | None = None,
+        sort: str = "",
         cursor: str | None = None,
         limit: int = 50,
     ) -> StorefrontPage:
@@ -42,8 +46,11 @@ class StoreAssortmentReader:
         visible = [
             item for item in items if _matches(item, search) and _in_category(item, category, scope)
         ]
-        filters = AssortmentFilters(query="", stock="all", limit=limit, cursor=cursor)
-        page, next_cursor = page_of(visible, filters)
+        if sort in {"asc", "desc"}:
+            page, next_cursor = _price_page(visible, sort, limit, cursor)
+        else:
+            filters = AssortmentFilters(query="", stock="all", limit=limit, cursor=cursor)
+            page, next_cursor = page_of(visible, filters)
         return StorefrontPage(tuple(_product(item) for item in page), next_cursor)
 
     async def by_ref(self, org_id: UUID, ref: str) -> StorefrontProduct | None:
@@ -67,6 +74,55 @@ class StoreAssortmentReader:
 
 def _fallback_category_id(org_id: UUID, name: str) -> UUID:
     return uuid5(NAMESPACE_URL, f"gorbusha:store-category:{org_id}:{name.casefold()}")
+
+
+def _price_page(
+    items: list[AssortmentItem], sort: str, limit: int, cursor: str | None
+) -> tuple[tuple[AssortmentItem, ...], str | None]:
+    size = max(1, min(limit, MAX_LIMIT))
+    reverse = sort == "desc"
+    ordered = sorted(items, key=_price_key, reverse=reverse)
+    after = _decode_price_cursor(cursor)
+    if after is not None:
+        ordered = [
+            item
+            for item in ordered
+            if item.retail_price is not None
+            and (_price_key(item) < after if reverse else _price_key(item) > after)
+        ]
+    page = ordered[:size]
+    next_cursor = _encode_price_cursor(page[-1]) if len(ordered) > size and page else None
+    return tuple(page), next_cursor
+
+
+def _price_key(item: AssortmentItem) -> tuple[Decimal, str, str, str]:
+    return (
+        item.retail_price or Decimal("0"),
+        item.name.casefold(),
+        item.sku.casefold(),
+        str(item.product_id or item.id or ""),
+    )
+
+
+def _encode_price_cursor(item: AssortmentItem) -> str:
+    price, name, sku, ref = _price_key(item)
+    raw = json.dumps([str(price), name, sku, ref], ensure_ascii=False)
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _decode_price_cursor(value: str | None) -> tuple[Decimal, str, str, str] | None:
+    if not value:
+        return None
+    try:
+        raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode()
+        parsed = json.loads(raw)
+        if not isinstance(parsed, list) or len(parsed) != 4:
+            return None
+        if not all(isinstance(part, str) for part in parsed):
+            return None
+        return Decimal(parsed[0]), parsed[1], parsed[2], parsed[3]
+    except ValueError, InvalidOperation, binascii.Error:
+        return None
 
 
 def _sellable(items: tuple[AssortmentItem, ...]) -> tuple[AssortmentItem, ...]:

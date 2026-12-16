@@ -37,8 +37,10 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
         "Избранное",
         "Корзина",
         "Мои заказы",
-        "Связаться",
         "Мои данные",
+        "Связаться",
+        "Скачать",
+        "Загрузить из Excel",
     ]
     assert all(
         "ТехноМир" not in text and "Выберите раздел" not in text
@@ -100,7 +102,8 @@ async def test_search_favorites_and_the_contact_section_are_in_the_menu(
     buyer = BotUser(556, "buyer2", "Пётр")
     next_id = await onboard(sc, buyer, 1)
     await submit(sc, Step(556, buyer, next_id, callback="search", message_id=1))
-    assert any("Напишите, что ищете" in text for _, text in sc.sender.sent)
+    assert sc.sender.sent[-1][1] == "Напишите название, бренд или модель — найдём в каталоге!"
+    assert labels(sc.sender.keyboards[-1]) == ["Выйти из поиска"]
     await submit(sc, Step(556, buyer, next_id + 1, callback="fav:+:p1", message_id=1))
     assert "В избранном" in labels(sc.sender.keyboards[-1])
     await submit(sc, Step(556, buyer, next_id + 2, callback="favorites", message_id=1))
@@ -163,5 +166,7 @@ async def test_the_ai_assistant_asks_for_consent_and_answers(
     await submit(sc, Step(557, buyer, next_id, callback="ai", message_id=1))
     assert "Ассистент" in sc.sender.edited[-1][1]
     await submit(sc, Step(557, buyer, next_id + 1, callback="ai:yes", message_id=1))
+    assert sc.sender.sent[-1][1] == "Напишите название, бренд или модель — найдём в каталоге!"
     await submit(sc, Step(557, buyer, next_id + 2, text="телефон до 2000"))
     assert any("Рекомендую <b>Phone</b> за 1000 рублей." in text for _, text in sc.sender.sent)
+    assert labels(sc.sender.keyboards[-1])[-1] == "Выйти из поиска"

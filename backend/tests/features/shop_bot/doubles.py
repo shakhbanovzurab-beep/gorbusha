@@ -17,7 +17,12 @@ from gorbusha.features.inventory.contracts.assortment import (
     StorefrontProduct,
 )
 from gorbusha.features.shop_bot.application.store_categories import subtree_names
-from gorbusha.features.shop_bot.contracts.bot import BotKeyboard, BotTarget, BotUser
+from gorbusha.features.shop_bot.contracts.bot import (
+    BotDocument,
+    BotKeyboard,
+    BotTarget,
+    BotUser,
+)
 
 MANAGER_CHAT = 999_000_001
 PRODUCT = StorefrontProduct("p1", "A-1", "Phone", "phones", Decimal("1000"), 5, Decimal("700"))
@@ -33,6 +38,7 @@ class Step:
     callback: str | None = None
     message_id: int | None = None
     bot_username: str | None = "shop_bot"
+    document: BotDocument | None = None
 
 
 class Sender:
@@ -44,6 +50,8 @@ class Sender:
         self.answered: list[str] = []
         self.keyboards: list[BotKeyboard] = []
         self.menu_syncs: list[uuid.UUID] = []
+        self.documents: list[tuple[BotTarget, str, bytes, str]] = []
+        self.downloads: dict[str, bytes] = {}
 
     async def send(self, target: BotTarget, text: str, keyboard: BotKeyboard = ()) -> int | None:
         self.sent.append((target.chat_id, text))
@@ -66,6 +74,24 @@ class Sender:
 
     async def sync_menu(self, account_id: uuid.UUID) -> None:
         self.menu_syncs.append(account_id)
+
+    async def send_document(
+        self, target: BotTarget, filename: str, content: bytes, caption: str = ""
+    ) -> bool:
+        self.documents.append((target, filename, content, caption))
+        return True
+
+    async def download_document(self, account_id: uuid.UUID, file_id: str) -> bytes | None:
+        del account_id
+        return self.downloads.get(file_id)
+
+
+def _offset(cursor: str | None) -> int:
+    try:
+        value = int(cursor or "0")
+    except ValueError:
+        return 0
+    return max(0, value)
 
 
 def test_category(value: str | StorefrontCategory) -> StorefrontCategory:
@@ -93,28 +119,34 @@ class Assortment:
     def set_categories(self, categories: tuple[str | StorefrontCategory, ...]) -> None:
         self.store_categories = tuple(test_category(item) for item in categories)
 
-    async def storefront(
+    async def storefront(  # noqa: PLR0913 — mirrors the storefront filter contract
         self,
         org_id: object,
         *,
         query: str = "",
         category: str | None = None,
+        sort: str = "",
         cursor: str | None = None,
         limit: int = 50,
     ) -> StorefrontPage:
-        del org_id, cursor
-        found = self.products
+        del org_id
+        found = list(self.products)
         if category is not None:
             scope = subtree_names(self.store_categories, category)
-            found = tuple(item for item in found if item.category.strip().casefold() in scope)
+            found = [item for item in found if item.category.strip().casefold() in scope]
         tokens = query.casefold().split()
         if tokens:
-            found = tuple(
+            found = [
                 item
                 for item in found
                 if all(token in f"{item.name} {item.sku}".casefold() for token in tokens)
-            )
-        return StorefrontPage(found[:limit], None)
+            ]
+        if sort in {"asc", "desc"}:
+            found.sort(key=lambda item: (item.price, item.name.casefold()), reverse=sort == "desc")
+        start = _offset(cursor)
+        end = start + limit
+        next_cursor = str(end) if end < len(found) else None
+        return StorefrontPage(tuple(found[start:end]), next_cursor)
 
     async def by_ref(self, org_id: object, ref: str) -> StorefrontProduct | None:
         del org_id
@@ -154,7 +186,10 @@ class SupplierCatalog:
                 for item in items
                 if all(token in f"{item.name} {item.sku}".casefold() for token in tokens)
             ]
-        return OpenProductPage(tuple(items[: filters.limit]), None)
+        start = _offset(filters.cursor)
+        end = start + filters.limit
+        next_cursor = str(end) if end < len(items) else None
+        return OpenProductPage(tuple(items[start:end]), next_cursor)
 
     async def categories(self, org_id: object) -> tuple[str, ...]:
         del org_id
