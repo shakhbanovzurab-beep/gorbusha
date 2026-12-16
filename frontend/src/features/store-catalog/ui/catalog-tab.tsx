@@ -30,6 +30,7 @@ import { ProductsBulkBar } from "./products-bulk-bar";
 import { ProductsResults } from "./products-results";
 import { ProductsStats } from "./products-stats";
 import { ProductsToolbar } from "./products-toolbar";
+import { useBulkOrderAdd } from "./use-bulk-order-add";
 
 /** The market page: every supplier's goods, marked up, filtered and selected for a purchase draft. */
 export function CatalogTab() {
@@ -49,7 +50,6 @@ export function CatalogTab() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [bulkQuantity, setBulkQuantity] = useState(1);
-  const [addingSelected, setAddingSelected] = useState(false);
   const [limit, setLimit] = useState(100);
   const [overlapsOpen, setOverlapsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -107,21 +107,13 @@ export function CatalogTab() {
       .then(() => toast.success(`Добавлено ${quantity} шт. · ${row.best.supplierName}`))
       .catch((error: unknown) => toast.error("Не удалось добавить в заказ", { description: String(error) }));
   };
-  const addSelected = () => {
-    const chosen = visible.filter((row) => selected.has(row.rowKey) && availableForOrder(row));
-    if (chosen.length === 0) {
-      toast.error("Выбранные товары закончились");
-      return;
-    }
-    setAddingSelected(true);
-    void addItems(chosen.map((row) => rowToOrderItem(row, bulkQuantity)))
-      .then(() => {
-        toast.success(`Добавлено позиций: ${chosen.length}`);
-        setSelected(new Set());
-      })
-      .catch((error: unknown) => toast.error("Не удалось добавить в заказ", { description: String(error) }))
-      .finally(() => setAddingSelected(false));
-  };
+  const { pending: addingSelected, addSelected } = useBulkOrderAdd({
+    rows: visible,
+    selected,
+    quantity: bulkQuantity,
+    addItems,
+    setSelected,
+  });
 
   return (
     <div className="flex flex-col gap-3">
