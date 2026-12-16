@@ -34,6 +34,7 @@ from gorbusha.features.agent.infrastructure.person_records import (
     AgentSettingsRecord,
     AgentSkillRecord,
 )
+from gorbusha.features.agent.infrastructure.progress_records import AgentRunProgressRecord
 from gorbusha.features.agent.infrastructure.run_keys import lease_key, person_runs_key, run_keys
 from gorbusha.features.agent.infrastructure.run_records import (
     AgentActionRecord,
@@ -58,6 +59,7 @@ ERASED: Final[tuple[type[ModelBase], ...]] = (
     AgentSkillRecord,
     AgentFeedbackRecord,
     AgentEvalCaseRecord,
+    AgentRunProgressRecord,
     # Картинки рисует только оператор: строк человека в них нет, стираются по его id.
     AgentImageRecord,
 )
@@ -74,6 +76,7 @@ ACCOUNT_DATA: Final = AccountDataSpec(
 KEYS: Final[Mapping[type[ModelBase], str]] = {
     AgentSettingsRecord: "user_id",
     AgentFeedbackRecord: "message_id",
+    AgentRunProgressRecord: "user_id",
 }
 
 
@@ -127,6 +130,9 @@ class AgentAccountData:
             # Сообщения, оценки и случаи уходят с тредами каскадом базы.
             await session.execute(
                 delete(AgentActionRecord).where(AgentActionRecord.user_id == user_id)
+            )
+            await session.execute(
+                delete(AgentRunProgressRecord).where(AgentRunProgressRecord.user_id == user_id)
             )
             await session.execute(
                 delete(AgentToolResultRecord).where(AgentToolResultRecord.user_id == user_id)

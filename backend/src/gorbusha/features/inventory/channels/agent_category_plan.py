@@ -191,7 +191,7 @@ def _plan_rename(
     if clean.casefold() != source.name.casefold() and conflict is not None:
         return ToolError(ToolErrorCode.CONFLICT, {"fields": "new_name"})
     return PlannedEffect(
-        (f"category:{source.name}",),
+        (f"category:{source.name}", f"category:{clean}"),
         {
             "action": "rename",
             "name": source.name,
@@ -243,10 +243,12 @@ async def _plan_bulk(
     )
     payload["entries"] = _entries(items)
     payload["goods"] = len(items)
-    frozen = tuple(str(item.id or item.product_id) for item in items) or (
-        f"category:{source.name}",
-    )
-    return PlannedEffect(frozen, payload, org_id=org)
+    conflicts = [f"good:{item.id or item.product_id}" for item in items]
+    conflicts.append(f"category:{source.name}")
+    destination = payload.get("destination")
+    if isinstance(destination, str) and destination:
+        conflicts.append(f"category:{destination}")
+    return PlannedEffect(tuple(dict.fromkeys(conflicts)), payload, org_id=org)
 
 
 def _bulk_payload(

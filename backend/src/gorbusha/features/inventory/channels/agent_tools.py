@@ -33,7 +33,12 @@ from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.channels.agent_category_tools import category_tools
-from gorbusha.features.inventory.channels.agent_changes import MANUAL, edit_entry, target_of
+from gorbusha.features.inventory.channels.agent_changes import (
+    MANUAL,
+    edit_entry,
+    target_of,
+    targets_for,
+)
 from gorbusha.features.inventory.channels.agent_scope import store_org
 from gorbusha.features.inventory.channels.agent_specs import (
     ADD,
@@ -126,7 +131,7 @@ class _Inventory:
         except ValueError:
             return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "changes"})
         data: dict[str, JsonValue] = {"action": action, "entries": entries, "lines": lines}
-        return PlannedEffect(tuple(str(n) for n in range(len(entries))), data, org_id=org)
+        return PlannedEffect(targets_for(action, entries), data, org_id=org)
 
     async def _frozen(
         self, org: UUID, arguments: object

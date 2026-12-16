@@ -2,6 +2,7 @@
 
 - **Status:** accepted by the owner on 2026-10-08, with ADR 0023–0033. The amendments of [§16](#16-proposed-amendments-to-the-target-architecture) are applied to the [target architecture](../ARCHITECTURE.md). Amended on 2026-10-13 by the [slice map](../../plan/SLICE_MAP.md): the `models` slice is absorbed by `studio` ([ADR 0038](../../adr/0038-feature-slices-derived-from-the-product.md)); Leo is one per person across Personal and every workspace ([ADR 0039](../../adr/0039-one-account-per-person-with-workspaces.md)); package ids S01–S17 are replaced by slice names. Amended on 2026-10-23 by the [`agent` slice plan](../../plan/slices/agent.md) ([ADR 0068](../../adr/0068-leo-agent-slice.md)): sources from tools (§13.2), LangGraph's boundary (§3.3), rules before Jev (§6.3), parts built with their first consumer (§8.2, §8.4, §13.2), feedback and donated evaluation cases (§11.4), the cabinet's renderer (§17 Q-2), and turns run by worker processes of a dedicated `agent` queue, the API only streaming them (§3.1, §11.1, §12). Amended on 2026-10-26 by agent step 11c (agent-derived): donated cases are replayed on the host by `gorbusha agent eval cases replay`, every read audited (§11.4). Amended on 2026-10-26 by the [`decisions` slice plan](../../plan/slices/decisions.md) ([ADR 0069](../../adr/0069-decision-layer-slice.md)): Jev under Leo's cross-border consent while its endpoint stays zero-retention (§6.1, §17 Q-3), the first scope of three points (§6.3), a human reference set (§6.4), records and outcomes (§6.5, §10, §13.1). Amended on 2026-10-27 by the [`memory` slice plan](../../plan/slices/memory.md) ([ADR 0071](../../adr/0071-leo-memory-slice.md)): candidates until `memory.admit` earns auto-save on the person's answers (§6.3, §7.2), per-turn admission and recollections by event (§7.2, §13.1), exact search per person (§7.2), facts that follow their source (§7.2, §10), segment 4's keyed boundary and the trust of a confirmed fact (§7.3, §7.4), the routes (§13.2), no personalization table (§3.3, §7.1).
 - **Amended on 2026-12-14** by [ADR 0098](../../adr/0098-leo-operational-assistant.md): reversible writes of Leo's own clean turns run without a card while the person allows it (§8.4, §9.2; LO-D1); mail and the messenger carry untrusted labels, `message:foreign` added to §7.4's set (LO-D2); segment 4 names the company and its side of the market (§7.3; LO-D3); the catalogue's SQL changes only through a card (LO-D4); the administrator's Leo reads every account's data with each read audited and acts through the admin panel's operations (amends AG-D5; LO-D6).
+- **Amended on 2026-12-16** by [ADR 0101](../../adr/0101-leo-long-turns-and-segmented-progress.md): a long turn runs as bounded worker segments with durable progress in `agent_run_progress`, hands over by `agent.continue_run` and continues after a lost worker; the hard round ceiling is 100 (200 thinking longer), the prompt asks for automatic stage continuation and batching, and reversible writes with disjoint targets run in parallel in model order among conflicts (§5.1–§5.3, §8.3, §10–§12, §20).
 - **Scope:** Leo, the proactive AI agent at the centre of the workspace (brand Gorbusha). The slices `agent`, `decisions`, `memory`, `proactive` and `errands`, and the agent-facing parts of `capture` (voice), `mcp`, `connectors` and `studio` (models and prompts).
 - **Inputs:** [AUDIT.md](AUDIT.md) (the draft's Leo); target architecture §1–§22; the new cabinet design in `frontend/src/features/leo`; the D1 contract (`contracts/draft/`); [Jev](#6-decision-layer-and-jev) public documentation as of 2026-10-08.
 - **Diagram:** [architecture.html](architecture.html) — components and layers, the turn and approval path, the proactive pipeline.
@@ -211,11 +212,11 @@ A **run** is one execution of the agent for one input: a user turn, a background
 
 - One **active run per thread** (lease). A second turn on a busy thread gets `409 thread_busy`, unless it carries `supersede: true`. That flag cancels the running run first, the "stop and send" button. This fixes C2.
 - **At most 2 interactive runs per user** across threads (abuse guard), plus background runs counted separately.
-- Run deadlines:
-  - interactive turn: 180 s;
+- Run deadlines and segments:
+  - an interactive long turn runs as bounded worker segments (soft budget 120 s, hard budget 300 s, each segment task deadline 10 min); a segment past its soft budget hands the same run, stream, lease and fleet count to `agent.continue_run`, whose conditional claim of `agent_run_progress.segment` has exactly one winner; a lost worker's run continues from its durable checkpoint instead of failing `process_lost` (ADR 0101);
   - background run: 300 s;
   - model stream stall: 45 s (§4.3);
-  - read tool: 20 s by default, declared per tool.
+  - per-call deadline: 180 s; read tool: 20 s by default, declared per tool.
 
 ### 5.2 Interactive turn, step by step
 
@@ -224,14 +225,14 @@ A **run** is one execution of the agent for one input: a user turn, a background
 | 1 | Authenticate; build principal (`PrincipalFactory`) | channel | token decode; entitlements from cache (Valkey 1–2 ms) |
 | 2 | Admission: GCRA, quota, abuse, spend reservation (estimate from model and budget) | agent + provider port | Valkey 2 round trips |
 | 3 | Acquire thread lease (`SET NX PX`, renewed every 10 s) | agent | Valkey 1 |
-| 4 | One transaction: insert user message, insert `agent_runs` row, read thread summary + recent window. **Commit before streaming** (§14 rule 1) | agent | home DB 1 transaction (≈ 4 ms EU; ≈ 90–135 ms RU) |
+| 4 | One transaction: insert user message, insert `agent_runs` row and `agent_run_progress` row, read thread summary + recent window. **Commit before streaming** (§14 rule 1) | agent | home DB 1 transaction (≈ 4 ms EU; ≈ 90–135 ms RU) |
 | 5 | Send `run.started{run_id, thread_id, message_id}` | channel | — |
 | 6 | **In parallel:** query embedding (shared by memory and knowledge), memory recall, `decide(turn.route)`, mentions and surface subject digests (batched through owner contracts), attachment digests | context builder | critical path = max(embedding ≈ 150–250 ms, Jev ≈ 160–300 ms) |
 | 7 | Assemble prompt within budget (§7.3); choose model tier | context builder | CPU < 5 ms |
 | 8 | Graph: `model` streams through the provider port → `text.delta`, `step.*` | run graph | provider |
-| 9 | Read tool calls → parallel dispatch with budgets → results (digested over budget) → back to `model` | run graph | tools |
-| 10 | Write tool calls → `propose`: Action Gateway plans the effect, computes the preview, runs `decide(action.friction)`, commits `agent_actions` → `action.proposed` → interrupt | run graph + gateway | 1 transaction + Jev |
-| 11 | Final text → one transaction: assistant message, tool digests, run usage → `run.completed` → release lease | agent | 1 transaction |
+| 9 | Read tool calls → parallel dispatch with budgets → results (digested over budget) → back to `model`; reversible writes with disjoint targets run in parallel by target-key schedule | run graph | tools |
+| 10 | Card writes → `propose`: Action Gateway plans the effect, computes the preview, runs `decide(action.friction)`, commits `agent_actions` → `action.proposed` → interrupt; one card waits at a time in model order | run graph + gateway | 1 transaction + Jev |
+| 11 | Final text → one transaction: assistant message, rounds already written with their checkpoints, run usage, delete `agent_run_progress` → `run.completed` → release lease | agent | 1 transaction |
 | 12 | Outbox event `agent.turn_completed` (ids only) → background: memory admission, compaction, title, sampled online eval | tasks | off path |
 
 The platform overhead budget is steps 1–7 plus 11, about 300 ms for EU users. Steps 6–7 run in parallel. A user who has never written gets no memory recall: a cached "has memories" bit skips the embedding.
@@ -240,7 +241,7 @@ The platform overhead budget is steps 1–7 plus 11, about 300 ms for EU users. 
 
 1. `POST /v1/agent/actions/{id}/approve {nonce, secret?}`. The Action Gateway moves `proposed → approved` with one conditional `UPDATE … WHERE status='proposed' AND nonce=…`, which makes the transition single-winner ([ADR 0025](../../adr/0025-leo-action-gateway.md)).
 2. The gateway executes the items through their slices with idempotency keys `action_id:item` (§8.4). It records the per-item outcome, and the audit goes through the outbox.
-3. If the run's checkpoint is alive, the graph resumes with the results. The model writes the epilogue in the same `run_id`, and the client receives `action.updated` then text.
+3. If the run's checkpoint is alive, the graph resumes with the results. The model writes the epilogue in the same `run_id`, and the client receives `action.updated` then text. The resumed epilogue has its own progress row and may continue across worker segments; its rounds, calls, tokens and time are added to the paused run's row and its answer moves after the server note.
 4. If the checkpoint is gone, the action still executes, because it lives in the DB. The result is appended to the thread as a server message (trusted, structured), and the run is closed `completed` with reason `checkpoint_lost`. Before this design, the same loss restarted the dialogue (§8.1).
 
 ### 5.4 Background runs
@@ -543,10 +544,11 @@ If the model needs more, `load_toolset(name)` adds the schemas for the next roun
 
 - **Reads and egress** run in parallel, at most 8 calls per round; further calls of the round are refused. Each has its own timeout, and its result is capped by `result_budget`. Errors become typed error data the model can explain; a call of a tool not offered, or with arguments its schema refuses, never runs. Calls pass a per-process bulkhead sized below the database pool, so a burst waits for a connection instead of failing for one.
 - **Writes and egress join with their cards**: writes with the Action Gateway (agent step 9a), egress in agent step 13b. An egress call made once the run's taint is external or worse is proposed as a card like a write (one card waits at a time), runs once on approval as the person, and its kept result becomes that call's answer when the epilogue resumes — its sources numbered among the run's, its text wrapped with the tool's label; an untainted run's egress call runs at once.
+- **Parallel writes keep target safety**: card proposals are prepared in model order; reversible changes Leo may make itself run concurrently up to four under the same bulkhead when their namespace, space and target keys are disjoint, while overlapping keys run in call order (`write_schedule.py`). Every call has a stable origin key so a retried round finds its stored action instead of duplicating a card or a change (ADR 0101).
 - **Egress** additionally requires a card when taint ≥ external (§7.4), and is metered.
 - **Rounds:**
-  - soft limit 4: after it, reasoning is forced on and the planner prompt asks to conclude;
-  - hard limit 10: the last round has no tools.
+  - soft limit 4: from the fifth round the prompt reminds the model to stay on task, continue unfinished stages, batch independent calls and answer only when every part is done;
+  - hard safety limit 100 (200 for "Think longer"): the last round has no tools. It is a runaway guard, not a per-turn task stop: a long turn continues across worker segments with its durable checkpoint (ADR 0101).
 - **`finish_reason=length`** is detected. Text is marked truncated; a tool call with truncated JSON is rejected with an error result instead of being executed with `{}` (fixes C6).
 - **External MCP tools** (`mcp`, client side):
   - namespaced `mcp.<server>.<tool>`;
@@ -751,6 +753,7 @@ If any check fails, the errand becomes a **new proposal** delivered to the user,
 | home PostgreSQL | `agent_tool_results` (monthly partitions) | authoritative | home | read for 30 d, partitions dropped after 2 months | — |
 | home PostgreSQL | `agent_feedback`, `agent_eval_cases` (ADR 0068 AG-D13) | authoritative | home | a rating with its answer; a case only with `improve_models` consent, erased with the rating, the consent, the thread or the account, and after 12 months | — |
 | home PostgreSQL | `agent_runs` (partitions) | authoritative telemetry: ids, model, tokens, cost, latencies, outcome, policy versions, the run's final taint (`content.injection`, for memory's admission) | home | 90 d | — |
+| home PostgreSQL | `agent_run_progress` | in-flight durable progress of a running turn: admitted terms, segment, resumed card action, JSON checkpoint (references and answers' numbers; no prompt or tool result text) | home, personal RLS | deleted with its run's end or card pause, with the thread/account; at most 2 MB | — |
 | home PostgreSQL | `agent_actions` | authoritative | home | 30 d after a terminal state; audit stays 12 months | — |
 | home PostgreSQL | `agent_audit` (partitions) | authoritative, append-only | home | 12 months | — |
 | home PostgreSQL | `memory_facts` with pgvector embeddings (ADR 0033), `memory_settings`, `memory_summaries`, `memory_refusals` (ADR 0071) | authoritative | home | user controls; forgotten or superseded → deleted after a day, a refusal's trace without text 90 d; forget all → everything at once; a fact follows its source's space, meeting or team chat (ADR 0071) | — |
@@ -759,7 +762,7 @@ If any check fails, the errand becomes a **new proposal** delivered to the user,
 | home PostgreSQL | `agent_decisions`, `agent_decision_outcomes` (partitions; no person id, ADR 0069) | telemetry | home | 90 d | — |
 | home PostgreSQL | `agent_skills` (user-installed) | authoritative | home | with the user | — |
 | EU home (platform) | prompts, skills catalogue, model registry, `decision_policies`, `decision_thresholds`, `decision_reliability` (counts only) | platform data without owner (§6) | EU | versions retired, not deleted | — |
-| Valkey | thread leases; run checkpoints of **active and paused runs only**; run event logs (stream per run, ≤ 2 000 events, TTL 1 h); vault; user state; "has memories" bits | derived, ≤ 24 h | EU (accepted exception, §6) | TTL | in-flight runs fail; paused actions survive in the DB |
+| Valkey | thread leases; paused runs' LangGraph frame checkpoints; run event logs (stream per run, ≤ 2 000 events, TTL 1 h); vault; user state; "has memories" bits | derived, ≤ 24 h | EU (accepted exception, §6) | TTL | in-flight runs continue from their durable DB progress row (`agent_run_progress`); paused actions survive in the DB |
 | Qdrant | knowledge and meeting windows (`knowledge`, `notes`) | derived | EU | — | rebuild |
 
 **What changes against §8.1 "Leo state"** ([ADR 0024](../../adr/0024-leo-threads-in-the-home-database.md)):
@@ -791,7 +794,7 @@ This is below the transcript tables (1.9 TB/year) and needs no new store.
 | Link to the Russian DB lost | Leo 503 for Russian users (§11 flow 8); EU unaffected |
 | Qdrant down | Knowledge search falls back to PostgreSQL keyword search (§4.3); memory unaffected (pgvector in the home DB, ADR 0033) |
 | A domain slice's tool fails | Typed error result to the model; writes record the item `failed` with a code |
-| Agent worker dies mid-run | Lease expires (30 s); the run is marked `failed{process_lost}` by a sweep, never re-run by the queue; the user message is already persisted, so "retry" re-runs; paused actions are unaffected |
+| Agent worker dies mid-run | Lease expires (30 s); the sweep queues `agent.continue_run` from the run's `agent_run_progress` checkpoint, and the next segment restores work, resumes any pending round without re-asking the model, and reuses stored actions by origin key; a run with no progress row still fails `process_lost`; paused actions are unaffected |
 | API process dies or is released while streaming | The run continues in its agent worker; the client resumes from `Last-Event-ID` on another API process |
 | Process dies mid-execution of an approved action | The item stays `executing` past its lease → `outcome_unknown`; the user is told; never auto-retried (§8.4) |
 | Client disconnect | The run continues; the answer is persisted; the client resumes from `Last-Event-ID` or reloads the thread |
@@ -885,7 +888,7 @@ For Russian users, add 3 transactions × 45 ms ≈ 135 ms of round trip; this is
 **Throughput:**
 
 - At 10 K DAU: ≈ 3 turns/s peak and ≈ 35 concurrent streams. At 100 K DAU: ≈ 29 turns/s and ≈ 350 concurrent streams.
-- A run is I/O-bound. Runs execute in worker processes of the dedicated `agent` queue, at most 48 concurrent runs each ([ADR 0068](../../adr/0068-leo-agent-slice.md) AG-D12): 1 process at 10 K DAU and about 8 at 100 K DAU, by configuration with the N+2 rule. **Measured (agent step 17)** in production's shape — the API and one agent worker as their own processes on the local stack, the model a double over HTTP answering ≈ 800 tokens over 8 s after a tool round, histories of 100 messages: at 3.6 turns/s on the worker (the design point's 29 turns/s over 8 workers) the platform's time is p50 96 ms and p95 138 ms; at 8 turns/s p95 319 ms; at 12 turns/s (48 runs at once) p95 0.8–1.0 s. A worker spends ≈ 0.2 s of CPU per turn, so one worker serves about 8 turns/s within L-N1 and the 8 workers of 100 K DAU keep a twofold margin. A count of running runs across the fleet, kept in Valkey, answers 429 `agent_busy` when the workers are full, so a turn never waits in the queue behind a full fleet. The run task has no automatic retry. Agent workers stop with a 200 s grace and are handed over without a gap; the API keeps its 30 s.
+- A run is I/O-bound. Runs execute in worker processes of the dedicated `agent` queue, at most 48 concurrent runs each ([ADR 0068](../../adr/0068-leo-agent-slice.md) AG-D12): 1 process at 10 K DAU and about 8 at 100 K DAU, by configuration with the N+2 rule. **Measured (agent step 17)** in production's shape — the API and one agent worker as their own processes on the local stack, the model a double over HTTP answering ≈ 800 tokens over 8 s after a tool round, histories of 100 messages: at 3.6 turns/s on the worker (the design point's 29 turns/s over 8 workers) the platform's time is p50 96 ms and p95 138 ms; at 8 turns/s p95 319 ms; at 12 turns/s (48 runs at once) p95 0.8–1.0 s. A worker spends ≈ 0.2 s of CPU per turn, so one worker serves about 8 turns/s within L-N1 and the 8 workers of 100 K DAU keep a twofold margin. A count of running runs across the fleet, kept in Valkey, answers 429 `agent_busy` when the workers are full, so a turn never waits in the queue behind a full fleet. The run task has no automatic retry: a lost worker is continued from its durable progress by `agent.continue_run` (or fails `process_lost` when it has no progress row), as ADR 0101 describes. Agent workers stop with a 200 s grace and are handed over without a gap; the API keeps its 30 s.
 - The API serves the streams: one blocked `XREAD` per process tails all the run logs its clients follow, so an open stream costs it kilobytes and no Valkey connection of its own. The queue's pickup adds a few milliseconds before the first token; it is measured and counted in the platform overhead.
 - Model concurrency is bounded by the provider-wide semaphore (§12).
 
@@ -897,10 +900,10 @@ For Russian users, add 3 transactions × 45 ms ≈ 135 ms of round trip; this is
 
 **Database per turn:**
 
-- 4 transactions on the hot path (measured, agent step 17): the API's check before admission (an `Idempotency-Key` replay, the thread, consent, settings) and its write of the question and the run, the worker's read of the context and its write of the end; plus the provider port's cost row for each model call (F6) and 1 per approval;
+- 7 transactions on the hot path for a turn with a tool round (ADR 0101; measured by the 48-turn load test): two in the API (the check before admission — an `Idempotency-Key` replay, the thread, consent, settings — and its write of the question, the run and progress) and five in the worker (context read, progress segment claim, pending round checkpoint, completed round rows with checkpoint, and the end that deletes progress); a turn without tools writes two fewer; plus the provider port's cost row for each model call (F6) and 1 per approval;
 - background work: 1–3 transactions for memory, compaction and runs.
 
-At 29 turns/s (100 K DAU) that is ≈ 120 tx/s on the hot path and ≈ 70 cost rows/s, against the RU home's pool of 10 per API process and 5 per worker at 45 ms per round trip. This fits, and it is watched by the existing pool alerts.
+At 29 turns/s (100 K DAU) that is ≈ 200 tx/s on the hot path and ≈ 70 cost rows/s, against the home's pool of 10 per API process and 5 per worker at 45 ms per round trip. This fits, and it is watched by the existing pool alerts.
 
 **Proactive:**
 

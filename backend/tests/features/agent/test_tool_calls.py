@@ -8,6 +8,7 @@ from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
 from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.domain.budgets import HARD_ROUNDS, SOFT_ROUNDS
 from gorbusha.features.agent.infrastructure.prompts import CONCLUDE, LAST_ROUND
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
@@ -146,10 +147,10 @@ async def test_navigate_sends_the_cabinet_a_page_and_refuses_anything_else(
     assert "/app/kanban (Kanban boards with all of the user's tasks)" in refused["error"]["pages"]
 
 
-async def test_the_model_is_asked_to_conclude_after_four_rounds_and_the_tenth_has_no_tools(
+async def test_the_model_is_asked_to_conclude_from_the_fifth_and_the_hard_limit_has_no_tools(
     turn_bench: TurnBench,
 ) -> None:
-    rounds: list[Script] = [calling(SEARCH) for _ in range(9)]
+    rounds: list[Script] = [calling(SEARCH) for _ in range(HARD_ROUNDS - 1)]
     turn_bench.model.scripts = [*rounds, [ChatDelta(text="Enough."), *calling(SEARCH)]]
     person = uuid.uuid4()
     thread = await turn_bench.thread(person)
@@ -162,11 +163,11 @@ async def test_the_model_is_asked_to_conclude_after_four_rounds_and_the_tenth_ha
         (uuid.UUID(events[0][2]["run_id"]),),
     )
 
-    assert len(calls) == 10
-    assert [text_of(call.messages[-1]) == CONCLUDE for call in calls[:9]] == [False] * 4 + [
-        True
-    ] * 5
-    assert (text_of(calls[9].messages[-1]), calls[9].tools) == (LAST_ROUND, ())
-    assert all(call.tools for call in calls[:9])
-    assert (run[0]["rounds"], run[0]["tool_calls"]) == (10, 9)
+    assert len(calls) == HARD_ROUNDS
+    assert [text_of(call.messages[-1]) == CONCLUDE for call in calls[:-1]] == (
+        [False] * SOFT_ROUNDS + [True] * (HARD_ROUNDS - 1 - SOFT_ROUNDS)
+    )
+    assert (text_of(calls[-1].messages[-1]), calls[-1].tools) == (LAST_ROUND, ())
+    assert all(call.tools for call in calls[:-1])
+    assert (run[0]["rounds"], run[0]["tool_calls"]) == (HARD_ROUNDS, HARD_ROUNDS - 1)
     assert (events[-1][0], events[-1][2]["outcome"]) == ("run.completed", "answered")

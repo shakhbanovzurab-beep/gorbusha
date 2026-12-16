@@ -26,6 +26,7 @@ from gorbusha.features.agent.application.case_care import CasePurge
 from gorbusha.features.agent.application.departures import Departures
 from gorbusha.features.agent.application.lost_runs import LostRuns
 from gorbusha.features.agent.application.platform_images import PlatformImages
+from gorbusha.features.agent.application.run_continuation import CONTINUE_RUN, ContinuePayload
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.run_resumption import RESUME_RUN, ResumePayload
 from gorbusha.features.agent.application.thread_care import ThreadCare
@@ -95,10 +96,14 @@ def agent_queue_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
     async def resume_run(payload: ResumePayload) -> None:
         await engine.resume(payload)
 
+    async def continue_run(payload: ContinuePayload) -> None:
+        await engine.continue_run(payload)
+
     return (
         TaskHandler(RUN_TURN, run_turn),
         TaskHandler(RUN_ACTION, run_action),
         TaskHandler(RESUME_RUN, resume_run),
+        TaskHandler(CONTINUE_RUN, continue_run),
     )
 
 

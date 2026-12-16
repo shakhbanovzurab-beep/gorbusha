@@ -45,6 +45,7 @@ from gorbusha.features.agent.application.run_attachments import AttachmentReader
 from gorbusha.features.agent.application.run_context import ContextBuilder
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
+from gorbusha.features.agent.application.run_progress import RunProgressStore
 from gorbusha.features.agent.application.run_registry import RunRegistry
 from gorbusha.features.agent.application.run_sources import RunSources
 from gorbusha.features.agent.application.run_streams import RunStreams
@@ -262,9 +263,9 @@ async def turn_bench(
         turn_graph(frames), frames, ContextBuilder(ports),
         TurnRouting(ToolRegistry(catalog), ports), tool_parts, telemetry,
         AttachmentReader(db.transactions, (upload_bench.objects, DocumentReader(), pages)),
-        QUICK, ports,
+        RunProgressStore(db.transactions), QUICK, ports,
     )  # fmt: skip
-    queue.engine = RunEngine(parts)
+    queue.engine = RunEngine(parts, queue)
     threads = Threads(db.transactions, (ports, effects))
     starter = TurnStarter(
         TurnParts(

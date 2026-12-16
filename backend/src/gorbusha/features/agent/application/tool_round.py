@@ -1,23 +1,17 @@
-"""One round of tool calls: checked, run at once within their limits, read back (Leo §8.3).
+"""One round of tool calls: checked and run at once within their limits (Leo §8.3).
 
 The model's calls of a round run in parallel, at most eight; the rest are refused, and so is
-the last call of an answer the token limit cut, whose arguments may be incomplete. A write is
-never run here, nor a call that sends data out once the run is tainted: they go to
-`card_proposals` one at a time, in the model's order — the first that needs a card gets it and
-pauses the run, any other that needs one is refused until the person decides, and a change Leo
-may make itself is made there through the gateway (ADR 0098 LO-D1). A call of
-a tool not offered, or with arguments its schema refuses, is answered with an error the model
-can act on and never runs. A call runs within its tool's timeout and the turn's deadline,
-through a bulkhead kept below the process's database pool, so a burst of calls waits for a
-connection instead of failing for one; a failure is the model's to explain, never the run's
-end. What the model reads of a result — its numbered sources, a digest of one over budget,
-the wrapper of its label — is `tool_read_back`'s. The person sees each call that runs as a
-step, the run's list of sources whenever a result adds to it, and each artifact a result hands
-over by its reference (`artifact`, AG-R1), which the answer keeps.
+the last call of an answer the token limit cut. Reads and untainted egress calls run at once
+through the bulkhead below the process's database pool. A write, and a call that sends data
+out once the run is tainted, goes to `WriteRound`: proposals wait for a card one at a time in
+the model's order, while reversible changes Leo may make itself run in parallel where their
+targets do not overlap. A call of a tool not offered, or with arguments its schema refuses,
+is answered with an error the model can act on and never runs; a failure is the model's to
+explain, never the run's end. What the model reads back is `tool_read_back`'s; the person
+sees each call as a step, each growth of sources and each artifact by its reference.
 """
 
 import asyncio
-import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -30,39 +24,40 @@ from pydantic import BaseModel, JsonValue
 
 from gorbusha.core.agent_tools.arguments import parse_arguments
 from gorbusha.core.agent_tools.bindings import ReadTool
-from gorbusha.core.agent_tools.client import DASHBOARD, SQL
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode, ToolResult
-from gorbusha.core.agent_tools.sources import ArtifactKind, ArtifactRef
-from gorbusha.core.ai.requests import ChatMessage, Role, TextPart, ToolCall
+from gorbusha.core.ai.requests import ChatMessage, ToolCall
 from gorbusha.features.agent.application.action_proposal import ActionProposer
-from gorbusha.features.agent.application.card_proposals import CardProposals
 from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.application.run_sources import RunSources, listed
 from gorbusha.features.agent.application.run_work import CallAnswer, Round, RunWork, Step
 from gorbusha.features.agent.application.tool_answers import (
     duplicate_content,
     error_content,
-    named,
-    refusal_content,
     step_detail,
 )
+from gorbusha.features.agent.application.tool_artifacts import artifact_of
+from gorbusha.features.agent.application.tool_follow import follow
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.application.tool_read_back import ResultReader
-from gorbusha.features.agent.application.tool_registry import OfferedTool, waits_for_card
+from gorbusha.features.agent.application.tool_registry import OfferedTool
+from gorbusha.features.agent.application.tool_round_helpers import (
+    RoundOrder,
+    card_indices_of,
+    dispatch,
+    named_calls,
+    note_chosen,
+    refusals_of,
+    round_messages,
+)
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
-from gorbusha.features.agent.domain.budgets import CALLS_PER_ROUND, estimate_tokens
+from gorbusha.features.agent.application.write_round import WriteRound
+from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.call_keys import call_fingerprint
-from gorbusha.features.agent.domain.charts import SPEC_FIELD
-from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET, NAVIGATE
+from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.stream import EventKind
 from gorbusha.features.agent.domain.threads import StepStatus
-from gorbusha.features.agent.infrastructure.prompts import (
-    CUT_CALL,
-    EXTRA_CALL,
-    UNKNOWN_TOOL,
-)
 from gorbusha.features.agent.infrastructure.tool_metrics import ToolMetrics
 from gorbusha.features.agent.infrastructure.turn_graph import LENGTH_FINISH, ModelAnswer
 
@@ -83,17 +78,6 @@ class ToolParts:
     proposer: ActionProposer
 
 
-def artifact_of(artifact: ArtifactRef) -> dict[str, JsonValue]:
-    """An artifact as the stream and the answer carry it: its reference, never its content —
-    a chart with its spec as an object, as the cabinet draws it, a picture with its size."""
-    fields: dict[str, JsonValue] = dict(artifact.fields)
-    if artifact.kind is ArtifactKind.CHART:
-        fields[SPEC_FIELD] = json.loads(artifact.fields[SPEC_FIELD])
-    elif artifact.kind is ArtifactKind.IMAGE:
-        fields = {name: int(value) for name, value in artifact.fields.items()}
-    return {"kind": artifact.kind.value, "ref": artifact.ref, "alt": artifact.alt, **fields}
-
-
 class ToolRound:
     """Runs the calls of one model answer for one run."""
 
@@ -109,51 +93,31 @@ class ToolRound:
         self._reader = ResultReader(
             (parts.pages, parts.sources, parts.bulkhead), (self._payload, self._work)
         )
-        self._writes = asyncio.Lock()
 
-    async def run(self, number: int, answer: ModelAnswer) -> tuple[ChatMessage, ...]:
+    async def run(
+        self, number: int, answer: ModelAnswer, *, replay: bool = False
+    ) -> tuple[ChatMessage, ...]:
         """The model's message and an answer to each of its calls, in their order."""
         offer = self._offer()
-        calls = tuple(named(call, number, index) for index, call in enumerate(answer.tool_calls))
-        cut = answer.finish_reason == LENGTH_FINISH
+        calls = named_calls(answer, number)
         context = ToolContext(
             self._payload.scope(), self._payload.run_id,
             self._payload.started_at + TURN_DEADLINE, self._work.taint,
         )  # fmt: skip
-        # Заражение — на начало раунда: аргументы вызовов написаны до того, что раунд прочтёт.
-        cards = {
-            i for i, c in enumerate(calls) if waits_for_card(offer.tool(c.name), context.taint)
-        }
-        answers = await asyncio.gather(
-            *(
-                self._answer(
-                    offer, call, context,
-                    refused=self._refusal(offer, calls, index, cut=cut), card=index in cards,
-                )
-                for index, call in enumerate(calls)
-            )
-        )  # fmt: skip
-        # Порядок выбранных инструментов — порядок вызовов модели, не завершения параллельных
-        # корутин: он попадает в отчёт детерминизма и журнал решений.
-        for call in calls:
-            chosen = offer.tool(call.name)
-            if chosen is not None:
-                self._work.note_tool(chosen.spec.name)
-                log.info(
-                    "Leo: выбран инструмент",
-                    round=number,
-                    tool=chosen.spec.name,
-                    effect=chosen.spec.effect.value,
-                )
-        self._work.rounds.append(Round(datetime.now(UTC), answer.text, calls, tuple(answers)))
-        parts = (TextPart(answer.text),) if answer.text else ()
-        return (
-            ChatMessage(Role.ASSISTANT, parts, tool_calls=calls),
-            *(
-                ChatMessage(Role.TOOL, (TextPart(each.content),), tool_call_id=each.call_id)
-                for each in answers
-            ),
-        )
+        card = card_indices_of(offer, calls, context)
+        refusals = refusals_of(offer, calls, cut=answer.finish_reason == LENGTH_FINISH)
+        writes = WriteRound(self._parts, (self._payload, self._work, self._emitter), self._clock)
+
+        async def answer_call(index: int) -> CallAnswer:
+            return await self._answer(offer, calls[index], context, refused=refusals.get(index))
+
+        order = RoundOrder(number, offer, calls, card, refusals, context, replay)
+        final = await dispatch(answer_call, writes, order)
+        note_chosen(self._work, offer, calls, number)
+        self._work.rounds.append(Round(datetime.now(UTC), answer.text, calls, final))
+        self._work.calls_count += len(calls)
+        self._work.tool_rounds += 1
+        return round_messages(answer.text, calls, final)
 
     def _offer(self) -> TurnOffer:
         if self._work.offer is None:
@@ -161,26 +125,8 @@ class ToolRound:
             raise RuntimeError(message)
         return self._work.offer
 
-    @staticmethod
-    def _refusal(
-        offer: TurnOffer, calls: tuple[ToolCall, ...], index: int, *, cut: bool
-    ) -> str | None:
-        if index >= CALLS_PER_ROUND:
-            return refusal_content("too_many_calls", EXTRA_CALL)
-        if offer.tool(calls[index].name) is None:
-            return refusal_content("unknown_tool", UNKNOWN_TOOL)
-        if cut and index == len(calls) - 1:
-            return refusal_content("cut_call", CUT_CALL)
-        return None
-
     async def _answer(
-        self,
-        offer: TurnOffer,
-        call: ToolCall,
-        context: ToolContext,
-        *,
-        refused: str | None,
-        card: bool,
+        self, offer: TurnOffer, call: ToolCall, context: ToolContext, *, refused: str | None
     ) -> CallAnswer:
         offered = offer.tool(call.name)
         if refused is not None or offered is None:
@@ -189,14 +135,6 @@ class ToolRound:
         arguments = parse_arguments(spec, call.arguments)
         if isinstance(arguments, ToolError):
             return CallAnswer(call.call_id, spec.name, error_content(arguments))
-        if card:
-            offer.called(offered)
-            parts = (self._parts.proposer, self._parts.metrics)
-            proposals = CardProposals(parts, (self._payload, self._work, self._emitter))
-            # Записи раунда идут по очереди вызовов: первая, которой нужна карточка, её получает,
-            # правки, которые Leo вносит сам, не перебивают друг друга.
-            async with self._writes:
-                return await proposals.answer(call, offered.tool, arguments, context)
         return await self._read(offer, offered, call, arguments, context)
 
     async def _read(
@@ -238,7 +176,7 @@ class ToolRound:
         closed = opened | {"duration_ms": step.duration_ms}
         if result.error is None:
             await self._emitter.emit(EventKind.STEP_COMPLETED, closed)
-            await self._follow(offer, spec.name, result.output)
+            await follow(self._parts.metrics, self._emitter, offer, spec.name, result.output)
             for artifact in result.artifacts:
                 handed = artifact_of(artifact)
                 self._work.artifacts.append(handed)
@@ -268,29 +206,3 @@ class ToolRound:
         except Exception:
             log.exception("Инструмент Leo упал", tool=spec.name)
             return ToolResult.failed(ToolErrorCode.FAILED)
-
-    async def _follow(self, offer: TurnOffer, name: str, output: BaseModel | None) -> None:
-        """What the turn itself does after `load_toolset` and `navigate`."""
-        if name == LOAD_TOOLSET and output is not None:
-            loaded = str(getattr(output, "loaded", ""))
-            if loaded in offer.deferred:
-                offer.load(loaded)
-                self._parts.metrics.loaded()
-        elif name == NAVIGATE and output is not None:
-            path = str(getattr(output, "to", ""))
-            await self._emitter.emit(EventKind.CLIENT_ACTION, {"navigate": {"to": path}})
-        elif name in {DASHBOARD, SQL} and output is not None:
-            key = "dashboard" if name == DASHBOARD else "sql"
-            payload = output.model_dump(mode="json")
-            if name == SQL:
-                # Строки ответа уже у модели; клиент показывает тот же снимок, не повторяя запрос.
-                dumped = output.model_dump(mode="json")
-                payload = {"action": dumped["action"], "sql": dumped["sql"]}
-                if payload["action"] == "run":
-                    payload["result"] = {
-                        "columns": dumped["columns"],
-                        "rows": dumped["rows"],
-                        "error": dumped["error"],
-                        "ms": dumped["duration_ms"] or 0,
-                    }
-            await self._emitter.emit(EventKind.CLIENT_ACTION, {key: payload})

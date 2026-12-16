@@ -49,6 +49,7 @@ from gorbusha.features.agent.application.run_attachments import AttachmentReader
 from gorbusha.features.agent.application.run_context import ContextBuilder, text_of
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.run_engine_parts import EngineParts, ModelStreams
+from gorbusha.features.agent.application.run_progress import RunProgressStore
 from gorbusha.features.agent.application.run_registry import RunRegistry
 from gorbusha.features.agent.application.run_sources import RunSources
 from gorbusha.features.agent.application.run_telemetry import RunTelemetry, TurnTimes
@@ -169,7 +170,8 @@ class EvalRunner:
             leases=leases, fleet=self._fleet, registry=self._registry, outbox=services.outbox,
             graph=turn_graph(frames), frames=frames, context=ContextBuilder(ports),
             routing=TurnRouting(ToolRegistry(catalog), ports), tools=tools,
-            telemetry=self._telemetry, pace=services.pace,
+            telemetry=self._telemetry, progress=RunProgressStore(transactions),
+            pace=services.pace,
             # В мире оценки вложений нет: хранилище не читается ни одним ходом.
             attachments=AttachmentReader(transactions, (services.objects, DocumentReader(), pages)),
         )  # fmt: skip

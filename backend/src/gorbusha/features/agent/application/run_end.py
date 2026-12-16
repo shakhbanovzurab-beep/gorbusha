@@ -21,7 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.agent.application.run_sources import kept
 from gorbusha.features.agent.application.run_telemetry import TurnTimes, micro_usd
 from gorbusha.features.agent.application.run_work import RunWork
@@ -32,8 +31,9 @@ from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.determinism import text_digest
 from gorbusha.features.agent.domain.endings import Ending, cancelled
 from gorbusha.features.agent.domain.runs import RunStatus
-from gorbusha.features.agent.domain.threads import AnswerStatus, MessageRole, TurnKind
+from gorbusha.features.agent.domain.threads import MessageRole, TurnKind
 from gorbusha.features.agent.infrastructure.person_records import AgentFeedbackRecord
+from gorbusha.features.agent.infrastructure.progress_records import AgentRunProgressRecord
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
 from gorbusha.features.agent.infrastructure.thread_records import (
     AgentMessageRecord,
@@ -44,7 +44,6 @@ from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 RUN = AgentRunRecord
 # Ответ и раунды хода: их заменяет новый ответ на тот же вопрос.
 ANSWER_ROLES: Final = (MessageRole.ASSISTANT.value, MessageRole.TOOL.value)
-TICK: Final = timedelta(microseconds=1)
 # Что эпилог прибавляет к строке прогона, и что остаётся от хода до карточки.
 ADDED: Final = frozenset(
     {
@@ -92,10 +91,12 @@ async def record_end(
         )
         if won is None:
             return None
+        await session.execute(
+            delete(AgentRunProgressRecord).where(AgentRunProgressRecord.run_id == payload.run_id)
+        )
         if thread is not None:
             if ending.keeps(text) and ending.answer is not None:
                 await (moved_answer if resumed else replace_answers)(session, payload)
-                session.add_all(round_rows(thread, payload, work, now))
                 failure = (
                     {"failure": ending.code}
                     if ending.status is RunStatus.FAILED and ending.code
@@ -158,38 +159,6 @@ async def replace_answers(session: AsyncSession, payload: TurnPayload) -> None:
         await session.execute(
             delete(AgentFeedbackRecord).where(AgentFeedbackRecord.message_id.in_(gone))
         )
-
-
-def round_rows(
-    thread: AgentThreadRecord, payload: TurnPayload, work: RunWork, now: datetime
-) -> list[AgentMessageRecord]:
-    """The run's rounds as rows before its answer: each model message, then its calls'
-    answers, a microsecond apart so the thread's order holds."""
-    rows: list[AgentMessageRecord] = []
-    moment = payload.started_at
-    for each in work.rounds:
-        moment = min(max(each.at, moment + TICK), now - TICK)
-        calls = [{"id": c.call_id, "name": c.name, "arguments": c.arguments} for c in each.calls]
-        rows.append(
-            AgentMessageRecord(
-                id=new_id(), created_at=moment, thread_id=thread.id, user_id=thread.user_id,
-                run_id=payload.run_id, role=MessageRole.ASSISTANT.value,
-                status=AnswerStatus.DONE.value, text=each.text, tool_calls=calls,
-                tokens=estimate_tokens(each.text),
-            )
-        )  # fmt: skip
-        for answer in each.answers:
-            moment += TICK
-            rows.append(
-                AgentMessageRecord(
-                    id=new_id(), created_at=moment, thread_id=thread.id,
-                    user_id=thread.user_id, run_id=payload.run_id, role=MessageRole.TOOL.value,
-                    tool_call_id=answer.call_id, tool_name=answer.tool,
-                    digest={"text": answer.content}, result_id=answer.result_id,
-                    tokens=estimate_tokens(answer.content),
-                )
-            )  # fmt: skip
-    return rows
 
 
 def ended_values(values: dict[str, Any], *, resumed: bool) -> dict[str, Any]:

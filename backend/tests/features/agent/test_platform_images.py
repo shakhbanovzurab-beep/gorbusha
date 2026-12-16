@@ -27,7 +27,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.agent.application.platform_images import DrawImageIn, PlatformImages
 from gorbusha.features.agent.application.threads import Threads
-from gorbusha.features.agent.application.tool_round import artifact_of
+from gorbusha.features.agent.application.tool_artifacts import artifact_of
 from gorbusha.features.agent.channels.http.callers import operator_mount
 from gorbusha.features.agent.channels.http.images import build_images_router
 from gorbusha.features.agent.channels.http.threads import ARTIFACTS, ImageArtifactOut

@@ -69,7 +69,7 @@ def test_a_token_estimate_never_shrinks_when_text_grows(head: str, tail: str) ->
     assert estimate_tokens(head + tail) <= estimate_tokens(head) + estimate_tokens(tail) + 1
 
 
-def test_rounds_ask_to_conclude_after_the_fourth_and_end_tools_at_the_tenth() -> None:
+def test_rounds_ask_to_conclude_after_the_fourth_and_end_tools_at_the_hard_limit() -> None:
     assert round_policy(SOFT_ROUNDS).conclude is False
     assert round_policy(SOFT_ROUNDS + 1).conclude is True
     assert round_policy(HARD_ROUNDS - 1).tools is True

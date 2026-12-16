@@ -1,0 +1,107 @@
+"""The card and auto-write calls of one round: prepared in call order, executed in parallel.
+
+All calls that wait for a card are planned one at a time, so the one-card rule and the model's
+order hold. Changes Leo may make itself are then carried out by `write_schedule`: independent
+targets run at once under the database bulkhead, overlapping targets keep the model's order.
+A retried round reuses the action stored for a call by its origin key instead of proposing or
+applying it twice.
+"""
+
+import time
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from gorbusha.core.agent_tools.arguments import parse_arguments
+from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.results import ToolError
+from gorbusha.core.ai.requests import ToolCall
+from gorbusha.features.agent.application.card_proposals import (
+    CallSource,
+    CardProposals,
+    PreparedWrite,
+)
+from gorbusha.features.agent.application.run_work import CallAnswer, RunWork
+from gorbusha.features.agent.application.tool_answers import error_content
+from gorbusha.features.agent.application.tool_offer import TurnOffer
+from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
+from gorbusha.features.agent.application.write_schedule import run_independent
+
+if TYPE_CHECKING:
+    from gorbusha.features.agent.application.tool_round import ToolParts
+
+
+@dataclass(frozen=True, slots=True)
+class WriteOrder:
+    """The calls of one round that go through the Action Gateway."""
+
+    number: int
+    offer: TurnOffer
+    calls: tuple[ToolCall, ...]
+    context: ToolContext
+    selected: tuple[int, ...]
+    refusals: Mapping[int, str]
+    replay: bool
+
+
+class WriteRound:
+    """Proposes and carries out the calls of a round that need the gateway."""
+
+    def __init__(
+        self,
+        parts: ToolParts,
+        run: tuple[TurnPayload, RunWork, Emitter],
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._parts = parts
+        self._run = run
+        self._clock = clock
+
+    async def run(self, order: WriteOrder) -> dict[int, CallAnswer]:
+        """Answers for the selected card calls, by their place in the model's answer."""
+        proposals = CardProposals(
+            (self._parts.proposer, self._parts.metrics, self._parts.bulkhead),
+            self._run,
+            self._clock,
+        )
+        payload = self._run[0]
+        answers: dict[int, CallAnswer] = {}
+        prepared: list[tuple[int, PreparedWrite]] = []
+        for index in order.selected:
+            call = order.calls[index]
+            offered = order.offer.tool(call.name)
+            refused = order.refusals.get(index)
+            if refused is not None or offered is None:
+                answers[index] = CallAnswer(call.call_id, call.name, refused or "")
+                continue
+            arguments = parse_arguments(offered.spec, call.arguments)
+            if isinstance(arguments, ToolError):
+                answers[index] = CallAnswer(
+                    call.call_id, offered.spec.name, error_content(arguments)
+                )
+                continue
+            origin_key = f"turn:{payload.run_id}:{order.number}:{index}"
+            result = await proposals.prepare(
+                call, offered.tool, arguments, order.context,
+                CallSource(origin_key, order.replay),
+            )  # fmt: skip
+            if isinstance(result, PreparedWrite):
+                prepared.append((index, result))
+            else:
+                answers[index] = result
+        if not prepared:
+            return answers
+
+        async def execute(position: int) -> CallAnswer:
+            return await proposals.execute(prepared[position][1])
+
+        results = await run_independent([item.locks for _, item in prepared], execute)
+        for position, (index, _) in enumerate(prepared):
+            outcome = results[position]
+            if outcome.error is not None:
+                raise outcome.error
+            if outcome.value is None:
+                message = "запись раунда осталась без ответа"
+                raise RuntimeError(message)
+            answers[index] = outcome.value
+        return answers

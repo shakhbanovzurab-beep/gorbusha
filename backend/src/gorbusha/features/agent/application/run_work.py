@@ -132,9 +132,14 @@ class RunWork:
     rounds: list[Round] = field(default_factory=list)
     steps: list[Step] = field(default_factory=list)
     sources: SourceLedger = field(default_factory=SourceLedger)
-    # Раунды и вызовы прогона до карточки: возобновлённый прогон продолжает их счёт.
+    # Раунды и вызовы прогона до этой фазы: возобновлённый прогон продолжает их счёт.
     rounds_before: int = 0
     calls_before: int = 0
+    # Вызовы и раунды с инструментами этой фазы: счёт переживает смену сегмента.
+    calls_count: int = 0
+    tool_rounds: int = 0
+    # Момент последней строки раунда в базе: следующие строки идут строго после неё.
+    last_row_at: datetime | None = None
     # Controlled Determinism: условия хода и последовательность выбранных инструментов.
     determinism: dict[str, JsonValue] = field(default_factory=dict)
     tool_sequence: list[str] = field(default_factory=list)
@@ -173,6 +178,7 @@ class RunWork:
         self.cards = list(earlier.cards)
         self.artifacts = list(earlier.artifacts)
         self.taint = max(self.taint, earlier.taint)
+        self.calls_count = 0
         for label in earlier.taint_sources:
             if label not in self.taint_sources:
                 self.taint_sources.append(label)
@@ -217,8 +223,8 @@ class RunWork:
 
     @property
     def tool_calls(self) -> int:
-        """How many tools the model called."""
-        return sum(len(each.calls) for each in self.rounds)
+        """How many tools the model called in this phase."""
+        return self.calls_count
 
     def total(self, text: str) -> ModelAnswer | None:
         """The model's whole answer: all its text, the last call's end, every call's usage."""

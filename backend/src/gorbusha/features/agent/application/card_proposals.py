@@ -4,13 +4,13 @@ agent steps 9a, 13b; ADR 0098 LO-D1).
 A write waits for a card, and so does a call that sends data out once the run has read text
 from outside Gorbusha — except a reversible write of a clean run while the person lets Leo
 make such changes itself: it is stored approved and carried out at once, through the same
-gateway, and the run goes on with the slice's answer. The person sees each call as a step; a
-write's slice plans and previews it within the tool's timeout and the turn's deadline, and a
-refusal — arguments the slice cannot plan, a target the person may not touch — goes back to
-the model as a typed error it can act on, with no card. One card waits at a time: a proposal
-is stored as an action, announced by `action.proposed`, and the run pauses after the round; a
-second change that would need a card is refused until the person decides. A change made at
-once is announced settled, by `action.updated` with the data it changed.
+gateway, and the run goes on with the slice's answer. The person sees each call as a step;
+the slice plans and previews a write within its timeout, and a refusal goes back to the
+model as a typed error with no card. One card waits at a time: a proposal is stored,
+announced by `action.proposed`, and the run pauses after the round; a
+second change needing a card is refused until the person decides. A change made at once is
+announced settled by `action.updated`. A retried round finds the action its call already
+stored by its origin key, so a crash never duplicates a card or a change.
 """
 
 import asyncio
@@ -18,6 +18,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
+from uuid import UUID
 
 import structlog
 from pydantic import BaseModel, JsonValue
@@ -31,35 +32,65 @@ from gorbusha.features.agent.application.action_proposal import ActionProposer, 
 from gorbusha.features.agent.application.auto_actions import Carried
 from gorbusha.features.agent.application.run_work import CallAnswer, RunWork, Step
 from gorbusha.features.agent.application.tool_answers import (
+    ONE_CHANGE_CODE,
     duplicate_content,
     error_content,
-    refusal_content,
+    one_change,
+    read_back,
     step_detail,
 )
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
+from gorbusha.features.agent.domain.actions import ActionStatus
 from gorbusha.features.agent.domain.call_keys import call_fingerprint
-from gorbusha.features.agent.domain.digests import compact
 from gorbusha.features.agent.domain.preferences import Switch
 from gorbusha.features.agent.domain.stream import EventKind
 from gorbusha.features.agent.domain.threads import StepStatus
-from gorbusha.features.agent.infrastructure.autonomy_prompts import DONE, NOT_DONE, UNKNOWN
-from gorbusha.features.agent.infrastructure.prompts import CALL_PROPOSED, ONE_CHANGE, PROPOSED
+from gorbusha.features.agent.infrastructure.prompts import CALL_PROPOSED, PROPOSED
 from gorbusha.features.agent.infrastructure.tool_metrics import ToolMetrics
 
 OUTCOME_PROPOSED = "proposed"
 OUTCOME_AUTO = "auto"
-ONE_CHANGE_CODE = "one_change"
 log = structlog.stdlib.get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
+class CallSource:
+    """The call's stable origin key and whether this round is replayed from a checkpoint."""
+
+    origin_key: str
+    replay: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class _Opened:
-    """A call's step as the person sees it open."""
+    """A call's step as the person sees it open; `announced` when its event was written."""
 
     seq: int
     fields: dict[str, JsonValue]
     detail: str | None
     began: float
+    announced: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedWrite:
+    """An auto change ready to carry out, with the step it opened and its targets."""
+
+    call: ToolCall
+    tool: WriteTool[Any, Any]
+    context: ToolContext
+    opened: _Opened
+    proposed: Proposed
+    origin_key: str
+
+    @property
+    def locks(self) -> frozenset[str]:
+        """What this change touches: same namespace, space and target serialize."""
+        record = self.proposed.record
+        namespace = self.tool.spec.name.split(".", 1)[0]
+        space = str(record.org_id) if record.org_id is not None else "personal"
+        targets = self.proposed.item.targets or ("*",)
+        return frozenset(f"{namespace}:{space}:{target}" for target in targets)
 
 
 class CardProposals:
@@ -68,48 +99,116 @@ class CardProposals:
 
     def __init__(
         self,
-        parts: tuple[ActionProposer, ToolMetrics],
+        parts: tuple[ActionProposer, ToolMetrics, asyncio.Semaphore],
         run: tuple[TurnPayload, RunWork, Emitter],
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        self._proposer, self._metrics = parts
+        self._proposer, self._metrics, self._bulkhead = parts
         self._payload, self._work, self._emitter = run
         self._clock = clock
 
-    async def answer(
+    async def reuse(
         self,
         call: ToolCall,
         tool: AgentTool,
         arguments: BaseModel,
         context: ToolContext,
-    ) -> CallAnswer:
-        """What the model reads back for its call: the card is up, the change is made, or why
-        neither."""
+        origin_key: str,
+    ) -> PreparedWrite | CallAnswer | None:
+        """The action this call already stored on an earlier attempt, if any."""
+        existing = await self._proposer.reuse(origin_key, (self._payload, self._work))
+        if existing is None:
+            return None
+        if existing.auto and isinstance(tool, WriteTool):
+            self._remember_card(existing.record.id)
+            opened = self._opened(tool, arguments, announce=False)
+            return PreparedWrite(call, tool, context, opened, existing, origin_key)
+        if ActionStatus(existing.record.status) is not ActionStatus.PROPOSED:
+            return None
+        return await self._waiting(
+            call, tool, existing, arguments, opened=self._opened(tool, arguments, announce=False)
+        )
+
+    async def prepare(
+        self,
+        call: ToolCall,
+        tool: AgentTool,
+        arguments: BaseModel,
+        context: ToolContext,
+        source: CallSource,
+    ) -> PreparedWrite | CallAnswer:
+        """Store the call's proposal or prepare its auto change; a refusal as its answer."""
         spec = tool.spec
         fingerprint = call_fingerprint(spec.name, arguments.model_dump(mode="json"))
         if not await self._work.reserve_call(fingerprint):
             log.info("Leo: повторная запись отклонена", tool=spec.name)
             return CallAnswer(call.call_id, spec.name, duplicate_content())
+        if source.replay:
+            reused = await self.reuse(call, tool, arguments, context, source.origin_key)
+            if reused is not None:
+                return reused
+        return await self._prepare_new(call, tool, arguments, context, source.origin_key)
+
+    async def _prepare_new(
+        self,
+        call: ToolCall,
+        tool: AgentTool,
+        arguments: BaseModel,
+        context: ToolContext,
+        origin_key: str,
+    ) -> PreparedWrite | CallAnswer:
         autonomy = self._autonomous(tool, context)
+        fingerprint = call_fingerprint(tool.spec.name, arguments.model_dump(mode="json"))
         if self._work.proposed is not None and not autonomy:
             await self._work.release_call(fingerprint)
-            return CallAnswer(call.call_id, spec.name, _one_change())
+            return CallAnswer(call.call_id, tool.spec.name, one_change())
         opened = await self._open(tool, arguments)
-        proposed = await self._proposed(tool, arguments, (call.call_id, context), autonomy)
+        async with self._bulkhead:
+            proposed = await self._proposed(
+                tool, arguments, (call.call_id, context), autonomy, origin_key
+            )
         if proposed is None:
             await self._work.release_call(fingerprint)
             await self._close(tool, opened, ONE_CHANGE_CODE)
-            return CallAnswer(call.call_id, spec.name, _one_change())
+            return CallAnswer(call.call_id, tool.spec.name, one_change())
         if isinstance(proposed, ToolError):
             await self._work.release_call(fingerprint)
             await self._close(tool, opened, proposed.code.value)
-            return CallAnswer(call.call_id, spec.name, error_content(proposed))
+            return CallAnswer(call.call_id, tool.spec.name, error_content(proposed))
         if proposed.auto and isinstance(tool, WriteTool):
-            return await self._made(call, (tool, proposed, context), opened)
+            self._remember_card(proposed.record.id)
+            return PreparedWrite(call, tool, context, opened, proposed, origin_key)
+        return await self._waiting(call, tool, proposed, arguments, opened=opened)
+
+    async def execute(self, prepared: PreparedWrite) -> CallAnswer:
+        """Carry an auto change out, close its step and return what the model reads."""
+        async with self._bulkhead:
+            carried = await self._proposer.carry_out(
+                prepared.proposed, prepared.tool, prepared.context
+            )
+        self._remember_card(carried.record.id)
+        if carried.record.id not in self._work.done:
+            self._work.done.append(carried.record.id)
+        await self._close_prepared(prepared.tool, prepared.opened, carried)
+        return CallAnswer(prepared.call.call_id, prepared.tool.spec.name, read_back(carried))
+
+    async def _waiting(
+        self,
+        call: ToolCall,
+        tool: AgentTool,
+        proposed: Proposed,
+        arguments: BaseModel,
+        *,
+        opened: _Opened | None = None,
+    ) -> CallAnswer:
+        """Pause on a card: remember it, close its step and tell the person."""
+        if opened is None:
+            opened = await self._open(tool, arguments)
         self._work.proposed = proposed.record.id
-        self._work.cards.append(proposed.record.id)
+        self._remember_card(proposed.record.id)
         await self._close(tool, opened, None, OUTCOME_PROPOSED)
-        await self._emitter.emit(EventKind.ACTION_PROPOSED, {"action": proposed.card})
+        if opened.announced:
+            await self._emitter.emit(EventKind.ACTION_PROPOSED, {"action": proposed.card})
         waiting = PROPOSED if isinstance(tool, WriteTool) else CALL_PROPOSED
         return CallAnswer(call.call_id, tool.spec.name, waiting)
 
@@ -123,34 +222,28 @@ class CardProposals:
             and Switch.AUTONOMY.value in self._payload.switches_on
         )
 
-    async def _made(
-        self,
-        call: ToolCall,
-        change: tuple[WriteTool[Any, Any], Proposed, ToolContext],
-        opened: _Opened,
-    ) -> CallAnswer:
-        """The change carried out at once: its step, its settled card and the slice's answer."""
-        tool, proposed, context = change
-        carried = await self._proposer.carry_out(proposed, tool, context)
-        self._work.cards.append(carried.record.id)
-        self._work.done.append(carried.record.id)
-        code = None if carried.succeeded else carried.record.status
-        await self._close(tool, opened, code, OUTCOME_AUTO)
-        updated: dict[str, JsonValue] = {"action": carried.card}
-        if carried.invalidates:
-            updated["invalidates"] = list(carried.invalidates)
-        await self._emitter.emit(EventKind.ACTION_UPDATED, updated)
-        return CallAnswer(call.call_id, tool.spec.name, _read_back(carried))
+    def _remember_card(self, card: UUID) -> None:
+        """Keep a card id once, in the model's call order."""
+        if card not in self._work.cards:
+            self._work.cards.append(card)
 
-    async def _open(self, tool: AgentTool, arguments: BaseModel) -> _Opened:
+    def _opened(self, tool: AgentTool, arguments: BaseModel, *, announce: bool) -> _Opened:
         seq = self._work.open_step()
         fields: dict[str, JsonValue] = {"id": f"step-{seq}", "seq": seq, "activity": tool.spec.name}
         detail = step_detail(tool.spec, arguments)
-        await self._emitter.emit(EventKind.STEP_STARTED, fields | {"detail": detail})
-        return _Opened(seq, fields, detail, self._clock())
+        return _Opened(seq, fields, detail, self._clock(), announced=announce)
+
+    async def _open(self, tool: AgentTool, arguments: BaseModel) -> _Opened:
+        opened = self._opened(tool, arguments, announce=False)
+        await self._emitter.emit(EventKind.STEP_STARTED, opened.fields | {"detail": opened.detail})
+        return _Opened(opened.seq, opened.fields, opened.detail, opened.began, announced=True)
 
     async def _close(
-        self, tool: AgentTool, opened: _Opened, code: str | None, outcome: str | None = None
+        self,
+        tool: AgentTool,
+        opened: _Opened,
+        code: str | None,
+        outcome: str | None = None,
     ) -> None:
         """The step's end: done, or failed with its code; counted with its outcome."""
         spec = tool.spec
@@ -159,11 +252,25 @@ class CardProposals:
         status = StepStatus.FAILED if code is not None else StepStatus.DONE
         step = Step(opened.seq, spec.name, opened.detail, status.value, int(seconds * 1000), code)
         self._work.steps.append(step)
+        if not opened.announced:
+            return
         closed = opened.fields | {"duration_ms": step.duration_ms}
         if code is not None:
             await self._emitter.emit(EventKind.STEP_FAILED, closed | {"code": code})
         else:
             await self._emitter.emit(EventKind.STEP_COMPLETED, closed)
+
+    async def _close_prepared(
+        self, tool: WriteTool[Any, Any], opened: _Opened, carried: Carried
+    ) -> None:
+        code = None if carried.succeeded else carried.record.status
+        await self._close(tool, opened, code, OUTCOME_AUTO)
+        if not opened.announced:
+            return
+        updated: dict[str, JsonValue] = {"action": carried.card}
+        if carried.invalidates:
+            updated["invalidates"] = list(carried.invalidates)
+        await self._emitter.emit(EventKind.ACTION_UPDATED, updated)
 
     async def _proposed(
         self,
@@ -171,11 +278,14 @@ class CardProposals:
         arguments: BaseModel,
         call: tuple[str, ToolContext],
         autonomy: bool,  # noqa: FBT001 — решение раунда, а не флаг поведения
+        origin_key: str,
     ) -> Proposed | ToolError | None:
         """The proposal within the tool's timeout; a slice's failure as a typed error."""
         call_id, context = call
         run = (self._payload, self._work)
-        leeway = Leeway(autonomy=autonomy, card_allowed=self._work.proposed is None)
+        leeway = Leeway(
+            autonomy=autonomy, card_allowed=self._work.proposed is None, origin_key=origin_key
+        )
         if isinstance(tool, ReadTool):
             return await self._proposer.propose_call(tool, arguments, call_id, run, leeway)
         limit = min(tool.spec.timeout.total_seconds(), context.remaining_seconds())
@@ -188,19 +298,3 @@ class CardProposals:
         except Exception:
             log.exception("Запись Leo не спланирована", tool=tool.spec.name)
             return ToolError(ToolErrorCode.FAILED)
-
-
-def _one_change() -> str:
-    return refusal_content(ONE_CHANGE_CODE, ONE_CHANGE)
-
-
-def _read_back(carried: Carried) -> str:
-    """What the model reads of a change it made: the slice's answer, its refusal, or that
-    nobody can tell."""
-    result = carried.result
-    if result is None:
-        return UNKNOWN
-    if result.error is not None:
-        return NOT_DONE.format(error=error_content(result.error))
-    output = result.output.model_dump(mode="json") if result.output is not None else {}
-    return DONE.format(result=compact(output))

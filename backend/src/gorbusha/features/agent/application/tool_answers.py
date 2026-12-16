@@ -13,13 +13,20 @@ from pydantic import BaseModel, JsonValue
 from gorbusha.core.agent_tools.results import ToolError
 from gorbusha.core.agent_tools.spec import ToolSpec
 from gorbusha.core.ai.requests import ToolCall
+from gorbusha.features.agent.application.auto_actions import Carried
 from gorbusha.features.agent.application.run_work import DETAIL_MAX
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.digests import compact, digest
-from gorbusha.features.agent.infrastructure.prompts import CUT_RESULT, DUPLICATE_CALL
+from gorbusha.features.agent.infrastructure.autonomy_prompts import DONE, NOT_DONE, UNKNOWN
+from gorbusha.features.agent.infrastructure.prompts import (
+    CUT_RESULT,
+    DUPLICATE_CALL,
+    ONE_CHANGE,
+)
 
 # Запас на конверт дайджеста сверх его оценки: ссылка, флаги, имена урезанных списков.
 ENVELOPE_SPARE: Final = 40
+ONE_CHANGE_CODE: Final = "one_change"
 
 
 def error_content(error: ToolError) -> str:
@@ -66,3 +73,19 @@ def named(call: ToolCall, round_number: int, index: int) -> ToolCall:
     if call.call_id:
         return call
     return ToolCall(f"leo-{round_number}-{index}", call.name, call.arguments)
+
+
+def one_change() -> str:
+    """The refusal of a second card call while one card waits."""
+    return refusal_content(ONE_CHANGE_CODE, ONE_CHANGE)
+
+
+def read_back(carried: Carried) -> str:
+    """What the model reads of a change it made: the slice's answer, its refusal, or unknown."""
+    result = carried.result
+    if result is None:
+        return UNKNOWN
+    if result.error is not None:
+        return NOT_DONE.format(error=error_content(result.error))
+    output = result.output.model_dump(mode="json") if result.output is not None else {}
+    return DONE.format(result=compact(output))

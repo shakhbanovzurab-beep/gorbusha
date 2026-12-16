@@ -7,9 +7,11 @@ and the turns go through the real `agent` queue on the slot's Valkey to one cons
 queue's production profile (48 at once) and the production pace of writing text (100 ms). The
 model double searches a tool, then streams about 800 tokens in 80 pieces over 8 s, as a real
 answer does, so all 48 run at once at the peak. Every turn is answered and a 49th, asked then,
-is refused with `agent_busy`; a turn writes 2 transactions in the API and 2 in the worker (the
-model double skips the provider port, whose cost row adds one per model call); its log in
-Valkey stays under 16 KB.
+is refused with `agent_busy`; a turn with a tool round writes 2 transactions in the API and
+5 in the worker — context, the progress segment claim, the pending round's checkpoint, the
+completed round's rows and checkpoint, and the end that also deletes its progress (the model
+double skips the provider port, whose cost row adds one per model call); its log in Valkey
+stays under 16 KB.
 
 Time is held to the bench's bounds, which catch a regression like the one this step removed
 (the API's log reader named every followed log on every read: 2-4 s of the platform's time),
@@ -68,8 +70,9 @@ OVERHEAD_P95_MS: Final = 1_500
 PICKUP: Final = "gorbusha_agent_queue_pickup_seconds"
 PICKUP_SECONDS: Final = "1.0"
 LOG_BYTES: Final = 16 * 1024
-# Две транзакции API (проверка до допуска и запись вопроса) и две воркера (контекст и конец).
-TRANSACTIONS_PER_TURN: Final = 4
+# Две транзакции API (проверка до допуска и запись вопроса) и пять воркера: контекст, захват
+# сегмента прогресса, чекпойнт ожидающего раунда, строки завершённого раунда и конец.
+TRANSACTIONS_PER_TURN: Final = 7
 SEED: Final = """
 INSERT INTO agent_threads (id, user_id, scope_kind, title, last_activity_at)
 SELECT md5('load-thread' || g)::uuid,

@@ -24,6 +24,8 @@ from uuid import UUID
 
 import structlog
 from pydantic import BaseModel, JsonValue
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from gorbusha.core.agent_tools.bindings import ReadTool, WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
@@ -38,7 +40,7 @@ from gorbusha.features.agent.application.egress_calls import egress_item
 from gorbusha.features.agent.application.friction_judging import FrictionJudging
 from gorbusha.features.agent.application.run_work import RunWork
 from gorbusha.features.agent.application.turn_task import TurnPayload
-from gorbusha.features.agent.domain.action_items import ActionItem, redacted
+from gorbusha.features.agent.domain.action_items import ActionItem, item_of, redacted
 from gorbusha.features.agent.domain.actions import (
     NONCE_BYTES,
     ActionStatus,
@@ -57,10 +59,11 @@ log = structlog.stdlib.get_logger(__name__)
 @dataclass(frozen=True, slots=True)
 class Leeway:
     """What a call may become: a change made at once when `autonomy` allows it, a card when
-    `card_allowed` says none waits yet."""
+    `card_allowed` says none waits yet; `origin_key` makes a retried call find its action."""
 
     autonomy: bool = False
     card_allowed: bool = True
+    origin_key: str | None = None
 
 
 # Без особых условий: карточка, как прежде.
@@ -141,7 +144,30 @@ class ActionProposer:
             log.error("Вызов наружу без формулировки карточки", tool=tool.spec.name)
             return ToolError(ToolErrorCode.FAILED)
         # Вызов наружу Leo сам не делает никогда: он только ждёт карточки.
-        return await self._stored(item, None, run, Leeway(card_allowed=leeway.card_allowed))
+        return await self._stored(
+            item, None, run, Leeway(card_allowed=leeway.card_allowed, origin_key=leeway.origin_key)
+        )
+
+    async def reuse(self, origin_key: str, run: tuple[TurnPayload, RunWork]) -> Proposed | None:
+        """The action already stored for this call of this run, if a retry finds it."""
+        payload, _ = run
+        action = AgentActionRecord
+        async with self._transactions.begin(payload.scope(), read_only=True) as session:
+            record = await session.scalar(
+                select(action).where(
+                    action.user_id == payload.user_id,
+                    action.origin == ProposalOrigin.TURN.value,
+                    action.origin_key == origin_key,
+                )
+            )
+            if record is None:
+                return None
+            (card,) = await self._cards.cards(session, [record])
+        items = tuple(item_of(raw) for raw in record.items)
+        if not items:
+            return None
+        auto = record.approved_via == ApprovedVia.AUTO.value
+        return Proposed(record, items[0], card, auto=auto)
 
     async def _stored(
         self,
@@ -155,6 +181,7 @@ class ActionProposer:
         payload, work = run
         # Карточка говорит, подозрителен ли прогон: суждения о прочитанном дожидаемся здесь.
         await work.settle_judgements()
+        origin_key = leeway.origin_key
         action_id = new_id()
         if self._judging is None:
             friction = friction_rule(work.taint, Reversibility(item.reversibility))
@@ -169,7 +196,7 @@ class ActionProposer:
         record = AgentActionRecord(
             id=action_id, user_id=payload.user_id, org_id=org_id,
             thread_id=payload.thread_id, run_id=payload.run_id, message_id=payload.reply_id,
-            origin=ProposalOrigin.TURN.value, origin_key=None,
+            origin=ProposalOrigin.TURN.value, origin_key=origin_key,
             status=status.value, nonce=secrets.token_urlsafe(NONCE_BYTES),
             items=[item.stored()],
             friction=int(friction),
@@ -178,17 +205,25 @@ class ActionProposer:
             approved_at=now if auto else None,
             approved_via=ApprovedVia.AUTO.value if auto else None,
         )  # fmt: skip
-        async with self._transactions.begin(payload.scope()) as session:
-            session.add(record)
-            await session.flush()
-            entry = AuditEntry(AuditEvent.PROPOSED, tool=item.tool, targets=len(item.targets))
-            audit(session, record, entry, now)
-            if auto:
-                audit(
-                    session,
-                    record,
-                    AuditEntry(AuditEvent.APPROVED, via=ApprovedVia.AUTO.value),
-                    now,
-                )
-            (card,) = await self._cards.cards(session, [record])
+        try:
+            async with self._transactions.begin(payload.scope()) as session:
+                session.add(record)
+                await session.flush()
+                entry = AuditEntry(AuditEvent.PROPOSED, tool=item.tool, targets=len(item.targets))
+                audit(session, record, entry, now)
+                if auto:
+                    audit(
+                        session,
+                        record,
+                        AuditEntry(AuditEvent.APPROVED, via=ApprovedVia.AUTO.value),
+                        now,
+                    )
+                (card,) = await self._cards.cards(session, [record])
+        except IntegrityError:
+            if origin_key is None:
+                raise
+            existing = await self.reuse(origin_key, run)
+            if existing is None:
+                raise
+            return existing
         return Proposed(record, item, card, auto=auto)

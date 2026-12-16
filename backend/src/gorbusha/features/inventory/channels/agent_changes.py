@@ -54,3 +54,25 @@ def edit_entry(item: AssortmentItem, change: GoodChange) -> tuple[JsonValue, Jso
         entry["new_category"] = clean
         parts.append(f"category {item.category or 'none'} → {clean or 'none'}")
     return entry, f"{item.name}: " + "; ".join(parts)
+
+
+def targets_for(action: str, entries: list[JsonValue]) -> tuple[str, ...]:
+    """Stable conflict keys of the goods, categories and SKUs this change touches."""
+    keys: list[str] = []
+    for raw in entries:
+        if action == "edit" and isinstance(raw, dict):
+            row = raw.get("row") or raw.get("product_id")
+            if row:
+                keys.append(f"good:{row}")
+            old = str(raw.get("category") or "")
+            keys.append(f"category:{old}")
+            new = raw.get("new_category")
+            if new is not None:
+                keys.append(f"category:{new}")
+        elif action == "add" and isinstance(raw, dict):
+            keys.append(f"sku:{raw.get('sku', '')}")
+        elif action == "remove":
+            keys.append(f"good:{raw}")
+    if action == "markup":
+        keys.append("markup")
+    return tuple(dict.fromkeys(keys)) or (action,)

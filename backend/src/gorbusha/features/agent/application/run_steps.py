@@ -1,57 +1,52 @@
 """The nodes' work for one run: the context and its tools, each model round, each tool round,
-and the conversation again after a card's decision.
+and the conversation again after a card's decision or a segment handoff.
 
-The question's attachments are read first — each a step of the turn; images go to the model
-beside the question. The context and the run's toolsets are read in one transaction as the
-person; wrapped text in the context — a page's subject someone else wrote, an attachment's
-text — taints the run before the first round.
-The conversation lives here, never in the frame's state: a resumed run reads it back from the
-database — the context, its own rounds before the card and the server note on what became of
-the action, with an approved call's result as that call's answer — and goes on with its
-steps, sources, taint and toolsets as they were. Each round
-asks the model through the provider port under its own effect key, with the tools its number
-allows (Leo §8.3): from the fifth the model is asked to conclude, and the tenth offers no tools
-and tells it so, so the loop always ends; a call the model makes anyway in a round without
-tools is dropped. The model's time and the tools' time are measured apart, since neither is
-the platform's own.
+The context and the run's toolsets are read in one transaction as the person; wrapped text in
+the context taints the run before the first round. The conversation lives in the database,
+never in the frame's state: a continued run rebuilds its request from the context, its saved
+round rows and the server note on a decided card, and goes on with its steps, sources, taint
+and toolsets as they were. Each round asks the model under its own effect key, with the tools
+its number allows; a pending model answer resumes its tools from the checkpoint without
+asking the model again. A segment hands the run on before the next model round once its soft
+time budget is spent, or when a restored pending round already proposed a card.
 """
 
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import timedelta
 from uuid import UUID
 
 import structlog
 
 from gorbusha.core.agent_tools.provenance import Provenance
-from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRoute
-from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ImagePart, ReasoningEffort, Role
+from gorbusha.core.ai.calls import CallContext, CallOrigin
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ReasoningEffort, Role
 from gorbusha.features.agent.application.effort_judging import EffortJudging
 from gorbusha.features.agent.application.egress_answers import EgressAnswers, kept_call
-from gorbusha.features.agent.application.model_round import (
-    stream_round,
-    with_backup,
-    worded_answer,
-)
-from gorbusha.features.agent.application.model_stream import (
-    AnswerBuffer,
-    EmptyAnswerError,
-    stream_answer,
-)
 from gorbusha.features.agent.application.page_toolsets import page_section
+from gorbusha.features.agent.application.run_checkpoint import RecalledState
 from gorbusha.features.agent.application.run_context import PreparedContext, text_message
+from gorbusha.features.agent.application.run_continuation import Attempt
 from gorbusha.features.agent.application.run_earlier import earlier_work
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_manifest import record_manifest
-from gorbusha.features.agent.application.run_telemetry import TurnTimes
-from gorbusha.features.agent.application.run_work import RunWork
+from gorbusha.features.agent.application.run_steps_types import RunState
+from gorbusha.features.agent.application.steps_checkpoint import (
+    PauseRestoredError,
+    SegmentBoundaryError,
+    recalled_of,
+    restore_attempt,
+    save_checkpoint,
+    save_round_checkpoint,
+    segment_expired,
+)
+from gorbusha.features.agent.application.steps_model import ModelCaller, with_images
 from gorbusha.features.agent.application.thinking import shaped
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.application.tool_read_back import ResultReader
 from gorbusha.features.agent.application.tool_round import ToolRound
 from gorbusha.features.agent.application.turn_route import call_class_of
-from gorbusha.features.agent.application.turn_task import RunEmitter, TurnPayload
 from gorbusha.features.agent.domain.budgets import Segment, estimate_tokens, round_policy
 from gorbusha.features.agent.domain.operator import payer_of
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
@@ -62,50 +57,49 @@ from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 log = structlog.stdlib.get_logger(__name__)
 
 
-def with_images(request: ChatRequest, images: tuple[ImagePart, ...]) -> ChatRequest:
-    """The request with the question's images beside its text, in its last message."""
-    if not images:
-        return request
-    *before, question = request.messages
-    asked = replace(question, parts=(*question.parts, *images))
-    return replace(request, messages=(*before, asked))
-
-
-@dataclass(frozen=True, slots=True)
-class RunState:
-    """One run as its steps see it: the turn, its model, its times, its text and its work."""
-
-    payload: TurnPayload
-    # None — модель не задана: движок кончает такой ход, не доходя до шагов.
-    route: ModelRoute | None
-    times: TurnTimes
-    buffer: AnswerBuffer
-    work: RunWork
-    emitter: RunEmitter
-
-
 class RunSteps:
-    """The frame's steps of one run."""
+    """The frame's steps of one run segment."""
 
     def __init__(
         self,
         parts: EngineParts,
         run: RunState,
+        attempt: Attempt,
         monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         self._parts = parts
         self._run = run
+        self._attempt = attempt
         self._monotonic = monotonic
+        self._segment_started = monotonic()
         self._request: ChatRequest | None = None
-        # После пустого ответа рассуждение выключается до конца хода, чтобы раунды дошли до дела.
+        self._recalled: RecalledState | None = None
         self._reasoning_off = False
+        self._pending_replay: ModelAnswer | None = None
+        self._replay_tools = False
+        self._answers_at_start = len(run.work.answers)
+        self._model = ModelCaller(parts, run, monotonic)
+        if attempt.checkpoint.prepared and attempt.checkpoint.pending is not None:
+            answers = run.work.answers
+            self._pending_replay = answers[-1] if answers else None
 
     async def context(self) -> None:
-        """The question's attachments, then the policy, the recent conversation and the
-        question with its images; the run's toolsets, ranked by a bound router while the
-        context is read when the rule leaves one out, and its reasoning raised when a bound
-        judge surely finds the question needs it."""
+        """Read the context or restore a continued segment's request and tools."""
         payload, sizes, run = self._run.payload, self._run.times.sizes, self._run
+        if self._attempt.checkpoint.prepared:
+            restored_labels: list[tuple[Provenance, str]] = []
+            restored = await restore_attempt(
+                self._parts, payload, self._attempt.checkpoint, sizes, restored_labels
+            )
+            self._recalled = restored.recalled
+            self._attach(
+                restored.request, restored.offer, restored_labels, restored.messages,
+                manifest=False,
+            )  # fmt: skip
+            return
+        if self._attempt.resumed_action_id is not None:
+            await self.resume(self._attempt.resumed_action_id)
+            return
         images = await self._parts.attachments.read(payload, run.work, run.emitter)
         labels: list[tuple[Provenance, str]] = []
         routing, effort = self._parts.routing, EffortJudging(self._parts.ports)
@@ -124,12 +118,12 @@ class RunSteps:
                     raise
             await routing.settle(offer, asked)
             raised = await effort.settle(judged)
-            request = await self._recalled(prepared, sizes, labels)
+            request = await self._recalled_request(prepared, sizes, labels)
         if raised is not None:
             request = replace(request, reasoning=raised)
         self._begin(with_images(request, images), offer, labels)
 
-    async def _recalled(
+    async def _recalled_request(
         self,
         prepared: PreparedContext,
         sizes: dict[Segment, int],
@@ -145,6 +139,7 @@ class RunSteps:
         }
         labels.extend(recalled.tainting)
         sizes[Segment.VOLATILE] = sizes.get(Segment.VOLATILE, 0) + estimate_tokens(recalled.text)
+        self._recalled = recalled_of(recalled)
         return self._parts.context.build(prepared, recalled)
 
     async def resume(self, action_id: UUID) -> None:
@@ -165,6 +160,7 @@ class RunSteps:
         if kept is not None:
             earlier = await self._answers().fold(earlier, offer, kept)
         self._run.buffer.restore(earlier.text)
+        self._recalled = None
         self._begin(request, offer, labels, earlier.messages)
 
     def _answers(self) -> EgressAnswers:
@@ -182,6 +178,17 @@ class RunSteps:
         labels: list[tuple[Provenance, str]],
         earlier: tuple[ChatMessage, ...] = (),
     ) -> None:
+        self._attach(request, offer, labels, earlier, manifest=True)
+
+    def _attach(
+        self,
+        request: ChatRequest,
+        offer: TurnOffer,
+        labels: list[tuple[Provenance, str]],
+        earlier: tuple[ChatMessage, ...],
+        *,
+        manifest: bool,
+    ) -> None:
         work, payload = self._run.work, self._run.payload
         work.offer = offer
         limit = payload.route.output_limit if payload.route is not None else None
@@ -190,11 +197,22 @@ class RunSteps:
             work.read_wrapped(Label.of(provenance), unwrapped(text))
         self._run.times.sizes[Segment.TOOLS] = offer.tokens()
         self._request = replace(request, messages=(*request.messages, *earlier))
-        record_manifest(work, payload, self._run.route, self._request, offer)
+        if manifest:
+            record_manifest(work, payload, self._run.route, self._request, offer)
 
     async def model(self) -> ModelAnswer:
         """One round's answer through the provider port, streamed as it is written."""
-        payload, work, route = self._run.payload, self._run.work, self._run.route
+        work, payload, route = self._run.work, self._run.payload, self._run.route
+        if work.proposed is not None:
+            raise PauseRestoredError(work.proposed)
+        if self._pending_replay is not None:
+            answer, self._pending_replay = self._pending_replay, None
+            self._replay_tools = bool(answer.tool_calls)
+            return answer
+        if len(work.answers) > self._answers_at_start and segment_expired(
+            self._segment_started, self._monotonic()
+        ):
+            raise SegmentBoundaryError
         request = self._current()
         if route is None:
             message = "раунд модели без маршрута"
@@ -218,9 +236,10 @@ class RunSteps:
             cross_border_consent=payload.cross_border_consent,
             deadline=TURN_DEADLINE,
         )
-        answer = await self._answer(
-            context, route, replace(request, tools=tools), tools=bool(tools)
-        )
+        answer, self._reasoning_off = await self._model.answer_round(
+            context, route, replace(request, tools=tools),
+            tools=bool(tools), reasoning_off=self._reasoning_off,
+        )  # fmt: skip
         log.info(
             "Leo: раунд модели",
             round=number,
@@ -232,42 +251,13 @@ class RunSteps:
             seed=request.seed,
         )
         work.answers.append(answer)
+        self._replay_tools = False
+        if answer.tool_calls:
+            await save_checkpoint(
+                self._parts, self._run, self._attempt.segment,
+                recalled=self._recalled, pending=answer,
+            )  # fmt: skip
         return answer
-
-    async def _answer(
-        self,
-        context: CallContext,
-        route: ModelRoute,
-        asked: ChatRequest,
-        *,
-        tools: bool,
-    ) -> ModelAnswer:
-        answer = await stream_round(self._run.buffer, self._streamed, context, route, asked)
-        if not tools and answer.tool_calls:
-            answer = replace(answer, tool_calls=())
-        if answer.tool_calls or answer.text.strip():
-            return answer
-        self._reasoning_off = True
-        answer = await worded_answer(
-            self._run.buffer, self._streamed, context, with_backup(route, self._parts.route), asked
-        )
-        if not tools and answer.tool_calls:
-            answer = replace(answer, tool_calls=())
-        if not answer.tool_calls and not answer.text.strip():
-            raise EmptyAnswerError
-        return answer
-
-    async def _streamed(
-        self, context: CallContext, route: ModelRoute, request: ChatRequest
-    ) -> ModelAnswer:
-        """One call to the model, its text written as it comes."""
-        self._run.buffer.begin_round()
-        began = self._monotonic()
-        deltas = self._parts.ai.stream_chat(context, route, request)
-        try:
-            return await stream_answer(deltas, self._run.buffer, self._parts.pace)
-        finally:
-            self._run.times.model += timedelta(seconds=self._monotonic() - began)
 
     async def tools(self) -> UUID | None:
         """Run the last answer's calls into the conversation; the action a write proposed."""
@@ -276,10 +266,14 @@ class RunSteps:
         try:
             round_messages = await ToolRound(
                 self._parts.tools, (run.payload, run.work, run.emitter)
-            ).run(run.work.round_number, run.work.answers[-1])
+            ).run(run.work.round_number, run.work.answers[-1], replay=self._replay_tools)
         finally:
             run.times.tools += timedelta(seconds=self._monotonic() - began)
+        self._replay_tools = False
         self._request = replace(request, messages=(*request.messages, *round_messages))
+        await save_round_checkpoint(
+            self._parts, run, self._attempt.segment, run.work.rounds[-1], recalled=self._recalled
+        )
         return run.work.proposed
 
     def answer(self) -> ModelAnswer | None:

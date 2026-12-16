@@ -130,6 +130,7 @@ def test_the_wire_body_carries_no_temperature_when_the_request_has_none() -> Non
 POLICY_DIGESTS = {
     "leo-policy@2026-12-12": "9f8d4d95445d05893f397da71e28e137206e5ca51d46bec4012255a377b5d7a2",
     "leo-policy@2026-12-14": "a8b9c2b02c86a33683ab7b37f42116747ab402ce16fccd47518a9ff38502a496",
+    "leo-policy@2026-12-16": "ee66976935f4de4d0c14aa7ad229d2197bd668156e05b4a78de39a650934e5d0",
 }
 
 

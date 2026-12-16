@@ -25,6 +25,7 @@ from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.features.agent.application.run_close import close_for_new_turn
+from gorbusha.features.agent.application.run_progress import RunProgressStore
 from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.budgets import estimate_tokens
@@ -121,6 +122,7 @@ async def commit_turn(
                     ),
                 )
             )  # fmt: skip
+            await RunProgressStore(parts.transactions).create_in_session(session, terms)
             closed = await close_for_new_turn(session, thread.id, now)
             thread.last_activity_at = now
             if thread.title is None:
@@ -191,3 +193,4 @@ async def abandon_turn(transactions: Transactions, terms: TurnPayload, now: date
                 status=RunStatus.FAILED.value, outcome_code=RunFailure.FAILED.value, ended_at=now
             )
         )
+        await RunProgressStore(transactions).delete_in_session(session, terms.run_id)

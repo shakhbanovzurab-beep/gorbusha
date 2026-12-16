@@ -86,8 +86,9 @@ class Fleet:
         lapse = lapse_ms()
         async with self._valkey.pipeline(transaction=False) as pipeline:
             for user_id, run_id in runs:
-                await pipeline.zadd(FLEET_RUNS, {str(run_id): lapse}, xx=True)
-                await pipeline.zadd(person_runs_key(user_id), {str(run_id): lapse}, xx=True)
+                # Продолжение потерянного хода возвращает его счёт, даже если запись истекла.
+                await pipeline.zadd(FLEET_RUNS, {str(run_id): lapse})
+                await pipeline.zadd(person_runs_key(user_id), {str(run_id): lapse})
                 await pipeline.pexpireat(person_runs_key(user_id), lapse)
             await pipeline.execute()
 

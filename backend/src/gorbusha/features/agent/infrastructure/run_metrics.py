@@ -90,6 +90,18 @@ class RunMetrics:
             ("outcome",),
             registry=registry,
         )
+        self._handoffs = Counter(
+            "gorbusha_agent_segment_handoffs",
+            "Передачи хода Leo следующему сегменту по причине",
+            ("reason",),
+            registry=registry,
+        )
+        self._continuations = Counter(
+            "gorbusha_agent_segment_continuations",
+            "Сегменты продолжения хода Leo по исходу",
+            ("outcome",),
+            registry=registry,
+        )
 
     def ended(self, channel: Channel, outcome: str) -> None:
         """A turn ended with its code."""
@@ -125,3 +137,11 @@ class RunMetrics:
     def resumed_run(self, outcome: str) -> None:
         """A paused run handed over after its card: resumed, its frame lost, or closed."""
         self._run_resumes.labels(outcome=outcome).inc()
+
+    def segment_handoff(self, reason: str) -> None:
+        """A segment ended without ending its run; `reason` is the budget or the hard limit."""
+        self._handoffs.labels(reason=reason).inc()
+
+    def segment_continued(self, outcome: str) -> None:
+        """A continuation task claimed its segment (`claimed`), or found it gone (`closed`)."""
+        self._continuations.labels(outcome=outcome).inc()

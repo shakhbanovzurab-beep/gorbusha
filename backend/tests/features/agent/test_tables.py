@@ -14,6 +14,7 @@ from gorbusha.features.agent.infrastructure.person_records import (
     AgentFeedbackRecord,
     AgentSettingsRecord,
 )
+from gorbusha.features.agent.infrastructure.progress_records import AgentRunProgressRecord
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord, AgentAuditRecord
 from gorbusha.features.agent.infrastructure.thread_records import (
     AgentMessageRecord,
@@ -46,6 +47,41 @@ async def test_a_person_never_reads_or_writes_anothers_rows(db: DatabaseAccess) 
     with pytest.raises(DBAPIError, match="row-level security"):
         async with db.transactions.begin(TenancyScope(other)) as session:
             session.add(thread(owner))
+
+
+async def test_a_run_s_progress_is_private_to_its_person(db: DatabaseAccess) -> None:
+    owner, other = uuid.uuid4(), uuid.uuid4()
+    row = AgentRunProgressRecord(
+        run_id=uuid.uuid4(),
+        user_id=owner,
+        thread_id=uuid.uuid4(),
+        started_at=NOW,
+        segment=1,
+        terms={"run_id": "x"},
+        checkpoint={},
+        updated_at=NOW,
+    )
+    async with db.transactions.begin(TenancyScope(owner)) as session:
+        session.add(row)
+    async with db.transactions.begin(TenancyScope(other), read_only=True) as session:
+        assert (await session.scalars(select(AgentRunProgressRecord.run_id))).all() == []
+    async with db.transactions.begin(TenancyScope(owner), read_only=True) as session:
+        assert (await session.scalars(select(AgentRunProgressRecord.run_id))).all() == [row.run_id]
+
+    with pytest.raises(DBAPIError, match="row-level security"):
+        async with db.transactions.begin(TenancyScope(other)) as session:
+            session.add(
+                AgentRunProgressRecord(
+                    run_id=uuid.uuid4(),
+                    user_id=owner,
+                    thread_id=uuid.uuid4(),
+                    started_at=NOW,
+                    segment=0,
+                    terms={"run_id": "y"},
+                    checkpoint={},
+                    updated_at=NOW,
+                )
+            )
 
 
 @pytest.mark.parametrize(

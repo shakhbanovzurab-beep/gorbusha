@@ -11,7 +11,7 @@ import uuid
 from collections.abc import AsyncIterator, Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Final
+from typing import Any, Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,7 @@ from gorbusha.core.ai.results import ChatDelta, ChatResult, Usage
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.agent.application.after_turn import ThreadTask
+from gorbusha.features.agent.application.run_continuation import ContinuePayload
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.billing.contracts import ModelTier, TokenDecision, TokenRoute
@@ -98,12 +99,18 @@ class InlineQueue:
     engine: RunEngine | None = None
     hold: bool = False
     sent: list[TurnPayload] = field(default_factory=list)
+    continued: list[ContinuePayload] = field(default_factory=list)
     running: list[asyncio.Task[None]] = field(default_factory=list)
     # Отправитель настоящей очереди `agent`: ход уходит в её поток Valkey и ждёт воркера.
     sender: TaskSender | None = None
 
-    async def send(self, task: TaskDeclaration[TurnPayload], payload: TurnPayload) -> str:
-        """Run the turn in the background, or send it to the real queue."""
+    async def send(self, task: TaskDeclaration[Any], payload: TurnPayload | ContinuePayload) -> str:
+        """Run the turn or continuation in the background, or send it to the real queue."""
+        if isinstance(payload, ContinuePayload):
+            self.continued.append(payload)
+            if not self.hold and self.engine is not None:
+                self.running.append(asyncio.create_task(self.engine.continue_run(payload)))
+            return str(uuid.uuid4())
         self.sent.append(payload)
         if self.sender is not None:
             return await self.sender.send(task, payload)
@@ -112,8 +119,9 @@ class InlineQueue:
         return str(uuid.uuid4())
 
     async def settle(self) -> None:
-        """Wait for every turn sent so far to end."""
-        await asyncio.wait_for(asyncio.gather(*self.running), WAIT)
+        """Wait for every turn and continuation sent so far to end."""
+        while not all(task.done() for task in self.running):
+            await asyncio.wait_for(asyncio.gather(*self.running), WAIT)
 
 
 @dataclass

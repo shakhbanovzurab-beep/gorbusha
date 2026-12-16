@@ -16,7 +16,9 @@ from enum import StrEnum
 from typing import Final
 
 SOFT_ROUNDS: Final = 4
-HARD_ROUNDS: Final = 10
+# Предохранитель от бесконечного цикла, а не рабочий предел длинной задачи: ход может
+# идти сотнями раундов и сегментов, пока модель не закончит.
+HARD_ROUNDS: Final = 100
 # «Думать дольше»: вдвое больше раундов до просьбы закончить и до раунда без инструментов.
 DEEP_SOFT_ROUNDS: Final = 2 * SOFT_ROUNDS
 DEEP_HARD_ROUNDS: Final = 2 * HARD_ROUNDS
@@ -68,8 +70,8 @@ class RoundPolicy:
 
 
 def round_policy(round_number: int, *, think_longer: bool = False) -> RoundPolicy:
-    """Rounds count from 1: from the fifth Leo is asked to conclude; the tenth has no tools —
-    the ninth and the twentieth when the person asked it to think longer."""
+    """Rounds count from 1: from the fifth Leo is reminded to stay on task; the hundredth
+    (two hundredth to think longer) is the last safety ceiling without tools."""
     if round_number < 1:
         message = "раунды считаются с первого"
         raise ValueError(message)

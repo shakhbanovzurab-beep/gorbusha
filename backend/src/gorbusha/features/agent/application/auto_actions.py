@@ -19,7 +19,7 @@ from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.bindings import WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
-from gorbusha.core.agent_tools.results import ToolResult
+from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.action_cards import ActionCards, invalidated
@@ -75,24 +75,41 @@ class AutoActions:
     async def carry_out(
         self, record: AgentActionRecord, write: WriteTool[Any, Any], context: ToolContext
     ) -> Carried:
-        """Claim the approved action, apply its item once and end it; the card as it ended."""
+        """Claim or recover the approved action, apply its item once and end it."""
         # Запись идёт в пространстве карточки, как у исполнителя одобренных действий.
         scope = TenancyScope(record.user_id, record.org_id or context.scope.org_id)
-        async with self._transactions.begin(scope) as session:
-            claimed = await moved(
-                session, record.id, transition(ActionStatus.APPROVED, ActionEvent.CLAIM),
-                {"updated_at": self._clock()},
-            )  # fmt: skip
-        if claimed is None:
-            return await self._as_stored(record, scope)
-        (item,) = items_of(claimed)
-        async with self._transactions.begin(scope) as session:
-            started = [item.with_state(ItemState.EXECUTING)]
-            if not await store_items(session, claimed.id, started, self._clock()):
-                return await self._as_stored(claimed, scope)
-        call = ToolContext(scope, context.run_id, context.deadline, context.taint)
-        applied, result = await apply_write(write, item, call, item_key(str(claimed.id), 0))
-        return await self._finish(claimed, applied, result, scope)
+        if ActionStatus(record.status) is ActionStatus.APPROVED:
+            async with self._transactions.begin(scope) as session:
+                claimed = await moved(
+                    session, record.id, transition(ActionStatus.APPROVED, ActionEvent.CLAIM),
+                    {"updated_at": self._clock()},
+                )  # fmt: skip
+            if claimed is None:
+                async with self._transactions.begin(scope, read_only=True) as session:
+                    current = await action_row(session, record.id, record.user_id)
+                if current is not None and ActionStatus(current.status) is ActionStatus.EXECUTING:
+                    return await self.carry_out(current, write, context)
+                return await self._as_stored(record, scope, write)
+            record = claimed
+        elif ActionStatus(record.status) is ActionStatus.EXECUTING:
+            async with self._transactions.begin(scope, read_only=True) as session:
+                current = await action_row(session, record.id, record.user_id)
+            record = current or record
+        else:
+            return await self._as_stored(record, scope, write)
+        (item,) = items_of(record)
+        if item.state in (ItemState.PENDING, ItemState.EXECUTING):
+            if item.state is ItemState.PENDING:
+                async with self._transactions.begin(scope) as session:
+                    started = [item.with_state(ItemState.EXECUTING)]
+                    if not await store_items(session, record.id, started, self._clock()):
+                        return await self._as_stored(record, scope, write)
+                item = started[0]
+            call = ToolContext(scope, context.run_id, context.deadline, context.taint)
+            applied, result = await apply_write(write, item, call, item_key(str(record.id), 0))
+            return await self._finish(record, applied, result, scope)
+        # Пункт уже завершён, а действие не успело закрыться: закрываем с его исходом.
+        return await self._finish(record, item, self._stored_result(item, write), scope)
 
     async def _finish(
         self,
@@ -120,9 +137,30 @@ class AutoActions:
         kept = result if applied.state is not ItemState.OUTCOME_UNKNOWN else None
         return Carried(ended, card, kept, changed)
 
-    async def _as_stored(self, record: AgentActionRecord, scope: TenancyScope) -> Carried:
-        """An action this run no longer holds — the sweep took it — as its card reads now."""
+    async def _as_stored(
+        self, record: AgentActionRecord, scope: TenancyScope, write: WriteTool[Any, Any]
+    ) -> Carried:
+        """An action already ended or taken by the sweep, as its card and result read now."""
         async with self._transactions.begin(scope, read_only=True) as session:
             current = await action_row(session, record.id, record.user_id) or record
             (card,) = await self._cards.cards(session, [current])
-        return Carried(current, card, None, ())
+        items = items_of(current)
+        result = self._stored_result(items[0], write) if len(items) == 1 else None
+        return Carried(current, card, result, invalidated(self._cards.catalog, items))
+
+    @staticmethod
+    def _stored_result(item: ActionItem, write: WriteTool[Any, Any]) -> ToolResult[Any] | None:
+        """The slice's stored answer for a finished item, when it has one."""
+        if item.state is ItemState.SUCCEEDED and item.output is not None:
+            try:
+                output = write.spec.output.model_validate(item.output)
+            except ValueError:
+                return None
+            return ToolResult(output)
+        if item.state is ItemState.FAILED:
+            try:
+                code = ToolErrorCode(item.code or ToolErrorCode.FAILED.value)
+            except ValueError:
+                code = ToolErrorCode.FAILED
+            return ToolResult.failed(code)
+        return None

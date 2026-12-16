@@ -13,7 +13,7 @@ cabinet sees the card's end and what to refresh.
 
 import asyncio
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -173,4 +173,5 @@ async def apply_write(
         return item.with_state(ItemState.OUTCOME_UNKNOWN, FAILED), None
     if result.error is not None:
         return item.with_state(ItemState.FAILED, result.error.code.value), result
-    return item.with_state(ItemState.SUCCEEDED), result
+    output = None if result.output is None else result.output.model_dump(mode="json")
+    return replace(item.with_state(ItemState.SUCCEEDED), output=output), result

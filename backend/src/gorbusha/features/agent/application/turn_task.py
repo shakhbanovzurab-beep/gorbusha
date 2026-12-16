@@ -11,7 +11,7 @@ worker reads only the conversation.
 """
 
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Final, Protocol
 from uuid import UUID
 
@@ -31,6 +31,7 @@ from gorbusha.features.agent.domain.determinism import (
     WORKFLOW_VERSION,
 )
 from gorbusha.features.agent.domain.preferences import ResponseLength
+from gorbusha.features.agent.domain.runs import SEGMENT_TASK_DEADLINE
 from gorbusha.features.agent.domain.stream import EventData, EventKind, StreamEvent, StreamLedger
 from gorbusha.features.agent.domain.threads import TurnKind
 from gorbusha.features.agent.infrastructure.policy import PROMPT_VERSION
@@ -83,7 +84,7 @@ RUN_TURN: Final = TaskDeclaration(
     name="agent.run_turn",
     queue=TaskQueue.AGENT,
     payload=TurnPayload,
-    deadline=timedelta(seconds=200),
+    deadline=SEGMENT_TASK_DEADLINE,
     retry=NO_RETRY,
 )
 

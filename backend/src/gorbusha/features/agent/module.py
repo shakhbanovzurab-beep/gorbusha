@@ -44,6 +44,7 @@ from gorbusha.features.agent.application.run_attachments import AttachmentReader
 from gorbusha.features.agent.application.run_context import ContextBuilder
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
+from gorbusha.features.agent.application.run_progress import RunProgressStore
 from gorbusha.features.agent.application.run_registry import RunRegistry
 from gorbusha.features.agent.application.run_sources import RunSources
 from gorbusha.features.agent.application.run_streams import RunStreams
@@ -151,8 +152,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             registry, services.outbox, turn_graph(frames), frames, context,
             routing, tools, RunTelemetry(metrics, tracer),
             AttachmentReader(transactions, (services.objects, DocumentReader(), pages)),
-            ports=ports,
-        )
+            RunProgressStore(transactions), ports=ports,
+        ),
+        services.tasks,
     )  # fmt: skip
     starter = TurnStarter(
         TurnParts(
@@ -163,7 +165,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         )
     )  # fmt: skip
     streams = RunStreams(transactions, (run_log, tail), leases, metrics)
-    lost_runs = LostRuns(transactions, (run_log, leases, fleet), metrics)
+    lost_runs = LostRuns(transactions, (run_log, leases, fleet), metrics, services.tasks)
     care = ThreadCare(transactions, (services.ai, settings.utility_route()), ports)
     decisions, actions = action_gateway(services, cards, (run_log, frames), pages)
     feedback = Feedback((transactions, ports, threads), FeedbackMetrics(services.registry))

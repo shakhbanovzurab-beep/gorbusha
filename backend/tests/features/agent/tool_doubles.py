@@ -145,6 +145,11 @@ class ProbeTools:
     scopes: list[uuid.UUID | None] = field(default_factory=list)
     # Ворота записи: тест держит её посреди эффекта, чтобы «уронить» исполнителя.
     effect_gate: asyncio.Event = field(default_factory=asyncio.Event)
+    # Цель записи из аргумента, когда проверяется параллельность независимых правок.
+    targeted: bool = False
+    # Сколько записей сейчас внутри эффекта и наибольшее их число за ход.
+    in_flight: int = 0
+    max_in_flight: int = 0
     refuse_plan: bool = False
     # Запись, которая после одобрения возвращает типизированную ошибку.
     refuse_execute: bool = False
@@ -202,7 +207,8 @@ class ProbeTools:
             del context
             if self.refuse_plan:
                 return ToolError(ToolErrorCode.FORBIDDEN)
-            return PlannedEffect(targets=("probe",), data={"query": arguments.query})
+            target = arguments.query if self.targeted else "probe"
+            return PlannedEffect(targets=(target,), data={"query": arguments.query})
 
         async def preview(planned: PlannedEffect, context: ToolContext) -> Preview:
             del planned, context
@@ -212,12 +218,17 @@ class ProbeTools:
             planned: PlannedEffect, context: ToolContext, key: str
         ) -> ToolResult[Found]:
             self.scopes.append(context.scope.org_id)
-            await self.effect_gate.wait()
-            if self.refuse_execute:
-                return ToolResult.failed(ToolErrorCode.FAILED)
-            if key not in self.executed:
-                self.executed.append(key)
-            return ToolResult(Found(items=[str(planned.data.get("query"))]))
+            self.in_flight += 1
+            self.max_in_flight = max(self.max_in_flight, self.in_flight)
+            try:
+                await self.effect_gate.wait()
+                if self.refuse_execute:
+                    return ToolResult.failed(ToolErrorCode.FAILED)
+                if key not in self.executed:
+                    self.executed.append(key)
+                return ToolResult(Found(items=[str(planned.data.get("query"))]))
+            finally:
+                self.in_flight -= 1
 
         searches = (NOTES_SEARCH, TASKS_SEARCH, FILES_SEARCH)
         return (

@@ -82,7 +82,9 @@ async def test_a_failing_model_fails_the_run_once_and_keeps_its_text(turn_bench:
     assert [answer["failure"] for answer in answers] == ["model_error"]
 
 
-async def test_a_lost_worker_s_run_is_swept_once(turn_bench: TurnBench) -> None:
+async def test_a_lost_worker_s_run_continues_from_its_progress_and_ends_once(
+    turn_bench: TurnBench,
+) -> None:
     person = uuid.uuid4()
     thread = await turn_bench.thread(person)
     turn_bench.queue.hold = True
@@ -97,18 +99,65 @@ async def test_a_lost_worker_s_run_is_swept_once(turn_bench: TurnBench) -> None:
             transactions,
             (parts.run_log, parts.leases, parts.fleet),
             parts.telemetry.metrics,
+            turn_bench.queue,
             lambda: later,
         )
-        first, again = await swept.sweep(), await swept.sweep()
-    events = stream_of(await asked)
+        first = await swept.sweep()
+    assert first == 0
+    assert len(turn_bench.queue.continued) == 1
+    turn_bench.queue.hold = False
+    engine = turn_bench.queue.engine
+    assert engine is not None
+    await engine.continue_run(turn_bench.queue.continued[0])
+    events = stream_of(await asyncio.wait_for(asked, 10))
+    async with turn_bench.sweeping() as transactions:
+        again = await LostRuns(
+            transactions,
+            (parts.run_log, parts.leases, parts.fleet),
+            parts.telemetry.metrics,
+            turn_bench.queue,
+            lambda: later,
+        ).sweep()
 
-    assert (first, again) == (1, 0)
-    assert events[-1][0:3:2] == ("run.failed", {"code": "process_lost"})
+    assert again == 0
+    assert events[-1][0:3:2] == (
+        "run.completed",
+        {"message_id": events[0][2]["reply_id"], "outcome": "answered", "truncated": False},
+    )
     row = await fetch_rows(
         turn_bench.connection,
         "SELECT status, outcome_code FROM agent_runs WHERE id = %s",
         (uuid.UUID(run_id),),
     )
+    assert [tuple(r.values()) for r in row] == [("completed", "answered")]
+
+
+async def test_a_lost_run_without_progress_is_failed_process_lost(turn_bench: TurnBench) -> None:
+    person, thread = uuid.uuid4(), uuid.uuid4()
+    run_id = uuid.uuid4()
+    await turn_bench.connection.execute(
+        "INSERT INTO agent_runs (id, started_at, thread_id, user_id, channel, status)"
+        " VALUES (%s, now() - interval '2 minutes', %s, %s, 'web', 'running')",
+        (run_id, thread, person),
+    )
+    later = datetime.now(UTC)
+    parts = turn_bench.parts
+
+    async with turn_bench.sweeping() as transactions:
+        ended = await LostRuns(
+            transactions,
+            (parts.run_log, parts.leases, parts.fleet),
+            parts.telemetry.metrics,
+            turn_bench.queue,
+            lambda: later,
+        ).sweep()
+
+    row = await fetch_rows(
+        turn_bench.connection,
+        "SELECT status, outcome_code FROM agent_runs WHERE id = %s",
+        (run_id,),
+    )
+    assert ended == 1
     assert [tuple(r.values()) for r in row] == [("failed", "process_lost")]
 
 

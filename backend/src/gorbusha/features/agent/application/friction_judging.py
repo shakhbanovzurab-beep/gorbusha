@@ -59,7 +59,7 @@ class FrictionJudging:
             reversibility=Reversibility(item.reversibility), taint=work.taint, rule=rule,
             question=await self._question(payload), card=self._cards.words(item, payload.language),
             items=len(item.targets), other_space=org_id != payload.scope().org_id,
-            rounds=work.rounds_before + len(work.rounds), language=payload.language,
+            rounds=work.rounds_before + len(work.answers), language=payload.language,
             scope=payload.scope(), cross_border_consent=payload.cross_border_consent,
             action_id=action_id,
         )  # fmt: skip

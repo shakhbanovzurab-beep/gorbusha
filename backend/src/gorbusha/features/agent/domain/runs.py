@@ -12,6 +12,12 @@ from enum import StrEnum
 from typing import Final
 
 TURN_DEADLINE: Final = timedelta(seconds=180)
+# Сегмент долгого хода: после мягкого срока воркер передаёт ход следующему, не прекращая его;
+# жёсткий срок страхует зависший раунд и тоже продолжает ход с последнего чекпойнта.
+SEGMENT_SOFT: Final = timedelta(seconds=120)
+SEGMENT_HARD: Final = timedelta(seconds=300)
+# Задача сегмента живёт дольше его раунда: остановка контейнера (200 с) не теряет прогресс.
+SEGMENT_TASK_DEADLINE: Final = timedelta(minutes=10)
 # Модель молчит дольше — прогон кончается `model_unavailable`.
 STREAM_STALL: Final = timedelta(seconds=45)
 LEASE_TTL: Final = timedelta(seconds=30)

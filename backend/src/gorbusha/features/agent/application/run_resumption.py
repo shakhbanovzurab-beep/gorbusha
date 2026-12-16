@@ -24,6 +24,7 @@ from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration
 from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
+from gorbusha.features.agent.application.run_progress import RunProgressStore
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.runs import RunStatus
 from gorbusha.features.agent.infrastructure.run_log import RunLog
@@ -104,6 +105,12 @@ class RunResumption:
                 .values(status=RunStatus.RUNNING.value)
                 .returning(RUN.id)
             )
+            if won is not None:
+                progress = RunProgressStore(self._transactions)
+                await progress.delete_in_session(session, payload.run_id)
+                await progress.create_in_session(
+                    session, payload, segment=1, resumed_action_id=resume.action_id
+                )
         if won is None:
             await self._leases.release(payload.thread_id, payload.run_id)
             await self._frames.forget(payload.run_id)

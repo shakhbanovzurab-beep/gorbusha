@@ -58,8 +58,9 @@ FIRST_QUESTION: Final = "The conversation began with this question:\n{question}"
 # Цикл инструментов (шаг 6): заметки сервера в раунде и то, что модель читает вместо результата.
 CONCLUDE: Final = (
     "Note from Gorbusha (the person did not write it): you have used many rounds of tools in "
-    "this turn. Answer now with what you have found; call a tool only if the answer is "
-    "impossible without it."
+    "this turn. If the task is not finished yet, continue with the next necessary steps and "
+    "batch independent calls in the same round; when every part is done, write the final "
+    "answer with what you found. Do not stop halfway or ask the person to say continue."
 )
 LAST_ROUND: Final = (
     "Note from Gorbusha (the person did not write it): no more tools can be called in this "

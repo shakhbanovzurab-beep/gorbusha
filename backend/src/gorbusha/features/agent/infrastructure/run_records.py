@@ -32,6 +32,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from gorbusha.core.db.model_base import ModelBase
 from gorbusha.core.db.partitions.policy import monthly_partition_range
 from gorbusha.features.agent.domain.actions import AuditEvent
+from gorbusha.features.agent.infrastructure.progress_records import AgentRunProgressRecord
 
 RUN_STATUSES: Final = "'running', 'paused', 'completed', 'failed', 'cancelled'"
 CHANNELS: Final = "'web', 'admin', 'voice'"
@@ -186,4 +187,9 @@ class AgentAuditRecord(ModelBase):
     code: Mapped[str | None] = mapped_column(Text)
 
 
-RUN_MODELS: Final = (AgentRunRecord, AgentActionRecord, AgentAuditRecord)
+RUN_MODELS: Final = (
+    AgentRunRecord,
+    AgentActionRecord,
+    AgentAuditRecord,
+    AgentRunProgressRecord,
+)

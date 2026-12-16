@@ -18,6 +18,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.model_stream import DEFAULT_PACE, Pace
 from gorbusha.features.agent.application.run_attachments import AttachmentReader
 from gorbusha.features.agent.application.run_context import ContextBuilder
+from gorbusha.features.agent.application.run_progress import RunProgressStore
 from gorbusha.features.agent.application.run_registry import RunRegistry
 from gorbusha.features.agent.application.run_telemetry import RunTelemetry
 from gorbusha.features.agent.application.tool_offer import TurnRouting
@@ -58,6 +59,7 @@ class EngineParts:
     tools: ToolParts
     telemetry: RunTelemetry
     attachments: AttachmentReader
+    progress: RunProgressStore
     pace: Pace = DEFAULT_PACE
     # Порты срезов: судья подсказок в тексте (decisions' `content.injection`), когда привязан.
     ports: PortDirectory | None = None

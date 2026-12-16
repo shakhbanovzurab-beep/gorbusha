@@ -60,6 +60,8 @@ class ActionItem:
     effect: str = WRITE_EFFECT
     # Хранимый результат вызова наружу после одобрения: его читает эпилог.
     result: str | None = None
+    # Ответ среза после применения записи: по нему повторная доставка читает тот же итог.
+    output: dict[str, JsonValue] | None = None
 
     def stored(self) -> dict[str, JsonValue]:
         """The item as the action row keeps it."""
@@ -74,6 +76,7 @@ class ActionItem:
             "code": self.code,
             "effect": self.effect,
             "result": self.result,
+            "output": self.output,
         }
 
     def with_state(self, state: ItemState, code: str | None = None) -> ActionItem:
@@ -102,6 +105,7 @@ def item_of(raw: Mapping[str, JsonValue]) -> ActionItem:
     """An item back from the action row."""
     preview = mapping(raw.get("preview"))
     code, result = raw.get("code"), raw.get("result")
+    output = raw.get("output")
     return ActionItem(
         tool=str(raw["tool"]),
         targets=tuple(str(target) for target in sequence(raw.get("targets"))),
@@ -117,6 +121,7 @@ def item_of(raw: Mapping[str, JsonValue]) -> ActionItem:
         code=None if code is None else str(code),
         effect=str(raw.get("effect") or WRITE_EFFECT),
         result=None if result is None else str(result),
+        output=dict(output) if isinstance(output, dict) else None,
     )
 
 
