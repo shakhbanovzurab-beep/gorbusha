@@ -39,8 +39,7 @@ async def test_a_store_showcase_takes_a_request_and_notifies_the_manager(
         "Мои заказы",
         "Мои данные",
         "Связаться",
-        "Скачать",
-        "Загрузить из Excel",
+        "Скачать прайс",
     ]
     assert all(
         "ТехноМир" not in text and "Выберите раздел" not in text

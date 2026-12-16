@@ -131,7 +131,7 @@ async def test_download_sends_the_brand_workbook_and_upload_asks_for_it(
 
     await submit(sc, Step(621, buyer, next_id + 1, callback="upload", message_id=1))
     assert "отправьте файл" in sc.sender.edited[-1][1].lower()
-    assert "Скачать" in labels(sc.sender.keyboards[-1])
+    assert "Скачать прайс" in labels(sc.sender.keyboards[-1])
 
 
 async def test_import_adds_valid_items_and_reports_all_invalid_rows(

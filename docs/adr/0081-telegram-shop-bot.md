@@ -133,10 +133,10 @@
   parent. A leaf category shows its products directly; an empty category shows its
   subcategories or «В этой категории пока нет товаров». Suppliers keep model-line families.
 
-## Amendment 2026-12-16 — Wide menu, persistent search, sorting and Excel
+## Amendment 2026-12-16 — Menu grid, persistent search, sorting and Excel
 
-- **Wide buttons:** the main menu, category lists and model lines are one button per row;
-  the menu gains «Скачать» and «Загрузить из Excel».
+- **Menu grid:** the main menu, category lists and model lines stay a two-column button
+  grid; the menu gains «Скачать прайс».
 - **Persistent search:** «Поиск» and `/search` show «Напишите название, бренд или модель —
   найдём в каталоге!» and treat every following plain text message as the next query
   until «Выйти из поиска», a slash command, a document or a callback to another section.
@@ -145,8 +145,8 @@
 - **Price sorting:** catalogue pages offer «Цена ↓» / «Цена ↑». `STORE_ASSORTMENT.storefront`
   accepts `sort=asc|desc` and returns price-ordered cursor pages; supplier all-products and
   family pages sort by price in `shop_bot`.
-- **All products navigation:** «Все товары» replaces «Категории» and «Ещё» with «⬅️ Назад»
-  and «Вперёд ➡️»; the session carries a bounded cursor history so Back walks previous
+- **All products navigation:** «Все товары» replaces «Категории» and «Ещё» with «← Назад»
+  and «Вперёд →»; the session carries a bounded cursor history so Back walks previous
   pages and then returns to the categories.
 - **Excel exchange:** `shop_bot` builds an `.xlsx` with one sheet per brand (supplier
   brand, derived brand for store goods, else «Другое») and selection/quantity columns.

@@ -94,11 +94,11 @@ async def test_nested_store_categories_keep_hierarchy_and_subtree_products(
         "Apple ▸",
         "Samsung ▸",
         "Все товары",
+        "← Назад",
         "Поиск",
         "Корзина",
-        "← Назад",
     ]
-    assert all(len(row) == 1 for row in (*root[:3], root[4]))
+    assert [len(row) for row in root] == [2, 2, 2]
 
     apple_data = next(button.data for row in root for button in row if button.text == "Apple ▸")
     assert apple_data is not None

@@ -27,7 +27,7 @@ DOWNLOAD_CAPTION = (
     "укажите количество и отправьте файл обратно боту."
 )
 UPLOAD_HINT = (
-    "Скачайте файл кнопкой «Скачать», отметьте нужные товары (✓ или ✕), "
+    "Скачайте файл кнопкой «Скачать прайс», отметьте нужные товары (✓ или ✕), "
     "укажите количество и отправьте файл обратно боту."
 )
 MENU_BUTTONS = ((BotButton("Корзина", data="cart"),), (BotButton("В меню", data="menu"),))
@@ -63,11 +63,14 @@ class ExcelFlow:
 
     async def upload(self, turn: Turn, data: str) -> None:
         del data
-        await reply(turn, UPLOAD_HINT, ((BotButton("Скачать", data="download"),),))
+        await reply(turn, UPLOAD_HINT, ((BotButton("Скачать прайс", data="download"),),))
 
     async def receive(self, turn: Turn, document: BotDocument) -> None:
         if not _is_xlsx(document):
-            await send(turn, "Отправьте файл Excel в формате .xlsx, скачанный кнопкой «Скачать».")
+            await send(
+                turn,
+                "Отправьте файл Excel в формате .xlsx, скачанный кнопкой «Скачать прайс».",
+            )
             return
         if document.file_size is not None and document.file_size > MAX_EXCEL_BYTES:
             await send(turn, "Файл больше 10 МБ — уменьшите его и отправьте снова.")

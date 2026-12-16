@@ -61,8 +61,8 @@ async def test_all_products_forward_and_back_keep_the_price_order(
     await submit(sc, Step(611, buyer, next_id + 1, callback="all", message_id=1))
     first = sc.sender.keyboards[-1]
     assert labels(first)[:2] == ["Цена ↓", "Цена ↑"]
-    assert "⬅️ Назад" in labels(first)
-    assert "Вперёд ➡️" in labels(first)
+    assert "← Назад" in labels(first)
+    assert "Вперёд →" in labels(first)
     assert "Категории" not in labels(first)
     assert "Ещё →" not in labels(first)
     assert [button.data for button in first[0]] == ["sort:desc", "sort:asc"]
@@ -79,13 +79,13 @@ async def test_all_products_forward_and_back_keep_the_price_order(
     await submit(sc, Step(611, buyer, next_id + 3, callback="next", message_id=1))
     second = sc.sender.keyboards[-1]
     assert price_order(second) == [Decimal("800"), Decimal("500")]
-    assert "Вперёд ➡️" not in labels(second)
-    assert "⬅️ Назад" in labels(second)
+    assert "Вперёд →" not in labels(second)
+    assert "← Назад" in labels(second)
 
     await submit(sc, Step(611, buyer, next_id + 4, callback="prev", message_id=1))
     back = sc.sender.keyboards[-1]
     assert price_order(back) == descending
-    assert "Вперёд ➡️" in labels(back)
+    assert "Вперёд →" in labels(back)
 
     await submit(sc, Step(611, buyer, next_id + 5, callback="prev", message_id=1))
     assert "Смартфоны" in labels(sc.sender.keyboards[-1])

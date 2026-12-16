@@ -16,13 +16,13 @@ commands keep working.
   field; checkout reuses the saved profile instead of asking again.
 - A buyer browses categories, searches in several words with an optional `до`/`от` price
   range, opens a card, adds goods to a basket and submits a request. No online payment.
-- The buyer's menu is one wide button per row: «Каталог», «Поиск», «Избранное», «Корзина»,
-  «Мои заказы», «Мои данные», «Связаться», «Скачать» and «Загрузить из Excel». No bot name
-  or prompt is printed above the menu; «Связаться» renders the contacts with emoji.
-  Categories and supplier model lines are also one button per row. A supplier's «Каталог»
-  opens model lines: «iPhone 16», «iPhone 17 Pro», «MacBook Air 13», «Samsung» and so on.
-  The family classifier reads the name and brand, normalizes known lines and leaves the
-  rest to a small AI batch; its cache keeps the catalogue fast.
+- The buyer's menu is a two-column button grid: «Каталог» / «Поиск», «Избранное» /
+  «Корзина», «Мои заказы» / «Мои данные», «Связаться» / «Скачать прайс». No bot name or
+  prompt is printed above the menu; «Связаться» renders the contacts
+  with emoji. Categories and supplier model lines also use the two-column grid. A
+  supplier's «Каталог» opens model lines: «iPhone 16», «iPhone 17 Pro», «MacBook Air 13»,
+  «Samsung» and so on. The family classifier reads the name and brand, normalizes known
+  lines and leaves the rest to a small AI batch; its cache keeps the catalogue fast.
 - Telegram's native «Меню» button opens the command list: `/start` (onboarding or menu),
   `/catalog`, `/search`, `/favorites`, `/cart`, `/orders`, `/profile` and `/contact` open
   their sections directly while the showcase is enabled. When it is closed the same button
@@ -38,8 +38,8 @@ commands keep working.
   «Категории» button.
 - Catalogue pages sort goods by price («Цена ↓» / «Цена ↑»): a store category asks
   `STORE_ASSORTMENT.storefront(sort=…)` for price-ordered cursor pages, a supplier's all
-  goods and model line sort in `shop_bot`. «Все товары» navigates with «⬅️ Назад» and
-  «Вперёд ➡️»; the session keeps a bounded cursor history so Back returns to the previous
+  goods and model line sort in `shop_bot`. «Все товары» navigates with «← Назад» and
+  «Вперёд →»; the session keeps a bounded cursor history so Back returns to the previous
   page and then to the categories.
 - **Search mode is persistent.** «Поиск» and `/search` show «Напишите название, бренд или
   модель — найдём в каталоге!» and listen for every following text message without
@@ -47,7 +47,7 @@ commands keep working.
   section's button. The mode uses the existing `browse` session state with `search: true`;
   product cards opened from results keep the mode, while Cart, Catalog, Favorites, Orders,
   Profile, Contact and Menu leave it.
-- **Excel exchange:** «Скачать» sends `gorbusha-catalog.xlsx` with one sheet per brand
+- **Excel exchange:** «Скачать прайс» sends `gorbusha-catalog.xlsx` with one sheet per brand
   (supplier brand or derived from the product name, unknown goods under «Другое») and
   columns for the selection mark, quantity, SKU, name, brand, model, storage, colour,
   price and stock. A buyer edits the file locally, marks rows with `✓`/`✕` (or `x`/`+`),

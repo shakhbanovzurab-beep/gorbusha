@@ -47,9 +47,8 @@ def store_categories_screen(
     roots = _sorted(item for item in categories if parents.get(item.id) is None)
     nested = {parent for parent in parents.values() if parent is not None}
     rows = _category_rows(roots, nested)
-    rows.append([BotButton("Все товары", data="all")])
+    rows.append([BotButton("Все товары", data="all"), BotButton("← Назад", data="menu")])
     rows.append([BotButton("Поиск", data="search"), BotButton("Корзина", data="cart")])
-    rows.append([BotButton("← Назад", data="menu")])
     return "<b>Категории</b>\n\nВыберите категорию:", tuple(tuple(row) for row in rows)
 
 
@@ -79,8 +78,13 @@ def store_category_screen(
         rows.append([BotButton("Ещё →", data="next")])
     parent_id = parents.get(category.id)
     back = f"cat:{parent_id}" if parent_id is not None else "catalog"
-    rows.append([BotButton("Корзина", data="cart"), BotButton("Поиск", data="search")])
-    rows.append([BotButton("← Назад", data=back)])
+    rows.append(
+        [
+            BotButton("Корзина", data="cart"),
+            BotButton("Поиск", data="search"),
+            BotButton("← Назад", data=back),
+        ]
+    )
     lines = [f"<b>{escape(category.name)}</b>"]
     if children:
         lines.extend(["", "Подкатегории:"])
@@ -113,12 +117,11 @@ def _sorted(items: Iterable[StorefrontCategory]) -> tuple[StorefrontCategory, ..
 def _category_rows(
     categories: Sequence[StorefrontCategory], nested: set[UUID]
 ) -> list[list[BotButton]]:
-    return [
-        [
-            BotButton(
-                f"{item.name[:60]} ▸" if item.id in nested else item.name[:60],
-                data=f"cat:{item.id}",
-            )
-        ]
+    buttons = [
+        BotButton(
+            f"{item.name[:60]} ▸" if item.id in nested else item.name[:60],
+            data=f"cat:{item.id}",
+        )
         for item in categories
     ]
+    return [buttons[index : index + 2] for index in range(0, len(buttons), 2)]

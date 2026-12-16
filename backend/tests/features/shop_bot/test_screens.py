@@ -89,11 +89,11 @@ def test_the_all_products_page_has_back_and_forward_navigation() -> None:
         "Цена ↓",
         "Цена ↑",
         "Phone — 1 000 ₽",
-        "⬅️ Назад",
-        "Вперёд ➡️",
+        "← Назад",
+        "Вперёд →",
         "Корзина",
         "Поиск",
-        "← Назад",
+        "← В меню",
     ]
     nav = keyboard[2]
     assert [button.data for button in nav] == ["prev", "next"]
@@ -137,11 +137,10 @@ def test_the_menu_has_no_bot_title_and_contact_is_formatted_with_emoji() -> None
         "Мои заказы",
         "Мои данные",
         "Связаться",
-        "Скачать",
-        "Загрузить из Excel",
+        "Скачать прайс",
     ]
-    assert all(len(row) == 1 for row in keyboard)
-    assert {button.data for row in keyboard for button in row} >= {"download", "upload"}
+    assert [len(row) for row in keyboard] == [2, 2, 2, 2]
+    assert "upload" not in {button.data for row in keyboard for button in row}
     empty_menu, _ = main_menu(replace(SETTINGS, description=""))
     assert empty_menu == "🛍️"
 
