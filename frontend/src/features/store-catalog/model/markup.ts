@@ -24,6 +24,7 @@ export function useSaveStoreMarkup() {
     onSuccess: (saved) => {
       client.setQueryData(KEY, saved);
       void client.invalidateQueries({ queryKey: KEY });
+      void client.invalidateQueries({ queryKey: ["store-inventory"] });
     },
   });
 }

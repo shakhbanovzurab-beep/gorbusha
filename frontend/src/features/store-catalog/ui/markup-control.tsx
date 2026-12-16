@@ -33,8 +33,8 @@ export function StoreMarkupControl() {
         <DialogHeader>
           <DialogTitle>Наценка магазина</DialogTitle>
           <DialogDescription>
-            Применяется к закупочной цене поставщика в каталоге, выгрузках и витрине Telegram. Розничная цена товара в
-            «Моих товарах» важнее.
+            Применяется к товарам без индивидуальной наценки в каталоге, «Моих товарах», выгрузках и витрине Telegram.
+            Индивидуальная наценка из массового редактирования и заданная розничная цена важнее общей.
           </DialogDescription>
         </DialogHeader>
         {markup.isPending ? (

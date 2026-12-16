@@ -3,6 +3,7 @@ import { FolderPlus, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StoreMarkupControl } from "@/features/store-catalog/ui/markup-control";
 import { integer } from "@/features/store-portal/domain/format";
 
 import { STOCK_FILTERS, type StockFilter } from "../domain/product";
@@ -84,6 +85,8 @@ export function ProductsToolbar({
             </button>
           ))}
         </div>
+
+        <StoreMarkupControl />
 
         <Button type="button" onClick={onAdd}>
           <Plus />

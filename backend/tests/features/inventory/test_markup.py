@@ -6,6 +6,7 @@ import pytest
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.bulk_products import BulkEdit, BulkTarget
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
@@ -53,6 +54,61 @@ async def test_a_manual_item_without_a_retail_price_follows_the_markup(db: Datab
     page = await service.list(store, AssortmentFilters())
     handmade = next(item for item in page.items if item.sku == "M-1")
     assert handmade.retail_price == Decimal("1000")
+
+
+async def test_an_individual_bulk_markup_beats_the_global_one_without_doubling(
+    db: DatabaseAccess,
+) -> None:
+    store, _, product = await seed(db)
+    service = products(db)
+    manual = await service.create_manual(
+        store,
+        ManualDraft(sku="M-1", name="Manual", purchase_price=Decimal("800"), stock=2),
+    )
+    await markups(db).set(store, "percent", Decimal("20"))
+
+    page = await service.list(store, AssortmentFilters())
+    bought = next(item for item in page.items if item.product_id == product)
+    handmade = next(item for item in page.items if item.sku == "M-1")
+    assert (bought.retail_price, handmade.retail_price) == (Decimal("1200"), Decimal("960"))
+
+    await service.bulk_update(
+        store,
+        (BulkTarget(product_id=product), BulkTarget(id=manual.id)),
+        BulkEdit(markup_percent=Decimal("10")),
+    )
+    page = await service.list(store, AssortmentFilters())
+    bought = next(item for item in page.items if item.product_id == product)
+    handmade = next(item for item in page.items if item.sku == "M-1")
+    assert (bought.retail_price, handmade.retail_price) == (Decimal("1100"), Decimal("880"))
+
+    await markups(db).set(store, "percent", Decimal("30"))
+    page = await service.list(store, AssortmentFilters())
+    bought = next(item for item in page.items if item.product_id == product)
+    handmade = next(item for item in page.items if item.sku == "M-1")
+    assert (bought.retail_price, handmade.retail_price) == (Decimal("1100"), Decimal("880"))
+
+
+async def test_clearing_an_individual_markup_returns_to_the_global_one(
+    db: DatabaseAccess,
+) -> None:
+    store, _, product = await seed(db)
+    service = products(db)
+    await markups(db).set(store, "percent", Decimal("20"))
+    await service.bulk_update(
+        store,
+        (BulkTarget(product_id=product),),
+        BulkEdit(markup_percent=Decimal("10")),
+    )
+    await service.bulk_update(
+        store,
+        (BulkTarget(product_id=product),),
+        BulkEdit(retail_price_set=True, retail_price=None),
+    )
+
+    page = await service.list(store, AssortmentFilters())
+
+    assert page.items[0].retail_price == Decimal("1200")
 
 
 async def test_a_fixed_markup_adds_roubles_and_an_invalid_kind_is_refused(

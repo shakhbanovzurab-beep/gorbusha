@@ -26,6 +26,14 @@ SKU and name are set) or the settings of a bought product (`product_id` is set, 
 false). The table is company-isolated; the unique keys are `(org_id, product_id)` and
 `(org_id, sku)`.
 
+## Markup
+
+`GET/PUT /v1/store/markup` stores one account-scoped markup (percent or fixed). It prices
+every good without an explicit retail price, including goods in «Мои товары». An explicit
+retail price — set on the product or by the bulk "Наценка, %" edit — replaces the global
+markup and is not marked up again. Clearing the explicit retail price returns the good to
+the global markup.
+
 ## Routes
 
 `GET /v1/store/products` with `q`, `stock` (`all|in|out|negative`), `limit` and a keyset
