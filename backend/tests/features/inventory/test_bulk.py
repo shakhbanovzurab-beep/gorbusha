@@ -71,7 +71,9 @@ async def test_an_explicit_bulk_price_beats_the_markup_and_can_be_cleared(
     assert page.items[0].retail_price is None
 
 
-async def test_a_bulk_delete_removes_manual_items_and_bought_settings(db: DatabaseAccess) -> None:
+async def test_a_bulk_delete_removes_manual_items_and_hides_bought_products(
+    db: DatabaseAccess,
+) -> None:
     store, _, product = await seed(db)
     service = products(db)
     manual = await service.create_manual(store, ManualDraft(sku="M-1", name="Manual", stock=3))
@@ -88,9 +90,18 @@ async def test_a_bulk_delete_removes_manual_items_and_bought_settings(db: Databa
     page = await service.list(store, AssortmentFilters())
 
     assert removed == 2
-    assert [item.product_id for item in page.items] == [product]
-    assert page.items[0].id is None
-    assert page.items[0].category == ""
+    assert page.items == ()
+
+
+async def test_a_bulk_delete_hides_a_bought_product_without_settings(db: DatabaseAccess) -> None:
+    store, _, product = await seed(db)
+    service = products(db)
+
+    removed = await service.bulk_delete(store, (BulkTarget(product_id=product),))
+    page = await service.list(store, AssortmentFilters())
+
+    assert removed == 1
+    assert page.items == ()
 
 
 async def test_a_bulk_stock_sets_the_same_positive_remainder_for_both_kinds(

@@ -20,9 +20,10 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.drafts import AddLine, DraftFacts, DraftPatch, Drafts
 from gorbusha.features.orders.application.facts import OrderFacts
-from gorbusha.features.orders.application.orders import ActorContext, OrdersView
+from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender, OrderOrigin
 from gorbusha.features.orders.contracts.open import (
     OpenOrder,

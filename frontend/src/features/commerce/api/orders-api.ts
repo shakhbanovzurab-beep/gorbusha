@@ -36,3 +36,23 @@ export async function transitionOrder(
     }),
   );
 }
+
+export async function deleteOrder(orderId: string): Promise<void> {
+  await dataOf(
+    apiClient.DELETE("/v1/orders/{order_id}", {
+      headers: SUPPLIER,
+      params: { path: { order_id: orderId } },
+    }),
+  );
+}
+
+export async function deleteOrders(ids: string[]): Promise<{ deleted: number }> {
+  return dataOf(apiClient.POST("/v1/orders/bulk/delete", { headers: SUPPLIER, body: { ids } }));
+}
+
+export async function transitionOrders(
+  ids: string[],
+  status: OrderStatus,
+): Promise<{ updated: number; skipped: number }> {
+  return dataOf(apiClient.POST("/v1/orders/bulk/transition", { headers: SUPPLIER, body: { ids, status } }));
+}

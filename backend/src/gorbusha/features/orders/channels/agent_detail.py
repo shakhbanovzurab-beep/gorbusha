@@ -21,7 +21,8 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.orders.application.orders import ActorContext, OrdersView
+from gorbusha.features.orders.application.context import ActorContext
+from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 
 TOOLSET: Final = "orders"

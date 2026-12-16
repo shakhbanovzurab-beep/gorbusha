@@ -16,7 +16,7 @@ from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.analytics.application.pending import mark_pending
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated, StockChanged
-from gorbusha.features.orders.contracts.events import OrderCreated, OrderStatusChanged
+from gorbusha.features.orders.contracts.events import OrderCreated, OrderDeleted, OrderStatusChanged
 from gorbusha.features.sales.contracts.events import SaleDeleted, SaleRecorded
 
 DEADLINE: Final = timedelta(seconds=30)
@@ -31,6 +31,9 @@ def subscriptions(business: BusinessCalendar) -> tuple[EventSubscription[Any], .
     async def order_status(
         session: AsyncSession, received: ReceivedEvent[OrderStatusChanged]
     ) -> None:
+        await _mark(session, business, received.event.created_at, received)
+
+    async def order_deleted(session: AsyncSession, received: ReceivedEvent[OrderDeleted]) -> None:
         await _mark(session, business, received.event.created_at, received)
 
     async def price_list(session: AsyncSession, received: ReceivedEvent[PriceListUpdated]) -> None:
@@ -56,6 +59,7 @@ def subscriptions(business: BusinessCalendar) -> tuple[EventSubscription[Any], .
         for consumer, event, handler in (
             ("analytics.order_created", OrderCreated, order_created),
             ("analytics.order_status", OrderStatusChanged, order_status),
+            ("analytics.order_deleted", OrderDeleted, order_deleted),
             ("analytics.price_list", PriceListUpdated, price_list),
             ("analytics.price_changed", PriceChanged, price_changed),
             ("analytics.stock_changed", StockChanged, stock_changed),

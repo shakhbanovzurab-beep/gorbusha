@@ -8,6 +8,7 @@ import {
   type ManualProductInput,
   type ProductEditInput,
   removeProduct,
+  removeProductFromList,
   saveProduct,
 } from "./products";
 
@@ -51,5 +52,18 @@ export function useProductActions({ refresh, onDone }: { refresh: () => void; on
         return false;
       });
 
-  return { create, save, remove };
+  const removeFromList = (product: StoreProduct): Promise<boolean> =>
+    removeProductFromList(product)
+      .then(() => {
+        toast.success(product.source === "manual" ? "Товар удалён" : "Товар убран из «Моих товаров»");
+        onDone();
+        refresh();
+        return true;
+      })
+      .catch((error: unknown) => {
+        toast.error("Не удалось удалить товар", { description: String(error) });
+        return false;
+      });
+
+  return { create, save, remove, removeFromList };
 }

@@ -136,3 +136,12 @@ export async function deleteProduct(productId: string): Promise<void> {
     }),
   );
 }
+
+export async function hidePurchaseProduct(productId: string): Promise<void> {
+  await dataOf(
+    apiClient.DELETE("/v1/store/products/purchases/{product_id}", {
+      headers: STORE,
+      params: { path: { product_id: productId } },
+    }),
+  );
+}

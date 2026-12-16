@@ -164,6 +164,13 @@ def _product_routes(
             ),
         )
 
+    @router.delete("/purchases/{product_id}", status_code=HTTPStatus.NO_CONTENT)
+    async def hide_purchase(
+        access: Annotated[StoreAccess, Depends(dependency)], product_id: UUID
+    ) -> None:
+        """Remove a bought product from the store's assortment; order history stays."""
+        await products.hide_purchase(access.account_id, product_id)
+
     @router.patch("/{product_id}", status_code=HTTPStatus.NO_CONTENT)
     async def update_product(
         access: Annotated[StoreAccess, Depends(dependency)],

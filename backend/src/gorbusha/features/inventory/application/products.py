@@ -33,6 +33,8 @@ from gorbusha.features.inventory.application.product_rows import (
     apply_manual,
     check_sku,
     facts_of,
+    hidden_purchase_row,
+    mark_hidden,
     setting_of,
 )
 from gorbusha.features.inventory.domain.products import (
@@ -165,6 +167,7 @@ class StoreProducts:
                 row.retail_price = settings.retail_price
                 row.stock_adjustment = settings.stock_adjustment
                 row.category = settings.category.strip()[:120]
+                row.hidden_at = None
                 row.updated_at = now
             await session.flush()
 
@@ -199,9 +202,11 @@ class StoreProducts:
             return await apply_bulk_edit(session, org_id, targets, edit, lines)
 
     async def bulk_delete(self, org_id: UUID, targets: tuple[BulkTarget, ...]) -> int:
-        """Remove the settings rows of the selected products; bought goods stay in orders."""
+        """Delete manual items and hide bought products from the assortment."""
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            return await remove_targets(session, org_id, targets)
+            purchases = await self._purchases(session, org_id)
+            purchased = frozenset(line.product_id for line in purchases)
+            return await remove_targets(session, org_id, targets, purchased)
 
     async def delete(self, org_id: UUID, product_id: UUID) -> None:
         """Delete a manual item, or clear a bought product's settings."""
@@ -210,6 +215,25 @@ class StoreProducts:
             if row is None or row.org_id != org_id:
                 raise AppError("store_product_not_found", HTTPStatus.NOT_FOUND)
             await session.delete(row)
+
+    async def hide_purchase(self, org_id: UUID, product_id: UUID) -> None:
+        """Hide a bought product from the store assortment; its order history stays."""
+        now = datetime.now(UTC)
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            purchases = await self._purchases(session, org_id)
+            if not any(line.product_id == product_id for line in purchases):
+                raise AppError("store_product_not_bought", HTTPStatus.UNPROCESSABLE_ENTITY)
+            row = await session.scalar(
+                select(StoreProduct).where(
+                    StoreProduct.org_id == org_id,
+                    StoreProduct.product_id == product_id,
+                )
+            )
+            if row is None:
+                session.add(hidden_purchase_row(org_id, product_id, now))
+            else:
+                mark_hidden(row, now)
+            await session.flush()
 
     async def _update_manual(
         self, session: AsyncSession, org_id: UUID, row: StoreProduct, patch: ProductPatch

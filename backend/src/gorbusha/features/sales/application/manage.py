@@ -54,22 +54,84 @@ class SalesManage:
             await session.flush()
             return await sale_facts(session, sale)
 
+    async def change_status_many(
+        self,
+        org_id: UUID,
+        sale_ids: tuple[UUID, ...],
+        status: SaleStatus,
+        reason: str,
+    ) -> int:
+        """Set the same status on every found selected sale."""
+        note = _reason_of(status, reason)
+        ids = tuple(dict.fromkeys(sale_ids))
+        if not ids:
+            return 0
+        now = datetime.now(UTC)
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            sales = list(
+                await session.scalars(
+                    select(Sale)
+                    .where(Sale.id.in_(ids), Sale.org_id == org_id)
+                    .order_by(Sale.id)
+                    .with_for_update()
+                )
+            )
+            for sale in sales:
+                sale.status = status.value
+                sale.status_reason = note
+                sale.updated_at = now
+                await self._outbox.add(
+                    session,
+                    SaleRecorded(
+                        sale_id=sale.id,
+                        store_org_id=org_id,
+                        channel=sale.channel,
+                        status=sale.status,
+                        total=sale.total,
+                        occurred_at=sale.occurred_at,
+                    ),
+                )
+            await session.flush()
+            return len(sales)
+
     async def delete(self, org_id: UUID, sale_id: UUID) -> None:
         """Delete the sale and its lines; consumers rebuild the day it belonged to."""
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             sale = await _sale_or_404(session, org_id, sale_id)
-            await self._outbox.add(
-                session,
-                SaleDeleted(
-                    sale_id=sale.id,
-                    store_org_id=org_id,
-                    channel=sale.channel,
-                    total=sale.total,
-                    occurred_at=sale.occurred_at,
-                ),
-            )
-            await session.delete(sale)
+            await self._delete_sale(session, org_id, sale)
             await session.flush()
+
+    async def delete_many(self, org_id: UUID, sale_ids: tuple[UUID, ...]) -> int:
+        """Delete every found selected sale and its lines."""
+        ids = tuple(dict.fromkeys(sale_ids))
+        if not ids:
+            return 0
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            sales = list(
+                await session.scalars(
+                    select(Sale)
+                    .where(Sale.id.in_(ids), Sale.org_id == org_id)
+                    .order_by(Sale.id)
+                    .with_for_update()
+                )
+            )
+            for sale in sales:
+                await self._delete_sale(session, org_id, sale)
+            await session.flush()
+            return len(sales)
+
+    async def _delete_sale(self, session: AsyncSession, org_id: UUID, sale: Sale) -> None:
+        await self._outbox.add(
+            session,
+            SaleDeleted(
+                sale_id=sale.id,
+                store_org_id=org_id,
+                channel=sale.channel,
+                total=sale.total,
+                occurred_at=sale.occurred_at,
+            ),
+        )
+        await session.delete(sale)
 
 
 async def _sale_or_404(session: AsyncSession, org_id: UUID, sale_id: UUID) -> Sale:

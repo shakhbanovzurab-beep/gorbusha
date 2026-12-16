@@ -3,6 +3,7 @@ import {
   createManualProduct,
   createProductCategory,
   deleteProduct,
+  hidePurchaseProduct,
   listProductCategories,
   listProducts,
   setPurchaseSettings,
@@ -147,6 +148,16 @@ export async function saveProduct(
 }
 
 export async function removeProduct(product: StoreProduct): Promise<void> {
+  if (!product.id) return;
+  await deleteProduct(product.id);
+}
+
+/** Remove a row from «Мои товары»: manual items are deleted, bought ones are hidden. */
+export async function removeProductFromList(product: StoreProduct): Promise<void> {
+  if (product.source === "purchase" && product.productId) {
+    await hidePurchaseProduct(product.productId);
+    return;
+  }
   if (!product.id) return;
   await deleteProduct(product.id);
 }

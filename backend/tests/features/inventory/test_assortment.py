@@ -1,6 +1,6 @@
 """The store's assortment read model and its SKU rules (G11.1)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -34,6 +34,7 @@ def setting(  # noqa: PLR0913 — the test names every column it varies
     retail_price: Decimal | None = Decimal("1000"),
     stock_adjustment: int = 4,
     manual: bool = True,
+    hidden_at: datetime | None = None,
 ) -> Setting:
     return Setting(
         id=uuid4(),
@@ -46,6 +47,7 @@ def setting(  # noqa: PLR0913 — the test names every column it varies
         stock_adjustment=stock_adjustment,
         manual=manual,
         updated_at=NOW,
+        hidden_at=hidden_at,
     )
 
 
@@ -77,6 +79,27 @@ def test_a_bought_product_keeps_the_latest_price_and_subtracts_paid_sales() -> N
     assert item.purchase_price == Decimal("1100")
     assert item.retail_price == Decimal("1500")
     assert item.supplier_name == "Поставщик"
+
+
+def test_a_hidden_bought_product_stays_hidden_until_a_newer_delivery() -> None:
+    purchases = (Purchase(PRODUCT, "A-1", "Phone", "Поставщик", 2, Decimal("1000"), NOW),)
+    hidden = setting(
+        product_id=PRODUCT,
+        sku=None,
+        name=None,
+        supplier_name=None,
+        purchase_price=None,
+        retail_price=Decimal("1500"),
+        stock_adjustment=0,
+        manual=False,
+        hidden_at=NOW,
+    )
+
+    assert build_assortment(purchases, (), (hidden,)) == ()
+    later = Purchase(
+        PRODUCT, "A-1", "Phone", "Поставщик", 3, Decimal("1100"), NOW + timedelta(seconds=1)
+    )
+    assert len(build_assortment((*purchases, later), (), (hidden,))) == 1
 
 
 def test_a_manual_item_starts_from_its_own_stock_and_subtracts_paid_sales() -> None:

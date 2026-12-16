@@ -210,6 +210,9 @@ The UI can keep building small files client-side; the server export is the sourc
 | POST | `/v1/orders/drafts/{id}/send` | `{idempotency_key?}` | `{orders: Order[]}` (201) |
 | PATCH | `/v1/orders/{id}/status` | `{status, expected_status}` | `Order` |
 | POST | `/v1/orders/{id}/cancel` | `{reason?}` | `Order` |
+| DELETE | `/v1/orders/{id}` | — | 204 (releases held stock) |
+| POST | `/v1/orders/bulk/delete` | `{ids: UUID[]}` | `{deleted}` |
+| POST | `/v1/orders/bulk/transition` | `{ids: UUID[], status}` | `{updated, skipped}` |
 
 **`OrderCard`:** `{id, number, store: {id,name,city}, supplier: {id,name}, status, source, payment_status,
 delivery_kind, total, currency, items_count, units, created_at, expected_at}`.
@@ -230,6 +233,10 @@ into a negotiation request (GB-D4).
 |---|---|---|---|
 | GET | `/v1/sales` | `?channel=&period=7|30|0&q=&cursor=&limit=` | `{items: Sale[], next_cursor, totals}` |
 | GET | `/v1/sales/{id}` | — | `Sale` |
+| PATCH | `/v1/sales/{id}/status` | `{status, reason?}` | `Sale` (refund needs a reason) |
+| DELETE | `/v1/sales/{id}` | — | 204 |
+| POST | `/v1/sales/bulk/delete` | `{ids: UUID[]}` | `{deleted}` |
+| POST | `/v1/sales/bulk/status` | `{ids: UUID[], status, reason?}` | `{updated}` |
 
 **`Sale`:** `{id, number, at, channel, customer, status, items: [{sku,name,quantity,price,cost}],
 total, cost, margin, bot_username?, manager?}`. Only the store account (or the operator) reads its sales.
@@ -246,8 +253,11 @@ a manual item starts from its own stock. Only the store account reads or changes
 | GET | `/v1/store/products` | `?q=&stock=all|in|out|negative&cursor=&limit=` | `{items: StoreProduct[], next_cursor, totals}` |
 | POST | `/v1/store/products` | `{sku, name, supplier_name?, purchase_price?, retail_price?, stock}` | `StoreProduct` (201) |
 | PUT | `/v1/store/products/purchases/{product_id}` | `{retail_price?, stock_adjustment}` | 204 |
+| DELETE | `/v1/store/products/purchases/{product_id}` | — | 204 (hides a bought product; order history stays) |
 | PATCH | `/v1/store/products/{id}` | `{name?, sku?, supplier_name?, purchase_price?, retail_price?, stock_adjustment?}` | 204 |
 | DELETE | `/v1/store/products/{id}` | — | 204 |
+| POST | `/v1/store/products/bulk` | `{targets, ...fields}` | `{updated}` |
+| POST | `/v1/store/products/bulk/delete` | `{targets}` | `{deleted}` |
 
 **`StoreProduct`:** `{id?, product_id?, sku, name, supplier_name, purchase_price?, retail_price?,
 purchased, sold, stock_adjustment, stock, source: purchase|manual, updated_at?}`.

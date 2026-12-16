@@ -51,6 +51,18 @@ export async function deleteSale(saleId: string): Promise<void> {
   );
 }
 
+export async function bulkDeleteSales(ids: string[]): Promise<{ deleted: number }> {
+  return dataOf(apiClient.POST("/v1/sales/bulk/delete", { headers: STORE, body: { ids } }));
+}
+
+export async function bulkSetSaleStatus(
+  ids: string[],
+  status: SaleStatus,
+  reason: string,
+): Promise<{ updated: number }> {
+  return dataOf(apiClient.POST("/v1/sales/bulk/status", { headers: STORE, body: { ids, status, reason } }));
+}
+
 export async function listSales(filters: {
   period: SalePeriod;
   query?: string;

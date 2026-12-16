@@ -26,8 +26,9 @@ from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
-from gorbusha.features.orders.application.orders import ActorContext, OrdersView
+from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.channels import agent_previews as words
 from gorbusha.features.orders.channels.agent_detail import DETAIL, detail_tool

@@ -5,12 +5,15 @@ import {
   cancelOrder,
   createDraft,
   deleteDraft,
+  deleteOrder,
+  deleteOrders,
   listDrafts,
   listOrders,
   removeDraftItem,
   sendDraft,
   setDraftQuantity,
   transitionOrder,
+  transitionOrders,
 } from "../api/orders-api";
 import type { StoreOrder, StoreOrderStatus } from "../domain/order";
 import { draftOf, orderOf } from "./order-map";
@@ -42,6 +45,11 @@ interface StoreOrdersState {
   sendDraft: (orderId: string) => Promise<number>;
   setStatus: (id: string, status: StoreOrderStatus) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  removeMany: (ids: string[]) => Promise<number>;
+  bulkTransition: (
+    ids: string[],
+    status: Exclude<StoreOrderStatus, "draft">,
+  ) => Promise<{ updated: number; skipped: number }>;
 }
 
 const upsert = (orders: StoreOrder[], order: StoreOrder): StoreOrder[] => {
@@ -138,13 +146,37 @@ export const useStoreOrdersStore = create<StoreOrdersState>((set, get) => ({
   },
 
   remove: async (id) => {
-    await deleteDraft(id);
+    const order = get().orders.find((item) => item.id === id);
+    if (order?.status === "draft") await deleteDraft(id);
+    else await deleteOrder(id);
     set((state) => {
-      const orders = state.orders.filter((order) => order.id !== id);
+      const orders = state.orders.filter((item) => item.id !== id);
       return {
         orders,
         activeDraftId: state.activeDraftId === id ? null : state.activeDraftId,
       };
     });
+  },
+
+  removeMany: async (ids) => {
+    const chosen = new Set(ids);
+    const drafts = get().orders.filter((item) => chosen.has(item.id) && item.status === "draft");
+    const persisted = [...chosen].filter((id) =>
+      get().orders.some((item) => item.id === id && item.status !== "draft"),
+    );
+    await Promise.all(drafts.map((item) => deleteDraft(item.id)));
+    const deleted = persisted.length > 0 ? (await deleteOrders(persisted)).deleted : 0;
+    const removed = new Set([...drafts.map((item) => item.id), ...persisted]);
+    set((state) => ({
+      orders: state.orders.filter((item) => !removed.has(item.id)),
+      activeDraftId: state.activeDraftId && removed.has(state.activeDraftId) ? null : state.activeDraftId,
+    }));
+    return deleted + drafts.length;
+  },
+
+  bulkTransition: async (ids, status) => {
+    const result = await transitionOrders(ids, status);
+    await get().load();
+    return result;
   },
 }));

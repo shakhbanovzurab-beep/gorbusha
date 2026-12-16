@@ -7,6 +7,7 @@ from http import HTTPStatus
 from uuid import UUID
 
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.inventory.domain.products import (
     ProductPatch,
     Setting,
@@ -92,6 +93,43 @@ def setting_of(row: StoreProduct) -> Setting:
         stock_adjustment=row.stock_adjustment,
         manual=row.manual,
         updated_at=row.updated_at,
+        hidden_at=row.hidden_at,
+    )
+
+
+def mark_hidden(row: StoreProduct, now: datetime) -> None:
+    """Hide a bought product from the assortment and clear its store settings."""
+    row.hidden_at = now
+    row.retail_price = None
+    row.purchase_price = None
+    row.stock_adjustment = 0
+    row.category = ""
+    row.memory = ""
+    row.color = ""
+    row.country = ""
+    row.updated_at = now
+
+
+def hidden_purchase_row(org_id: UUID, product_id: UUID, now: datetime) -> StoreProduct:
+    """A hidden marker for a bought product that had no settings row yet."""
+    return StoreProduct(
+        id=new_id(),
+        org_id=org_id,
+        product_id=product_id,
+        sku=None,
+        name=None,
+        supplier_name=None,
+        category="",
+        memory="",
+        color="",
+        country="",
+        purchase_price=None,
+        retail_price=None,
+        stock_adjustment=0,
+        manual=False,
+        hidden_at=now,
+        created_at=now,
+        updated_at=now,
     )
 
 

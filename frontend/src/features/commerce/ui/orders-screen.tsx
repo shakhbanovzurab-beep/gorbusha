@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
 
+import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
@@ -12,7 +13,10 @@ import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/orders";
 import { matchesOrderFilter, matchesOrderQuery, type OrderFilter } from "../model/order-filters";
 import { loadOrders, moveOrder } from "../model/orders";
+import { useCommerceOrdersBulk } from "../model/use-orders-bulk";
 import { OrderSheet } from "./order-sheet";
+import { OrdersBulkBar } from "./orders-bulk-bar";
+import { OrdersBulkDialog } from "./orders-bulk-dialog";
 import { OrdersStats } from "./orders-stats";
 import { OrdersTable } from "./orders-table";
 import { OrdersToolbar } from "./orders-toolbar";
@@ -24,6 +28,7 @@ export function OrdersScreen() {
   const [query, setQuery] = useState("");
   const [store, setStore] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Order | null>(null);
 
   useEffect(() => {
     void loadOrders()
@@ -54,6 +59,7 @@ export function OrdersScreen() {
     [orders],
   );
   const selected = orders.find((order) => order.id === selectedId) ?? null;
+  const bulk = useCommerceOrdersBulk(visible, setOrders, refresh);
 
   const reset = () => {
     setFilter("all");
@@ -102,10 +108,53 @@ export function OrdersScreen() {
             </Button>
           </div>
         ) : (
-          <OrdersTable orders={visible} onOpen={(order) => setSelectedId(order.id)} />
+          <OrdersTable
+            orders={visible}
+            selected={bulk.selection.selectedKeys}
+            onOpen={(order) => setSelectedId(order.id)}
+            onDelete={setDeleteTarget}
+            onToggle={bulk.selection.toggle}
+            onToggleAll={(checked) => bulk.selection.toggleAll(visible, checked)}
+          />
         )}
       </div>
 
+      {bulk.selectedVisible.length > 0 ? (
+        <OrdersBulkBar
+          count={bulk.selectedVisible.length}
+          pending={bulk.pending}
+          onStatus={() => bulk.setStatusOpen(true)}
+          onDelete={() => bulk.setDeleteOpen(true)}
+          onClear={bulk.selection.clear}
+        />
+      ) : null}
+
+      <OrdersBulkDialog
+        key={bulk.statusOpen ? "open" : "closed"}
+        open={bulk.statusOpen}
+        onOpenChange={bulk.setStatusOpen}
+        onApply={bulk.applyStatus}
+      />
+      <DeleteConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => (open ? undefined : setDeleteTarget(null))}
+        title={`Удалить заказ ${deleteTarget?.number ?? ""}?`}
+        description="Запись исчезнет из списка заказов и у магазина. Действие необратимо."
+        pending={bulk.pending}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          bulk.removeOne(deleteTarget);
+          setDeleteTarget(null);
+        }}
+      />
+      <DeleteConfirmDialog
+        open={bulk.deleteOpen}
+        onOpenChange={bulk.setDeleteOpen}
+        title="Удалить выбранные заказы?"
+        description={`Будет удалено заказов: ${bulk.selectedVisible.length}. Они исчезнут из списка заказов.`}
+        pending={bulk.pending}
+        onConfirm={bulk.removeSelected}
+      />
       <OrderSheet
         order={selected}
         onOpenChange={(open) => (open ? undefined : setSelectedId(null))}

@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { useRouter } from "@/lib/navigation";
 
@@ -18,17 +18,19 @@ import {
   type StoreOrderStatus,
 } from "../domain/order";
 import { useStoreOrdersStore } from "../model/store";
+import { useStoreOrdersBulk } from "../model/use-orders-bulk";
 import { OrderDraftSheet } from "./order-draft-sheet";
 import { OrderSheet } from "./order-sheet";
+import { StoreOrdersBulkBar } from "./orders-bulk-bar";
+import { StoreOrdersBulkDialog } from "./orders-bulk-dialog";
+import { StoreOrdersResults } from "./orders-results";
 import { OrdersStats } from "./orders-stats";
-import { OrdersTable } from "./orders-table";
 import { OrdersToolbar } from "./orders-toolbar";
 
 /** The shop's purchase orders: supplier orders, drafts collected from the market, and their route to receipt. */
 export function OrdersScreen() {
   const orders = useStoreOrdersStore((state) => state.orders);
   const setStatus = useStoreOrdersStore((state) => state.setStatus);
-  const remove = useStoreOrdersStore((state) => state.remove);
   const selectDraft = useStoreOrdersStore((state) => state.selectDraft);
   const load = useStoreOrdersStore((state) => state.load);
   const router = useRouter();
@@ -37,11 +39,13 @@ export function OrdersScreen() {
   const [query, setQuery] = useState("");
   const [supplier, setSupplier] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StoreOrder | null>(null);
 
   useEffect(() => {
     void load().catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
   }, [load]);
   useRefreshOnFocus(() => void load().catch(() => undefined));
+  useLiveRefresh(() => load().catch(() => undefined));
 
   const visible = useMemo(
     () =>
@@ -61,6 +65,9 @@ export function OrdersScreen() {
     [orders],
   );
   const selected = orders.find((order) => order.id === selectedId) ?? null;
+  const bulk = useStoreOrdersBulk(visible, (id) => {
+    if (selectedId === id) setSelectedId(null);
+  });
 
   const openOrder = (order: StoreOrder) => {
     if (order.status === "draft") selectDraft(order.id);
@@ -83,16 +90,6 @@ export function OrdersScreen() {
       .catch((error: unknown) => toast.error("Не удалось изменить заказ", { description: String(error) }));
   };
 
-  const removeOrder = (id: string) => {
-    const order = orders.find((item) => item.id === id);
-    void remove(id)
-      .then(() => {
-        setSelectedId(null);
-        toast.success(`Черновик ${order?.number ?? ""} удалён`);
-      })
-      .catch((error: unknown) => toast.error("Не удалось удалить черновик", { description: String(error) }));
-  };
-
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
       <h1 className="sr-only">Закупки</h1>
@@ -112,22 +109,53 @@ export function OrdersScreen() {
           found={visible.length}
         />
 
-        {visible.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
-            <ShoppingCart className="size-8 text-muted-foreground" aria-hidden="true" />
-            <div>
-              <p className="font-medium">Заказы не найдены</p>
-              <p className="text-muted-foreground text-sm">Измените запрос или сбросьте фильтры.</p>
-            </div>
-            <Button type="button" variant="outline" onClick={reset}>
-              Сбросить фильтры
-            </Button>
-          </div>
-        ) : (
-          <OrdersTable orders={visible} onOpen={openOrder} />
-        )}
+        <StoreOrdersResults
+          orders={visible}
+          selected={bulk.selection.selectedKeys}
+          onOpen={openOrder}
+          onDelete={setDeleteTarget}
+          onToggle={bulk.selection.toggle}
+          onToggleAll={(checked) => bulk.selection.toggleAll(visible, checked)}
+          onReset={reset}
+        />
       </div>
 
+      {bulk.selectedVisible.length > 0 ? (
+        <StoreOrdersBulkBar
+          count={bulk.selectedVisible.length}
+          pending={bulk.pending}
+          onStatus={() => bulk.setStatusOpen(true)}
+          onDelete={() => bulk.setDeleteOpen(true)}
+          onClear={bulk.selection.clear}
+        />
+      ) : null}
+
+      <StoreOrdersBulkDialog
+        key={bulk.statusOpen ? "open" : "closed"}
+        open={bulk.statusOpen}
+        onOpenChange={bulk.setStatusOpen}
+        onApply={bulk.applyStatus}
+      />
+      <DeleteConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => (open ? undefined : setDeleteTarget(null))}
+        title={deleteTarget?.status === "draft" ? "Удалить черновик?" : `Удалить заказ ${deleteTarget?.number ?? ""}?`}
+        description="Запись исчезнет из списка закупок. Действие необратимо."
+        pending={bulk.pending}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          bulk.removeOne(deleteTarget);
+          setDeleteTarget(null);
+        }}
+      />
+      <DeleteConfirmDialog
+        open={bulk.deleteOpen}
+        onOpenChange={bulk.setDeleteOpen}
+        title="Удалить выбранные заказы?"
+        description={`Будет удалено записей: ${bulk.selectedVisible.length}. Черновики и заказы исчезнут из списка.`}
+        pending={bulk.pending}
+        onConfirm={bulk.removeSelected}
+      />
       <OrderDraftSheet
         key={selected?.id ?? "none"}
         order={selected?.status === "draft" ? selected : null}
@@ -137,7 +165,10 @@ export function OrdersScreen() {
         order={selected && selected.status !== "draft" ? selected : null}
         onOpenChange={(open) => (open ? undefined : setSelectedId(null))}
         onStatusChange={updateStatus}
-        onRemove={removeOrder}
+        onRemove={(id) => {
+          const order = orders.find((item) => item.id === id);
+          if (order) bulk.removeOne(order);
+        }}
         onMessage={(order: StoreOrder) => router.push(`/store/messages?chat=${order.supplierId}`)}
       />
     </div>

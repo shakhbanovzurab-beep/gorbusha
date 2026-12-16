@@ -191,6 +191,20 @@ async def test_purchase_settings_add_a_retail_price_and_a_stock_correction(
     assert item.category == "phones"
 
 
+async def test_a_bought_product_can_be_hidden_while_its_order_stays(
+    db: DatabaseAccess,
+) -> None:
+    store, _, product = await seed(db)
+    service = products(db)
+
+    await service.hide_purchase(store, product)
+    page = await service.list(store, AssortmentFilters())
+
+    assert page.items == ()
+    async with db.transactions.begin(TenancyScope(org_id=store), read_only=True) as session:
+        assert await session.scalar(sa.select(sa.func.count()).select_from(Order)) == 1
+
+
 async def test_a_manual_item_can_be_edited_and_deleted(db: DatabaseAccess) -> None:
     store, _, _ = await seed(db)
     service = products(db)

@@ -27,6 +27,13 @@ Every created or updated sale publishes `sales.sale.recorded` in the caller's tr
 and returns the totals of the filtered set. Pending and refunded counts are separate from
 the paid revenue and margin.
 
+## Changes and deletion
+
+`PATCH /v1/sales/{id}/status` changes one sale's status; a refund needs its reason.
+`DELETE /v1/sales/{id}`, `POST /v1/sales/bulk/delete` and `POST /v1/sales/bulk/status`
+remove one or several mistaken sales and their lines, or change several statuses at once,
+publishing `sales.sale.deleted` or `sales.sale.recorded` per sale.
+
 ## Frontend
 
 `features/store-sales` reads the list and maps the API rows to its existing table and sheet.

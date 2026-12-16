@@ -32,8 +32,9 @@ false). The table is company-isolated; the unique keys are `(org_id, product_id)
 `cursor`; `POST /v1/store/products` for a manual item; `PUT
 /v1/store/products/purchases/{product_id}` for a bought product's retail price and stock
 correction; `PATCH` and `DELETE /v1/store/products/{id}` for a manual item or to clear a
-bought product's settings. The caller names the store panel with `X-Portal-Role`; the
-`orders` permission is required.
+bought product's settings; `DELETE /v1/store/products/purchases/{product_id}` hides a
+bought product from the assortment without touching its order history. The caller names
+the store panel with `X-Portal-Role`; the `orders` permission is required.
 
 ## Boundaries
 

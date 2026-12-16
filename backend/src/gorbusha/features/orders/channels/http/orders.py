@@ -1,14 +1,16 @@
 """The shared order routes (`/v1/orders`, G2.4)."""
 
+from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.orders.application.orders import ActorContext, OrdersView
+from gorbusha.features.orders.application.context import ActorContext
+from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.channels.http.access import OrderAccess, require_orders
 from gorbusha.features.orders.channels.http.order_out import OrderList, OrderOut, order_out
 from gorbusha.features.orders.domain.orders import OrderStatus
@@ -20,6 +22,36 @@ class TransitionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: OrderStatus
+
+
+class OrderIdsIn(BaseModel):
+    """The selected orders of a bulk action."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[UUID] = Field(min_length=1, max_length=500)
+
+
+class OrderBulkTransitionIn(BaseModel):
+    """The selected orders and the status they move to when allowed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[UUID] = Field(min_length=1, max_length=500)
+    status: OrderStatus
+
+
+class OrderBulkDeletedOut(BaseModel):
+    """How many selected orders were deleted."""
+
+    deleted: int
+
+
+class OrderBulkTransitionOut(BaseModel):
+    """How many selected orders moved and how many the rules left alone."""
+
+    updated: int
+    skipped: int
 
 
 def build_orders_router(
@@ -41,6 +73,23 @@ def build_orders_router(
         )
         return OrderList(items=[order_out(item) for item in found])
 
+    @router.post("/bulk/delete")
+    async def bulk_delete(
+        body: OrderIdsIn, access: Annotated[OrderAccess, Depends(dependency)]
+    ) -> OrderBulkDeletedOut:
+        """Delete several of this account's orders and release their held stock."""
+        deleted = await orders.bulk_delete(_actor(access), tuple(body.ids))
+        return OrderBulkDeletedOut(deleted=deleted)
+
+    @router.post("/bulk/transition")
+    async def bulk_transition(
+        body: OrderBulkTransitionIn,
+        access: Annotated[OrderAccess, Depends(dependency)],
+    ) -> OrderBulkTransitionOut:
+        """Move every allowed selected order and skip the ones this side may not move."""
+        result = await orders.bulk_transition(_actor(access), tuple(body.ids), body.status.value)
+        return OrderBulkTransitionOut(updated=result.updated, skipped=result.skipped)
+
     @router.get("/{order_id}")
     async def read_order(
         order_id: UUID, access: Annotated[OrderAccess, Depends(dependency)]
@@ -56,6 +105,13 @@ def build_orders_router(
     ) -> OrderOut:
         """Move the order when this side may."""
         return order_out(await orders.transition(_actor(access), order_id, body.status.value))
+
+    @router.delete("/{order_id}", status_code=HTTPStatus.NO_CONTENT)
+    async def delete_order(
+        order_id: UUID, access: Annotated[OrderAccess, Depends(dependency)]
+    ) -> None:
+        """Delete one of this account's orders and release its held stock."""
+        await orders.delete(_actor(access), order_id)
 
     @router.post("/{order_id}/cancel")
     async def cancel(

@@ -2128,6 +2128,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orders/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Delete
+         * @description Delete several of this account's orders and release their held stock.
+         */
+        post: operations["bulk_delete_v1_orders_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/bulk/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Transition
+         * @description Move every allowed selected order and skip the ones this side may not move.
+         */
+        post: operations["bulk_transition_v1_orders_bulk_transition_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orders/{order_id}": {
         parameters: {
             query?: never;
@@ -2142,7 +2182,11 @@ export interface paths {
         get: operations["read_order_v1_orders__order_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Order
+         * @description Delete one of this account's orders and release its held stock.
+         */
+        delete: operations["delete_order_v1_orders__order_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2298,6 +2342,46 @@ export interface paths {
          * @description Split the draft into one order per supplier; a repeat returns the same orders.
          */
         post: operations["send_draft_v1_drafts__draft_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sales/bulk/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Status
+         * @description Set the same status on several selected sales at once.
+         */
+        post: operations["bulk_status_v1_sales_bulk_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sales/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Delete
+         * @description Delete several selected sales and their lines at once.
+         */
+        post: operations["bulk_delete_v1_sales_bulk_delete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2522,7 +2606,11 @@ export interface paths {
          */
         put: operations["set_purchase_settings_v1_store_products_purchases__product_id__put"];
         post?: never;
-        delete?: never;
+        /**
+         * Hide Purchase
+         * @description Remove a bought product from the store's assortment; order history stays.
+         */
+        delete: operations["hide_purchase_v1_store_products_purchases__product_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15048,6 +15136,33 @@ export interface components {
             /** Margin Percent */
             margin_percent: string;
         };
+        /**
+         * OrderBulkDeletedOut
+         * @description How many selected orders were deleted.
+         */
+        OrderBulkDeletedOut: {
+            /** Deleted */
+            deleted: number;
+        };
+        /**
+         * OrderBulkTransitionIn
+         * @description The selected orders and the status they move to when allowed.
+         */
+        OrderBulkTransitionIn: {
+            /** Ids */
+            ids: string[];
+            status: components["schemas"]["OrderStatus"];
+        };
+        /**
+         * OrderBulkTransitionOut
+         * @description How many selected orders moved and how many the rules left alone.
+         */
+        OrderBulkTransitionOut: {
+            /** Updated */
+            updated: number;
+            /** Skipped */
+            skipped: number;
+        };
         /** OrderCreateIn */
         OrderCreateIn: {
             /**
@@ -15094,6 +15209,14 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * OrderIdsIn
+         * @description The selected orders of a bulk action.
+         */
+        OrderIdsIn: {
+            /** Ids */
+            ids: string[];
         };
         /**
          * OrderItemOut
@@ -16761,6 +16884,36 @@ export interface components {
          */
         RunState: "pending" | "running" | "succeeded" | "partially_completed" | "failed";
         /**
+         * SaleBulkResultOut
+         * @description How many selected sales the bulk action changed.
+         */
+        SaleBulkResultOut: {
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
+            /**
+             * Deleted
+             * @default 0
+             */
+            deleted: number;
+        };
+        /**
+         * SaleBulkStatusIn
+         * @description The selected sales and the status they all move to.
+         */
+        SaleBulkStatusIn: {
+            /** Ids */
+            ids: string[];
+            status: components["schemas"]["SaleStatus"];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
          * SaleChannel
          * @enum {string}
          */
@@ -16782,6 +16935,14 @@ export interface components {
             items: components["schemas"]["OpenSaleLineIn"][];
             /** @default paid */
             status: components["schemas"]["SaleStatus"];
+        };
+        /**
+         * SaleIdsIn
+         * @description The selected sales of a bulk action.
+         */
+        SaleIdsIn: {
+            /** Ids */
+            ids: string[];
         };
         /** SaleItemOut */
         SaleItemOut: {
@@ -24813,6 +24974,78 @@ export interface operations {
             };
         };
     };
+    bulk_delete_v1_orders_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderIdsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderBulkDeletedOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_transition_v1_orders_bulk_transition_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderBulkTransitionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderBulkTransitionOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     read_order_v1_orders__order_id__get: {
         parameters: {
             query?: never;
@@ -24835,6 +25068,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
                 };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_order_v1_orders__order_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {
@@ -25220,6 +25485,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_status_v1_sales_bulk_status_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleBulkStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleBulkResultOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_delete_v1_sales_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleIdsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleBulkResultOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
@@ -25647,6 +25984,38 @@ export interface operations {
                 "application/json": components["schemas"]["PurchaseSettingsIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    hide_purchase_v1_store_products_purchases__product_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

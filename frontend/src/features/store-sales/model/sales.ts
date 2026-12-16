@@ -1,4 +1,11 @@
-import { createManualSale, deleteSale, listSales, setSaleStatus } from "../api/sales-api";
+import {
+  bulkDeleteSales,
+  bulkSetSaleStatus,
+  createManualSale,
+  deleteSale,
+  listSales,
+  setSaleStatus,
+} from "../api/sales-api";
 import type { SalePeriod, SaleStatus, SaleTotals, StoreSale } from "../domain/sale";
 import { saleOf } from "./sale-map";
 
@@ -33,6 +40,14 @@ export async function changeSaleStatus(saleId: string, status: SaleStatus, reaso
 
 export async function removeSale(saleId: string): Promise<void> {
   await deleteSale(saleId);
+}
+
+export async function removeSales(ids: string[]): Promise<number> {
+  return (await bulkDeleteSales(ids)).deleted;
+}
+
+export async function changeSalesStatus(ids: string[], status: SaleStatus, reason: string): Promise<number> {
+  return (await bulkSetSaleStatus(ids, status, reason)).updated;
 }
 
 export async function recordManualSale(input: {

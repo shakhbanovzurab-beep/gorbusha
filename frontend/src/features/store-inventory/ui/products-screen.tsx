@@ -102,6 +102,10 @@ export function ProductsScreen() {
             products={items}
             selected={bulk.selectedKeys}
             onOpen={setSelected}
+            onDelete={(product) => {
+              bulk.toggle(product, false);
+              void actions.removeFromList(product);
+            }}
             onToggle={bulk.toggle}
             onToggleAll={(checked) => bulk.toggleAll(checked)}
           />

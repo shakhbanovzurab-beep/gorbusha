@@ -1,0 +1,42 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import { CheckSquare, X } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+
+/** The floating bar above a table while rows are selected; actions come in as children. */
+export function BulkSelectionBar({
+  count,
+  pending = false,
+  onClear,
+  children,
+}: {
+  count: number;
+  pending?: boolean;
+  onClear: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="fixed bottom-4 left-1/2 z-50 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border bg-popover px-3 py-2 shadow-lg">
+      <span className="flex items-center gap-2 font-medium text-sm">
+        <CheckSquare className="size-4 text-muted-foreground" aria-hidden="true" />
+        Выбрано: {count}
+      </span>
+      <div className="ms-auto flex items-center gap-2">
+        {children}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Снять выбор"
+          onClick={onClear}
+          disabled={pending}
+        >
+          <X />
+        </Button>
+      </div>
+    </div>
+  );
+}

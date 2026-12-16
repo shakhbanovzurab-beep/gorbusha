@@ -8,8 +8,8 @@ import sqlalchemy as sa
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.infrastructure.records import MarketListing
+from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.drafts import AddLine
-from gorbusha.features.orders.application.orders import ActorContext
 from gorbusha.features.orders.domain.orders import OrderStatus
 from gorbusha.features.orders.infrastructure.records import OrderReservation
 from gorbusha.features.workspaces.contracts import AccountKind
@@ -122,6 +122,62 @@ async def test_the_two_sides_read_only_their_own_orders(
     assert (
         await orders.list_orders(ActorContext(uuid.uuid4(), uuid.uuid4(), AccountKind.STORE))
     ) == ()
+
+
+async def test_deleting_an_order_releases_stock_and_removes_it_for_both_sides(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    store, user, supplier, order_id = await sent_order(db)
+    _, _, orders = services(db)
+
+    await orders.delete(supplier_context(store, user, supplier), order_id)
+
+    assert await orders.list_orders(store_context(store, user)) == ()
+    assert await orders.list_orders(supplier_context(store, user, supplier)) == ()
+    async with db.transactions.begin(TenancyScope(org_id=supplier), read_only=True) as session:
+        listing = await session.scalar(sa.select(MarketListing))
+        reservations = list(await session.scalars(sa.select(OrderReservation)))
+    assert listing is not None
+    assert listing.reserved_stock == 0
+    assert reservations == []
+    events = await fetch_rows(
+        run_slot.claimed.connection,
+        "SELECT event_type FROM outbox_messages WHERE event_type = %s",
+        ("orders.order.deleted",),
+    )
+    assert len(events) == 1
+
+
+async def test_a_foreign_store_cannot_delete_an_order(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, supplier, order_id = await sent_order(db)
+    _, _, orders = services(db)
+    foreign = ActorContext(uuid.uuid4(), uuid.uuid4(), AccountKind.STORE)
+
+    deleted = await orders.bulk_delete(foreign, (order_id,))
+
+    assert deleted == 0
+    assert len(await orders.list_orders(store_context(store, user))) == 1
+    assert len(await orders.list_orders(supplier_context(store, user, supplier))) == 1
+
+
+async def test_a_bulk_transition_moves_allowed_orders_and_skips_the_rest(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, supplier, order_id = await sent_order(db)
+    _, _, orders = services(db)
+    actor = supplier_context(store, user, supplier)
+
+    moved = await orders.bulk_transition(actor, (order_id,), OrderStatus.PROCESSING.value)
+    repeated = await orders.bulk_transition(actor, (order_id,), OrderStatus.PROCESSING.value)
+    cancelled = await orders.bulk_transition(actor, (order_id,), OrderStatus.CANCELLED.value)
+
+    assert (moved.updated, moved.skipped) == (1, 0)
+    assert (repeated.updated, repeated.skipped) == (0, 1)
+    assert (cancelled.updated, cancelled.skipped) == (1, 0)
 
 
 async def test_orders_search_their_number_or_a_company(

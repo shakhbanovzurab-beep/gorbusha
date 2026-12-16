@@ -19,9 +19,9 @@ from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-def draft() -> SaleDraft:
+def draft(external_id: str = "manual-test") -> SaleDraft:
     return SaleDraft(
-        external_id="manual-test",
+        external_id=external_id,
         channel=SaleChannel.MANUAL,
         status=SaleStatus.PAID,
         customer="",
@@ -101,6 +101,28 @@ async def test_deleting_a_sale_removes_its_lines_and_emits_an_event(
     assert page.totals.revenue == Decimal("0")
     assert lines == 0
     assert len(events) == 1
+
+
+async def test_bulk_status_and_delete_change_only_the_found_sales(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = uuid.uuid4()
+    ingest, manage = services(db)
+    first = await ingest.record(org, draft("manual-first"), "manual-first")
+    second = await ingest.record(org, draft("manual-second"), "manual-second")
+
+    updated = await manage.change_status_many(
+        org, (first.sale.id, second.sale.id), SaleStatus.REFUNDED, "Брак"
+    )
+    page = await SalesReads(db.transactions).page(org, SalesQuery())
+    deleted = await manage.delete_many(org, (first.sale.id, uuid.uuid4()))
+    left = await SalesReads(db.transactions).page(org, SalesQuery())
+
+    assert updated == 2
+    assert page.totals.refunded_count == 2
+    assert deleted == 1
+    assert [item.id for item in left.items] == [second.sale.id]
 
 
 async def test_another_store_cannot_change_a_foreign_sale(

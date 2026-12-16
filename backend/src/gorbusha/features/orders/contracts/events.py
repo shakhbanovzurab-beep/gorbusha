@@ -37,4 +37,17 @@ class OrderStatusChanged(DomainEvent):
     created_at: datetime | None = None
 
 
-ORDERS_EVENTS: tuple[type[DomainEvent], ...] = (OrderCreated, OrderStatusChanged)
+class OrderDeleted(DomainEvent):
+    """A side removed an order record; consumers rebuild the day it belonged to."""
+
+    event_type: ClassVar[str] = "orders.order.deleted"
+    version: ClassVar[int] = 1
+
+    order_id: UUID
+    store_org_id: UUID
+    supplier_org_id: UUID
+    actor_side: EventCode
+    created_at: datetime | None = None
+
+
+ORDERS_EVENTS: tuple[type[DomainEvent], ...] = (OrderCreated, OrderStatusChanged, OrderDeleted)

@@ -9,6 +9,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.ids import new_id
+from gorbusha.features.inventory.application.product_rows import (
+    hidden_purchase_row,
+    mark_hidden,
+)
 from gorbusha.features.inventory.domain.products import (
     MarkupKind,
     StoreMarkup,
@@ -97,24 +101,42 @@ async def apply_bulk_edit(
 
 
 async def remove_targets(
-    session: AsyncSession, org_id: UUID, targets: tuple[BulkTarget, ...]
+    session: AsyncSession,
+    org_id: UUID,
+    targets: tuple[BulkTarget, ...],
+    purchased_product_ids: frozenset[UUID],
 ) -> int:
-    """Delete the settings rows of the selected products; bought goods stay in orders."""
+    """Delete manual items and hide bought products; order history stays untouched."""
+    now = datetime.now(UTC)
     rows = list(await session.scalars(select(StoreProduct).where(StoreProduct.org_id == org_id)))
     by_id = {row.id: row for row in rows}
     by_product = {row.product_id: row for row in rows if row.product_id is not None}
+    seen: set[UUID] = set()
     removed = 0
     for target in targets:
-        row = (
-            by_id.get(target.id)
-            if target.id is not None
-            else by_product.get(target.product_id)
-            if target.product_id
-            else None
-        )
-        if row is None:
+        if target.id is not None:
+            row = by_id.get(target.id)
+        elif target.product_id is not None:
+            row = by_product.get(target.product_id)
+        else:
             continue
-        await session.delete(row)
+        if row is not None:
+            if row.id in seen:
+                continue
+            seen.add(row.id)
+            if row.manual:
+                await session.delete(row)
+            else:
+                mark_hidden(row, now)
+            removed += 1
+            continue
+        if target.product_id is None or target.product_id not in purchased_product_ids:
+            continue
+        if target.product_id in by_product:
+            continue
+        row = hidden_purchase_row(org_id, target.product_id, now)
+        session.add(row)
+        by_product[target.product_id] = row
         removed += 1
     return removed
 

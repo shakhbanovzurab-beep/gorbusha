@@ -1,14 +1,13 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Receipt, Send } from "lucide-react";
 import { toast } from "sonner";
 
+import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { useOpenSettings } from "@/features/settings/model/dialog-store";
-import { compactMoney, integer } from "@/features/store-portal/domain/format";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 import {
@@ -19,10 +18,14 @@ import {
   type StoreSale,
 } from "../domain/sale";
 import { changeSaleStatus, loadSales, removeSale } from "../model/sales";
+import { useStoreSalesBulk } from "../model/use-sales-bulk";
 import { ManualSaleDialog } from "./manual-sale-dialog";
 import { SaleSheet } from "./sale-sheet";
+import { SalesBulkBar } from "./sales-bulk-bar";
+import { SalesBulkDialog } from "./sales-bulk-dialog";
+import { SalesResults, type SalesResultsStatus } from "./sales-results";
 import { SalesStats } from "./sales-stats";
-import { SalesTable } from "./sales-table";
+import { SalesTelegramBanner } from "./sales-telegram-banner";
 import { SalesToolbar } from "./sales-toolbar";
 
 const EMPTY_TOTALS: SaleTotals = {
@@ -43,6 +46,7 @@ export function SalesScreen() {
   const [appliedQuery, setAppliedQuery] = useState(filters.query);
   const [selected, setSelected] = useState<StoreSale | null>(null);
   const [adding, setAdding] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<StoreSale | null>(null);
   const openSettings = useOpenSettings();
 
   useEffect(() => {
@@ -61,6 +65,7 @@ export function SalesScreen() {
   const items = sales.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = sales.data?.pages[0]?.totals ?? EMPTY_TOTALS;
   const botUsername = items.find((sale) => sale.botUsername)?.botUsername;
+  const bulk = useStoreSalesBulk(items, () => void sales.refetch());
 
   const updateStatus = (sale: StoreSale, status: SaleStatus, reason: string) =>
     changeSaleStatus(sale.id, status, reason)
@@ -88,35 +93,10 @@ export function SalesScreen() {
         return false;
       });
 
-  let content: ReactNode;
-  if (sales.isPending) {
-    content = (
-      <div className="rounded-xl border bg-card px-6 py-16 text-center text-muted-foreground text-sm">
-        Загружаем продажи…
-      </div>
-    );
-  } else if (sales.isError) {
-    content = (
-      <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
-        <p className="font-medium">Не удалось загрузить продажи</p>
-        <Button type="button" variant="outline" onClick={() => void sales.refetch()}>
-          Повторить
-        </Button>
-      </div>
-    );
-  } else if (items.length === 0) {
-    content = (
-      <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center">
-        <Receipt className="size-8 text-muted-foreground" aria-hidden="true" />
-        <div>
-          <p className="font-medium">Продаж не найдено</p>
-          <p className="text-muted-foreground text-sm">Измените период или поисковый запрос.</p>
-        </div>
-      </div>
-    );
-  } else {
-    content = <SalesTable sales={items} onOpen={setSelected} />;
-  }
+  let status: SalesResultsStatus = "ready";
+  if (sales.isPending) status = "pending";
+  else if (sales.isError) status = "error";
+  else if (items.length === 0) status = "empty";
 
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
@@ -125,29 +105,22 @@ export function SalesScreen() {
       <SalesStats totals={totals} />
 
       {totals.telegramCount > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
-          <div className="flex items-start gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-              <Send className="size-4" aria-hidden="true" />
-            </span>
-            <div className="flex flex-col gap-0.5">
-              <p className="font-medium text-sm">Продажи из Telegram</p>
-              <p className="text-muted-foreground text-sm">
-                {botUsername ? `@${botUsername}` : "Telegram-бот"} принёс {integer(totals.telegramCount)} продаж на{" "}
-                {compactMoney(totals.telegramRevenue)} за выбранный период.
-              </p>
-            </div>
-          </div>
-          <Button type="button" variant="outline" size="sm" onClick={() => openSettings("api")}>
-            Настроить бота
-          </Button>
-        </div>
+        <SalesTelegramBanner totals={totals} botUsername={botUsername} onConfigure={() => openSettings("api")} />
       ) : null}
 
       <div className="flex flex-col gap-3">
         <SalesToolbar filters={filters} onChange={setFilters} onAdd={() => setAdding(true)} />
 
-        {content}
+        <SalesResults
+          status={status}
+          sales={items}
+          selected={bulk.selection.selectedKeys}
+          onOpen={setSelected}
+          onDelete={setDeleteTarget}
+          onToggle={bulk.selection.toggle}
+          onToggleAll={(checked) => bulk.selection.toggleAll(items, checked)}
+          onRetry={() => void sales.refetch()}
+        />
 
         {sales.hasNextPage ? (
           <div className="flex justify-center">
@@ -163,11 +136,47 @@ export function SalesScreen() {
         ) : null}
       </div>
 
+      {bulk.selectedVisible.length > 0 ? (
+        <SalesBulkBar
+          count={bulk.selectedVisible.length}
+          pending={bulk.pending}
+          onStatus={() => bulk.setStatusOpen(true)}
+          onDelete={() => bulk.setDeleteOpen(true)}
+          onClear={bulk.selection.clear}
+        />
+      ) : null}
+
+      <SalesBulkDialog
+        key={bulk.statusOpen ? "open" : "closed"}
+        open={bulk.statusOpen}
+        onOpenChange={bulk.setStatusOpen}
+        onApply={bulk.applyStatus}
+      />
+      <DeleteConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => (open ? undefined : setDeleteTarget(null))}
+        title={`Удалить продажу ${deleteTarget?.number ?? ""}?`}
+        description="Она исчезнет из списка, выручки и аналитики. Действие необратимо."
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          const target = deleteTarget;
+          setDeleteTarget(null);
+          void remove(target);
+        }}
+      />
+      <DeleteConfirmDialog
+        open={bulk.deleteOpen}
+        onOpenChange={bulk.setDeleteOpen}
+        title="Удалить выбранные продажи?"
+        description={`Будет удалено продаж: ${bulk.selectedVisible.length}. Они исчезнут из выручки и аналитики.`}
+        pending={bulk.pending}
+        onConfirm={bulk.removeSelected}
+      />
       <SaleSheet
         sale={selected}
         onOpenChange={(open) => (open ? undefined : setSelected(null))}
-        onStatusChange={(status, reason) =>
-          selected ? updateStatus(selected, status, reason) : Promise.resolve(false)
+        onStatusChange={(saleStatus, reason) =>
+          selected ? updateStatus(selected, saleStatus, reason) : Promise.resolve(false)
         }
         onDelete={() => (selected ? remove(selected) : Promise.resolve(false))}
       />

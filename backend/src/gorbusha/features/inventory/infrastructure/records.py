@@ -70,6 +70,7 @@ class StoreProduct(ModelBase):
     retail_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     stock_adjustment: Mapped[int] = mapped_column(Integer, server_default="0")
     manual: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
 

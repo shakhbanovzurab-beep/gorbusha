@@ -1,7 +1,6 @@
 """Order projections and status transitions for both sides (G2.4)."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
@@ -16,6 +15,8 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
+from gorbusha.features.orders.application.bulk_orders import BulkOrderTransition, OrderBulk
+from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.facts import OrderFacts, live_orders, order_facts
 from gorbusha.features.orders.contracts.events import OrderStatusChanged
 from gorbusha.features.orders.domain.orders import (
@@ -28,15 +29,6 @@ from gorbusha.features.orders.infrastructure.records import Order, OrderEvent, O
 from gorbusha.features.workspaces.contracts import AccountKind
 
 
-@dataclass(frozen=True, slots=True)
-class ActorContext:
-    """Who acts, in which account."""
-
-    org_id: UUID
-    user_id: UUID
-    kind: AccountKind
-
-
 class OrdersView:
     """The list, detail and transitions of one side's orders."""
 
@@ -46,6 +38,7 @@ class OrdersView:
         self._transactions = transactions
         self._ports = ports
         self._outbox = outbox
+        self._bulk = OrderBulk(transactions, ports, outbox)
 
     async def list_orders(
         self, actor: ActorContext, *, status: str | None = None, text: str | None = None
@@ -153,6 +146,20 @@ class OrdersView:
             await session.flush()
             facts = await order_facts(session, order)
             return (await live_orders(session, [facts], self._ports))[0]
+
+    async def delete(self, actor: ActorContext, order_id: UUID) -> None:
+        """Delete one of the account's orders and return any held stock."""
+        await self._bulk.delete(actor, (order_id,), strict=True)
+
+    async def bulk_delete(self, actor: ActorContext, order_ids: tuple[UUID, ...]) -> int:
+        """Delete the found selected orders and return any held stock."""
+        return await self._bulk.delete(actor, order_ids)
+
+    async def bulk_transition(
+        self, actor: ActorContext, order_ids: tuple[UUID, ...], target: str
+    ) -> BulkOrderTransition:
+        """Move every allowed selected order to the target status and skip the rest."""
+        return await self._bulk.transition(actor, order_ids, target)
 
     async def _consume(self, reservations: list[OrderReservation]) -> None:
         market = self._ports.get(MARKET_STOCK)

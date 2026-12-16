@@ -115,6 +115,7 @@ class Setting:
     memory: str = ""
     color: str = ""
     country: str = ""
+    hidden_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,10 +163,16 @@ def build_assortment(
     for line in purchases:
         by_product.setdefault(line.product_id, []).append(line)
     items = [
-        _bought(product_id, lines, sold_by_sku, settings_by_product.get(product_id), markup)
+        _bought(product_id, lines, sold_by_sku, setting, markup)
         for product_id, lines in by_product.items()
+        for setting in (settings_by_product.get(product_id),)
+        if not _hidden_purchase(setting, lines)
     ]
-    items.extend(_manual(setting, sold_by_sku, markup) for setting in settings if setting.manual)
+    items.extend(
+        _manual(setting, sold_by_sku, markup)
+        for setting in settings
+        if setting.manual and setting.hidden_at is None
+    )
     return tuple(
         sorted(
             items,
@@ -175,6 +182,14 @@ def build_assortment(
                 str(item.product_id or item.id or ""),
             ),
         )
+    )
+
+
+def _hidden_purchase(setting: Setting | None, lines: list[Purchase]) -> bool:
+    return (
+        setting is not None
+        and setting.hidden_at is not None
+        and setting.hidden_at >= lines[-1].delivered_at
     )
 
 
