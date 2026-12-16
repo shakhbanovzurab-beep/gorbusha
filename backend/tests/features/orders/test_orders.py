@@ -124,7 +124,7 @@ async def test_the_two_sides_read_only_their_own_orders(
     ) == ()
 
 
-async def test_deleting_an_order_releases_stock_and_removes_it_for_both_sides(
+async def test_deleting_an_order_hides_it_only_for_the_initiating_side(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     store, user, supplier, order_id = await sent_order(db)
@@ -132,20 +132,41 @@ async def test_deleting_an_order_releases_stock_and_removes_it_for_both_sides(
 
     await orders.delete(supplier_context(store, user, supplier), order_id)
 
-    assert await orders.list_orders(store_context(store, user)) == ()
     assert await orders.list_orders(supplier_context(store, user, supplier)) == ()
+    visible_to_store = await orders.list_orders(store_context(store, user))
+    assert [order.id for order in visible_to_store] == [order_id]
+    assert (await orders.get(store_context(store, user), order_id)).id == order_id
     async with db.transactions.begin(TenancyScope(org_id=supplier), read_only=True) as session:
         listing = await session.scalar(sa.select(MarketListing))
         reservations = list(await session.scalars(sa.select(OrderReservation)))
     assert listing is not None
-    assert listing.reserved_stock == 0
-    assert reservations == []
+    assert listing.reserved_stock == 2
+    assert len(reservations) == 1
+    assert reservations[0].state == "held"
     events = await fetch_rows(
         run_slot.claimed.connection,
         "SELECT event_type FROM outbox_messages WHERE event_type = %s",
         ("orders.order.deleted",),
     )
     assert len(events) == 1
+
+
+async def test_the_other_side_still_moves_an_order_the_first_side_hid(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, supplier, order_id = await sent_order(db)
+    _, _, orders = services(db)
+    await orders.delete(store_context(store, user), order_id)
+
+    moved = await orders.transition(
+        supplier_context(store, user, supplier), order_id, OrderStatus.PROCESSING.value
+    )
+
+    assert moved.status == "processing"
+    assert await orders.list_orders(store_context(store, user)) == ()
+    supplier_orders = await orders.list_orders(supplier_context(store, user, supplier))
+    assert [order.status for order in supplier_orders] == ["processing"]
 
 
 async def test_a_foreign_store_cannot_delete_an_order(
@@ -161,6 +182,21 @@ async def test_a_foreign_store_cannot_delete_an_order(
     assert deleted == 0
     assert len(await orders.list_orders(store_context(store, user))) == 1
     assert len(await orders.list_orders(supplier_context(store, user, supplier))) == 1
+
+
+async def test_deleting_twice_from_the_other_side_hides_both_views(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, supplier, order_id = await sent_order(db)
+    _, _, orders = services(db)
+
+    assert await orders.bulk_delete(supplier_context(store, user, supplier), (order_id,)) == 1
+    assert await orders.bulk_delete(supplier_context(store, user, supplier), (order_id,)) == 0
+    assert await orders.bulk_delete(store_context(store, user), (order_id,)) == 1
+
+    assert await orders.list_orders(store_context(store, user)) == ()
+    assert await orders.list_orders(supplier_context(store, user, supplier)) == ()
 
 
 async def test_a_bulk_transition_moves_allowed_orders_and_skips_the_rest(

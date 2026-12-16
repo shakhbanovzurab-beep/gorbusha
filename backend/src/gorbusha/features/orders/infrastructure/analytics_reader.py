@@ -54,6 +54,8 @@ class OrdersAnalyticsReader(OrdersAnalytics):
                 status=order.status,
                 created_at=order.created_at,
                 items=tuple(lines),
+                store_deleted=order.store_deleted_at is not None,
+                supplier_deleted=order.supplier_deleted_at is not None,
             )
             for order, lines in grouped.values()
         )
@@ -64,9 +66,12 @@ class OrdersAnalyticsReader(OrdersAnalytics):
         if not account_ids:
             return {}
         column = Order.supplier_org_id if as_supplier else Order.org_id
+        visible = (
+            Order.supplier_deleted_at.is_(None) if as_supplier else Order.store_deleted_at.is_(None)
+        )
         rows = await session.execute(
             select(column, Order.status, func.count())
-            .where(column.in_(list(account_ids)))
+            .where(column.in_(list(account_ids)), visible)
             .group_by(column, Order.status)
         )
         found: dict[UUID, dict[str, int]] = {}

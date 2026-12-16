@@ -50,7 +50,10 @@ class OrdersView:
             statement = select(Order).where(
                 Order.org_id == actor.org_id
                 if actor.kind is AccountKind.STORE
-                else Order.supplier_org_id == actor.org_id
+                else Order.supplier_org_id == actor.org_id,
+                Order.store_deleted_at.is_(None)
+                if actor.kind is AccountKind.STORE
+                else Order.supplier_deleted_at.is_(None),
             )
             if status is not None:
                 statement = statement.where(Order.status == status)
@@ -185,7 +188,12 @@ class OrdersView:
             if kind is AccountKind.SUPPLIER
             else Order.org_id == org_id
         )
-        statement = select(Order).where(Order.id == order_id, side)
+        visible = (
+            Order.supplier_deleted_at.is_(None)
+            if kind is AccountKind.SUPPLIER
+            else Order.store_deleted_at.is_(None)
+        )
+        statement = select(Order).where(Order.id == order_id, side, visible)
         if lock:
             statement = statement.with_for_update()
         order = await session.scalar(statement)

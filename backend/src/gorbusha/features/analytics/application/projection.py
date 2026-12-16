@@ -92,7 +92,7 @@ class AnalyticsProjector:
             sale_lines = await self._ports.get(SALES_ANALYTICS).lines_between(session, start, end)
             sku_brands = await catalog.brands_for_skus(session, {line.sku for line in sale_lines})
             attach_sales(stores, sale_lines, sku_brands)
-            attach_recent(stores, orders)
+            attach_recent(stores, [order for order in orders if not order.store_deleted])
             current = await self._current_statuses(session, stores, suppliers)
             drafts = await self._ports.get(ORDERS_ANALYTICS).draft_counts(session, stores)
             now = datetime.now(tz=start.tzinfo)
@@ -174,32 +174,38 @@ def _apply_order(
     stores: dict[UUID, DayAggregate],
     suppliers: dict[UUID, DayAggregate],
 ) -> None:
-    """Fold one order into its store and supplier aggregates."""
-    store = stores.setdefault(order.store_org_id, DayAggregate())
-    supplier = suppliers.setdefault(order.supplier_org_id, DayAggregate())
-    for aggregate in (store, supplier):
-        bucket = aggregate.statuses.setdefault(order.status, {"count": 0, "amount": Decimal()})
-        bucket["count"] += 1
-        bucket["amount"] += order.amount
-    if order.status == "cancelled":
-        return
-    store.orders += 1
-    store.amount += order.amount
-    supplier.orders += 1
-    supplier.amount += order.amount
-    supplier.cost += order.cost
-    if order.status != "delivered":
-        store.positions += sum(item.quantity for item in order.items)
-    _partner(supplier.partners, order.store_org_id, order.store_name, order.amount)
-    _partner(store.partners, order.supplier_org_id, order.supplier_name, order.amount)
-    for item in order.items:
-        product = supplier.products.setdefault(
-            item.product_id,
-            {"id": str(item.product_id), "name": item.name, "sku": item.sku,
-             "quantity": 0, "amount": 0.0},
-        )  # fmt: skip
-        product["quantity"] += item.quantity
-        product["amount"] += float(item.price * item.quantity)
+    """Fold one order into the aggregates of the sides that still see it."""
+    if not order.store_deleted:
+        store = stores.setdefault(order.store_org_id, DayAggregate())
+        _status_bucket(store, order)
+        if order.status != "cancelled":
+            store.orders += 1
+            store.amount += order.amount
+            if order.status != "delivered":
+                store.positions += sum(item.quantity for item in order.items)
+            _partner(store.partners, order.supplier_org_id, order.supplier_name, order.amount)
+    if not order.supplier_deleted:
+        supplier = suppliers.setdefault(order.supplier_org_id, DayAggregate())
+        _status_bucket(supplier, order)
+        if order.status != "cancelled":
+            supplier.orders += 1
+            supplier.amount += order.amount
+            supplier.cost += order.cost
+            _partner(supplier.partners, order.store_org_id, order.store_name, order.amount)
+            for item in order.items:
+                product = supplier.products.setdefault(
+                    item.product_id,
+                    {"id": str(item.product_id), "name": item.name, "sku": item.sku,
+                     "quantity": 0, "amount": 0.0},
+                )  # fmt: skip
+                product["quantity"] += item.quantity
+                product["amount"] += float(item.price * item.quantity)
+
+
+def _status_bucket(aggregate: DayAggregate, order: OrderSnapshot) -> None:
+    bucket = aggregate.statuses.setdefault(order.status, {"count": 0, "amount": Decimal()})
+    bucket["count"] += 1
+    bucket["amount"] += order.amount
 
 
 def _partner(

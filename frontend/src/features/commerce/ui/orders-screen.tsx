@@ -139,7 +139,7 @@ export function OrdersScreen() {
         open={deleteTarget !== null}
         onOpenChange={(open) => (open ? undefined : setDeleteTarget(null))}
         title={`Удалить заказ ${deleteTarget?.number ?? ""}?`}
-        description="Запись исчезнет из списка заказов и у магазина. Действие необратимо."
+        description="Запись исчезнет только из вашего списка заказов. У магазина она останется."
         pending={bulk.pending}
         onConfirm={() => {
           if (!deleteTarget) return;
@@ -151,7 +151,7 @@ export function OrdersScreen() {
         open={bulk.deleteOpen}
         onOpenChange={bulk.setDeleteOpen}
         title="Удалить выбранные заказы?"
-        description={`Будет удалено заказов: ${bulk.selectedVisible.length}. Они исчезнут из списка заказов.`}
+        description={`Будет удалено заказов: ${bulk.selectedVisible.length}. Они исчезнут только из вашего списка.`}
         pending={bulk.pending}
         onConfirm={bulk.removeSelected}
       />

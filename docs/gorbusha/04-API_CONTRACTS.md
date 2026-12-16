@@ -210,8 +210,8 @@ The UI can keep building small files client-side; the server export is the sourc
 | POST | `/v1/orders/drafts/{id}/send` | `{idempotency_key?}` | `{orders: Order[]}` (201) |
 | PATCH | `/v1/orders/{id}/status` | `{status, expected_status}` | `Order` |
 | POST | `/v1/orders/{id}/cancel` | `{reason?}` | `Order` |
-| DELETE | `/v1/orders/{id}` | — | 204 (releases held stock) |
-| POST | `/v1/orders/bulk/delete` | `{ids: UUID[]}` | `{deleted}` |
+| DELETE | `/v1/orders/{id}` | — | 204 (hides the order on the caller's side only) |
+| POST | `/v1/orders/bulk/delete` | `{ids: UUID[]}` | `{deleted}` (caller's side only) |
 | POST | `/v1/orders/bulk/transition` | `{ids: UUID[], status}` | `{updated, skipped}` |
 
 **`OrderCard`:** `{id, number, store: {id,name,city}, supplier: {id,name}, status, source, payment_status,

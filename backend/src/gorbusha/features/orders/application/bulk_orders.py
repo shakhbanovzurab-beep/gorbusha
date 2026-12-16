@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -68,11 +68,12 @@ class OrderBulk:
         *,
         strict: bool = False,
     ) -> int:
-        """Delete the caller's orders after returning their held stock."""
+        """Hide the caller's orders from its side; the other side keeps the order."""
         ids = tuple(dict.fromkeys(order_ids))
         if not ids:
             return 0
         side = _side(actor.kind)
+        now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             orders = list(
                 await session.scalars(
@@ -84,20 +85,11 @@ class OrderBulk:
             )
             if strict and not orders:
                 raise AppError("order_not_found", HTTPStatus.NOT_FOUND)
-            if not orders:
-                return 0
-            reservations = list(
-                await session.scalars(
-                    select(OrderReservation)
-                    .where(
-                        OrderReservation.order_id.in_([order.id for order in orders]),
-                        OrderReservation.state == ReservationState.HELD.value,
-                    )
-                    .with_for_update()
-                )
-            )
-            await _release(self._ports, reservations)
             for order in orders:
+                if side is ActorSide.SUPPLIER:
+                    order.supplier_deleted_at = now
+                else:
+                    order.store_deleted_at = now
                 await self._outbox.add(
                     session,
                     OrderDeleted(
@@ -108,7 +100,6 @@ class OrderBulk:
                         created_at=order.created_at,
                     ),
                 )
-                await session.delete(order)
             await session.flush()
             return len(orders)
 
@@ -240,5 +231,11 @@ def _side(kind: AccountKind) -> ActorSide:
 
 def _owned_by(actor: ActorContext) -> ColumnElement[bool]:
     if actor.kind is AccountKind.SUPPLIER:
-        return Order.supplier_org_id == actor.org_id
-    return Order.org_id == actor.org_id
+        return and_(
+            Order.supplier_org_id == actor.org_id,
+            Order.supplier_deleted_at.is_(None),
+        )
+    return and_(
+        Order.org_id == actor.org_id,
+        Order.store_deleted_at.is_(None),
+    )

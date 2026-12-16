@@ -205,6 +205,27 @@ async def test_a_bought_product_can_be_hidden_while_its_order_stays(
         assert await session.scalar(sa.select(sa.func.count()).select_from(Order)) == 1
 
 
+async def test_a_store_hidden_order_leaves_the_store_assortment_only(
+    db: DatabaseAccess,
+) -> None:
+    store, _, _product = await seed(db)
+    service = products(db)
+    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
+        order = await session.scalar(sa.select(Order))
+        assert order is not None
+        order.store_deleted_at = datetime.now(UTC)
+
+    page = await service.list(store, AssortmentFilters())
+    assert page.items == ()
+
+    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
+        order = await session.scalar(sa.select(Order))
+        assert order is not None
+        order.store_deleted_at = None
+        order.supplier_deleted_at = datetime.now(UTC)
+    assert len((await service.list(store, AssortmentFilters())).items) == 1
+
+
 async def test_a_manual_item_can_be_edited_and_deleted(db: DatabaseAccess) -> None:
     store, _, _ = await seed(db)
     service = products(db)

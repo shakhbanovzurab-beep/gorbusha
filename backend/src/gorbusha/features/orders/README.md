@@ -40,6 +40,7 @@ An import overwrites `stock` but not reservations.
 `/v1/drafts*` for the store, and `/v1/orders*` for both projections. `POST
 /v1/drafts/{id}/send` is idempotent: a repeat returns the orders the first send created.
 `DELETE /v1/orders/{id}`, `POST /v1/orders/bulk/delete` and `POST
-/v1/orders/bulk/transition` let either side remove its orders (returning held stock and
-publishing `orders.order.deleted`) or move several orders at once, skipping transitions
-the state machine refuses. The caller names the panel with `X-Portal-Role`.
+/v1/orders/bulk/transition` let either side hide its own view of orders or move several
+orders at once, skipping transitions the state machine refuses. Hiding is side-local: the
+order, its reservations and its timeline stay for the other side, and the other side can
+keep working it. The caller names the panel with `X-Portal-Role`.

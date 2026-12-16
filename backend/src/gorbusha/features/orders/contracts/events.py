@@ -38,7 +38,7 @@ class OrderStatusChanged(DomainEvent):
 
 
 class OrderDeleted(DomainEvent):
-    """A side removed an order record; consumers rebuild the day it belonged to."""
+    """A side hid an order from its own view; consumers rebuild the day it belonged to."""
 
     event_type: ClassVar[str] = "orders.order.deleted"
     version: ClassVar[int] = 1

@@ -76,9 +76,12 @@ def _projected(sources: _Sources, business: BusinessCalendar) -> EcosystemDay:
         row["sales_revenue"] = float(totals.revenue)
         row["sales_profit"] = float(totals.margin)
     for order in sources.orders:
-        _order(metrics, order)
-        _store_row(metrics, by_id.get(order.store_org_id), order)
-        _supplier_row(metrics, by_id.get(order.supplier_org_id), order, sources.products)
+        if not (order.store_deleted and order.supplier_deleted):
+            _order(metrics, order)
+        if not order.store_deleted:
+            _store_row(metrics, by_id.get(order.store_org_id), order)
+        if not order.supplier_deleted:
+            _supplier_row(metrics, by_id.get(order.supplier_org_id), order, sources.products)
     metrics.recent.sort(key=lambda row: row["created_at"], reverse=True)
     del metrics.recent[RECENT:]
     return metrics

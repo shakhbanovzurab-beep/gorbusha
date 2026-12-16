@@ -140,7 +140,11 @@ export function OrdersScreen() {
         open={deleteTarget !== null}
         onOpenChange={(open) => (open ? undefined : setDeleteTarget(null))}
         title={deleteTarget?.status === "draft" ? "Удалить черновик?" : `Удалить заказ ${deleteTarget?.number ?? ""}?`}
-        description="Запись исчезнет из списка закупок. Действие необратимо."
+        description={
+          deleteTarget?.status === "draft"
+            ? "Черновик исчезнет из вашего списка. Действие необратимо."
+            : "Запись исчезнет только из вашего списка закупок. У поставщика она останется."
+        }
         pending={bulk.pending}
         onConfirm={() => {
           if (!deleteTarget) return;
@@ -152,7 +156,7 @@ export function OrdersScreen() {
         open={bulk.deleteOpen}
         onOpenChange={bulk.setDeleteOpen}
         title="Удалить выбранные заказы?"
-        description={`Будет удалено записей: ${bulk.selectedVisible.length}. Черновики и заказы исчезнут из списка.`}
+        description={`Будет удалено записей: ${bulk.selectedVisible.length}. Они исчезнут только из вашего списка.`}
         pending={bulk.pending}
         onConfirm={bulk.removeSelected}
       />

@@ -44,7 +44,11 @@ class StorePurchasesReader(StorePurchases):
                 .label("rank"),
             )
             .join(Order, Order.id == OrderItem.order_id)
-            .where(Order.org_id == store_org_id, Order.status == "delivered")
+            .where(
+                Order.org_id == store_org_id,
+                Order.store_deleted_at.is_(None),
+                Order.status == "delivered",
+            )
             .subquery()
         )
         rows = (

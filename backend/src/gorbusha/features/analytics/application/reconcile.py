@@ -112,14 +112,16 @@ class AnalyticsReconciler:
         for order in orders:
             if order.status == "cancelled":
                 continue
-            store = expected.setdefault(order.store_org_id, _Expected())
-            supplier = expected.setdefault(order.supplier_org_id, _Expected())
-            expected[order.store_org_id] = _Expected(
-                store.orders + 1, store.purchases + order.amount, store.revenue
-            )
-            expected[order.supplier_org_id] = _Expected(
-                supplier.orders + 1, supplier.purchases, supplier.revenue + order.amount
-            )
+            if not order.store_deleted:
+                store = expected.setdefault(order.store_org_id, _Expected())
+                expected[order.store_org_id] = _Expected(
+                    store.orders + 1, store.purchases + order.amount, store.revenue
+                )
+            if not order.supplier_deleted:
+                supplier = expected.setdefault(order.supplier_org_id, _Expected())
+                expected[order.supplier_org_id] = _Expected(
+                    supplier.orders + 1, supplier.purchases, supplier.revenue + order.amount
+                )
         for account, totals in sales.items():
             current = expected.setdefault(account, _Expected())
             expected[account] = _Expected(

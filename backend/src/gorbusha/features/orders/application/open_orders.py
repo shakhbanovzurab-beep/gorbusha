@@ -56,7 +56,12 @@ class OpenOrderService:
     async def list(self, org_id: UUID, kind: str, filters: OpenOrderFilter) -> OpenOrderPage:
         size = max(1, min(filters.limit, MAX_LIMIT))
         side = Order.org_id == org_id if kind == "store" else Order.supplier_org_id == org_id
-        conditions: list[Any] = [side]
+        visible = (
+            Order.store_deleted_at.is_(None)
+            if kind == "store"
+            else Order.supplier_deleted_at.is_(None)
+        )
+        conditions: list[Any] = [side, visible]
         if filters.status:
             conditions.append(Order.status == filters.status)
         if filters.since is not None:
@@ -95,12 +100,17 @@ class OpenOrderService:
         order_id: UUID,
     ) -> OpenOrder | None:
         side = Order.org_id == org_id if kind == "store" else Order.supplier_org_id == org_id
+        visible = (
+            Order.store_deleted_at.is_(None)
+            if kind == "store"
+            else Order.supplier_deleted_at.is_(None)
+        )
         total = func.coalesce(func.sum(OrderItem.price * OrderItem.quantity), 0).label("total")
         row = (
             await session.execute(
                 select(Order, total)
                 .outerjoin(OrderItem, OrderItem.order_id == Order.id)
-                .where(Order.id == order_id, side)
+                .where(Order.id == order_id, side, visible)
                 .group_by(Order.id)
             )
         ).one_or_none()
@@ -121,7 +131,11 @@ class OpenOrderService:
                 total,
             )
             .join(OrderItem, OrderItem.order_id == Order.id)
-            .where(Order.supplier_org_id == supplier_id, Order.created_at >= border)
+            .where(
+                Order.supplier_org_id == supplier_id,
+                Order.supplier_deleted_at.is_(None),
+                Order.created_at >= border,
+            )
             .group_by(Order.org_id, Order.store_name, Order.store_city)
             .subquery("stores")
         )

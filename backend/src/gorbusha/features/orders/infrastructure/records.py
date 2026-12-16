@@ -167,6 +167,8 @@ class Order(ModelBase):
     delivery: Mapped[str] = mapped_column(Text, server_default="courier")
     comment: Mapped[str] = mapped_column(Text, server_default="")
     expected_at: Mapped[datetime | None] = moment(nullable=True)
+    store_deleted_at: Mapped[datetime | None] = moment(nullable=True)
+    supplier_deleted_at: Mapped[datetime | None] = moment(nullable=True)
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
 

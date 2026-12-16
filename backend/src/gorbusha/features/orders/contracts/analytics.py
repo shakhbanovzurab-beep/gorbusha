@@ -41,6 +41,8 @@ class OrderSnapshot:
     status: str
     created_at: datetime
     items: tuple[OrderLineSnapshot, ...]
+    store_deleted: bool = False
+    supplier_deleted: bool = False
 
     @property
     def units(self) -> int:
