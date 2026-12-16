@@ -1,0 +1,187 @@
+"""Test doubles for the showcase: senders, storefronts and supplier listings."""
+
+import uuid
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from gorbusha.features.catalog.contracts.open import (
+    OpenProduct,
+    OpenProductFilter,
+    OpenProductPage,
+    OpenSupplier,
+)
+from gorbusha.features.inventory.contracts.assortment import StorefrontPage, StorefrontProduct
+from gorbusha.features.shop_bot.contracts.bot import BotKeyboard, BotTarget, BotUser
+
+MANAGER_CHAT = 999_000_001
+PRODUCT = StorefrontProduct("p1", "A-1", "Phone", "phones", Decimal("1000"), 5, Decimal("700"))
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    chat_id: int
+    user: BotUser
+    update_id: int
+    text: str | None = None
+    phone: str | None = None
+    callback: str | None = None
+    message_id: int | None = None
+    bot_username: str | None = "shop_bot"
+
+
+class Sender:
+    """Collects every message, edit, answer and keyboard the handler emits."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[int, str]] = []
+        self.edited: list[tuple[int, str]] = []
+        self.answered: list[str] = []
+        self.keyboards: list[BotKeyboard] = []
+
+    async def send(self, target: BotTarget, text: str, keyboard: BotKeyboard = ()) -> int | None:
+        self.sent.append((target.chat_id, text))
+        self.keyboards.append(keyboard)
+        return len(self.sent)
+
+    async def notify(self, target: BotTarget, text: str) -> None:
+        self.sent.append((target.chat_id, text))
+
+    async def edit(
+        self, target: BotTarget, message_id: int, text: str, keyboard: BotKeyboard = ()
+    ) -> None:
+        del target, message_id
+        self.edited.append((0, text))
+        self.keyboards.append(keyboard)
+
+    async def answer(self, target: BotTarget, callback_id: str, text: str | None = None) -> None:
+        del target, text
+        self.answered.append(callback_id)
+
+
+class Intake:
+    """Captures the platform orders mirror."""
+
+    def __init__(self) -> None:
+        self.orders: list[object] = []
+
+    async def record(self, org_id: object, order: object) -> uuid.UUID:
+        del org_id
+        self.orders.append(order)
+        return uuid.uuid4()
+
+
+class Assortment:
+    """A storefront whose products and categories the test may change."""
+
+    def __init__(
+        self,
+        products: tuple[StorefrontProduct, ...] = (PRODUCT,),
+        categories: tuple[str, ...] = ("phones",),
+    ) -> None:
+        self.products = products
+        self.store_categories = categories
+
+    def set_stock(self, ref: str, stock: int) -> None:
+        self.products = tuple(
+            replace(item, stock=stock) if item.ref == ref else item for item in self.products
+        )
+
+    async def storefront(
+        self,
+        org_id: object,
+        *,
+        query: str = "",
+        category: str | None = None,
+        cursor: str | None = None,
+        limit: int = 50,
+    ) -> StorefrontPage:
+        del org_id, cursor
+        found = self.products
+        if category is not None:
+            key = category.strip().casefold()
+            found = tuple(item for item in found if item.category.strip().casefold() == key)
+        tokens = query.casefold().split()
+        if tokens:
+            found = tuple(
+                item
+                for item in found
+                if all(token in f"{item.name} {item.sku}".casefold() for token in tokens)
+            )
+        return StorefrontPage(found[:limit], None)
+
+    async def by_ref(self, org_id: object, ref: str) -> StorefrontProduct | None:
+        del org_id
+        return next((item for item in self.products if item.ref == ref), None)
+
+    async def categories(self, org_id: object) -> tuple[str, ...]:
+        del org_id
+        return self.store_categories
+
+
+class SupplierCatalog:
+    """A supplier's published listings and categories, including its own name."""
+
+    def __init__(
+        self,
+        account_id: uuid.UUID,
+        products: tuple[OpenProduct, ...] = (),
+        categories: tuple[str, ...] = ("phones",),
+    ) -> None:
+        self.account_id = account_id
+        self.listings = products
+        self.categories_found = categories
+
+    async def products(
+        self, org_id: object, kind: str, filters: OpenProductFilter
+    ) -> OpenProductPage:
+        del org_id, kind
+        items = list(self.listings)
+        if filters.product_id is not None:
+            items = [item for item in items if item.product_id == filters.product_id]
+        if filters.category is not None:
+            items = [item for item in items if item.category == filters.category]
+        if filters.query:
+            tokens = filters.query.casefold().split()
+            items = [
+                item
+                for item in items
+                if all(token in f"{item.name} {item.sku}".casefold() for token in tokens)
+            ]
+        return OpenProductPage(tuple(items[: filters.limit]), None)
+
+    async def categories(self, org_id: object) -> tuple[str, ...]:
+        del org_id
+        return self.categories_found
+
+    async def suppliers(
+        self, *, limit: int = 50, cursor: str | None = None
+    ) -> tuple[tuple[OpenSupplier, ...], str | None]:
+        del limit, cursor
+        return (
+            (OpenSupplier(self.account_id, "Секретный поставщик", "Москва", None, 0),),
+            None,
+        )
+
+
+def supplier_product(
+    account: uuid.UUID,
+    *,
+    name: str = "Apple iPhone 16 128Gb Black",
+    brand: str = "Apple",
+    stock: int = 5,
+) -> OpenProduct:
+    """One supplier listing whose supplier name must never reach the buyer."""
+    return OpenProduct(
+        product_id=uuid.uuid4(),
+        sku="A-1",
+        name=name,
+        brand=brand,
+        price=Decimal("1000"),
+        currency="RUB",
+        stock=stock,
+        supplier_id=account,
+        supplier_name="Секретный поставщик",
+        updated_at=datetime.now(UTC),
+        category="phones",
+    )

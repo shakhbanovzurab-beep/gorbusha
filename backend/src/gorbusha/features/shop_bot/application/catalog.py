@@ -50,6 +50,7 @@ class ShopProduct:
     color: str = ""
     country: str = ""
     countries: tuple[str, ...] = ()
+    cost: Decimal = Decimal("0")
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +95,7 @@ class ShopCatalog:
         store_page = await self._ports.get(STORE_ASSORTMENT).storefront(
             account_id,
             query=request.query,
+            category=request.category,
             cursor=request.cursor,
             limit=request.limit,
         )
@@ -231,19 +233,20 @@ class ShopCatalog:
 
 
 def _storefront(item: StorefrontProduct) -> ShopProduct:
-    details = details_from(item.name, item.supplier_name)
+    details = details_from(item.name, "")
     return ShopProduct(
         ref=item.ref,
         name=item.name,
         sku=item.sku,
-        brand=item.supplier_name,
+        brand="",
         category=item.category,
         price=item.price,
         stock=item.stock,
         currency="RUB",
-        model=details.model,
+        model="" if details.model == "Другое" else details.model,
         storage=details.storage,
         color=details.color,
+        cost=item.cost,
     )
 
 

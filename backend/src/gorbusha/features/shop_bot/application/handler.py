@@ -11,10 +11,11 @@ from gorbusha.features.shop_bot.application.flow_catalog import CatalogFlow
 from gorbusha.features.shop_bot.application.flow_checkout import CheckoutFlow
 from gorbusha.features.shop_bot.application.flow_favorites import FavoriteFlow
 from gorbusha.features.shop_bot.application.flow_manager import ManagerFlow
-from gorbusha.features.shop_bot.application.reply import reply, send
+from gorbusha.features.shop_bot.application.flow_profile import ProfileFlow
+from gorbusha.features.shop_bot.application.reply import reply
 from gorbusha.features.shop_bot.application.screens import contact, customer_orders, main_menu
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
-from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget, BotUpdate
+from gorbusha.features.shop_bot.contracts.bot import BotButton, BotSender, BotTarget, BotUpdate
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
     AccountStatus,
@@ -41,6 +42,7 @@ class ShopHandler:
         self._checkout = CheckoutFlow(
             parts.carts, parts.catalog, parts.customers, parts.orders, parts.sessions
         )
+        self._profile = ProfileFlow(parts.customers, parts.sessions)
         self._manager = ManagerFlow(parts.orders)
         self._assistant = AssistantFlow(
             AssistantParts(
@@ -71,14 +73,22 @@ class ShopHandler:
         return True
 
     async def _message(self, turn: Turn) -> None:
+        text = (turn.update.text or "").strip()
+        if text == "/start" or text.startswith("/start "):
+            await self._sessions.clear(turn.account_id, turn.update.user.id)
+            if not await self._profile.start(turn):
+                await self._menu(turn, "")
+            return
         session = await self._sessions.get(turn.account_id, turn.update.user.id)
         if session is not None and session.state in CHECKOUT:
             await self._checkout.step(turn, session)
             return
-        if session is not None and session.state == "ai":
-            await self._assistant.question(turn, (turn.update.text or "").strip())
+        if session is not None and session.state.startswith("profile_"):
+            await self._profile.step(turn, session)
             return
-        text = (turn.update.text or "").strip()
+        if session is not None and session.state == "ai":
+            await self._assistant.question(turn, text)
+            return
         if text.startswith("/") or not text:
             await self._menu(turn, "")
         else:
@@ -95,7 +105,8 @@ class ShopHandler:
             "next": self._catalog.next,
             "cart": self._cart.cart,
             "clearcart": self._cart.clear,
-            "checkout": self._cart.start,
+            "checkout": self._checkout.start,
+            "profile": self._profile.show,
             "cancel": self._cart.cancel,
             "place": self._checkout.place,
             "orders": self._show_orders,
@@ -119,6 +130,7 @@ class ShopHandler:
             ("ai:", self._assistant.consent),
             ("fav:+:", self._favorite.add),
             ("fav:-:", self._favorite.remove),
+            ("profile:", self._profile.edit),
         ):
             if data.startswith(prefix):
                 await method(turn, data)
@@ -126,7 +138,8 @@ class ShopHandler:
 
     async def _menu(self, turn: Turn, data: str) -> None:
         del data
-        text, keyboard = main_menu(turn.settings, turn.account.name)
+        await self._sessions.clear(turn.account_id, turn.update.user.id)
+        text, keyboard = main_menu(turn.settings)
         await reply(turn, text, keyboard)
 
     async def _noop(self, turn: Turn, data: str) -> None:
@@ -139,11 +152,16 @@ class ShopHandler:
     async def _show_orders(self, turn: Turn, data: str) -> None:
         del data
         orders = await self._orders.for_customer(turn.account_id, turn.customer.id)
-        await _send_text(turn, customer_orders(orders))
+        await reply(
+            turn,
+            customer_orders(orders),
+            ((BotButton("← В меню", data="menu"),),),
+        )
 
     async def _contact(self, turn: Turn, data: str) -> None:
         del data
-        await _send_text(turn, contact(turn.settings))
+        text, keyboard = contact(turn.settings)
+        await reply(turn, text, keyboard)
 
     async def _account(self, account_id: UUID) -> PublicAccount | None:
         async with self._transactions.begin(
@@ -154,10 +172,6 @@ class ShopHandler:
     @staticmethod
     def _private(update: BotUpdate, settings: SettingsFacts) -> bool:
         return update.chat_type == "private" or str(update.chat_id) == settings.manager_chat_id
-
-
-async def _send_text(turn: Turn, text: str) -> None:
-    await send(turn, text)
 
 
 def _target(turn: Turn) -> BotTarget:

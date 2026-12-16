@@ -16,6 +16,7 @@ from gorbusha.features.shop_bot.application.screens import catalog_page, product
 from gorbusha.features.shop_bot.application.screens import categories as categories_screen
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget
+from gorbusha.features.workspaces.contracts import AccountKind
 
 PAGE = 8
 ADDED_SECONDS = 0.5
@@ -41,6 +42,20 @@ class CatalogFlow:
 
     async def categories(self, turn: Turn, data: str) -> None:
         del data
+        if turn.kind is AccountKind.STORE:
+            items = await self._catalog.categories(turn.account_id, turn.kind)
+            if not items:
+                await self._show(turn, None, None)
+                return
+            await self._sessions.set(
+                turn.account_id,
+                turn.update.user.id,
+                "browse",
+                {"family": "", "category": "", "sort": "", "cursor": ""},
+            )
+            text, keyboard = categories_screen(items, prefix="cat", title="Категории")
+            await reply(turn, text, keyboard)
+            return
         items = await self._catalog.families(turn.account_id, turn.kind)
         await self._sessions.set(
             turn.account_id,
@@ -179,9 +194,12 @@ class CatalogFlow:
             if product is None:
                 await notify(turn, "Предложение этой страны не найдено.")
                 return
-        await self._carts.add(turn.account_id, turn.customer.id, product)
+        change = await self._carts.add(turn.account_id, turn.customer.id, product)
         favorite = await self._favorites.has(turn.account_id, turn.customer.id, product.ref)
-        text, keyboard = product_card(product, favorite=favorite, added=True)
+        notice = f"Доступно {max(0, product.stock)} шт." if change.limited else None
+        text, keyboard = product_card(
+            product, favorite=favorite, added=not change.limited, add_notice=notice
+        )
         if turn.update.message_id is not None:
             target = BotTarget(turn.account_id, turn.update.chat_id)
             await turn.sender.edit(target, turn.update.message_id, text, keyboard)
@@ -220,6 +238,7 @@ class CatalogFlow:
             f"Поиск: {query}",
             page.items,
             has_next=False,
+            show_categories=await self._categories_visible(turn),
             empty="По запросу ничего не нашлось. Уточните слова, бренд или цену.",
         )
         await reply(turn, text, keyboard)
@@ -235,6 +254,21 @@ class CatalogFlow:
             "browse",
             {"category": category or "", "cursor": page.next_cursor or ""},
         )
-        title = category_label(category) if category else "Все товары"
-        text, keyboard = catalog_page(title, page.items, has_next=page.next_cursor is not None)
+        if category is None:
+            title = "Все товары"
+        elif turn.kind is AccountKind.STORE:
+            title = category
+        else:
+            title = category_label(category)
+        text, keyboard = catalog_page(
+            title,
+            page.items,
+            has_next=page.next_cursor is not None,
+            show_categories=await self._categories_visible(turn),
+        )
         await reply(turn, text, keyboard)
+
+    async def _categories_visible(self, turn: Turn) -> bool:
+        if turn.kind is not AccountKind.STORE:
+            return True
+        return bool(await self._catalog.categories(turn.account_id, turn.kind))

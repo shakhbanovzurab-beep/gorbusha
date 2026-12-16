@@ -1,5 +1,6 @@
 """The buyer's basket inside one account's showcase."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
@@ -16,6 +17,15 @@ from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.domain.shop import CartLine
 from gorbusha.features.shop_bot.domain.shop import quantity as clamp_quantity
 from gorbusha.features.shop_bot.infrastructure.records import ShopCart, ShopCartItem
+
+
+@dataclass(frozen=True, slots=True)
+class CartChange:
+    """The line quantity after a change, whether stock capped it and the available stock."""
+
+    quantity: int
+    limited: bool = False
+    available: int | None = None
 
 
 class Carts:
@@ -51,9 +61,8 @@ class Carts:
         customer_id: UUID,
         product: ShopProduct,
         amount: int = 1,
-    ) -> None:
-        if product.stock <= 0:
-            raise AppError("shop_out_of_stock", HTTPStatus.CONFLICT)
+    ) -> CartChange:
+        stock = max(0, product.stock)
         async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             cart = await self._open(session, account_id, customer_id)
             item = await session.scalar(
@@ -61,27 +70,38 @@ class Carts:
                     ShopCartItem.cart_id == cart.id, ShopCartItem.ref == product.ref
                 )
             )
+            current = item.quantity if item is not None else 0
+            wanted = current + amount
+            target = min(wanted, stock)
+            limited = wanted > stock
+            now = datetime.now(UTC)
             if item is None:
-                item = ShopCartItem(
-                    id=new_id(),
-                    cart_id=cart.id,
-                    account_id=account_id,
-                    ref=product.ref,
-                    sku=product.sku,
-                    name=product.name,
-                    price=product.price,
-                    quantity=clamp_quantity(amount),
-                    currency=product.currency,
-                    created_at=datetime.now(UTC),
-                    updated_at=datetime.now(UTC),
-                )
-                session.add(item)
+                if target > 0:
+                    session.add(
+                        ShopCartItem(
+                            id=new_id(),
+                            cart_id=cart.id,
+                            account_id=account_id,
+                            ref=product.ref,
+                            sku=product.sku,
+                            name=product.name,
+                            price=product.price,
+                            quantity=clamp_quantity(target),
+                            currency=product.currency,
+                            created_at=now,
+                            updated_at=now,
+                        )
+                    )
+            elif target <= 0:
+                await session.delete(item)
             else:
-                item.quantity = min(clamp_quantity(item.quantity + amount), product.stock)
+                item.quantity = clamp_quantity(target)
                 item.price = product.price
                 item.name = product.name
-                item.updated_at = datetime.now(UTC)
-            cart.updated_at = datetime.now(UTC)
+                item.sku = product.sku
+                item.updated_at = now
+            cart.updated_at = now
+            return CartChange(target, limited, stock)
 
     async def lines(self, account_id: UUID, customer_id: UUID) -> tuple[CartLine, ...]:
         async with self._transactions.begin(
@@ -105,19 +125,40 @@ class Carts:
             )
         return tuple(_line(row) for row in rows)
 
-    async def change(self, account_id: UUID, customer_id: UUID, item_id: UUID, delta: int) -> None:
+    async def change(
+        self,
+        account_id: UUID,
+        customer_id: UUID,
+        item_id: UUID,
+        delta: int,
+        *,
+        max_quantity: int | None = None,
+    ) -> CartChange:
+        available = None if max_quantity is None else max(0, max_quantity)
         async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
             cart = await self._open(session, account_id, customer_id)
             item = await session.get(ShopCartItem, item_id, with_for_update=True)
             if item is None or item.cart_id != cart.id:
                 raise AppError("shop_cart_item_not_found", HTTPStatus.NOT_FOUND)
-            value = item.quantity + delta
-            if value <= 0:
+            wanted = item.quantity + delta
+            limited = False
+            if wanted <= 0:
                 await session.delete(item)
+                quantity = 0
             else:
-                item.quantity = clamp_quantity(value)
-                item.updated_at = datetime.now(UTC)
+                target = wanted
+                if available is not None and target > available:
+                    target = available
+                    limited = True
+                if target <= 0:
+                    await session.delete(item)
+                    quantity = 0
+                else:
+                    item.quantity = clamp_quantity(target)
+                    item.updated_at = datetime.now(UTC)
+                    quantity = item.quantity
             cart.updated_at = datetime.now(UTC)
+            return CartChange(quantity, limited, available)
 
     async def clear(self, account_id: UUID, customer_id: UUID) -> None:
         async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:

@@ -1,8 +1,9 @@
 """The Telegram showcase: settings, customers, carts, requests and dialog state.
 
 Every row belongs to a supplier or a store account. A customer is a Telegram person, not a
-platform account; a request is not a purchase order or a sale. The cart and the checkout
-state survive a process restart so a buyer never loses the basket.
+platform account; a request is mirrored into the platform orders projection and recorded
+as a Telegram sale. The cart and the checkout state survive a process restart so a buyer
+never loses the basket.
 """
 
 from datetime import datetime
@@ -31,7 +32,10 @@ from gorbusha.core.db.model_base import ModelBase
 
 CART_STATES = "'open', 'ordered'"
 ORDER_STATES = "'new', 'confirmed', 'packed', 'shipped', 'done', 'cancelled'"
-SESSION_STATES = "'browse', 'name', 'phone', 'address', 'confirm', 'ai'"
+SESSION_STATES = (
+    "'browse', 'name', 'phone', 'address', 'confirm', 'ai', "
+    "'profile_name', 'profile_username', 'profile_phone', 'profile_address'"
+)
 
 
 def moment(*, default_now: bool = False, nullable: bool = False) -> Mapped[datetime]:
@@ -74,6 +78,8 @@ class ShopCustomer(ModelBase):
         UniqueConstraint("account_id", "telegram_user_id", name="uq_shop_customers_person"),
         CheckConstraint("length(first_name) <= 120", name="first_name_length"),
         CheckConstraint("length(username) <= 64", name="username_length"),
+        CheckConstraint("length(name) <= 120", name="name_length"),
+        CheckConstraint("length(address) <= 500", name="address_length"),
         Index("ix_shop_customers_account", "account_id", "updated_at"),
     )
 
@@ -83,7 +89,9 @@ class ShopCustomer(ModelBase):
     username: Mapped[str | None] = mapped_column(Text)
     first_name: Mapped[str] = mapped_column(Text, server_default="")
     last_name: Mapped[str | None] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text, server_default="")
     phone: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str] = mapped_column(Text, server_default="")
     ai_consent_at: Mapped[datetime | None] = moment(nullable=True)
     created_at: Mapped[datetime] = moment(default_now=True)
     updated_at: Mapped[datetime] = moment(default_now=True)
@@ -147,6 +155,7 @@ class ShopOrder(ModelBase):
         CheckConstraint(f"status IN ({ORDER_STATES})", name="status_known"),
         UniqueConstraint("number", name="uq_shop_orders_number"),
         CheckConstraint("total >= 0", name="total_not_negative"),
+        CheckConstraint("length(bot_username) <= 64", name="bot_username_length"),
         Index("ix_shop_orders_account_status", "account_id", "status", "created_at"),
         Index("ix_shop_orders_customer", "customer_id", "created_at"),
         Index(
@@ -169,6 +178,7 @@ class ShopOrder(ModelBase):
     customer_name: Mapped[str] = mapped_column(Text)
     phone: Mapped[str] = mapped_column(Text)
     telegram_user_id: Mapped[int] = mapped_column(BigInteger)
+    bot_username: Mapped[str] = mapped_column(Text, server_default="")
     address: Mapped[str] = mapped_column(Text, server_default="")
     comment: Mapped[str] = mapped_column(Text, server_default="")
     total: Mapped[Decimal] = mapped_column(Numeric(14, 2))
@@ -184,6 +194,7 @@ class ShopOrderItem(ModelBase):
     __table_args__ = (
         CheckConstraint("quantity BETWEEN 1 AND 9999", name="quantity_range"),
         CheckConstraint("price >= 0", name="price_not_negative"),
+        CheckConstraint("cost >= 0", name="cost_not_negative"),
         Index("ix_shop_order_items_order", "order_id"),
     )
 
@@ -193,6 +204,7 @@ class ShopOrderItem(ModelBase):
     sku: Mapped[str] = mapped_column(Text, server_default="")
     name: Mapped[str] = mapped_column(Text)
     price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    cost: Mapped[Decimal] = mapped_column(Numeric(14, 2), server_default="0")
     quantity: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(Text, server_default="RUB")
     created_at: Mapped[datetime] = moment(default_now=True)

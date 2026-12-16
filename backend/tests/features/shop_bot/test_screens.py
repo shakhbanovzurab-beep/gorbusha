@@ -1,0 +1,130 @@
+"""Pure screens, cards and classifiers of the showcase."""
+
+from dataclasses import replace
+from decimal import Decimal
+
+from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.application.families import details_of, family_of
+from gorbusha.features.shop_bot.application.screens import (
+    ai_answer,
+    catalog_page,
+    contact,
+    country_flag,
+    main_menu,
+    product_card,
+)
+from gorbusha.features.shop_bot.application.settings import SettingsFacts
+from gorbusha.features.shop_bot.contracts.bot import BotKeyboard
+
+PRODUCT = ShopProduct(
+    "p4",
+    "iPhone 18 Pro 512Gb Silver",
+    "A-4",
+    "Apple",
+    "phones",
+    Decimal("133450"),
+    5,
+    "RUB",
+    model="iPhone 18 Pro",
+    storage="512 Гб",
+    color="Silver",
+    countries=("JP", "IN"),
+)
+SETTINGS = SettingsFacts(
+    enabled=True,
+    title="Витрина",
+    description="Телефоны и аксессуары",
+    manager_chat_id="1",
+    contact_phone="+7 999 000-00-00",
+    payment_terms="Картой при получении",
+    delivery_terms="СДЭК",
+)
+SHOP_PRODUCT = ShopProduct("p1", "Phone", "A-1", "", "phones", Decimal("1000"), 5, "RUB")
+
+
+def _labels(keyboard: BotKeyboard) -> list[str]:
+    return [button.text for row in keyboard for button in row]
+
+
+def test_the_classifier_names_the_model_line_and_its_details() -> None:
+    product = ShopProduct(
+        "p2",
+        "iPhone 16 Pro 256Gb Desert",
+        "A-2",
+        "Apple",
+        "phones",
+        Decimal("1000"),
+        5,
+        "RUB",
+    )
+
+    assert family_of(product) == "iPhone 16 Pro"
+    details = details_of(product)
+    assert (details.model, details.storage, details.color) == (
+        "iPhone 16 Pro",
+        "256 Гб",
+        "Desert",
+    )
+    unnamed = replace(product, name="Apple iPhone 17 Pro 512Gb Blue", brand="")
+    assert family_of(unnamed) == "iPhone 17 Pro"
+
+
+def test_a_category_page_offers_price_sorting() -> None:
+    _, keyboard = catalog_page("iPhone 18 Pro", (SHOP_PRODUCT,), has_next=False, show_sort=True)
+
+    assert _labels(keyboard)[:2] == ["Цена ↓", "Цена ↑"]
+    assert [button.data for button in keyboard[0]] == ["sort:desc", "sort:asc"]
+
+
+def test_a_country_flag_and_the_card_render_from_the_product() -> None:
+    assert country_flag("KZ") == "🇰🇿"
+    assert country_flag("AE") == "🇦🇪"
+    assert country_flag("") == ""
+
+    text, keyboard = product_card(PRODUCT)
+    assert "Страны: 🇯🇵 JP, 🇮🇳 IN" in text
+    assert [button.data for button in keyboard[0]] == ["co:p4:JP", "co:p4:IN"]
+    assert keyboard[1][0].data == "add:p4"
+
+    selected, selected_keyboard = product_card(PRODUCT, selected_country="JP")
+    assert "Страна: 🇯🇵 JP" in selected
+    assert [button.data for button in selected_keyboard[0]] == ["co:p4:JP", "co:p4:IN"]
+    assert selected_keyboard[1][0].data == "add:p4:JP"
+
+
+def test_a_product_card_marks_added_or_the_available_stock() -> None:
+    _, keyboard = product_card(SHOP_PRODUCT, added=True)
+    assert _labels(keyboard)[0] == "Добавлено"
+    assert keyboard[0][0].data == "noop"
+
+    _, limited = product_card(SHOP_PRODUCT, add_notice="Доступно 5 шт.")
+    assert limited[0][0].text == "Доступно 5 шт."
+    assert limited[0][0].data == "noop"
+
+
+def test_the_menu_has_no_bot_title_and_contact_is_formatted_with_emoji() -> None:
+    text, keyboard = main_menu(SETTINGS)
+    assert text == "Телефоны и аксессуары"
+    assert "Выберите раздел" not in text
+    assert _labels(keyboard) == [
+        "Каталог",
+        "Поиск",
+        "Избранное",
+        "Корзина",
+        "Мои заказы",
+        "Связаться",
+        "Мои данные",
+    ]
+    empty_menu, _ = main_menu(replace(SETTINGS, description=""))
+    assert empty_menu == "🛍️"
+
+    contact_text, contact_keyboard = contact(SETTINGS)
+    assert all(mark in contact_text for mark in ("📞", "☎️", "💳", "🚚", "Телефон", "СДЭК"))
+    assert _labels(contact_keyboard) == ["← В меню"]
+
+
+def test_the_assistant_answer_renders_markdown_as_telegram_html() -> None:
+    text, _ = ai_answer("**MacBook Air** — 100 000 ₽ 🔥", ())
+
+    assert text == "<b>MacBook Air</b> — 100 000 ₽"
+    assert "**" not in text

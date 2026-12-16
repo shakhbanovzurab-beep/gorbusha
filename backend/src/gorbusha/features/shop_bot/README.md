@@ -8,18 +8,29 @@ commands keep working.
 ## Scope
 
 - A supplier shows its published listings at the sale price; a store shows its own
-  assortment at the retail price. Purchase price, markup and internal ids never leave the
-  platform.
+  assortment at the retail price. Purchase price, markup, internal ids and **supplier
+  names** never leave the platform or reach the bot.
+- On `/start` the buyer introduces themselves: the name and Telegram username are taken
+  from Telegram when present, the phone (message or Telegram contact button) and delivery
+  address are asked once and saved in `shop_customers`. The «Мои данные» menu edits any
+  field; checkout reuses the saved profile instead of asking again.
 - A buyer browses categories, searches in several words with an optional `до`/`от` price
-  range, opens a card, adds goods to a basket, enters a name, phone and address and submits
-  a request. No online payment.
-- The buyer's menu is six plain-text buttons in three rows: «Каталог», «Поиск» /
-  «Избранное», «Корзина» / «Мои заказы», «Связаться». «Каталог» opens model lines in two
-  wide columns: «iPhone 16», «iPhone 17 Pro», «MacBook Air 13», «Samsung» and so on. The
-  family classifier reads the name and brand, normalizes known lines and leaves the rest
-  to a small AI batch; its cache keeps the catalogue fast. The bot writes no emoji.
+  range, opens a card, adds goods to a basket and submits a request. No online payment.
+- The buyer's menu is plain buttons in four rows: «Каталог», «Поиск» / «Избранное»,
+  «Корзина» / «Мои заказы», «Связаться» / «Мои данные». No bot name or prompt is printed
+  above the menu; «Связаться» renders the contacts with emoji. A supplier's «Каталог» opens
+  model lines in two wide columns: «iPhone 16», «iPhone 17 Pro», «MacBook Air 13»,
+  «Samsung» and so on. The family classifier reads the name and brand, normalizes known
+  lines and leaves the rest to a small AI batch; its cache keeps the catalogue fast.
+- A store's «Каталог» lists its **platform categories** from `/store/my-products`
+  (including created empty ones) as two-column buttons and filters products by category;
+  products are never classified automatically. When the store has no categories, the
+  catalogue opens with all products immediately and hides the «Категории» button.
 - Adding a good changes the card's own «В корзину» button to «Добавлено» for half a
-  second, then returns it; no separate notification is sent.
+  second, then returns it; no separate notification is sent. If the basket would exceed
+  the stock shown in `/store/my-products`, the button shows «Доступно N шт.» for half a
+  second and the quantity is capped; the basket and checkout recheck live stock before the
+  request is placed.
 - A card names the model line, storage and colour; the offer's countries are shown as
   flags and codes (`Страны: 🇯🇵 JP, 🇮🇳 IN`). Country buttons open the chosen country's
   best in-stock offer, and «В корзину» then takes that country's price and stock.
@@ -28,16 +39,19 @@ commands keep working.
   the basket. The row is a snapshot (ref, SKU, name, price, currency), so a vanished good
   still shows and can be removed.
 - The store names a product's **category** in its own card or when adding a manual item;
-  a supplier's category comes from its published listing. The bot's «Категории» screen
-  lists the categories of the account's sellable goods.
+  a supplier's category comes from its published listing. Store categories come from the
+  store's product categories, not from the AI classifier.
 - The **assistant** answers questions over the products the search found. It needs the
   buyer's explicit consent before the first cross-border call, is limited per buyer and
   uses the OpenRouter model from `SHOP_BOT_AI_MODEL` (`deepseek/deepseek-v4.1-flash-1017`
   on staging); without that setting the smart search still works.
 - A submitted request is mirrored into the platform's **«Продажи -> API»** as an `orders`
-  row with `source=api`, so the manager works in the cabinet. The Telegram manager card is
-  sent only to a manager chat separate from the buyer; the buyer gets the «Заявка принята»
-  confirmation and every status change.
+  row with `source=api` and recorded as a **Telegram sale** in `/store/sales` through
+  `OPEN_SALES.record` (line cost, total, margin, buyer and bot username). New, confirmed,
+  packed and shipped requests stay `pending`; `done` becomes `paid`, `cancelled` becomes
+  `refunded`, and the sale row follows every bot status change. The Telegram manager card
+  is sent only to a manager chat separate from the buyer; the buyer gets the «Заявка
+  принята» confirmation and every status change.
 - A supplier's **minimum order** (`supplier_profiles.min_order`) is checked against the
   basket total in the cart and again before submitting, so a request below the minimum is
   never placed. A store has no minimum.
@@ -48,8 +62,12 @@ commands keep working.
 
 `shop_bot_settings`, `shop_customers`, `shop_carts`, `shop_cart_items`, `shop_orders`,
 `shop_order_items`, `shop_sessions`, `shop_favorites`. All rows are account-scoped with
-company isolation; a favorite is unique per buyer and ref. The store's category lives on
-`store_products`. The request number comes from `shop_order_number_seq` (`БТ-00001`).
+company isolation; a favorite is unique per buyer and ref. `shop_customers` keeps the
+saved profile (`name`, `username`, `phone`, `address`); `shop_order_items.cost` snapshots
+the purchase price for the sale and `shop_orders.bot_username` names the bot that took
+the request. The store's category lives on `store_products`; the profile fields and
+sale snapshot columns were added by migration `e5f6a7b8c9d0`. The request number comes
+from `shop_order_number_seq` (`БТ-00001`).
 
 ## Routes
 
@@ -64,11 +82,14 @@ company isolation; a favorite is unique per buyer and ref. The store's category 
 
 - `SHOP_BOT` — the handler `api_access` calls before its staff commands.
 - `BOT_SENDER` — the sending transport `api_access` binds.
-- `STORE_ASSORTMENT` — the store's public assortment, owned by `inventory`.
+- `STORE_ASSORTMENT` — the store's public assortment (with categories and line cost, no
+  supplier name), owned by `inventory`.
 - `OPEN_CATALOG` — the supplier's published listings and categories, owned by `catalog`.
+- `OPEN_SALES` — recording each bot request as a Telegram sale in `/store/sales`, owned by
+  `sales`.
 
 ## Deliberately absent in this first release
 
-Photographs, online payment, translations and a sync from a confirmed request to a sale or
-a purchase order. The platform's `orders` row is a mirror for «Продажи -> API», not a sale:
-stock is not reserved and payment stays pending.
+Photographs, online payment and translations. Stock is not reserved when a request is
+submitted; the sale stays `pending` until the manager finishes the request, and the
+request stays a buyer's request rather than a platform purchase order.

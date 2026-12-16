@@ -31,6 +31,7 @@ class BotUpdate:
     callback_data: str | None = None
     message_id: int | None = None
     phone: str | None = None
+    bot_username: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

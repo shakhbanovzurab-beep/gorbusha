@@ -8,6 +8,7 @@ from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
 from gorbusha.features.orders.contracts.intake import ORDER_INTAKE
+from gorbusha.features.sales.contracts.open import OPEN_SALES
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
@@ -80,5 +81,6 @@ SHOP_BOT_FEATURE: Final = FeatureModule(
         BOT_SENDER,
         PUBLIC_ACCOUNT_READER,
         ORDER_INTAKE,
+        OPEN_SALES,
     ),
 )

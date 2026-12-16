@@ -95,5 +95,13 @@ def clean_phone(value: str) -> str:
     return ("+" if plus else "") + digits[:32]
 
 
+def clean_username(value: str) -> str:
+    """A Telegram username without the leading @ and without spaces."""
+    text = value.strip().lstrip("@").strip()
+    if not 1 <= len(text) <= 64 or any(char.isspace() for char in text):
+        raise ValueError("username")
+    return text
+
+
 def clean_text(value: str, limit: int) -> str:
     return " ".join(value.split())[:limit]

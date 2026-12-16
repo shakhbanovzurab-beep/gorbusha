@@ -1,10 +1,10 @@
 """Telegram HTML screens of the public showcase; pure text and keyboards."""
 
-import re
 from decimal import Decimal
 from html import escape
 from typing import Final
 
+from gorbusha.features.shop_bot.application.ai_text import telegram_text
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.orders import OrderFacts
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
@@ -18,37 +18,35 @@ from gorbusha.features.shop_bot.domain.shop import (
 BACK: Final = BotButton("← Назад", data="menu")
 
 
-def main_menu(settings: SettingsFacts, account_name: str) -> tuple[str, BotKeyboard]:
-    title = escape(settings.title or account_name or "Магазин")
-    lines = [f"<b>{title}</b>"]
-    if settings.description:
-        lines.append(escape(settings.description))
-    lines.append("Выберите раздел:")
+def main_menu(settings: SettingsFacts) -> tuple[str, BotKeyboard]:
+    text = escape(settings.description) if settings.description else "🛍️"
     keyboard = (
         (BotButton("Каталог", data="catalog"), BotButton("Поиск", data="search")),
         (BotButton("Избранное", data="favorites"), BotButton("Корзина", data="cart")),
         (BotButton("Мои заказы", data="orders"), BotButton("Связаться", data="contact")),
+        (BotButton("Мои данные", data="profile"),),
     )
-    return "\n\n".join(lines), keyboard
+    return text, keyboard
 
 
-def categories(categories: tuple[str, ...]) -> tuple[str, BotKeyboard]:
+def categories(
+    categories: tuple[str, ...],
+    *,
+    prefix: str = "fam",
+    title: str = "Каталог",
+    prompt: str = "Выберите категорию:",
+) -> tuple[str, BotKeyboard]:
     rows: list[list[BotButton]] = []
     items = categories
     for index in range(0, len(items), 2):
         row = [
-            BotButton(item[:60], data=f"fam:{offset}")
+            BotButton(item[:60], data=f"{prefix}:{offset}")
             for offset, item in enumerate(items[index : index + 2], start=index)
         ]
         rows.append(row)
     rows.append([BotButton("Все товары", data="all"), BACK])
-    rows.append(
-        [
-            BotButton("Поиск", data="search"),
-            BotButton("Корзина", data="cart"),
-        ]
-    )
-    return "<b>Каталог</b>\n\nВыберите категорию:", tuple(tuple(row) for row in rows)
+    rows.append([BotButton("Поиск", data="search"), BotButton("Корзина", data="cart")])
+    return f"<b>{title}</b>\n\n{prompt}", tuple(tuple(row) for row in rows)
 
 
 def catalog_page(  # noqa: PLR0913 — the screen names every switch of the catalogue
@@ -101,11 +99,12 @@ def country_flag(code: str) -> str:
     return "".join(chr(0x1F1E6 + ord(letter) - ord("A")) for letter in value)
 
 
-def product_card(
+def product_card(  # noqa: PLR0913 — the card display switches
     product: ShopProduct,
     *,
     favorite: bool = False,
     added: bool = False,
+    add_notice: str | None = None,
     selected_country: str | None = None,
     back: str = "catalog",
 ) -> tuple[str, BotKeyboard]:
@@ -114,6 +113,7 @@ def product_card(
         product,
         favorite=favorite,
         added=added,
+        add_notice=add_notice,
         selected_country=selected_country,
         back=back,
     )
@@ -144,11 +144,12 @@ def _card_lines(product: ShopProduct, selected_country: str | None) -> list[str]
     return lines
 
 
-def _card_rows(
+def _card_rows(  # noqa: PLR0913 — the card display switches
     product: ShopProduct,
     *,
     favorite: bool,
     added: bool,
+    add_notice: str | None,
     selected_country: str | None,
     back: str,
 ) -> list[list[BotButton]]:
@@ -163,13 +164,14 @@ def _card_rows(
                 for code in product.countries
             ]
         )
-    if product.stock > 0:
+    if product.stock > 0 or add_notice:
         suffix = f":{selected_country}" if selected_country else ""
+        label = add_notice or ("Добавлено" if added else "В корзину")
         rows.append(
             [
                 BotButton(
-                    "Добавлено" if added else "В корзину",
-                    data="noop" if added else f"add:{product.ref}{suffix}",
+                    label,
+                    data="noop" if added or add_notice else f"add:{product.ref}{suffix}",
                 )
             ]
         )
@@ -203,7 +205,11 @@ def favorites(products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
 
 
 def cart(
-    lines: tuple[CartLine, ...], total: Decimal, *, min_order: int = 0
+    lines: tuple[CartLine, ...],
+    total: Decimal,
+    *,
+    min_order: int = 0,
+    notice: tuple[str, str] | None = None,
 ) -> tuple[str, BotKeyboard]:
     if not lines:
         return "Корзина пуста.", ((BotButton("Каталог", data="catalog"), BACK),)
@@ -213,11 +219,16 @@ def cart(
         text.append(
             f"{escape(line.name)} — {money(line.price)} ₽ × {line.quantity} = {money(line.total)} ₽"
         )
+        plus = (
+            BotButton(notice[1], data="noop")
+            if notice is not None and notice[0] == line.id
+            else BotButton("+", data=f"ci:+:{line.id}")
+        )
         rows.append(
             [
                 BotButton("−", data=f"ci:-:{line.id}"),
                 BotButton(str(line.quantity), data=f"ci:+:{line.id}"),
-                BotButton("+", data=f"ci:+:{line.id}"),
+                plus,
                 BotButton("×", data=f"ci:del:{line.id}"),
             ]
         )
@@ -238,7 +249,10 @@ def ask_name() -> tuple[str, BotKeyboard]:
 def ask_phone() -> tuple[str, BotKeyboard]:
     return (
         "Напишите номер телефона сообщением — например, +7 999 123-45-67.",
-        ((BotButton("Отмена", data="cancel"),),),
+        (
+            (BotButton("📱 Поделиться номером", request_contact=True),),
+            (BotButton("Отмена", data="cancel"),),
+        ),
     )
 
 
@@ -280,22 +294,6 @@ def ai_consent() -> tuple[str, BotKeyboard]:
     )
 
 
-_BOLD = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
-_ITALIC = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
-_CODE = re.compile(r"`([^`\n]+)`")
-_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
-_EMOJI = re.compile("[\U0001f000-\U0001faff\u2600-\u27bf\u2b00-\u2bff\ufe0f]")
-
-
-def telegram_text(value: str) -> str:
-    """Telegram HTML from a model's text: no emoji, escape it, then render simple Markdown."""
-    text = escape(_EMOJI.sub("", value))
-    text = _LINK.sub(lambda match: f'<a href="{match.group(2)}">{match.group(1)}</a>', text)
-    text = _BOLD.sub(r"<b>\1</b>", text)
-    text = _ITALIC.sub(r"<i>\1</i>", text)
-    return _CODE.sub(r"<code>\1</code>", text).strip()
-
-
 def ai_answer(answer: str, products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
     rows = [
         [BotButton(f"{item.name} — {money(item.price)} ₽"[:64], data=f"p:{item.ref}")]
@@ -325,15 +323,17 @@ def customer_orders(orders: tuple[OrderFacts, ...]) -> str:
     return "\n".join(lines)
 
 
-def contact(settings: SettingsFacts) -> str:
-    lines = ["<b>Связаться</b>"]
+def contact(settings: SettingsFacts) -> tuple[str, BotKeyboard]:
+    lines = ["📞 <b>Связаться с нами</b>"]
     if settings.contact_phone:
-        lines.append(f"Телефон: {escape(settings.contact_phone)}")
+        lines.extend(["", f"☎️ <b>Телефон:</b> {escape(settings.contact_phone)}"])
     if settings.payment_terms:
-        lines.extend(["", f"Оплата: {escape(settings.payment_terms)}"])
+        lines.extend(["", f"💳 <b>Оплата:</b> {escape(settings.payment_terms)}"])
     if settings.delivery_terms:
-        lines.extend(["", f"Доставка: {escape(settings.delivery_terms)}"])
-    return "\n".join(lines)
+        lines.extend(["", f"🚚 <b>Доставка:</b> {escape(settings.delivery_terms)}"])
+    if len(lines) == 1:
+        lines.extend(["", "📭 Контакты пока не заполнены."])
+    return "\n".join(lines), ((BotButton("← В меню", data="menu"),),)
 
 
 def manager_card(order: OrderFacts) -> tuple[str, BotKeyboard]:

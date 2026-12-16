@@ -15,10 +15,10 @@ class StorefrontProduct:
     ref: str
     sku: str
     name: str
-    supplier_name: str
     category: str
     price: Decimal
     stock: int
+    cost: Decimal = Decimal("0")
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,10 +35,11 @@ class StoreAssortment(Protocol):
         org_id: UUID,
         *,
         query: str = "",
+        category: str | None = None,
         cursor: str | None = None,
         limit: int = 50,
     ) -> StorefrontPage:
-        """Items with a retail price and stock left, keyset paged."""
+        """Items with a retail price and stock left, filtered and keyset paged."""
         ...
 
     async def by_ref(self, org_id: UUID, ref: str) -> StorefrontProduct | None:
@@ -46,7 +47,7 @@ class StoreAssortment(Protocol):
         ...
 
     async def categories(self, org_id: UUID) -> tuple[str, ...]:
-        """The categories of the storefront's sellable goods."""
+        """The store's own categories from Its My products page."""
         ...
 
 

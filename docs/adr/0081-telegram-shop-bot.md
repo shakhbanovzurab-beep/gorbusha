@@ -72,6 +72,36 @@
   checked when the buyer starts checkout and again before the request is placed. A total
   below it is refused with the missing amount; a store has no minimum.
 
+## Amendment 2026-12-16
+
+- **Buyer profile:** `shop_customers` gains `name` and `address` (and keeps `username`,
+  `phone`). `/start` runs a first-run acquaintance: the name and Telegram username come
+  from Telegram when present, the phone (message or Telegram contact button) and address
+  are asked once and saved. The «Мои данные» menu button shows the profile and edits each
+  field; checkout only asks fields still missing and never asks complete data again.
+- **Menu and contact:** the menu has no bot name or «Выберите раздел:» title above its
+  buttons and gains a «Мои данные» button; «Связаться» shows phone, payment and delivery
+  terms formatted with emoji and a «В меню» button.
+- **Store categories:** a store's «Каталог» lists the categories of `/store/my-products`
+  (created empty categories included) as `cat:<index>` buttons and filters the storefront
+  by category; the AI family classifier is not used for store categories. When the store
+  has no categories, the catalogue opens with all products and hides the category button.
+  Suppliers keep model-line families. `STORE_ASSORTMENT.storefront` accepts `category`;
+  `StorefrontProduct` no longer carries `supplier_name` and adds internal `cost`.
+- **Stock limits:** adding to the basket or increasing its quantity is capped by the live
+  `/store/my-products` stock. When the requested quantity exceeds the stock, the card or
+  basket button shows «Доступно N шт.» for half a second and returns; checkout rechecks
+  live stock and prices before confirmation and before placing and refuses over-ordering.
+- **Sales sync:** every Telegram request is also recorded in `/store/sales` through
+  `OPEN_SALES.record`: `channel=telegram`, `external_id=shop-order:<id>`, `bot_username`
+  from the verified update, line `cost` from the store assortment, and status mapped
+  `new/confirmed/packed/shipped -> pending`, `done -> paid`, `cancelled -> refunded`.
+  Each bot order status change updates the same sale row. The existing `orders` mirror
+  (`source=api`) and platform order status sync stay in place.
+- **Privacy:** supplier names never reach the bot interface, product cards, search or
+  orders; the store assortment contract does not expose them and search no longer matches
+  them. The assistant prompt uses the storefront title, not the account name.
+
 ## Consequences
 
 - New tables `shop_bot_settings`, `shop_customers`, `shop_carts`, `shop_cart_items`,

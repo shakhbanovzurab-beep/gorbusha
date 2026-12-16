@@ -50,7 +50,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_pdf_router(services.transactions, services.ports),
         ),
         provides=(
-            STORE_ASSORTMENT.bind(StoreAssortmentReader(products)),
+            STORE_ASSORTMENT.bind(StoreAssortmentReader(products, categories)),
             INVENTORY_ANALYTICS.bind(InventoryAnalyticsReader(products)),
         ),
         task_handlers=(TaskHandler(IMPORT_PRICE_LIST, imports.run),),

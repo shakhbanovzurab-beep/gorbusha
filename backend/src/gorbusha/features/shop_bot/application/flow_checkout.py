@@ -1,23 +1,26 @@
-"""Checkout steps and submitting a request."""
+"""Checkout steps, saved profile data and submitting a request."""
 
 from decimal import Decimal
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.shop_bot.application.carts import Carts
-from gorbusha.features.shop_bot.application.catalog import ShopCatalog
+from gorbusha.features.shop_bot.application.catalog import ShopCatalog, ShopProduct
 from gorbusha.features.shop_bot.application.context import Turn
-from gorbusha.features.shop_bot.application.customers import ShopCustomers
+from gorbusha.features.shop_bot.application.customers import CustomerFacts, ShopCustomers
 from gorbusha.features.shop_bot.application.orders import Checkout, ShopOrders
 from gorbusha.features.shop_bot.application.reply import notify, reply, send, send_to
 from gorbusha.features.shop_bot.application.screens import (
     ask_address,
+    ask_name,
     ask_phone,
     confirm,
     manager_card,
     order_accepted,
 )
+from gorbusha.features.shop_bot.application.screens import cart as cart_screen
 from gorbusha.features.shop_bot.application.sessions import SessionFacts, ShopSessions
 from gorbusha.features.shop_bot.domain.shop import (
+    CartLine,
     cart_total,
     clean_name,
     clean_phone,
@@ -27,7 +30,7 @@ from gorbusha.features.shop_bot.domain.shop import (
 
 
 class CheckoutFlow:
-    """Name, phone and address, then the manager's copy of the request."""
+    """Uses the saved buyer profile, checks live stock and submits the request."""
 
     def __init__(
         self,
@@ -43,41 +46,70 @@ class CheckoutFlow:
         self._orders = orders
         self._sessions = sessions
 
-    async def step(self, turn: Turn, session: SessionFacts) -> None:
-        payload = dict(session.payload)
-        if session.state == "name":
-            name = clean_name(turn.update.text or "")
-            if not name:
-                await send(turn, "Напишите имя.")
-                return
-            payload["name"] = name
-            await self._sessions.set(turn.account_id, turn.update.user.id, "phone", payload)
-            text, keyboard = ask_phone()
-        elif session.state == "phone":
-            try:
-                phone = clean_phone(turn.update.phone or turn.update.text or "")
-            except ValueError:
-                await send(turn, "Проверьте номер телефона.")
-                return
-            payload["phone"] = phone
-            await self._customers.set_phone(turn.account_id, turn.customer.id, phone)
-            await self._sessions.set(turn.account_id, turn.update.user.id, "address", payload)
-            text, keyboard = ask_address()
-        elif session.state == "address":
-            payload["address"] = clean_text(turn.update.text or "", 500)
-            await self._sessions.set(turn.account_id, turn.update.user.id, "confirm", payload)
-            lines = await self._carts.lines(turn.account_id, turn.customer.id)
-            text, keyboard = confirm(
-                str(payload.get("name", "")),
-                str(payload.get("phone", "")),
-                str(payload.get("address", "")),
-                lines,
-                cart_total(lines),
+    async def start(self, turn: Turn, data: str) -> None:
+        del data
+        lines = await self._carts.lines(turn.account_id, turn.customer.id)
+        if not lines:
+            await send(turn, "Корзина пуста.")
+            return
+        min_order = await self._catalog.min_order(turn.account_id, turn.kind)
+        total = cart_total(lines)
+        if min_order > total:
+            await notify(
+                turn,
+                f"Минимальная сумма заказа — {money(Decimal(min_order))} ₽. "
+                f"Добавьте ещё на {money(Decimal(min_order) - total)} ₽.",
             )
+            await self._show_cart(turn)
+            return
+        _lines, _products, problem = await self._live(turn, lines)
+        if problem is not None:
+            await notify(turn, problem)
+            await self._show_cart(turn)
+            return
+        customer = await self._fresh(turn)
+        if await self._ask_missing_profile(turn, customer, preferred="name"):
+            return
+        await self._begin_confirm(turn)
+
+    async def step(self, turn: Turn, session: SessionFacts) -> None:
+        if session.state == "name":
+            await self._step_name(turn)
+        elif session.state == "phone":
+            await self._step_phone(turn)
+        elif session.state == "address":
+            await self._step_address(turn)
         else:
             await send(turn, "Нажмите «Подтвердить» или «Отмена».")
+
+    async def _step_name(self, turn: Turn) -> None:
+        name = clean_name(turn.update.text or "")
+        if not name:
+            await send(turn, "Напишите имя.")
             return
-        await reply(turn, text, keyboard)
+        await self._customers.update_profile(turn.account_id, turn.customer.id, {"name": name})
+        if not await self._ask_missing_profile(turn, await self._fresh(turn), "phone"):
+            await self._begin_confirm(turn)
+
+    async def _step_phone(self, turn: Turn) -> None:
+        try:
+            phone = clean_phone(turn.update.phone or turn.update.text or "")
+        except ValueError:
+            await send(turn, "Проверьте номер телефона.")
+            return
+        await self._customers.update_profile(turn.account_id, turn.customer.id, {"phone": phone})
+        if not await self._ask_missing_profile(turn, await self._fresh(turn), "address"):
+            await self._begin_confirm(turn)
+
+    async def _step_address(self, turn: Turn) -> None:
+        address = clean_text(turn.update.text or "", 500)
+        if not address:
+            await send(turn, "Укажите адрес доставки или напишите «самовывоз».")
+            return
+        await self._customers.update_profile(
+            turn.account_id, turn.customer.id, {"address": address}
+        )
+        await self._begin_confirm(turn)
 
     async def place(self, turn: Turn, data: str) -> None:
         del data
@@ -85,35 +117,138 @@ class CheckoutFlow:
         if session is None or session.state != "confirm":
             await send(turn, "Начните оформление заново.")
             return
-        payload = session.payload
+        customer = await self._fresh(turn)
+        if not _checkout_complete(customer):
+            await self._sessions.clear(turn.account_id, turn.update.user.id)
+            await send(turn, "Заполните данные в разделе «Мои данные» и оформите заказ заново.")
+            return
         lines = await self._carts.lines(turn.account_id, turn.customer.id)
+        live_lines, products, problem = await self._live(turn, lines)
+        if problem is not None:
+            await self._sessions.clear(turn.account_id, turn.update.user.id)
+            await notify(turn, problem)
+            await self._show_cart(turn)
+            return
+        total = cart_total(live_lines)
         min_order = await self._catalog.min_order(turn.account_id, turn.kind)
-        if cart_total(lines) < min_order:
+        if total < min_order:
             await self._sessions.clear(turn.account_id, turn.update.user.id)
             await notify(
                 turn,
                 f"Минимальная сумма заказа — {money(Decimal(min_order))} ₽. "
                 "Добавьте товаров и оформите заново.",
             )
+            await self._show_cart(turn)
             return
         try:
             order = await self._orders.place(
                 turn.account_id,
-                turn.customer,
+                customer,
                 Checkout(
-                    name=str(payload.get("name", "")),
-                    phone=str(payload.get("phone", "")),
-                    address=str(payload.get("address", "")),
+                    name=customer.name,
+                    phone=customer.phone or "",
+                    address=customer.address,
                 ),
                 shop_name=turn.settings.title or turn.account.name,
+                bot_username=turn.update.bot_username or "telegram_bot",
+                products=products,
             )
-        except AppError as error:
-            await send(turn, f"Не удалось: {error.code}")
+        except AppError:
+            await self._sessions.clear(turn.account_id, turn.update.user.id)
+            await send(turn, "Не удалось оформить заказ: товар закончился или изменился остаток.")
+            await self._show_cart(turn)
             return
         await self._sessions.clear(turn.account_id, turn.update.user.id)
         await send(turn, order_accepted(order))
         manager_chat_id = turn.settings.manager_chat_id
         if manager_chat_id is not None and int(manager_chat_id) != turn.update.chat_id:
-            # Менеджер в отдельном чате получает карточку; покупатель — только подтверждение.
             text, keyboard = manager_card(order)
             await send_to(turn, int(manager_chat_id), text, keyboard)
+
+    async def _ask_missing_profile(
+        self, turn: Turn, customer: CustomerFacts, preferred: str
+    ) -> bool:
+        order = ("name", "phone", "address")
+        values = {"name": customer.name, "phone": customer.phone or "", "address": customer.address}
+        if preferred in order and not values[preferred].strip():
+            next_state = preferred
+        else:
+            next_state = next((field for field in order if not values[field].strip()), "")
+        if not next_state:
+            return False
+        await self._sessions.set(turn.account_id, turn.update.user.id, next_state)
+        asks = {"name": ask_name, "phone": ask_phone, "address": ask_address}
+        text, keyboard = asks[next_state]()
+        await reply(turn, text, keyboard)
+        return True
+
+    async def _begin_confirm(self, turn: Turn) -> None:
+        lines = await self._carts.lines(turn.account_id, turn.customer.id)
+        if not lines:
+            await self._sessions.clear(turn.account_id, turn.update.user.id)
+            await send(turn, "Корзина пуста.")
+            return
+        live_lines, _products, problem = await self._live(turn, lines)
+        if problem is not None:
+            await notify(turn, problem)
+            await self._show_cart(turn)
+            return
+        customer = await self._fresh(turn)
+        if not _checkout_complete(customer):
+            await self._ask_missing_profile(turn, customer, "name")
+            return
+        await self._sessions.set(turn.account_id, turn.update.user.id, "confirm")
+        text, keyboard = confirm(
+            customer.name,
+            customer.phone or "",
+            customer.address,
+            live_lines,
+            cart_total(live_lines),
+        )
+        await reply(turn, text, keyboard)
+
+    async def _live(
+        self, turn: Turn, lines: tuple[CartLine, ...]
+    ) -> tuple[tuple[CartLine, ...], dict[str, ShopProduct], str | None]:
+        updated: list[CartLine] = []
+        products: dict[str, ShopProduct] = {}
+        for line in lines:
+            product = await self._catalog.product(turn.account_id, turn.kind, line.ref)
+            if product is None:
+                return (), {}, f"Товар «{line.name}» больше не доступен."
+            if product.stock <= 0:
+                return (), {}, f"Товар «{product.name}» закончился."
+            if line.quantity > product.stock:
+                return (
+                    (),
+                    {},
+                    f"Товар «{product.name}»: доступно {product.stock} шт. "
+                    "Уменьшите количество в корзине.",
+                )
+            products[line.ref] = product
+            updated.append(
+                CartLine(
+                    line.id,
+                    line.ref,
+                    product.sku,
+                    product.name,
+                    product.price,
+                    line.quantity,
+                )
+            )
+        return tuple(updated), products, None
+
+    async def _show_cart(self, turn: Turn) -> None:
+        lines = await self._carts.lines(turn.account_id, turn.customer.id)
+        min_order = await self._catalog.min_order(turn.account_id, turn.kind)
+        text, keyboard = cart_screen(lines, cart_total(lines), min_order=min_order)
+        await reply(turn, text, keyboard)
+
+    async def _fresh(self, turn: Turn) -> CustomerFacts:
+        return await self._customers.get(turn.account_id, turn.customer.id) or turn.customer
+
+
+def _checkout_complete(customer: CustomerFacts) -> bool:
+    return bool(
+        customer.name.strip() and (customer.phone or "").strip() and customer.address.strip()
+    )

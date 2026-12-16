@@ -1,20 +1,27 @@
 """Basket actions of the showcase."""
 
-from decimal import Decimal
+import asyncio
 from uuid import UUID
 
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
-from gorbusha.features.shop_bot.application.reply import notify, reply, send
-from gorbusha.features.shop_bot.application.screens import ask_name, main_menu
+from gorbusha.features.shop_bot.application.reply import notify, reply
 from gorbusha.features.shop_bot.application.screens import cart as cart_screen
+from gorbusha.features.shop_bot.application.screens import main_menu
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
-from gorbusha.features.shop_bot.domain.shop import cart_total, money
+from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget
+from gorbusha.features.shop_bot.domain.shop import cart_total
+from gorbusha.features.workspaces.contracts import AccountKind
+
+NOTICE_SECONDS = 0.5
+# Задачи возврата кнопки держим до конца, иначе сборщик может отменить их на полпути.
+_TASKS: set[asyncio.Task[None]] = set()
 
 
 class CartFlow:
-    """Showing and changing the basket, and starting a checkout."""
+    """Showing and changing the basket and starting the checkout cancellation."""
 
     def __init__(self, carts: Carts, catalog: ShopCatalog, sessions: ShopSessions) -> None:
         self._carts = carts
@@ -33,44 +40,76 @@ class CartFlow:
             await self.show(turn)
             return
         delta = -10_000 if action == "del" else (1 if action == "+" else -1)
-        await self._carts.change(turn.account_id, turn.customer.id, item_id, delta)
-        await self.show(turn)
+        notice: tuple[str, str] | None = None
+        max_quantity: int | None = None
+        if delta > 0:
+            lines = await self._carts.lines(turn.account_id, turn.customer.id)
+            item = next((line for line in lines if line.id == str(item_id)), None)
+            product = (
+                None
+                if item is None
+                else await self._catalog.product(turn.account_id, turn.kind, item.ref)
+            )
+            if product is None:
+                await notify(turn, "Товар больше не доступен.")
+                await self.show(turn)
+                return
+            max_quantity = max(0, product.stock)
+            if item is not None and item.quantity + delta > max_quantity:
+                notice = (str(item_id), f"Доступно {max_quantity} шт.")
+        try:
+            await self._carts.change(
+                turn.account_id,
+                turn.customer.id,
+                item_id,
+                delta,
+                max_quantity=max_quantity,
+            )
+        except AppError:
+            await self.show(turn)
+            return
+        await self.show(turn, notice=notice)
+        if notice is not None and turn.update.message_id is not None:
+            target = BotTarget(turn.account_id, turn.update.chat_id)
+            task = asyncio.create_task(
+                self._restore(
+                    turn.sender,
+                    target,
+                    turn.update.message_id,
+                    (turn.account_id, turn.customer.id, turn.kind),
+                )
+            )
+            _TASKS.add(task)
+            task.add_done_callback(_TASKS.discard)
+
+    async def _restore(
+        self,
+        sender: BotSender,
+        target: BotTarget,
+        message_id: int,
+        ids: tuple[UUID, UUID, AccountKind],
+    ) -> None:
+        account_id, customer_id, kind = ids
+        await asyncio.sleep(NOTICE_SECONDS)
+        lines = await self._carts.lines(account_id, customer_id)
+        min_order = await self._catalog.min_order(account_id, kind)
+        text, keyboard = cart_screen(lines, cart_total(lines), min_order=min_order)
+        await sender.edit(target, message_id, text, keyboard)
 
     async def clear(self, turn: Turn, data: str) -> None:
         del data
         await self._carts.clear(turn.account_id, turn.customer.id)
         await self.show(turn)
 
-    async def start(self, turn: Turn, data: str) -> None:
-        del data
-        lines = await self._carts.lines(turn.account_id, turn.customer.id)
-        if not lines:
-            await send(turn, "Корзина пуста.")
-            return
-        total = cart_total(lines)
-        min_order = await self._catalog.min_order(turn.account_id, turn.kind)
-        if min_order > total:
-            missing = Decimal(min_order) - total
-            await notify(
-                turn,
-                f"Минимальная сумма заказа — {money(Decimal(min_order))} ₽. "
-                f"Добавьте ещё на {money(missing)} ₽.",
-            )
-            await self.show(turn)
-            return
-        await self._sessions.set(turn.account_id, turn.update.user.id, "name")
-        text, keyboard = ask_name()
-        await reply(turn, text, keyboard)
-
     async def cancel(self, turn: Turn, data: str) -> None:
         del data
         await self._sessions.clear(turn.account_id, turn.update.user.id)
         await notify(turn, "Оформление отменено.")
-        text, keyboard = main_menu(turn.settings, turn.account.name)
+        text, keyboard = main_menu(turn.settings)
         await reply(turn, text, keyboard)
 
-    async def show(self, turn: Turn) -> None:
+    async def show(self, turn: Turn, notice: tuple[str, str] | None = None) -> None:
         lines = await self._carts.lines(turn.account_id, turn.customer.id)
         min_order = await self._catalog.min_order(turn.account_id, turn.kind)
-        text, keyboard = cart_screen(lines, cart_total(lines), min_order=min_order)
+        text, keyboard = cart_screen(lines, cart_total(lines), min_order=min_order, notice=notice)
         await reply(turn, text, keyboard)

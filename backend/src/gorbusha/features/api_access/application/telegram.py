@@ -21,6 +21,10 @@ from gorbusha.features.api_access.application.telegram_commands import (
     CommandRequest,
     TelegramCommands,
 )
+from gorbusha.features.api_access.application.telegram_updates import (
+    bot_update as _bot_update,
+)
+from gorbusha.features.api_access.application.telegram_updates import keyboard as _keyboard
 from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
 from gorbusha.features.api_access.infrastructure.records import TelegramConnectionRecord
@@ -30,8 +34,6 @@ from gorbusha.features.shop_bot.contracts.bot import (
     SHOP_BOT,
     BotKeyboard,
     BotTarget,
-    BotUpdate,
-    BotUser,
 )
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
@@ -234,7 +236,7 @@ class Telegram:
         update_id = update.get("update_id")
         if not isinstance(update_id, int) or update_id <= int(row["last_update_id"]):
             return
-        parsed = _bot_update(update)
+        parsed = _bot_update(update, row.get("bot_username"))
         if parsed is None:
             return
         org_id = row["account_id"]
@@ -389,87 +391,6 @@ def _row_dict(row: TelegramConnectionRecord) -> dict[str, Any]:
         "created_by": row.created_by,
         "last_update_id": row.last_update_id,
     }
-
-
-def _bot_update(update: dict[str, Any]) -> BotUpdate | None:
-    update_id = update.get("update_id")
-    if not isinstance(update_id, int):
-        return None
-    callback = update.get("callback_query")
-    if isinstance(callback, dict):
-        message = _dict(callback.get("message"))
-        chat = _dict(message.get("chat"))
-        user = _dict(callback.get("from"))
-        if not isinstance(chat.get("id"), int) or not isinstance(user.get("id"), int):
-            return None
-        data = callback.get("data")
-        return BotUpdate(
-            update_id=update_id,
-            chat_id=chat["id"],
-            chat_type=str(chat.get("type", "")),
-            user=_user(user),
-            callback_id=str(callback.get("id", "")),
-            callback_data=data if isinstance(data, str) else None,
-            message_id=message.get("message_id")
-            if isinstance(message.get("message_id"), int)
-            else None,
-        )
-    incoming = update.get("message")
-    if not isinstance(incoming, dict):
-        return None
-    chat = _dict(incoming.get("chat"))
-    user = _dict(incoming.get("from"))
-    contact = _dict(incoming.get("contact"))
-    if not isinstance(chat.get("id"), int):
-        return None
-    if not isinstance(user.get("id"), int):
-        user = {"id": chat["id"]}
-    text = incoming.get("text")
-    phone = contact.get("phone_number")
-    return BotUpdate(
-        update_id=update_id,
-        chat_id=chat["id"],
-        chat_type=str(chat.get("type", "")),
-        user=_user(user),
-        text=text if isinstance(text, str) else None,
-        phone=phone if isinstance(phone, str) else None,
-    )
-
-
-def _dict(value: object) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def _user(value: dict[str, Any]) -> BotUser:
-    username = value.get("username")
-    last_name = value.get("last_name")
-    first_name = value.get("first_name")
-    language = value.get("language_code")
-    return BotUser(
-        id=int(value["id"]),
-        username=username if isinstance(username, str) else None,
-        first_name=first_name if isinstance(first_name, str) else "",
-        last_name=last_name if isinstance(last_name, str) else None,
-        language_code=language if isinstance(language, str) else None,
-    )
-
-
-def _keyboard(keyboard: BotKeyboard) -> list[list[dict[str, Any]]]:
-    rows: list[list[dict[str, Any]]] = []
-    for row in keyboard:
-        buttons: list[dict[str, Any]] = []
-        for button in row:
-            value: dict[str, Any] = {"text": button.text[:64]}
-            if button.data is not None:
-                value["callback_data"] = button.data[:64]
-            if button.url is not None:
-                value["url"] = button.url
-            if button.request_contact:
-                value["request_contact"] = True
-            buttons.append(value)
-        if buttons:
-            rows.append(buttons)
-    return rows
 
 
 def _facts(row: TelegramConnectionRecord | None, account_id: UUID, base: str) -> TelegramFacts:

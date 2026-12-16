@@ -84,7 +84,7 @@ class AssistantFlow:
             products = fallback.items
         answer = await self._assistant.answer(
             effect_key=f"shop_bot.ai.{turn.account_id}.{turn.update.update_id}",
-            shop_name=turn.settings.title or turn.account.name,
+            shop_name=turn.settings.title,
             question=text,
             products=products,
         )
