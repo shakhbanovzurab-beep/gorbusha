@@ -41,7 +41,7 @@ What it serves:
 - HTTP — only ACME challenges from `/var/www/acme` (certbot, F4-D7) and a 308 to HTTPS;
 - `www.gorbusha.tech` — a 308 to the same path on `gorbusha.tech` (the name is in the certificate);
 - every answer — the Content-Security-Policy, HSTS without subdomains, `nosniff`, the referrer and permissions policies and `X-Robots-Tag`;
-- limits of §4.3 — 50 requests per second (burst 100) and 1 000 connections per client address, then 429;
+- limits of §4.3 — 50 requests per second (burst 100) and 1 000 connections per client address, then 429; hashed build files under `/app/assets/` and `/app/wb/` are excluded from the request limit so a cold page load does not spend it on the cabinet's chunks;
 - the client address replaces `X-Forwarded-For`, and `X-Request-ID` carries the edge's request id to the backend; the access log is JSON without query strings, which may hold tokens.
 
 `127.0.0.1:8081/health` inside the container answers the image's health check.

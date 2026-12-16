@@ -110,7 +110,7 @@
 
 | From → To | Kind | Deadline | Retry owner | Bound |
 |---|---|---|---|---|
-| Clients → Edge | HTTPS, WSS | handshake 5 s | client, reconnect with jitter | 50 req/s and 1 000 connections per IP |
+| Clients → Edge | HTTPS, WSS | handshake 5 s | client, reconnect with jitter | 50 req/s and 1 000 connections per IP; hashed build files (`/app/assets/`, `/app/wb/`) are not counted |
 | Edge → API | HTTP | connect 2 s; response 30 s | edge, one retry for idempotent methods | 64 requests in flight per process |
 | Edge → WS gateway | WSS, least_conn | handshake 5 s | client | 250 meetings per process; full → 1013 |
 | Clients → LiveKit | WebRTC | connect 10 s | LiveKit client | participants per room: the owner's plan entitlement, at most 50 (4 on staging); video only for the speakers and the pinned, at most 6 tiles ([ADR 0072](../adr/0072-meetings-slice.md)) |
