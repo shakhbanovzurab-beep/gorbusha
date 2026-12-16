@@ -44,7 +44,7 @@ NEWEST: Final = Keyset((MESSAGE.created_at.expression, MESSAGE.id.expression), d
 SHOWN: Final = load_only(
     MESSAGE.id, MESSAGE.created_at, MESSAGE.role, MESSAGE.text, MESSAGE.status,
     MESSAGE.duration_ms, MESSAGE.steps, MESSAGE.sources, MESSAGE.action_ids, MESSAGE.artifacts,
-    MESSAGE.attachments,
+    MESSAGE.attachments, MESSAGE.digest,
 )  # fmt: skip
 
 
@@ -123,17 +123,24 @@ class MessageView:
     artifacts: tuple[dict[str, JsonValue], ...] = ()
     feedback: Rating | None = None
     attachments: tuple[dict[str, Any], ...] = ()
+    failure: str | None = None
 
 
 def view_of(record: AgentMessageRecord) -> MessageView:
     """The history's view of a row."""
     status = None if record.status is None else AnswerStatus(record.status)
+    failure = (
+        record.digest.get("failure")
+        if status is AnswerStatus.FAILED and isinstance(record.digest, dict)
+        else None
+    )
     return MessageView(
         id=record.id, role=HistoryRole(record.role), text=record.text, status=status,
         created_at=record.created_at, duration_ms=record.duration_ms,
         steps=steps_of(record.steps), sources=sources_of(record.sources),
         artifacts=tuple(record.artifacts),
         attachments=tuple(attached.listed() for attached in attached_of(record.attachments)),
+        failure=failure if isinstance(failure, str) else None,
     )  # fmt: skip
 
 

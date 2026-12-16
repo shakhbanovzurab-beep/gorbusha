@@ -77,6 +77,16 @@
   "memory": {
     "recall": "Checking what I remember about you"
   },
+  "inventory": {
+    "products": "Reviewing your products",
+    "edit": "Updating your products",
+    "add": "Adding products",
+    "remove": "Removing products",
+    "markup": "Updating your markup",
+    "categories": "Reviewing your categories",
+    "edit_category": "Updating your categories",
+    "delete_category": "Deleting a category"
+  },
   "stages": {
     "data": "Analyzing data",
     "orders": "Reviewing orders",

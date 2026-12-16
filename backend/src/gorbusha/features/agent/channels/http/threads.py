@@ -1,11 +1,9 @@
 """Threads and their history: `/v1/agent/threads*` (agent plan §3.3, step 4).
 
-The cabinet lists a context's threads (Personal or a workspace), creates one at the first
-question of a new chat, renames and deletes them, and reads a thread's history by cursor.
-Errors use the platform's envelope with the codes the cabinet words: `thread_not_found`
-(another person's thread or a departed workspace's), `workspace_not_found`,
-`scope_unavailable` (a hub's threads, until hubs), `scope_invalid`, `title_invalid`,
-`invalid_cursor`, `idempotency_key_reused`, `validation_error`.
+The cabinet lists, creates, renames and deletes a context's threads and reads a thread's history
+by cursor. Errors use the platform's envelope: `thread_not_found`, `workspace_not_found`,
+`scope_unavailable`, `scope_invalid`, `title_invalid`, `invalid_cursor`, `idempotency_key_reused`,
+`validation_error`.
 """
 
 from datetime import datetime
@@ -214,6 +212,7 @@ class MessageOut(Out):
     attachments: list[QuestionAttachmentOut] = Field(
         description="The files attached to a question."
     )
+    failure: str | None = Field(description="Why the answer failed; null when it did not.")
 
 
 def scope_of(kind: ScopeKind, workspace_id: UUID | None) -> ThreadScope:
@@ -258,6 +257,7 @@ def message_out(view: MessageView) -> MessageOut:
         artifacts=[ARTIFACTS.validate_python(artifact) for artifact in view.artifacts],
         feedback=view.feedback,
         attachments=[QuestionAttachmentOut.model_validate(item) for item in view.attachments],
+        failure=view.failure,
     )  # fmt: skip
 
 

@@ -77,6 +77,16 @@
   "memory": {
     "recall": "覚えていることを確認しています"
   },
+  "inventory": {
+    "products": "商品を確認しています",
+    "edit": "商品を更新しています",
+    "add": "商品を追加しています",
+    "remove": "商品を削除しています",
+    "markup": "マークアップを更新しています",
+    "categories": "カテゴリを確認しています",
+    "edit_category": "カテゴリを更新しています",
+    "delete_category": "カテゴリを削除しています"
+  },
   "stages": {
     "data": "データを分析中",
     "orders": "注文を確認中",

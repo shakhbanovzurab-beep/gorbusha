@@ -86,6 +86,10 @@ CUT_CALL: Final = (
     "Your answer reached its length limit while writing this call, so its arguments are "
     "incomplete and it did not run. Call it again, with shorter arguments if you can."
 )
+DUPLICATE_CALL: Final = (
+    "This exact tool call already ran in this turn, and its result is above. Do not repeat "
+    "it; continue with what you already have or take a different step."
+)
 # Запись хода (шаг 9a): что модель читает вместо результата и что узнаёт в следующих ходах.
 PROPOSED: Final = (
     "The change was not made yet: Gorbusha shows the person a card with it to approve or reject. "
@@ -211,7 +215,7 @@ PROMPT_TEXTS: Final = (
     PERSONAL_CONTEXT, MEMORY_ON, MEMORY_OFF, REMEMBERED, RECALLED, MEMORY_LINE,
     TITLE_TASK, SUMMARY_TASK,
     FIRST_QUESTION, CONCLUDE, LAST_ROUND, EMPTY_ANSWER, LOADABLE, UNKNOWN_TOOL, EXTRA_CALL,
-    CUT_CALL,
+    CUT_CALL, DUPLICATE_CALL,
     CUT_RESULT, SOURCES_NOTE, PROPOSED, CALL_PROPOSED, ONE_CHANGE, ACTION_NOTE, CALL_NOTE,
     CALL_ANSWERED, *ACTION_OUTCOMES.values(),
     ATTACHED_TEXT, ATTACHED_MORE, ATTACHED_IMAGE, ATTACHED_UNREADABLE, WEB_SEARCH,

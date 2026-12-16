@@ -32,6 +32,7 @@ const STAGE_BY_TOOLSET: Record<string, string> = {
   whiteboards: "workspace",
   mail: "workspace",
   studio: "workspace",
+  inventory: "data",
 };
 
 /** Слова шага: точное название инструмента, иначе значимый этап по его набору. */

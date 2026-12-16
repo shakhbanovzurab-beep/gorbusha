@@ -77,6 +77,16 @@
   "memory": {
     "recall": "Ik kijk wat ik over je onthoud"
   },
+  "inventory": {
+    "products": "Je producten worden bekeken",
+    "edit": "Je producten worden bijgewerkt",
+    "add": "Producten worden toegevoegd",
+    "remove": "Producten worden verwijderd",
+    "markup": "Je opslag wordt bijgewerkt",
+    "categories": "Je categorieën worden bekeken",
+    "edit_category": "Je categorieën worden bijgewerkt",
+    "delete_category": "Categorie wordt verwijderd"
+  },
   "stages": {
     "data": "Gegevens analyseren",
     "orders": "Bestellingen bekijken",

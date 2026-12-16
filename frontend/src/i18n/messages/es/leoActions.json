@@ -77,6 +77,16 @@
   "memory": {
     "recall": "Revisando lo que recuerdo de ti"
   },
+  "inventory": {
+    "products": "Revisando tus productos",
+    "edit": "Actualizando tus productos",
+    "add": "Agregando productos",
+    "remove": "Eliminando productos",
+    "markup": "Actualizando tu margen",
+    "categories": "Revisando tus categorías",
+    "edit_category": "Actualizando tus categorías",
+    "delete_category": "Eliminando una categoría"
+  },
   "stages": {
     "data": "Analizando datos",
     "orders": "Revisando pedidos",

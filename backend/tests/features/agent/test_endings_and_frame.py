@@ -34,13 +34,13 @@ PLACES: Final = frozenset({"turn_graph.py", "turn_saver.py"})
 
 
 @given(st.sampled_from(RunFailure), st.text(max_size=5))
-def test_a_failure_closes_the_stream_with_its_code_and_keeps_only_written_text(
+def test_a_failure_closes_the_stream_with_its_code_and_keeps_its_progress(
     failure: RunFailure, text: str
 ) -> None:
     ending = failed(failure)
 
     assert ending.terminal(uuid.uuid4()) == (EventKind.RUN_FAILED, {"code": failure.value})
-    assert ending.keeps(text) == bool(text)
+    assert ending.keeps(text)
     assert recorded(RunStatus.FAILED, failure.value) == ending
 
 

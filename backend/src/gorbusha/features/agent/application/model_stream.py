@@ -3,7 +3,7 @@
 A separate task reads the provider's stream, so waiting never cancels it; the run takes the
 pieces and writes them to its log at most every 100 ms — a 180 s turn stays well inside the
 log's 2 000 events, and a reader sees text within a tenth of a second. A model silent for
-45 s ends the run `model_unavailable`; the time to the first piece of text is measured. The
+45 s ends the run `model_timeout`; the time to the first piece of text is measured. The
 buffer outlives a round: the person reads one answer, so the text a later round writes after
 earlier text is set apart by a blank line, in the stream as in the kept answer.
 """
@@ -30,7 +30,7 @@ class ModelStalledError(Exception):
 
 class EmptyAnswerError(ModelStalledError):
     """The model ended its answer without a word, and again when asked for one: the turn fails
-    as when the model is unavailable, never as an empty answer."""
+    `model_empty`, never recording an empty answer."""
 
 
 class AnswerBuffer:
@@ -67,6 +67,11 @@ class AnswerBuffer:
         return "".join(self.parts)
 
     @property
+    def round_text(self) -> str:
+        """The text written since the current round began, without the round break."""
+        return "".join(self.parts[self._round_start :]).removeprefix(ROUND_BREAK)
+
+    @property
     def pending(self) -> bool:
         """Whether some text waits to be written."""
         return bool(self._pending)
@@ -97,7 +102,7 @@ class AnswerBuffer:
 
     def answer(self) -> ModelAnswer:
         """The round's answer as the model left it: its own text and its calls."""
-        text = "".join(self.parts[self._round_start :]).removeprefix(ROUND_BREAK)
+        text = self.round_text
         return ModelAnswer(
             text, self.finish_reason, self.usage, self.first_token_ms, self.model, self.tool_calls,
             self.upstream,

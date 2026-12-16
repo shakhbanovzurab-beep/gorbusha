@@ -117,6 +117,7 @@ class OpenRouter:
         """The answer as it is written; the last delta carries the usage of the whole call."""
         body = chat_body(model.model, request, stream=True)
         calls = StreamedToolCalls()
+        emitted = False
         try:
             async with self._client.stream(
                 "POST",
@@ -131,13 +132,15 @@ class OpenRouter:
                 async for line in response.aiter_lines():
                     chunk = stream_chunk(line)
                     if chunk is not None:
+                        emitted = True
                         yield self._delta(chunk, model, calls)
         except httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout:
             raise AiCallError(AiFailure.PROVIDER_ERROR, retryable=True) from None
         except httpx.TimeoutException:
-            raise AiCallError(AiFailure.DEADLINE_EXCEEDED) from None
+            # До первого куска поток можно безопасно повторить на запасной модели или ещё раз.
+            raise AiCallError(AiFailure.DEADLINE_EXCEEDED, retryable=not emitted) from None
         except httpx.TransportError:
-            raise AiCallError(AiFailure.PROVIDER_ERROR) from None
+            raise AiCallError(AiFailure.PROVIDER_ERROR, retryable=not emitted) from None
 
     async def embed(self, model: ModelRef, request: EmbeddingRequest) -> Embeddings:
         """One vector per text, ordered by the request."""

@@ -77,6 +77,16 @@
   "memory": {
     "recall": "기억하고 있는 내용 확인 중"
   },
+  "inventory": {
+    "products": "상품을 확인하고 있어요",
+    "edit": "상품을 수정하고 있어요",
+    "add": "상품을 추가하고 있어요",
+    "remove": "상품을 삭제하고 있어요",
+    "markup": "마크업을 수정하고 있어요",
+    "categories": "카테고리를 확인하고 있어요",
+    "edit_category": "카테고리를 수정하고 있어요",
+    "delete_category": "카테고리를 삭제하고 있어요"
+  },
   "stages": {
     "data": "데이터 분석 중",
     "orders": "주문 확인 중",

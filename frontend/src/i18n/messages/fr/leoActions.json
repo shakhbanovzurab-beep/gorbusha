@@ -77,6 +77,16 @@
   "memory": {
     "recall": "Je regarde ce dont je me souviens à votre sujet"
   },
+  "inventory": {
+    "products": "Je consulte vos produits",
+    "edit": "Je modifie vos produits",
+    "add": "J’ajoute des produits",
+    "remove": "Je supprime des produits",
+    "markup": "Je modifie votre marge",
+    "categories": "Je consulte vos catégories",
+    "edit_category": "Je modifie vos catégories",
+    "delete_category": "Je supprime une catégorie"
+  },
   "stages": {
     "data": "Analyse des données",
     "orders": "Examen des commandes",

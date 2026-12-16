@@ -54,6 +54,8 @@ class ScriptedModel:
     # Сколько первых вызовов после первого куска ждут открытых ворот; остальные идут сразу.
     held_calls: int = 0
     failure: Exception | None = None
+    # Отказ после ответа для отдельных вызовов по порядку: пусто — берётся `failure`.
+    failures: list[Exception | None] = field(default_factory=list)
     # Пауза перед каждым куском, секунды: так нагрузочный тест играет поток настоящей модели.
     pause: float = 0.0
     calls: list[ChatRequest] = field(default_factory=list)
@@ -81,8 +83,12 @@ class ScriptedModel:
             if self.pause:
                 await asyncio.sleep(self.pause)
             yield piece
-        if self.failure is not None:
-            raise self.failure
+        if self.failures:
+            failure = self.failures[min(len(self.calls) - 1, len(self.failures) - 1)]
+        else:
+            failure = self.failure
+        if failure is not None:
+            raise failure
 
 
 @dataclass

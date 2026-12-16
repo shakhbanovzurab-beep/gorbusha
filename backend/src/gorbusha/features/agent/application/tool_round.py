@@ -41,6 +41,7 @@ from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.application.run_sources import RunSources, listed
 from gorbusha.features.agent.application.run_work import CallAnswer, Round, RunWork, Step
 from gorbusha.features.agent.application.tool_answers import (
+    duplicate_content,
     error_content,
     named,
     refusal_content,
@@ -51,6 +52,7 @@ from gorbusha.features.agent.application.tool_read_back import ResultReader
 from gorbusha.features.agent.application.tool_registry import OfferedTool, waits_for_card
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.domain.budgets import CALLS_PER_ROUND, estimate_tokens
+from gorbusha.features.agent.domain.call_keys import call_fingerprint
 from gorbusha.features.agent.domain.charts import SPEC_FIELD
 from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET, NAVIGATE
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
@@ -195,9 +197,24 @@ class ToolRound:
             # правки, которые Leo вносит сам, не перебивают друг друга.
             async with self._writes:
                 return await proposals.answer(call, offered.tool, arguments, context)
+        return await self._read(offer, offered, call, arguments, context)
+
+    async def _read(
+        self,
+        offer: TurnOffer,
+        offered: OfferedTool,
+        call: ToolCall,
+        arguments: BaseModel,
+        context: ToolContext,
+    ) -> CallAnswer:
+        spec = offered.spec
         if spec.name == LOAD_TOOLSET and not offer.may_load(str(getattr(arguments, "name", ""))):
             invalid = ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "name"})
             return CallAnswer(call.call_id, spec.name, error_content(invalid))
+        fingerprint = call_fingerprint(spec.name, arguments.model_dump(mode="json"))
+        if not await self._work.reserve_call(fingerprint):
+            log.info("Leo: повторный вызов инструмента отклонён", tool=spec.name)
+            return CallAnswer(call.call_id, spec.name, duplicate_content())
         seq = self._work.open_step()
         opened: dict[str, JsonValue] = {"id": f"step-{seq}", "seq": seq, "activity": spec.name}
         detail = step_detail(spec, arguments)
@@ -228,6 +245,7 @@ class ToolRound:
                 await self._emitter.emit(EventKind.ARTIFACT, handed)
         else:
             await self._emitter.emit(EventKind.STEP_FAILED, closed | {"code": outcome})
+            await self._work.release_call(fingerprint)
         if read.new_sources:
             sources = listed(self._work, self._payload.language)
             await self._emitter.emit(EventKind.SOURCES, {"sources": list(sources)})

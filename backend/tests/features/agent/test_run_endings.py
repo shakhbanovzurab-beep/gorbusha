@@ -67,7 +67,7 @@ async def test_a_failing_model_fails_the_run_once_and_keeps_its_text(turn_bench:
     events = stream_of(await turn_bench.ask(person, thread))
 
     assert [kind for kind, _, _ in events].count("run.failed") == 1
-    assert events[-1][0:3:2] == ("run.failed", {"code": "model_unavailable"})
+    assert events[-1][0:3:2] == ("run.failed", {"code": "model_error"})
     assert "run.completed" not in {kind for kind, _, _ in events}
     kept = await fetch_rows(
         turn_bench.connection,
@@ -75,6 +75,11 @@ async def test_a_failing_model_fails_the_run_once_and_keeps_its_text(turn_bench:
         (uuid.UUID(thread),),
     )
     assert [tuple(row.values()) for row in kept] == [("failed", "Hello, world.")]
+    history = await turn_bench.http.get(
+        f"/v1/agent/threads/{thread}/messages", headers=auth(person)
+    )
+    answers = [item for item in history.json()["items"] if item["role"] == "assistant"]
+    assert [answer["failure"] for answer in answers] == ["model_error"]
 
 
 async def test_a_lost_worker_s_run_is_swept_once(turn_bench: TurnBench) -> None:

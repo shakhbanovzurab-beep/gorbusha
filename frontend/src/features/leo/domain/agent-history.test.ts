@@ -15,6 +15,7 @@ const row = (id: string, role: AgentMessage["role"], status: AgentMessage["statu
   actions: [],
   feedback: null,
   attachments: [],
+  failure: null,
 });
 
 describe("a thread's history", () => {

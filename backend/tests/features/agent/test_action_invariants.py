@@ -26,6 +26,7 @@ AUDITED: Final = (
 )
 RUN_ROW: Final = "SELECT status, outcome_code FROM agent_runs WHERE id = %s"
 STALE: Final = "UPDATE agent_actions SET updated_at = now() - interval '6 minutes' WHERE id = %s"
+NEXT: Final = ("tasks__create", '{"query": "Call Boris"}')
 
 
 async def test_the_check_finds_items_executed_twice_or_unapproved(
@@ -75,7 +76,7 @@ async def test_a_run_paused_on_its_next_card_waits_for_it(action_bench: ActionBe
     turn = await action_bench.paused_turn(person)
     run_id = uuid.UUID(turn["run_id"])
     # Модель отвечает по номеру вызова: первый уже был, эпилог предлагает следующую запись.
-    action_bench.turns.model.scripts = [calling(WRITE), calling(WRITE), saying("Later.")]
+    action_bench.turns.model.scripts = [calling(WRITE), calling(NEXT), saying("Later.")]
     await action_bench.decide(person, turn["card"], "approve")
     await action_bench.queue.settle()
     await action_bench.move(STALE, uuid.UUID(turn["card"]["id"]))

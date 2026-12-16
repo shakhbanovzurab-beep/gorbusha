@@ -77,6 +77,16 @@
   "memory": {
     "recall": "Hakkınızda hatırladıklarımı kontrol ediyorum"
   },
+  "inventory": {
+    "products": "Ürünleriniz inceleniyor",
+    "edit": "Ürünleriniz güncelleniyor",
+    "add": "Ürün ekleniyor",
+    "remove": "Ürün kaldırılıyor",
+    "markup": "Kâr marjınız güncelleniyor",
+    "categories": "Kategorileriniz inceleniyor",
+    "edit_category": "Kategorileriniz güncelleniyor",
+    "delete_category": "Kategori siliniyor"
+  },
   "stages": {
     "data": "Veriler analiz ediliyor",
     "orders": "Siparişler inceleniyor",

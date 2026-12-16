@@ -50,11 +50,11 @@ class Ending:
         }
 
     def keeps(self, text: str) -> bool:
-        """Whether the answer is written into the thread: a finished one always, a stopped or
-        failed one when the model wrote something before."""
+        """Whether the answer is written into the thread: a finished or failed answer keeps
+        its steps and tool progress even without text; a stopped one does when it wrote text."""
         if self.answer is None:
             return False
-        return self.answer is AnswerStatus.DONE or bool(text)
+        return self.answer is not AnswerStatus.STOPPED or bool(text)
 
 
 def answered(*, truncated: bool) -> Ending:

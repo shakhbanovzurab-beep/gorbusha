@@ -20,10 +20,11 @@ from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.sources import SourceRef
-from gorbusha.core.ai.requests import ChatMessage, ToolCall
+from gorbusha.core.ai.requests import ChatMessage, Role, ToolCall
 from gorbusha.core.ai.results import Usage
 from gorbusha.features.agent.application.injection_watch import CONTEXT_TOOL, InjectionWatch
 from gorbusha.features.agent.application.tool_offer import TurnOffer
+from gorbusha.features.agent.domain.call_keys import call_fingerprint
 from gorbusha.features.agent.domain.sources import SourceLedger
 from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, Label, boundary, taint_after
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
@@ -140,6 +141,9 @@ class RunWork:
     # Пространства человека с именами: читаются при первом источнике, один раз за ход.
     spaces: dict[UUID, str] | None = None
     spaces_read: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # Отпечатки уже вызванных инструментов с точными аргументами: один ход не повторяет их.
+    seen_calls: set[str] = field(default_factory=set)
+    calls_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     # Судья подсказок в тексте (decisions' `content.injection`); None — не привязан.
     watch: InjectionWatch | None = None
     opened: int = field(default=0, init=False)
@@ -172,6 +176,30 @@ class RunWork:
         for label in earlier.taint_sources:
             if label not in self.taint_sources:
                 self.taint_sources.append(label)
+        answered = {
+            message.tool_call_id
+            for message in earlier.messages
+            if message.role is Role.TOOL and message.tool_call_id is not None
+        }
+        for message in earlier.messages:
+            if message.role is not Role.ASSISTANT:
+                continue
+            for call in message.tool_calls:
+                if call.call_id in answered:
+                    self.seen_calls.add(call_fingerprint(call.name, call.arguments))
+
+    async def reserve_call(self, fingerprint: str) -> bool:
+        """Claim a call's exact fingerprint for this run; False when it already ran."""
+        async with self.calls_lock:
+            if fingerprint in self.seen_calls:
+                return False
+            self.seen_calls.add(fingerprint)
+            return True
+
+    async def release_call(self, fingerprint: str) -> None:
+        """Allow a call again when its attempt produced no effect (a failed read)."""
+        async with self.calls_lock:
+            self.seen_calls.discard(fingerprint)
 
     def note_tool(self, name: str) -> None:
         """This run selected the tool, in the order the model called it."""

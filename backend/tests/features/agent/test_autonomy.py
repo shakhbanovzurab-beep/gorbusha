@@ -24,6 +24,8 @@ from tests.features.agent.tool_doubles import ProbeTools, calling, saying
 from tests.features.agent.turn_bench import stream_of
 
 MOVE = ("tasks__move", '{"query": "Call Anna"}')
+MOVE2 = ("tasks__move", '{"query": "Call Boris"}')
+WRITE2 = ("tasks__create", '{"query": "Call Boris"}')
 SEARCH = ("notes__search", '{"query": "budget"}')
 ACTION = "SELECT status, approved_via, items FROM agent_actions WHERE id = %s"
 AUDIT = "SELECT event, via FROM agent_audit WHERE action_id = %s ORDER BY created_at, event"
@@ -175,7 +177,7 @@ async def test_changes_of_one_round_are_made_in_order_beside_one_card(
     person = uuid.uuid4()
     thread = await action_bench.turns.thread(person)
     action_bench.turns.model.calls.clear()
-    action_bench.turns.model.scripts = [calling(MOVE, WRITE, MOVE, WRITE), saying("Partly.")]
+    action_bench.turns.model.scripts = [calling(MOVE, WRITE, MOVE2, WRITE2), saying("Partly.")]
 
     events = stream_of(await action_bench.turns.ask(person, thread, "Do all four."))
     made = [data["action"] for kind, _, data in events if kind == "action.updated"]
@@ -185,3 +187,19 @@ async def test_changes_of_one_round_are_made_in_order_beside_one_card(
     assert [card["tool"] for card in cards] == ["tasks.create"]
     assert kinds(events)[-1] == "run.paused"
     assert action_bench.turns.tools.executed == [f"{card['id']}:0" for card in made]
+
+
+async def test_a_repeated_write_is_refused_instead_of_executing_twice(
+    action_bench: ActionBench,
+) -> None:
+    person = uuid.uuid4()
+    thread = await action_bench.turns.thread(person)
+    action_bench.turns.model.calls.clear()
+    action_bench.turns.model.scripts = [calling(MOVE), calling(MOVE), saying("Done.")]
+
+    events = stream_of(await action_bench.turns.ask(person, thread, "Move it twice."))
+    made = [data["action"] for kind, _, data in events if kind == "action.updated"]
+
+    assert len(made) == 1
+    assert len(action_bench.turns.tools.executed) == 1
+    assert any("duplicate_call" in text for text in tool_texts(action_bench, 2))

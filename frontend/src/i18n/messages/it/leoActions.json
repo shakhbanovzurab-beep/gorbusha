@@ -77,6 +77,16 @@
   "memory": {
     "recall": "Controllo cosa ricordo di te"
   },
+  "inventory": {
+    "products": "Controllo i tuoi prodotti",
+    "edit": "Aggiorno i tuoi prodotti",
+    "add": "Aggiungo prodotti",
+    "remove": "Rimuovo prodotti",
+    "markup": "Aggiorno il tuo ricarico",
+    "categories": "Controllo le tue categorie",
+    "edit_category": "Aggiorno le tue categorie",
+    "delete_category": "Elimino una categoria"
+  },
   "stages": {
     "data": "Analizzando i dati",
     "orders": "Esaminando gli ordini",

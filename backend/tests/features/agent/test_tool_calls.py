@@ -4,6 +4,7 @@ import json
 import uuid
 from typing import Any
 
+from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
 from gorbusha.features.agent.application.run_context import text_of
@@ -77,6 +78,38 @@ async def test_a_round_runs_eight_calls_and_refuses_the_cut_one(turn_bench: Turn
     assert codes(turn_bench.model.calls[1]) == [None] * 8 + ["too_many_calls"]
     assert codes(turn_bench.model.calls[2])[9:] == [None, "cut_call"]
     assert sorted(turn_bench.tools.ran) == sorted([f"q{n}" for n in range(8)] + ["budget"])
+
+
+async def test_an_identical_tool_call_is_refused_instead_of_running_twice(
+    turn_bench: TurnBench,
+) -> None:
+    await asked(turn_bench, calling(SEARCH), calling(SEARCH))
+
+    assert turn_bench.tools.ran == ["budget"]
+    assert "duplicate_call" in codes(turn_bench.model.calls[2])
+    assert "duplicate_call" in text_of(turn_bench.model.calls[2].messages[-1])
+
+
+async def test_a_transient_stream_failure_retries_without_repeating_the_tool(
+    turn_bench: TurnBench,
+) -> None:
+    turn_bench.model.scripts = [calling(SEARCH), [], saying("Recovered.")]
+    turn_bench.model.failures = [
+        None,
+        AiCallError(AiFailure.PROVIDER_ERROR, retryable=True),
+        None,
+    ]
+    person = uuid.uuid4()
+    thread = await turn_bench.thread(person)
+
+    events = stream_of(await turn_bench.ask(person, thread, "Look it up."))
+
+    assert turn_bench.tools.ran == ["budget"]
+    assert len(turn_bench.model.calls) == 3
+    assert events[-1][0:3:2] == (
+        "run.completed",
+        {"message_id": events[0][2]["reply_id"], "outcome": "answered", "truncated": False},
+    )
 
 
 async def test_a_slow_or_broken_tool_is_an_error_the_model_explains(

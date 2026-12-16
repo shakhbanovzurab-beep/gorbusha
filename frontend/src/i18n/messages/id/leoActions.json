@@ -77,6 +77,16 @@
   "memory": {
     "recall": "Memeriksa yang saya ingat tentang Anda"
   },
+  "inventory": {
+    "products": "Meninjau produk Anda",
+    "edit": "Memperbarui produk Anda",
+    "add": "Menambahkan produk",
+    "remove": "Menghapus produk",
+    "markup": "Memperbarui markup Anda",
+    "categories": "Meninjau kategori Anda",
+    "edit_category": "Memperbarui kategori Anda",
+    "delete_category": "Menghapus kategori"
+  },
   "stages": {
     "data": "Menganalisis data",
     "orders": "Memeriksa pesanan",

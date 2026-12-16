@@ -14913,6 +14913,11 @@ export interface components {
              * @description The files attached to a question.
              */
             attachments: components["schemas"]["QuestionAttachmentOut"][];
+            /**
+             * Failure
+             * @description Why the answer failed; null when it did not.
+             */
+            failure: string | null;
         };
         /** MessagePageOut */
         MessagePageOut: {

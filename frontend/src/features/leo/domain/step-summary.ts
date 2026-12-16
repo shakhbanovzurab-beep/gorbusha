@@ -24,7 +24,7 @@ export function groupSteps(steps: readonly LeoStep[], labelOf: (step: LeoStep) =
     if (HIDDEN_STEP_ACTIONS.has(step.action)) continue;
     const label = labelOf(step);
     const previous = groups.at(-1);
-    if (previous?.label === label) {
+    if (previous?.label === label && previous.action === step.action && previous.detail === step.detail) {
       previous.count += 1;
       previous.status = step.status;
       previous.detail = step.detail ?? previous.detail;

@@ -19,10 +19,14 @@ from datetime import UTC, datetime
 
 import structlog
 
-from gorbusha.core.ai.errors import AiCallError
+from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.features.agent.application.injection_watch import injection_watch
-from gorbusha.features.agent.application.model_stream import AnswerBuffer, ModelStalledError
+from gorbusha.features.agent.application.model_stream import (
+    AnswerBuffer,
+    EmptyAnswerError,
+    ModelStalledError,
+)
 from gorbusha.features.agent.application.run_close import RunCloser
 from gorbusha.features.agent.application.run_context import RunOverError, ThreadGoneError
 from gorbusha.features.agent.application.run_end import record_end
@@ -162,9 +166,16 @@ class RunEngine:
         try:
             kept = await asyncio.wait_for(work, max(remaining, 0.0))
         except TimeoutError:
+            log.warning("Ход Leo не уложился в отведённое время")
             return failed(RunFailure.TURN_DEADLINE)
-        except ModelStalledError, AiCallError:
-            return failed(RunFailure.MODEL_UNAVAILABLE)
+        except (EmptyAnswerError, ModelStalledError, AiCallError) as error:
+            reason = _failure_of(error)
+            log.warning(
+                "Ход Leo: сбой модели",
+                reason=reason.value,
+                failure=error.failure.value if isinstance(error, AiCallError) else None,
+            )
+            return failed(reason)
         except ThreadGoneError:
             return cancelled()
         except asyncio.CancelledError:
@@ -225,3 +236,26 @@ class RunEngine:
         except REDIS_FAILURES as error:
             # Аренда и счёт истекут сами через 30 с.
             log.warning("Аренда хода Leo не снята", error_type=type(error).__name__)
+
+
+AI_FAILURES = {
+    AiFailure.DEADLINE_EXCEEDED: RunFailure.MODEL_TIMEOUT,
+    AiFailure.RATE_LIMITED: RunFailure.MODEL_RATE_LIMITED,
+    AiFailure.CONTEXT_LENGTH_EXCEEDED: RunFailure.MODEL_CONTEXT_EXCEEDED,
+    AiFailure.INPUT_TOO_LARGE: RunFailure.MODEL_CONTEXT_EXCEEDED,
+    AiFailure.CONTENT_REFUSED: RunFailure.MODEL_REFUSED,
+    AiFailure.PROVIDER_ERROR: RunFailure.MODEL_ERROR,
+    AiFailure.SPEND_LIMIT: RunFailure.SPEND_LIMIT,
+    AiFailure.CONSENT_REQUIRED: RunFailure.CONSENT_REQUIRED,
+}
+
+
+def _failure_of(error: Exception) -> RunFailure:
+    """The run failure a model-call failure means for the person."""
+    if isinstance(error, EmptyAnswerError):
+        return RunFailure.MODEL_EMPTY
+    if isinstance(error, ModelStalledError):
+        return RunFailure.MODEL_TIMEOUT
+    if isinstance(error, AiCallError):
+        return AI_FAILURES.get(error.failure, RunFailure.MODEL_UNAVAILABLE)
+    return RunFailure.MODEL_ERROR

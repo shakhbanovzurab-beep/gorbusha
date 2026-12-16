@@ -84,6 +84,14 @@ class RunFailure(StrEnum):
     """Why a run failed; the code the stream's `run.failed` carries and the client words."""
 
     MODEL_UNAVAILABLE = "model_unavailable"
+    MODEL_EMPTY = "model_empty"
+    MODEL_TIMEOUT = "model_timeout"
+    MODEL_RATE_LIMITED = "model_rate_limited"
+    MODEL_CONTEXT_EXCEEDED = "model_context_exceeded"
+    MODEL_REFUSED = "model_refused"
+    MODEL_ERROR = "model_error"
+    SPEND_LIMIT = "spend_limit"
+    CONSENT_REQUIRED = "consent_required"
     # Недельные или дневные токены тарифа кончились посреди прогона.
     LIMIT_REACHED = "token_limit"
     TURN_DEADLINE = "turn_deadline"

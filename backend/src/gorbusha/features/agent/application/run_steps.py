@@ -29,11 +29,8 @@ from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRoute
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ImagePart, Role
 from gorbusha.features.agent.application.effort_judging import EffortJudging
 from gorbusha.features.agent.application.egress_answers import EgressAnswers, kept_call
-from gorbusha.features.agent.application.model_stream import (
-    AnswerBuffer,
-    EmptyAnswerError,
-    stream_answer,
-)
+from gorbusha.features.agent.application.model_round import stream_round, worded_answer
+from gorbusha.features.agent.application.model_stream import AnswerBuffer, stream_answer
 from gorbusha.features.agent.application.page_toolsets import page_section
 from gorbusha.features.agent.application.run_context import PreparedContext, text_message
 from gorbusha.features.agent.application.run_earlier import earlier_work
@@ -51,7 +48,7 @@ from gorbusha.features.agent.domain.budgets import Segment, estimate_tokens, rou
 from gorbusha.features.agent.domain.operator import payer_of
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.wrapper import Label, unwrapped
-from gorbusha.features.agent.infrastructure.prompts import CONCLUDE, EMPTY_ANSWER, LAST_ROUND
+from gorbusha.features.agent.infrastructure.prompts import CONCLUDE, LAST_ROUND
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 
 log = structlog.stdlib.get_logger(__name__)
@@ -209,11 +206,13 @@ class RunSteps:
             cross_border_consent=payload.cross_border_consent,
             deadline=TURN_DEADLINE,
         )
-        answer = await self._streamed(context, route, replace(request, tools=tools))
+        answer = await stream_round(
+            self._run.buffer, self._streamed, context, route, replace(request, tools=tools)
+        )
         if not tools and answer.tool_calls:
             answer = replace(answer, tool_calls=())
-        if not answer.tool_calls and not self._run.buffer.text.strip():
-            answer = await self._worded(context, route, request)
+        if not answer.tool_calls and not answer.text.strip():
+            answer = await worded_answer(self._run.buffer, self._streamed, context, route, request)
         log.info(
             "Leo: раунд модели",
             round=number,
@@ -238,20 +237,6 @@ class RunSteps:
             return await stream_answer(deltas, self._run.buffer, self._parts.pace)
         finally:
             self._run.times.model += timedelta(seconds=self._monotonic() - began)
-
-    async def _worded(
-        self, context: CallContext, route: ModelRoute, request: ChatRequest
-    ) -> ModelAnswer:
-        """The answer once more, without reasoning and tools, after one that had no words: a
-        second empty one fails the turn instead of recording silence."""
-        log.warning("Leo: модель закончила ход без слов — прошу ответ ещё раз")
-        note = text_message(Role.USER, EMPTY_ANSWER)
-        again = replace(request, messages=(*request.messages, note), tools=(), reasoning=None)
-        worded = replace(context, effect_key=f"{context.effect_key}:worded")
-        answer = await self._streamed(worded, route, again)
-        if not self._run.buffer.text.strip():
-            raise EmptyAnswerError
-        return replace(answer, tool_calls=())
 
     async def tools(self) -> UUID | None:
         """Run the last answer's calls into the conversation; the action a write proposed."""

@@ -16,7 +16,7 @@ from gorbusha.core.ai.requests import ToolCall
 from gorbusha.features.agent.application.run_work import DETAIL_MAX
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.digests import compact, digest
-from gorbusha.features.agent.infrastructure.prompts import CUT_RESULT
+from gorbusha.features.agent.infrastructure.prompts import CUT_RESULT, DUPLICATE_CALL
 
 # Запас на конверт дайджеста сверх его оценки: ссылка, флаги, имена урезанных списков.
 ENVELOPE_SPARE: Final = 40
@@ -30,6 +30,11 @@ def error_content(error: ToolError) -> str:
 def refusal_content(code: str, text: str) -> str:
     """The agent's refusal of a call that did not run."""
     return compact({"error": {"code": code, "message": text}})
+
+
+def duplicate_content() -> str:
+    """The answer to a call whose exact tool and arguments already ran in this turn."""
+    return refusal_content("duplicate_call", DUPLICATE_CALL)
 
 
 def digest_content(value: JsonValue, budget: int, ref: UUID, cites: list[JsonValue]) -> str:

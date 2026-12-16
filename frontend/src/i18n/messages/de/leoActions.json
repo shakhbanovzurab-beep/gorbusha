@@ -77,6 +77,16 @@
   "memory": {
     "recall": "Prüft, was Leo über dich weiß"
   },
+  "inventory": {
+    "products": "Deine Produkte werden geprüft",
+    "edit": "Deine Produkte werden geändert",
+    "add": "Produkte werden hinzugefügt",
+    "remove": "Produkte werden entfernt",
+    "markup": "Dein Aufschlag wird geändert",
+    "categories": "Deine Kategorien werden geprüft",
+    "edit_category": "Deine Kategorien werden geändert",
+    "delete_category": "Kategorie wird gelöscht"
+  },
   "stages": {
     "data": "Daten werden analysiert",
     "orders": "Bestellungen prüfen",

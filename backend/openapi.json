@@ -55292,6 +55292,18 @@
             "type": "array",
             "title": "Attachments",
             "description": "The files attached to a question."
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure",
+            "description": "Why the answer failed; null when it did not."
           }
         },
         "type": "object",
@@ -55307,7 +55319,8 @@
           "actions",
           "artifacts",
           "feedback",
-          "attachments"
+          "attachments",
+          "failure"
         ],
         "title": "MessageOut",
         "description": "A row of the history: a question, an answer (with how it ended, the steps it took, its\nsources and its cards) or a server's note (with the card it tells about)."

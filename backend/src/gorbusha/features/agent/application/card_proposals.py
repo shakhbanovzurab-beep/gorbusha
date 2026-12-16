@@ -31,11 +31,13 @@ from gorbusha.features.agent.application.action_proposal import ActionProposer, 
 from gorbusha.features.agent.application.auto_actions import Carried
 from gorbusha.features.agent.application.run_work import CallAnswer, RunWork, Step
 from gorbusha.features.agent.application.tool_answers import (
+    duplicate_content,
     error_content,
     refusal_content,
     step_detail,
 )
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
+from gorbusha.features.agent.domain.call_keys import call_fingerprint
 from gorbusha.features.agent.domain.digests import compact
 from gorbusha.features.agent.domain.preferences import Switch
 from gorbusha.features.agent.domain.stream import EventKind
@@ -83,17 +85,25 @@ class CardProposals:
     ) -> CallAnswer:
         """What the model reads back for its call: the card is up, the change is made, or why
         neither."""
+        spec = tool.spec
+        fingerprint = call_fingerprint(spec.name, arguments.model_dump(mode="json"))
+        if not await self._work.reserve_call(fingerprint):
+            log.info("Leo: повторная запись отклонена", tool=spec.name)
+            return CallAnswer(call.call_id, spec.name, duplicate_content())
         autonomy = self._autonomous(tool, context)
         if self._work.proposed is not None and not autonomy:
-            return CallAnswer(call.call_id, tool.spec.name, _one_change())
+            await self._work.release_call(fingerprint)
+            return CallAnswer(call.call_id, spec.name, _one_change())
         opened = await self._open(tool, arguments)
         proposed = await self._proposed(tool, arguments, (call.call_id, context), autonomy)
         if proposed is None:
+            await self._work.release_call(fingerprint)
             await self._close(tool, opened, ONE_CHANGE_CODE)
-            return CallAnswer(call.call_id, tool.spec.name, _one_change())
+            return CallAnswer(call.call_id, spec.name, _one_change())
         if isinstance(proposed, ToolError):
+            await self._work.release_call(fingerprint)
             await self._close(tool, opened, proposed.code.value)
-            return CallAnswer(call.call_id, tool.spec.name, error_content(proposed))
+            return CallAnswer(call.call_id, spec.name, error_content(proposed))
         if proposed.auto and isinstance(tool, WriteTool):
             return await self._made(call, (tool, proposed, context), opened)
         self._work.proposed = proposed.record.id
