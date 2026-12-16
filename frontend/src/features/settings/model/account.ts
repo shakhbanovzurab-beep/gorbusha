@@ -85,10 +85,7 @@ export function useAccountActions(role: PortalScope | null) {
   });
   const storeProfile = useMutation({
     mutationFn: (value: StoreProfileInput) => changeStoreProfile(role ?? "store", value),
-    onSuccess: () => {
-      saved();
-      toast.success(settings("profile.storeSaved"));
-    },
+    onSuccess: saved,
     onError: (error: unknown) =>
       toast.error(settings("profile.storeSaveFailed"), { description: apiErrorDescription(error) }),
   });

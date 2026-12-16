@@ -10,6 +10,7 @@ import { useAutosave } from "@/hooks/use-autosave";
 
 import { useAccount, useAccountActions } from "../../model/account";
 import { SettingsRow } from "../settings-row";
+import { PhoneInput } from "./phone-input";
 
 interface Draft {
   profile: string;
@@ -95,12 +96,10 @@ export function StoreProfileFields({ scope }: { scope: "store" }) {
         />
       </SettingsRow>
       <SettingsRow title={t("profile.storePhone")} description={t("profile.storePhoneHint")} htmlFor="store-phone">
-        <Input
+        <PhoneInput
           id="store-phone"
-          type="tel"
           value={draft.phone}
-          maxLength={40}
-          onChange={(event) => update({ phone: event.target.value })}
+          onChange={(phone) => update({ phone })}
           className="w-full sm:w-80"
         />
       </SettingsRow>
@@ -118,7 +117,6 @@ export function StoreProfileFields({ scope }: { scope: "store" }) {
         />
       </SettingsRow>
       <span className="h-4 py-2 text-muted-foreground text-xs" aria-live="polite">
-        {autosave.status === "saving" || autosave.status === "pending" ? t("saving") : null}
         {autosave.status === "error" ? t("saveFailed") : null}
       </span>
     </div>

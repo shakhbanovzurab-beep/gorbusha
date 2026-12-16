@@ -53,7 +53,6 @@ function MinOrderForm({ role, value }: { role: "supplier" | "store"; value: numb
           className="w-32 text-end"
         />
         <span className="h-4 text-muted-foreground text-xs" aria-live="polite">
-          {autosave.status === "saving" || autosave.status === "pending" ? t("saving") : null}
           {autosave.status === "error" ? t("minOrderFailed") : null}
         </span>
       </div>

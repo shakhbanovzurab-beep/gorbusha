@@ -43,7 +43,6 @@ export function AccountNameField({ role }: { role: "supplier" | "store" }) {
           className="w-full sm:w-64"
         />
         <span className="h-4 text-muted-foreground text-xs" aria-live="polite">
-          {autosave.status === "saving" || autosave.status === "pending" ? t("saving") : null}
           {autosave.status === "error" ? t("saveFailed") : null}
         </span>
       </div>
