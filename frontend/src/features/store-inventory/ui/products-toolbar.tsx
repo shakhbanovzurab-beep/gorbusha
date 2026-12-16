@@ -1,4 +1,4 @@
-import { FolderPlus, Plus, Search } from "lucide-react";
+import { FolderCog, Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ export function ProductsToolbar({
   category,
   categories,
   onCategoryChange,
-  onCreateCategory,
+  onManageCategories,
   total,
   onAdd,
 }: {
@@ -28,7 +28,7 @@ export function ProductsToolbar({
   category: string;
   categories: string[];
   onCategoryChange: (category: string) => void;
-  onCreateCategory: () => void;
+  onManageCategories: () => void;
   total: number;
   onAdd: () => void;
 }) {
@@ -64,9 +64,9 @@ export function ProductsToolbar({
           </SelectContent>
         </Select>
 
-        <Button type="button" variant="outline" size="sm" onClick={onCreateCategory}>
-          <FolderPlus />
-          Категория
+        <Button type="button" variant="outline" size="sm" onClick={onManageCategories}>
+          <FolderCog />
+          Категории
         </Button>
 
         <div className="flex h-8 max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/50 p-0.5 dark:border-input">

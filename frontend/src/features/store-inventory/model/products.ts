@@ -1,10 +1,8 @@
 import type { ProductOut } from "../api/products-api";
 import {
   createManualProduct,
-  createProductCategory,
   deleteProduct,
   hidePurchaseProduct,
-  listProductCategories,
   listProducts,
   setPurchaseSettings,
   updateProduct,
@@ -67,20 +65,6 @@ export async function loadProducts(filters: {
       retailValue: Number(page.totals.retail_value),
     },
   };
-}
-
-export interface ProductCategory {
-  name: string;
-  products: number;
-}
-
-export async function loadCategories(): Promise<ProductCategory[]> {
-  const page = await listProductCategories();
-  return page.items;
-}
-
-export async function addCategory(name: string): Promise<ProductCategory> {
-  return createProductCategory(name.trim());
 }
 
 export async function addManualProduct(body: {

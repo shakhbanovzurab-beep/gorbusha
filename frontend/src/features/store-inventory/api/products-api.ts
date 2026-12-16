@@ -37,6 +37,33 @@ export async function createProductCategory(name: string): Promise<StoreProductC
   return dataOf(apiClient.POST("/v1/store/product-categories", { headers: STORE, body: { name } }));
 }
 
+export async function renameProductCategory(name: string, newName: string): Promise<StoreProductCategoryOut> {
+  return dataOf(
+    apiClient.PATCH("/v1/store/product-categories", {
+      headers: STORE,
+      body: { name, new_name: newName },
+    }),
+  );
+}
+
+export async function deleteProductCategory(name: string): Promise<void> {
+  await dataOf(
+    apiClient.DELETE("/v1/store/product-categories", {
+      headers: STORE,
+      params: { query: { name } },
+    }),
+  );
+}
+
+export async function bulkUpdateProductCategory(body: {
+  name: string;
+  markup_percent?: number;
+  stock?: number;
+  category?: string;
+}): Promise<{ updated: number }> {
+  return dataOf(apiClient.POST("/v1/store/product-categories/bulk", { headers: STORE, body }));
+}
+
 export async function createManualProduct(body: {
   sku: string;
   name: string;

@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
@@ -24,8 +25,15 @@ class CategoryFacts:
     products: int
 
 
+def _clean_name(name: str) -> str:
+    clean = name.strip()
+    if not 1 <= len(clean) <= MAX_NAME:
+        raise AppError("store_category_name_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    return clean
+
+
 class StoreCategories:
-    """Reads the union of stored and imported categories; creates a stored one."""
+    """Reads the categories used by products and the stored empty ones; edits them."""
 
     def __init__(self, transactions: Transactions) -> None:
         self._transactions = transactions
@@ -57,9 +65,7 @@ class StoreCategories:
 
     async def create(self, org_id: UUID, name: str) -> CategoryFacts:
         """Add a category the store can file products into; a repeat returns the same name."""
-        clean = name.strip()
-        if not 1 <= len(clean) <= MAX_NAME:
-            raise AppError("store_category_name_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        clean = _clean_name(name)
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             found = await session.scalar(
@@ -79,6 +85,113 @@ class StoreCategories:
                 session.add(found)
                 await session.flush()
         return CategoryFacts(found.name, 0)
+
+    async def rename(self, org_id: UUID, name: str, new_name: str) -> CategoryFacts:
+        """Rename a category for every product in it and keep the new empty one."""
+        old = _clean_name(name)
+        clean = _clean_name(new_name)
+        old_key, new_key = old.casefold(), clean.casefold()
+        now = datetime.now(UTC)
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            stored = list(
+                await session.scalars(
+                    select(StoreProductCategory).where(StoreProductCategory.org_id == org_id)
+                )
+            )
+            matching = [row for row in stored if row.name.strip().casefold() == old_key]
+            used = await _used_categories(session, org_id)
+            _check_rename(stored, used, old_key, new_key)
+            result = await session.execute(
+                update(StoreProduct)
+                .where(
+                    StoreProduct.org_id == org_id,
+                    func.lower(func.trim(StoreProduct.category)) == old_key,
+                )
+                .values(category=clean, updated_at=now)
+                .returning(StoreProduct.id)
+            )
+            moved = len(result.all())
+            await _store_renamed(session, matching, org_id, clean, now)
+            await session.flush()
+        return CategoryFacts(clean, moved)
+
+    async def delete(self, org_id: UUID, name: str) -> int:
+        """Delete a category and move its products to «Без категории»."""
+        key = _clean_name(name).casefold()
+        now = datetime.now(UTC)
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            stored = list(
+                await session.scalars(
+                    select(StoreProductCategory).where(StoreProductCategory.org_id == org_id)
+                )
+            )
+            matching = [row for row in stored if row.name.strip().casefold() == key]
+            result = await session.execute(
+                update(StoreProduct)
+                .where(
+                    StoreProduct.org_id == org_id,
+                    func.lower(func.trim(StoreProduct.category)) == key,
+                )
+                .values(category="", updated_at=now)
+                .returning(StoreProduct.id)
+            )
+            moved = len(result.all())
+            if not matching and moved == 0:
+                raise AppError("store_category_not_found", HTTPStatus.NOT_FOUND)
+            for row in matching:
+                await session.delete(row)
+            await session.flush()
+        return moved
+
+
+async def _used_categories(session: AsyncSession, org_id: UUID) -> list[str]:
+    names = await session.scalars(
+        select(StoreProduct.category)
+        .where(StoreProduct.org_id == org_id, StoreProduct.category != "")
+        .distinct()
+    )
+    return [str(name).strip() for name in names if str(name).strip()]
+
+
+def _has_category(stored: list[StoreProductCategory], used: list[str], key: str) -> bool:
+    return any(row.name.strip().casefold() == key for row in stored) or any(
+        item.casefold() == key for item in used
+    )
+
+
+def _check_rename(
+    stored: list[StoreProductCategory], used: list[str], old_key: str, new_key: str
+) -> None:
+    if not _has_category(stored, used, old_key):
+        raise AppError("store_category_not_found", HTTPStatus.NOT_FOUND)
+    if new_key != old_key and _has_category(stored, used, new_key):
+        raise AppError("store_category_exists", HTTPStatus.CONFLICT)
+
+
+async def _store_renamed(
+    session: AsyncSession,
+    matching: list[StoreProductCategory],
+    org_id: UUID,
+    clean: str,
+    now: datetime,
+) -> None:
+    for extra in matching[1:]:
+        await session.delete(extra)
+    if len(matching) > 1:
+        await session.flush()
+    if matching:
+        matching[0].name = clean
+        matching[0].updated_at = now
+        return
+    session.add(
+        StoreProductCategory(
+            id=new_id(),
+            org_id=org_id,
+            name=clean,
+            created_at=now,
+            updated_at=now,
+        )
+    )
 
 
 __all__ = ["MAX_NAME", "CategoryFacts", "StoreCategories"]

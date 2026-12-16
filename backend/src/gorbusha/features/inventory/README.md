@@ -34,6 +34,15 @@ retail price — set on the product or by the bulk "Наценка, %" edit — 
 markup and is not marked up again. Clearing the explicit retail price returns the good to
 the global markup.
 
+## Categories
+
+`GET/POST /v1/store/product-categories` lists the categories used by products plus the
+stored empty ones, and creates a new one. `PATCH /v1/store/product-categories` renames a
+category and moves every product carrying it to the new name;
+`DELETE /v1/store/product-categories?name=…` deletes it and returns its products to «Без
+категории». `POST /v1/store/product-categories/bulk` applies the same stock, markup or
+category bulk edit as `/v1/store/products/bulk` to every product of one category.
+
 ## Routes
 
 `GET /v1/store/products` with `q`, `stock` (`all|in|out|negative`), `limit` and a keyset

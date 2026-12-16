@@ -48,12 +48,14 @@ export function ProductsBulkDialog({
   const apply = () => {
     const hasPrice = mode !== "keep" && price.trim() !== "";
     const newStock = stock.trim() === "" ? null : Math.trunc(Number(stock));
-    const hasCategory = category !== "__keep__";
+    let nextCategory: string | null = null;
+    if (category === "__none__") nextCategory = "";
+    else if (category !== "__keep__") nextCategory = category;
     if (mode !== "keep" && !hasPrice) {
       toast.error("Укажите значение цены");
       return;
     }
-    if (!hasPrice && newStock === null && !hasCategory) {
+    if (!hasPrice && newStock === null && nextCategory === null) {
       toast.error("Заполните хотя бы одно поле");
       return;
     }
@@ -63,7 +65,7 @@ export function ProductsBulkDialog({
       retailPrice: mode === "retail" ? Number(price) : null,
       markupPercent: mode === "markup" ? Number(price) : null,
       stock: newStock,
-      category: hasCategory ? category : null,
+      category: nextCategory,
     }).then((saved) => {
       setPending(false);
       if (saved) onOpenChange(false);
@@ -137,6 +139,7 @@ export function ProductsBulkDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="__keep__">Не менять</SelectItem>
+                <SelectItem value="__none__">Без категории</SelectItem>
                 {categories.map((name) => (
                   <SelectItem key={name} value={name}>
                     {name}

@@ -9,11 +9,12 @@ import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 import { useSearchParams } from "@/lib/navigation";
 
 import type { StockFilter, StoreProduct } from "../domain/product";
-import { loadCategories, loadProducts } from "../model/products";
+import { loadCategories } from "../model/categories";
+import { loadProducts } from "../model/products";
 import { resultsStatus } from "../model/results-status";
 import { useProductActions } from "../model/use-product-actions";
 import { useProductBulk } from "../model/use-product-bulk";
-import { CategoryDialog } from "./category-dialog";
+import { CategoryManagerDialog } from "./category-manager-dialog";
 import { PriceImportDialog } from "./price-import-dialog";
 import { ProductForm } from "./product-form";
 import { ProductSheet } from "./product-sheet";
@@ -36,7 +37,7 @@ export function ProductsScreen() {
   const [selected, setSelected] = useState<StoreProduct | null>(null);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [managingCategories, setManagingCategories] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedQuery(query), 250);
@@ -55,7 +56,12 @@ export function ProductsScreen() {
   const items = products.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = products.data?.pages[0]?.totals ?? EMPTY_TOTALS;
   const totalCount = products.data?.pages[0]?.totalCount ?? 0;
-  const categoryNames = (categories.data ?? []).map((item) => item.name);
+  const categoryItems = categories.data ?? [];
+  const categoryNames = categoryItems.map((item) => item.name);
+  const refreshCategories = () => {
+    void categories.refetch();
+    void products.refetch();
+  };
   const bulk = useProductBulk({ items, refresh: () => void products.refetch() });
 
   const actions = useProductActions({
@@ -78,7 +84,7 @@ export function ProductsScreen() {
           category={category}
           categories={categoryNames}
           onCategoryChange={setCategory}
-          onCreateCategory={() => setCreatingCategory(true)}
+          onManageCategories={() => setManagingCategories(true)}
           total={totalCount}
           onAdd={() => setAdding(true)}
         />
@@ -143,11 +149,20 @@ export function ProductsScreen() {
         onOpenChange={bulk.setEditing}
         onApply={bulk.apply}
       />
-      <CategoryDialog
-        key={creatingCategory ? "open" : "closed"}
-        open={creatingCategory}
-        onOpenChange={setCreatingCategory}
-        onCreated={() => void categories.refetch()}
+      <CategoryManagerDialog
+        open={managingCategories}
+        onOpenChange={setManagingCategories}
+        categories={categoryItems}
+        onChanged={refreshCategories}
+        onRenamed={(oldName, newName) => {
+          if (category.toLocaleLowerCase() === oldName.toLocaleLowerCase()) setCategory(newName);
+        }}
+        onMoved={(name, destination) => {
+          if (category.toLocaleLowerCase() === name.toLocaleLowerCase()) setCategory(destination);
+        }}
+        onDeleted={(name) => {
+          if (category.toLocaleLowerCase() === name.toLocaleLowerCase()) setCategory("");
+        }}
       />
       <ProductSheet
         key={selected ? (selected.productId ?? selected.id ?? selected.sku) : "none"}

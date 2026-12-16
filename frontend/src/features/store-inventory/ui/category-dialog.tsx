@@ -16,49 +16,52 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { addCategory } from "../model/products";
+import { type ProductCategory, renameCategory } from "../model/categories";
 
-/** Creates an empty category the store can then file products into. */
-export function CategoryDialog({
-  open,
-  onOpenChange,
-  onCreated,
+/** Renames one category together with every product filed under it. */
+export function CategoryRenameDialog({
+  category,
+  onClose,
+  onRenamed,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onCreated: (name: string) => void;
+  category: ProductCategory;
+  onClose: () => void;
+  onRenamed: (oldName: string, category: ProductCategory) => void;
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(category.name);
   const [pending, setPending] = useState(false);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const clean = name.trim();
     if (!clean) return;
+    if (clean === category.name) {
+      onClose();
+      return;
+    }
     setPending(true);
-    void addCategory(clean)
-      .then((category) => {
-        toast.success("Категория создана");
-        setName("");
-        onCreated(category.name);
-        onOpenChange(false);
+    void renameCategory(category.name, clean)
+      .then((updated) => {
+        toast.success("Категория переименована");
+        onRenamed(category.name, updated);
+        onClose();
       })
-      .catch((error: unknown) => toast.error("Не удалось создать категорию", { description: String(error) }))
+      .catch((error: unknown) => toast.error("Не удалось переименовать категорию", { description: String(error) }))
       .finally(() => setPending(false));
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>Новая категория</DialogTitle>
-            <DialogDescription>Например, «Смартфоны» или «Аксессуары».</DialogDescription>
+            <DialogTitle>Переименовать категорию</DialogTitle>
+            <DialogDescription>Новое название получат все товары категории «{category.name}».</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
-            <Label htmlFor="category-name">Название</Label>
+            <Label htmlFor="category-rename-name">Название</Label>
             <Input
-              id="category-name"
+              id="category-rename-name"
               value={name}
               maxLength={120}
               onChange={(event) => setName(event.target.value)}
@@ -67,11 +70,11 @@ export function CategoryDialog({
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
               Отмена
             </Button>
             <Button type="submit" disabled={pending || !name.trim()}>
-              {pending ? "Создаём…" : "Создать"}
+              {pending ? "Сохраняем…" : "Сохранить"}
             </Button>
           </DialogFooter>
         </form>

@@ -6,7 +6,7 @@ from decimal import Decimal
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -200,6 +200,31 @@ class StoreProducts:
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             lines = (await self._purchases(session, org_id), await self._sold(session, org_id))
             return await apply_bulk_edit(session, org_id, targets, edit, lines)
+
+    async def bulk_update_category(self, org_id: UUID, category: str, edit: BulkEdit) -> int:
+        """Apply the same bulk edit to every product filed under one category."""
+        key = category.strip().casefold()
+        if not key:
+            return 0
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            ids = tuple(
+                await session.scalars(
+                    select(StoreProduct.id).where(
+                        StoreProduct.org_id == org_id,
+                        func.lower(func.trim(StoreProduct.category)) == key,
+                    )
+                )
+            )
+            if not ids:
+                return 0
+            lines = (await self._purchases(session, org_id), await self._sold(session, org_id))
+            return await apply_bulk_edit(
+                session,
+                org_id,
+                tuple(BulkTarget(id=row_id) for row_id in ids),
+                edit,
+                lines,
+            )
 
     async def bulk_delete(self, org_id: UUID, targets: tuple[BulkTarget, ...]) -> int:
         """Delete manual items and hide bought products from the assortment."""

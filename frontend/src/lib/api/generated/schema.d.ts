@@ -2738,6 +2738,34 @@ export interface paths {
          * @description Create an empty category the store can then file products into.
          */
         post: operations["create_category_v1_store_product_categories_post"];
+        /**
+         * Delete Category
+         * @description Delete a category, returning its products to «Без категории».
+         */
+        delete: operations["delete_category_v1_store_product_categories_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Category
+         * @description Rename a category and move every product carrying it to the new name.
+         */
+        patch: operations["rename_category_v1_store_product_categories_patch"];
+        trace?: never;
+    };
+    "/v1/store/product-categories/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Edit Category
+         * @description Apply a bulk price, stock or category edit to every product of one category.
+         */
+        post: operations["bulk_edit_category_v1_store_product_categories_bulk_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18518,6 +18546,28 @@ export interface components {
          */
         StorePeriod: "1" | "7" | "30" | "90" | "365" | "all";
         /**
+         * StoreProductCategoryBulkIn
+         * @description A bulk edit of every product in one category.
+         */
+        StoreProductCategoryBulkIn: {
+            /** Name */
+            name: string;
+            /** Markup Percent */
+            markup_percent?: number | string | null;
+            /** Stock */
+            stock?: number | null;
+            /** Category */
+            category?: string | null;
+        };
+        /**
+         * StoreProductCategoryBulkOut
+         * @description How many products the category edit changed.
+         */
+        StoreProductCategoryBulkOut: {
+            /** Updated */
+            updated: number;
+        };
+        /**
          * StoreProductCategoryIn
          * @description The name of a category to create.
          */
@@ -18542,6 +18592,16 @@ export interface components {
             name: string;
             /** Products */
             products: number;
+        };
+        /**
+         * StoreProductCategoryRenameIn
+         * @description The current and new names of a category to rename.
+         */
+        StoreProductCategoryRenameIn: {
+            /** Name */
+            name: string;
+            /** New Name */
+            new_name: string;
         };
         /**
          * StoreProductList
@@ -26412,6 +26472,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreProductCategoryOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_category_v1_store_product_categories_delete: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_category_v1_store_product_categories_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreProductCategoryRenameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProductCategoryOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_edit_category_v1_store_product_categories_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreProductCategoryBulkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProductCategoryBulkOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

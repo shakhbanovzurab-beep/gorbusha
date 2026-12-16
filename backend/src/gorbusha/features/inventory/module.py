@@ -45,7 +45,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     yield FeatureParts(
         http_routers=(
             build_products_router(products, imports, services.transactions, services.ports),
-            build_categories_router(categories, services.transactions, services.ports),
+            build_categories_router(categories, products, services.transactions, services.ports),
             build_markup_router(markups, services.transactions, services.ports),
             build_pdf_router(services.transactions, services.ports),
         ),
