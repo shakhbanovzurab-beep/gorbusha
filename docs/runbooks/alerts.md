@@ -375,7 +375,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Look.** `docker compose ps livekit egress livekit-redis` in `/srv/gorbusha`; `docker compose logs --tail 100 livekit`; the edge's error log in Loki (`{service="edge"} |= "rtc"`); `openssl s_client -connect turn.gorbusha.tech:443 -servername turn.gorbusha.tech </dev/null` for the certificate's names.
 
-**Fix.** LiveKit down: `docker compose up -d livekit`, then `docker compose restart egress` so egress joins its network namespace again (calls in progress are already gone). Both probes failing with the cabinet up: the certificate lacks the names — `sh /srv/gorbusha/deploy/certificate.sh expand /srv/gorbusha`. Only `turn_tls`: the edge's `GORBUSHA_TURN_SERVER_NAME` is empty — re-render the environment ([staging runbook](staging.md#change-a-setting-or-a-secret)).
+**Fix.** LiveKit down: `docker compose up -d livekit` (calls in progress are already gone). Both probes failing with the cabinet up: the certificate lacks the names — `sh /srv/gorbusha/deploy/certificate.sh expand /srv/gorbusha`. Only `turn_tls`: the edge's `GORBUSHA_TURN_SERVER_NAME` is empty — re-render the environment ([staging runbook](staging.md#change-a-setting-or-a-secret)).
 
 <a id="livekit-memory-high"></a>
 ### LiveKitMemoryHigh
@@ -384,7 +384,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Look.** The admin's LiveKit screen (rooms, participants, tracks); `livekit_participant_total` and `livekit_room_total` in Prometheus; whether rooms stay open after their people left (the sweep, `gorbusha_meetings_sweep_rooms_total`).
 
-**Fix.** More calls than staging's ceiling allows means the ceiling is not applied: check `MEETINGS_ROOM_PARTICIPANTS_CEILING`. Memory growing with few rooms: a LiveKit leak — restart it between calls (`docker compose restart livekit`, then `docker compose restart egress`) and record the version. A real need: raise the limit and `GOMEMLIMIT` together in `deploy/staging/compose.yaml` and `MEETINGS_LIVEKIT_MEMORY_LIMIT_MB` in `livekit_files.py`.
+**Fix.** More calls than staging's ceiling allows means the ceiling is not applied: check `MEETINGS_ROOM_PARTICIPANTS_CEILING`. Memory growing with few rooms: a LiveKit leak — restart it between calls (`docker compose restart livekit`) and record the version. A real need: raise the limit and `GOMEMLIMIT` together in `deploy/staging/compose.yaml` and `MEETINGS_LIVEKIT_MEMORY_LIMIT_MB` in `livekit_files.py`.
 
 <a id="egress-memory-high"></a>
 ### EgressMemoryHigh

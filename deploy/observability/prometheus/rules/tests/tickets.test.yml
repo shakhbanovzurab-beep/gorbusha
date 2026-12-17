@@ -461,7 +461,7 @@ tests:
         values: "100x5 500x20 100x20"
       - series: 'go_gc_gomemlimit_bytes{job="livekit",instance="livekit:6789"}'
         values: "460x45"
-      - series: 'livekit_egress_cgroup_memory_bytes{job="egress",instance="livekit:9090"}'
+      - series: 'livekit_egress_cgroup_memory_bytes{job="egress",instance="egress:9090"}'
         values: "100000000x5 1000000000x20 100000000x20"
       - series: 'gorbusha_meetings_webhook_verifications_total{outcome="accepted",instance="api"}'
         values: "0+10x45"
@@ -498,7 +498,7 @@ tests:
       - eval_time: 15m
         alertname: EgressMemoryHigh
         exp_alerts:
-          - exp_labels: {severity: ticket, job: egress, instance: "livekit:9090"}
+          - exp_labels: {severity: ticket, job: egress, instance: "egress:9090"}
             exp_annotations:
               summary: "Записи звонка не хватает памяти"
               description: "Egress 5 минут держит больше 90 % своего лимита памяти. Если он в него упрётся, идущая запись оборвётся."

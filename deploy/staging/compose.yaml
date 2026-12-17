@@ -340,15 +340,17 @@ services:
           memory: 64m
           cpus: "0.25"
 
-  # Egress — запись звонка в бакет (A7). Живёт в сетевом пространстве LiveKit: сервер
-  # для него — localhost. Песочнице Chrome нужен SYS_ADMIN, корень записываемый: Chrome пишет профиль.
+  # Egress — запись звонка в бакет (A7). Своя сеть плоскости: LiveKit и Redis — имена сервисов,
+  # так перезапуск LiveKit не оставляет egress в его старом сетевом пространстве. Песочнице Chrome
+  # нужен SYS_ADMIN, корень записываемый: Chrome пишет профиль.
   egress:
     image: livekit/egress:v1.15.0
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     logging: *logging
-    network_mode: "service:livekit"
+    networks:
+      - plane
     cap_add:
       - SYS_ADMIN
     shm_size: 512m
@@ -358,6 +360,8 @@ services:
       - ./secrets/egress.yaml:/run/gorbusha-egress/egress.yaml:ro
     depends_on:
       livekit:
+        condition: service_healthy
+      livekit-redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080"]

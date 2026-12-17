@@ -9,7 +9,7 @@ password of LiveKit's Redis is generated once with the plane's other secrets and
 - `secrets/egress.yaml` — egress's configuration (uid 1001): the same keys and Redis;
 - `secrets/livekit-redis.acl` — the Redis ACL: one user with a hashed password;
 - `telemetry/probe-targets/{livekit,egress}/*.yml` — LiveKit's and egress's metrics targets
-  for Prometheus; egress lives in LiveKit's network namespace, so both are `livekit` hosts.
+  for Prometheus; each container is its own host on the plane's network.
 
 The configuration files are JSON, which LiveKit and egress read as YAML.
 """
@@ -122,12 +122,12 @@ def server_config(
 
 
 def egress_config(keys: tuple[str, str], redis_password: str) -> dict[str, object]:
-    """Egress in LiveKit's network namespace: the server is localhost, Redis a plane service."""
+    """Egress on the plane's network: LiveKit and Redis are services of the same Compose network."""
     key, secret = keys
     return {
         "api_key": key,
         "api_secret": secret,
-        "ws_url": "ws://localhost:7880",
+        "ws_url": "ws://livekit:7880",
         "insecure": True,
         "redis": redis_settings(redis_password),
         "health_port": 8080,
@@ -186,5 +186,5 @@ def write_livekit(names: CallNames, source: dict[str, str], redis_password: str,
           "# LiveKit staging (meetings A15): порт метрик только в сети плоскости.\n"
           '- targets: ["livekit:6789"]\n', NOBODY, 0o644)  # fmt: skip
     write(targets / "egress" / "egress.yml",
-          "# Egress staging (meetings A15): в сетевом пространстве LiveKit, только в сети плоскости.\n"
-          '- targets: ["livekit:9090"]\n', NOBODY, 0o644)  # fmt: skip
+          "# Egress staging (meetings A15): свой хост в сети плоскости.\n"
+          '- targets: ["egress:9090"]\n', NOBODY, 0o644)  # fmt: skip
