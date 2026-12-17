@@ -37,8 +37,6 @@ def profile_prompt(
         )
         text = f"{hello} Давайте познакомимся.\n\n{text}"
     rows: list[tuple[BotButton, ...]] = []
-    if field == "phone":
-        rows.append((BotButton("📱 Поделиться номером", request_contact=True),))
     if editing:
         rows.append((BotButton("Отмена", data="profile"),))
     return text, tuple(rows)

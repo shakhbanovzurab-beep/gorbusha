@@ -1,5 +1,3 @@
-import { Send } from "lucide-react";
-
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { integer, itemsLabel, moment, money, unitsLabel } from "@/features/store-portal/domain/format";
 
@@ -94,14 +92,6 @@ export function SaleSheet({
               </section>
 
               <SaleStatusActions sale={sale} onStatusChange={onStatusChange} onDelete={onDelete} />
-
-              {sale.channel === "telegram" ? (
-                <p className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-muted-foreground text-sm">
-                  <Send className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  Продажа оформлена {sale.botUsername ? `ботом @${sale.botUsername}` : "Telegram-ботом"}. Оплата и
-                  состав пришли из Telegram, заказ сохранён в магазине автоматически.
-                </p>
-              ) : null}
             </div>
           </>
         ) : null}

@@ -20,7 +20,7 @@ async def test_first_start_takes_telegram_data_and_asks_the_rest(
     assert "username" in sc.sender.sent[-1][1].lower()
     await submit(sc, Step(901, buyer, 3, text="@ivan_p"))
     assert "телефон" in sc.sender.sent[-1][1].lower()
-    assert any(button.request_contact for row in sc.sender.keyboards[-1] for button in row)
+    assert labels(sc.sender.keyboards[-1]) == []
     await submit(sc, Step(901, buyer, 4, phone="+7 (999) 123-45-67"))
     assert "адрес" in sc.sender.sent[-1][1].lower()
     await submit(sc, Step(901, buyer, 5, text="самовывоз"))
@@ -76,8 +76,9 @@ async def test_the_saved_profile_is_editable_from_the_menu(
     await submit(sc, Step(903, buyer, 6, text="Пётр Сидоров"))
     assert "Пётр Сидоров" in sc.sender.sent[-1][1]
     await submit(sc, Step(903, buyer, 7, callback="profile:phone", message_id=1))
-    assert any(button.request_contact for row in sc.sender.keyboards[-1] for button in row)
-    await submit(sc, Step(903, buyer, 8, phone="+79995554433"))
+    assert "номер телефона" in sc.sender.edited[-1][1].lower()
+    assert labels(sc.sender.keyboards[-1]) == ["Отмена"]
+    await submit(sc, Step(903, buyer, 8, text="+7 (999) 555-44-33"))
     assert "+79995554433" in sc.sender.sent[-1][1]
     await submit(sc, Step(903, buyer, 9, callback="profile:address", message_id=1))
     await submit(sc, Step(903, buyer, 10, text="Санкт-Петербург, Невский 10"))

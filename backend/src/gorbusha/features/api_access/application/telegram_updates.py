@@ -102,8 +102,6 @@ def keyboard(keyboard: BotKeyboard) -> list[list[dict[str, Any]]]:
                 value["callback_data"] = button.data[:64]
             if button.url is not None:
                 value["url"] = button.url
-            if button.request_contact:
-                value["request_contact"] = True
             buttons.append(value)
         if buttons:
             rows.append(buttons)

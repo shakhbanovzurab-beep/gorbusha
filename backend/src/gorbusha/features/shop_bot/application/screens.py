@@ -210,10 +210,7 @@ def ask_username() -> tuple[str, BotKeyboard]:
 def ask_phone() -> tuple[str, BotKeyboard]:
     return (
         "Напишите номер телефона сообщением — например, +7 999 123-45-67.",
-        (
-            (BotButton("📱 Поделиться номером", request_contact=True),),
-            (BotButton("Отмена", data="cancel"),),
-        ),
+        ((BotButton("Отмена", data="cancel"),),),
     )
 
 

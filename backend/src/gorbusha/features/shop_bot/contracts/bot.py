@@ -47,12 +47,11 @@ class BotUpdate:
 
 @dataclass(frozen=True, slots=True)
 class BotButton:
-    """One inline button: a callback action, a URL or a phone request."""
+    """One inline button: a callback action or a URL."""
 
     text: str
     data: str | None = None
     url: str | None = None
-    request_contact: bool = False
 
 
 BotKeyboard = tuple[tuple[BotButton, ...], ...]

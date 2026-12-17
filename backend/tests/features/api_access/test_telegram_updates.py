@@ -67,7 +67,7 @@ def test_a_document_update_carries_the_file_metadata() -> None:
     )
 
 
-def test_a_callback_update_carries_the_bot_username_and_keyboard_requests_contact() -> None:
+def test_a_callback_update_carries_the_bot_username_and_keyboard_actions() -> None:
     parsed = bot_update(CALLBACK, "shop_bot")
 
     assert parsed is not None
@@ -77,9 +77,9 @@ def test_a_callback_update_carries_the_bot_username_and_keyboard_requests_contac
     assert parsed.message_id == 7
     rows = keyboard(
         (
-            (BotButton("📱 Поделиться номером", request_contact=True),),
+            (BotButton("Написать менеджеру", url="https://t.me/manager"),),
             (BotButton("В корзину", data="add:p1"),),
         )
     )
-    assert rows[0][0] == {"text": "📱 Поделиться номером", "request_contact": True}
+    assert rows[0][0] == {"text": "Написать менеджеру", "url": "https://t.me/manager"}
     assert rows[1][0] == {"text": "В корзину", "callback_data": "add:p1"}
