@@ -1,0 +1,81 @@
+{
+  "close": "Tutup",
+  "top": {
+    "calendar": "Kalender",
+    "contacts": "Kontak"
+  },
+  "folderDialog": {
+    "create": "Buat folder",
+    "edit": "Edit folder",
+    "createInside": "Buat folder di dalam",
+    "icon": "Ikon",
+    "color": "Warna",
+    "name": "Nama folder",
+    "parent": "Di dalam folder",
+    "noParent": "Tidak ada",
+    "submitCreate": "Buat folder",
+    "submitEdit": "Simpan",
+    "icons": {
+      "folder": "Folder",
+      "briefcase": "Tas kerja",
+      "star": "Bintang",
+      "heart": "Hati",
+      "flag": "Bendera",
+      "bookmark": "Penanda",
+      "receipt": "Faktur",
+      "truck": "Pengiriman",
+      "package": "Paket",
+      "users": "Orang",
+      "tag": "Label",
+      "archive": "Arsip"
+    }
+  },
+  "labelDialog": {
+    "add": "Tambahkan",
+    "save": "Simpan"
+  },
+  "contacts": {
+    "title": "Kontak",
+    "search": "Cari kontak",
+    "total": "{count, plural, other {{shown} kontak}}",
+    "orderLabel": "Urutan kontak",
+    "order": {
+      "recent": "Terbaru",
+      "name": "Menurut nama"
+    },
+    "noName": "Tanpa nama",
+    "write": "Tulis ke {name}",
+    "showMail": "Email dari {name}",
+    "emptyTitle": "Belum ada kontak",
+    "empty": "Semua orang yang bertukar email dengan Anda akan muncul di sini.",
+    "nothing": "Tidak ada yang ditemukan",
+    "error": "Tidak dapat memuat kontak"
+  },
+  "calendar": {
+    "today": "Hari ini",
+    "previous": "Hari sebelumnya",
+    "next": "Hari berikutnya",
+    "open": "Buka kalender",
+    "empty": "Tidak ada yang dijadwalkan pada hari ini",
+    "error": "Tidak dapat memuat kalender"
+  },
+  "mailbox": {
+    "wait": "Penyedia email sedang membuat kotak surat. Biasanya ini memerlukan waktu kurang dari satu menit.",
+    "retry": "Buat kotak surat lagi",
+    "retryFailed": "Tidak dapat membuat kotak surat. Coba lagi dalam satu menit.",
+    "unknown": "Kode kesalahan: {code}. Coba buat kotak surat lagi.",
+    "reasons": {
+      "mailbox_missing": "Penyedia email tidak memiliki kotak surat ini: kotak surat telah dihapus atau belum pernah dibuat. Buat lagi — alamatnya tetap sama.",
+      "mailbox_auth_failed": "Server email tidak menerima kata sandi kotak surat. Buat kotak surat lagi untuk memulihkan akses.",
+      "provider_error": "Penyedia email mengembalikan kesalahan. Coba buat kotak surat lagi.",
+      "provider_unreachable": "Penyedia email tidak merespons. Coba lagi dalam satu menit.",
+      "provider_busy": "Penyedia email sedang sibuk. Coba lagi dalam satu menit.",
+      "provider_refused": "Penyedia email menolak akses. Hubungi administrator platform.",
+      "provider_unavailable": "Email belum terhubung di platform. Hubungi administrator platform.",
+      "provision_failed": "Tidak dapat membuat kotak surat. Coba lagi.",
+      "mailbox_taken": "Alamat kotak surat sudah dipakai. Hubungi administrator platform.",
+      "mailbox_name_unavailable": "Penyedia email tidak akan membuat kotak surat di alamat ini: kotak surat yang dihapus masih memegang alamat tersebut. Coba lagi dalam beberapa menit atau hubungi administrator platform.",
+      "provider_no_funds": "Saldo platform di penyedia email sudah habis, jadi kotak surat tidak dibuat. Minta administrator platform mengisi ulang saldo Timeweb, lalu buat kotak surat lagi."
+    }
+  }
+}

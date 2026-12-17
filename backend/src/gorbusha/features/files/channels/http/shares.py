@@ -1,15 +1,25 @@
 """The owner's share links and the public card behind them."""
 
-from datetime import datetime
-from typing import Annotated
+from datetime import datetime, timedelta
+from typing import Annotated, Final
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path
 from pydantic import BaseModel, Field
+from starlette.requests import Request
 
+from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.web.rate_limit import client_address, rate_limited
 from gorbusha.features.files.application.shares import Shares
 from gorbusha.features.identity.contracts import Principal, bearer_principal
+
+SHARE_DOWNLOAD_LIMIT: Final = RateLimit("files.share_download", 10, timedelta(minutes=1), 10)
+
+
+def share_subject(request: Request) -> str:
+    """Per address and share token: a brute force on one link stays in one bucket."""
+    return f"{client_address(request)}:{request.path_params.get('token', '')}"
 
 
 class ShareBody(BaseModel):
@@ -48,10 +58,17 @@ class FileShareDownloadOut(BaseModel):
     expires_at: datetime
 
 
-def build_shares_router(shares: Shares, ports: PortDirectory) -> APIRouter:
+def build_shares_router(
+    shares: Shares, ports: PortDirectory, limiter: RateLimiter | None = None
+) -> APIRouter:
     """Share creation for the owner and the two public reads."""
     router = APIRouter(prefix="/v1/files", tags=["files"])
     signed_in = bearer_principal(ports)
+    download_dependencies = (
+        [Depends(rate_limited(limiter, SHARE_DOWNLOAD_LIMIT, share_subject))]
+        if limiter is not None
+        else []
+    )
 
     @router.post("/{file_id}/share", status_code=201)
     async def share_file(
@@ -78,7 +95,7 @@ def build_shares_router(shares: Shares, ports: PortDirectory) -> APIRouter:
             password_required=found.password_required,
         )
 
-    @router.post("/share/{token}/download")
+    @router.post("/share/{token}/download", dependencies=download_dependencies)
     async def download_shared(
         token: Annotated[str, Path(min_length=20, max_length=128)],
         body: ShareDownloadBody | None = None,

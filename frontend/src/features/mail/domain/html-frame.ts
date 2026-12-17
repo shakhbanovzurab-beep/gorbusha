@@ -23,6 +23,8 @@ export type FrameOptions = {
   dark: boolean;
   /** Белый лист с полями: HTML-письмо в тёмной теме кабинета. */
   paper?: boolean;
+  /** Origins of this message's own inline pictures; remote sends never add theirs. */
+  inlineOrigins?: readonly string[];
 };
 
 const STYLE = `
@@ -40,22 +42,31 @@ details.mail-quote>summary::-webkit-details-marker{display:none}
 details.mail-quote[open]>summary{margin-bottom:.5em}
 `;
 
-function policy(remoteImages: boolean, ownOrigins: string[]): string {
+export function policy(remoteImages: boolean, ownOrigins: readonly string[]): string {
   const images = ["data:", ...ownOrigins, ...(remoteImages ? ["https:", "http:"] : [])].join(" ");
   return `default-src 'none'; img-src ${images}; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'`;
 }
 
-/** Источники картинок самого письма: ссылки на его вложения в бакете. */
-function ownImageOrigins(doc: Document): string[] {
+/**
+ * Источники картинок самого письма: только те, чьи ссылки сервер выдал для вложений этого письма.
+ * Ссылка с подписью чужого хоста не должна расширять CSP: маркер в query-строке подделывает любой отправитель.
+ */
+export function ownImageOrigins(sources: readonly string[], allowedOrigins: readonly string[]): string[] {
+  const allowed = new Set<string>();
+  for (const origin of allowedOrigins) {
+    try {
+      allowed.add(new URL(origin).origin);
+    } catch {
+      // Некорректный origin сервера не открывает картинки.
+    }
+  }
   const origins = new Set<string>();
-  for (const image of doc.querySelectorAll("img[src]")) {
-    const src = image.getAttribute("src") ?? "";
-    if (src.includes("X-Amz-Signature=") || src.includes("x-amz-signature=")) {
-      try {
-        origins.add(new URL(src).origin);
-      } catch {
-        // Не URL: такую картинку CSP и так не загрузит.
-      }
+  for (const src of sources) {
+    try {
+      const origin = new URL(src).origin;
+      if (allowed.has(origin)) origins.add(origin);
+    } catch {
+      // Не URL: такую картинку CSP и так не загрузит.
     }
   }
   return [...origins];
@@ -82,7 +93,8 @@ export function frameDocument(html: string, options: FrameOptions): string {
     link.setAttribute("target", "_blank");
     link.setAttribute("rel", "noopener noreferrer nofollow");
   }
-  const csp = policy(options.remoteImages, ownImageOrigins(doc));
+  const sources = [...doc.querySelectorAll("img[src]")].map((image) => image.getAttribute("src") ?? "");
+  const csp = policy(options.remoteImages, ownImageOrigins(sources, options.inlineOrigins ?? []));
   const scheme = options.dark ? "dark" : "light";
   // Схема задаётся явно: иначе рамка берёт тему системы, а не тему кабинета.
   const page = `:root{color-scheme:${scheme}}body{background:${options.dark ? "transparent" : "Canvas"}${options.paper ? ";padding:16px;border-radius:8px" : ""}}`;
@@ -91,7 +103,12 @@ export function frameDocument(html: string, options: FrameOptions): string {
 
 /** Текст письма без HTML: абзацы и ссылки, безопасно экранированные. */
 export function textDocumentHtml(text: string): string {
-  const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const escaped = text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
   const linked = escaped.replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}">${url}</a>`);
   const quoted = linked.replace(/((?:^&gt;.*(?:\n|$))+)/gm, (block) => `<blockquote type="cite">${block}</blockquote>`);
   return `<div style="white-space:pre-wrap">${quoted}</div>`;

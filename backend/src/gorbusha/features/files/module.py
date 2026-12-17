@@ -131,7 +131,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     )
     yield FeatureParts(
         http_routers=(
-            build_shares_router(shares, ports),
+            build_shares_router(shares, ports, services.rate_limiter),
             build_uploads_router(UploadService(transactions, storage, (ports, deleter)), ports),
             build_files_router(
                 (manager, downloads, FileTransfers(transactions, (ports, leo))), ports

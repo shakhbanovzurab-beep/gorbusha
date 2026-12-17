@@ -10,94 +10,158 @@
   },
   "nav": {
     "inbox": "受信トレイ",
-    "priority": "優先",
-    "drafts": "下書き",
+    "waiting": "対応待ち",
+    "important": "重要",
+    "unread": "未読",
     "sent": "送信済み",
-    "spam": "迷惑メール",
+    "drafts": "下書き",
     "archive": "アーカイブ",
+    "attachments": "添付ファイル",
+    "spam": "迷惑メール",
     "trash": "ゴミ箱"
   },
   "sidebar": {
-    "newEmail": "新規メール",
-    "folders": "フォルダ"
+    "newEmail": "新規メール"
   },
-  "accounts": {
-    "switchTo": "{name} に切り替え",
-    "menu": "アカウントメニュー",
-    "title": "アカウント",
-    "add": "アカウントを追加",
-    "manage": "アカウントを管理",
-    "settings": "アカウント設定",
-    "signOut": "ログアウト"
+  "mailbox": {
+    "provisioning": "メールボックスを設定中です",
+    "failed": "メールボックスを利用できません"
   },
-  "inbox": {
-    "filter": "メールをフィルタ",
-    "refresh": "受信トレイを更新",
-    "noSelection": "メールが選択されていません",
-    "needsYou": "要対応",
-    "allMail": "すべてのメール",
-    "pinnedGroup": "固定（{count, number}）",
-    "inboxGroup": "受信トレイ（{count, number}）",
-    "unreadOnly": "未読のみ",
-    "empty": "メッセージはありません"
+  "search": {
+    "placeholder": "メールを検索",
+    "clear": "検索をクリア",
+    "filters": "検索フィルタ",
+    "sender": "差出人",
+    "recipient": "宛先",
+    "subject": "件名",
+    "after": "開始日",
+    "before": "終了日",
+    "attachments": "添付ファイルあり",
+    "unread": "未読のみ",
+    "important": "重要のみ",
+    "reset": "リセット",
+    "apply": "適用"
   },
-  "reader": {
-    "drawerTitle": "メール",
-    "drawerDescription": "選択したメールを読む",
-    "to": "宛先：<names>{list}</names>",
-    "cc": "Cc：<names>{list}</names>",
-    "attachments": "添付ファイル（{count, number}）"
+  "list": {
+    "label": "メール",
+    "selectAll": "すべて選択",
+    "select": "「{subject}」を選択",
+    "refresh": "新着メールを確認",
+    "syncFailed": "メールサーバーに接続できませんでした。接続が戻ると、新しいメールが届きます。",
+    "readAll": "すべて既読にする",
+    "selected": "{count, plural, other {# 件を選択中}}",
+    "count": "{count, plural, other {# 件のメール}}",
+    "threads": "{count, plural, other {# 件のスレッド}}",
+    "empty": "メールはありません",
+    "emptyHint": "新しいメールは自動的にここに表示されます。",
+    "loadFailed": "メールを読み込めませんでした",
+    "retry": "再試行",
+    "unread": "未読",
+    "needsYou": "対応待ち",
+    "hasFiles": "添付ファイルあり",
+    "noSubject": "（件名なし）",
+    "star": "重要にする",
+    "unstar": "重要から外す",
+    "groups": {
+      "today": "今日",
+      "yesterday": "昨日",
+      "week": "今週",
+      "month": "今月",
+      "earlier": "それ以前"
+    }
   },
-  "toolbar": {
-    "close": "メールを閉じる",
-    "previous": "前のメール",
-    "next": "次のメール",
-    "pin": "スレッドを固定",
-    "reply": "返信",
-    "more": "その他の操作",
-    "replyAll": "全員に返信",
-    "forward": "転送",
-    "addLabel": "ラベルを追加"
-  },
-  "menu": {
+  "actions": {
+    "back": "リストに戻る",
+    "archive": "アーカイブ",
+    "toInbox": "受信トレイに移動",
+    "spam": "迷惑メールに移動",
+    "delete": "削除",
     "markRead": "既読にする",
     "markUnread": "未読にする",
-    "pin": "上部に固定",
-    "unpin": "固定を解除",
-    "markPriority": "優先に設定",
-    "removePriority": "優先から削除",
-    "labels": "ラベル",
-    "copySender": "送信者のアドレスをコピー",
-    "archive": "アーカイブ",
-    "trash": "ゴミ箱に移動",
-    "spam": "迷惑メールに移動"
+    "star": "重要にする",
+    "unstar": "重要から外す",
+    "label": "ラベル",
+    "noLabels": "ラベルはまだありません",
+    "moveTo": "フォルダに移動",
+    "copySender": "差出人のアドレスをコピー",
+    "copied": "アドレスをコピーしました",
+    "copyFailed": "アドレスをコピーできませんでした"
   },
-  "replyBar": {
-    "placeholder": "{name} に返信…",
-    "label": "{name} に返信",
-    "addEmoji": "絵文字を追加",
-    "attachFile": "ファイルを添付",
-    "send": "送信"
+  "reader": {
+    "noSelection": "メールを選択すると読めます",
+    "noSubject": "（件名なし）",
+    "to": "宛先：{list}",
+    "cc": "Cc：{list}",
+    "expand": "メールを表示",
+    "collapse": "メールを非表示",
+    "reply": "返信",
+    "replyAll": "全員に返信",
+    "forward": "転送",
+    "replyPlaceholder": "メールに返信…",
+    "composeFailed": "メール作成画面を開けませんでした。もう一度お試しください。",
+    "quoteHeader": "{date} に {sender} が書きました：",
+    "quote": "•••",
+    "body": "メール：{subject}",
+    "imagesBlocked": "{count, plural, other {プライバシーを保護するため、インターネット上の画像を # 枚非表示にしています。}}",
+    "showImages": "画像を表示",
+    "attachments": "{count, plural, other {# 件の添付ファイル}}",
+    "download": "{name} をダウンロード",
+    "analyse": "{name} について Leo に質問"
+  },
+  "labels": {
+    "title": "ラベル",
+    "create": "新しいラベル",
+    "edit": "ラベルを編集",
+    "delete": "ラベルを削除",
+    "empty": "ラベルはまだありません",
+    "name": "名前",
+    "color": "色",
+    "colors": {
+      "gray": "グレー",
+      "red": "赤",
+      "orange": "オレンジ",
+      "yellow": "黄色",
+      "green": "緑",
+      "teal": "青緑",
+      "blue": "青",
+      "violet": "紫",
+      "pink": "ピンク"
+    }
+  },
+  "folders": {
+    "title": "フォルダ",
+    "create": "新しいフォルダ",
+    "createAction": "作成",
+    "rename": "フォルダの名前を変更",
+    "renameAction": "名前を変更",
+    "delete": "フォルダを削除",
+    "empty": "自分のフォルダはまだありません"
+  },
+  "drafts": {
+    "draft": "下書き",
+    "noRecipients": "（宛先なし）",
+    "noSubject": "（件名なし）",
+    "delete": "下書きを削除",
+    "empty": "下書きはありません",
+    "openFailed": "下書きを開けませんでした",
+    "deleteFailed": "下書きを削除できませんでした"
+  },
+  "waiting": {
+    "intro": "{count, plural, other {Leo が対応が必要なメールを # 件見つけました。完了にするか、あとで通知するか、リストから削除できます。}}",
+    "reply": "返信待ち",
+    "promises": "自分の約束",
+    "emptyTitle": "対応待ちのものはありません",
+    "emptyHint": "Leo が新着メールを読み、返信・判断・対応が必要なものをここにまとめます。"
   },
   "toasts": {
-    "senderCopied": "{email} をコピーしました",
-    "senderCopyFailed": "アドレスをコピーできませんでした",
-    "replySent": "{name} に返信を送信しました",
-    "archived": "{count, plural, other {# 件のメールをアーカイブしました}}",
-    "moved": "{folder, select, inbox {「{subject}」を受信トレイに移動しました} drafts {「{subject}」を下書きに移動しました} sent {「{subject}」を送信済みに移動しました} archive {「{subject}」をアーカイブに移動しました} trash {「{subject}」をゴミ箱に移動しました} other {「{subject}」を移動しました}}",
-    "sendFailed": "メッセージを送信できませんでした。メールサーバーへの接続を確認してください。",
-    "actionFailed": "できませんでした。もう一度お試しください。"
-  },
-  "compose": {
-    "title": "新しいメール",
-    "to": "宛先",
-    "cc": "同報",
-    "subject": "件名",
-    "body": "メッセージを書く…",
-    "send": "送信",
-    "sent": "メールを送信しました",
-    "failed": "宛先、件名、本文を入力してください",
-    "removeAttachment": "{name} を削除"
+    "actionFailed": "操作できませんでした。もう一度お試しください。",
+    "moved": "{count, plural, other {# 件のメールを「{folder}」に移動しました}}",
+    "deleted": "{count, plural, other {# 件のメールを削除しました}}",
+    "labelDeleted": "ラベルを削除しました",
+    "folderDeleted": "フォルダを削除しました",
+    "nameTaken": "その名前はすでに使われています",
+    "folderHasSubfolders": "先にサブフォルダを削除するか移動してください",
+    "folderMoveIntoItself": "フォルダを自分自身やそのサブフォルダに移動することはできません"
   },
   "title": "メール"
 }

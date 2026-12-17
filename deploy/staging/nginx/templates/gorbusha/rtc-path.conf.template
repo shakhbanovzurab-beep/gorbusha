@@ -13,5 +13,6 @@ location ^~ /rtc {
     proxy_read_timeout 3600s;
     proxy_send_timeout 3600s;
     proxy_buffering off;
+    include /tmp/nginx/gorbusha/security-headers.conf;
     add_header X-Robots-Tag "noindex, nofollow" always;
 }

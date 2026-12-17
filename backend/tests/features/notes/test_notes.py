@@ -71,7 +71,11 @@ async def test_notes_from_recorded_answers_keep_findings_with_evidence_inside_th
         1,
     )
     assert await notes_bench.cost_keys() == sorted(
-        [f"notes:{meeting.run_id}:findings:0", f"notes:{meeting.run_id}:write_up:0"]
+        [
+            f"notes:{meeting.run_id}:findings:0",
+            f"notes:{meeting.run_id}:write_up:0",
+            f"notes:{meeting.run_id}:write_up:2",
+        ]
     )
 
 
@@ -110,7 +114,10 @@ async def test_a_redelivered_stage_writes_nothing_twice_and_a_repeated_call_cost
     keys = await notes_bench.cost_keys()
     assert len(keys) == len(set(keys))
     expected = {f"notes:{meeting.run_id}:findings:{2 * (part - 1)}" for part in windows}
-    assert expected | {f"notes:{meeting.run_id}:write_up:0"} == set(keys)
+    assert expected | {
+        f"notes:{meeting.run_id}:write_up:0",
+        f"notes:{meeting.run_id}:write_up:2",
+    } == set(keys)
 
 
 async def test_a_rewrite_with_another_template_keeps_the_findings_and_their_ids(

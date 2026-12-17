@@ -1,4 +1,4 @@
-"""The native Telegram bot menu: commands by mode and the «Меню» button."""
+"""The native Telegram bot menu: commands by mode and the menu button."""
 
 from uuid import UUID
 

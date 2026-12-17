@@ -69,6 +69,8 @@ class Admission:
 
     async def admit(self, context: CallContext, route: ModelRoute, kind: str) -> MeteredCall:
         """The call that may be sent, with its prices; `AiCallError` otherwise."""
+        if context.scope is not None and not context.cross_border_consent:
+            raise self.refuse(kind, AiFailure.CONSENT_REQUIRED)
         prices = await self._prices.prices_of(route.primary)
         if not is_priced(prices, NEEDED_UNITS[kind]):
             raise self.refuse(kind, AiFailure.MODEL_UNPRICED)

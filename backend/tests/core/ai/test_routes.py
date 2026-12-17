@@ -232,6 +232,7 @@ async def test_without_valkey_an_expensive_call_is_refused_and_a_standard_one_go
     expensive = CallContext(
         effect_key="premium:1", feature="probe.chat", call_class=CallClass.EXPENSIVE,
         origin=CallOrigin.INTERACTIVE, scope=TenancyScope(USER_ID, ORG_ID),
+        cross_border_consent=True,
     )  # fmt: skip
 
     standard = await bench.providers.chat(context(), ModelRoute(PRIMARY), QUESTION)
@@ -242,3 +243,16 @@ async def test_without_valkey_an_expensive_call_is_refused_and_a_standard_one_go
     assert refused.value.failure is AiFailure.EXPENSIVE_PAUSED
     assert models_asked(bench) == ["probe/primary"]
     assert bench.sample("gorbusha_ai_calls_without_cost_row_total") == Decimal(0)
+
+
+async def test_a_user_scoped_call_without_cross_border_consent_never_reaches_a_model(
+    db: DatabaseAccess, valkey: Redis
+) -> None:
+    bench = await routed(db, valkey)
+    bench.openrouter.answer("chat/completions", chat_answer("Hi.", usage(1, 1, cost=0.0)))
+
+    with pytest.raises(AiCallError) as refused:
+        await bench.providers.chat(context("turn:no-consent", consent=False), ROUTE, QUESTION)
+
+    assert refused.value.failure is AiFailure.CONSENT_REQUIRED
+    assert models_asked(bench) == []

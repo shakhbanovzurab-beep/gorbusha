@@ -87,3 +87,30 @@ data set, no seeded 2.5 M listings, no PITR archive and no external attacker.
 Telegram credentials, a seeded staging copy, a PITR rehearsal and an external penetration
 test are absent. The go/no-go and the first production transaction stay open until the owner
 records them in [cutover.md](../runbooks/cutover.md).
+
+## Audit load rehearsal, 2026-12-16
+
+A local single-process API through the local PgBouncer on a shared 6-vCPU host, with a
+synthetic seed of **100 000 market listings** (25 000 matching product keys across 4
+suppliers), 200 orders and no 2.5 M production copy. Another session's tests ran during the
+runs, so the absolute numbers are a floor, not a capacity certificate.
+
+- **Indexes (`32828de7a6a3`).** Warm `market_catalog ORDER BY name, listing_id LIMIT 21`
+  went from **387 ms to 2.7 ms**; the `EXPLAIN (ANALYZE, BUFFERS)` page plan from **315 ms
+  to 1.1 ms** after the name index. Price keyset sort went to 3.9 ms.
+- **Market page, concurrency 10, 15 s (5 s totals/facets cache):** 1 197 requests,
+  0 failures; p50 104.6 ms, **p95 141.9 ms**, p99 1 039.9 ms (ceiling 500 ms). Before the
+  cache the same probe gave p50 933.6 ms, p95 1 309.7 ms (concurrency 10), and the three
+  count queries alone took ~300 ms per request.
+- **Market price-desc / search / facets, concurrency 10, 10 s:** p95 145.4 / 130.9 /
+  72.6 ms, 0 failures each.
+- **Health, concurrency 10, 10 s:** 6 134 requests, 0 failures; p50 9.4 ms, p95 13.2 ms,
+  p99 49.3 ms.
+- **Orders list, concurrency 10, 10 s, 200 orders (208 KB response):** 249 requests,
+  0 failures; p50 396.6 ms, **p95 522.4 ms**, p99 570.1 ms. The 300 ms cabinet ceiling is
+  not met: the endpoint returns the whole order history with lines and events and has no
+  pagination; follow-up is keyset pagination of the list and its response projection.
+  Before the nested-transaction fix, the same probe saw 6 of 157 answers as 503
+  (`pool_timeout` 2 s) because avatar signing opened a second pooled connection while the
+  order transaction held one; after passing the session, 0 failures.
+- **Store dashboard, one request:** 85 ms; its units-bought query now aggregates in SQL.

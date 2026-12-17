@@ -4,18 +4,39 @@ import io
 from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Final
 
 from python_calamine import CalamineWorkbook
 
 from gorbusha.features.catalog.application.price_intake.contracts import WorkbookReadError
 from gorbusha.features.catalog.domain.price_intake.sheets import CellValue, RawSheet, clean_text
 
+MAX_SHEETS: Final = 64
+MAX_ROWS: Final = 200_000
+MAX_CELLS: Final = 2_000_000
+
 
 def read_spreadsheet(data: bytes) -> tuple[RawSheet, ...]:
     """Every sheet of a workbook with its merged cells expanded; blocking, run in a thread."""
     try:
         workbook = CalamineWorkbook.from_filelike(io.BytesIO(data))
-        return tuple(_sheet(workbook, name) for name in workbook.sheet_names)
+        names = workbook.sheet_names
+        if len(names) > MAX_SHEETS:
+            raise WorkbookReadError("too_large")
+        sheets: list[RawSheet] = []
+        cells = 0
+        for name in names:
+            sheet = workbook.get_sheet_by_name(name)
+            height, width = sheet.total_height, sheet.total_width
+            if height > MAX_ROWS or width > 200:
+                raise WorkbookReadError("too_large")
+            cells += height * width
+            if cells > MAX_CELLS:
+                raise WorkbookReadError("too_large")
+            sheets.append(_sheet(workbook, name))
+        return tuple(sheets)
+    except WorkbookReadError:
+        raise
     except Exception as error:  # у calamine своя иерархия ошибок, она не экспортируется
         raise WorkbookReadError("unreadable_file") from error
 

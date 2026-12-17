@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Client de messagerie open source",
-    "description": "Un client de messagerie open source : navigation dans la boîte de réception, recherche, lecture, réponse et archivage des e-mails."
+    "description": "Un client de messagerie open source pour parcourir la boîte de réception, rechercher, lire, répondre et archiver les e-mails."
   },
   "preview": {
     "title": "Aperçu de la messagerie",
@@ -10,94 +10,158 @@
   },
   "nav": {
     "inbox": "Boîte de réception",
-    "priority": "Prioritaires",
-    "drafts": "Brouillons",
+    "waiting": "À traiter",
+    "important": "Importants",
+    "unread": "Non lus",
     "sent": "Envoyés",
-    "spam": "Spam",
+    "drafts": "Brouillons",
     "archive": "Archives",
+    "attachments": "Pièces jointes",
+    "spam": "Spam",
     "trash": "Corbeille"
   },
   "sidebar": {
-    "newEmail": "Nouvel e-mail",
-    "folders": "Dossiers"
+    "newEmail": "Nouvel e-mail"
   },
-  "accounts": {
-    "switchTo": "Passer à {name}",
-    "menu": "Menu du compte",
-    "title": "Comptes",
-    "add": "Ajouter un compte",
-    "manage": "Gérer les comptes",
-    "settings": "Paramètres du compte",
-    "signOut": "Se déconnecter"
+  "mailbox": {
+    "provisioning": "La boîte aux lettres est en cours de création",
+    "failed": "La boîte aux lettres est indisponible"
   },
-  "inbox": {
-    "filter": "Filtrer les e-mails",
-    "refresh": "Actualiser la boîte de réception",
-    "noSelection": "Aucun e-mail sélectionné",
+  "search": {
+    "placeholder": "Rechercher dans les e-mails",
+    "clear": "Effacer la recherche",
+    "filters": "Filtres de recherche",
+    "sender": "De",
+    "recipient": "À",
+    "subject": "Objet",
+    "after": "Date de début",
+    "before": "Date de fin",
+    "attachments": "Avec pièces jointes",
+    "unread": "Non lus uniquement",
+    "important": "Importants uniquement",
+    "reset": "Réinitialiser",
+    "apply": "Appliquer"
+  },
+  "list": {
+    "label": "E-mails",
+    "selectAll": "Tout sélectionner",
+    "select": "Sélectionner « {subject} »",
+    "refresh": "Vérifier les nouveaux e-mails",
+    "syncFailed": "Impossible de joindre le serveur de messagerie. Les nouveaux e-mails arriveront dès que la connexion sera rétablie.",
+    "readAll": "Tout marquer comme lu",
+    "selected": "{count, plural, one {# sélectionné} many {# de sélectionnés} other {# sélectionnés}}",
+    "count": "{count, plural, one {# e-mail} many {# d’e-mails} other {# e-mails}}",
+    "threads": "{count, plural, one {# fil de discussion} many {# de fils de discussion} other {# fils de discussion}}",
+    "empty": "Aucun e-mail ici",
+    "emptyHint": "Les nouveaux e-mails apparaissent ici automatiquement.",
+    "loadFailed": "Impossible de charger les e-mails",
+    "retry": "Réessayer",
+    "unread": "Non lu",
     "needsYou": "À traiter",
-    "allMail": "Tous les e-mails",
-    "pinnedGroup": "Épinglés ({count, number})",
-    "inboxGroup": "Boîte de réception ({count, number})",
-    "unreadOnly": "Non lus uniquement",
-    "empty": "Aucun message"
+    "hasFiles": "Contient des pièces jointes",
+    "noSubject": "(sans objet)",
+    "star": "Marquer comme important",
+    "unstar": "Retirer des importants",
+    "groups": {
+      "today": "Aujourd’hui",
+      "yesterday": "Hier",
+      "week": "Cette semaine",
+      "month": "Ce mois-ci",
+      "earlier": "Plus tôt"
+    }
   },
-  "reader": {
-    "drawerTitle": "E-mail",
-    "drawerDescription": "Lire l’e-mail sélectionné",
-    "to": "À : <names>{list}</names>",
-    "cc": "Cc : <names>{list}</names>",
-    "attachments": "Pièces jointes ({count, number})"
-  },
-  "toolbar": {
-    "close": "Fermer l’e-mail",
-    "previous": "E-mail précédent",
-    "next": "E-mail suivant",
-    "pin": "Épingler le fil de discussion",
-    "reply": "Répondre",
-    "more": "Plus d’actions",
-    "replyAll": "Répondre à tous",
-    "forward": "Transférer",
-    "addLabel": "Ajouter un libellé"
-  },
-  "menu": {
+  "actions": {
+    "back": "Retour à la liste",
+    "archive": "Archiver",
+    "toInbox": "Déplacer vers la boîte de réception",
+    "spam": "Spam",
+    "delete": "Supprimer",
     "markRead": "Marquer comme lu",
     "markUnread": "Marquer comme non lu",
-    "pin": "Épingler en haut",
-    "unpin": "Désépingler",
-    "markPriority": "Marquer comme prioritaire",
-    "removePriority": "Retirer des prioritaires",
-    "labels": "Libellés",
+    "star": "Marquer comme important",
+    "unstar": "Retirer des importants",
+    "label": "Libellés",
+    "noLabels": "Aucun libellé pour l’instant",
+    "moveTo": "Déplacer vers un dossier",
     "copySender": "Copier l’adresse de l’expéditeur",
-    "archive": "Archiver",
-    "trash": "Placer dans la corbeille",
-    "spam": "Déplacer vers le spam"
+    "copied": "Adresse copiée",
+    "copyFailed": "Impossible de copier l’adresse"
   },
-  "replyBar": {
-    "placeholder": "Répondre à {name}…",
-    "label": "Répondre à {name}",
-    "addEmoji": "Ajouter un emoji",
-    "attachFile": "Joindre un fichier",
-    "send": "Envoyer"
+  "reader": {
+    "noSelection": "Sélectionnez un e-mail pour le lire",
+    "noSubject": "(sans objet)",
+    "to": "À : {list}",
+    "cc": "Cc : {list}",
+    "expand": "Afficher l’e-mail",
+    "collapse": "Masquer l’e-mail",
+    "reply": "Répondre",
+    "replyAll": "Répondre à tous",
+    "forward": "Transférer",
+    "replyPlaceholder": "Répondre à l’e-mail…",
+    "composeFailed": "Impossible d’ouvrir la fenêtre de rédaction. Réessayez.",
+    "quoteHeader": "Le {date}, {sender} a écrit :",
+    "quote": "•••",
+    "body": "E-mail : {subject}",
+    "imagesBlocked": "{count, plural, one {# image externe est masquée pour protéger votre confidentialité.} many {# d’images externes sont masquées pour protéger votre confidentialité.} other {# images externes sont masquées pour protéger votre confidentialité.}}",
+    "showImages": "Afficher les images",
+    "attachments": "{count, plural, one {# pièce jointe} many {# de pièces jointes} other {# pièces jointes}}",
+    "download": "Télécharger {name}",
+    "analyse": "Interroger Leo sur {name}"
+  },
+  "labels": {
+    "title": "Libellés",
+    "create": "Nouveau libellé",
+    "edit": "Modifier le libellé",
+    "delete": "Supprimer le libellé",
+    "empty": "Aucun libellé pour l’instant",
+    "name": "Nom",
+    "color": "Couleur",
+    "colors": {
+      "gray": "Gris",
+      "red": "Rouge",
+      "orange": "Orange",
+      "yellow": "Jaune",
+      "green": "Vert",
+      "teal": "Turquoise",
+      "blue": "Bleu",
+      "violet": "Violet",
+      "pink": "Rose"
+    }
+  },
+  "folders": {
+    "title": "Dossiers",
+    "create": "Nouveau dossier",
+    "createAction": "Créer",
+    "rename": "Renommer le dossier",
+    "renameAction": "Renommer",
+    "delete": "Supprimer le dossier",
+    "empty": "Aucun dossier personnel pour l’instant"
+  },
+  "drafts": {
+    "draft": "Brouillon",
+    "noRecipients": "(aucun destinataire)",
+    "noSubject": "(sans objet)",
+    "delete": "Supprimer le brouillon",
+    "empty": "Aucun brouillon pour l’instant",
+    "openFailed": "Impossible d’ouvrir le brouillon",
+    "deleteFailed": "Impossible de supprimer le brouillon"
+  },
+  "waiting": {
+    "intro": "{count, plural, one {Leo a trouvé # e-mail qui a besoin de vous. Marquez-le comme traité, reportez-le ou retirez-le de la liste.} many {Leo a trouvé # d’e-mails qui ont besoin de vous. Marquez-les comme traités, reportez-les ou retirez-les de la liste.} other {Leo a trouvé # e-mails qui ont besoin de vous. Marquez-les comme traités, reportez-les ou retirez-les de la liste.}}",
+    "reply": "En attente de votre réponse",
+    "promises": "Vos engagements",
+    "emptyTitle": "Rien ne vous attend",
+    "emptyHint": "Leo lit les nouveaux e-mails et place ici ceux qui demandent votre réponse, votre décision ou une action."
   },
   "toasts": {
-    "senderCopied": "{email} copiée",
-    "senderCopyFailed": "Impossible de copier l’adresse",
-    "replySent": "Réponse envoyée à {name}",
-    "archived": "{count, plural, one {# e-mail archivé} many {# d’e-mails archivés} other {# e-mails archivés}}",
-    "moved": "{folder, select, inbox {« {subject} » déplacé dans la boîte de réception} drafts {« {subject} » déplacé dans Brouillons} sent {« {subject} » déplacé dans Envoyés} archive {« {subject} » déplacé dans Archives} trash {« {subject} » déplacé dans la corbeille} other {« {subject} » déplacé}}",
-    "sendFailed": "Le message n’a pas été envoyé. Vérifiez la connexion au serveur de messagerie.",
-    "actionFailed": "Cela n’a pas fonctionné. Réessayez."
-  },
-  "compose": {
-    "title": "Nouvel e-mail",
-    "to": "À",
-    "cc": "Cc",
-    "subject": "Objet",
-    "body": "Écrivez un message…",
-    "send": "Envoyer",
-    "sent": "E-mail envoyé",
-    "failed": "Indiquez un destinataire, un objet et un message",
-    "removeAttachment": "Retirer {name}"
+    "actionFailed": "Impossible de faire cela. Réessayez.",
+    "moved": "{count, plural, one {E-mail déplacé dans « {folder} »} many {# d’e-mails déplacés dans « {folder} »} other {# e-mails déplacés dans « {folder} »}}",
+    "deleted": "{count, plural, one {E-mail supprimé} many {# d’e-mails supprimés} other {# e-mails supprimés}}",
+    "labelDeleted": "Libellé supprimé",
+    "folderDeleted": "Dossier supprimé",
+    "nameTaken": "Ce nom est déjà utilisé",
+    "folderHasSubfolders": "Supprimez ou déplacez d’abord ses sous-dossiers",
+    "folderMoveIntoItself": "Impossible de déplacer un dossier dans lui-même ou dans l’un de ses sous-dossiers"
   },
   "title": "E-mail"
 }

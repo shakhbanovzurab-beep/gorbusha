@@ -2,7 +2,7 @@
   "name": "Gorbusha",
   "short_name": "Gorbusha",
   "id": "/app/",
-  "start_url": "/app/productivity",
+  "start_url": "/app/dashboard",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

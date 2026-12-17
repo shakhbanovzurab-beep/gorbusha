@@ -13,6 +13,7 @@ source of truth: a reconnecting client asks history for the messages after its l
 import asyncio
 import contextlib
 import json
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
@@ -20,12 +21,11 @@ from uuid import UUID
 
 import structlog
 from redis.asyncio import Redis
-from redis.asyncio.client import PubSub
-from redis.exceptions import RedisError
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.kv.channels import ChannelHub
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.sockets import (
     GatewaySocket,
@@ -87,7 +87,7 @@ class MessagingSessions:
         self._messages = parts.messages
         self._presence = parts.presence
         self._topics = parts.topics
-        self._valkey = parts.valkey
+        self._hub = ChannelHub(parts.valkey)
         self._tickets = parts.tickets
         self._calls = CallRelay(parts.topics, parts.messages)
 
@@ -108,26 +108,23 @@ class MessagingSessions:
                 "account_id": str(actor.org_id),
             }
         )
-        pubsub = self._valkey.pubsub(ignore_subscribe_messages=True)
-        await pubsub.subscribe(account_channel(actor.org_id))
-        listener = asyncio.create_task(self._listen(socket, pubsub))
-        await self._presence.joined(actor.org_id, actor.user_id)
-        # A peer that was already online from another tab is still online: say so again.
-        counterparts = await self._conversations.counterparts(actor)
-        await self._topics.presence(counterparts, actor.org_id, online=True)
-        known: dict[UUID, Parties] = {}
-        try:
-            await self._frames(socket, actor, known)
-        finally:
-            listener.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await listener
-            with contextlib.suppress(RedisError, OSError):
-                await pubsub.aclose()  # type: ignore[no-untyped-call]
-            if await self._presence.left(actor.org_id):
-                await self._topics.presence(
-                    await self._conversations.counterparts(actor), actor.org_id, online=False
-                )
+        async with self._hub.listen(account_channel(actor.org_id)) as events:
+            listener = asyncio.create_task(self._listen(socket, events))
+            await self._presence.joined(actor.org_id, actor.user_id)
+            # A peer that was already online from another tab is still online: say so again.
+            counterparts = await self._conversations.counterparts(actor)
+            await self._topics.presence(counterparts, actor.org_id, online=True)
+            known: dict[UUID, Parties] = {}
+            try:
+                await self._frames(socket, actor, known)
+            finally:
+                listener.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await listener
+                if await self._presence.left(actor.org_id):
+                    await self._topics.presence(
+                        await self._conversations.counterparts(actor), actor.org_id, online=False
+                    )
 
     async def _actor(self, principal: Principal, wanted: object) -> Actor:
         async with self._transactions.begin(
@@ -245,20 +242,10 @@ class MessagingSessions:
             ),
         )
 
-    async def _listen(self, socket: GatewaySocket, pubsub: PubSub) -> None:
-        while True:
-            try:
-                item = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
-            except RuntimeError:
-                # Подписка ещё не установлена: сессия подписывается сразу после hello.
-                await asyncio.sleep(0.05)
-                continue
-            except RedisError, OSError, TimeoutError:
-                return
-            if not item or item.get("type") != "message":
-                continue
-            data = item.get("data")
-            if isinstance(data, bytes):
-                data = data.decode()
-            if isinstance(data, str):
-                await socket.send_json(json.loads(data))
+    async def _listen(self, socket: GatewaySocket, events: AsyncIterator[bytes | str]) -> None:
+        try:
+            async for data in events:
+                text = data.decode() if isinstance(data, bytes) else data
+                await socket.send_json(json.loads(text))
+        except ConnectionError, OSError, TimeoutError:
+            return

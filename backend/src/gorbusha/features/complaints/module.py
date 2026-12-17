@@ -27,7 +27,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     admin = AdminComplaints(services.transactions, services.ports, services.objects, notifier)
     yield FeatureParts(
         http_routers=(
-            build_tickets_router(complaints, services.transactions, services.ports),
+            build_tickets_router(
+                complaints, services.transactions, services.ports, services.rate_limiter
+            ),
             build_admin_router(admin, services.ports),
         ),
         email_templates=(NOTICE,),

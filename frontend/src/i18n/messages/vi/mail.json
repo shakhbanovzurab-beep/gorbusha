@@ -1,103 +1,167 @@
 {
   "meta": {
     "title": "Ứng dụng email mã nguồn mở",
-    "description": "Ứng dụng email mã nguồn mở với hộp thư đến, tìm kiếm thư, đọc, trả lời và lưu trữ."
+    "description": "Ứng dụng email mã nguồn mở với điều hướng hộp thư đến, tìm kiếm thư, đọc, trả lời và lưu trữ."
   },
   "preview": {
-    "title": "Xem trước hộp thư",
+    "title": "Xem trước thư",
     "description": "Khung này hiển thị màn hình thư độc lập. Hãy mở ở chế độ toàn màn hình để xem rõ hơn.",
-    "openInNewTab": "Mở hộp thư trong thẻ mới"
+    "openInNewTab": "Mở thư trong thẻ mới"
   },
   "nav": {
     "inbox": "Hộp thư đến",
-    "priority": "Ưu tiên",
-    "drafts": "Thư nháp",
+    "waiting": "Chờ bạn xử lý",
+    "important": "Quan trọng",
+    "unread": "Chưa đọc",
     "sent": "Đã gửi",
-    "spam": "Thư rác",
+    "drafts": "Thư nháp",
     "archive": "Lưu trữ",
+    "attachments": "Tệp đính kèm",
+    "spam": "Thư rác",
     "trash": "Thùng rác"
   },
   "sidebar": {
-    "newEmail": "Thư mới",
-    "folders": "Thư mục"
+    "newEmail": "Thư mới"
   },
-  "accounts": {
-    "switchTo": "Chuyển sang {name}",
-    "menu": "Menu tài khoản",
-    "title": "Tài khoản",
-    "add": "Thêm tài khoản",
-    "manage": "Quản lý tài khoản",
-    "settings": "Cài đặt tài khoản",
-    "signOut": "Đăng xuất"
+  "mailbox": {
+    "provisioning": "Hộp thư đang được thiết lập",
+    "failed": "Hộp thư không khả dụng"
   },
-  "inbox": {
-    "filter": "Lọc thư",
-    "refresh": "Làm mới hộp thư đến",
-    "noSelection": "Chưa chọn thư nào",
-    "needsYou": "Cần bạn xử lý",
-    "allMail": "Tất cả thư",
-    "pinnedGroup": "Đã ghim ({count, number})",
-    "inboxGroup": "Hộp thư đến ({count, number})",
-    "unreadOnly": "Chỉ chưa đọc",
-    "empty": "Không có thư nào"
+  "search": {
+    "placeholder": "Tìm kiếm thư",
+    "clear": "Xóa tìm kiếm",
+    "filters": "Bộ lọc tìm kiếm",
+    "sender": "Từ",
+    "recipient": "Đến",
+    "subject": "Tiêu đề",
+    "after": "Từ ngày",
+    "before": "Đến ngày",
+    "attachments": "Có tệp đính kèm",
+    "unread": "Chỉ chưa đọc",
+    "important": "Chỉ quan trọng",
+    "reset": "Đặt lại",
+    "apply": "Áp dụng"
   },
-  "reader": {
-    "drawerTitle": "Thư",
-    "drawerDescription": "Đọc thư đã chọn",
-    "to": "Đến: <names>{list}</names>",
-    "cc": "Cc: <names>{list}</names>",
-    "attachments": "Tệp đính kèm ({count, number})"
+  "list": {
+    "label": "Thư",
+    "selectAll": "Chọn tất cả",
+    "select": "Chọn “{subject}”",
+    "refresh": "Kiểm tra thư mới",
+    "syncFailed": "Không thể kết nối với máy chủ thư. Thư mới sẽ đến khi có kết nối trở lại.",
+    "readAll": "Đánh dấu tất cả là đã đọc",
+    "selected": "{count, plural, other {Đã chọn #}}",
+    "count": "{count, plural, other {# thư}}",
+    "threads": "{count, plural, other {# chuỗi thư}}",
+    "empty": "Chưa có thư nào ở đây",
+    "emptyHint": "Thư mới sẽ tự xuất hiện ở đây.",
+    "loadFailed": "Không thể tải thư",
+    "retry": "Thử lại",
+    "unread": "Chưa đọc",
+    "needsYou": "Chờ bạn xử lý",
+    "hasFiles": "Có tệp đính kèm",
+    "noSubject": "(không có tiêu đề)",
+    "star": "Đánh dấu là quan trọng",
+    "unstar": "Gỡ khỏi quan trọng",
+    "groups": {
+      "today": "Hôm nay",
+      "yesterday": "Hôm qua",
+      "week": "Tuần này",
+      "month": "Tháng này",
+      "earlier": "Trước đó"
+    }
   },
-  "toolbar": {
-    "close": "Đóng thư",
-    "previous": "Thư trước",
-    "next": "Thư sau",
-    "pin": "Ghim chuỗi thư",
-    "reply": "Trả lời",
-    "more": "Thao tác khác",
-    "replyAll": "Trả lời tất cả",
-    "forward": "Chuyển tiếp",
-    "addLabel": "Thêm nhãn"
-  },
-  "menu": {
+  "actions": {
+    "back": "Quay lại danh sách",
+    "archive": "Lưu trữ",
+    "toInbox": "Chuyển vào Hộp thư đến",
+    "spam": "Chuyển vào thư rác",
+    "delete": "Xóa",
     "markRead": "Đánh dấu là đã đọc",
     "markUnread": "Đánh dấu là chưa đọc",
-    "pin": "Ghim lên đầu",
-    "unpin": "Bỏ ghim",
-    "markPriority": "Đánh dấu là ưu tiên",
-    "removePriority": "Gỡ khỏi Ưu tiên",
-    "labels": "Nhãn",
+    "star": "Đánh dấu là quan trọng",
+    "unstar": "Gỡ khỏi quan trọng",
+    "label": "Nhãn",
+    "noLabels": "Chưa có nhãn nào",
+    "moveTo": "Chuyển vào thư mục",
     "copySender": "Sao chép địa chỉ người gửi",
-    "archive": "Lưu trữ",
-    "trash": "Chuyển vào thùng rác",
-    "spam": "Chuyển vào thư rác"
+    "copied": "Đã sao chép địa chỉ",
+    "copyFailed": "Không thể sao chép địa chỉ"
   },
-  "replyBar": {
-    "placeholder": "Trả lời {name}…",
-    "label": "Trả lời {name}",
-    "addEmoji": "Thêm biểu tượng cảm xúc",
-    "attachFile": "Đính kèm tệp",
-    "send": "Gửi"
+  "reader": {
+    "noSelection": "Chọn một thư để đọc",
+    "noSubject": "(không có tiêu đề)",
+    "to": "Đến: {list}",
+    "cc": "Cc: {list}",
+    "expand": "Hiện thư",
+    "collapse": "Ẩn thư",
+    "reply": "Trả lời",
+    "replyAll": "Trả lời tất cả",
+    "forward": "Chuyển tiếp",
+    "replyPlaceholder": "Trả lời thư…",
+    "composeFailed": "Không thể mở trình soạn thư. Hãy thử lại.",
+    "quoteHeader": "Vào lúc {date}, {sender} đã viết:",
+    "quote": "•••",
+    "body": "Thư: {subject}",
+    "imagesBlocked": "{count, plural, other {# ảnh từ internet bị ẩn để bảo vệ quyền riêng tư của bạn.}}",
+    "showImages": "Hiện ảnh",
+    "attachments": "{count, plural, other {# tệp đính kèm}}",
+    "download": "Tải xuống {name}",
+    "analyse": "Hỏi Leo về {name}"
+  },
+  "labels": {
+    "title": "Nhãn",
+    "create": "Nhãn mới",
+    "edit": "Chỉnh sửa nhãn",
+    "delete": "Xóa nhãn",
+    "empty": "Chưa có nhãn nào",
+    "name": "Tên",
+    "color": "Màu sắc",
+    "colors": {
+      "gray": "Xám",
+      "red": "Đỏ",
+      "orange": "Cam",
+      "yellow": "Vàng",
+      "green": "Xanh lá",
+      "teal": "Xanh ngọc",
+      "blue": "Xanh dương",
+      "violet": "Tím",
+      "pink": "Hồng"
+    }
+  },
+  "folders": {
+    "title": "Thư mục",
+    "create": "Thư mục mới",
+    "createAction": "Tạo",
+    "rename": "Đổi tên thư mục",
+    "renameAction": "Đổi tên",
+    "delete": "Xóa thư mục",
+    "empty": "Chưa có thư mục riêng nào"
+  },
+  "drafts": {
+    "draft": "Thư nháp",
+    "noRecipients": "(không có người nhận)",
+    "noSubject": "(không có tiêu đề)",
+    "delete": "Xóa thư nháp",
+    "empty": "Chưa có thư nháp nào",
+    "openFailed": "Không thể mở thư nháp",
+    "deleteFailed": "Không thể xóa thư nháp"
+  },
+  "waiting": {
+    "intro": "{count, plural, other {Leo tìm thấy # thư cần bạn xử lý. Đánh dấu đã xong, tạm hoãn hoặc gỡ khỏi danh sách.}}",
+    "reply": "Đang chờ bạn trả lời",
+    "promises": "Cam kết của bạn",
+    "emptyTitle": "Không có gì đang chờ bạn",
+    "emptyHint": "Leo đọc thư mới và mang đến đây những gì cần bạn trả lời, quyết định hoặc xử lý."
   },
   "toasts": {
-    "senderCopied": "Đã sao chép {email}",
-    "senderCopyFailed": "Không thể sao chép địa chỉ",
-    "replySent": "Đã gửi thư trả lời cho {name}",
-    "archived": "{count, plural, other {Đã lưu trữ # thư}}",
-    "moved": "{folder, select, inbox {Đã chuyển “{subject}” vào Hộp thư đến} drafts {Đã chuyển “{subject}” vào Thư nháp} sent {Đã chuyển “{subject}” vào Đã gửi} archive {Đã chuyển “{subject}” vào Lưu trữ} trash {Đã chuyển “{subject}” vào Thùng rác} other {Đã chuyển “{subject}”}}",
-    "sendFailed": "Không gửi được thư. Hãy kiểm tra kết nối tới máy chủ thư.",
-    "actionFailed": "Không thành công. Hãy thử lại."
-  },
-  "compose": {
-    "title": "Thư mới",
-    "to": "Đến",
-    "cc": "Cc",
-    "subject": "Tiêu đề",
-    "body": "Viết tin nhắn…",
-    "send": "Gửi",
-    "sent": "Đã gửi thư",
-    "failed": "Nhập người nhận, tiêu đề và nội dung",
-    "removeAttachment": "Bỏ {name}"
+    "actionFailed": "Không thể thực hiện. Hãy thử lại.",
+    "moved": "{count, plural, other {Đã chuyển # thư vào “{folder}”}}",
+    "deleted": "{count, plural, other {Đã xóa # thư}}",
+    "labelDeleted": "Đã xóa nhãn",
+    "folderDeleted": "Đã xóa thư mục",
+    "nameTaken": "Tên này đã được sử dụng",
+    "folderHasSubfolders": "Hãy xóa hoặc di chuyển các thư mục con trước",
+    "folderMoveIntoItself": "Không thể di chuyển thư mục vào chính nó hoặc vào thư mục con của nó"
   },
   "title": "Thư"
 }

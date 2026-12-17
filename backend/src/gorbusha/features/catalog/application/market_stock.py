@@ -85,23 +85,53 @@ class MarketStockService:
                     )
                 row.reserved_stock += quantity
 
-    async def release(self, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
+    async def release(
+        self,
+        supplier_org_id: UUID,
+        lines: Mapping[UUID, int],
+        *,
+        session: AsyncSession | None = None,
+    ) -> None:
         """Give held stock back; an already released line adds nothing."""
-        async with self._transactions.begin(TenancyScope(org_id=supplier_org_id)) as session:
-            for row in (await self._locked(session, supplier_org_id, lines)).values():
-                row.reserved_stock = max(0, row.reserved_stock - lines[row.product_id])
+        if session is not None:
+            async with self._transactions.use_scope(session, TenancyScope(org_id=supplier_org_id)):
+                await self._release_in(session, supplier_org_id, lines)
+            return
+        async with self._transactions.begin(TenancyScope(org_id=supplier_org_id)) as own:
+            await self._release_in(own, supplier_org_id, lines)
 
-    async def consume(self, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
+    async def consume(
+        self,
+        supplier_org_id: UUID,
+        lines: Mapping[UUID, int],
+        *,
+        session: AsyncSession | None = None,
+    ) -> None:
         """Deliver the held stock: decrement stock and the reservation together."""
+        if session is not None:
+            async with self._transactions.use_scope(session, TenancyScope(org_id=supplier_org_id)):
+                await self._consume_in(session, supplier_org_id, lines)
+            return
+        async with self._transactions.begin(TenancyScope(org_id=supplier_org_id)) as own:
+            await self._consume_in(own, supplier_org_id, lines)
+
+    async def _release_in(
+        self, session: AsyncSession, supplier_org_id: UUID, lines: Mapping[UUID, int]
+    ) -> None:
+        for row in (await self._locked(session, supplier_org_id, lines)).values():
+            row.reserved_stock = max(0, row.reserved_stock - lines[row.product_id])
+
+    async def _consume_in(
+        self, session: AsyncSession, supplier_org_id: UUID, lines: Mapping[UUID, int]
+    ) -> None:
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(org_id=supplier_org_id)) as session:
-            for row in (await self._locked(session, supplier_org_id, lines)).values():
-                quantity = lines[row.product_id]
-                row.reserved_stock = max(0, row.reserved_stock - quantity)
-                if row.stock is not None:
-                    row.stock = max(0, row.stock - quantity)
-                # Отпечаток снимка видит доставку: витрина не держит старый остаток.
-                row.updated_at = now
+        for row in (await self._locked(session, supplier_org_id, lines)).values():
+            quantity = lines[row.product_id]
+            row.reserved_stock = max(0, row.reserved_stock - quantity)
+            if row.stock is not None:
+                row.stock = max(0, row.stock - quantity)
+            # Отпечаток снимка видит доставку: витрина не держит старый остаток.
+            row.updated_at = now
 
     @staticmethod
     async def _locked(
@@ -113,6 +143,7 @@ class MarketStockService:
                 MarketListing.org_id == supplier_org_id,
                 MarketListing.product_id.in_(set(lines)),
             )
+            .order_by(MarketListing.product_id)
             .with_for_update()
         )
         return {row.product_id: row for row in rows}

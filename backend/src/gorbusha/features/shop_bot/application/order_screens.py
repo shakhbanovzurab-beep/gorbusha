@@ -80,7 +80,7 @@ def confirm(  # noqa: PLR0913 — the preview names every buyer field and the ba
     *,
     username: str = "",
 ) -> tuple[str, BotKeyboard]:
-    """A compact request preview that keeps «Подтвердить» available for a large basket."""
+    """A compact request preview that keeps the confirm button available for a large basket."""
     telegram = f"@{_escaped(username, 64)}" if username else "—"
     head = [
         "<b>Проверьте заявку</b>",

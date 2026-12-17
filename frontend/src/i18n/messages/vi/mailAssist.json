@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "Tóm tắt chuỗi thư",
+    "reading": "Leo đang đọc thư này…",
+    "notRead": "Leo vẫn chưa đọc thư này.",
+    "readNow": "Đọc ngay",
+    "byRules": "Không dùng mô hình",
+    "triage": {
+      "needs_you": "Cần bạn xử lý",
+      "fyi": "Để tham khảo",
+      "low": "Có thể để sau"
+    },
+    "urgency": {
+      "high": "Gấp",
+      "medium": "Trong vài ngày tới",
+      "low": "Không vội"
+    },
+    "labels": {
+      "why": "Vì sao:",
+      "action": "Cần làm:",
+      "consequence": "Nếu bỏ qua:",
+      "tasks": "Công việc",
+      "facts": "Thông tin chính",
+      "questions": "Câu hỏi cho bạn:",
+      "myCommitments": "Bạn đã cam kết:",
+      "theirCommitments": "Họ đã cam kết:"
+    },
+    "facts": {
+      "date": "Ngày",
+      "amount": "Số tiền",
+      "deadline": "Hạn chót",
+      "condition": "Điều kiện",
+      "contact": "Liên hệ",
+      "document": "Tài liệu"
+    },
+    "rules": {
+      "rule_outgoing": "Thư của chính bạn",
+      "rule_bulk": "Thư gửi hàng loạt hoặc thông báo",
+      "rule_sender_dismissed": "Bạn đã đánh dấu thư của người gửi này là không quan trọng",
+      "rule_copied": "Bạn có trong mục Cc",
+      "rule_answered": "Bạn đã trả lời rồi",
+      "rule_known_correspondent": "Người gửi bạn thường viết thư",
+      "rule_direct": "Gửi trực tiếp cho bạn"
+    },
+    "limits": {
+      "consent_required": "Leo cần bạn đồng ý xử lý dữ liệu ở nước ngoài (Cài đặt › Quyền riêng tư).",
+      "model_role_unconfigured": "Mô hình của Leo chưa được thiết lập.",
+      "token_limit": "Leo đã dùng hết giới hạn cho kỳ này.",
+      "model_failed": "Mô hình của Leo không trả lời.",
+      "daily_cap": "Leo đã đọc hết số thư tối đa trong ngày hôm nay.",
+      "answer_truncated": "Câu trả lời của Leo quá dài.",
+      "invalid_answer": "Không thể đọc câu trả lời của Leo.",
+      "unknown": "Mô hình của Leo không khả dụng."
+    },
+    "limitsShort": {
+      "leo_consent_required": "Leo cần bạn đồng ý xử lý dữ liệu ở nước ngoài.",
+      "leo_model_role_unconfigured": "Mô hình của Leo chưa được thiết lập.",
+      "leo_token_limit": "Leo đã dùng hết giới hạn cho kỳ này.",
+      "leo_model_failed": "Mô hình của Leo không trả lời. Hãy thử lại.",
+      "leo_answer_truncated": "Văn bản quá dài đối với Leo.",
+      "leo_invalid_answer": "Không thể đọc câu trả lời của Leo. Hãy thử lại."
+    },
+    "done": "Xong",
+    "undo": "Hoàn tác",
+    "doneNote": "Đã đánh dấu là xong.",
+    "snooze": "Tạm hoãn",
+    "snoozedNote": "Đã tạm hoãn.",
+    "snoozeUntil": {
+      "hours": "Trong 3 giờ",
+      "tomorrow": "Đến 9:00 ngày mai",
+      "nextWeek": "Đến 9:00 thứ Hai"
+    },
+    "dismiss": "Không quan trọng",
+    "dismissed": "Leo sẽ tính đến điều này cho thư của người gửi này.",
+    "confirm": "Đây là thư quan trọng",
+    "toTask": "Tạo công việc",
+    "taskFrom": "Từ thư “{subject}” của {sender}",
+    "taskCreated": "Đã tạo công việc",
+    "failed": "Không thể xử lý yêu cầu. Hãy thử lại.",
+    "replyWithLeo": "Trả lời bằng Leo",
+    "replyModes": "Leo nên trả lời thế nào?",
+    "writing": "Leo đang viết…",
+    "draftReady": "Thư trả lời của Leo đang ở trong thư nháp. Hãy xem lại trước khi gửi.",
+    "modes": {
+      "my_style": "Theo phong cách của bạn",
+      "short": "Ngắn gọn",
+      "detailed": "Chi tiết",
+      "formal": "Trang trọng",
+      "friendly": "Thân thiện",
+      "business": "Chuyên nghiệp",
+      "softer": "Nhẹ nhàng hơn",
+      "confident": "Tự tin hơn"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "Diễn đạt lại",
+      "fix": "Sửa lỗi chính tả và ngữ pháp",
+      "structure": "Cải thiện bố cục",
+      "formal": "Trang trọng hơn",
+      "friendly": "Thân thiện hơn",
+      "business": "Chuyên nghiệp hơn",
+      "softer": "Nhẹ nhàng hơn",
+      "confident": "Tự tin hơn",
+      "shorter": "Ngắn hơn",
+      "longer": "Dài hơn",
+      "translate": "Dịch"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "Leo cần bạn đồng ý xử lý dữ liệu ở nước ngoài. Hãy bật trong Cài đặt › Quyền riêng tư.",
+    "leo_model_role_unconfigured": "Mô hình của Leo chưa được thiết lập. Hãy hỏi quản trị viên.",
+    "leo_token_limit": "Leo đã dùng hết giới hạn cho kỳ này.",
+    "leo_model_failed": "Mô hình của Leo không trả lời. Hãy thử lại sau một phút.",
+    "leo_answer_truncated": "Cuộc trò chuyện quá dài để trả lời trong một lượt.",
+    "leo_invalid_answer": "Không thể đọc câu trả lời của Leo. Hãy thử lại.",
+    "document_unreadable": "Leo không thể đọc văn bản trong tệp này.",
+    "document_too_large": "Tệp quá lớn đối với Leo.",
+    "unknown": "Leo không thể trả lời. Hãy thử lại."
+  },
+  "analysis": {
+    "title": "Tóm tắt chuỗi thư",
+    "description": "Những gì Leo tìm thấy trong toàn bộ chuỗi thư.",
+    "agreements": "Thỏa thuận",
+    "openQuestions": "Câu hỏi còn bỏ ngỏ",
+    "tasks": "Công việc và cam kết",
+    "facts": "Ngày, số tiền và điều kiện",
+    "conflicts": "Mâu thuẫn",
+    "documentDescription": "Tài liệu nói gì và có cần bạn xử lý không.",
+    "needsAttention": "Cần bạn chú ý",
+    "noAction": "Không cần làm gì",
+    "keyFacts": "Thông tin chính"
+  }
+}

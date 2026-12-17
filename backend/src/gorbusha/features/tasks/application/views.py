@@ -232,7 +232,12 @@ def may_delete(record: CardFacts, viewer: UUID, roles: Mapping[UUID, WorkspaceRo
     return roles.get(record.org_id) in MANAGERS
 
 
-def card_of(record: CardFacts, viewer: UUID, context: ViewContext) -> CardView:
+def card_of(
+    record: CardFacts,
+    viewer: UUID,
+    context: ViewContext,
+    values: Mapping[UUID, StickerValue] | None = None,
+) -> CardView:
     """The card of a task for this reader."""
     return CardView(
         id=record.id,
@@ -248,6 +253,7 @@ def card_of(record: CardFacts, viewer: UUID, context: ViewContext) -> CardView:
         can_delete=may_delete(record, viewer, context.roles),
         counts=context.counts.get(record.id, NONE_COUNTED),
         cover=_cover(record, context),
+        values=values if values is not None else {},
         clocks=clocks_of(record),
         source_chat=chat_line_of(record),
     )

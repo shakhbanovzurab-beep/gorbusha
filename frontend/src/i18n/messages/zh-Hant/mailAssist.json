@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "摘要這段對話",
+    "reading": "Leo 正在閱讀這封郵件…",
+    "notRead": "Leo 還沒有讀過這封郵件。",
+    "readNow": "立即閱讀",
+    "byRules": "未使用模型",
+    "triage": {
+      "needs_you": "需要你處理",
+      "fyi": "供你參考",
+      "low": "可以再等"
+    },
+    "urgency": {
+      "high": "緊急",
+      "medium": "這幾天內",
+      "low": "不急"
+    },
+    "labels": {
+      "why": "原因：",
+      "action": "該怎麼做：",
+      "consequence": "如果忽略：",
+      "tasks": "任務",
+      "facts": "重點",
+      "questions": "問你的問題：",
+      "myCommitments": "你承諾過：",
+      "theirCommitments": "對方承諾過："
+    },
+    "facts": {
+      "date": "日期",
+      "amount": "金額",
+      "deadline": "截止日期",
+      "condition": "條件",
+      "contact": "聯絡人",
+      "document": "文件"
+    },
+    "rules": {
+      "rule_outgoing": "你自己寄出的郵件",
+      "rule_bulk": "群發郵件或通知",
+      "rule_sender_dismissed": "你曾將這位寄件者的郵件標示為不重要",
+      "rule_copied": "你是副本收件者",
+      "rule_answered": "你已經回覆過",
+      "rule_known_correspondent": "你曾寄信給這位寄件者",
+      "rule_direct": "寄給你的郵件"
+    },
+    "limits": {
+      "consent_required": "Leo 需要你同意將資料傳到國外處理（設定 › 隱私權）。",
+      "model_role_unconfigured": "Leo 的模型還沒有設定。",
+      "token_limit": "Leo 這段期間的上限已用完。",
+      "model_failed": "Leo 的模型沒有回應。",
+      "daily_cap": "Leo 今天可閱讀的郵件數量已達上限。",
+      "answer_truncated": "Leo 的回覆太長。",
+      "invalid_answer": "無法讀取 Leo 的回覆。",
+      "unknown": "Leo 的模型無法使用。"
+    },
+    "limitsShort": {
+      "leo_consent_required": "Leo 需要你同意將資料傳到國外處理。",
+      "leo_model_role_unconfigured": "Leo 的模型還沒有設定。",
+      "leo_token_limit": "Leo 這段期間的上限已用完。",
+      "leo_model_failed": "Leo 的模型沒有回應。請再試一次。",
+      "leo_answer_truncated": "這段文字對 Leo 來說太長。",
+      "leo_invalid_answer": "無法讀取 Leo 的回覆。請再試一次。"
+    },
+    "done": "完成",
+    "undo": "復原",
+    "doneNote": "已標示為完成。",
+    "snooze": "延後提醒",
+    "snoozedNote": "已延後提醒。",
+    "snoozeUntil": {
+      "hours": "3 小時後",
+      "tomorrow": "到明天 9:00",
+      "nextWeek": "到下週一 9:00"
+    },
+    "dismiss": "不重要",
+    "dismissed": "Leo 之後處理這位寄件者的郵件時會列入考量。",
+    "confirm": "這很重要",
+    "toTask": "建立任務",
+    "taskFrom": "來自 {sender} 的郵件「{subject}」",
+    "taskCreated": "已建立任務",
+    "failed": "無法完成。請再試一次。",
+    "replyWithLeo": "用 Leo 回覆",
+    "replyModes": "Leo 該怎麼回覆？",
+    "writing": "Leo 正在撰寫…",
+    "draftReady": "Leo 的回覆已在草稿中。傳送前請檢查。",
+    "modes": {
+      "my_style": "用我的風格",
+      "short": "簡短",
+      "detailed": "詳細",
+      "formal": "正式",
+      "friendly": "親切",
+      "business": "商務",
+      "softer": "柔和",
+      "confident": "更有自信"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "改寫",
+      "fix": "修正拼字與文法",
+      "structure": "改善結構",
+      "formal": "更正式",
+      "friendly": "更親切",
+      "business": "更有商務風格",
+      "softer": "更柔和",
+      "confident": "更有自信",
+      "shorter": "更短",
+      "longer": "更長",
+      "translate": "翻譯"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "Leo 需要你同意將資料傳到國外處理。請在「設定 › 隱私權」中開啟。",
+    "leo_model_role_unconfigured": "Leo 的模型還沒有設定。請聯絡管理員。",
+    "leo_token_limit": "Leo 這段期間的上限已用完。",
+    "leo_model_failed": "Leo 的模型沒有回應。請一分鐘後再試一次。",
+    "leo_answer_truncated": "對話太長，無法用一則回覆完整回答。",
+    "leo_invalid_answer": "無法讀取 Leo 的回覆。請再試一次。",
+    "document_unreadable": "Leo 無法讀取這個檔案中的文字。",
+    "document_too_large": "這個檔案對 Leo 來說太大。",
+    "unknown": "Leo 無法回覆。請再試一次。"
+  },
+  "analysis": {
+    "title": "對話摘要",
+    "description": "Leo 在整段對話中找到的內容。",
+    "agreements": "承諾",
+    "openQuestions": "待解決的問題",
+    "tasks": "任務與承諾",
+    "facts": "日期、金額與條件",
+    "conflicts": "矛盾之處",
+    "documentDescription": "文件說了什麼，以及是否需要你處理。",
+    "needsAttention": "需要你留意",
+    "noAction": "不需採取行動",
+    "keyFacts": "重要資訊"
+  }
+}

@@ -4,6 +4,8 @@ import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from sqlalchemy import select
+
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -263,3 +265,31 @@ async def test_the_store_runner_reads_the_market_and_refuses_writes(
     assert market.rows == [[2]]
     assert write.error is not None
     assert internal.error == "table_not_allowed"
+
+
+async def test_a_data_modifying_cte_is_refused_for_read_only_callers(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    org = await seed(db)
+    store = StoreSqlRunner(db.transactions)
+    leo = SqlRunner(db.transactions, writes=False)
+    store_write = await store.run(
+        org,
+        f"WITH x AS (UPDATE organizations SET name = 'hacked' WHERE id = '{org}' RETURNING id) "  # noqa: S608  # nosec B608
+        "SELECT * FROM x",
+    )
+    leo_write = await leo.run(
+        org,
+        "WITH x AS (UPDATE catalog_products SET name = 'hacked' RETURNING id) SELECT * FROM x",
+    )
+    function = await store.run(
+        org,
+        f"SELECT * FROM workspaces_public_owners(ARRAY['{org}']::uuid[])",  # noqa: S608  # nosec B608
+    )
+    async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
+        name = await session.scalar(select(Organization.name).where(Organization.id == org))
+    assert store_write.error == "statement_not_allowed"
+    assert leo_write.error == "statement_not_allowed"
+    assert function.error == "function_not_allowed"
+    assert name == "Supplier"

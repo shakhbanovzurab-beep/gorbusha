@@ -17,6 +17,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 from gorbusha.features.workspaces.domain.accounts import AccountStatus
 
 TOOLSET: Final = "stores"
@@ -86,6 +87,19 @@ def stores_tools(
             status = None if arguments.status is None else AccountStatus(arguments.status)
         except ValueError:
             return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="status")
+        reader = ports.get(ACCOUNT_READER)
+        async with transactions.begin(context.scope, read_only=True) as session:
+            org_id = context.scope.org_id
+            if org_id is not None:
+                account = await reader.account(session, org_id)
+                allowed = account is not None and account.kind is AccountKind.SUPPLIER
+            elif context.scope.user_id is not None:
+                memberships = await reader.memberships(session, context.scope.user_id)
+                allowed = any(item.kind is AccountKind.SUPPLIER for item in memberships)
+            else:
+                allowed = False
+        if not allowed:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         found = await directory.page(
             PageRequest(arguments.limit),
             query=arguments.query,

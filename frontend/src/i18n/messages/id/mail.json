@@ -10,94 +10,158 @@
   },
   "nav": {
     "inbox": "Kotak masuk",
-    "priority": "Prioritas",
-    "drafts": "Draf",
+    "waiting": "Menunggu Anda",
+    "important": "Penting",
+    "unread": "Belum dibaca",
     "sent": "Terkirim",
-    "spam": "Spam",
+    "drafts": "Draf",
     "archive": "Arsip",
+    "attachments": "Lampiran",
+    "spam": "Spam",
     "trash": "Sampah"
   },
   "sidebar": {
-    "newEmail": "Email baru",
-    "folders": "Folder"
+    "newEmail": "Email baru"
   },
-  "accounts": {
-    "switchTo": "Beralih ke {name}",
-    "menu": "Menu akun",
-    "title": "Akun",
-    "add": "Tambahkan akun",
-    "manage": "Kelola akun",
-    "settings": "Pengaturan akun",
-    "signOut": "Keluar"
+  "mailbox": {
+    "provisioning": "Kotak surat sedang disiapkan",
+    "failed": "Kotak surat tidak tersedia"
   },
-  "inbox": {
-    "filter": "Filter email",
-    "refresh": "Muat ulang kotak masuk",
-    "noSelection": "Tidak ada email yang dipilih",
-    "needsYou": "Perlu Anda",
-    "allMail": "Semua email",
-    "pinnedGroup": "Disematkan ({count, number})",
-    "inboxGroup": "Kotak masuk ({count, number})",
-    "unreadOnly": "Hanya belum dibaca",
-    "empty": "Tidak ada pesan"
+  "search": {
+    "placeholder": "Cari email",
+    "clear": "Hapus pencarian",
+    "filters": "Filter pencarian",
+    "sender": "Dari",
+    "recipient": "Kepada",
+    "subject": "Subjek",
+    "after": "Dari tanggal",
+    "before": "Sampai tanggal",
+    "attachments": "Dengan lampiran",
+    "unread": "Hanya belum dibaca",
+    "important": "Hanya penting",
+    "reset": "Atur ulang",
+    "apply": "Terapkan"
   },
-  "reader": {
-    "drawerTitle": "Email",
-    "drawerDescription": "Baca email yang dipilih",
-    "to": "Kepada: <names>{list}</names>",
-    "cc": "Cc: <names>{list}</names>",
-    "attachments": "Lampiran ({count, number})"
+  "list": {
+    "label": "Email",
+    "selectAll": "Pilih semua",
+    "select": "Pilih “{subject}”",
+    "refresh": "Periksa email baru",
+    "syncFailed": "Tidak dapat menghubungi server email. Email baru akan masuk setelah koneksi kembali.",
+    "readAll": "Tandai semua sudah dibaca",
+    "selected": "{count, plural, other {# dipilih}}",
+    "count": "{count, plural, other {# email}}",
+    "threads": "{count, plural, other {# percakapan}}",
+    "empty": "Belum ada email di sini",
+    "emptyHint": "Email baru akan muncul di sini dengan sendirinya.",
+    "loadFailed": "Tidak dapat memuat email",
+    "retry": "Coba lagi",
+    "unread": "Belum dibaca",
+    "needsYou": "Menunggu Anda",
+    "hasFiles": "Ada lampiran",
+    "noSubject": "(tanpa subjek)",
+    "star": "Tandai penting",
+    "unstar": "Hapus dari penting",
+    "groups": {
+      "today": "Hari ini",
+      "yesterday": "Kemarin",
+      "week": "Minggu ini",
+      "month": "Bulan ini",
+      "earlier": "Lebih awal"
+    }
   },
-  "toolbar": {
-    "close": "Tutup email",
-    "previous": "Email sebelumnya",
-    "next": "Email berikutnya",
-    "pin": "Sematkan percakapan",
-    "reply": "Balas",
-    "more": "Tindakan lainnya",
-    "replyAll": "Balas semua",
-    "forward": "Teruskan",
-    "addLabel": "Tambahkan label"
-  },
-  "menu": {
+  "actions": {
+    "back": "Kembali ke daftar",
+    "archive": "Arsipkan",
+    "toInbox": "Pindahkan ke Kotak masuk",
+    "spam": "Pindahkan ke spam",
+    "delete": "Hapus",
     "markRead": "Tandai sudah dibaca",
     "markUnread": "Tandai belum dibaca",
-    "pin": "Sematkan di atas",
-    "unpin": "Lepas sematan",
-    "markPriority": "Tandai sebagai prioritas",
-    "removePriority": "Hapus dari Prioritas",
-    "labels": "Label",
+    "star": "Tandai penting",
+    "unstar": "Hapus dari penting",
+    "label": "Label",
+    "noLabels": "Belum ada label",
+    "moveTo": "Pindahkan ke folder",
     "copySender": "Salin alamat pengirim",
-    "archive": "Arsipkan",
-    "trash": "Pindahkan ke sampah",
-    "spam": "Pindahkan ke spam"
+    "copied": "Alamat disalin",
+    "copyFailed": "Tidak dapat menyalin alamat"
   },
-  "replyBar": {
-    "placeholder": "Balas ke {name}…",
-    "label": "Balas ke {name}",
-    "addEmoji": "Tambahkan emoji",
-    "attachFile": "Lampirkan file",
-    "send": "Kirim"
+  "reader": {
+    "noSelection": "Pilih email untuk dibaca",
+    "noSubject": "(tanpa subjek)",
+    "to": "Kepada: {list}",
+    "cc": "Cc: {list}",
+    "expand": "Tampilkan email",
+    "collapse": "Sembunyikan email",
+    "reply": "Balas",
+    "replyAll": "Balas semua",
+    "forward": "Teruskan",
+    "replyPlaceholder": "Balas email…",
+    "composeFailed": "Tidak dapat membuka jendela tulis. Coba lagi.",
+    "quoteHeader": "Pada {date}, {sender} menulis:",
+    "quote": "•••",
+    "body": "Email: {subject}",
+    "imagesBlocked": "{count, plural, other {# gambar dari internet disembunyikan untuk melindungi privasi Anda.}}",
+    "showImages": "Tampilkan gambar",
+    "attachments": "{count, plural, other {# lampiran}}",
+    "download": "Unduh {name}",
+    "analyse": "Tanya Leo tentang {name}"
+  },
+  "labels": {
+    "title": "Label",
+    "create": "Label baru",
+    "edit": "Edit label",
+    "delete": "Hapus label",
+    "empty": "Belum ada label",
+    "name": "Nama",
+    "color": "Warna",
+    "colors": {
+      "gray": "Abu-abu",
+      "red": "Merah",
+      "orange": "Oranye",
+      "yellow": "Kuning",
+      "green": "Hijau",
+      "teal": "Hijau kebiruan",
+      "blue": "Biru",
+      "violet": "Ungu",
+      "pink": "Merah muda"
+    }
+  },
+  "folders": {
+    "title": "Folder",
+    "create": "Folder baru",
+    "createAction": "Buat",
+    "rename": "Ganti nama folder",
+    "renameAction": "Ganti nama",
+    "delete": "Hapus folder",
+    "empty": "Belum ada folder milik Anda"
+  },
+  "drafts": {
+    "draft": "Draf",
+    "noRecipients": "(tanpa penerima)",
+    "noSubject": "(tanpa subjek)",
+    "delete": "Hapus draf",
+    "empty": "Belum ada draf",
+    "openFailed": "Tidak dapat membuka draf",
+    "deleteFailed": "Tidak dapat menghapus draf"
+  },
+  "waiting": {
+    "intro": "{count, plural, other {Leo menemukan # email yang memerlukan Anda. Tandai selesai, tunda, atau hapus dari daftar.}}",
+    "reply": "Menunggu jawaban Anda",
+    "promises": "Janji Anda",
+    "emptyTitle": "Belum ada yang menunggu Anda",
+    "emptyHint": "Leo membaca email baru dan membawa ke sini hal yang memerlukan jawaban, keputusan, atau tindakan Anda."
   },
   "toasts": {
-    "senderCopied": "{email} disalin",
-    "senderCopyFailed": "Tidak dapat menyalin alamat",
-    "replySent": "Balasan terkirim ke {name}",
-    "archived": "{count, plural, other {# email diarsipkan}}",
-    "moved": "{folder, select, inbox {“{subject}” dipindahkan ke Kotak masuk} drafts {“{subject}” dipindahkan ke Draf} sent {“{subject}” dipindahkan ke Terkirim} archive {“{subject}” dipindahkan ke Arsip} trash {“{subject}” dipindahkan ke Sampah} other {“{subject}” dipindahkan}}",
-    "sendFailed": "Pesan tidak terkirim. Periksa koneksi ke server email.",
-    "actionFailed": "Tidak berhasil. Coba lagi."
-  },
-  "compose": {
-    "title": "Email baru",
-    "to": "Kepada",
-    "cc": "Cc",
-    "subject": "Subjek",
-    "body": "Tulis pesan…",
-    "send": "Kirim",
-    "sent": "Email terkirim",
-    "failed": "Isi penerima, subjek, dan pesan",
-    "removeAttachment": "Hapus {name}"
+    "actionFailed": "Tidak dapat melakukan itu. Coba lagi.",
+    "moved": "{count, plural, other {# email dipindahkan ke “{folder}”}}",
+    "deleted": "{count, plural, other {# email dihapus}}",
+    "labelDeleted": "Label dihapus",
+    "folderDeleted": "Folder dihapus",
+    "nameTaken": "Nama itu sudah dipakai",
+    "folderHasSubfolders": "Hapus atau pindahkan subfolder terlebih dahulu",
+    "folderMoveIntoItself": "Folder tidak dapat dipindahkan ke dalam dirinya sendiri atau ke subfoldernya"
   },
   "title": "Email"
 }

@@ -3,6 +3,7 @@
 import uuid
 from collections.abc import Sequence
 from typing import Any, cast
+from uuid import UUID
 
 import pytest
 from cryptography.fernet import Fernet
@@ -34,9 +35,15 @@ from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderPage, OpenOrders
 from gorbusha.features.shop_bot.contracts.bot import BotCommand
-from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER, AccountKind, Viewer
+from gorbusha.features.workspaces.contracts import (
+    ACCOUNT_READER,
+    PUBLIC_ACCOUNT_READER,
+    AccountKind,
+    Viewer,
+)
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.features.catalog.test_market import row, seed_supplier
+from tests.harness.connections import fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -135,9 +142,13 @@ def access(org: uuid.UUID, user: uuid.UUID) -> ApiAccess:
 async def test_a_bot_connects_runs_a_command_and_disconnects(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    del run_slot
     supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
-    user = uuid.uuid4()
+    owner = await fetch_value(
+        run_slot.claimed.connection,
+        "SELECT user_id FROM memberships WHERE org_id = %s",
+        (str(supplier),),
+    )
+    user = UUID(str(owner))
     ports = PortDirectory()
     ports.install(
         [
@@ -145,6 +156,7 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
                 OpenCatalogService(db.transactions, EventOutbox(EventTypes(CATALOG_EVENTS)))
             ),
             PUBLIC_ACCOUNT_READER.bind(AccountDirectory()),
+            ACCOUNT_READER.bind(AccountDirectory()),
         ]
     )
     bot = Bot()
@@ -179,7 +191,11 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
         bot.webhook[2],
         {
             "update_id": 2,
-            "message": {"chat": {"id": 42}, "text": "/price APL-15 70000"},
+            "message": {
+                "chat": {"id": 42, "type": "private"},
+                "from": {"id": 7},
+                "text": "/price APL-15 70000",
+            },
         },
     )
     bot.reset_menu()
@@ -240,7 +256,6 @@ async def test_commands_follow_the_account_kind() -> None:
 async def test_the_playground_runs_a_read_and_writes_the_log(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    del run_slot
     supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     user = uuid.uuid4()
     ports = PortDirectory()

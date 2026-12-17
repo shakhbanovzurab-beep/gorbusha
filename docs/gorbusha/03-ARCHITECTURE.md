@@ -225,7 +225,7 @@ search later needs embeddings, use PostgreSQL `pgvector` in the home rather than
 One image, one application, four roles:
 
 - `api` — serves HTTP and the messaging WS; pool 10 for the EU home;
-- `ws` — optional split of the WS gateway if messaging load grows; pool 2;
+- `ws` — optional split of the WS gateway if messaging load grows; pool 10;
 - `workers` — all queues; pool 5 for the EU home;
 - `scheduler` — one process, enqueues only; pool 2.
 

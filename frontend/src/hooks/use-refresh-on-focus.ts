@@ -9,8 +9,13 @@ export function useRefreshOnFocus(refresh: () => void) {
   }, [refresh]);
 
   useEffect(() => {
+    let last = 0;
     const run = () => {
-      if (document.visibilityState === "visible") current.current();
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - last < 250) return;
+      last = now;
+      current.current();
     };
     window.addEventListener("focus", run);
     document.addEventListener("visibilitychange", run);

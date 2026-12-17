@@ -1,6 +1,6 @@
 """Leo's `inventory` toolset bound to the store's goods (ADR 0098 package 4).
 
-The goods are read as «Мои товары» builds them; a change names a bought good by its platform
+The goods are read as "My products" builds them; a change names a bought good by its platform
 product and a manual item by its row. A wanted number of units on hand becomes the stock
 correction the page keeps — on hand = bought - sold + correction for a bought good, correction -
 sold for a manual item — and only the fields named change, so a bought good's own retail price

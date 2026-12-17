@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "Buat ringkasan percakapan",
+    "reading": "Leo sedang membaca email ini…",
+    "notRead": "Leo belum membaca email ini.",
+    "readNow": "Baca sekarang",
+    "byRules": "Tanpa model",
+    "triage": {
+      "needs_you": "Perlu Anda",
+      "fyi": "Sekadar info",
+      "low": "Bisa menunggu"
+    },
+    "urgency": {
+      "high": "Mendesak",
+      "medium": "Dalam beberapa hari",
+      "low": "Tidak terburu-buru"
+    },
+    "labels": {
+      "why": "Alasan:",
+      "action": "Yang perlu dilakukan:",
+      "consequence": "Jika diabaikan:",
+      "tasks": "Tugas",
+      "facts": "Fakta penting",
+      "questions": "Pertanyaan untuk Anda:",
+      "myCommitments": "Anda berjanji:",
+      "theirCommitments": "Mereka berjanji:"
+    },
+    "facts": {
+      "date": "Tanggal",
+      "amount": "Jumlah",
+      "deadline": "Tenggat",
+      "condition": "Kondisi",
+      "contact": "Kontak",
+      "document": "Dokumen"
+    },
+    "rules": {
+      "rule_outgoing": "Email Anda sendiri",
+      "rule_bulk": "Email massal atau notifikasi",
+      "rule_sender_dismissed": "Anda menandai email pengirim ini sebagai tidak penting",
+      "rule_copied": "Anda ada di Cc",
+      "rule_answered": "Anda sudah membalas",
+      "rule_known_correspondent": "Pengirim yang sering Anda kirimi email",
+      "rule_direct": "Dikirim langsung kepada Anda"
+    },
+    "limits": {
+      "consent_required": "Leo memerlukan persetujuan Anda untuk memproses data di luar negeri (Pengaturan › Privasi).",
+      "model_role_unconfigured": "Model Leo belum diatur.",
+      "token_limit": "Batas Leo untuk periode ini sudah habis.",
+      "model_failed": "Model Leo tidak menjawab.",
+      "daily_cap": "Leo sudah membaca jumlah maksimum email untuk hari ini.",
+      "answer_truncated": "Jawaban Leo terlalu panjang.",
+      "invalid_answer": "Jawaban Leo tidak dapat dibaca.",
+      "unknown": "Model Leo tidak tersedia."
+    },
+    "limitsShort": {
+      "leo_consent_required": "Leo memerlukan persetujuan Anda untuk memproses data di luar negeri.",
+      "leo_model_role_unconfigured": "Model Leo belum diatur.",
+      "leo_token_limit": "Batas Leo untuk periode ini sudah habis.",
+      "leo_model_failed": "Model Leo tidak menjawab. Coba lagi.",
+      "leo_answer_truncated": "Teks terlalu panjang untuk Leo.",
+      "leo_invalid_answer": "Jawaban Leo tidak dapat dibaca. Coba lagi."
+    },
+    "done": "Selesai",
+    "undo": "Urungkan",
+    "doneNote": "Ditandai selesai.",
+    "snooze": "Tunda",
+    "snoozedNote": "Ditunda.",
+    "snoozeUntil": {
+      "hours": "Selama 3 jam",
+      "tomorrow": "Sampai besok, pukul 9:00",
+      "nextWeek": "Sampai Senin, pukul 9:00"
+    },
+    "dismiss": "Tidak penting",
+    "dismissed": "Leo akan mempertimbangkan ini untuk email pengirim ini.",
+    "confirm": "Ini penting",
+    "toTask": "Buat tugas",
+    "taskFrom": "Dari email “{subject}” oleh {sender}",
+    "taskCreated": "Tugas dibuat",
+    "failed": "Terjadi kendala. Coba lagi.",
+    "replyWithLeo": "Balas dengan Leo",
+    "replyModes": "Bagaimana Leo harus membalas?",
+    "writing": "Leo sedang menulis…",
+    "draftReady": "Balasan Leo ada di draf. Periksa sebelum mengirim.",
+    "modes": {
+      "my_style": "Dengan gaya Anda",
+      "short": "Singkat",
+      "detailed": "Terperinci",
+      "formal": "Formal",
+      "friendly": "Ramah",
+      "business": "Profesional",
+      "softer": "Lebih lembut",
+      "confident": "Lebih percaya diri"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "Ubah kalimat",
+      "fix": "Perbaiki ejaan dan tata bahasa",
+      "structure": "Perbaiki struktur",
+      "formal": "Lebih formal",
+      "friendly": "Lebih ramah",
+      "business": "Lebih profesional",
+      "softer": "Lebih lembut",
+      "confident": "Lebih percaya diri",
+      "shorter": "Lebih singkat",
+      "longer": "Lebih panjang",
+      "translate": "Terjemahkan"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "Leo memerlukan persetujuan Anda untuk memproses data di luar negeri. Aktifkan di Pengaturan › Privasi.",
+    "leo_model_role_unconfigured": "Model Leo belum diatur. Tanyakan kepada administrator.",
+    "leo_token_limit": "Batas Leo untuk periode ini sudah habis.",
+    "leo_model_failed": "Model Leo tidak menjawab. Coba lagi dalam satu menit.",
+    "leo_answer_truncated": "Percakapan terlalu panjang untuk satu jawaban.",
+    "leo_invalid_answer": "Jawaban Leo tidak dapat dibaca. Coba lagi.",
+    "document_unreadable": "Leo tidak dapat membaca teks file ini.",
+    "document_too_large": "File terlalu besar untuk Leo.",
+    "unknown": "Leo tidak dapat menjawab. Coba lagi."
+  },
+  "analysis": {
+    "title": "Ringkasan percakapan",
+    "description": "Apa yang Leo temukan di seluruh percakapan.",
+    "agreements": "Kesepakatan",
+    "openQuestions": "Pertanyaan terbuka",
+    "tasks": "Tugas dan janji",
+    "facts": "Tanggal, jumlah, dan kondisi",
+    "conflicts": "Kontradiksi",
+    "documentDescription": "Apa isi dokumen dan apakah Anda perlu menindaklanjutinya.",
+    "needsAttention": "Perlu perhatian Anda",
+    "noAction": "Tidak perlu tindakan",
+    "keyFacts": "Informasi penting"
+  }
+}

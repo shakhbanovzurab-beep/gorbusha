@@ -258,7 +258,7 @@ async def recording_bench(
             ACCESS_POLICY.bind(WorkspaceAccessPolicy(OUTBOX, WorkspaceAuditLog())),
             UPLOADS.bind(UploadClaims()),
             MINUTES_ALLOWANCE.bind(minutes),
-            CONSENT_READER.bind(Consents()),
+            CONSENT_READER.bind(Consents(everyone=True)),
             ACCOUNT_PROFILE_READER.bind(languages),
         ]
     )

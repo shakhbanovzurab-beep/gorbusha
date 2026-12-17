@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Opensource-e-mailclient",
-    "description": "Een opensource-e-mailclient om door je inbox te navigeren en berichten te zoeken, lezen, beantwoorden en archiveren."
+    "title": "Open-source-e-mailclient",
+    "description": "Een open-source-e-mailclient om door je inbox te bladeren en berichten te zoeken, lezen, beantwoorden en archiveren."
   },
   "preview": {
     "title": "Voorbeeld van e-mail",
@@ -10,94 +10,158 @@
   },
   "nav": {
     "inbox": "Inbox",
-    "priority": "Prioriteit",
-    "drafts": "Concepten",
+    "waiting": "Wacht op jou",
+    "important": "Belangrijk",
+    "unread": "Ongelezen",
     "sent": "Verzonden",
-    "spam": "Spam",
+    "drafts": "Concepten",
     "archive": "Archief",
+    "attachments": "Bijlagen",
+    "spam": "Spam",
     "trash": "Prullenbak"
   },
   "sidebar": {
-    "newEmail": "Nieuwe e-mail",
-    "folders": "Mappen"
+    "newEmail": "Nieuwe e-mail"
   },
-  "accounts": {
-    "switchTo": "Overschakelen naar {name}",
-    "menu": "Accountmenu",
-    "title": "Accounts",
-    "add": "Account toevoegen",
-    "manage": "Accounts beheren",
-    "settings": "Accountinstellingen",
-    "signOut": "Uitloggen"
+  "mailbox": {
+    "provisioning": "De mailbox wordt ingesteld",
+    "failed": "De mailbox is niet beschikbaar"
   },
-  "inbox": {
-    "filter": "E-mail filteren",
-    "refresh": "Inbox vernieuwen",
-    "noSelection": "Geen e-mail geselecteerd",
+  "search": {
+    "placeholder": "E-mail zoeken",
+    "clear": "Zoekopdracht wissen",
+    "filters": "Zoekfilters",
+    "sender": "Van",
+    "recipient": "Aan",
+    "subject": "Onderwerp",
+    "after": "Vanaf datum",
+    "before": "Tot datum",
+    "attachments": "Met bijlagen",
+    "unread": "Alleen ongelezen",
+    "important": "Alleen belangrijk",
+    "reset": "Wissen",
+    "apply": "Toepassen"
+  },
+  "list": {
+    "label": "E-mails",
+    "selectAll": "Alles selecteren",
+    "select": "‘{subject}’ selecteren",
+    "refresh": "Controleren op nieuwe e-mail",
+    "syncFailed": "Kan de mailserver niet bereiken. Nieuwe e-mail arriveert zodra de verbinding weer werkt.",
+    "readAll": "Alles als gelezen markeren",
+    "selected": "{count, plural, one {# geselecteerd} other {# geselecteerd}}",
+    "count": "{count, plural, one {# e-mail} other {# e-mails}}",
+    "threads": "{count, plural, one {# gesprek} other {# gesprekken}}",
+    "empty": "Nog geen e-mails",
+    "emptyHint": "Nieuwe e-mails verschijnen hier vanzelf.",
+    "loadFailed": "Kan de e-mails niet laden",
+    "retry": "Opnieuw proberen",
+    "unread": "Ongelezen",
     "needsYou": "Wacht op jou",
-    "allMail": "Alle e-mail",
-    "pinnedGroup": "Vastgezet ({count, number})",
-    "inboxGroup": "In de inbox ({count, number})",
-    "unreadOnly": "Alleen ongelezen",
-    "empty": "Geen berichten"
+    "hasFiles": "Heeft bijlagen",
+    "noSubject": "(geen onderwerp)",
+    "star": "Als belangrijk markeren",
+    "unstar": "Uit belangrijk verwijderen",
+    "groups": {
+      "today": "Vandaag",
+      "yesterday": "Gisteren",
+      "week": "Deze week",
+      "month": "Deze maand",
+      "earlier": "Eerder"
+    }
+  },
+  "actions": {
+    "back": "Terug naar de lijst",
+    "archive": "Archiveren",
+    "toInbox": "Naar Inbox verplaatsen",
+    "spam": "Naar spam verplaatsen",
+    "delete": "Verwijderen",
+    "markRead": "Als gelezen markeren",
+    "markUnread": "Als ongelezen markeren",
+    "star": "Als belangrijk markeren",
+    "unstar": "Uit belangrijk verwijderen",
+    "label": "Labels",
+    "noLabels": "Nog geen labels",
+    "moveTo": "Naar map verplaatsen",
+    "copySender": "Adres van afzender kopiëren",
+    "copied": "Adres gekopieerd",
+    "copyFailed": "Kan het adres niet kopiëren"
   },
   "reader": {
-    "drawerTitle": "E-mail",
-    "drawerDescription": "De geselecteerde e-mail lezen",
-    "to": "Aan: <names>{list}</names>",
-    "cc": "Cc: <names>{list}</names>",
-    "attachments": "Bijlagen ({count, number})"
-  },
-  "toolbar": {
-    "close": "E-mail sluiten",
-    "previous": "Vorige e-mail",
-    "next": "Volgende e-mail",
-    "pin": "Gesprek vastzetten",
+    "noSelection": "Selecteer een e-mail om deze te lezen",
+    "noSubject": "(geen onderwerp)",
+    "to": "Aan: {list}",
+    "cc": "Cc: {list}",
+    "expand": "De e-mail tonen",
+    "collapse": "De e-mail verbergen",
     "reply": "Beantwoorden",
-    "more": "Meer acties",
     "replyAll": "Allen beantwoorden",
     "forward": "Doorsturen",
-    "addLabel": "Label toevoegen"
+    "replyPlaceholder": "De e-mail beantwoorden…",
+    "composeFailed": "Kan het opstelvenster niet openen. Probeer het opnieuw.",
+    "quoteHeader": "Op {date} schreef {sender}:",
+    "quote": "•••",
+    "body": "E-mail: {subject}",
+    "imagesBlocked": "{count, plural, one {# afbeelding van internet is verborgen om je privacy te beschermen.} other {# afbeeldingen van internet zijn verborgen om je privacy te beschermen.}}",
+    "showImages": "Afbeeldingen tonen",
+    "attachments": "{count, plural, one {# bijlage} other {# bijlagen}}",
+    "download": "{name} downloaden",
+    "analyse": "Vraag Leo over {name}"
   },
-  "menu": {
-    "markRead": "Markeren als gelezen",
-    "markUnread": "Markeren als ongelezen",
-    "pin": "Bovenaan vastzetten",
-    "unpin": "Losmaken",
-    "markPriority": "Markeren als prioriteit",
-    "removePriority": "Uit Prioriteit verwijderen",
-    "labels": "Labels",
-    "copySender": "Adres van afzender kopiëren",
-    "archive": "Archiveren",
-    "trash": "Naar prullenbak verplaatsen",
-    "spam": "Naar spam verplaatsen"
+  "labels": {
+    "title": "Labels",
+    "create": "Nieuw label",
+    "edit": "Label bewerken",
+    "delete": "Label verwijderen",
+    "empty": "Nog geen labels",
+    "name": "Naam",
+    "color": "Kleur",
+    "colors": {
+      "gray": "Grijs",
+      "red": "Rood",
+      "orange": "Oranje",
+      "yellow": "Geel",
+      "green": "Groen",
+      "teal": "Blauwgroen",
+      "blue": "Blauw",
+      "violet": "Violet",
+      "pink": "Roze"
+    }
   },
-  "replyBar": {
-    "placeholder": "{name} beantwoorden…",
-    "label": "{name} beantwoorden",
-    "addEmoji": "Emoji toevoegen",
-    "attachFile": "Bestand bijvoegen",
-    "send": "Versturen"
+  "folders": {
+    "title": "Mappen",
+    "create": "Nieuwe map",
+    "createAction": "Maken",
+    "rename": "Naam van map wijzigen",
+    "renameAction": "Naam wijzigen",
+    "delete": "Map verwijderen",
+    "empty": "Nog geen eigen mappen"
+  },
+  "drafts": {
+    "draft": "Concept",
+    "noRecipients": "(geen ontvangers)",
+    "noSubject": "(geen onderwerp)",
+    "delete": "Concept verwijderen",
+    "empty": "Nog geen concepten",
+    "openFailed": "Kan het concept niet openen",
+    "deleteFailed": "Kan het concept niet verwijderen"
+  },
+  "waiting": {
+    "intro": "{count, plural, one {Leo heeft # e-mail gevonden die op jou wacht. Markeer die als klaar, stel die uit of verwijder die uit de lijst.} other {Leo heeft # e-mails gevonden die op jou wachten. Markeer ze als klaar, stel ze uit of verwijder ze uit de lijst.}}",
+    "reply": "Wacht op je antwoord",
+    "promises": "Je afspraken",
+    "emptyTitle": "Er wacht niets op je",
+    "emptyHint": "Leo leest nieuwe e-mail en toont hier wat jouw antwoord, besluit of actie nodig heeft."
   },
   "toasts": {
-    "senderCopied": "{email} gekopieerd",
-    "senderCopyFailed": "Kan het adres niet kopiëren",
-    "replySent": "Antwoord verstuurd naar {name}",
-    "archived": "{count, plural, one {# e-mail gearchiveerd} other {# e-mails gearchiveerd}}",
-    "moved": "{folder, select, inbox {‘{subject}’ verplaatst naar Inbox} drafts {‘{subject}’ verplaatst naar Concepten} sent {‘{subject}’ verplaatst naar Verzonden} archive {‘{subject}’ verplaatst naar Archief} trash {‘{subject}’ verplaatst naar Prullenbak} other {‘{subject}’ verplaatst}}",
-    "sendFailed": "Het bericht is niet verzonden. Controleer de verbinding met de mailserver.",
-    "actionFailed": "Dat lukte niet. Probeer het opnieuw."
-  },
-  "compose": {
-    "title": "Nieuwe e-mail",
-    "to": "Aan",
-    "cc": "Cc",
-    "subject": "Onderwerp",
-    "body": "Schrijf een bericht…",
-    "send": "Verzenden",
-    "sent": "E-mail verzonden",
-    "failed": "Vul ontvanger, onderwerp en bericht in",
-    "removeAttachment": "{name} verwijderen"
+    "actionFailed": "Kan dit niet uitvoeren. Probeer het opnieuw.",
+    "moved": "{count, plural, one {E-mail verplaatst naar ‘{folder}’} other {# e-mails verplaatst naar ‘{folder}’}}",
+    "deleted": "{count, plural, one {E-mail verwijderd} other {# e-mails verwijderd}}",
+    "labelDeleted": "Label verwijderd",
+    "folderDeleted": "Map verwijderd",
+    "nameTaken": "Die naam is al in gebruik",
+    "folderHasSubfolders": "Verwijder of verplaats eerst de submappen",
+    "folderMoveIntoItself": "Een map kan niet naar zichzelf of naar een van zijn submappen worden verplaatst"
   },
   "title": "E-mail"
 }

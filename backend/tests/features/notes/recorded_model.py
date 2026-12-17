@@ -43,6 +43,8 @@ def _question(messages: list[tuple[str, str]]) -> tuple[str, int | None]:
     if system.startswith("You extract"):
         header = data.split("\n", 1)[0]
         return "window", int(header.removeprefix("Transcript, part ").split(" of ")[0])
+    if system.startswith("You build the mind map"):
+        return "map", None
     return ("merge" if system.startswith("You merge") else "summary"), None
 
 
@@ -75,6 +77,10 @@ class RecordedModel:
         self.asked.append(Asked(call, part, messages[-1][1] == ASK_AGAIN, messages))
         queue = self.answers.get((call, part)) or self.answers.get((call, None))
         if not queue:
+            if call == "map":
+                return chat_answer(
+                    '{"topics": []}', usage(len(json.dumps(messages)) // 4, 50, cost=0.0012)
+                )
             return httpx.Response(500, json={"error": {"message": f"no answer for {call}"}})
         answer = queue.pop(0) if len(queue) > 1 else queue[0]
         if isinstance(answer, int):

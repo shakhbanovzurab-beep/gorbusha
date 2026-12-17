@@ -22,12 +22,13 @@ from starlette.requests import ClientDisconnect
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
-from gorbusha.features.notes.application.recording_uploads import RecordingUploads, UploadRequest
+from gorbusha.features.notes.application.recording_uploads import RecordingUploads
 from gorbusha.features.notes.domain.recording_upload import (
     FILENAME_MAX,
     LEAD_MAX_MS,
     MAX_PART_BYTES,
     PART_TOO_LARGE,
+    UploadRequest,
     UploadState,
 )
 from gorbusha.features.notes.infrastructure.part_links import PartBody

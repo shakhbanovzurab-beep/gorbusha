@@ -126,17 +126,11 @@ class StoreDashboardReads:
             )
             purchased = 0
             if self._ports is not None:
-                order_rows = await self._ports.get(ORDERS_ANALYTICS).created_between(
+                purchased = await self._ports.get(ORDERS_ANALYTICS).purchased_units(
                     session,
+                    account_id,
                     self._business.midnight(window.start),
                     self._business.midnight(window.end + timedelta(days=1)),
-                )
-                purchased = sum(
-                    order.units
-                    for order in order_rows
-                    if order.store_org_id == account_id
-                    and order.supplier_org_id != account_id
-                    and order.status != "cancelled"
                 )
         return rows, purchased
 

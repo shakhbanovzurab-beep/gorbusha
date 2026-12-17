@@ -1,7 +1,7 @@
 """Column plans and the deterministic header reading of table sheets.
 
-A header cell is compared word by word, so `Наименование товара`, `Кол-во, шт` and
-`Цена опт, $` are understood: a field's phrase has to appear as whole words in the cell, the
+A header cell is compared word by word, so a product name, a quantity and a wholesale price
+header are understood: a field's phrase has to appear as whole words in the cell, the
 longest phrase wins, and a price column carries its meaning (purchase, wholesale, retail,
 pre-order or a bare `price`) and the currency its header prints.
 """

@@ -1,6 +1,6 @@
 """Leo's `inventory` toolset as the model sees it: the store's own goods (ADR 0098 package 4).
 
-A store's «Мои товары» are the goods it bought on the platform and the items it added by hand,
+A store's "My products" are the goods it bought on the platform and the items it added by hand,
 with their stock and the retail price it sells at; its markup prices every bought good that has
 no retail price of its own. Prices and stock are the store's own data, so changing them can be
 undone and Leo makes the change itself in a clean run; removing an item cannot, so it waits.

@@ -167,21 +167,40 @@ class MailChanges:
         folder_id: UUID,
         moved: dict[UUID, int | None],
     ) -> None:
+        targets_ids = [t.id for t in targets]
+        new_uids = {uid for uid in moved.values() if uid is not None}
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            taken = (
+                set(
+                    await session.scalars(
+                        select(Message.uid).where(
+                            Message.folder_id == folder_id, Message.uid.in_(new_uids)
+                        )
+                    )
+                )
+                if new_uids
+                else set()
+            )
+            rows = {
+                row.id: row
+                for row in await session.scalars(select(Message).where(Message.id.in_(targets_ids)))
+            }
+            losers: list[UUID] = []
+            now = datetime.now(UTC)
             for item in targets:
                 new_uid = moved.get(item.id)
-                taken = new_uid is not None and await session.scalar(
-                    select(Message.id).where(Message.folder_id == folder_id, Message.uid == new_uid)
-                )
-                row = await session.get(Message, item.id)
+                row = rows.get(item.id)
                 if row is None:
                     continue
-                if new_uid is None or taken:
+                if new_uid is None or new_uid in taken:
                     # Сервер не назвал новый UID (или его уже забрала синхронизация): письмо
                     # придёт в папку со следующим проходом, а эта строка уйдёт.
-                    await session.delete(row)
+                    losers.append(row.id)
                     continue
-                row.folder_id, row.uid, row.updated_at = folder_id, new_uid, datetime.now(UTC)
+                taken.add(new_uid)
+                row.folder_id, row.uid, row.updated_at = folder_id, new_uid, now
+            if losers:
+                await session.execute(delete(Message).where(Message.id.in_(losers)))
             await session.flush()
             for touched in {t.folder_id for t in targets} | {folder_id}:
                 await refresh_counts(session, org_id, touched)

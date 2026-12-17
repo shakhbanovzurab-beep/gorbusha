@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends, Header
 from starlette.requests import Request
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.media.avatars import MAX_AVATAR_BYTES
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
@@ -15,14 +14,11 @@ from gorbusha.features.workspaces.application.account_profiles import (
     StoreProfilePatch,
     SupplierProfilePatch,
 )
-from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.portal import Portal
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.application.team import Team
 from gorbusha.features.workspaces.channels.http.account_bodies import (
     AccountNamePatch,
-    NewAccountBody,
-    NewAccountView,
     PortalAccessView,
     StoreProfilePatchIn,
     SupplierMinOrderPatch,
@@ -34,8 +30,9 @@ from gorbusha.features.workspaces.channels.http.account_views import AccountView
 from gorbusha.features.workspaces.channels.http.store_directory_routes import (
     store_directory_routes,
 )
-from gorbusha.features.workspaces.contracts import AccountFacts, AccountKind
+from gorbusha.features.workspaces.contracts import AccountFacts
 from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATARS
+from gorbusha.features.workspaces.domain.accounts import Permission
 
 PortalRoleHeader = Annotated[str | None, Header(alias="X-Portal-Role")]
 
@@ -54,15 +51,14 @@ AVATAR_BODY = {
 def build_accounts_router(
     portal: Portal,
     team: Team,
-    lifecycle: Lifecycle,
     directories: StoreDirectory,
     ports: PortDirectory,
 ) -> APIRouter:
     """The portal role, the current account, its team and the platform's stores."""
     router = APIRouter(prefix="/v1", tags=["accounts"])
     _account_read_routes(router, portal, team, ports)
-    store_directory_routes(router, directories, ports)
-    _account_write_routes(router, lifecycle, team, ports)
+    store_directory_routes(router, directories, team, ports)
+    _account_write_routes(router, team, ports)
     return router
 
 
@@ -98,25 +94,8 @@ def _account_read_routes(
         return ToolModulesView(modules=await team.tool_modules(person, portal_role))
 
 
-def _account_write_routes(
-    router: APIRouter, lifecycle: Lifecycle, team: Team, ports: PortDirectory
-) -> None:
+def _account_write_routes(router: APIRouter, team: Team, ports: PortDirectory) -> None:
     person_dependency = bearer_principal(ports)
-
-    @router.post("/accounts", status_code=201)
-    async def create_account(
-        person: Annotated[Principal, Depends(person_dependency)], body: NewAccountBody
-    ) -> NewAccountView:
-        """Create a supplier or store account with its owner and its mailbox."""
-        created = await lifecycle.create(
-            TenancyScope(person.user_id), body.name, body.seats, AccountKind(body.kind)
-        )
-        return NewAccountView(
-            account_id=created.org_id,
-            slug=created.slug,
-            kind=body.kind,
-            name=body.name,
-        )
 
     @router.put("/account/tools")
     async def change_tool_modules(
@@ -207,6 +186,7 @@ def _avatar_write_routes(router: APIRouter, team: Team, ports: PortDirectory) ->
         portal_role: PortalRoleHeader = None,
     ) -> AccountView:
         """Replace the account's avatar with the image in the body."""
+        await team.require(person, portal_role, Permission.CABINET)
         facts = await team.read(person, portal_role)
         avatars = ports.get(ACCOUNT_AVATARS)
         url = await avatars.set(facts.account.org_id, person.user_id, await _body(request))
@@ -218,6 +198,7 @@ def _avatar_write_routes(router: APIRouter, team: Team, ports: PortDirectory) ->
         portal_role: PortalRoleHeader = None,
     ) -> AccountView:
         """Remove the account's avatar."""
+        await team.require(person, portal_role, Permission.CABINET)
         facts = await team.read(person, portal_role)
         avatars = ports.get(ACCOUNT_AVATARS)
         await avatars.clear(facts.account.org_id, person.user_id)

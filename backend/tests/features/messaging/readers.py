@@ -83,7 +83,10 @@ class Accounts:
         del session
         return {org_id: self.owner_of[org_id] for org_id in org_ids if org_id in self.owner_of}
 
-    async def urls(self, org_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str | None]:
+    async def urls(
+        self, org_ids: Collection[uuid.UUID], *, session: object = None
+    ) -> dict[uuid.UUID, str | None]:
+        del session
         return {org_id: self.avatars.get(org_id) for org_id in org_ids}
 
     async def memberships(

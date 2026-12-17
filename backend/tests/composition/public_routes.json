@@ -312,7 +312,6 @@
     "PATCH /v1/tasks/{task_id}/comments/{comment_id}",
     "PATCH /v1/tasks/{task_id}/subtasks/{subtask_id}",
     "PATCH /v1/whiteboards/{board_id}",
-    "POST /v1/accounts",
     "POST /v1/admin/accounts",
     "POST /v1/admin/accounts/{account_id}/block",
     "POST /v1/admin/accounts/{account_id}/unblock",

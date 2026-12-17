@@ -49,6 +49,7 @@ async def test_a_spoken_question_is_answered_from_notes_and_kept_in_the_thread(
     voice_bench: VoiceBench,
 ) -> None:
     person = uuid.uuid4()
+    voice_bench.turn.terms.consenting.add(person)
     async with connect(voice_bench.url, origin=CABINET) as client:
         await client.send(json.dumps(hello(person)))
         ready = json.loads(await client.recv())

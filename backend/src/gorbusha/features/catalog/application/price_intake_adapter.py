@@ -1,9 +1,9 @@
 """From the reader's offers to the catalogue importer's parsed rows.
 
 The supplier's catalogue keeps the price the supplier pays: the purchase price, else the bare
-«Цена», else the wholesale one, else the retail one; a pre-order list prefers its pre-order
-price. A bare price comes before a wholesale column because suppliers print their cashless
-price as «опт» above it (the owner's 1C export). The importer's write side, matching and
+price column, else the wholesale one, else the retail one; a pre-order list prefers its
+pre-order price. A bare price comes before a wholesale column because suppliers print their
+cashless price above it (the owner's 1C export). The importer's write side, matching and
 quarantine do not change.
 """
 

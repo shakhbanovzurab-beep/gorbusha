@@ -38,6 +38,8 @@ export class MessagingSocket {
   private attempt = 0;
   private heartbeat: number | null = null;
   private retryTimer: number | null = null;
+  private connecting = false;
+  private generation = 0;
   private readonly wake = () => this.retryNow();
 
   constructor(private readonly handlers: SocketHandlers) {}
@@ -45,6 +47,8 @@ export class MessagingSocket {
   async open(accountId: string | null): Promise<void> {
     this.accountId = accountId;
     this.closed = false;
+    this.generation += 1;
+    this.connecting = false;
     window.addEventListener("online", this.wake);
     document.addEventListener("visibilitychange", this.wake);
     await this.connect();
@@ -58,6 +62,8 @@ export class MessagingSocket {
 
   close(): void {
     this.closed = true;
+    this.generation += 1;
+    this.connecting = false;
     window.removeEventListener("online", this.wake);
     document.removeEventListener("visibilitychange", this.wake);
     this.stopTimers();
@@ -66,16 +72,20 @@ export class MessagingSocket {
   }
 
   private async connect(): Promise<void> {
-    if (this.closed) return;
+    if (this.closed || this.connecting || this.socket !== null) return;
+    this.connecting = true;
+    const generation = this.generation;
     let ticket: string;
     try {
       ticket = await issueTicket();
     } catch {
+      if (this.closed || generation !== this.generation) return;
+      this.connecting = false;
       this.handlers.status(false);
       this.schedule();
       return;
     }
-    if (this.closed) return;
+    if (this.closed || generation !== this.generation) return;
     const socket = new WebSocket(messagingUrl(window.location.href));
     socket.onopen = () => {
       socket.send(
@@ -108,6 +118,7 @@ export class MessagingSocket {
       this.schedule();
     };
     this.socket = socket;
+    this.connecting = false;
   }
 
   private opened(): void {
@@ -120,7 +131,7 @@ export class MessagingSocket {
   }
 
   private schedule(): void {
-    if (this.closed || this.retryTimer !== null) return;
+    if (this.closed || this.connecting || this.socket !== null || this.retryTimer !== null) return;
     const delay = retryDelay(this.attempt);
     this.attempt += 1;
     this.retryTimer = window.setTimeout(() => {
@@ -130,7 +141,7 @@ export class MessagingSocket {
   }
 
   private retryNow(): void {
-    if (this.closed || this.socket !== null || document.visibilityState === "hidden") return;
+    if (this.closed || this.socket !== null || this.connecting || document.visibilityState === "hidden") return;
     if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
     this.retryTimer = null;
     void this.connect();

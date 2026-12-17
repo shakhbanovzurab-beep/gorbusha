@@ -79,20 +79,42 @@ class OrderFacts:
 
 async def order_facts(session: AsyncSession, order: Order) -> OrderFacts:
     """Load one order's lines and timeline."""
-    items = list(
+    return (await order_facts_many(session, (order,)))[0]
+
+
+async def order_facts_many(
+    session: AsyncSession, orders: Sequence[Order]
+) -> tuple[OrderFacts, ...]:
+    """Load several orders' lines and timelines in two queries instead of two per order."""
+    if not orders:
+        return ()
+    ids = [order.id for order in orders]
+    item_rows = list(
         await session.scalars(
             select(OrderItem)
-            .where(OrderItem.order_id == order.id)
-            .order_by(OrderItem.created_at, OrderItem.id)
+            .where(OrderItem.order_id.in_(ids))
+            .order_by(OrderItem.order_id, OrderItem.created_at, OrderItem.id)
         )
     )
-    events = list(
+    event_rows = list(
         await session.scalars(
             select(OrderEvent)
-            .where(OrderEvent.order_id == order.id)
-            .order_by(OrderEvent.created_at, OrderEvent.id)
+            .where(OrderEvent.order_id.in_(ids))
+            .order_by(OrderEvent.order_id, OrderEvent.created_at, OrderEvent.id)
         )
     )
+    items: dict[UUID, list[OrderItem]] = {}
+    for item in item_rows:
+        items.setdefault(item.order_id, []).append(item)
+    events: dict[UUID, list[OrderEvent]] = {}
+    for event in event_rows:
+        events.setdefault(event.order_id, []).append(event)
+    return tuple(
+        _facts_of(order, items.get(order.id, ()), events.get(order.id, ())) for order in orders
+    )
+
+
+def _facts_of(order: Order, items: Sequence[OrderItem], events: Sequence[OrderEvent]) -> OrderFacts:
     return OrderFacts(
         id=order.id,
         number=order.number,
@@ -158,7 +180,7 @@ async def live_orders(
 
     ids = {fact.store_id for fact in facts} | {fact.supplier_id for fact in facts}
     accounts = await ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
-    avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(ids)
+    avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(ids, session=session)
     return tuple(
         replace(
             fact,

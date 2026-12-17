@@ -1,0 +1,81 @@
+{
+  "close": "Chiudi",
+  "top": {
+    "calendar": "Calendario",
+    "contacts": "Contatti"
+  },
+  "folderDialog": {
+    "create": "Crea cartella",
+    "edit": "Modifica cartella",
+    "createInside": "Crea sottocartella",
+    "icon": "Icona",
+    "color": "Colore",
+    "name": "Nome cartella",
+    "parent": "Cartella superiore",
+    "noParent": "Nessuna",
+    "submitCreate": "Crea cartella",
+    "submitEdit": "Salva",
+    "icons": {
+      "folder": "Cartella",
+      "briefcase": "Valigetta",
+      "star": "Stella",
+      "heart": "Cuore",
+      "flag": "Bandiera",
+      "bookmark": "Segnalibro",
+      "receipt": "Fatture",
+      "truck": "Consegna",
+      "package": "Pacco",
+      "users": "Persone",
+      "tag": "Etichetta",
+      "archive": "Archivio"
+    }
+  },
+  "labelDialog": {
+    "add": "Aggiungi",
+    "save": "Salva"
+  },
+  "contacts": {
+    "title": "Contatti",
+    "search": "Cerca contatti",
+    "total": "{count, plural, one {{shown} contatto} many {{shown} di contatti} other {{shown} contatti}}",
+    "orderLabel": "Ordine dei contatti",
+    "order": {
+      "recent": "Recenti",
+      "name": "Per nome"
+    },
+    "noName": "Nessun nome",
+    "write": "Scrivi a {name}",
+    "showMail": "Email da {name}",
+    "emptyTitle": "Ancora nessun contatto",
+    "empty": "Tutte le persone con cui scambi email appariranno qui.",
+    "nothing": "Nessuno trovato",
+    "error": "Impossibile caricare i contatti"
+  },
+  "calendar": {
+    "today": "Oggi",
+    "previous": "Giorno precedente",
+    "next": "Giorno successivo",
+    "open": "Apri calendario",
+    "empty": "Niente in programma per questo giorno",
+    "error": "Impossibile caricare il calendario"
+  },
+  "mailbox": {
+    "wait": "Il provider di posta sta creando la casella. Di solito ci vuole meno di un minuto.",
+    "retry": "Crea di nuovo la casella di posta",
+    "retryFailed": "Impossibile creare la casella di posta. Riprova tra un minuto.",
+    "unknown": "Codice di errore: {code}. Crea di nuovo la casella di posta.",
+    "reasons": {
+      "mailbox_missing": "Il provider di posta non ha questa casella: è stata eliminata o mai creata. Creala di nuovo: l’indirizzo resta lo stesso.",
+      "mailbox_auth_failed": "Il server di posta non accetta la password della casella. Crea di nuovo la casella per ripristinare l’accesso.",
+      "provider_error": "Il provider di posta ha restituito un errore. Riprova a creare la casella.",
+      "provider_unreachable": "Il provider di posta non risponde. Riprova tra un minuto.",
+      "provider_busy": "Il provider di posta è occupato. Riprova tra un minuto.",
+      "provider_refused": "Il provider di posta ha rifiutato l’accesso. Contatta l’amministratore della piattaforma.",
+      "provider_unavailable": "La posta non è collegata sulla piattaforma. Contatta l’amministratore della piattaforma.",
+      "provision_failed": "Impossibile creare la casella di posta. Riprova.",
+      "mailbox_taken": "L’indirizzo della casella di posta è già in uso. Contatta l’amministratore della piattaforma.",
+      "mailbox_name_unavailable": "Il provider di posta non crea una casella a questo indirizzo: una casella eliminata lo occupa ancora. Riprova tra qualche minuto o contatta l’amministratore della piattaforma.",
+      "provider_no_funds": "Il saldo della piattaforma presso il provider di posta è esaurito, quindi la casella non è stata creata. Chiedi all’amministratore della piattaforma di ricaricare il saldo Timeweb, poi crea di nuovo la casella."
+    }
+  }
+}

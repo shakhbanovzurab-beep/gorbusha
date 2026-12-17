@@ -24,6 +24,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 
 from gorbusha.core.config.sections import WebSettings
+from gorbusha.core.web.body_limit import BodyLimitMiddleware
 from gorbusha.core.web.boundary import RequestBoundary
 from gorbusha.core.web.envelope import ERROR_RESPONSES
 from gorbusha.core.web.error_handlers import install_error_handlers
@@ -76,6 +77,7 @@ def build_http_app(
             expose_headers=[REQUEST_ID_HEADER],
             max_age=CORS_MAX_AGE_SECONDS,
         )
+    app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(
         RequestBoundary, metrics=HttpMetrics(telemetry.registry), templates=templates
     )

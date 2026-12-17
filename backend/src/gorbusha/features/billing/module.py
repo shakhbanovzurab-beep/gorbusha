@@ -112,6 +112,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 ports=services.ports,
                 outbox=services.outbox,
                 ledger=ledger,
+                effects=services.effects,
                 settings=settings,
                 provider=provider,
             )

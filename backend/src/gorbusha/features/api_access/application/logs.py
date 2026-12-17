@@ -113,7 +113,8 @@ class ApiLogs:
             conditions.append(ApiRequestLogRecord.status >= 400)
         term = (query or "").strip()
         if term:
-            pattern = f"%{term.replace('%', '\\%').replace('_', '\\_')}%"
+            escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{escaped}%"
             conditions.append(
                 (ApiRequestLogRecord.path.ilike(pattern, escape="\\"))
                 | (ApiRequestLogRecord.method.ilike(pattern, escape="\\"))
@@ -157,13 +158,18 @@ class ApiLogs:
                     select(ApiKeyRecord).where(ApiKeyRecord.account_id == access.account_id)
                 )
             )
-            recent = list(
-                await session.scalars(
-                    select(ApiRequestLogRecord).where(
-                        ApiRequestLogRecord.account_id == access.account_id,
-                        ApiRequestLogRecord.at >= border,
-                    )
+            bucket = func.floor(func.extract("epoch", ApiRequestLogRecord.at - border) / 3600)
+            recent = await session.execute(
+                select(
+                    bucket.label("bucket"),
+                    func.count(),
+                    func.count().filter(ApiRequestLogRecord.status >= 400),
                 )
+                .where(
+                    ApiRequestLogRecord.account_id == access.account_id,
+                    ApiRequestLogRecord.at >= border,
+                )
+                .group_by(bucket)
             )
             last_request = await session.scalar(
                 select(func.max(ApiRequestLogRecord.at)).where(
@@ -181,14 +187,17 @@ class ApiLogs:
             1 for key in keys if status_of(key.status, key.expires_at, now) is ApiKeyStatus.ACTIVE
         )
         hourly = [0] * HOURS
-        for row in recent:
-            index = int((row.at - border).total_seconds() // 3600)
+        requests = errors = 0
+        for hour, count, failed in recent:
+            requests += int(count)
+            errors += int(failed)
+            index = int(hour)
             if 0 <= index < HOURS:
-                hourly[index] += 1
+                hourly[index] = int(count)
         return OverviewFacts(
             active_keys=active,
-            requests_24h=len(recent),
-            errors_24h=sum(1 for row in recent if row.status >= 400),
+            requests_24h=requests,
+            errors_24h=errors,
             webhook_endpoints=int(webhooks or 0),
             telegram_connected=telegram is not None and telegram.status != "disconnected",
             last_request_at=last_request,

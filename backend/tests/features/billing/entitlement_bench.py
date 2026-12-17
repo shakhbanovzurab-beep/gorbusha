@@ -11,12 +11,15 @@ from typing import cast
 from uuid import UUID
 
 import pytest_asyncio
+from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
 from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.idempotency.ledger import EffectLedger
+from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.billing.application.entitlement_snapshots import EntitlementSnapshots
 from gorbusha.features.billing.application.subscription_ledger import (
@@ -62,6 +65,7 @@ class EntitlementBench:
     catalogue: CatalogueBench
     cache: EntitlementCache
     ledger: SubscriptionLedger
+    effects: EffectLedger
     snapshots: EntitlementSnapshots
     ledger_outbox: EventOutbox
     clock: Clock = field(default_factory=Clock)
@@ -109,6 +113,7 @@ async def entitlements(
         catalogue=catalogue,
         cache=cache,
         ledger=SubscriptionLedger(outbox, cache),
+        effects=EffectLedger(EffectKeyMetrics(CollectorRegistry())),
         snapshots=EntitlementSnapshots(db.transactions, cache, clock),
         ledger_outbox=outbox,
         clock=clock,

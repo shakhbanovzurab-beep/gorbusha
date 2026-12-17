@@ -10,94 +10,158 @@
   },
   "nav": {
     "inbox": "Posta in arrivo",
-    "priority": "Priorità",
-    "drafts": "Bozze",
+    "waiting": "In attesa di te",
+    "important": "Importante",
+    "unread": "Non lette",
     "sent": "Inviata",
-    "spam": "Spam",
+    "drafts": "Bozze",
     "archive": "Archivio",
+    "attachments": "Allegati",
+    "spam": "Spam",
     "trash": "Cestino"
   },
   "sidebar": {
-    "newEmail": "Nuova email",
-    "folders": "Cartelle"
+    "newEmail": "Nuova email"
   },
-  "accounts": {
-    "switchTo": "Passa a {name}",
-    "menu": "Menu account",
-    "title": "Account",
-    "add": "Aggiungi account",
-    "manage": "Gestisci account",
-    "settings": "Impostazioni account",
-    "signOut": "Esci"
+  "mailbox": {
+    "provisioning": "La casella di posta è in configurazione",
+    "failed": "La casella di posta non è disponibile"
   },
-  "inbox": {
-    "filter": "Filtra la posta",
-    "refresh": "Aggiorna la posta in arrivo",
-    "noSelection": "Nessuna email selezionata",
-    "needsYou": "Serve te",
-    "allMail": "Tutta la posta",
-    "pinnedGroup": "Fissate ({count, number})",
-    "inboxGroup": "Posta in arrivo ({count, number})",
-    "unreadOnly": "Solo non letti",
-    "empty": "Nessun messaggio"
+  "search": {
+    "placeholder": "Cerca nella posta",
+    "clear": "Svuota ricerca",
+    "filters": "Filtri di ricerca",
+    "sender": "Da",
+    "recipient": "A",
+    "subject": "Oggetto",
+    "after": "Data iniziale",
+    "before": "Data finale",
+    "attachments": "Con allegati",
+    "unread": "Solo non lette",
+    "important": "Solo importanti",
+    "reset": "Azzera",
+    "apply": "Applica"
   },
-  "reader": {
-    "drawerTitle": "Email",
-    "drawerDescription": "Leggi l’email selezionata",
-    "to": "A: <names>{list}</names>",
-    "cc": "Cc: <names>{list}</names>",
-    "attachments": "Allegati ({count, number})"
+  "list": {
+    "label": "Email",
+    "selectAll": "Seleziona tutte",
+    "select": "Seleziona «{subject}»",
+    "refresh": "Controlla se c’è nuova posta",
+    "syncFailed": "Impossibile raggiungere il server di posta. Le nuove email arriveranno quando torna la connessione.",
+    "readAll": "Segna tutte come lette",
+    "selected": "{count, plural, one {# email selezionata} many {# di email selezionate} other {# email selezionate}}",
+    "count": "{count, plural, one {# email} many {# di email} other {# email}}",
+    "threads": "{count, plural, one {# conversazione} many {# di conversazioni} other {# conversazioni}}",
+    "empty": "Ancora nessuna email",
+    "emptyHint": "Le nuove email appaiono qui da sole.",
+    "loadFailed": "Impossibile caricare le email",
+    "retry": "Riprova",
+    "unread": "Non letta",
+    "needsYou": "In attesa di te",
+    "hasFiles": "Ha allegati",
+    "noSubject": "(nessun oggetto)",
+    "star": "Segna come importante",
+    "unstar": "Rimuovi da Importante",
+    "groups": {
+      "today": "Oggi",
+      "yesterday": "Ieri",
+      "week": "Questa settimana",
+      "month": "Questo mese",
+      "earlier": "Precedenti"
+    }
   },
-  "toolbar": {
-    "close": "Chiudi email",
-    "previous": "Email precedente",
-    "next": "Email successiva",
-    "pin": "Fissa conversazione",
-    "reply": "Rispondi",
-    "more": "Altre azioni",
-    "replyAll": "Rispondi a tutti",
-    "forward": "Inoltra",
-    "addLabel": "Aggiungi etichetta"
-  },
-  "menu": {
+  "actions": {
+    "back": "Torna alla lista",
+    "archive": "Archivia",
+    "toInbox": "Sposta in Posta in arrivo",
+    "spam": "Sposta nello spam",
+    "delete": "Elimina",
     "markRead": "Segna come letta",
     "markUnread": "Segna come non letta",
-    "pin": "Fissa in alto",
-    "unpin": "Non fissare più",
-    "markPriority": "Segna come prioritaria",
-    "removePriority": "Rimuovi da Priorità",
-    "labels": "Etichette",
+    "star": "Segna come importante",
+    "unstar": "Rimuovi da Importante",
+    "label": "Etichette",
+    "noLabels": "Ancora nessuna etichetta",
+    "moveTo": "Sposta nella cartella",
     "copySender": "Copia indirizzo del mittente",
-    "archive": "Archivia",
-    "trash": "Sposta nel cestino",
-    "spam": "Sposta nello spam"
+    "copied": "Indirizzo copiato",
+    "copyFailed": "Impossibile copiare l’indirizzo"
   },
-  "replyBar": {
-    "placeholder": "Rispondi a {name}…",
-    "label": "Rispondi a {name}",
-    "addEmoji": "Aggiungi emoji",
-    "attachFile": "Allega file",
-    "send": "Invia"
+  "reader": {
+    "noSelection": "Seleziona un’email per leggerla",
+    "noSubject": "(nessun oggetto)",
+    "to": "A: {list}",
+    "cc": "Cc: {list}",
+    "expand": "Mostra l’email",
+    "collapse": "Nascondi l’email",
+    "reply": "Rispondi",
+    "replyAll": "Rispondi a tutti",
+    "forward": "Inoltra",
+    "replyPlaceholder": "Rispondi all’email…",
+    "composeFailed": "Impossibile aprire la finestra di composizione. Riprova.",
+    "quoteHeader": "Il {date}, {sender} ha scritto:",
+    "quote": "•••",
+    "body": "Email: {subject}",
+    "imagesBlocked": "{count, plural, one {# immagine da internet è nascosta per proteggere la tua privacy.} many {# di immagini da internet sono nascoste per proteggere la tua privacy.} other {# immagini da internet sono nascoste per proteggere la tua privacy.}}",
+    "showImages": "Mostra immagini",
+    "attachments": "{count, plural, one {# allegato} many {# di allegati} other {# allegati}}",
+    "download": "Scarica {name}",
+    "analyse": "Chiedi a Leo informazioni su {name}"
+  },
+  "labels": {
+    "title": "Etichette",
+    "create": "Nuova etichetta",
+    "edit": "Modifica etichetta",
+    "delete": "Elimina etichetta",
+    "empty": "Ancora nessuna etichetta",
+    "name": "Nome",
+    "color": "Colore",
+    "colors": {
+      "gray": "Grigio",
+      "red": "Rosso",
+      "orange": "Arancione",
+      "yellow": "Giallo",
+      "green": "Verde",
+      "teal": "Verde acqua",
+      "blue": "Blu",
+      "violet": "Viola",
+      "pink": "Rosa"
+    }
+  },
+  "folders": {
+    "title": "Cartelle",
+    "create": "Nuova cartella",
+    "createAction": "Crea",
+    "rename": "Rinomina cartella",
+    "renameAction": "Rinomina",
+    "delete": "Elimina cartella",
+    "empty": "Ancora nessuna delle tue cartelle"
+  },
+  "drafts": {
+    "draft": "Bozza",
+    "noRecipients": "(nessun destinatario)",
+    "noSubject": "(nessun oggetto)",
+    "delete": "Elimina bozza",
+    "empty": "Ancora nessuna bozza",
+    "openFailed": "Impossibile aprire la bozza",
+    "deleteFailed": "Impossibile eliminare la bozza"
+  },
+  "waiting": {
+    "intro": "{count, plural, one {Leo ha trovato # email che richiede il tuo intervento. Segna come completata, posticipa o rimuovi dalla lista.} many {Leo ha trovato # di email che richiedono il tuo intervento. Segna come completate, posticipa o rimuovi dalla lista.} other {Leo ha trovato # email che richiedono il tuo intervento. Segna come completate, posticipa o rimuovi dalla lista.}}",
+    "reply": "In attesa di una tua risposta",
+    "promises": "I tuoi impegni",
+    "emptyTitle": "Niente ti aspetta",
+    "emptyHint": "Leo legge la nuova posta e porta qui ciò che richiede la tua risposta, una tua decisione o un’azione."
   },
   "toasts": {
-    "senderCopied": "{email} copiato",
-    "senderCopyFailed": "Impossibile copiare l’indirizzo",
-    "replySent": "Risposta inviata a {name}",
-    "archived": "{count, plural, one {# email archiviata} many {# di email archiviate} other {# email archiviate}}",
-    "moved": "{folder, select, inbox {«{subject}» spostata in Posta in arrivo} drafts {«{subject}» spostata in Bozze} sent {«{subject}» spostata in Inviata} archive {«{subject}» spostata in Archivio} trash {«{subject}» spostata nel Cestino} other {«{subject}» spostata}}",
-    "sendFailed": "Il messaggio non è stato inviato. Controlla la connessione al server di posta.",
-    "actionFailed": "Non ha funzionato. Riprova."
-  },
-  "compose": {
-    "title": "Nuova email",
-    "to": "A",
-    "cc": "Cc",
-    "subject": "Oggetto",
-    "body": "Scrivi un messaggio…",
-    "send": "Invia",
-    "sent": "Email inviata",
-    "failed": "Indica destinatario, oggetto e messaggio",
-    "removeAttachment": "Rimuovi {name}"
+    "actionFailed": "Impossibile farlo. Riprova.",
+    "moved": "{count, plural, one {Email spostata in «{folder}»} many {# di email spostate in «{folder}»} other {# email spostate in «{folder}»}}",
+    "deleted": "{count, plural, one {Email eliminata} many {# di email eliminate} other {# email eliminate}}",
+    "labelDeleted": "Etichetta eliminata",
+    "folderDeleted": "Cartella eliminata",
+    "nameTaken": "Quel nome è già in uso",
+    "folderHasSubfolders": "Elimina o sposta prima le sottocartelle",
+    "folderMoveIntoItself": "Una cartella non può essere spostata in sé stessa o in una delle sue sottocartelle"
   },
   "title": "Posta"
 }

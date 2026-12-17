@@ -100,6 +100,9 @@ class MessageDetail:
     attachments: tuple[AttachmentFacts, ...]
     message_id: str | None
     reference_ids: str | None
+    # Origins of this message's own inline pictures, so the viewer can allow them without
+    # opening the door to arbitrary senders' tracking images.
+    inline_origins: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

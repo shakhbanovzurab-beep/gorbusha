@@ -620,26 +620,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Account
-         * @description Create a supplier or store account with its owner and its mailbox.
-         */
-        post: operations["create_account_v1_accounts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/account/supplier": {
         parameters: {
             query?: never;
@@ -13789,6 +13769,8 @@ export interface components {
             remote_images: number;
             /** Attachments */
             attachments: components["schemas"]["MailAttachmentOut"][];
+            /** Inline Origins */
+            inline_origins: string[];
         };
         /** MailMessageOut */
         MailMessageOut: {
@@ -15114,44 +15096,6 @@ export interface components {
          */
         MyNotesOut: {
             notes: components["schemas"]["OwnNotesOut"] | null;
-        };
-        /**
-         * NewAccountBody
-         * @description A store account the signed-in person creates; a supplier is opened by the operator.
-         */
-        NewAccountBody: {
-            /**
-             * Kind
-             * @constant
-             */
-            kind: "store";
-            /** Name */
-            name: string;
-            /**
-             * Seats
-             * @default 5
-             */
-            seats: number;
-        };
-        /**
-         * NewAccountView
-         * @description The account just made; its mailbox is provisioned beside it.
-         */
-        NewAccountView: {
-            /**
-             * Account Id
-             * Format: uuid
-             */
-            account_id: string;
-            /** Slug */
-            slug: string;
-            /**
-             * Kind
-             * @constant
-             */
-            kind: "store";
-            /** Name */
-            name: string;
         };
         /**
          * NewBroadcast
@@ -22036,6 +21980,7 @@ export interface operations {
                 cursor?: string | null;
             };
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -22050,41 +21995,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicStorePageOut"];
-                };
-            };
-            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    create_account_v1_accounts_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewAccountBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NewAccountView"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

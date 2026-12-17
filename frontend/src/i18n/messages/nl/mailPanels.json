@@ -1,0 +1,81 @@
+{
+  "close": "Sluiten",
+  "top": {
+    "calendar": "Agenda",
+    "contacts": "Contacten"
+  },
+  "folderDialog": {
+    "create": "Map maken",
+    "edit": "Map bewerken",
+    "createInside": "Submap maken",
+    "icon": "Pictogram",
+    "color": "Kleur",
+    "name": "Mapnaam",
+    "parent": "Bovenliggende map",
+    "noParent": "Geen",
+    "submitCreate": "Map maken",
+    "submitEdit": "Opslaan",
+    "icons": {
+      "folder": "Map",
+      "briefcase": "Aktentas",
+      "star": "Ster",
+      "heart": "Hart",
+      "flag": "Vlag",
+      "bookmark": "Bladwijzer",
+      "receipt": "Facturen",
+      "truck": "Bezorging",
+      "package": "Pakket",
+      "users": "Personen",
+      "tag": "Tag",
+      "archive": "Archief"
+    }
+  },
+  "labelDialog": {
+    "add": "Toevoegen",
+    "save": "Opslaan"
+  },
+  "contacts": {
+    "title": "Contacten",
+    "search": "Contacten zoeken",
+    "total": "{count, plural, one {{shown} contact} other {{shown} contacten}}",
+    "orderLabel": "Contactvolgorde",
+    "order": {
+      "recent": "Recent",
+      "name": "Op naam"
+    },
+    "noName": "Geen naam",
+    "write": "E-mail aan {name} schrijven",
+    "showMail": "E-mails van {name}",
+    "emptyTitle": "Nog geen contacten",
+    "empty": "Iedereen met wie je e-mails uitwisselt, verschijnt hier.",
+    "nothing": "Niemand gevonden",
+    "error": "Kan de contacten niet laden"
+  },
+  "calendar": {
+    "today": "Vandaag",
+    "previous": "Vorige dag",
+    "next": "Volgende dag",
+    "open": "Agenda openen",
+    "empty": "Niets gepland voor deze dag",
+    "error": "Kan de agenda niet laden"
+  },
+  "mailbox": {
+    "wait": "De mailprovider stelt de mailbox in. Dit duurt meestal minder dan een minuut.",
+    "retry": "De mailbox opnieuw maken",
+    "retryFailed": "Kan de mailbox niet maken. Probeer het over een minuut opnieuw.",
+    "unknown": "Foutcode: {code}. Probeer de mailbox opnieuw te maken.",
+    "reasons": {
+      "mailbox_missing": "De mailprovider heeft zo’n mailbox niet: die is verwijderd of nooit gemaakt. Maak hem opnieuw — het adres blijft hetzelfde.",
+      "mailbox_auth_failed": "De mailserver accepteert het wachtwoord van de mailbox niet. Maak de mailbox opnieuw om de toegang te herstellen.",
+      "provider_error": "Er ging iets mis bij de mailprovider. Probeer de mailbox opnieuw te maken.",
+      "provider_unreachable": "De mailprovider reageert niet. Probeer het over een minuut opnieuw.",
+      "provider_busy": "De mailprovider is bezet. Probeer het over een minuut opnieuw.",
+      "provider_refused": "De mailprovider weigerde de toegang. Neem contact op met de platformbeheerder.",
+      "provider_unavailable": "E-mail is niet gekoppeld op het platform. Neem contact op met de platformbeheerder.",
+      "provision_failed": "Kan de mailbox niet maken. Probeer het opnieuw.",
+      "mailbox_taken": "Het mailboxadres is al in gebruik. Neem contact op met de platformbeheerder.",
+      "mailbox_name_unavailable": "De mailprovider maakt geen mailbox op dit adres: een verwijderde mailbox houdt het nog bezet. Probeer het over een paar minuten opnieuw of neem contact op met de platformbeheerder.",
+      "provider_no_funds": "Het saldo van het platform bij de mailprovider is op. Daarom is de mailbox niet gemaakt. Vraag de platformbeheerder om het Timeweb-saldo aan te vullen en maak de mailbox daarna opnieuw."
+    }
+  }
+}

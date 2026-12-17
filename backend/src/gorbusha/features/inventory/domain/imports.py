@@ -54,7 +54,7 @@ def generated_sku(name: str) -> str:
 
 
 def memory_label(gigabytes: int | None) -> str:
-    """Storage as the store's card shows it: `128 ГБ`, `1 ТБ`."""
+    """Storage as the store's card shows it: `128 GB`, `1 TB`."""
     if gigabytes is None:
         return ""
     if gigabytes >= 1024 and gigabytes % 1024 == 0:

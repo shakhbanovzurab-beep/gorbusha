@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
@@ -20,6 +20,7 @@ from gorbusha.features.orders.infrastructure.records import Order, OrderEvent, O
 
 TTL = timedelta(days=7)
 BATCH = 100
+MAX_BATCHES = 100
 log = structlog.stdlib.get_logger(__name__)
 
 
@@ -41,48 +42,48 @@ class ExpireReservations:
     async def run(self) -> int:
         """Release every stale order's reservation; how many orders were cancelled."""
         cutoff = datetime.now(UTC) - TTL
-        async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
-            rows = list(
-                await session.scalars(
-                    select(Order)
-                    .where(Order.status == OrderStatus.SENT, Order.created_at < cutoff)
-                    .order_by(Order.created_at)
-                    .limit(BATCH)
-                )
-            )
         expired = 0
-        for row in rows:
-            try:
-                if await self._expire(row):
-                    expired += 1
-            except Exception:
-                log.exception("Срок резерва заказа не истёк", order_id=str(row.id))
+        last_created: datetime | None = None
+        last_id: UUID | None = None
+        for _ in range(MAX_BATCHES):
+            async with self._transactions.begin(
+                TenancyScope(), read_only=True, sweep=True
+            ) as session:
+                statement = select(Order).where(
+                    Order.status == OrderStatus.SENT, Order.created_at < cutoff
+                )
+                if last_created is not None and last_id is not None:
+                    statement = statement.where(
+                        or_(
+                            Order.created_at > last_created,
+                            and_(Order.created_at == last_created, Order.id > last_id),
+                        )
+                    )
+                rows = list(
+                    await session.scalars(
+                        statement.order_by(Order.created_at, Order.id).limit(BATCH)
+                    )
+                )
+            if not rows:
+                break
+            for row in rows:
+                try:
+                    if await self._expire(row):
+                        expired += 1
+                except Exception:
+                    log.exception("Срок резерва заказа не истёк", order_id=str(row.id))
+            last_created, last_id = rows[-1].created_at, rows[-1].id
+            if len(rows) < BATCH:
+                break
         return expired
 
     async def _expire(self, row: Order) -> bool:
-        async with self._transactions.begin(
-            TenancyScope(org_id=row.org_id), read_only=True
-        ) as session:
-            reservations = list(
-                await session.scalars(
-                    select(OrderReservation).where(
-                        OrderReservation.order_id == row.id,
-                        OrderReservation.state == ReservationState.HELD.value,
-                    )
-                )
-            )
-        if not reservations:
-            return False
-        market = self._ports.get(MARKET_STOCK)
-        for supplier_id, lines in _lines_by_supplier(reservations).items():
-            await market.release(supplier_id, lines)
+        """Cancel one stale order and release its stock in the same transaction."""
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=row.org_id)) as session:
             order = await session.get(Order, row.id, with_for_update=True)
             if order is None or order.status != OrderStatus.SENT:
                 return False
-            order.status = OrderStatus.CANCELLED
-            order.updated_at = now
             held = list(
                 await session.scalars(
                     select(OrderReservation).where(
@@ -91,6 +92,13 @@ class ExpireReservations:
                     )
                 )
             )
+            if not held:
+                return False
+            market = self._ports.get(MARKET_STOCK)
+            for supplier_id, lines in _lines_by_supplier(held).items():
+                await market.release(supplier_id, lines, session=session)
+            order.status = OrderStatus.CANCELLED
+            order.updated_at = now
             for reservation in held:
                 reservation.state = ReservationState.RELEASED
                 reservation.updated_at = now

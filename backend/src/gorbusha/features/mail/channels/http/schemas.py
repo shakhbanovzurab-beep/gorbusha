@@ -108,6 +108,7 @@ class MailMessageDetailOut(MailMessageOut):
     html: str | None
     remote_images: int
     attachments: list[MailAttachmentOut]
+    inline_origins: list[str]
 
 
 class MailCountsOut(BaseModel):
@@ -253,4 +254,5 @@ def detail_out(detail: MessageDetail) -> MailMessageDetailOut:
         html=detail.html,
         remote_images=detail.remote_images,
         attachments=[attachment_out(item) for item in detail.attachments],
+        inline_origins=list(detail.inline_origins),
     )

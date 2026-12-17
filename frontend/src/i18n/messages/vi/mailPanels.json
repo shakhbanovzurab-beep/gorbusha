@@ -1,0 +1,81 @@
+{
+  "close": "Đóng",
+  "top": {
+    "calendar": "Lịch",
+    "contacts": "Danh bạ"
+  },
+  "folderDialog": {
+    "create": "Tạo thư mục",
+    "edit": "Chỉnh sửa thư mục",
+    "createInside": "Tạo thư mục bên trong",
+    "icon": "Biểu tượng",
+    "color": "Màu sắc",
+    "name": "Tên thư mục",
+    "parent": "Bên trong thư mục",
+    "noParent": "Không có",
+    "submitCreate": "Tạo thư mục",
+    "submitEdit": "Lưu",
+    "icons": {
+      "folder": "Thư mục",
+      "briefcase": "Cặp tài liệu",
+      "star": "Ngôi sao",
+      "heart": "Trái tim",
+      "flag": "Cờ",
+      "bookmark": "Dấu trang",
+      "receipt": "Hóa đơn",
+      "truck": "Giao hàng",
+      "package": "Kiện hàng",
+      "users": "Mọi người",
+      "tag": "Thẻ",
+      "archive": "Lưu trữ"
+    }
+  },
+  "labelDialog": {
+    "add": "Thêm",
+    "save": "Lưu"
+  },
+  "contacts": {
+    "title": "Danh bạ",
+    "search": "Tìm kiếm danh bạ",
+    "total": "{count, plural, other {{shown} liên hệ}}",
+    "orderLabel": "Thứ tự danh bạ",
+    "order": {
+      "recent": "Gần đây",
+      "name": "Theo tên"
+    },
+    "noName": "Không có tên",
+    "write": "Viết thư cho {name}",
+    "showMail": "Thư từ {name}",
+    "emptyTitle": "Chưa có liên hệ nào",
+    "empty": "Những người bạn trao đổi thư sẽ xuất hiện ở đây.",
+    "nothing": "Không tìm thấy ai",
+    "error": "Không thể tải danh bạ"
+  },
+  "calendar": {
+    "today": "Hôm nay",
+    "previous": "Ngày trước",
+    "next": "Ngày sau",
+    "open": "Mở lịch",
+    "empty": "Không có gì dự kiến trong ngày này",
+    "error": "Không thể tải lịch"
+  },
+  "mailbox": {
+    "wait": "Nhà cung cấp thư đang tạo hộp thư. Việc này thường mất dưới một phút.",
+    "retry": "Tạo lại hộp thư",
+    "retryFailed": "Không thể tạo hộp thư. Hãy thử lại sau một phút.",
+    "unknown": "Mã lỗi: {code}. Hãy thử tạo lại hộp thư.",
+    "reasons": {
+      "mailbox_missing": "Nhà cung cấp thư không có hộp thư này: hộp thư đã bị xóa hoặc chưa từng được tạo. Hãy tạo lại — địa chỉ vẫn giữ nguyên.",
+      "mailbox_auth_failed": "Máy chủ thư không chấp nhận mật khẩu của hộp thư. Hãy tạo lại hộp thư để khôi phục quyền truy cập.",
+      "provider_error": "Nhà cung cấp thư trả về lỗi. Hãy thử tạo lại hộp thư.",
+      "provider_unreachable": "Nhà cung cấp thư không phản hồi. Hãy thử lại sau một phút.",
+      "provider_busy": "Nhà cung cấp thư đang bận. Hãy thử lại sau một phút.",
+      "provider_refused": "Nhà cung cấp thư từ chối truy cập. Hãy liên hệ quản trị viên nền tảng.",
+      "provider_unavailable": "Thư chưa được kết nối trên nền tảng. Hãy liên hệ quản trị viên nền tảng.",
+      "provision_failed": "Không thể tạo hộp thư. Hãy thử lại.",
+      "mailbox_taken": "Địa chỉ hộp thư đã được sử dụng. Hãy liên hệ quản trị viên nền tảng.",
+      "mailbox_name_unavailable": "Nhà cung cấp thư sẽ không tạo hộp thư ở địa chỉ này: một hộp thư đã xóa vẫn giữ địa chỉ đó. Hãy thử lại sau vài phút hoặc liên hệ quản trị viên nền tảng.",
+      "provider_no_funds": "Số dư của nền tảng tại nhà cung cấp thư đã hết nên hộp thư chưa được tạo. Hãy đề nghị quản trị viên nền tảng nạp số dư Timeweb rồi tạo lại hộp thư."
+    }
+  }
+}

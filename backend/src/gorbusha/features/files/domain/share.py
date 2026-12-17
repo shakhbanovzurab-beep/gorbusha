@@ -8,6 +8,8 @@ points at: the public lookup ignores deleted and hidden files.
 import hashlib
 import secrets
 
+MIN_SHARE_PASSWORD_LENGTH = 8
+
 
 def new_token() -> str:
     """A URL-safe token with enough entropy for a public link."""

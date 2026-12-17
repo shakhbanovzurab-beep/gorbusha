@@ -62,7 +62,7 @@ def call(
     """A user's call of the class, with the caller's limits."""
     return CallContext(
         effect_key=key, feature="probe.chat", call_class=call_class, origin=origin,
-        scope=TenancyScope(USER_ID, ORG_ID), spend_limits=limits,
+        scope=TenancyScope(USER_ID, ORG_ID), cross_border_consent=True, spend_limits=limits,
     )  # fmt: skip
 
 

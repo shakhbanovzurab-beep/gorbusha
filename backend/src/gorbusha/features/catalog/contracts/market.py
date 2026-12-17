@@ -6,6 +6,8 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from gorbusha.core.ports.keys import PortKey
 
 
@@ -40,12 +42,28 @@ class MarketStock(Protocol):
         """Hold stock for the sent order; a listing without enough stock refuses."""
         ...
 
-    async def release(self, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
-        """Release a held reservation; a repeat changes nothing."""
+    async def release(
+        self,
+        supplier_org_id: UUID,
+        lines: Mapping[UUID, int],
+        *,
+        session: AsyncSession | None = None,
+    ) -> None:
+        """Release a held reservation; a repeat changes nothing.
+
+        With `session` the change joins the caller's transaction under the supplier's scope,
+        so an order's status and its stock move commit or roll back together.
+        """
         ...
 
-    async def consume(self, supplier_org_id: UUID, lines: Mapping[UUID, int]) -> None:
-        """Turn a held reservation into a stock decrement on delivery."""
+    async def consume(
+        self,
+        supplier_org_id: UUID,
+        lines: Mapping[UUID, int],
+        *,
+        session: AsyncSession | None = None,
+    ) -> None:
+        """Turn a held reservation into a stock decrement on delivery, optionally in `session`."""
         ...
 
 

@@ -69,6 +69,16 @@ class OrdersAnalytics(Protocol):
         """Every order created in the window, with its lines, oldest first."""
         ...
 
+    async def purchased_units(
+        self,
+        session: AsyncSession,
+        store_id: UUID,
+        start: datetime,
+        end: datetime,
+    ) -> int:
+        """Units the store bought from other accounts in the window, excluding cancelled."""
+        ...
+
     async def status_counts(
         self, session: AsyncSession, account_ids: Collection[UUID], *, as_supplier: bool
     ) -> Mapping[UUID, Mapping[str, int]]:

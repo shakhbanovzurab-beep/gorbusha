@@ -18,14 +18,9 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.api_access.application.telegram_commands import (
-    CommandRequest,
-    TelegramCommands,
-)
+from gorbusha.features.api_access.application.telegram_commands import TelegramCommands
+from gorbusha.features.api_access.application.telegram_dispatch import apply_update
 from gorbusha.features.api_access.application.telegram_menu import ensure_menu, set_menu
-from gorbusha.features.api_access.application.telegram_updates import (
-    bot_update as _bot_update,
-)
 from gorbusha.features.api_access.application.telegram_updates import keyboard as _keyboard
 from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
@@ -33,7 +28,6 @@ from gorbusha.features.api_access.infrastructure.records import TelegramConnecti
 from gorbusha.features.api_access.infrastructure.secrets import SecretBox
 from gorbusha.features.api_access.infrastructure.telegram import TelegramBot, TelegramRefusedError
 from gorbusha.features.shop_bot.contracts.bot import (
-    SHOP_BOT,
     BotKeyboard,
     BotTarget,
 )
@@ -204,7 +198,8 @@ class Telegram:
     ) -> None:
         found = await self._find(account_id)
         if found is None:
-            return
+            # Same answer as a wrong secret, so an account connection cannot be probed.
+            raise AppError("telegram_secret_invalid", HTTPStatus.UNAUTHORIZED)
         row = found.row
         stored = row["webhook_secret_ciphertext"]
         if stored is None or provided_secret is None:
@@ -213,7 +208,7 @@ class Telegram:
             raise AppError("telegram_secret_invalid", HTTPStatus.UNAUTHORIZED)
         if row["status"] != "active":
             return
-        await self._update(row, update)
+        await apply_update(self, row, update)
 
     async def poll(self) -> int:
         async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
@@ -243,50 +238,9 @@ class Telegram:
             except TelegramRefusedError:
                 continue
             for update in updates:
-                await self._update(_row_dict(row), update)
+                await apply_update(self, _row_dict(row), update)
                 seen += 1
         return seen
-
-    async def _update(self, row: dict[str, Any], update: dict[str, Any]) -> None:
-        update_id = update.get("update_id")
-        if not isinstance(update_id, int) or update_id <= int(row["last_update_id"]):
-            return
-        parsed = _bot_update(update, row.get("bot_username"))
-        if parsed is None:
-            return
-        org_id = row["account_id"]
-        user_id = row["created_by"]
-        token = _token_from_dict(row, self._secrets)
-        if token is None:
-            return
-        if org_id not in self._menu_synced:
-            kind = await self._kind(org_id)
-            if kind is not None and await ensure_menu(self._bot, token, self._ports, org_id, kind):
-                self._menu_synced.add(org_id)
-        for shop in self._ports.all(SHOP_BOT):
-            if await shop.handle(org_id, parsed, self):
-                await self._remember(org_id, update_id)
-                return
-        if user_id is None or str(parsed.chat_id) != row["chat_id"] or parsed.text is None:
-            await self._remember(org_id, update_id)
-            return
-        kind = await self._kind(org_id)
-        if kind is None:
-            await self._remember(org_id, update_id)
-            return
-        reply = await self._commands.execute(
-            CommandRequest(
-                org_id,
-                user_id,
-                parsed.text,
-                update_id,
-                row["bot_username"] or "telegram_bot",
-                kind,
-            )
-        )
-        with suppress(TelegramRefusedError):
-            await self._bot.send_message(token, str(parsed.chat_id), reply)
-        await self._remember(org_id, update_id)
 
     async def send(
         self,

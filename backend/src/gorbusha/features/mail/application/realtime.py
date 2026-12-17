@@ -6,7 +6,7 @@ so a lost frame costs a refetch, never a message, and a reconnecting cabinet ref
 While a stream is open the account counts as watched, and the watcher syncs it more often.
 """
 
-import contextlib
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from datetime import timedelta
@@ -17,6 +17,7 @@ import structlog
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
+from gorbusha.core.kv.channels import ChannelHub
 from gorbusha.core.kv.keys import build_key
 
 HEARTBEAT: Final = timedelta(seconds=20)
@@ -37,6 +38,7 @@ class MailTopics:
 
     def __init__(self, valkey: Redis) -> None:
         self._valkey = valkey
+        self._hub = ChannelHub(valkey)
 
     async def publish(self, org_id: UUID, frame: dict[str, Any]) -> None:
         """Send a frame to every open cabinet of the account; a failure only loses speed."""
@@ -53,23 +55,22 @@ class MailTopics:
 
     async def stream(self, org_id: UUID) -> AsyncIterator[dict[str, Any] | None]:
         """The account's frames; None at each heartbeat, so the edge keeps the stream open."""
-        pubsub = self._valkey.pubsub(ignore_subscribe_messages=True)
-        await pubsub.subscribe(account_topic(org_id))
-        try:
+        async with self._hub.listen(account_topic(org_id)) as events:
             await self._mark(org_id)
             yield {"type": "hello"}
+            iterator = events.__aiter__()
             while True:
-                message = await pubsub.get_message(timeout=HEARTBEAT.total_seconds())
-                if message is None:
+                try:
+                    data = await asyncio.wait_for(anext(iterator), HEARTBEAT.total_seconds())
+                except TimeoutError:
                     await self._mark(org_id)
                     yield None
                     continue
-                frame = _frame(message.get("data"))
+                except StopAsyncIteration, ConnectionError:
+                    return
+                frame = _frame(data)
                 if frame is not None:
                     yield frame
-        finally:
-            with contextlib.suppress(RedisError, OSError):
-                await pubsub.aclose()  # type: ignore[no-untyped-call]
 
     async def _mark(self, org_id: UUID) -> None:
         try:

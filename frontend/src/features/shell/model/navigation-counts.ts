@@ -20,7 +20,7 @@ function mailFolders() {
 
 const LIVE = {
   retry: false,
-  refetchIntervalInBackground: true,
+  refetchIntervalInBackground: false,
   refetchOnWindowFocus: true,
 } as const;
 
@@ -63,49 +63,49 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
     queryKey: ["nav", "conversations", panel],
     queryFn: listConversations,
     enabled: !admin,
-    refetchInterval: 1_000,
+    refetchInterval: 15_000,
     ...LIVE,
   });
   const mail = useQuery({
     queryKey: ["nav", "mail", panel],
     queryFn: mailFolders,
     enabled: !admin,
-    refetchInterval: 5_000,
+    refetchInterval: 30_000,
     ...LIVE,
   });
   const orders = useQuery({
     queryKey: ["nav", "orders", panel],
     queryFn: ordersQueryFor(panel),
     enabled: !admin,
-    refetchInterval: 1_500,
+    refetchInterval: 15_000,
     ...LIVE,
   });
   const sales = useQuery({
     queryKey: ["nav", "sales", panel],
-    queryFn: () => listSales({ period: 30, limit: 200 }),
+    queryFn: () => listSales({ period: 30, limit: 1 }),
     enabled: store,
-    refetchInterval: 3_000,
+    refetchInterval: 30_000,
     ...LIVE,
   });
   const support = useQuery({
     queryKey: ["nav", "support"],
     queryFn: () => supportApi.list("open", false),
     enabled: admin,
-    refetchInterval: 2_000,
+    refetchInterval: 15_000,
     ...LIVE,
   });
   const complaints = useQuery({
     queryKey: ["nav", "complaints"],
     queryFn: () => complaintsApi.list("new", "all", ""),
     enabled: admin,
-    refetchInterval: 3_000,
+    refetchInterval: 30_000,
     ...LIVE,
   });
 
   const unreadMessages = conversations.data?.items.reduce((sum, row) => sum + row.counterpart.unread, 0) ?? 0;
   const unreadMail = mail.data?.find((folder) => folder.role === "inbox")?.unread ?? 0;
   const newOrders = newOrdersOf(orders.data, supplier);
-  const pendingSales = sales.data?.items.filter((sale) => sale.status === "pending").length ?? 0;
+  const pendingSales = sales.data?.totals.pending_count ?? 0;
   const openSupport = support.data?.counts.open ?? 0;
   const newComplaints = complaints.data?.counts.new ?? 0;
   const ready = readyOf(panel, { conversations, mail, orders, sales, support, complaints });

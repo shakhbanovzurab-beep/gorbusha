@@ -1,0 +1,81 @@
+{
+  "close": "關閉",
+  "top": {
+    "calendar": "行事曆",
+    "contacts": "聯絡人"
+  },
+  "folderDialog": {
+    "create": "建立資料夾",
+    "edit": "編輯資料夾",
+    "createInside": "建立子資料夾",
+    "icon": "圖示",
+    "color": "顏色",
+    "name": "資料夾名稱",
+    "parent": "所屬資料夾",
+    "noParent": "無",
+    "submitCreate": "建立資料夾",
+    "submitEdit": "儲存",
+    "icons": {
+      "folder": "資料夾",
+      "briefcase": "公事包",
+      "star": "星星",
+      "heart": "愛心",
+      "flag": "旗幟",
+      "bookmark": "書籤",
+      "receipt": "發票",
+      "truck": "貨車",
+      "package": "包裹",
+      "users": "人員",
+      "tag": "標籤",
+      "archive": "封存"
+    }
+  },
+  "labelDialog": {
+    "add": "新增",
+    "save": "儲存"
+  },
+  "contacts": {
+    "title": "聯絡人",
+    "search": "搜尋聯絡人",
+    "total": "{count, plural, other {{shown} 位聯絡人}}",
+    "orderLabel": "聯絡人排序方式",
+    "order": {
+      "recent": "最近",
+      "name": "依名稱"
+    },
+    "noName": "沒有名稱",
+    "write": "寫信給 {name}",
+    "showMail": "來自 {name} 的郵件",
+    "emptyTitle": "還沒有聯絡人",
+    "empty": "所有與你往來郵件的人都會出現在這裡。",
+    "nothing": "沒有找到任何人",
+    "error": "無法載入聯絡人"
+  },
+  "calendar": {
+    "today": "今天",
+    "previous": "前一天",
+    "next": "後一天",
+    "open": "開啟行事曆",
+    "empty": "這一天沒有安排事項",
+    "error": "無法載入行事曆"
+  },
+  "mailbox": {
+    "wait": "郵件服務商正在建立信箱。通常不到一分鐘。",
+    "retry": "重新建立信箱",
+    "retryFailed": "無法建立信箱。請一分鐘後再試一次。",
+    "unknown": "錯誤代碼：{code}。請重新建立信箱。",
+    "reasons": {
+      "mailbox_missing": "郵件服務商沒有這個信箱：它已被刪除或從未建立。請重新建立，地址會保持不變。",
+      "mailbox_auth_failed": "郵件伺服器不接受信箱密碼。請重新建立信箱以還原存取權。",
+      "provider_error": "郵件服務商回傳錯誤。請嘗試重新建立信箱。",
+      "provider_unreachable": "郵件服務商沒有回應。請一分鐘後再試一次。",
+      "provider_busy": "郵件服務商忙碌中。請一分鐘後再試一次。",
+      "provider_refused": "郵件服務商拒絕存取。請聯絡平台管理員。",
+      "provider_unavailable": "平台尚未連接郵件服務。請聯絡平台管理員。",
+      "provision_failed": "無法建立信箱。請再試一次。",
+      "mailbox_taken": "這個信箱地址已被使用。請聯絡平台管理員。",
+      "mailbox_name_unavailable": "郵件服務商無法使用這個地址建立信箱：已刪除的信箱仍佔用該地址。請幾分鐘後再試一次，或聯絡平台管理員。",
+      "provider_no_funds": "平台在郵件服務商的餘額已用完，因此無法建立信箱。請聯絡平台管理員加值 Timeweb 餘額，然後重新建立信箱。"
+    }
+  }
+}

@@ -31,6 +31,7 @@ from tests.features.billing.people_bench import bearer
 
 async def test_the_stream_is_the_draft_s_byte_for_byte(proxy_bench: ProxyBench) -> None:
     person = uuid.uuid4()
+    proxy_bench.turns.terms.consenting.add(person)
 
     answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person))
 
@@ -71,6 +72,7 @@ async def test_every_refusal_comes_before_the_stream_with_a_detail_string(
     proxy_bench: ProxyBench,
 ) -> None:
     person = uuid.uuid4()
+    proxy_bench.turns.terms.consenting.add(person)
     post = proxy_bench.http.post
 
     unsigned = await post(CHAT, json=MACOS)
@@ -94,8 +96,10 @@ async def test_a_refusal_of_the_port_before_the_first_piece_is_the_status(
 ) -> None:
     proxy_bench.model.failure = AiCallError(AiFailure.RATE_LIMITED, retryable=True)
     proxy_bench.model.fail_at_once = True
+    person = uuid.uuid4()
+    proxy_bench.turns.terms.consenting.add(person)
 
-    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(uuid.uuid4()))
+    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person))
 
     assert (answer.status_code, answer.json()["detail"]) == (429, "rate_limited")
 
@@ -104,6 +108,7 @@ async def test_a_failure_after_the_first_byte_ends_with_a_note_in_the_person_s_l
     proxy_bench: ProxyBench,
 ) -> None:
     person = uuid.uuid4()
+    proxy_bench.turns.terms.consenting.add(person)
     profiles_of(proxy_bench).languages[person] = "ru"
     proxy_bench.model.pieces = [ChatDelta(text="Сейчас", model=MODEL)]
     proxy_bench.model.failure = AiCallError(AiFailure.PROVIDER_ERROR)
@@ -125,6 +130,7 @@ async def test_a_failure_after_the_first_byte_ends_with_a_note_in_the_person_s_l
 
 async def test_past_the_limit_a_person_waits(proxy_bench: ProxyBench) -> None:
     person = uuid.uuid4()
+    proxy_bench.turns.terms.consenting.add(person)
     answers = [
         await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person)) for _ in range(4)
     ]
@@ -138,6 +144,7 @@ async def test_screenshots_go_with_the_question_or_the_proxy_s_task(
     proxy_bench: ProxyBench,
 ) -> None:
     person = uuid.uuid4()
+    proxy_bench.turns.terms.consenting.add(person)
     frame = base64.b64encode(PNG).decode()
     body = {"images": [frame, f"data:image/png;base64,{frame}"], "prompt": "", "use_kb": False}
 
@@ -161,6 +168,7 @@ async def test_an_answer_is_read_to_its_end_when_the_client_has_left(
     model = proxy_bench.model
     model.gate.clear()
     who = Principal(uuid.uuid4(), token_version=0)
+    proxy_bench.turns.terms.consenting.add(who.user_id)
 
     answer = await proxy_bench.proxy.chat(who, ChatAsk((Said("user", "Hi?"),)))
     pieces = answer.pieces()
@@ -174,3 +182,14 @@ async def test_an_answer_is_read_to_its_end_when_the_client_has_left(
 
     assert first.text == "Hel"
     assert model.drained
+
+
+async def test_without_cross_border_consent_the_proxy_refuses_before_the_stream(
+    proxy_bench: ProxyBench,
+) -> None:
+    person = uuid.uuid4()
+
+    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person))
+
+    assert (answer.status_code, answer.json()["detail"]) == (403, "consent_required")
+    assert proxy_bench.model.calls == []

@@ -11,15 +11,13 @@ PostgreSQL and publishes what it built; the response says where it came from in 
 headers.
 """
 
-import gzip
-import hashlib
-import json
+import asyncio
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Final, Protocol
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import structlog
 
@@ -36,6 +34,12 @@ from gorbusha.features.catalog.application.bulk_queries import (
 )
 from gorbusha.features.catalog.application.catalog_reads import CatalogPageFacts
 from gorbusha.features.catalog.application.market_reads import MarketPageFacts
+from gorbusha.features.catalog.application.snapshot_codec import (
+    Snapshot,
+    decode,
+    encode,
+    snapshot_of,
+)
 from gorbusha.features.catalog.infrastructure.snapshot_metrics import (
     SnapshotMetrics,
     SnapshotReadResult,
@@ -43,13 +47,12 @@ from gorbusha.features.catalog.infrastructure.snapshot_metrics import (
     SnapshotView,
 )
 
-MAGIC: Final = b"gorbusha-catalog-snapshot-1\n"
 CACHE_NAMESPACE: Final = "catalog.bulk.v1"
 SNAPSHOT_TTL: Final = timedelta(hours=24)  # свежесть проверяет отпечаток (ADR 0097)
 LOCK_TTL: Final = timedelta(seconds=30)
 REBUILD_ATTEMPTS: Final = 2
-GZIP_LEVEL: Final = 5
 log = structlog.stdlib.get_logger(__name__)
+__all__ = ["BulkSerializer", "CatalogSnapshots", "Snapshot"]
 
 
 class BulkSerializer(Protocol):
@@ -62,24 +65,6 @@ class BulkSerializer(Protocol):
     def market(self, facts: MarketPageFacts) -> bytes:
         """The store market body."""
         ...
-
-
-@dataclass(frozen=True, slots=True)
-class Snapshot:
-    """One complete response body and the state it describes."""
-
-    view: SnapshotView
-    version: str
-    generated_at: datetime
-    fingerprint: str
-    items: int
-    gzipped: bytes
-    age_seconds: float
-    source: str
-
-    def body(self) -> bytes:
-        """The JSON body, decompressed for a client that did not accept gzip."""
-        return gzip.decompress(self.gzipped)
 
 
 class CatalogSnapshots:
@@ -107,7 +92,7 @@ class CatalogSnapshots:
 
         async def build() -> tuple[bytes, str, int]:
             source = await supplier_source(self._transactions, org_id)
-            body = self._serializer.supplier(source.facts)
+            body = await asyncio.to_thread(self._serializer.supplier, source.facts)
             return body, source.fingerprint, len(source.facts.items)
 
         async def current() -> str:
@@ -121,7 +106,7 @@ class CatalogSnapshots:
 
         async def build() -> tuple[bytes, str, int]:
             source = await market_source(self._transactions)
-            body = self._serializer.market(source.facts)
+            body = await asyncio.to_thread(self._serializer.market, source.facts)
             return body, source.fingerprint, len(source.facts.items)
 
         async def current() -> str:
@@ -188,8 +173,8 @@ class CatalogSnapshots:
             started = time.perf_counter()
             body, fingerprint, items = await build()
             built_at = time.perf_counter()
-            snapshot = _snapshot(view, fingerprint, items, body)
-            await self._cache.set(key, _encode(snapshot), self._ttl)
+            snapshot = await snapshot_of(view, fingerprint, items, body)
+            await self._cache.set(key, encode(snapshot), self._ttl)
             self._metrics.count_rebuild(view, "ok")
             log.info(
                 "Снимок каталога опубликован",
@@ -216,7 +201,7 @@ class CatalogSnapshots:
         value = await self._cache.get(key)
         if value is None:
             return None
-        snapshot = _decode(value, view)
+        snapshot = decode(value, view)
         if snapshot is None:
             self._metrics.count_read(view, "cache", "error")
             log.warning("Снимок каталога в кэше повреждён", view=view)
@@ -242,59 +227,3 @@ def _key(view: SnapshotView, org_id: UUID | None = None) -> CacheKey:
     if org_id is not None:
         parts.append(str(org_id))
     return CacheKey(CACHE_NAMESPACE, ".".join(parts))
-
-
-def _snapshot(view: SnapshotView, fingerprint: str, items: int, body: bytes) -> Snapshot:
-    now = datetime.now(UTC)
-    version = f"{now:%Y%m%dT%H%M%S%f}-{uuid4().hex[:8]}"
-    gzipped = gzip.compress(body, compresslevel=GZIP_LEVEL, mtime=0)
-    return Snapshot(
-        view=view,
-        version=version,
-        generated_at=now,
-        fingerprint=fingerprint,
-        items=items,
-        gzipped=gzipped,
-        age_seconds=0.0,
-        source="database",
-    )
-
-
-def _encode(snapshot: Snapshot) -> bytes:
-    meta = {
-        "view": snapshot.view,
-        "version": snapshot.version,
-        "generated_at": snapshot.generated_at.isoformat(),
-        "fingerprint": snapshot.fingerprint,
-        "items": snapshot.items,
-        "gzip_bytes": len(snapshot.gzipped),
-        "sha256": hashlib.sha256(snapshot.gzipped).hexdigest(),
-    }
-    line = json.dumps(meta, separators=(",", ":"), ensure_ascii=False).encode()
-    return MAGIC + line + b"\n" + snapshot.gzipped
-
-
-def _decode(value: bytes, view: SnapshotView) -> Snapshot | None:
-    if not value.startswith(MAGIC):
-        return None
-    line, separator, gzipped = value[len(MAGIC) :].partition(b"\n")
-    if not separator:
-        return None
-    try:
-        meta = json.loads(line)
-        if meta.get("view") != view or not isinstance(meta.get("fingerprint"), str):
-            return None
-        if meta.get("sha256") != hashlib.sha256(gzipped).hexdigest():
-            return None
-        return Snapshot(
-            view=view,
-            version=str(meta["version"]),
-            generated_at=datetime.fromisoformat(meta["generated_at"]),
-            fingerprint=meta["fingerprint"],
-            items=int(meta["items"]),
-            gzipped=gzipped,
-            age_seconds=0.0,
-            source="cache",
-        )
-    except KeyError, TypeError, ValueError:
-        return None

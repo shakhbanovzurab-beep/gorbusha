@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "Riepiloga la conversazione",
+    "reading": "Leo sta leggendo questa email…",
+    "notRead": "Leo non ha ancora letto questa email.",
+    "readNow": "Leggi ora",
+    "byRules": "Senza modello",
+    "triage": {
+      "needs_you": "Serve te",
+      "fyi": "Per info",
+      "low": "Può aspettare"
+    },
+    "urgency": {
+      "high": "Urgente",
+      "medium": "Entro qualche giorno",
+      "low": "Nessuna fretta"
+    },
+    "labels": {
+      "why": "Perché:",
+      "action": "Cosa fare:",
+      "consequence": "Se lo ignori:",
+      "tasks": "Attività",
+      "facts": "Fatti chiave",
+      "questions": "Domande per te:",
+      "myCommitments": "Hai promesso:",
+      "theirCommitments": "Hanno promesso:"
+    },
+    "facts": {
+      "date": "Data",
+      "amount": "Importo",
+      "deadline": "Scadenza",
+      "condition": "Condizione",
+      "contact": "Contatto",
+      "document": "Documento"
+    },
+    "rules": {
+      "rule_outgoing": "La tua email",
+      "rule_bulk": "Una mailing o una notifica",
+      "rule_sender_dismissed": "Hai segnato le email di questo mittente come non importanti",
+      "rule_copied": "Sei in copia",
+      "rule_answered": "Hai già risposto",
+      "rule_known_correspondent": "Un mittente a cui scrivi",
+      "rule_direct": "Inviata a te"
+    },
+    "limits": {
+      "consent_required": "Leo ha bisogno del tuo consenso per trattare i dati all’estero (Impostazioni › Privacy).",
+      "model_role_unconfigured": "Il modello di Leo non è ancora configurato.",
+      "token_limit": "Il limite di Leo per questo periodo è esaurito.",
+      "model_failed": "Il modello di Leo non ha risposto.",
+      "daily_cap": "Leo ha letto il numero massimo di email per oggi.",
+      "answer_truncated": "La risposta di Leo era troppo lunga.",
+      "invalid_answer": "Impossibile leggere la risposta di Leo.",
+      "unknown": "Il modello di Leo non è disponibile."
+    },
+    "limitsShort": {
+      "leo_consent_required": "Leo ha bisogno del tuo consenso per trattare i dati all’estero.",
+      "leo_model_role_unconfigured": "Il modello di Leo non è ancora configurato.",
+      "leo_token_limit": "Il limite di Leo per questo periodo è esaurito.",
+      "leo_model_failed": "Il modello di Leo non ha risposto. Riprova.",
+      "leo_answer_truncated": "Il testo è troppo lungo per Leo.",
+      "leo_invalid_answer": "Impossibile leggere la risposta di Leo. Riprova."
+    },
+    "done": "Fine",
+    "undo": "Annulla",
+    "doneNote": "Segnata come completata.",
+    "snooze": "Posticipa",
+    "snoozedNote": "Posticipata.",
+    "snoozeUntil": {
+      "hours": "Per 3 ore",
+      "tomorrow": "Fino a domani, 9:00",
+      "nextWeek": "Fino a lunedì, 9:00"
+    },
+    "dismiss": "Non importante",
+    "dismissed": "Leo ne terrà conto per le email di questo mittente.",
+    "confirm": "È importante",
+    "toTask": "Crea attività",
+    "taskFrom": "Dall’email «{subject}» di {sender}",
+    "taskCreated": "Attività creata",
+    "failed": "Qualcosa è andato storto. Riprova.",
+    "replyWithLeo": "Rispondi con Leo",
+    "replyModes": "Come deve rispondere Leo?",
+    "writing": "Leo sta scrivendo…",
+    "draftReady": "La risposta di Leo è nella bozza. Controllala prima di inviarla.",
+    "modes": {
+      "my_style": "Nel mio stile",
+      "short": "Breve",
+      "detailed": "Dettagliato",
+      "formal": "Formale",
+      "friendly": "Amichevole",
+      "business": "Professionale",
+      "softer": "Più morbido",
+      "confident": "Più sicuro"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "Riformula",
+      "fix": "Correggi ortografia e grammatica",
+      "structure": "Migliora la struttura",
+      "formal": "Più formale",
+      "friendly": "Più amichevole",
+      "business": "Più professionale",
+      "softer": "Più morbido",
+      "confident": "Più sicuro",
+      "shorter": "Più breve",
+      "longer": "Più lungo",
+      "translate": "Traduci"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "Leo ha bisogno del tuo consenso per trattare i dati all’estero. Attivalo in Impostazioni › Privacy.",
+    "leo_model_role_unconfigured": "Il modello di Leo non è ancora configurato. Chiedilo all’amministratore.",
+    "leo_token_limit": "Il limite di Leo per questo periodo è esaurito.",
+    "leo_model_failed": "Il modello di Leo non ha risposto. Riprova tra un minuto.",
+    "leo_answer_truncated": "La conversazione è troppo lunga per una risposta.",
+    "leo_invalid_answer": "Impossibile leggere la risposta di Leo. Riprova.",
+    "document_unreadable": "Leo non riesce a leggere il testo di questo file.",
+    "document_too_large": "Il file è troppo grande per Leo.",
+    "unknown": "Leo non riesce a rispondere. Riprova."
+  },
+  "analysis": {
+    "title": "Riepilogo della conversazione",
+    "description": "Cosa ha trovato Leo in tutta la conversazione.",
+    "agreements": "Impegni",
+    "openQuestions": "Domande aperte",
+    "tasks": "Attività e impegni",
+    "facts": "Date, importi e condizioni",
+    "conflicts": "Contraddizioni",
+    "documentDescription": "Cosa dice il documento e se richiede il tuo intervento.",
+    "needsAttention": "Richiede la tua attenzione",
+    "noAction": "Nessuna azione necessaria",
+    "keyFacts": "Informazioni chiave"
+  }
+}

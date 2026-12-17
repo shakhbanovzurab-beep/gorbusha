@@ -18,7 +18,7 @@ own tenancy instead of a second copy the caller could get wrong.
 
 import time
 from collections.abc import AsyncIterator, Mapping
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from typing import Final
 
@@ -79,6 +79,10 @@ class SweepNotAllowedError(Exception):
 
 class NotAScopedTransactionError(Exception):
     """The session was not opened by `Transactions.begin`: its scope is unknown."""
+
+
+class ReadOnlyScopeError(Exception):
+    """A scope switch needs writes; this transaction is read-only."""
 
 
 def transaction_info(session: AsyncSession) -> TransactionInfo:
@@ -149,6 +153,40 @@ class Transactions:
             duration_ms=round((time.perf_counter() - started) * 1000, 1),
             **id_fields(user_id=scope.user_id, org_id=scope.org_id),
         )  # fmt: skip
+
+    @asynccontextmanager
+    async def use_scope(self, session: AsyncSession, scope: TenancyScope) -> AsyncIterator[None]:
+        """Run statements of this transaction under another tenancy scope, on the same connection.
+
+        Used when one transaction must change rows owned by two tenants and cannot open a
+        nested transaction: the inner connection would wait for the outer one on a full pool,
+        and the effect would commit separately from the caller. The previous scope is restored
+        after flushing the inner writes.
+        """
+        info = transaction_info(session)
+        if info.read_only:
+            message = "переключение скоупа внутри транзакции требует записи"
+            raise ReadOnlyScopeError(message)
+        if info.scope == scope:
+            yield
+            return
+        await session.execute(SCOPE_STATEMENT, self._scope_values(scope, read_only=False))
+        session.info[TRANSACTION_INFO_KEY] = TransactionInfo(scope, read_only=False)
+        try:
+            yield
+            await session.flush()
+        except BaseException:
+            # Python-ошибка оставляет транзакцию живой: возвращаем внешний скоуп до выхода.
+            with suppress(exc.SQLAlchemyError):
+                await session.execute(
+                    SCOPE_STATEMENT, self._scope_values(info.scope, read_only=info.read_only)
+                )
+            session.info[TRANSACTION_INFO_KEY] = info
+            raise
+        await session.execute(
+            SCOPE_STATEMENT, self._scope_values(info.scope, read_only=info.read_only)
+        )
+        session.info[TRANSACTION_INFO_KEY] = info
 
     async def _acquire(self, session: AsyncSession) -> None:
         """Take a pooled connection; a database out of reach becomes 503, not a stuck request."""

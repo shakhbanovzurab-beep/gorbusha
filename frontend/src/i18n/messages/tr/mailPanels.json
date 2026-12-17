@@ -1,0 +1,81 @@
+{
+  "close": "Kapat",
+  "top": {
+    "calendar": "Takvim",
+    "contacts": "Kişiler"
+  },
+  "folderDialog": {
+    "create": "Klasör oluştur",
+    "edit": "Klasörü düzenle",
+    "createInside": "İçinde klasör oluştur",
+    "icon": "Simge",
+    "color": "Renk",
+    "name": "Klasör adı",
+    "parent": "Üst klasör",
+    "noParent": "Yok",
+    "submitCreate": "Klasör oluştur",
+    "submitEdit": "Kaydet",
+    "icons": {
+      "folder": "Klasör",
+      "briefcase": "Çanta",
+      "star": "Yıldız",
+      "heart": "Kalp",
+      "flag": "Bayrak",
+      "bookmark": "Yer imi",
+      "receipt": "Faturalar",
+      "truck": "Teslimat",
+      "package": "Paket",
+      "users": "Kişiler",
+      "tag": "Etiket",
+      "archive": "Arşiv"
+    }
+  },
+  "labelDialog": {
+    "add": "Ekle",
+    "save": "Kaydet"
+  },
+  "contacts": {
+    "title": "Kişiler",
+    "search": "Kişilerde ara",
+    "total": "{count, plural, one {{shown} kişi} other {{shown} kişi}}",
+    "orderLabel": "Kişi sıralaması",
+    "order": {
+      "recent": "En yeni",
+      "name": "Ada göre"
+    },
+    "noName": "Ad yok",
+    "write": "{name} kişisine yaz",
+    "showMail": "{name} kişisinden gelen e-postalar",
+    "emptyTitle": "Henüz kişi yok",
+    "empty": "E-postalaştığınız herkes burada görünecek.",
+    "nothing": "Kimse bulunamadı",
+    "error": "Kişiler yüklenemedi"
+  },
+  "calendar": {
+    "today": "Bugün",
+    "previous": "Önceki gün",
+    "next": "Sonraki gün",
+    "open": "Takvimi aç",
+    "empty": "Bu gün için planlanan bir şey yok",
+    "error": "Takvim yüklenemedi"
+  },
+  "mailbox": {
+    "wait": "Posta sağlayıcısı posta kutusunu oluşturuyor. Bu genellikle bir dakikadan kısa sürer.",
+    "retry": "Posta kutusunu yeniden oluştur",
+    "retryFailed": "Posta kutusu oluşturulamadı. Bir dakika sonra tekrar deneyin.",
+    "unknown": "Hata kodu: {code}. Posta kutusunu tekrar oluşturmayı deneyin.",
+    "reasons": {
+      "mailbox_missing": "Posta sağlayıcısında böyle bir posta kutusu yok: silinmiş veya hiç oluşturulmamış. Yeniden oluşturun — adres aynı kalır.",
+      "mailbox_auth_failed": "Posta sunucusu posta kutusu parolasını kabul etmiyor. Erişimi geri getirmek için posta kutusunu yeniden oluşturun.",
+      "provider_error": "Posta sağlayıcısı bir hata döndürdü. Posta kutusunu tekrar oluşturmayı deneyin.",
+      "provider_unreachable": "Posta sağlayıcısı yanıt vermiyor. Bir dakika sonra tekrar deneyin.",
+      "provider_busy": "Posta sağlayıcısı meşgul. Bir dakika sonra tekrar deneyin.",
+      "provider_refused": "Posta sağlayıcısı erişimi reddetti. Platform yöneticisine başvurun.",
+      "provider_unavailable": "Platformda posta bağlı değil. Platform yöneticisine başvurun.",
+      "provision_failed": "Posta kutusu oluşturulamadı. Tekrar deneyin.",
+      "mailbox_taken": "Posta kutusu adresi zaten kullanılıyor. Platform yöneticisine başvurun.",
+      "mailbox_name_unavailable": "Posta sağlayıcısı bu adreste posta kutusu oluşturmuyor: silinmiş bir posta kutusu bu adresi hâlâ tutuyor. Birkaç dakika sonra tekrar deneyin veya platform yöneticisine başvurun.",
+      "provider_no_funds": "Platformun posta sağlayıcısındaki bakiyesi tükendi, bu yüzden posta kutusu oluşturulmadı. Platform yöneticisinden Timeweb bakiyesini yüklemesini isteyin, ardından posta kutusunu yeniden oluşturun."
+    }
+  }
+}

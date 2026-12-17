@@ -64,20 +64,18 @@ class AccountAvatars:
         )
         return request.url
 
-    async def urls(self, org_ids: Collection[UUID]) -> Mapping[UUID, str | None]:
+    async def urls(
+        self, org_ids: Collection[UUID], *, session: AsyncSession | None = None
+    ) -> Mapping[UUID, str | None]:
         """A link to each account's avatar, or None when it has none."""
         wanted = tuple(dict.fromkeys(org_ids))
         if not wanted:
             return {}
-        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
-            rows = await session.execute(
-                text(
-                    "SELECT org_id, avatar_key FROM workspaces_public_avatar_keys("
-                    "CAST(:ids AS uuid[]))"
-                ),
-                {"ids": list(wanted)},
-            )
-            found = {UUID(str(org_id)): str(key) for org_id, key in rows}
+        if session is not None:
+            found = await _avatar_keys(session, wanted)
+        else:
+            async with self._transactions.begin(TenancyScope(), read_only=True) as own:
+                found = await _avatar_keys(own, wanted)
         return {org_id: await self.url(found.get(org_id)) for org_id in wanted}
 
     async def _forget(self, previous: str | None, current: str | None) -> None:
@@ -88,6 +86,14 @@ class AccountAvatars:
         except STORAGE_FAILURES:
             # An orphan in the bucket is harmless: erasing the account's prefix removes it.
             log.warning("Прежний аватар аккаунта не удалён", key=previous)
+
+
+async def _avatar_keys(session: AsyncSession, wanted: tuple[UUID, ...]) -> dict[UUID, str]:
+    rows = await session.execute(
+        text("SELECT org_id, avatar_key FROM workspaces_public_avatar_keys(CAST(:ids AS uuid[]))"),
+        {"ids": list(wanted)},
+    )
+    return {UUID(str(org_id)): str(key) for org_id, key in rows}
 
 
 async def _replace(session: AsyncSession, org_id: UUID, key: str | None) -> str | None:

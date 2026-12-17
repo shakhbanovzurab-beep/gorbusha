@@ -1,8 +1,9 @@
 """The table parser: a mapped header read row by row, bad rows quarantined.
 
-A row that only names a section (`Смартфоны Apple` across the table, no amount) is not a bad
-row: it becomes the category of the rows under it. A row with a stock and no price is kept
-for stock lists. Each price column gives its own canonical row of the same source row.
+A row that only names a section (for example an Apple smartphones header across the table,
+no amount) is not a bad row: it becomes the category of the rows under it. A row with a stock
+and no price is kept for stock lists. Each price column gives its own canonical row of the
+same source row.
 """
 
 from dataclasses import dataclass, replace

@@ -48,6 +48,7 @@ async def test_both_parsers_read_the_whole_answer_and_stop_at_its_finish(
 ) -> None:
     proxy_bench.model.pieces = spoken(*TRICKY)
     person = uuid.uuid4()
+    proxy_bench.turns.terms.consenting.add(person)
 
     mac = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person))
     win = await proxy_bench.http.post(CHAT, json=WINDOWS, headers=bearer(person))
@@ -60,8 +61,10 @@ async def test_both_parsers_read_the_whole_answer_and_stop_at_its_finish(
 async def test_a_broken_answer_shows_its_note_and_ends_at_done(proxy_bench: ProxyBench) -> None:
     proxy_bench.model.pieces = [ChatDelta(text="Partly", model=MODEL)]
     proxy_bench.model.failure = AiCallError(AiFailure.PROVIDER_ERROR)
+    person = uuid.uuid4()
+    proxy_bench.turns.terms.consenting.add(person)
 
-    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(uuid.uuid4()))
+    answer = await proxy_bench.http.post(CHAT, json=MACOS, headers=bearer(person))
 
     for lines in (MACOS_LINES, WINDOWS_LINES):
         shown, finish = replayed(answer.content.decode(), lines)

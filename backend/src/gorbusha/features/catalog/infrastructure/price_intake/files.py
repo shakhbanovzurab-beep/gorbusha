@@ -15,6 +15,7 @@ from typing import Final
 
 from gorbusha.core.documents.extraction import DocumentReader, ExtractionError
 from gorbusha.core.documents.formats import DocumentFormat, image_type
+from gorbusha.core.documents.readers import UnreadableError, checked_zip
 from gorbusha.features.catalog.application.price_intake.contracts import WorkbookReadError
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData, clean_text
 from gorbusha.features.catalog.infrastructure.price_intake.text_files import (
@@ -71,6 +72,11 @@ class PriceFileReader:
         except zipfile.BadZipFile as error:
             raise WorkbookReadError("unreadable_file") from error
         if any(name.startswith(SPREADSHEET_PARTS) for name in names):
+            try:
+                checked_zip(data)
+            except UnreadableError as error:
+                code = "too_large" if error.code == "too_large" else "unreadable_file"
+                raise WorkbookReadError(code) from error
             return await asyncio.to_thread(read_spreadsheet, data)
         for prefix, document in DOCUMENT_PARTS:
             if any(name.startswith(prefix) for name in names):

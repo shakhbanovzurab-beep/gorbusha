@@ -1,5 +1,6 @@
 """The supplier's server-built PDF catalogue: `POST /v1/catalog/export/pdf`."""
 
+import asyncio
 from decimal import Decimal
 from typing import Annotated
 from urllib.parse import quote
@@ -67,7 +68,7 @@ def build_catalog_pdf_router(transactions: Transactions, ports: PortDirectory) -
             )
             for row in body.rows
         ]
-        data = build_catalog_pdf(body.title, rows, body.fields)
+        data = await asyncio.to_thread(build_catalog_pdf, body.title, rows, body.fields)
         filename = quote(f"{body.title}.pdf")
         return Response(
             content=data,

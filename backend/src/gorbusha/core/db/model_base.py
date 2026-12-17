@@ -5,7 +5,7 @@ Constraint names follow one convention, so a migration can name the constraint i
 
 from typing import Final
 
-from sqlalchemy import MetaData, Table
+from sqlalchemy import Index, MetaData, Table
 from sqlalchemy.orm import DeclarativeBase
 
 NAMING_CONVENTION: Final = {
@@ -22,6 +22,11 @@ class ModelBase(DeclarativeBase):
     """Base class of the ORM models of every slice."""
 
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+def trigram_index(name: str, column: str) -> Index:
+    """A GIN trigram index for a text column searched with ILIKE."""
+    return Index(name, column, postgresql_using="gin", postgresql_ops={column: "gin_trgm_ops"})
 
 
 def table_info(*, seeded_by_migration: bool = False) -> dict[str, object]:

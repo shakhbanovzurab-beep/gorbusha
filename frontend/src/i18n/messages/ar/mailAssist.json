@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "تلخيص المحادثة",
+    "reading": "يقرأ Leo هذه الرسالة…",
+    "notRead": "لم يقرأ Leo هذه الرسالة بعد.",
+    "readNow": "القراءة الآن",
+    "byRules": "بدون النموذج",
+    "triage": {
+      "needs_you": "بانتظارك",
+      "fyi": "للعلم",
+      "low": "يمكن الانتظار"
+    },
+    "urgency": {
+      "high": "عاجل",
+      "medium": "خلال بضعة أيام",
+      "low": "غير عاجل"
+    },
+    "labels": {
+      "why": "السبب:",
+      "action": "ما ينبغي فعله:",
+      "consequence": "إذا تم تجاهله:",
+      "tasks": "المهام",
+      "facts": "الحقائق الرئيسية",
+      "questions": "أسئلة لك:",
+      "myCommitments": "ما وعدت به:",
+      "theirCommitments": "ما وعدوا به:"
+    },
+    "facts": {
+      "date": "التاريخ",
+      "amount": "المبلغ",
+      "deadline": "تاريخ الاستحقاق",
+      "condition": "الشرط",
+      "contact": "جهة الاتصال",
+      "document": "المستند"
+    },
+    "rules": {
+      "rule_outgoing": "بريدك الصادر",
+      "rule_bulk": "بريد جماعي أو إشعار",
+      "rule_sender_dismissed": "حددت رسائل هذا المرسل كغير مهمة",
+      "rule_copied": "أنت في النسخة",
+      "rule_answered": "لقد رددت بالفعل",
+      "rule_known_correspondent": "مرسل تراسله",
+      "rule_direct": "مرسل إليك"
+    },
+    "limits": {
+      "consent_required": "يحتاج Leo إلى موافقتك على معالجة البيانات في الخارج (الإعدادات › الخصوصية).",
+      "model_role_unconfigured": "لم يتم إعداد نموذج Leo بعد.",
+      "token_limit": "نفد حد Leo لهذه الفترة.",
+      "model_failed": "لم يجب نموذج Leo.",
+      "daily_cap": "قرأ Leo الحد الأقصى من الرسائل لهذا اليوم.",
+      "answer_truncated": "كان رد Leo طويلًا جدًا.",
+      "invalid_answer": "تعذر قراءة رد Leo.",
+      "unknown": "نموذج Leo غير متاح."
+    },
+    "limitsShort": {
+      "leo_consent_required": "يحتاج Leo إلى موافقتك على معالجة البيانات في الخارج.",
+      "leo_model_role_unconfigured": "لم يتم إعداد نموذج Leo بعد.",
+      "leo_token_limit": "نفد حد Leo لهذه الفترة.",
+      "leo_model_failed": "لم يجب نموذج Leo. يرجى إعادة المحاولة.",
+      "leo_answer_truncated": "النص طويل جدًا على Leo.",
+      "leo_invalid_answer": "تعذر قراءة رد Leo. يرجى إعادة المحاولة."
+    },
+    "done": "تم",
+    "undo": "تراجع",
+    "doneNote": "تم وضع علامة كمنجز.",
+    "snooze": "تأجيل",
+    "snoozedNote": "تم التأجيل.",
+    "snoozeUntil": {
+      "hours": "لمدة 3 ساعات",
+      "tomorrow": "حتى غدًا، الساعة 9:00",
+      "nextWeek": "حتى يوم الاثنين، الساعة 9:00"
+    },
+    "dismiss": "غير مهم",
+    "dismissed": "سيأخذ Leo ذلك في الحسبان لرسائل هذا المرسل.",
+    "confirm": "هذا مهم",
+    "toTask": "إنشاء مهمة",
+    "taskFrom": "من الرسالة «{subject}» من {sender}",
+    "taskCreated": "تم إنشاء المهمة",
+    "failed": "تعذر إتمام الإجراء. يرجى إعادة المحاولة.",
+    "replyWithLeo": "الرد باستخدام Leo",
+    "replyModes": "كيف يرد Leo؟",
+    "writing": "يكتب Leo…",
+    "draftReady": "رد Leo موجود في المسودة. يرجى مراجعته قبل الإرسال.",
+    "modes": {
+      "my_style": "بأسلوبي",
+      "short": "قصير",
+      "detailed": "مفصل",
+      "formal": "رسمي",
+      "friendly": "ودود",
+      "business": "مهني",
+      "softer": "ألطف",
+      "confident": "أكثر ثقة"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "إعادة الصياغة",
+      "fix": "تصحيح الإملاء والقواعد",
+      "structure": "تحسين البنية",
+      "formal": "أكثر رسمية",
+      "friendly": "أكثر ودية",
+      "business": "أكثر مهنية",
+      "softer": "أكثر لطفًا",
+      "confident": "أكثر ثقة",
+      "shorter": "أقصر",
+      "longer": "أطول",
+      "translate": "ترجمة"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "يحتاج Leo إلى موافقتك على معالجة البيانات في الخارج. يرجى تفعيلها في الإعدادات › الخصوصية.",
+    "leo_model_role_unconfigured": "لم يتم إعداد نموذج Leo بعد. يرجى التواصل مع المشرف.",
+    "leo_token_limit": "نفد حد Leo لهذه الفترة.",
+    "leo_model_failed": "لم يجب نموذج Leo. يرجى إعادة المحاولة بعد دقيقة.",
+    "leo_answer_truncated": "المحادثة طويلة جدًا لرد واحد.",
+    "leo_invalid_answer": "تعذر قراءة رد Leo. يرجى إعادة المحاولة.",
+    "document_unreadable": "لا يستطيع Leo قراءة نص هذا الملف.",
+    "document_too_large": "الملف كبير جدًا على Leo.",
+    "unknown": "تعذر على Leo الإجابة. يرجى إعادة المحاولة."
+  },
+  "analysis": {
+    "title": "ملخص المحادثة",
+    "description": "ما وجده Leo في المحادثة كاملة.",
+    "agreements": "الاتفاقات",
+    "openQuestions": "الأسئلة المفتوحة",
+    "tasks": "المهام والوعود",
+    "facts": "التواريخ والمبالغ والشروط",
+    "conflicts": "التناقضات",
+    "documentDescription": "ما يقوله المستند وما إذا كان يحتاج إليك.",
+    "needsAttention": "يحتاج إلى انتباهك",
+    "noAction": "لا حاجة إلى إجراء",
+    "keyFacts": "المعلومات الرئيسية"
+  }
+}

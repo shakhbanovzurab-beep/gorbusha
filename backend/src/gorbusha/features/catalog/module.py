@@ -95,7 +95,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 services.ports,
             ),
             build_market_router(
-                MarketReads(services.transactions, services.ports),
+                MarketReads(services.transactions, services.ports, services.cache),
                 services.transactions,
                 services.ports,
             ),

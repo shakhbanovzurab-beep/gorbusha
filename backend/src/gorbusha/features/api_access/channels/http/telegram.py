@@ -1,15 +1,18 @@
 """The account's Telegram bot and its webhook (G5.6)."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated, Any, Final
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Response
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.requests import Request
 
 from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.web.rate_limit import client_address, rate_limited
 from gorbusha.features.api_access.application.telegram import (
     Telegram,
     TelegramDraft,
@@ -17,6 +20,14 @@ from gorbusha.features.api_access.application.telegram import (
 )
 from gorbusha.features.api_access.channels.http.access import ApiAccess, require_team
 from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
+
+WEBHOOK_LIMIT: Final = RateLimit("api_access.telegram_webhook", 120, timedelta(minutes=1), 120)
+
+
+def webhook_subject(request: Request) -> str:
+    """Per address and account: a probe or spam stays in one bucket."""
+    account = request.path_params.get("account", "")
+    return f"{client_address(request)}:{account}"
 
 
 class TelegramIn(BaseModel):
@@ -96,11 +107,18 @@ def build_telegram_router(
     return router
 
 
-def build_telegram_webhook_router(telegram: Telegram) -> APIRouter:
+def build_telegram_webhook_router(
+    telegram: Telegram, limiter: RateLimiter | None = None
+) -> APIRouter:
     """The public Bot API callback; the secret header is the only authentication."""
     router = APIRouter(prefix="/v1/telegram", tags=["telegram"])
+    dependencies = (
+        [Depends(rate_limited(limiter, WEBHOOK_LIMIT, webhook_subject))]
+        if limiter is not None
+        else []
+    )
 
-    @router.post("/webhook/{account}")
+    @router.post("/webhook/{account}", dependencies=dependencies)
     async def webhook(
         account: UUID,
         update: dict[str, Any],

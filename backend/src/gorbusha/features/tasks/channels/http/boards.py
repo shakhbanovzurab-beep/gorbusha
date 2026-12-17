@@ -34,7 +34,7 @@ from gorbusha.features.tasks.channels.http.board_models import (
     LayoutBody,
 )
 from gorbusha.features.tasks.channels.http.board_shapes import (
-    board_out,
+    board_json,
     boards_out,
     layout_of,
     summary_out,
@@ -106,10 +106,11 @@ def _board_routes(
     reads, writes = services
     person = Annotated[Principal, Depends(board_principal(transactions, ports))]
 
-    @router.get("/{board_id}")
-    async def read_board(principal: person, board_id: UUID) -> BoardDetailOut:
+    @router.get("/{board_id}", response_model=BoardDetailOut)
+    async def read_board(principal: person, board_id: UUID) -> Response:
         """The board with its columns and cards."""
-        return board_out(await reads.detail(principal, board_id))
+        body = board_json(await reads.detail(principal, board_id))
+        return Response(content=body, media_type="application/json")
 
     @router.patch("/{board_id}")
     async def change_board(

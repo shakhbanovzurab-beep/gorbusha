@@ -22,7 +22,11 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import Disposition, ObjectStorage
 from gorbusha.features.files.application.file_edits import file_gone
 from gorbusha.features.files.domain.kinds import opens_inline
-from gorbusha.features.files.domain.share import new_token, token_hash
+from gorbusha.features.files.domain.share import (
+    MIN_SHARE_PASSWORD_LENGTH,
+    new_token,
+    token_hash,
+)
 from gorbusha.features.files.infrastructure.download_links import edge_link
 from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
 from gorbusha.features.files.infrastructure.share_passwords import hash_password, password_matches
@@ -91,6 +95,8 @@ class Shares:
     async def create(self, principal: Principal, file_id: UUID, password: str | None) -> ShareLink:
         """Make a fresh public token for one of the person's files."""
         cleaned = (password or "").strip()
+        if cleaned and len(cleaned) < MIN_SHARE_PASSWORD_LENGTH:
+            raise AppError("share_password_too_short", HTTPStatus.UNPROCESSABLE_ENTITY)
         password_hash = await asyncio.to_thread(hash_password, cleaned) if cleaned else None
         token = new_token()
         digest = token_hash(token)

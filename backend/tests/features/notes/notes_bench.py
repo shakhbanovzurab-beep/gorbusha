@@ -95,13 +95,14 @@ class Meeting:
 
 @dataclass
 class Consents:
-    """Who consents to cross-border transfer."""
+    """Who consents to cross-border transfer; a bench may consent for everyone."""
 
     people: set[uuid.UUID] = field(default_factory=set)
+    everyone: bool = False
 
     async def cross_border(self, session: AsyncSession, user_id: uuid.UUID) -> bool:
         del session
-        return user_id in self.people
+        return self.everyone or user_id in self.people
 
     async def improve_models(self, session: AsyncSession, user_id: uuid.UUID) -> bool:
         del session, user_id
@@ -271,7 +272,7 @@ async def notes_bench(
     model, registry, clock = RecordedModel(), CollectorRegistry(), Clock()
     ai = ai_bench(db.transactions, doubles=Doubles(openrouter=model.client()))
     outbox = EventOutbox(EventTypes([*NOTES.events, *WORKSPACES.events]))
-    ports, consents = PortDirectory(), Consents()
+    ports, consents = PortDirectory(), Consents(everyone=True)
     ports.install(
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),

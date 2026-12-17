@@ -46,7 +46,7 @@ from gorbusha.features.api_access.channels.http.webhooks import build_webhooks_r
 from gorbusha.features.api_access.channels.tasks import DUE_SOURCES, task_handlers
 from gorbusha.features.api_access.infrastructure.records import API_ACCESS_MODELS
 from gorbusha.features.api_access.infrastructure.secrets import SecretBox
-from gorbusha.features.api_access.infrastructure.ssrf import WebhookGuard
+from gorbusha.features.api_access.infrastructure.ssrf import WebhookGuard, webhook_client
 from gorbusha.features.api_access.infrastructure.telegram import TelegramHttp
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
@@ -66,9 +66,14 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     events = WebhookEvents(services.ports)
     playground = Playground(services.transactions, services.ports, logs)
     commands = TelegramCommands(services.ports)
-    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0), follow_redirects=False) as client:
+    async with (
+        webhook_client() as webhook_http,
+        httpx.AsyncClient(timeout=httpx.Timeout(10.0), follow_redirects=False) as client,
+    ):
         deliveries = WebhookDeliveries(
-            DeliveryParts(services.transactions, WebhookGuard(), secrets, client, services.tasks)
+            DeliveryParts(
+                services.transactions, WebhookGuard(), secrets, webhook_http, services.tasks
+            )
         )
         telegram = Telegram(
             TelegramParts(
@@ -97,7 +102,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 build_webhooks_router(webhooks, services.transactions, services.ports),
                 build_telegram_router(telegram, services.transactions, services.ports),
                 build_playground_router(playground, services.transactions, services.ports),
-                build_telegram_webhook_router(telegram),
+                build_telegram_webhook_router(telegram, services.rate_limiter),
             ),
             subscriptions=events.subscriptions(),
             task_handlers=task_handlers(deliveries, telegram),

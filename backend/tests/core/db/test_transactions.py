@@ -108,3 +108,31 @@ def test_the_sweep_scope_sets_what_every_scope_sets_and_then_the_role() -> None:
     assert transactions.SWEEP_SCOPE_STATEMENT.text == transactions.SCOPE_SETTINGS + (
         ", set_config('role', :role, true)"
     )
+
+
+async def test_use_scope_switches_the_scope_and_restores_it_after_an_error(
+    db: DatabaseAccess,
+) -> None:
+    outer = TenancyScope(user_id=uuid.uuid4(), org_id=uuid.uuid4())
+    inner = TenancyScope(user_id=uuid.uuid4(), org_id=uuid.uuid4())
+
+    async with db.transactions.begin(outer) as session:
+        async with db.transactions.use_scope(session, inner):
+            row = (await session.execute(SCOPE_SETTINGS)).one()
+            assert (row.user_id, row.org_id) == (inner.user_id, inner.org_id)
+        restored = (await session.execute(SCOPE_SETTINGS)).one()
+        with pytest.raises(ProbeError):
+            async with db.transactions.use_scope(session, inner):
+                raise ProbeError
+        after_error = (await session.execute(SCOPE_SETTINGS)).one()
+        await session.execute(sa.text("SELECT 1"))
+
+    assert (restored.user_id, restored.org_id) == (outer.user_id, outer.org_id)
+    assert (after_error.user_id, after_error.org_id) == (outer.user_id, outer.org_id)
+
+
+async def test_use_scope_needs_a_write_transaction(db: DatabaseAccess) -> None:
+    async with db.transactions.begin(TenancyScope(), read_only=True) as session:
+        with pytest.raises(transactions.ReadOnlyScopeError):
+            async with db.transactions.use_scope(session, TenancyScope(org_id=uuid.uuid4())):
+                pass

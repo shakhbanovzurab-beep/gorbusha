@@ -3,8 +3,12 @@
 import uuid
 
 import pytest
+from prometheus_client import CollectorRegistry
+from redis.asyncio import Redis
 
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kv.metrics import KeyValueMetrics
+from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.features.files.application.shares import Shares
 from gorbusha.features.files.channels.http.files import build_files_router
 from gorbusha.features.files.channels.http.shares import build_shares_router
@@ -84,6 +88,32 @@ async def test_the_shortener_is_used_when_it_answers(file_bench: FileBench) -> N
     assert (await shares.create(who, file.id, None)).short_url == "https://clck.ru/test"
 
 
+async def test_share_downloads_are_rate_limited_per_address_and_token(
+    file_bench: FileBench, valkey: Redis
+) -> None:
+    who = person(uuid.uuid4())
+    file = await file_bench.file(who, "Guarded.pdf", BODY)
+    token = token_of((await file_bench.shares.create(who, file.id, None)).url)
+    limiter = RateLimiter(valkey, KeyValueMetrics(CollectorRegistry()))
+    app = build_probe_app(
+        extra=(
+            build_shares_router(file_bench.shares, file_bench.ports, limiter),
+            build_files_router(
+                (file_bench.manager, file_bench.downloads, file_bench.transfers),
+                file_bench.ports,
+            ),
+        )
+    ).app
+
+    async with client_of(app) as http:
+        answers = [await http.post(f"/v1/files/share/{token}/download", json={}) for _ in range(11)]
+
+    assert [response.status_code for response in answers[:10]] == [200] * 10
+    assert answers[10].status_code == 429
+    assert answers[10].json()["error"]["code"] == "rate_limited"
+    assert "retry-after" in answers[10].headers
+
+
 async def test_the_share_routes_answer_the_cabinet_and_the_public(file_bench: FileBench) -> None:
     who = person(uuid.uuid4())
     file = await file_bench.file(who, "Shared.pdf", BODY)
@@ -100,12 +130,12 @@ async def test_the_share_routes_answer_the_cabinet_and_the_public(file_bench: Fi
 
     async with client_of(app) as http:
         made = await http.post(
-            f"/v1/files/{file.id}/share", json={"password": "secret"}, headers=headers
+            f"/v1/files/{file.id}/share", json={"password": "secret12"}, headers=headers
         )
         token = token_of(made.json()["url"])
         card = await http.get(f"/v1/files/share/{token}")
         missing = await http.post(f"/v1/files/share/{token}/download", json={})
-        opened = await http.post(f"/v1/files/share/{token}/download", json={"password": "secret"})
+        opened = await http.post(f"/v1/files/share/{token}/download", json={"password": "secret12"})
 
     assert (made.status_code, made.json()["password_required"]) == (201, True)
     assert (card.status_code, card.json()["name"], card.json()["password_required"]) == (

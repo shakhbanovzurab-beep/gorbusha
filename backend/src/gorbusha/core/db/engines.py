@@ -54,7 +54,7 @@ class DatabaseProfile:
 DATABASE_PROFILES: Final[Mapping[ProcessRole, DatabaseProfile]] = MappingProxyType(
     {
         ProcessRole.API: DatabaseProfile(pool_size=10, statement_timeout=timedelta(seconds=10)),
-        ProcessRole.WS: DatabaseProfile(pool_size=2, statement_timeout=timedelta(seconds=10)),
+        ProcessRole.WS: DatabaseProfile(pool_size=10, statement_timeout=timedelta(seconds=10)),
         ProcessRole.WORKERS: DatabaseProfile(
             pool_size=5, statement_timeout=timedelta(seconds=60), sweeps=True
         ),

@@ -19,6 +19,7 @@ from sqlalchemy import text
 
 from gorbusha.core.db.sql_guard import (
     SqlRefusalError,
+    check_function_scan,
     check_plan,
     is_write,
     mask,
@@ -41,6 +42,14 @@ class SqlAnswer:
     error: str | None
     duration_ms: int
     truncated: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _Prepared:
+    """The checked statement and whether it may change rows."""
+
+    execution: str
+    write: bool
 
 
 class SqlRunner:
@@ -67,33 +76,44 @@ class SqlRunner:
             statement = validated(sql, self._max_length, allow_writes=self._allow_writes)
         except SqlRefusalError as refusal:
             return SqlAnswer([], [], str(refusal), _elapsed(started))
+        prepared = await self._prepare(org_id, statement, started)
+        if isinstance(prepared, SqlAnswer):
+            return prepared
+        return await self._execute(org_id, prepared, started)
+
+    async def _prepare(self, org_id: UUID, statement: str, started: float) -> _Prepared | SqlAnswer:
         async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             try:
                 truncate = truncate_target(statement, self._allowed_tables)
                 if truncate is not None:
-                    write = True
-                    execution = f"DELETE FROM public.{truncate}"  # noqa: S608  # nosec B608 — truncate is allowlisted
-                else:
-                    plan = await session.scalar(
-                        text(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}")
-                    )
-                    check_plan(plan, self._allowed_tables)
-                    write = is_write(statement, plan)
-                    execution = statement
-                    if not write and re.search(r"\binto\b", mask(statement).casefold()):
-                        raise SqlRefusalError("keyword_not_allowed")
+                    if not self._allow_writes:
+                        raise SqlRefusalError("statement_not_allowed")
+                    return _Prepared(f"DELETE FROM public.{truncate}", write=True)  # noqa: S608  # nosec B608 — allowlisted
+                plan = await session.scalar(
+                    text(f"EXPLAIN (FORMAT JSON, VERBOSE true) {statement}")
+                )
+                check_plan(plan, self._allowed_tables)
+                check_function_scan(plan)
+                write = is_write(statement, plan)
+                if write and not self._allow_writes:
+                    raise SqlRefusalError("statement_not_allowed")
+                if not write and re.search(r"\binto\b", mask(statement).casefold()):
+                    raise SqlRefusalError("keyword_not_allowed")
+                return _Prepared(statement, write=write)
             except SqlRefusalError as refusal:
                 return SqlAnswer([], [], str(refusal), _elapsed(started))
             except Exception:  # noqa: BLE001 — a refused query never leaks the statement
                 return SqlAnswer([], [], "query_failed", _elapsed(started))
+
+    async def _execute(self, org_id: UUID, prepared: _Prepared, started: float) -> SqlAnswer:
         async with self._transactions.begin(
-            TenancyScope(org_id=org_id), read_only=not write
+            TenancyScope(org_id=org_id), read_only=not (prepared.write and self._allow_writes)
         ) as session:
             try:
                 values: list[Any]
-                if write:
-                    result = await session.execute(text(execution))  # nosec B608
-                    if re.search(r"\breturning\b", mask(execution).casefold()):
+                if prepared.write:
+                    result = await session.execute(text(prepared.execution))  # nosec B608
+                    if re.search(r"\breturning\b", mask(prepared.execution).casefold()):
                         keys = [str(key) for key in result.keys()]  # noqa: SIM118
                         values = list(result.all())
                     else:
@@ -102,7 +122,7 @@ class SqlRunner:
                 else:
                     result = await session.execute(
                         text(
-                            f"SELECT * FROM ({statement}) AS q "  # noqa: S608  # nosec B608
+                            f"SELECT * FROM ({prepared.execution}) AS q "  # noqa: S608  # nosec B608
                             f"LIMIT {self._max_rows + 1}"
                         )
                     )

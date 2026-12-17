@@ -1,0 +1,81 @@
+{
+  "close": "Schließen",
+  "top": {
+    "calendar": "Kalender",
+    "contacts": "Kontakte"
+  },
+  "folderDialog": {
+    "create": "Ordner erstellen",
+    "edit": "Ordner bearbeiten",
+    "createInside": "Ordner darin erstellen",
+    "icon": "Symbol",
+    "color": "Farbe",
+    "name": "Ordnername",
+    "parent": "In Ordner",
+    "noParent": "Keiner",
+    "submitCreate": "Ordner erstellen",
+    "submitEdit": "Speichern",
+    "icons": {
+      "folder": "Ordner",
+      "briefcase": "Aktentasche",
+      "star": "Stern",
+      "heart": "Herz",
+      "flag": "Flagge",
+      "bookmark": "Lesezeichen",
+      "receipt": "Rechnungen",
+      "truck": "Lieferung",
+      "package": "Paket",
+      "users": "Personen",
+      "tag": "Tag",
+      "archive": "Archiv"
+    }
+  },
+  "labelDialog": {
+    "add": "Hinzufügen",
+    "save": "Speichern"
+  },
+  "contacts": {
+    "title": "Kontakte",
+    "search": "Kontakte suchen",
+    "total": "{count, plural, one {{shown} Kontakt} other {{shown} Kontakte}}",
+    "orderLabel": "Kontaktreihenfolge",
+    "order": {
+      "recent": "Zuletzt",
+      "name": "Nach Name"
+    },
+    "noName": "Kein Name",
+    "write": "An {name} schreiben",
+    "showMail": "E-Mails von {name}",
+    "emptyTitle": "Noch keine Kontakte",
+    "empty": "Alle, mit denen du E-Mails austauschst, erscheinen hier.",
+    "nothing": "Niemand gefunden",
+    "error": "Kontakte konnten nicht geladen werden"
+  },
+  "calendar": {
+    "today": "Heute",
+    "previous": "Vorheriger Tag",
+    "next": "Nächster Tag",
+    "open": "Kalender öffnen",
+    "empty": "Nichts für diesen Tag geplant",
+    "error": "Der Kalender konnte nicht geladen werden"
+  },
+  "mailbox": {
+    "wait": "Der Mailanbieter richtet das Postfach ein. Das dauert normalerweise weniger als eine Minute.",
+    "retry": "Postfach erneut erstellen",
+    "retryFailed": "Das Postfach konnte nicht erstellt werden. Versuche es in einer Minute erneut.",
+    "unknown": "Fehlercode: {code}. Erstelle das Postfach erneut.",
+    "reasons": {
+      "mailbox_missing": "Der Mailanbieter hat kein solches Postfach: Es wurde gelöscht oder nie erstellt. Erstelle es erneut — die Adresse bleibt gleich.",
+      "mailbox_auth_failed": "Der Mailserver akzeptiert das Passwort des Postfachs nicht. Erstelle das Postfach erneut, um den Zugriff wiederherzustellen.",
+      "provider_error": "Der Mailanbieter hat einen Fehler zurückgegeben. Versuche, das Postfach erneut zu erstellen.",
+      "provider_unreachable": "Der Mailanbieter antwortet nicht. Versuche es in einer Minute erneut.",
+      "provider_busy": "Der Mailanbieter ist ausgelastet. Versuche es in einer Minute erneut.",
+      "provider_refused": "Der Mailanbieter hat den Zugriff verweigert. Kontaktiere den Admin der Plattform.",
+      "provider_unavailable": "Die E-Mail-Funktion ist auf der Plattform nicht verbunden. Kontaktiere den Admin der Plattform.",
+      "provision_failed": "Das Postfach konnte nicht erstellt werden. Versuche es erneut.",
+      "mailbox_taken": "Die Postfachadresse ist bereits vergeben. Kontaktiere den Admin der Plattform.",
+      "mailbox_name_unavailable": "Der Mailanbieter erstellt kein Postfach an dieser Adresse: Ein gelöschtes Postfach belegt sie noch. Versuche es in ein paar Minuten erneut oder kontaktiere den Admin der Plattform.",
+      "provider_no_funds": "Das Guthaben der Plattform beim Mailanbieter ist aufgebraucht, deshalb wurde das Postfach nicht erstellt. Fordere den Admin der Plattform auf, das Timeweb-Guthaben aufzufüllen, und erstelle das Postfach danach erneut."
+    }
+  }
+}

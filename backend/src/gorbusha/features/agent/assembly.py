@@ -8,6 +8,7 @@ from typing import Final
 import httpx
 
 from gorbusha.core.agent_tools.bindings import AgentTool
+from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.db.engines import DATABASE_PROFILES
 from gorbusha.core.features import CoreServices
@@ -36,7 +37,7 @@ from gorbusha.features.agent.channels.agent_tools import core_tools
 from gorbusha.features.agent.channels.oversight_tools import oversight_tools
 from gorbusha.features.agent.channels.platform_reads import PlatformReads
 from gorbusha.features.agent.channels.platform_tools import platform_tools
-from gorbusha.features.agent.channels.web_tools import web_tools
+from gorbusha.features.agent.channels.web_tools import ConsentCheck, web_tools
 from gorbusha.features.agent.infrastructure.action_metrics import ActionMetrics
 from gorbusha.features.agent.infrastructure.github_skills import GitHubSkills
 from gorbusha.features.agent.infrastructure.proxy_metrics import ProxyMetrics
@@ -45,6 +46,7 @@ from gorbusha.features.agent.infrastructure.skill_metrics import SkillMetrics
 from gorbusha.features.agent.infrastructure.skills_directory import SkillsDirectory
 from gorbusha.features.agent.infrastructure.turn_saver import TurnSaver
 from gorbusha.features.agent.settings import AgentSettings
+from gorbusha.features.identity.contracts import CONSENT_READER
 
 # Одно соединение пула остаётся ходам: контекст, раунды и конец прогона.
 SPARE_CONNECTIONS: Final = 1
@@ -139,7 +141,20 @@ def own_tools(
     reads = PlatformReads((services.ai_spend, ratings, services.ports))
     return (
         *core_tools(pages),
-        *web_tools(services.ai, settings.standard_route),
+        *web_tools(services.ai, settings.standard_route, _web_consent(services)),
         *platform_tools(reads, images),
         *oversight_tools(OversightThreads(services.transactions, services.ports)),
     )
+
+
+def _web_consent(services: CoreServices) -> ConsentCheck:
+    """Read the person's current cross-border consent when a web search runs."""
+
+    async def check(context: ToolContext) -> bool:
+        user_id = context.scope.user_id
+        if user_id is None:
+            return False
+        async with services.transactions.begin(context.scope, read_only=True) as session:
+            return await services.ports.get(CONSENT_READER).cross_border(session, user_id)
+
+    return check

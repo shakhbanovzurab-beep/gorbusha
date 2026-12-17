@@ -27,17 +27,27 @@ export function listenSse(open: SseOpener, onEvent: (event: SseEvent) => void, o
   let delay = RETRY_MIN;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let connectedBefore = false;
+  let connecting = false;
+  let restart = false;
 
   const schedule = () => {
-    if (stopped) return;
-    timer = setTimeout(() => void connect(), delay);
+    if (stopped || timer !== undefined) return;
+    timer = setTimeout(() => {
+      timer = undefined;
+      void connect();
+    }, delay);
     delay = Math.min(delay * 2, RETRY_MAX);
   };
 
   async function connect() {
-    controller = new AbortController();
+    if (stopped || connecting) return;
+    connecting = true;
+    clearTimeout(timer);
+    timer = undefined;
+    const current = new AbortController();
+    controller = current;
     try {
-      const { data, response } = await open(controller.signal);
+      const { data, response } = await open(current.signal);
       if (!response.ok || !isStream(data)) throw new Error(`sse ${response.status}`);
       if (connectedBefore) onReconnect();
       connectedBefore = true;
@@ -50,15 +60,29 @@ export function listenSse(open: SseOpener, onEvent: (event: SseEvent) => void, o
       }
     } catch {
       // Обрыв, сон ноутбука или ответ сервера с ошибкой: переподключаемся по нарастающей паузе.
+    } finally {
+      if (controller === current) controller = null;
+      connecting = false;
+    }
+    if (restart && !stopped) {
+      restart = false;
+      void connect();
+      return;
     }
     schedule();
   }
 
   const online = () => {
     if (stopped) return;
-    clearTimeout(timer);
-    controller?.abort();
     delay = RETRY_MIN;
+    clearTimeout(timer);
+    timer = undefined;
+    if (connecting || controller !== null) {
+      restart = true;
+      controller?.abort();
+      return;
+    }
+    void connect();
   };
   if (typeof window !== "undefined") window.addEventListener("online", online);
   void connect();

@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "Yazışmayı özetle",
+    "reading": "Leo bu e-postayı okuyor…",
+    "notRead": "Leo bu e-postayı henüz okumadı.",
+    "readNow": "Şimdi oku",
+    "byRules": "Model olmadan",
+    "triage": {
+      "needs_you": "Sizi bekliyor",
+      "fyi": "Bilginize",
+      "low": "Bekleyebilir"
+    },
+    "urgency": {
+      "high": "Acil",
+      "medium": "Birkaç gün içinde",
+      "low": "Acelesi yok"
+    },
+    "labels": {
+      "why": "Neden:",
+      "action": "Ne yapmalı:",
+      "consequence": "Dikkate alınmazsa:",
+      "tasks": "Görevler",
+      "facts": "Önemli bilgiler",
+      "questions": "Size sorular:",
+      "myCommitments": "Verdiğiniz sözler:",
+      "theirCommitments": "Söz verdikleri:"
+    },
+    "facts": {
+      "date": "Tarih",
+      "amount": "Tutar",
+      "deadline": "Son tarih",
+      "condition": "Koşul",
+      "contact": "İletişim",
+      "document": "Belge"
+    },
+    "rules": {
+      "rule_outgoing": "Kendi e-postanız",
+      "rule_bulk": "Toplu gönderi veya bildirim",
+      "rule_sender_dismissed": "Bu göndericinin e-postalarını önemsiz olarak işaretlediniz",
+      "rule_copied": "Kopya listesindesiniz",
+      "rule_answered": "Zaten yanıtladınız",
+      "rule_known_correspondent": "Yazıştığınız bir gönderici",
+      "rule_direct": "Size gönderildi"
+    },
+    "limits": {
+      "consent_required": "Leo’nun verileri yurt dışında işlemesi için onayınız gerekiyor (Ayarlar › Gizlilik).",
+      "model_role_unconfigured": "Leo’nun modeli henüz ayarlanmadı.",
+      "token_limit": "Leo’nun bu dönem için sınırı doldu.",
+      "model_failed": "Leo’nun modeli yanıt vermedi.",
+      "daily_cap": "Leo bugün için izin verilen en fazla e-postayı okudu.",
+      "answer_truncated": "Leo’nun yanıtı çok uzundu.",
+      "invalid_answer": "Leo’nun yanıtı okunamadı.",
+      "unknown": "Leo’nun modeli kullanılamıyor."
+    },
+    "limitsShort": {
+      "leo_consent_required": "Leo’nun verileri yurt dışında işlemesi için onayınız gerekiyor.",
+      "leo_model_role_unconfigured": "Leo’nun modeli henüz ayarlanmadı.",
+      "leo_token_limit": "Leo’nun bu dönem için sınırı doldu.",
+      "leo_model_failed": "Leo’nun modeli yanıt vermedi. Tekrar deneyin.",
+      "leo_answer_truncated": "Metin Leo için çok uzun.",
+      "leo_invalid_answer": "Leo’nun yanıtı okunamadı. Tekrar deneyin."
+    },
+    "done": "Bitti",
+    "undo": "Geri al",
+    "doneNote": "Tamamlandı olarak işaretlendi.",
+    "snooze": "Ertele",
+    "snoozedNote": "Ertelendi.",
+    "snoozeUntil": {
+      "hours": "3 saat boyunca",
+      "tomorrow": "Yarın 9:00’a kadar",
+      "nextWeek": "Pazartesi 9:00’a kadar"
+    },
+    "dismiss": "Önemli değil",
+    "dismissed": "Leo bu göndericinin e-postalarında bunu dikkate alacak.",
+    "confirm": "Bu önemli",
+    "toTask": "Görev oluştur",
+    "taskFrom": "{sender} tarafından gönderilen “{subject}” e-postasından",
+    "taskCreated": "Görev oluşturuldu",
+    "failed": "Bir sorun oluştu. Tekrar deneyin.",
+    "replyWithLeo": "Leo ile yanıtla",
+    "replyModes": "Leo nasıl yanıtlamalı?",
+    "writing": "Leo yazıyor…",
+    "draftReady": "Leo’nun yanıtı taslakta. Göndermeden önce kontrol edin.",
+    "modes": {
+      "my_style": "Tarzımda",
+      "short": "Kısa",
+      "detailed": "Ayrıntılı",
+      "formal": "Resmi",
+      "friendly": "Samimi",
+      "business": "Profesyonel",
+      "softer": "Daha yumuşak",
+      "confident": "Daha özgüvenli"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "Yeniden ifade et",
+      "fix": "Yazım ve dilbilgisini düzelt",
+      "structure": "Yapıyı iyileştir",
+      "formal": "Daha resmi",
+      "friendly": "Daha samimi",
+      "business": "Daha profesyonel",
+      "softer": "Daha yumuşak",
+      "confident": "Daha özgüvenli",
+      "shorter": "Daha kısa",
+      "longer": "Daha uzun",
+      "translate": "Çevir"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "Leo’nun verileri yurt dışında işlemesi için onayınız gerekiyor. Ayarlar › Gizlilik bölümünden açın.",
+    "leo_model_role_unconfigured": "Leo’nun modeli henüz ayarlanmadı. Yöneticinize danışın.",
+    "leo_token_limit": "Leo’nun bu dönem için sınırı doldu.",
+    "leo_model_failed": "Leo’nun modeli yanıt vermedi. Bir dakika sonra tekrar deneyin.",
+    "leo_answer_truncated": "Yazışma tek bir yanıt için çok uzun.",
+    "leo_invalid_answer": "Leo’nun yanıtı okunamadı. Tekrar deneyin.",
+    "document_unreadable": "Leo bu dosyanın metnini okuyamıyor.",
+    "document_too_large": "Dosya Leo için çok büyük.",
+    "unknown": "Leo yanıt veremedi. Tekrar deneyin."
+  },
+  "analysis": {
+    "title": "Yazışma özeti",
+    "description": "Leo’nun tüm yazışmada buldukları.",
+    "agreements": "Taahhütler",
+    "openQuestions": "Açık sorular",
+    "tasks": "Görevler ve sözler",
+    "facts": "Tarihler, tutarlar ve koşullar",
+    "conflicts": "Çelişkiler",
+    "documentDescription": "Belgede yazanlar ve sizi bekleyip beklemediği.",
+    "needsAttention": "Dikkatinizi bekliyor",
+    "noAction": "İşlem gerekmiyor",
+    "keyFacts": "Önemli bilgiler"
+  }
+}

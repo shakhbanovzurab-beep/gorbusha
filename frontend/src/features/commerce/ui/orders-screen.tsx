@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PackageSearch } from "lucide-react";
 import { toast } from "sonner";
@@ -30,20 +30,40 @@ export function OrdersScreen() {
   const [store, setStore] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null);
+  const latestRequest = useRef(0);
+
+  const refresh = (announce = false) => {
+    const request = ++latestRequest.current;
+    return loadOrders()
+      .then((rows) => {
+        if (request === latestRequest.current) setOrders(rows);
+      })
+      .catch((error: unknown) => {
+        if (announce && request === latestRequest.current)
+          toast.error("Не удалось загрузить заказы", { description: String(error) });
+      });
+  };
 
   useEffect(() => {
+    let active = true;
+    const request = ++latestRequest.current;
     void loadOrders()
-      .then(setOrders)
-      .catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
+      .then((rows) => {
+        if (active && request === latestRequest.current) setOrders(rows);
+      })
+      .catch((error: unknown) => {
+        if (active && request === latestRequest.current)
+          toast.error("Не удалось загрузить заказы", { description: String(error) });
+      });
+    return () => {
+      active = false;
+    };
   }, []);
-  const refresh = () =>
-    loadOrders()
-      .then(setOrders)
-      .catch(() => undefined);
   useRefreshOnFocus(() => void refresh());
   useLiveRefresh(refresh);
   useOrdersLive(
     (id: string, status: OrderStatus, payment?: PaymentStatus) => {
+      latestRequest.current += 1;
       setOrders((current) =>
         current.map((order) => (order.id === id ? { ...order, status, payment: payment ?? order.payment } : order)),
       );
@@ -80,6 +100,7 @@ export function OrdersScreen() {
     const order = orders.find((item) => item.id === id);
     void moveOrder(id, status)
       .then((mapped) => {
+        latestRequest.current += 1;
         setOrders((current) => current.map((item) => (item.id === id ? mapped : item)));
         toast.success(`Заказ ${order?.number ?? ""} — ${ORDER_STATUS_LABELS[status].toLocaleLowerCase()}`);
       })

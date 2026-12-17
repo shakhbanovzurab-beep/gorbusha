@@ -111,7 +111,7 @@ async def conversation_facts(
     others = tuple({_counterpart(row, org_id) for row in rows})
     online = await presence.online(org_id, set(others))
     accounts = await ports.get(PUBLIC_ACCOUNTS).public_accounts(session, others)
-    avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(others)
+    avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(others, session=session)
     return tuple(
         ConversationFacts(
             id=row.id,

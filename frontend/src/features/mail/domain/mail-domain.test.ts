@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { draftFor, joinQuote, paragraphs, splitQuote } from "./compose";
-import { textDocumentHtml } from "./html-frame";
+import { ownImageOrigins, policy, textDocumentHtml } from "./html-frame";
 import { dayGroupOf } from "./mail-dates";
 import { initialOf, parseAddresses } from "./people";
 import { triageOf, urgencyOf } from "./reading-codes";
@@ -32,6 +32,7 @@ const message = (patch: Partial<MailDetail> = {}): MailDetail => ({
   html: null,
   remote_images: 0,
   attachments: [],
+  inline_origins: [],
   ...patch,
 });
 
@@ -71,6 +72,21 @@ describe("compose", () => {
 describe("html frame", () => {
   it("escapes plain text and links its addresses", () => {
     expect(textDocumentHtml("<script> https://a.b/c")).toContain('&lt;script&gt; <a href="https://a.b/c">');
+  });
+
+  it("keeps quotes inside a linkified URL from breaking out of its href attribute", () => {
+    const html = textDocumentHtml('https://x.test/" onmouseover="alert(1)');
+    expect(html).toContain('href="https://x.test/&quot;"');
+    expect(html).not.toContain('href="https://x.test/" onmouseover=');
+    expect(html).toContain("onmouseover=&quot;alert(1)");
+  });
+
+  it("allows inline pictures only from the message's own server-provided origins", () => {
+    const sources = ["https://bucket.test/mail/a?X-Amz-Signature=ok", "https://tracker.test/p?X-Amz-Signature=spoof"];
+    const own = ownImageOrigins(sources, ["https://bucket.test"]);
+    const csp = policy(false, own);
+    expect(csp).toContain("img-src data: https://bucket.test");
+    expect(csp).not.toContain("tracker.test");
   });
 });
 

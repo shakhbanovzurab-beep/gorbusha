@@ -2,6 +2,7 @@
 its pages as numbered web sources, a provider's refusal as a code the model can act on."""
 
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -50,9 +51,18 @@ class ScriptedSearch:
         return ChatResult("Launch moved to May.", (), "stop", route.primary, Usage(), self.pages)
 
 
-def bound(ai: ScriptedSearch, route: ModelRoute | None = ROUTE) -> ReadTool[Any, Any]:
+async def allowed(context: ToolContext) -> bool:
+    del context
+    return True
+
+
+def bound(
+    ai: ScriptedSearch,
+    route: ModelRoute | None = ROUTE,
+    consent: Callable[[ToolContext], Awaitable[bool]] = allowed,
+) -> ReadTool[Any, Any]:
     """The toolset's one tool."""
-    [tool] = web_tools(ai, lambda: route)
+    [tool] = web_tools(ai, lambda: route, consent)
     assert isinstance(tool, ReadTool)
     return tool
 

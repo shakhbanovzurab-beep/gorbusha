@@ -215,6 +215,7 @@ async def bench_of(entitlements: EntitlementBench) -> Bench:
             ports=ports,
             outbox=entitlements.ledger_outbox,
             ledger=entitlements.ledger,
+            effects=entitlements.effects,
             settings=settings,
             provider=provider,
         )
@@ -363,7 +364,6 @@ async def test_an_unpaid_account_sees_its_pending_invoice(entitlements: Entitlem
 
     waiting = await bench.service.pending(bench.principal)
     state = await bench.service.status(bench.principal, ACCOUNT)
-
     assert (waiting.account_id, waiting.kind, waiting.status) == (
         ACCOUNT,
         "supplier",

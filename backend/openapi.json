@@ -2267,6 +2267,22 @@
             "description": "The next_cursor of the previous page; absent for the first page."
           },
           {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
             "name": "authorization",
             "in": "header",
             "required": false,
@@ -2290,66 +2306,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicStorePageOut"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/accounts": {
-      "post": {
-        "tags": [
-          "accounts"
-        ],
-        "summary": "Create Account",
-        "description": "Create a supplier or store account with its owner and its mailbox.",
-        "operationId": "create_account_v1_accounts_post",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewAccountBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NewAccountView"
                 }
               }
             }
@@ -52522,6 +52478,13 @@
             },
             "type": "array",
             "title": "Attachments"
+          },
+          "inline_origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Inline Origins"
           }
         },
         "type": "object",
@@ -52549,7 +52512,8 @@
           "body_text",
           "html",
           "remote_images",
-          "attachments"
+          "attachments",
+          "inline_origins"
         ],
         "title": "MailMessageDetailOut"
       },
@@ -55825,66 +55789,6 @@
         ],
         "title": "MyNotesOut",
         "description": "The person's own notes; null before they have written any."
-      },
-      "NewAccountBody": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "const": "store",
-            "title": "Kind"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "seats": {
-            "type": "integer",
-            "maximum": 5.0,
-            "minimum": 1.0,
-            "title": "Seats",
-            "default": 5
-          }
-        },
-        "type": "object",
-        "required": [
-          "kind",
-          "name"
-        ],
-        "title": "NewAccountBody",
-        "description": "A store account the signed-in person creates; a supplier is opened by the operator."
-      },
-      "NewAccountView": {
-        "properties": {
-          "account_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Account Id"
-          },
-          "slug": {
-            "type": "string",
-            "title": "Slug"
-          },
-          "kind": {
-            "type": "string",
-            "const": "store",
-            "title": "Kind"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          }
-        },
-        "type": "object",
-        "required": [
-          "account_id",
-          "slug",
-          "kind",
-          "name"
-        ],
-        "title": "NewAccountView",
-        "description": "The account just made; its mailbox is provisioned beside it."
       },
       "NewBroadcast": {
         "properties": {

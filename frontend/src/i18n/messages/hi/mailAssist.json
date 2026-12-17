@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "बातचीत का सारांश बनाएं",
+    "reading": "Leo यह ईमेल पढ़ रहा है…",
+    "notRead": "Leo ने अभी तक यह ईमेल नहीं पढ़ा है।",
+    "readNow": "अभी पढ़ें",
+    "byRules": "मॉडल के बिना",
+    "triage": {
+      "needs_you": "आपकी ज़रूरत है",
+      "fyi": "जानकारी के लिए",
+      "low": "इंतज़ार कर सकता है"
+    },
+    "urgency": {
+      "high": "बहुत ज़रूरी",
+      "medium": "कुछ दिनों में",
+      "low": "कोई जल्दी नहीं"
+    },
+    "labels": {
+      "why": "क्यों:",
+      "action": "क्या करें:",
+      "consequence": "अगर ध्यान न दें:",
+      "tasks": "टास्क",
+      "facts": "मुख्य बातें",
+      "questions": "आपसे सवाल:",
+      "myCommitments": "आपने वादा किया:",
+      "theirCommitments": "उन्होंने वादा किया:"
+    },
+    "facts": {
+      "date": "तारीख़",
+      "amount": "रकम",
+      "deadline": "आख़िरी तारीख",
+      "condition": "शर्त",
+      "contact": "संपर्क",
+      "document": "दस्तावेज़"
+    },
+    "rules": {
+      "rule_outgoing": "आपका अपना ईमेल",
+      "rule_bulk": "मेलिंग या सूचना",
+      "rule_sender_dismissed": "आपने इस भेजने वाले के ईमेल को महत्वपूर्ण नहीं मार्क किया।",
+      "rule_copied": "आप सीसी में हैं।",
+      "rule_answered": "आपने पहले ही जवाब दे दिया है।",
+      "rule_known_correspondent": "ऐसा भेजने वाला जिसे आप मेल भेजते हैं।",
+      "rule_direct": "आपको भेजा गया है।"
+    },
+    "limits": {
+      "consent_required": "विदेश में डेटा प्रोसेस करने के लिए Leo को आपकी सहमति चाहिए (सेटिंग › निजता)।",
+      "model_role_unconfigured": "Leo का मॉडल अभी सेट नहीं हुआ है।",
+      "token_limit": "इस अवधि के लिए Leo की सीमा पूरी हो गई है।",
+      "model_failed": "Leo के मॉडल ने जवाब नहीं दिया।",
+      "daily_cap": "Leo आज जितने ईमेल पढ़ सकता था, वे सभी पढ़ चुका है।",
+      "answer_truncated": "Leo का जवाब बहुत लंबा था।",
+      "invalid_answer": "Leo का जवाब पढ़ा नहीं जा सका।",
+      "unknown": "Leo का मॉडल उपलब्ध नहीं है।"
+    },
+    "limitsShort": {
+      "leo_consent_required": "विदेश में डेटा प्रोसेस करने के लिए Leo को आपकी सहमति चाहिए।",
+      "leo_model_role_unconfigured": "Leo का मॉडल अभी सेट नहीं हुआ है।",
+      "leo_token_limit": "इस अवधि के लिए Leo की सीमा पूरी हो गई है।",
+      "leo_model_failed": "Leo के मॉडल ने जवाब नहीं दिया। फिर से कोशिश करें।",
+      "leo_answer_truncated": "Leo के लिए टेक्स्ट बहुत लंबा है।",
+      "leo_invalid_answer": "Leo का जवाब पढ़ा नहीं जा सका। फिर से कोशिश करें।"
+    },
+    "done": "हो गया",
+    "undo": "पहले जैसा करें",
+    "doneNote": "हो गया मार्क किया गया।",
+    "snooze": "बाद के लिए टालें",
+    "snoozedNote": "बाद के लिए टाल दिया गया।",
+    "snoozeUntil": {
+      "hours": "3 घंटे के लिए",
+      "tomorrow": "कल सुबह 9:00 तक",
+      "nextWeek": "सोमवार सुबह 9:00 तक"
+    },
+    "dismiss": "महत्वपूर्ण नहीं",
+    "dismissed": "Leo इस भेजने वाले के ईमेल में इस बात का ध्यान रखेगा।",
+    "confirm": "यह महत्वपूर्ण है",
+    "toTask": "टास्क बनाएं",
+    "taskFrom": "“{subject}” ईमेल से (भेजने वाला: {sender})",
+    "taskCreated": "टास्क बनाया गया",
+    "failed": "कुछ गड़बड़ हो गई। फिर से कोशिश करें।",
+    "replyWithLeo": "Leo से जवाब दें",
+    "replyModes": "Leo कैसे जवाब दे?",
+    "writing": "Leo लिख रहा है…",
+    "draftReady": "Leo का जवाब ड्राफ़्ट में है। भेजने से पहले उसे देख लें।",
+    "modes": {
+      "my_style": "मेरे स्टाइल में",
+      "short": "छोटा",
+      "detailed": "विस्तार से",
+      "formal": "औपचारिक",
+      "friendly": "दोस्ताना",
+      "business": "कामकाजी",
+      "softer": "नरम",
+      "confident": "और आत्मविश्वासी"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "दूसरे शब्दों में कहें",
+      "fix": "स्पेलिंग और व्याकरण ठीक करें",
+      "structure": "ढांचा बेहतर करें",
+      "formal": "और औपचारिक",
+      "friendly": "और दोस्ताना",
+      "business": "और कामकाजी",
+      "softer": "और नरम",
+      "confident": "और आत्मविश्वासी",
+      "shorter": "और छोटा",
+      "longer": "और लंबा",
+      "translate": "अनुवाद करें"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "विदेश में डेटा प्रोसेस करने के लिए Leo को आपकी सहमति चाहिए। इसे सेटिंग › निजता में चालू करें।",
+    "leo_model_role_unconfigured": "Leo का मॉडल अभी सेट नहीं हुआ है। एडमिन से पूछें।",
+    "leo_token_limit": "इस अवधि के लिए Leo की सीमा पूरी हो गई है।",
+    "leo_model_failed": "Leo के मॉडल ने जवाब नहीं दिया। एक मिनट बाद फिर से कोशिश करें।",
+    "leo_answer_truncated": "बातचीत एक जवाब के लिए बहुत लंबी है।",
+    "leo_invalid_answer": "Leo का जवाब पढ़ा नहीं जा सका। फिर से कोशिश करें।",
+    "document_unreadable": "Leo इस फ़ाइल का टेक्स्ट नहीं पढ़ सकता।",
+    "document_too_large": "यह फ़ाइल Leo के लिए बहुत बड़ी है।",
+    "unknown": "Leo जवाब नहीं दे सका। फिर से कोशिश करें।"
+  },
+  "analysis": {
+    "title": "बातचीत का सारांश",
+    "description": "Leo को पूरी बातचीत में जो मिला।",
+    "agreements": "वादे",
+    "openQuestions": "खुले सवाल",
+    "tasks": "टास्क और वादे",
+    "facts": "तारीख़ें, रकम और शर्तें",
+    "conflicts": "आपस में उलटी बातें",
+    "documentDescription": "दस्तावेज़ में क्या लिखा है और क्या आपको उस पर ध्यान देना है।",
+    "needsAttention": "आपके ध्यान की ज़रूरत",
+    "noAction": "कुछ करना ज़रूरी नहीं",
+    "keyFacts": "मुख्य जानकारी"
+  }
+}

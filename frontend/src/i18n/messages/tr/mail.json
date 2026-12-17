@@ -10,94 +10,158 @@
   },
   "nav": {
     "inbox": "Gelen kutusu",
-    "priority": "Öncelikli",
-    "drafts": "Taslaklar",
+    "waiting": "Sizi bekliyor",
+    "important": "Önemli",
+    "unread": "Okunmamış",
     "sent": "Gönderilenler",
-    "spam": "Spam",
+    "drafts": "Taslaklar",
     "archive": "Arşiv",
+    "attachments": "Ekler",
+    "spam": "Spam",
     "trash": "Çöp kutusu"
   },
   "sidebar": {
-    "newEmail": "Yeni e-posta",
-    "folders": "Klasörler"
+    "newEmail": "Yeni e-posta"
   },
-  "accounts": {
-    "switchTo": "Şu hesaba geç: {name}",
-    "menu": "Hesap menüsü",
-    "title": "Hesaplar",
-    "add": "Hesap ekle",
-    "manage": "Hesapları yönet",
-    "settings": "Hesap ayarları",
-    "signOut": "Çıkış yap"
+  "mailbox": {
+    "provisioning": "Posta kutusu kuruluyor",
+    "failed": "Posta kutusu kullanılamıyor"
   },
-  "inbox": {
-    "filter": "E-postaları filtrele",
-    "refresh": "Gelen kutusunu yenile",
-    "noSelection": "E-posta seçilmedi",
+  "search": {
+    "placeholder": "Postada ara",
+    "clear": "Aramayı temizle",
+    "filters": "Arama filtreleri",
+    "sender": "Kimden",
+    "recipient": "Kime",
+    "subject": "Konu",
+    "after": "Başlangıç tarihi",
+    "before": "Bitiş tarihi",
+    "attachments": "Ekli",
+    "unread": "Yalnızca okunmamış",
+    "important": "Yalnızca önemli",
+    "reset": "Sıfırla",
+    "apply": "Uygula"
+  },
+  "list": {
+    "label": "E-postalar",
+    "selectAll": "Tümünü seç",
+    "select": "“{subject}” öğesini seç",
+    "refresh": "Yeni e-postaları denetle",
+    "syncFailed": "Posta sunucusuna ulaşılamadı. Bağlantı geri geldiğinde yeni e-postalar gelecek.",
+    "readAll": "Tümünü okundu olarak işaretle",
+    "selected": "{count, plural, one {# seçili} other {# seçili}}",
+    "count": "{count, plural, one {# e-posta} other {# e-posta}}",
+    "threads": "{count, plural, one {# yazışma} other {# yazışma}}",
+    "empty": "Burada e-posta yok",
+    "emptyHint": "Yeni e-postalar burada kendiliğinden görünür.",
+    "loadFailed": "E-postalar yüklenemedi",
+    "retry": "Tekrar dene",
+    "unread": "Okunmamış",
     "needsYou": "Sizi bekliyor",
-    "allMail": "Tüm e-postalar",
-    "pinnedGroup": "Sabitlenenler ({count, number})",
-    "inboxGroup": "Gelen kutusu ({count, number})",
-    "unreadOnly": "Yalnızca okunmamış",
-    "empty": "Burada ileti yok"
+    "hasFiles": "Eki var",
+    "noSubject": "(konu yok)",
+    "star": "Önemli olarak işaretle",
+    "unstar": "Önemliden kaldır",
+    "groups": {
+      "today": "Bugün",
+      "yesterday": "Dün",
+      "week": "Bu hafta",
+      "month": "Bu ay",
+      "earlier": "Daha erken"
+    }
   },
-  "reader": {
-    "drawerTitle": "E-posta",
-    "drawerDescription": "Seçili e-postayı okuyun",
-    "to": "Kime: <names>{list}</names>",
-    "cc": "Bilgi: <names>{list}</names>",
-    "attachments": "Ekler ({count, number})"
-  },
-  "toolbar": {
-    "close": "E-postayı kapat",
-    "previous": "Önceki e-posta",
-    "next": "Sonraki e-posta",
-    "pin": "Yazışmayı sabitle",
-    "reply": "Yanıtla",
-    "more": "Diğer işlemler",
-    "replyAll": "Tümünü yanıtla",
-    "forward": "Yönlendir",
-    "addLabel": "Etiket ekle"
-  },
-  "menu": {
+  "actions": {
+    "back": "Listeye dön",
+    "archive": "Arşivle",
+    "toInbox": "Gelen kutusuna taşı",
+    "spam": "Spam’e taşı",
+    "delete": "Sil",
     "markRead": "Okundu olarak işaretle",
     "markUnread": "Okunmadı olarak işaretle",
-    "pin": "En üste sabitle",
-    "unpin": "Sabitlemeyi kaldır",
-    "markPriority": "Öncelikli olarak işaretle",
-    "removePriority": "Öncelikliden kaldır",
-    "labels": "Etiketler",
+    "star": "Önemli olarak işaretle",
+    "unstar": "Önemliden kaldır",
+    "label": "Etiketler",
+    "noLabels": "Henüz etiket yok",
+    "moveTo": "Klasöre taşı",
     "copySender": "Gönderen adresini kopyala",
-    "archive": "Arşivle",
-    "trash": "Çöp kutusuna taşı",
-    "spam": "Spam’e taşı"
+    "copied": "Adres kopyalandı",
+    "copyFailed": "Adres kopyalanamadı"
   },
-  "replyBar": {
-    "placeholder": "{name} adlı kişiye yanıt yazın…",
-    "label": "Yanıtla: {name}",
-    "addEmoji": "Emoji ekle",
-    "attachFile": "Dosya ekle",
-    "send": "Gönder"
+  "reader": {
+    "noSelection": "Okumak için bir e-posta seçin",
+    "noSubject": "(konu yok)",
+    "to": "Kime: {list}",
+    "cc": "Bilgi: {list}",
+    "expand": "E-postayı göster",
+    "collapse": "E-postayı gizle",
+    "reply": "Yanıtla",
+    "replyAll": "Tümünü yanıtla",
+    "forward": "Yönlendir",
+    "replyPlaceholder": "E-postayı yanıtlayın…",
+    "composeFailed": "E-posta yazma penceresi açılamadı. Tekrar deneyin.",
+    "quoteHeader": "{date} tarihinde {sender} şunu yazdı:",
+    "quote": "•••",
+    "body": "E-posta: {subject}",
+    "imagesBlocked": "{count, plural, one {Gizliliğinizi korumak için internetten # görsel gizlendi.} other {Gizliliğinizi korumak için internetten # görsel gizlendi.}}",
+    "showImages": "Görselleri göster",
+    "attachments": "{count, plural, one {# ek} other {# ek}}",
+    "download": "{name} dosyasını indir",
+    "analyse": "Leo’ya {name} hakkında sor"
+  },
+  "labels": {
+    "title": "Etiketler",
+    "create": "Yeni etiket",
+    "edit": "Etiketi düzenle",
+    "delete": "Etiketi sil",
+    "empty": "Henüz etiket yok",
+    "name": "Ad",
+    "color": "Renk",
+    "colors": {
+      "gray": "Gri",
+      "red": "Kırmızı",
+      "orange": "Turuncu",
+      "yellow": "Sarı",
+      "green": "Yeşil",
+      "teal": "Turkuaz",
+      "blue": "Mavi",
+      "violet": "Mor",
+      "pink": "Pembe"
+    }
+  },
+  "folders": {
+    "title": "Klasörler",
+    "create": "Yeni klasör",
+    "createAction": "Oluştur",
+    "rename": "Klasörü yeniden adlandır",
+    "renameAction": "Yeniden adlandır",
+    "delete": "Klasörü sil",
+    "empty": "Henüz size ait bir klasör yok"
+  },
+  "drafts": {
+    "draft": "Taslak",
+    "noRecipients": "(alıcı yok)",
+    "noSubject": "(konu yok)",
+    "delete": "Taslağı sil",
+    "empty": "Taslak yok",
+    "openFailed": "Taslak açılamadı",
+    "deleteFailed": "Taslak silinemedi"
+  },
+  "waiting": {
+    "intro": "{count, plural, one {Leo sizi bekleyen # e-posta buldu. Bunu tamamlandı olarak işaretleyin, erteleyin veya listeden kaldırın.} other {Leo sizi bekleyen # e-posta buldu. Bunları tamamlandı olarak işaretleyin, erteleyin veya listeden kaldırın.}}",
+    "reply": "Yanıtınızı bekliyor",
+    "promises": "Sözleriniz",
+    "emptyTitle": "Sizi bekleyen bir şey yok",
+    "emptyHint": "Leo yeni postayı okur ve yanıtınızı, kararınızı veya işleminizi gerektirenleri buraya getirir."
   },
   "toasts": {
-    "senderCopied": "{email} kopyalandı",
-    "senderCopyFailed": "Adres kopyalanamadı",
-    "replySent": "Yanıt gönderildi: {name}",
-    "archived": "{count, plural, one {# e-posta arşivlendi} other {# e-posta arşivlendi}}",
-    "moved": "{folder, select, inbox {“{subject}” Gelen kutusuna taşındı} drafts {“{subject}” Taslaklara taşındı} sent {“{subject}” Gönderilenlere taşındı} archive {“{subject}” arşivlendi} trash {“{subject}” Çöp kutusuna taşındı} other {“{subject}” taşındı}}",
-    "sendFailed": "Mesaj gönderilemedi. Posta sunucusu bağlantısını kontrol edin.",
-    "actionFailed": "Bu işlem olmadı. Tekrar deneyin."
-  },
-  "compose": {
-    "title": "Yeni e-posta",
-    "to": "Kime",
-    "cc": "Cc",
-    "subject": "Konu",
-    "body": "Bir mesaj yazın…",
-    "send": "Gönder",
-    "sent": "E-posta gönderildi",
-    "failed": "Alıcı, konu ve mesaj girin",
-    "removeAttachment": "{name} kaldır"
+    "actionFailed": "Bu yapılamadı. Tekrar deneyin.",
+    "moved": "{count, plural, one {E-posta “{folder}” klasörüne taşındı} other {# e-posta “{folder}” klasörüne taşındı}}",
+    "deleted": "{count, plural, one {E-posta silindi} other {# e-posta silindi}}",
+    "labelDeleted": "Etiket silindi",
+    "folderDeleted": "Klasör silindi",
+    "nameTaken": "Bu ad zaten kullanılıyor",
+    "folderHasSubfolders": "Önce alt klasörlerini silin veya taşıyın",
+    "folderMoveIntoItself": "Bir klasör kendi içine veya alt klasörlerinden birine taşınamaz"
   },
   "title": "E-posta"
 }

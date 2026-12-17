@@ -18,5 +18,6 @@ location ^~ /gorbusha/ {
     proxy_read_timeout 3600s;
     proxy_send_timeout 3600s;
     client_max_body_size 512m;
+    include /tmp/nginx/gorbusha/security-headers.conf;
     add_header X-Robots-Tag "noindex, nofollow" always;
 }

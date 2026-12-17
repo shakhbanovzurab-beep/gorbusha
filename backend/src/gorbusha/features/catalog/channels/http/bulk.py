@@ -5,6 +5,7 @@ is prepared and cached by the catalog slice; this module only serializes it on a
 rebuild, negotiates gzip, answers conditional requests and reports the snapshot age.
 """
 
+import asyncio
 from http import HTTPStatus
 from typing import Annotated
 
@@ -86,7 +87,7 @@ def build_bulk_router(
     ) -> Response:
         """Every product of the supplier's catalogue, gzipped when the client asks."""
         snapshot = await snapshots.supplier(access.account_id)
-        return _snapshot_response(snapshot, accept_encoding, if_none_match)
+        return await _snapshot_response(snapshot, accept_encoding, if_none_match)
 
     @router.get("/market/bulk", response_model=MarketBulkOut)
     async def market_bulk(
@@ -96,12 +97,12 @@ def build_bulk_router(
     ) -> Response:
         """Every supplier offer of the store's market, gzipped when the client asks."""
         snapshot = await snapshots.market()
-        return _snapshot_response(snapshot, accept_encoding, if_none_match)
+        return await _snapshot_response(snapshot, accept_encoding, if_none_match)
 
     return router
 
 
-def _snapshot_response(
+async def _snapshot_response(
     snapshot: Snapshot, accept_encoding: str | None, if_none_match: str | None
 ) -> Response:
     """The body in the client's encoding, or 304 when its copy is this version."""
@@ -119,7 +120,8 @@ def _snapshot_response(
     if _gzip_accepted(accept_encoding):
         headers["Content-Encoding"] = "gzip"
         return Response(content=snapshot.gzipped, media_type="application/json", headers=headers)
-    return Response(content=snapshot.body(), media_type="application/json", headers=headers)
+    body = await asyncio.to_thread(snapshot.body)
+    return Response(content=body, media_type="application/json", headers=headers)
 
 
 def _matches(if_none_match: str | None, version: str) -> bool:

@@ -145,9 +145,7 @@ def card_values_json(board_id: object) -> ScalarSelect[object]:
     )  # fmt: skip
     on_board = and_(PLACED.sticker_id == VALUES.sticker_id, PLACED.board_id == board_id)
     return (
-        select(
-            func.coalesce(func.json_object_agg(VALUES.sticker_id, value), func.json_build_object())
-        )
+        select(func.json_object_agg(VALUES.sticker_id, value))
         .select_from(VALUES)
         .join(PLACED, on_board)
         .where(VALUES.task_id == TaskRecord.id)
@@ -185,11 +183,16 @@ def _items(raw: object) -> list[Mapping[str, object]]:
 
 
 def values_of(raw: object) -> dict[UUID, StickerValue]:
-    """A card's values from `card_values_json`."""
-    found = json.loads(raw) if isinstance(raw, str) else raw
-    if not isinstance(found, dict):
+    """A card's values from `card_values_json`; no values is null in the row."""
+    if raw is None:
         return {}
-    return {UUID(key): value_of(item) for key, item in found.items()}
+    if isinstance(raw, str):
+        if raw in ("", "{}", "null"):
+            return {}
+        raw = json.loads(raw)
+    if not isinstance(raw, dict):
+        return {}
+    return {UUID(key): value_of(item) for key, item in raw.items()}
 
 
 def value_of(item: Mapping[str, object]) -> StickerValue:

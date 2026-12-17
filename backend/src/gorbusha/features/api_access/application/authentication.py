@@ -98,10 +98,9 @@ class ApiKeyAuthenticator:
             raise AppError("expired_api_key", HTTPStatus.FORBIDDEN)
         if found.environment == ApiEnvironment.TEST.value:
             raise AppError("test_environment_unavailable", HTTPStatus.FORBIDDEN)
-        account = await self._account(found)
+        account, name = await self._admit(found)
         if account is None or account.status is not AccountStatus.ACTIVE:
             raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
-        name = await self._touch(found)
         return ApiKeyPrincipal(
             key_id=found.key_id,
             account_id=found.account_id,
@@ -130,15 +129,15 @@ class ApiKeyAuthenticator:
             )
         return None
 
-    async def _account(self, found: _Found) -> PublicAccount | None:
-        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
-            return await self._ports.get(PUBLIC_ACCOUNT_READER).public_account(
+    async def _admit(self, found: _Found) -> tuple[PublicAccount | None, str | None]:
+        """Read the account and touch the key in one transaction instead of two."""
+        async with self._transactions.begin(TenancyScope(org_id=found.account_id)) as session:
+            account = await self._ports.get(PUBLIC_ACCOUNT_READER).public_account(
                 session, found.account_id
             )
-
-    async def _touch(self, found: _Found) -> str | None:
-        async with self._transactions.begin(TenancyScope(org_id=found.account_id)) as session:
-            return await session.scalar(
+            if account is None or account.status is not AccountStatus.ACTIVE:
+                return None, None
+            name = await session.scalar(
                 update(ApiKeyRecord)
                 .where(ApiKeyRecord.id == found.key_id)
                 .values(
@@ -147,3 +146,4 @@ class ApiKeyAuthenticator:
                 )
                 .returning(ApiKeyRecord.name)
             )
+        return account, name

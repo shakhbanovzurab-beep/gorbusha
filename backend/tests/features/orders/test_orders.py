@@ -5,14 +5,23 @@ import uuid
 import pytest
 import sqlalchemy as sa
 
+from gorbusha.core.events.catalog import EventTypes
+from gorbusha.core.events.outbox import EventOutbox, UnlistedEventError
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.catalog.application.market_stock import MarketStockService
+from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.infrastructure.records import MarketListing
 from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.drafts import AddLine
+from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.domain.orders import OrderStatus
-from gorbusha.features.orders.infrastructure.records import OrderReservation
-from gorbusha.features.workspaces.contracts import AccountKind
+from gorbusha.features.orders.infrastructure.records import Order, OrderReservation
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
+from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from tests.features.orders.fakes import NoAvatars
 from tests.features.orders.test_send import seed, services
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
@@ -231,3 +240,36 @@ async def test_orders_search_their_number_or_a_company(
     assert [found.id for found in by_number] == [order.id]
     assert [found.id for found in by_company] == [order.id]
     assert missing == ()
+
+
+async def test_a_failed_delivery_rolls_back_the_stock_and_the_order_together(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    store, user, supplier, order_id = await sent_order(db)
+    _, _, good = services(db)
+    supplier_actor = supplier_context(store, user, supplier)
+    for target in (OrderStatus.PROCESSING, OrderStatus.PACKED, OrderStatus.SHIPPED):
+        await good.transition(supplier_actor, order_id, target.value)
+    directory = PortDirectory()
+    directory.install(
+        [
+            ACCOUNT_READER.bind(AccountDirectory()),
+            PUBLIC_ACCOUNTS.bind(AccountDirectory()),
+            ACCOUNT_AVATAR_URLS.bind(NoAvatars()),
+            MARKET_STOCK.bind(MarketStockService(db.transactions, directory)),
+        ]
+    )
+    broken = OrdersView(db.transactions, directory, EventOutbox(EventTypes(())))
+
+    with pytest.raises(UnlistedEventError):
+        await broken.transition(store_context(store, user), order_id, OrderStatus.DELIVERED.value)
+
+    async with db.transactions.begin(TenancyScope(org_id=supplier), read_only=True) as session:
+        listing = await session.scalar(sa.select(MarketListing))
+        [reservation] = list(await session.scalars(sa.select(OrderReservation)))
+        [order] = list(await session.scalars(sa.select(Order)))
+    assert listing is not None
+    assert (listing.stock, listing.reserved_stock) == (5, 2)
+    assert reservation.state == "held"
+    assert order.status == "shipped"

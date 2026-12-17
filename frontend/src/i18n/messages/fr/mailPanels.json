@@ -1,0 +1,81 @@
+{
+  "close": "Fermer",
+  "top": {
+    "calendar": "Calendrier",
+    "contacts": "Contacts"
+  },
+  "folderDialog": {
+    "create": "Créer un dossier",
+    "edit": "Modifier le dossier",
+    "createInside": "Créer un dossier à l’intérieur",
+    "icon": "Icône",
+    "color": "Couleur",
+    "name": "Nom du dossier",
+    "parent": "Dans le dossier",
+    "noParent": "Aucun",
+    "submitCreate": "Créer le dossier",
+    "submitEdit": "Enregistrer",
+    "icons": {
+      "folder": "Dossier",
+      "briefcase": "Mallette",
+      "star": "Étoile",
+      "heart": "Cœur",
+      "flag": "Drapeau",
+      "bookmark": "Signet",
+      "receipt": "Factures",
+      "truck": "Livraison",
+      "package": "Colis",
+      "users": "Personnes",
+      "tag": "Étiquette",
+      "archive": "Archives"
+    }
+  },
+  "labelDialog": {
+    "add": "Ajouter",
+    "save": "Enregistrer"
+  },
+  "contacts": {
+    "title": "Contacts",
+    "search": "Rechercher des contacts",
+    "total": "{count, plural, one {{shown} contact} many {{shown} de contacts} other {{shown} contacts}}",
+    "orderLabel": "Ordre des contacts",
+    "order": {
+      "recent": "Récents",
+      "name": "Par nom"
+    },
+    "noName": "Sans nom",
+    "write": "Écrire à {name}",
+    "showMail": "E-mails de {name}",
+    "emptyTitle": "Aucun contact pour l’instant",
+    "empty": "Toutes les personnes avec qui vous échangez des e-mails apparaîtront ici.",
+    "nothing": "Aucun contact trouvé",
+    "error": "Impossible de charger les contacts"
+  },
+  "calendar": {
+    "today": "Aujourd’hui",
+    "previous": "Jour précédent",
+    "next": "Jour suivant",
+    "open": "Ouvrir le calendrier",
+    "empty": "Rien de prévu ce jour-là",
+    "error": "Impossible de charger le calendrier"
+  },
+  "mailbox": {
+    "wait": "Le fournisseur de messagerie crée la boîte aux lettres. Cela prend généralement moins d’une minute.",
+    "retry": "Recréer la boîte aux lettres",
+    "retryFailed": "Impossible de créer la boîte aux lettres. Réessayez dans une minute.",
+    "unknown": "Code d’erreur : {code}. Recréez la boîte aux lettres.",
+    "reasons": {
+      "mailbox_missing": "Le fournisseur de messagerie n’a pas cette boîte aux lettres : elle a été supprimée ou n’a jamais été créée. Recréez-la — l’adresse reste la même.",
+      "mailbox_auth_failed": "Le serveur de messagerie refuse le mot de passe de la boîte aux lettres. Recréez la boîte aux lettres pour rétablir l’accès.",
+      "provider_error": "Le fournisseur de messagerie a renvoyé une erreur. Essayez de recréer la boîte aux lettres.",
+      "provider_unreachable": "Le fournisseur de messagerie ne répond pas. Réessayez dans une minute.",
+      "provider_busy": "Le fournisseur de messagerie est occupé. Réessayez dans une minute.",
+      "provider_refused": "Le fournisseur de messagerie a refusé l’accès. Contactez l’administrateur de la plateforme.",
+      "provider_unavailable": "La messagerie n’est pas connectée sur la plateforme. Contactez l’administrateur de la plateforme.",
+      "provision_failed": "Impossible de créer la boîte aux lettres. Réessayez.",
+      "mailbox_taken": "L’adresse de la boîte aux lettres est déjà utilisée. Contactez l’administrateur de la plateforme.",
+      "mailbox_name_unavailable": "Le fournisseur de messagerie ne crée pas de boîte aux lettres à cette adresse : une boîte supprimée l’occupe encore. Réessayez dans quelques minutes ou contactez l’administrateur de la plateforme.",
+      "provider_no_funds": "Le solde de la plateforme chez le fournisseur de messagerie est épuisé, la boîte aux lettres n’a donc pas été créée. Demandez à l’administrateur de la plateforme de recharger le solde Timeweb, puis recréez la boîte aux lettres."
+    }
+  }
+}

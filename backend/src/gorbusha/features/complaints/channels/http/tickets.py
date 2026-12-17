@@ -1,14 +1,17 @@
 """A person's complaints (`/v1/complaints`, moderation plan)."""
 
+from datetime import timedelta
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Final
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.web.rate_limit import rate_limited
 from gorbusha.features.complaints.application.complaints import Complaints
 from gorbusha.features.complaints.application.facts import ComplaintDraft, IncomingFile
 from gorbusha.features.complaints.channels.http.access import ComplaintAccess, require_complaints
@@ -19,15 +22,21 @@ from gorbusha.features.complaints.channels.http.views import (
     detail_out,
 )
 
+CREATE_LIMIT: Final = RateLimit("complaints.create", 30, timedelta(minutes=1), 30)
+
 
 def build_tickets_router(
-    complaints: Complaints, transactions: Transactions, ports: PortDirectory
+    complaints: Complaints,
+    transactions: Transactions,
+    ports: PortDirectory,
+    limiter: RateLimiter | None = None,
 ) -> APIRouter:
     """File, list and read the account's own complaints."""
     router = APIRouter(prefix="/v1/complaints", tags=["complaints"])
     access = require_complaints(transactions, ports)
+    create_limits = [Depends(rate_limited(limiter, CREATE_LIMIT))] if limiter is not None else []
 
-    @router.post("", status_code=HTTPStatus.CREATED)
+    @router.post("", status_code=HTTPStatus.CREATED, dependencies=create_limits)
     async def create_complaint(
         who: Annotated[ComplaintAccess, Depends(access)], request: Request
     ) -> ComplaintDetailOut:
@@ -65,7 +74,7 @@ def build_tickets_router(
 
 
 async def _form(request: Request) -> tuple[dict[str, str], list[IncomingFile]]:
-    form = await request.form()
+    form = await request.form(max_files=20, max_fields=50, max_part_size=10 * 1024 * 1024)
     fields: dict[str, str] = {}
     files: list[IncomingFile] = []
     for key, value in form.multi_items():

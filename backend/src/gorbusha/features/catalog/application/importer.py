@@ -478,6 +478,7 @@ async def _recompute(
     )
     await _write_listings(session, org_id, listings, without)
     if outbox is not None:
+        events = []
         for values in listings:
             old = existing.get(values["product_id"])
             if old is None:
@@ -487,8 +488,7 @@ async def _recompute(
                 and old.sale_price == values["sale_price"]
             ):
                 continue
-            await outbox.add(
-                session,
+            events.append(
                 PriceChanged(
                     org_id=org_id,
                     product_id=values["product_id"],
@@ -496,8 +496,10 @@ async def _recompute(
                     old_sale=old.sale_price,
                     new_purchase=values["purchase_price"],
                     new_sale=values["sale_price"],
-                ),
+                )
             )
+        if events:
+            await outbox.add_all(session, events)
 
 
 @dataclass(frozen=True, slots=True)

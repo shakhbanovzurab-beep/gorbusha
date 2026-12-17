@@ -23,8 +23,14 @@ class PublicAccountsReader(Protocol):
 class AccountAvatarReader(Protocol):
     """The account's uploaded avatar, as a short-lived public link."""
 
-    async def urls(self, org_ids: Collection[UUID]) -> Mapping[UUID, str | None]:
-        """A link to each account's avatar, or None when it has none."""
+    async def urls(
+        self, org_ids: Collection[UUID], *, session: AsyncSession | None = None
+    ) -> Mapping[UUID, str | None]:
+        """A link to each account's avatar, or None when it has none.
+
+        With `session`, the avatar keys are read in the caller's transaction instead of
+        opening another connection while the caller holds one.
+        """
         ...
 
 

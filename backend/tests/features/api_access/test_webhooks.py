@@ -6,11 +6,13 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import cast
 
 import httpx
 import pytest
 from cryptography.fernet import Fernet
+from httpcore import ConnectError
 from pydantic import SecretStr
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
@@ -26,7 +28,7 @@ from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import WebhookEvent
 from gorbusha.features.api_access.infrastructure.records import WebhookDeliveryRecord
 from gorbusha.features.api_access.infrastructure.secrets import SecretBox
-from gorbusha.features.api_access.infrastructure.ssrf import WebhookGuard
+from gorbusha.features.api_access.infrastructure.ssrf import PublicNetworkBackend, WebhookGuard
 from gorbusha.features.catalog.contracts.events import PriceChanged
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG, OpenCatalog
 from gorbusha.features.workspaces.contracts import AccountKind, Viewer
@@ -110,6 +112,25 @@ async def test_the_ssrf_guard_refuses_http_credentials_and_private_answers() -> 
     with pytest.raises(AppError) as private_refusal:
         await WebhookGuard(resolver=private).check("https://hooks.example.com")
     assert private_refusal.value.code == "webhook_url_private"
+
+
+async def test_the_network_backend_refuses_non_public_resolution_at_connect_time(
+    tmp_path: Path,
+) -> None:
+    mixed = PublicNetworkBackend(resolver=_mixed)
+    refused = PublicNetworkBackend(resolver=private)
+
+    for backend in (refused, mixed):
+        with pytest.raises(AppError) as error:
+            await backend.connect_tcp("hooks.example.com", 443)
+        assert error.value.code == "webhook_url_private"
+    with pytest.raises(ConnectError):
+        await refused.connect_unix_socket(str(tmp_path / "hooks.sock"))
+
+
+async def _mixed(host: str, port: int) -> Sequence[str]:
+    del host, port
+    return ("93.184.216.34", "127.0.0.1")
 
 
 async def test_a_delivery_is_signed_and_retried(db: DatabaseAccess, run_slot: RunSlot) -> None:

@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "Het gesprek samenvatten",
+    "reading": "Leo leest deze e-mail…",
+    "notRead": "Leo heeft deze e-mail nog niet gelezen.",
+    "readNow": "Nu lezen",
+    "byRules": "Zonder model",
+    "triage": {
+      "needs_you": "Wacht op jou",
+      "fyi": "Ter info",
+      "low": "Kan wachten"
+    },
+    "urgency": {
+      "high": "Dringend",
+      "medium": "Binnen een paar dagen",
+      "low": "Geen haast"
+    },
+    "labels": {
+      "why": "Waarom:",
+      "action": "Wat je moet doen:",
+      "consequence": "Als je het negeert:",
+      "tasks": "Taken",
+      "facts": "Kernfeiten",
+      "questions": "Vragen aan jou:",
+      "myCommitments": "Je hebt beloofd:",
+      "theirCommitments": "Zij hebben beloofd:"
+    },
+    "facts": {
+      "date": "Datum",
+      "amount": "Bedrag",
+      "deadline": "Deadline",
+      "condition": "Voorwaarde",
+      "contact": "Contact",
+      "document": "Document"
+    },
+    "rules": {
+      "rule_outgoing": "Je eigen e-mail",
+      "rule_bulk": "Een mailing of melding",
+      "rule_sender_dismissed": "Je hebt de e-mails van deze afzender als niet belangrijk gemarkeerd",
+      "rule_copied": "Je staat in cc",
+      "rule_answered": "Je hebt al geantwoord",
+      "rule_known_correspondent": "Een afzender aan wie je schrijft",
+      "rule_direct": "Aan jou gericht"
+    },
+    "limits": {
+      "consent_required": "Leo heeft je toestemming nodig om gegevens in het buitenland te verwerken (Instellingen › Privacy).",
+      "model_role_unconfigured": "Leo’s model is nog niet ingesteld.",
+      "token_limit": "Leo’s limiet voor deze periode is bereikt.",
+      "model_failed": "Leo’s model heeft niet geantwoord.",
+      "daily_cap": "Leo heeft vandaag het maximale aantal e-mails gelezen.",
+      "answer_truncated": "Leo’s antwoord was te lang.",
+      "invalid_answer": "Kan Leo’s antwoord niet lezen.",
+      "unknown": "Leo’s model is niet beschikbaar."
+    },
+    "limitsShort": {
+      "leo_consent_required": "Leo heeft je toestemming nodig om gegevens in het buitenland te verwerken.",
+      "leo_model_role_unconfigured": "Leo’s model is nog niet ingesteld.",
+      "leo_token_limit": "Leo’s limiet voor deze periode is bereikt.",
+      "leo_model_failed": "Leo’s model heeft niet geantwoord. Probeer het opnieuw.",
+      "leo_answer_truncated": "De tekst is te lang voor Leo.",
+      "leo_invalid_answer": "Kan Leo’s antwoord niet lezen. Probeer het opnieuw."
+    },
+    "done": "Klaar",
+    "undo": "Ongedaan maken",
+    "doneNote": "Gemarkeerd als klaar.",
+    "snooze": "Uitstellen",
+    "snoozedNote": "Uitgesteld.",
+    "snoozeUntil": {
+      "hours": "Voor 3 uur",
+      "tomorrow": "Tot morgen, 9:00",
+      "nextWeek": "Tot maandag, 9:00"
+    },
+    "dismiss": "Niet belangrijk",
+    "dismissed": "Leo houdt hier rekening mee bij de e-mails van deze afzender.",
+    "confirm": "Dit is belangrijk",
+    "toTask": "Taak maken",
+    "taskFrom": "Uit de e-mail ‘{subject}’ van {sender}",
+    "taskCreated": "Taak gemaakt",
+    "failed": "Er ging iets mis. Probeer het opnieuw.",
+    "replyWithLeo": "Beantwoorden met Leo",
+    "replyModes": "Hoe moet Leo antwoorden?",
+    "writing": "Leo schrijft…",
+    "draftReady": "Leo’s antwoord staat in het concept. Controleer het voor je het verstuurt.",
+    "modes": {
+      "my_style": "In mijn stijl",
+      "short": "Kort",
+      "detailed": "Gedetailleerd",
+      "formal": "Formeel",
+      "friendly": "Vriendelijk",
+      "business": "Zakelijk",
+      "softer": "Zachter",
+      "confident": "Zelfverzekerder"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "Opnieuw formuleren",
+      "fix": "Spelling en grammatica corrigeren",
+      "structure": "Structuur verbeteren",
+      "formal": "Formeler",
+      "friendly": "Vriendelijker",
+      "business": "Zakelijker",
+      "softer": "Zachter",
+      "confident": "Zelfverzekerder",
+      "shorter": "Korter",
+      "longer": "Langer",
+      "translate": "Vertalen"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "Leo heeft je toestemming nodig om gegevens in het buitenland te verwerken. Schakel die in bij Instellingen › Privacy.",
+    "leo_model_role_unconfigured": "Leo’s model is nog niet ingesteld. Vraag het aan de beheerder.",
+    "leo_token_limit": "Leo’s limiet voor deze periode is bereikt.",
+    "leo_model_failed": "Leo’s model heeft niet geantwoord. Probeer het over een minuut opnieuw.",
+    "leo_answer_truncated": "Het gesprek is te lang voor één antwoord.",
+    "leo_invalid_answer": "Kan Leo’s antwoord niet lezen. Probeer het opnieuw.",
+    "document_unreadable": "Leo kan de tekst van dit bestand niet lezen.",
+    "document_too_large": "Het bestand is te groot voor Leo.",
+    "unknown": "Leo kan niet antwoorden. Probeer het opnieuw."
+  },
+  "analysis": {
+    "title": "Samenvatting van het gesprek",
+    "description": "Wat Leo in het hele gesprek heeft gevonden.",
+    "agreements": "Afspraken",
+    "openQuestions": "Open vragen",
+    "tasks": "Taken en afspraken",
+    "facts": "Datums, bedragen en voorwaarden",
+    "conflicts": "Tegenstrijdigheden",
+    "documentDescription": "Wat het document zegt en of het jou nodig heeft.",
+    "needsAttention": "Vraagt je aandacht",
+    "noAction": "Geen actie nodig",
+    "keyFacts": "Belangrijkste informatie"
+  }
+}

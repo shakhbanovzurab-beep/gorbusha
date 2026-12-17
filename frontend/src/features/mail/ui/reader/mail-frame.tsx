@@ -31,6 +31,7 @@ export function MailFrame({ message }: { message: MailDetail }) {
     quoteLabel: t("quote"),
     dark: darkTheme && !isHtml,
     paper: darkTheme && isHtml,
+    inlineOrigins: message.inline_origins,
   });
 
   const [body, setBody] = useState<HTMLElement | null>(null);

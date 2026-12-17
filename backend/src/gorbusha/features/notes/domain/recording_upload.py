@@ -12,6 +12,16 @@ from dataclasses import dataclass, field
 from typing import Final
 from uuid import UUID
 
+
+@dataclass(frozen=True, slots=True)
+class UploadRequest:
+    """What the client says of the file before its bytes: name, type, how early it began."""
+
+    filename: str
+    mimetype: str
+    lead_ms: int | None
+
+
 PART_SIZE: Final = 5 * 1024 * 1024
 MAX_PART_BYTES: Final = 2 * PART_SIZE
 MAX_PARTS: Final = 2000

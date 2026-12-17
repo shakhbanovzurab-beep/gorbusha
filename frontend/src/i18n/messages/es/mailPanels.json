@@ -1,0 +1,81 @@
+{
+  "close": "Cerrar",
+  "top": {
+    "calendar": "Calendario",
+    "contacts": "Contactos"
+  },
+  "folderDialog": {
+    "create": "Crear carpeta",
+    "edit": "Editar carpeta",
+    "createInside": "Crear carpeta dentro de",
+    "icon": "Icono",
+    "color": "Color",
+    "name": "Nombre de la carpeta",
+    "parent": "Dentro de la carpeta",
+    "noParent": "Sin carpeta",
+    "submitCreate": "Crear carpeta",
+    "submitEdit": "Guardar",
+    "icons": {
+      "folder": "Carpeta",
+      "briefcase": "Maletín",
+      "star": "Estrella",
+      "heart": "Corazón",
+      "flag": "Bandera",
+      "bookmark": "Marcapáginas",
+      "receipt": "Facturas",
+      "truck": "Entrega",
+      "package": "Paquete",
+      "users": "Personas",
+      "tag": "Etiqueta",
+      "archive": "Archivados"
+    }
+  },
+  "labelDialog": {
+    "add": "Agregar",
+    "save": "Guardar"
+  },
+  "contacts": {
+    "title": "Contactos",
+    "search": "Buscar contactos",
+    "total": "{count, plural, one {{shown} contacto} many {{shown} de contactos} other {{shown} contactos}}",
+    "orderLabel": "Orden de los contactos",
+    "order": {
+      "recent": "Recientes",
+      "name": "Por nombre"
+    },
+    "noName": "Sin nombre",
+    "write": "Escribir a {name}",
+    "showMail": "Correos de {name}",
+    "emptyTitle": "Aún no hay contactos",
+    "empty": "Las personas con las que intercambies correos aparecerán aquí.",
+    "nothing": "No se encontró a nadie",
+    "error": "No se pudieron cargar los contactos"
+  },
+  "calendar": {
+    "today": "Hoy",
+    "previous": "Día anterior",
+    "next": "Día siguiente",
+    "open": "Abrir calendario",
+    "empty": "No hay nada planeado para este día",
+    "error": "No se pudo cargar el calendario"
+  },
+  "mailbox": {
+    "wait": "El proveedor de correo está creando el buzón. Normalmente tarda menos de un minuto.",
+    "retry": "Crear el buzón de nuevo",
+    "retryFailed": "No se pudo crear el buzón. Inténtalo de nuevo en un minuto.",
+    "unknown": "Código de error: {code}. Intenta crear el buzón de nuevo.",
+    "reasons": {
+      "mailbox_missing": "El proveedor de correo no tiene ese buzón: se eliminó o nunca se creó. Créalo de nuevo: la dirección sigue siendo la misma.",
+      "mailbox_auth_failed": "El servidor de correo no acepta la contraseña del buzón. Crea el buzón de nuevo para restablecer el acceso.",
+      "provider_error": "El proveedor de correo devolvió un error. Intenta crear el buzón de nuevo.",
+      "provider_unreachable": "El proveedor de correo no responde. Inténtalo de nuevo en un minuto.",
+      "provider_busy": "El proveedor de correo está ocupado. Inténtalo de nuevo en un minuto.",
+      "provider_refused": "El proveedor de correo denegó el acceso. Contacta con el administrador de la plataforma.",
+      "provider_unavailable": "El correo no está conectado en la plataforma. Contacta con el administrador de la plataforma.",
+      "provision_failed": "No se pudo crear el buzón. Inténtalo de nuevo.",
+      "mailbox_taken": "La dirección del buzón ya está en uso. Contacta con el administrador de la plataforma.",
+      "mailbox_name_unavailable": "El proveedor de correo no creará un buzón en esta dirección: un buzón eliminado aún la retiene. Inténtalo de nuevo en unos minutos o contacta con el administrador de la plataforma.",
+      "provider_no_funds": "El saldo de la plataforma en el proveedor de correo se agotó, así que no se creó el buzón. Pide al administrador de la plataforma que recargue el saldo de Timeweb y luego crea el buzón de nuevo."
+    }
+  }
+}

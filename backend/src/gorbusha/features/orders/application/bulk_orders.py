@@ -174,10 +174,13 @@ async def _move(
             .with_for_update()
         )
     )
-    if wanted is OrderStatus.DELIVERED:
-        await _consume(context.ports, reservations)
-    if wanted is OrderStatus.CANCELLED:
-        await _release(context.ports, reservations)
+    if wanted in {OrderStatus.DELIVERED, OrderStatus.CANCELLED} and reservations:
+        # Flush earlier orders' changes under their own scope before switching to the supplier's.
+        await context.session.flush()
+        if wanted is OrderStatus.DELIVERED:
+            await _consume(context.ports, reservations, context.session)
+        if wanted is OrderStatus.CANCELLED:
+            await _release(context.ports, reservations, context.session)
     now = datetime.now(UTC)
     order.status = wanted
     order.updated_at = now
@@ -220,16 +223,20 @@ async def _move(
     )
 
 
-async def _release(ports: PortDirectory, reservations: list[OrderReservation]) -> None:
+async def _release(
+    ports: PortDirectory, reservations: list[OrderReservation], session: AsyncSession
+) -> None:
     market = ports.get(MARKET_STOCK)
     for supplier_id, lines in _lines_by_supplier(reservations).items():
-        await market.release(supplier_id, lines)
+        await market.release(supplier_id, lines, session=session)
 
 
-async def _consume(ports: PortDirectory, reservations: list[OrderReservation]) -> None:
+async def _consume(
+    ports: PortDirectory, reservations: list[OrderReservation], session: AsyncSession
+) -> None:
     market = ports.get(MARKET_STOCK)
     for supplier_id, lines in _lines_by_supplier(reservations).items():
-        await market.consume(supplier_id, lines)
+        await market.consume(supplier_id, lines, session=session)
 
 
 def _lines_by_supplier(

@@ -1,7 +1,8 @@
 """The person's support routes (`/v1/support/*`, G7.2)."""
 
+from datetime import timedelta
 from http import HTTPStatus
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -9,7 +10,9 @@ from pydantic import BaseModel, ConfigDict
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.web.rate_limit import rate_limited
 from gorbusha.features.support.application.facts import (
     IncomingFile,
     ReplyDraft,
@@ -27,6 +30,9 @@ from gorbusha.features.support.channels.http.views import (
 )
 from gorbusha.features.support.domain.tickets import Category
 
+CREATE_LIMIT: Final = RateLimit("support.ticket_create", 30, timedelta(minutes=1), 30)
+REPLY_LIMIT: Final = RateLimit("support.ticket_reply", 60, timedelta(minutes=1), 60)
+
 
 class TicketPatch(BaseModel):
     """What the person may change on a ticket."""
@@ -39,11 +45,16 @@ class TicketPatch(BaseModel):
 
 
 def build_tickets_router(
-    tickets: Tickets, transactions: Transactions, ports: PortDirectory
+    tickets: Tickets,
+    transactions: Transactions,
+    ports: PortDirectory,
+    limiter: RateLimiter | None = None,
 ) -> APIRouter:
     """The person's list, new ticket, thread, reply and status."""
     router = APIRouter(prefix="/v1/support", tags=["support"])
     access = require_support(transactions, ports)
+    create_limits = [Depends(rate_limited(limiter, CREATE_LIMIT))] if limiter is not None else []
+    reply_limits = [Depends(rate_limited(limiter, REPLY_LIMIT))] if limiter is not None else []
 
     @router.get("/tickets")
     async def list_tickets(
@@ -60,7 +71,9 @@ def build_tickets_router(
             items=[ticket_out(row) for row in rows], next_cursor=next_cursor
         )
 
-    @router.post("/tickets", status_code=201, openapi_extra=ticket_body())
+    @router.post(
+        "/tickets", status_code=201, openapi_extra=ticket_body(), dependencies=create_limits
+    )
     async def open_ticket(
         who: Annotated[SupportAccess, Depends(access)], request: Request
     ) -> SupportTicketDetailOut:
@@ -85,7 +98,9 @@ def build_tickets_router(
         """One ticket of the account; reading marks support's answer read."""
         return detail_out(await tickets.get(who.account_id, ticket_id))
 
-    @router.post("/tickets/{ticket_id}/messages", openapi_extra=reply_body())
+    @router.post(
+        "/tickets/{ticket_id}/messages", openapi_extra=reply_body(), dependencies=reply_limits
+    )
     async def reply(
         who: Annotated[SupportAccess, Depends(access)], ticket_id: UUID, request: Request
     ) -> SupportTicketDetailOut:
@@ -104,18 +119,14 @@ def build_tickets_router(
         who: Annotated[SupportAccess, Depends(access)], ticket_id: UUID, body: TicketPatch
     ) -> SupportTicketDetailOut:
         """Resolve or reopen, rate once, mark read or unread."""
-        detail = await tickets.update(
-            who.account_id,
-            ticket_id,
-            TicketUpdate(status=body.status, rating=body.rating, unread=body.unread),
-        )
-        return detail_out(detail)
+        patch = TicketUpdate(status=body.status, rating=body.rating, unread=body.unread)
+        return detail_out(await tickets.update(who.account_id, ticket_id, patch))
 
     return router
 
 
 async def _form(request: Request) -> tuple[dict[str, str], list[IncomingFile]]:
-    form = await request.form()
+    form = await request.form(max_files=20, max_fields=50, max_part_size=10 * 1024 * 1024)
     fields: dict[str, str] = {}
     files: list[IncomingFile] = []
     for key, value in form.multi_items():

@@ -1,0 +1,134 @@
+{
+  "leo": {
+    "cardTitle": "Leo",
+    "analyseThread": "会話を要約",
+    "reading": "Leo がこのメールを読んでいます…",
+    "notRead": "Leo はまだこのメールを読んでいません。",
+    "readNow": "今すぐ読む",
+    "byRules": "モデルなし",
+    "triage": {
+      "needs_you": "要対応",
+      "fyi": "参考",
+      "low": "後回し可"
+    },
+    "urgency": {
+      "high": "至急",
+      "medium": "数日以内",
+      "low": "急ぎではない"
+    },
+    "labels": {
+      "why": "理由：",
+      "action": "やること：",
+      "consequence": "無視した場合：",
+      "tasks": "タスク",
+      "facts": "要点",
+      "questions": "質問：",
+      "myCommitments": "約束したこと：",
+      "theirCommitments": "相手の約束："
+    },
+    "facts": {
+      "date": "日付",
+      "amount": "金額",
+      "deadline": "期限",
+      "condition": "条件",
+      "contact": "連絡先",
+      "document": "ドキュメント"
+    },
+    "rules": {
+      "rule_outgoing": "自分が送ったメール",
+      "rule_bulk": "一斉配信または通知",
+      "rule_sender_dismissed": "この差出人のメールを重要でないとマークしたことがある",
+      "rule_copied": "自分が Cc に入っている",
+      "rule_answered": "すでに返信済み",
+      "rule_known_correspondent": "やり取りのある差出人",
+      "rule_direct": "自分宛てのメール"
+    },
+    "limits": {
+      "consent_required": "Leo がデータを海外で処理するには同意が必要です（「設定 › プライバシー」）。",
+      "model_role_unconfigured": "Leo のモデルはまだ設定されていません。",
+      "token_limit": "Leo のこの期間の上限に達しました。",
+      "model_failed": "Leo のモデルが応答しませんでした。",
+      "daily_cap": "Leo は今日読めるメールの上限に達しました。",
+      "answer_truncated": "Leo の回答が長すぎました。",
+      "invalid_answer": "Leo の回答を読み取れませんでした。",
+      "unknown": "Leo のモデルを利用できません。"
+    },
+    "limitsShort": {
+      "leo_consent_required": "Leo がデータを海外で処理するには同意が必要です。",
+      "leo_model_role_unconfigured": "Leo のモデルはまだ設定されていません。",
+      "leo_token_limit": "Leo のこの期間の上限に達しました。",
+      "leo_model_failed": "Leo のモデルが応答しませんでした。もう一度お試しください。",
+      "leo_answer_truncated": "テキストが Leo には長すぎます。",
+      "leo_invalid_answer": "Leo の回答を読み取れませんでした。もう一度お試しください。"
+    },
+    "done": "完了",
+    "undo": "元に戻す",
+    "doneNote": "完了にしました。",
+    "snooze": "あとで通知",
+    "snoozedNote": "あとで通知にしました。",
+    "snoozeUntil": {
+      "hours": "3 時間後",
+      "tomorrow": "明日 9:00 まで",
+      "nextWeek": "月曜日 9:00 まで"
+    },
+    "dismiss": "重要でない",
+    "dismissed": "Leo はこの差出人のメールを仕分ける際に、この判断を考慮します。",
+    "confirm": "これは重要です",
+    "toTask": "タスクを作成",
+    "taskFrom": "{sender} から届いたメール「{subject}」",
+    "taskCreated": "タスクを作成しました",
+    "failed": "処理できませんでした。もう一度お試しください。",
+    "replyWithLeo": "Leo で返信",
+    "replyModes": "Leo はどう返信しますか？",
+    "writing": "Leo が書いています…",
+    "draftReady": "Leo の返信が下書きに入っています。送信前に確認してください。",
+    "modes": {
+      "my_style": "自分のスタイル",
+      "short": "短め",
+      "detailed": "詳しめ",
+      "formal": "フォーマル",
+      "friendly": "親しみやすい",
+      "business": "ビジネス向け",
+      "softer": "やわらかめ",
+      "confident": "自信のある"
+    },
+    "askLeo": "Leo",
+    "tasks": {
+      "rephrase": "言い換え",
+      "fix": "スペルと文法を修正",
+      "structure": "構成を改善",
+      "formal": "よりフォーマルに",
+      "friendly": "より親しみやすく",
+      "business": "よりビジネス向けに",
+      "softer": "よりやわらかく",
+      "confident": "より自信を持って",
+      "shorter": "短く",
+      "longer": "長く",
+      "translate": "翻訳"
+    }
+  },
+  "leoErrors": {
+    "leo_consent_required": "Leo がデータを海外で処理するには同意が必要です。「設定 › プライバシー」でオンにしてください。",
+    "leo_model_role_unconfigured": "Leo のモデルはまだ設定されていません。管理者に相談してください。",
+    "leo_token_limit": "Leo のこの期間の上限に達しました。",
+    "leo_model_failed": "Leo のモデルが応答しませんでした。1 分後にもう一度お試しください。",
+    "leo_answer_truncated": "会話が長すぎて、1 つの回答に収まりません。",
+    "leo_invalid_answer": "Leo の回答を読み取れませんでした。もう一度お試しください。",
+    "document_unreadable": "Leo はこのファイルのテキストを読み取れません。",
+    "document_too_large": "このファイルは Leo には大きすぎます。",
+    "unknown": "Leo は回答できませんでした。もう一度お試しください。"
+  },
+  "analysis": {
+    "title": "会話の要約",
+    "description": "Leo が会話全体から見つけた内容です。",
+    "agreements": "約束",
+    "openQuestions": "未解決の質問",
+    "tasks": "タスクと約束",
+    "facts": "日付、金額、条件",
+    "conflicts": "矛盾",
+    "documentDescription": "ドキュメントの内容と、対応が必要かどうか。",
+    "needsAttention": "要確認",
+    "noAction": "対応不要",
+    "keyFacts": "重要な情報"
+  }
+}

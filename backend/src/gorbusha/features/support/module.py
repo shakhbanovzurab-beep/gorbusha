@@ -33,7 +33,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     operator = OperatorTickets(services.transactions, services.objects, notifier, services.outbox)
     yield FeatureParts(
         http_routers=(
-            build_tickets_router(tickets, services.transactions, services.ports),
+            build_tickets_router(
+                tickets, services.transactions, services.ports, services.rate_limiter
+            ),
             build_operator_router(operator, services.ports),
         ),
         email_templates=(ACKNOWLEDGED, REPLIED),

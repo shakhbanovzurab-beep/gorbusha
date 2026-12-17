@@ -18,7 +18,6 @@ from gorbusha.features.workspaces.application.account_policy import AccountAcces
 from gorbusha.features.workspaces.application.admin_accounts import AdminAccounts
 from gorbusha.features.workspaces.application.invariant_checks import PolicySelfTest, SeatCheck
 from gorbusha.features.workspaces.application.knowledge_transfer import WorkspaceKnowledgeTransfer
-from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.portal import Portal
 from gorbusha.features.workspaces.application.registration_accounts import (
@@ -111,7 +110,6 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     admin_accounts = AdminAccounts(services.transactions, audit)
     avatars = AccountAvatars(services.transactions, services.objects)
     directories = StoreDirectory(services.transactions, services.ports)
-    lifecycle = Lifecycle(services.transactions, services.outbox, audit, services.ports)
     checks = (
         PolicySelfTest(services.transactions, policy, services.shareable, services.registry),
         SeatCheck(services.transactions, services.ports, services.registry),
@@ -121,7 +119,6 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_accounts_router(
                 Portal(services.transactions, services.ports),
                 team,
-                lifecycle,
                 directories,
                 services.ports,
             ),

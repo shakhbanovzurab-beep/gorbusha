@@ -6,6 +6,8 @@ products in the same pool, so two rows of one file can join each other. A produc
 stored for the next import; an uncertain pair stays a new product instead of being merged.
 """
 
+import asyncio
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
@@ -44,6 +46,28 @@ class ResolvedRow:
     alias: str
 
 
+@dataclass(frozen=True, slots=True)
+class _ProductSeed:
+    """The fields of an existing product the matcher needs."""
+
+    id: UUID
+    key: str
+    name: str
+    brand: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class _MatchInput:
+    """Everything the pure matching step needs, loaded once in the transaction."""
+
+    org_id: UUID
+    rows: tuple[ParsedRow, ...]
+    products: Sequence[_ProductSeed]
+    aliases: dict[str, UUID]
+    skus: dict[str, UUID]
+    create: bool
+
+
 @dataclass(slots=True)
 class _CatalogIndex:
     """The account's products, aliases and SKUs, read once for the file."""
@@ -78,30 +102,32 @@ def _best(
     brand: str,
 ) -> tuple[UUID, float] | None:
     """The closest product in the pool, with the second-best score for the margin."""
-    found: list[tuple[float, UUID]] = []
+    best_score, best_id, second = 0.0, None, 0.0
     for product_id, name, product_brand in pool:
         if brand and product_brand and brand.casefold() != product_brand.casefold():
             continue
         facts = cache.get(product_id) or identity(name, product_brand)
         cache[product_id] = facts
         match = compare(wanted, facts)
-        if match is not None:
-            found.append((match.score, product_id))
-    found.sort(reverse=True)
-    if not found:
+        if match is None:
+            continue
+        if match.score > best_score:
+            second, best_score, best_id = best_score, match.score, product_id
+        elif match.score > second:
+            second = match.score
+    if best_id is None or best_score < float(CONFIDENCE) or best_score - second < MARGIN:
         return None
-    best = found[0]
-    second = found[1][0] if len(found) > 1 else 0.0
-    if best[0] < float(CONFIDENCE) or best[0] - second < MARGIN:
-        return None
-    return best[1], best[0]
+    return best_id, best_score
 
 
-async def _load_products(session: AsyncSession, org_id: UUID) -> list[CatalogProduct]:
+async def _load_products(session: AsyncSession, org_id: UUID) -> tuple[_ProductSeed, ...]:
     """The account's products, read once for every row of the file."""
-    return list(
-        await session.scalars(select(CatalogProduct).where(CatalogProduct.org_id == org_id))
+    rows = await session.execute(
+        select(
+            CatalogProduct.id, CatalogProduct.key, CatalogProduct.name, CatalogProduct.brand
+        ).where(CatalogProduct.org_id == org_id)
     )
+    return tuple(_ProductSeed(pid, key, name, brand) for pid, key, name, brand in rows)
 
 
 async def _load_aliases(session: AsyncSession, org_id: UUID) -> dict[str, UUID]:
@@ -166,32 +192,27 @@ def _create(
     return product_id, "new", Decimal("1")
 
 
-async def resolve_rows(
-    session: AsyncSession, org_id: UUID, rows: tuple[ParsedRow, ...], *, create: bool = True
-) -> list[ResolvedRow]:
-    """The product of every row, by key, alias, SKU or a guarded fuzzy match."""
-    products = await _load_products(session, org_id)
-    aliases = await _load_aliases(session, org_id)
-    skus = {row.sku for row in rows if row.sku is not None}
+def _resolve_sync(data: _MatchInput) -> list[ResolvedRow]:
+    """The CPU part of matching, off the event loop over the loaded index."""
     index = _CatalogIndex(
-        by_key={item.key: item.id for item in products},
-        aliases=aliases,
-        by_sku=await _load_skus(session, org_id, skus),
-        known={item.id for item in products},
-        pool=[(item.id, item.name, item.brand) for item in products],
-        cache={item.id: identity(item.name, item.brand) for item in products},
+        by_key={item.key: item.id for item in data.products},
+        aliases=data.aliases,
+        by_sku=data.skus,
+        known={item.id for item in data.products},
+        pool=[(item.id, item.name, item.brand) for item in data.products],
+        cache={item.id: identity(item.name, item.brand) for item in data.products},
     )
     resolved: list[ResolvedRow] = []
     fresh: dict[UUID, dict[str, object]] = {}
     emitted: set[UUID] = set()
-    for row in rows:
+    for row in data.rows:
         key = product_key(row.brand, row.name)
         alias = normalize(row.name)
         found = _known(row, key, alias, index)
         if found is None:
             found = _fuzzy(row, index)
-        if found is None and create:
-            found = _create(row, org_id, key, index, fresh)
+        if found is None and data.create:
+            found = _create(row, data.org_id, key, index, fresh)
         if found is None:
             continue
         product_id, method, confidence = found
@@ -201,3 +222,21 @@ async def resolve_rows(
             new_product = fresh.get(product_id)
         resolved.append(ResolvedRow(row, product_id, method, confidence, new_product, alias))
     return resolved
+
+
+async def resolve_rows(
+    session: AsyncSession, org_id: UUID, rows: tuple[ParsedRow, ...], *, create: bool = True
+) -> list[ResolvedRow]:
+    """The product of every row, by key, alias, SKU or a guarded fuzzy match."""
+    products = await _load_products(session, org_id)
+    aliases = await _load_aliases(session, org_id)
+    skus = {row.sku for row in rows if row.sku is not None}
+    data = _MatchInput(
+        org_id=org_id,
+        rows=rows,
+        products=products,
+        aliases=aliases,
+        skus=await _load_skus(session, org_id, skus),
+        create=create,
+    )
+    return await asyncio.to_thread(_resolve_sync, data)

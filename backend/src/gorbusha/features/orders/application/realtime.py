@@ -6,7 +6,7 @@ delivery up: the database is the source of truth, so a lost frame costs a refetc
 status.
 """
 
-import contextlib
+import asyncio
 import json
 from collections.abc import AsyncGenerator, Sequence
 from dataclasses import dataclass
@@ -18,6 +18,7 @@ import structlog
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
+from gorbusha.core.kv.channels import ChannelHub
 from gorbusha.core.kv.keys import build_key
 
 HEARTBEAT: Final = timedelta(seconds=20)
@@ -45,6 +46,7 @@ class OrderTopics:
 
     def __init__(self, valkey: Redis) -> None:
         self._valkey = valkey
+        self._hub = ChannelHub(valkey)
 
     async def status_changed(self, change: OrderStatusChange) -> None:
         """Send one order's new status to the store and the supplier."""
@@ -72,21 +74,20 @@ class OrderTopics:
 
     async def stream(self, org_id: UUID) -> AsyncGenerator[dict[str, Any] | None]:
         """The account's frames; None at each heartbeat, so the edge keeps the stream open."""
-        pubsub = self._valkey.pubsub(ignore_subscribe_messages=True)
-        await pubsub.subscribe(account_topic(org_id))
-        try:
+        async with self._hub.listen(account_topic(org_id)) as events:
             yield {"type": "hello"}
+            iterator = events.__aiter__()
             while True:
-                message = await pubsub.get_message(timeout=HEARTBEAT.total_seconds())
-                if message is None:
+                try:
+                    data = await asyncio.wait_for(anext(iterator), HEARTBEAT.total_seconds())
+                except TimeoutError:
                     yield None
                     continue
-                frame = _frame(message.get("data"))
+                except StopAsyncIteration, ConnectionError:
+                    return
+                frame = _frame(data)
                 if frame is not None:
                     yield frame
-        finally:
-            with contextlib.suppress(RedisError, OSError):
-                await pubsub.aclose()  # type: ignore[no-untyped-call]
 
 
 def _frame(data: object) -> dict[str, Any] | None:

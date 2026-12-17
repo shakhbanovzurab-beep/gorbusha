@@ -1,7 +1,7 @@
 """The registration invoice: an authenticated checkout and the signed T-Bank notification."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Any, Final, Protocol
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -12,31 +12,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.billing.application.subscription_ledger import (
-    PlanRef,
-    SubscriptionLedger,
-    SubscriptionTerms,
+from gorbusha.features.billing.application.registration_payment_apply import (
+    apply_paid,
+    load_plan,
 )
-from gorbusha.features.billing.contracts.events import PaymentSucceeded
+from gorbusha.features.billing.application.subscription_ledger import SubscriptionLedger
 from gorbusha.features.billing.domain.money import Currency
-from gorbusha.features.billing.domain.plans import BillingPeriod
 from gorbusha.features.billing.infrastructure.payment_records import PaymentRecord
 from gorbusha.features.billing.infrastructure.plan_records import TariffRecord
 from gorbusha.features.billing.infrastructure.tbank import TbankError, TbankPayment
 from gorbusha.features.billing.settings import BillingSettings
 from gorbusha.features.identity.contracts import Principal
-from gorbusha.features.workspaces.contracts import (
-    ACCOUNT_READER,
-    REGISTRATION_ACCOUNTS,
-    AccountStatus,
-)
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountStatus
 
-MONTH: Final = timedelta(days=30)
-PRODUCT: Final = "subscription"
 PAID_STATUSES: Final = frozenset({"CONFIRMED"})
 FAILED_STATUSES: Final = frozenset(
     {"REJECTED", "CANCELED", "DEADLINE_EXPIRED", "AUTH_FAIL", "CANCELLED"}
@@ -72,6 +65,7 @@ class PaymentWiring:
     ports: PortDirectory
     outbox: EventOutbox
     ledger: SubscriptionLedger
+    effects: EffectLedger
     settings: BillingSettings
     provider: PaymentProvider | None
 
@@ -224,33 +218,15 @@ class RegistrationPayments:
         await self._mark_paid(payment.id)
 
     async def _apply(self, payment: PaymentRecord) -> None:
-        """Give the paid account its plan and subscription, idempotently."""
-        plan, _ = await self._plan()
-        now = datetime.now(UTC)
-        async with self._wiring.transactions.begin(TenancyScope(payment.user_id)) as session:
-            await self._wiring.ledger.record(
-                session,
-                payment.user_id,
-                SubscriptionTerms(
-                    plan=PlanRef(plan.id, plan.slug),
-                    billing_period=BillingPeriod.MONTH,
-                    started_at=now,
-                    expires_at=now + MONTH,
-                ),
-            )
-            await self._wiring.outbox.add(
-                session,
-                PaymentSucceeded(
-                    transaction_id=payment.id,
-                    user_id=payment.user_id,
-                    org_id=payment.account_id,
-                    amount_minor=payment.amount_minor,
-                    currency=Currency(payment.currency),
-                    product=PRODUCT,
-                ),
-            )
-        await self._wiring.ports.get(REGISTRATION_ACCOUNTS).activate(
-            payment.user_id, payment.account_id, plan.id
+        """Give the paid account its plan once per payment, safe under redelivery or retry."""
+        await apply_paid(
+            self._wiring.transactions,
+            self._wiring.ports,
+            self._wiring.outbox,
+            self._wiring.ledger,
+            self._wiring.effects,
+            self._wiring.settings,
+            payment,
         )
 
     async def _require_pending_owner(self, principal: Principal, account_id: UUID) -> None:
@@ -280,19 +256,8 @@ class RegistrationPayments:
         return account.status
 
     async def _plan(self) -> tuple[TariffRecord, int]:
-        settings = self._wiring.settings
         async with self._wiring.transactions.begin(TenancyScope(), read_only=True) as session:
-            plan = await session.scalar(
-                select(TariffRecord).where(
-                    TariffRecord.slug == settings.billing_registration_plan_slug
-                )
-            )
-        if plan is None or not plan.is_active or plan.archived_at is not None:
-            raise AppError("payments_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
-        amount = plan.price_month_rub
-        if amount != settings.billing_registration_amount_minor:
-            raise AppError("payments_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
-        return plan, amount
+            return await load_plan(session, self._wiring.settings)
 
     async def _save_provider(self, order_id: str, started: TbankPayment) -> None:
         async with self._wiring.transactions.begin(TenancyScope()) as session:

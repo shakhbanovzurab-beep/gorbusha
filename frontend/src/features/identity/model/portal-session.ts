@@ -7,13 +7,9 @@ import { portalAccess, setPortalAccess } from "./portal-access-store";
 import { accessToken, signedIn, startSession } from "./session";
 
 /**
- * Пока сервер не умеет роли экосистемы (в репозитории это отдельный маршрут), вошедший человек сохраняет
- * доступ к обоим торговым интерфейсам: так старые установки не ломаются, а охрана ролей включается сразу,
- * как только маршрут появляется. Админка в этом случае остаётся на своей прежней сессии.
+ * Роль текущей сессии; null — человек не вошёл. Отказ аутентификации — выход, а сбой маршрута ролей
+ * пробрасывается: охрана закрывается, а не открывает оба кабинета по догадке.
  */
-const LEGACY_ACCESS: PortalAccess = { role: "supplier", roles: ["supplier", "store"], home: "/app/dashboard" };
-
-/** Роль текущей сессии; null — человек не вошёл. Сбой самого маршрута ролей не выкидывает из кабинета. */
 export async function loadPortalAccess(force = false): Promise<PortalAccess | null> {
   const current = portalAccess();
   if (current !== null && !force) return current;
@@ -31,8 +27,7 @@ export async function loadPortalAccess(force = false): Promise<PortalAccess | nu
       setPortalAccess(null);
       return null;
     }
-    setPortalAccess(LEGACY_ACCESS);
-    return LEGACY_ACCESS;
+    throw error;
   }
 }
 

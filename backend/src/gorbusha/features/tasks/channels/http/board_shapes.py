@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime
 
+from pydantic_core import to_json
+
 from gorbusha.features.tasks.application.board_views import (
     BoardDetailView,
     BoardSummaryView,
@@ -17,8 +19,11 @@ from gorbusha.features.tasks.channels.http.board_models import (
     IncomingOut,
     LayoutBody,
 )
-from gorbusha.features.tasks.channels.http.shapes import card_view_out
-from gorbusha.features.tasks.channels.http.sticker_shapes import board_stickers_out
+from gorbusha.features.tasks.channels.http.shapes import _card, card_view_out
+from gorbusha.features.tasks.channels.http.sticker_shapes import (
+    board_sticker_out,
+    board_stickers_out,
+)
 from gorbusha.features.tasks.domain.boards import LayoutColumn
 
 
@@ -49,7 +54,12 @@ def board_out(view: BoardDetailView) -> BoardDetailOut:
     """A board with its columns and cards."""
     columns = [
         ColumnOut(
-            **head_out(column).model_dump(), cards=[card_view_out(card) for card in column.cards]
+            id=column.id,
+            title=column.title,
+            kind=column.kind,
+            color=column.color,
+            collapsed=column.collapsed,
+            cards=[card_view_out(card) for card in column.cards],
         )
         for column in view.columns
     ]
@@ -57,6 +67,36 @@ def board_out(view: BoardDetailView) -> BoardDetailOut:
         board=summary_out(view.board), stickers=board_stickers_out(view.stickers), columns=columns,
         revision=view.revision, server_now=datetime.now(UTC),
     )  # fmt: skip
+
+
+def board_json(view: BoardDetailView) -> bytes:
+    """The board serialized straight from its view into the contract's JSON bytes."""
+    payload = {
+        "board": {
+            "id": view.board.id,
+            "name": view.board.name,
+            "icon": view.board.icon,
+            "jira": None,
+            "incoming": view.board.incoming,
+            "task_count": view.board.task_count,
+            "created_at": view.board.created_at,
+        },
+        "stickers": [board_sticker_out(item) for item in view.stickers],
+        "columns": [
+            {
+                "id": column.id,
+                "title": column.title,
+                "kind": column.kind,
+                "color": column.color,
+                "collapsed": column.collapsed,
+                "cards": [_card(card) for card in column.cards],
+            }
+            for column in view.columns
+        ],
+        "revision": view.revision,
+        "server_now": datetime.now(UTC),
+    }
+    return to_json(payload)
 
 
 def layout_of(body: LayoutBody) -> tuple[LayoutColumn, ...]:

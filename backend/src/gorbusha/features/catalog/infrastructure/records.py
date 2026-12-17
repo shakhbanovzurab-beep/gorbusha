@@ -1,10 +1,4 @@
-"""Catalogue tables of each account (G1.1, architecture §7.2).
-
-The bridge column is `org_id` until G0.2b renames it to `account_id`. The API already
-exposes an account. Vendors, price lists and imports keep the supplier's private side.
-Products and offers merge the lists. Markup turns the best purchase into a sale price. The
-market listing is the only row a store reads. Every table carries company isolation.
-"""
+"""Company-isolated catalogue tables of each account (G1.1); `org_id` is the G0.2b bridge."""
 
 from datetime import date, datetime
 from decimal import Decimal
@@ -32,7 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from gorbusha.core.db.model_base import ModelBase
+from gorbusha.core.db.model_base import ModelBase, trigram_index
 
 KINDS = "'price', 'preorder', 'stock'"
 STATUSES = "'processing', 'ready', 'failed'"
@@ -140,6 +134,10 @@ class CatalogProduct(ModelBase):
         CheckConstraint("color IS NULL OR length(color) <= 60", name="color_length"),
         UniqueConstraint("org_id", "key", name="uq_catalog_products_org_key"),
         Index("ix_catalog_products_org_category", "org_id", "category"),
+        Index("ix_catalog_products_key", "key"),
+        Index("ix_catalog_products_name_id", "name", "id"),
+        trigram_index("ix_catalog_products_name_trgm", "name"),
+        trigram_index("ix_catalog_products_brand_trgm", "brand"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -150,13 +148,10 @@ class CatalogProduct(ModelBase):
     storage: Mapped[str | None] = mapped_column(Text)
     color: Mapped[str | None] = mapped_column(Text)
     category: Mapped[str] = mapped_column(Text, server_default="accessories")
-    # Прайс, чьё предложение показывается магазинам; NULL — самое дешёвое.
     preferred_price_list_id: Mapped[UUID | None] = mapped_column(
         Uuid, ForeignKey("price_lists.id", ondelete="SET NULL"), nullable=True
     )
-    # Место оффера внутри прайса: country:KZ, category:📱 или none.
     preferred_place: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # Выбранный прайс по странам: {"JP": "uuid", "AE": null}; null — самое дешёвое.
     country_preferences: Mapped[dict[str, str | None]] = mapped_column(
         JSONB, server_default=text("'{}'::jsonb")
     )
@@ -194,6 +189,7 @@ class ProductOffer(ModelBase):
         Index("ix_product_offers_org_sku", "org_id", "sku"),
         Index("ix_product_offers_org_list", "org_id", "price_list_id"),
         Index("ix_product_offers_org_price_date", "org_id", "price_date"),
+        trigram_index("ix_product_offers_sku_trgm", "sku"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -206,7 +202,6 @@ class ProductOffer(ModelBase):
     )
     vendor_id: Mapped[UUID] = mapped_column(Uuid)
     price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
-    # The offer's own sale price with the account's markup; recomputed beside the listing.
     sale_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), server_default="0")
     currency: Mapped[str] = mapped_column(Text, server_default="RUB")
     price_date: Mapped[date | None] = mapped_column(Date)
@@ -316,6 +311,11 @@ class MarketListing(ModelBase):
             postgresql_ops={"brand": "gin_trgm_ops"},
         ),
         Index("ix_market_listings_org", "org_id"),
+        Index("ix_market_listings_product", "product_id"),
+        trigram_index("ix_market_listings_sku_trgm", "sku"),
+        Index("ix_market_listings_sale_id", "sale_price", "id"),
+        Index("ix_market_listings_stock_id", "stock", "id"),
+        Index("ix_market_listings_updated_id", "updated_at", "id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

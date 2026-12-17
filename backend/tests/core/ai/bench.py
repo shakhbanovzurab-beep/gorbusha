@@ -76,7 +76,7 @@ ROUTE = ModelRoute(CHAT_MODEL)
 def context(
     effect_key: str = "probe:1",
     *,
-    consent: bool = False,
+    consent: bool = True,
     deadline: timedelta | None = None,
 ) -> CallContext:
     """A user's interactive call in a company."""

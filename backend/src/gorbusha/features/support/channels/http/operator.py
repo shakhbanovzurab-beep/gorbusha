@@ -110,7 +110,7 @@ def build_operator_router(tickets: OperatorTickets, ports: PortDirectory) -> API
 
 
 async def _form(request: Request) -> tuple[dict[str, str], list[IncomingFile]]:
-    form = await request.form()
+    form = await request.form(max_files=20, max_fields=50, max_part_size=10 * 1024 * 1024)
     fields: dict[str, str] = {}
     files: list[IncomingFile] = []
     for key, value in form.multi_items():

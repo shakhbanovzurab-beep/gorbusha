@@ -9,7 +9,7 @@ the person keeps "Web search" on in Settings > Leo, and, once the run has read t
 outside, a card the person approves first, worded here with the query.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import timedelta
 from typing import Final, Protocol
 from urllib.parse import urlsplit
@@ -45,6 +45,7 @@ FAILURE_CODES: Final[Mapping[AiFailure, ToolErrorCode]] = {
     AiFailure.RETRY_LATER: ToolErrorCode.RATE_LIMITED,
     AiFailure.DEADLINE_EXCEEDED: ToolErrorCode.TIMEOUT,
     AiFailure.SPEND_LIMIT: ToolErrorCode.LIMIT_REACHED,
+    AiFailure.CONSENT_REQUIRED: ToolErrorCode.FORBIDDEN,
 }
 
 
@@ -140,8 +141,15 @@ def citable(pages: tuple[Citation, ...]) -> list[Citation]:
     return [page for page in pages if len(page.url) <= SOURCE_ID_MAX][:PAGES]
 
 
-def web_tools(ai: WebChats, route: Callable[[], ModelRoute | None]) -> tuple[AgentTool, ...]:
-    """The web toolset bound to the provider port and the standard model's route."""
+type ConsentCheck = Callable[[ToolContext], Awaitable[bool]]
+
+
+def web_tools(
+    ai: WebChats,
+    route: Callable[[], ModelRoute | None],
+    consent: ConsentCheck,
+) -> tuple[AgentTool, ...]:
+    """The web toolset bound to the provider port, the standard route and the consent reader."""
 
     async def search(
         arguments: WebSearchInput, context: ToolContext
@@ -155,8 +163,7 @@ def web_tools(ai: WebChats, route: Callable[[], ModelRoute | None]) -> tuple[Age
             call_class=CallClass.STANDARD,
             origin=CallOrigin.INTERACTIVE,
             scope=context.scope,
-            # Поиск — часть уже допущенного хода: согласие хода распространяется и на него.
-            cross_border_consent=True,
+            cross_border_consent=await consent(context),
             deadline=SEARCH_TIMEOUT,
         )
         request = ChatRequest(

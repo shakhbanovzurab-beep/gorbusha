@@ -27,7 +27,7 @@ URL = SecretStr(
     ("role", "pool_size", "statement_timeout"),
     [
         (ProcessRole.API, 10, timedelta(seconds=10)),
-        (ProcessRole.WS, 2, timedelta(seconds=10)),
+        (ProcessRole.WS, 10, timedelta(seconds=10)),
         (ProcessRole.WORKERS, 5, timedelta(seconds=60)),
         (ProcessRole.SCHEDULER, 2, timedelta(seconds=10)),
     ],

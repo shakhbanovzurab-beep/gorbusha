@@ -65,7 +65,10 @@ async def seed_store(  # noqa: PLR0913 — one argument per public field
 class Avatars:
     """Every account has a photo, as the directory should show it."""
 
-    async def urls(self, org_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str | None]:
+    async def urls(
+        self, org_ids: Collection[uuid.UUID], *, session: object = None
+    ) -> dict[uuid.UUID, str | None]:
+        del session
         return {org_id: f"https://files.test/{org_id}.png" for org_id in org_ids}
 
     async def names(self, session: object, user_ids: object) -> dict[uuid.UUID, str]:

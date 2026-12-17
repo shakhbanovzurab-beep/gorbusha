@@ -182,6 +182,7 @@ def _card(card: CardView) -> dict[str, object]:
             workspace_id=space.org_id, workspace_slug=space.slug, workspace_name=space.name
         ),
         "can_delete": card.can_delete,
+        "jira": None,
         "subtasks_done": card.counts.subtasks_done,
         "subtasks_total": card.counts.subtasks_total,
         "comment_count": card.counts.comments,

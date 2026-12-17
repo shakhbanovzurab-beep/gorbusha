@@ -21,7 +21,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.mail.application.facts import MessageFacts
-from gorbusha.features.mail.application.reads import facts_of
+from gorbusha.features.mail.application.message_details import facts_of
 from gorbusha.features.mail.infrastructure.message_records import Folder, Message
 from gorbusha.features.mail.infrastructure.reading_records import Reading, SenderFeedback
 

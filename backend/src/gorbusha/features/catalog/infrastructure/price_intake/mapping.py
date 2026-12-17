@@ -1,7 +1,7 @@
 """Column mapping by the model, cached per sheet structure, checked against the data.
 
-The deterministic header reading is fast but cannot know what a bare «Цена» means or which
-of two «Код» columns is the article. The model sees the sheet's first rows once per
+The deterministic header reading is fast but cannot know what a bare price column means or
+which of two code columns is the article. The model sees the sheet's first rows once per
 structure and answers a column plan; the plan that reads more of the sheet's rows wins, and
 on a tie the model's, whose price meanings are kept where the header said nothing.
 """

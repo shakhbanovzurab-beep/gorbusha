@@ -162,9 +162,16 @@ async def _with_offers(
     if not items:
         return ()
     wanted = {(item.catalog_product_id, item.supplier.id) for item in items}
+    products = {product_id for product_id, _supplier in wanted}
+    suppliers = {supplier for _product_id, supplier in wanted}
     rows = (
         await session.execute(
-            select(MARKET_OFFER).order_by(MARKET_OFFER.c.price, MARKET_OFFER.c.offer_id)
+            select(MARKET_OFFER)
+            .where(
+                MARKET_OFFER.c.catalog_product_id.in_(products),
+                MARKET_OFFER.c.supplier_id.in_(suppliers),
+            )
+            .order_by(MARKET_OFFER.c.price, MARKET_OFFER.c.offer_id)
         )
     ).all()
     by_item: dict[tuple[UUID, UUID], list[Sequence[Any]]] = defaultdict(list)

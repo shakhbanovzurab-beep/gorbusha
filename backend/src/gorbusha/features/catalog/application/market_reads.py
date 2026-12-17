@@ -6,14 +6,20 @@ from http import HTTPStatus
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.cache.port import Cache
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest, page_of
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.catalog.application.market_counts import (
+    cached as cached_counts,
+)
+from gorbusha.features.catalog.application.market_counts import counts_of
+from gorbusha.features.catalog.application.market_counts import store as store_counts
 from gorbusha.features.catalog.application.market_facts import (
     MarketCategoryFacet,
     MarketDetailFacts,
@@ -43,13 +49,20 @@ from gorbusha.features.catalog.application.market_suppliers import (
 class MarketReads:
     """Reads the market view; the route checks that the caller is a store."""
 
-    def __init__(self, transactions: Transactions, ports: PortDirectory | None = None) -> None:
+    def __init__(
+        self,
+        transactions: Transactions,
+        ports: PortDirectory | None = None,
+        cache: Cache | None = None,
+    ) -> None:
         self._transactions = transactions
         self._ports = ports
+        self._cache = cache
 
     async def rows(self, filters: MarketFilters, request: PageRequest) -> MarketPageFacts:
         """One page of supplier offers, filtered and keyset-paged."""
         statement = select(MARKET).where(*filters_of(filters))
+        kept = await cached_counts(self._cache, filters)
         async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             rows = (
                 await session.execute(
@@ -64,13 +77,19 @@ class MarketReads:
                 lambda row: position_of(filters.sort, row),
             )
             items = await _with_offers(session, page.items)
-            totals, facets = await _counts(session, filters)
+            totals, facets = kept or await counts_of(session, filters)
+        if kept is None:
+            await store_counts(self._cache, filters, totals, facets)
         return MarketPageFacts(items, page.next_cursor, totals, facets)
 
     async def facets(self, filters: MarketFilters) -> MarketFacets:
         """The filter values and price bounds of the filtered market."""
+        kept = await cached_counts(self._cache, filters)
+        if kept is not None:
+            return kept[1]
         async with self._transactions.begin(TenancyScope(), read_only=True) as session:
-            _, facets = await _counts(session, filters)
+            totals, facets = await counts_of(session, filters)
+        await store_counts(self._cache, filters, totals, facets)
         return facets
 
     async def suppliers(self) -> tuple[MarketSupplierFacts, ...]:
@@ -210,43 +229,6 @@ def _supplier(row: Sequence[Any]) -> SupplierFacts:
         min_order=row[20],
         status=row[15],
     )
-
-
-async def _counts(
-    session: AsyncSession, filters: MarketFilters
-) -> tuple[MarketTotals, MarketFacets]:
-    where = filters_of(filters)
-    total = (
-        await session.execute(
-            select(
-                func.count(),
-                func.count(func.distinct(MARKET.c.supplier_id)),
-                func.min(MARKET.c.sale_price),
-                func.max(MARKET.c.sale_price),
-            ).where(*where)
-        )
-    ).one()
-    categories = [
-        MarketCategoryFacet(row[0], int(row[1]))
-        for row in await session.execute(
-            select(MARKET.c.category, func.count())
-            .where(*where)
-            .group_by(MARKET.c.category)
-            .order_by(func.count().desc(), MARKET.c.category)
-        )
-    ]
-    suppliers = [
-        MarketSupplierFacet(row[0], row[1], int(row[2]))
-        for row in await session.execute(
-            select(MARKET.c.supplier_id, MARKET.c.supplier_name, func.count())
-            .where(*where)
-            .group_by(MARKET.c.supplier_id, MARKET.c.supplier_name)
-            .order_by(MARKET.c.supplier_name)
-        )
-    ]
-    totals = MarketTotals(int(total[0]), int(total[1]), total[2], total[3])
-    facets = MarketFacets(tuple(categories), tuple(suppliers), total[2], total[3])
-    return totals, facets
 
 
 __all__ = [

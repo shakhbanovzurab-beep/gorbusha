@@ -24,18 +24,22 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import MultipartUpload, MultipartUploads, ObjectStorage
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.notes.application.import_rows import AUDIO_KEPT_FOR
 from gorbusha.features.notes.application.lifecycle import RunStarter
+from gorbusha.features.notes.application.recording_storage import (
+    abort_quietly,
+    assembled,
+    listed,
+)
 from gorbusha.features.notes.application.run_rows import ensure_run
 from gorbusha.features.notes.application.visibility import meeting_scope
 from gorbusha.features.notes.contracts import MeetingNotFoundError
 from gorbusha.features.notes.domain.meetings import PRIVATE_MEETING, MeetingSource, MeetingStatus
 from gorbusha.features.notes.domain.recording_upload import (
-    NO_PARTS,
     NO_UPLOAD,
+    UploadRequest,
     UploadState,
     object_key,
     part_refusal,
@@ -49,15 +53,6 @@ from gorbusha.features.workspaces.contracts import ACCESS_POLICY
 log = structlog.stdlib.get_logger(__name__)
 
 
-@dataclass(frozen=True, slots=True)
-class UploadRequest:
-    """What the client says of the file before its bytes: name, type, how early it began."""
-
-    filename: str
-    mimetype: str
-    lead_ms: int | None
-
-
 def bound(run: RunRecord) -> bool:
     """Whether the run's recording is assembled and bound to it."""
     return run.multipart_id is None and run.audio_expires_at is not None
@@ -66,6 +61,17 @@ def bound(run: RunRecord) -> bool:
 def receipt(run: RunRecord) -> UploadState:
     """The state of a bound recording: complete, its size the object's."""
     return UploadState(run.id, "", bytes_received=run.audio_size_bytes or 0, completed=True)
+
+
+@dataclass(frozen=True, slots=True)
+class _Pending:
+    """The owned recording run a new bucket upload will belong to."""
+
+    scope: TenancyScope
+    principal: Principal
+    meeting_id: UUID
+    run_id: UUID
+    request: UploadRequest
 
 
 class RecordingUploads:
@@ -88,7 +94,31 @@ class RecordingUploads:
     ) -> UploadState:
         """The meeting's upload, begun once; its state when it is already under way."""
         scope = await self._scope(principal, meeting_id)
-        uploads = self._uploads
+        run_id, replaces, ready = await self._opening(scope, principal, meeting_id)
+        if ready is not None:
+            return ready
+        pending = _Pending(scope, principal, meeting_id, run_id, request)
+        upload = await self._uploads.create(object_key(run_id), content_type=request.mimetype)
+        claimed, other, done = False, None, None
+        try:
+            claimed, other, done = await self._claim(pending, upload, replaces)
+        finally:
+            if not claimed:
+                await abort_quietly(self._uploads, upload)
+        if done is not None:
+            return done
+        if other is not None:
+            found = await listed(self._uploads, run_id, other)
+            if found is not None:
+                return found
+            raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
+        log.info("Загрузка записи начата", run_id=str(run_id), lead_ms=request.lead_ms)
+        return UploadState(run_id, upload.upload_id)
+
+    async def _opening(
+        self, scope: TenancyScope, principal: Principal, meeting_id: UUID
+    ) -> tuple[UUID, MultipartUpload | None, UploadState | None]:
+        """A ready state, or the stale upload the new bucket upload replaces."""
         async with self._transactions.begin(scope) as session:
             meeting = await self._owned(session, principal, meeting_id)
             if not meeting.kept:
@@ -99,17 +129,38 @@ class RecordingUploads:
             if run is None:
                 raise MeetingNotFoundError
             if bound(run):
-                return receipt(run)
-            if run.multipart_id is not None and run.audio_key is not None:
-                found = await self._listed(uploads, run.id, run.audio_key, run.multipart_id)
-                if found is not None:
-                    return found
-            upload = await uploads.create(object_key(run.id), content_type=request.mimetype)
+                return run_id, None, receipt(run)
+            existing = _open(run)
+        if existing is None:
+            return run_id, None, None
+        found = await listed(self._uploads, run_id, existing)
+        if found is not None:
+            return run_id, None, found
+        return run_id, existing, None
+
+    async def _claim(
+        self, pending: _Pending, upload: MultipartUpload, replaces: MultipartUpload | None
+    ) -> tuple[bool, MultipartUpload | None, UploadState | None]:
+        """Bind the new upload under lock; a concurrent winner or bound run answers instead."""
+        async with self._transactions.begin(pending.scope) as session:
+            meeting = await self._owned(session, pending.principal, pending.meeting_id)
+            if not meeting.kept:
+                raise AppError(PRIVATE_MEETING, HTTPStatus.CONFLICT)
+            run = await session.get(RunRecord, pending.run_id, with_for_update=True)
+            if run is None:
+                raise MeetingNotFoundError
+            if bound(run):
+                return False, None, receipt(run)
+            current = _open(run)
+            if current is not None and current != replaces:
+                return False, current, None
             run.audio_key, run.multipart_id = upload.key, upload.upload_id
-            run.audio_content_type, run.audio_lead_ms = request.mimetype, request.lead_ms
+            run.audio_content_type, run.audio_lead_ms = (
+                pending.request.mimetype,
+                pending.request.lead_ms,
+            )
             run.updated_at = self._clock()
-        log.info("Загрузка записи начата", run_id=str(run_id), lead_ms=request.lead_ms)
-        return UploadState(run_id, upload.upload_id)
+        return True, None, None
 
     async def state(self, principal: Principal, meeting_id: UUID, run_id: UUID) -> UploadState:
         """What the bucket has of the upload."""
@@ -118,7 +169,9 @@ class RecordingUploads:
             return receipt(run)
         if run.multipart_id is None or run.audio_key is None:
             return UploadState(run.id, "")
-        found = await self._listed(self._uploads, run.id, run.audio_key, run.multipart_id)
+        found = await listed(
+            self._uploads, run.id, MultipartUpload(run.audio_key, run.multipart_id)
+        )
         if found is None:
             raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
         return found
@@ -138,7 +191,7 @@ class RecordingUploads:
         upload = MultipartUpload(run.audio_key, run.multipart_id)
         link = await uploads.presign_part(upload, number, content_length=length)
         await self._links.send(link, content)
-        found = await self._listed(uploads, run.id, run.audio_key, run.multipart_id)
+        found = await listed(uploads, run.id, upload)
         if found is None:
             raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
         return found
@@ -146,13 +199,20 @@ class RecordingUploads:
     async def complete(self, principal: Principal, meeting_id: UUID, run_id: UUID) -> UploadState:
         """Assemble and bind the recording; the receipt only after the commit."""
         scope = await self._scope(principal, meeting_id)
+        async with self._transactions.begin(scope, read_only=True) as session:
+            run = await self._owned_run(session, principal, (meeting_id, run_id), lock=False)
+            if bound(run):
+                return receipt(run)
+            upload = _open(run)
+            if upload is None:
+                raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
+        size = await assembled(self._uploads, self._objects, upload)
         async with self._transactions.begin(scope) as session:
             run = await self._owned_run(session, principal, (meeting_id, run_id), lock=True)
             if bound(run):
                 return receipt(run)
-            if run.multipart_id is None or run.audio_key is None:
+            if _open(run) != upload:
                 raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
-            size = await self._assembled(MultipartUpload(run.audio_key, run.multipart_id))
             now = self._clock()
             run.multipart_id, run.audio_size_bytes = None, size
             run.audio_expires_at, run.updated_at = now + AUDIO_KEPT_FOR, now
@@ -173,40 +233,12 @@ class RecordingUploads:
             run = await self._owned_run(session, principal, (meeting_id, run_id), lock=True)
             if bound(run):
                 return
-            if run.multipart_id is not None and run.audio_key is not None:
-                upload = MultipartUpload(run.audio_key, run.multipart_id)
-                await self._uploads.abort(upload)
+            upload = _open(run)
             run.multipart_id = run.audio_key = run.audio_content_type = None
             run.updated_at = self._clock()
+        if upload is not None:
+            await abort_quietly(self._uploads, upload)
         log.info("Загрузка записи брошена", run_id=str(run_id))
-
-    async def _assembled(self, upload: MultipartUpload) -> int:
-        """The object's size once assembled; one assembled before its commit was lost counts."""
-        try:
-            parts = await self._uploads.list_parts(upload)
-        except ObjectNotFoundError:
-            parts = None
-        if parts is not None:
-            if not parts:
-                raise AppError(NO_PARTS, HTTPStatus.CONFLICT)
-            await self._uploads.complete(upload, parts)
-        info = await self._objects.head(upload.key)
-        if info is None:
-            raise AppError(NO_UPLOAD, HTTPStatus.CONFLICT)
-        return info.size
-
-    async def _listed(
-        self, uploads: MultipartUploads, run_id: UUID, key: str, upload_id: str
-    ) -> UploadState | None:
-        """The upload's state from the bucket's list of parts; None when the upload is gone."""
-        try:
-            parts = await uploads.list_parts(MultipartUpload(key, upload_id))
-        except ObjectNotFoundError:
-            return None
-        return UploadState(
-            run_id, upload_id, received=tuple(part.number for part in parts),
-            bytes_received=sum(part.size for part in parts),
-        )  # fmt: skip
 
     async def _scope(self, principal: Principal, meeting_id: UUID) -> TenancyScope:
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
@@ -257,3 +289,9 @@ class RecordingUploads:
         if run is None:
             raise AppError("upload_not_found", HTTPStatus.NOT_FOUND)
         return run
+
+
+def _open(run: RunRecord) -> MultipartUpload | None:
+    if run.multipart_id is None or run.audio_key is None:
+        return None
+    return MultipartUpload(run.audio_key, run.multipart_id)

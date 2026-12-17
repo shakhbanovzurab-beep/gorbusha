@@ -33,6 +33,10 @@ FORBIDDEN_FUNCTIONS: Final = frozenset(
         "lo_unlink", "dblink", "dblink_connect", "query_to_xml", "database_to_xml",
         "table_to_xml", "cursor_to_xml", "pg_sleep", "pg_read_file", "pg_ls_dir",
         "pg_stat_file", "pg_advisory_lock", "pg_advisory_xact_lock",
+        # SECURITY DEFINER helpers meant for their owning slice, never for arbitrary SQL.
+        "complaints_account_members", "api_access_telegram_by_account", "meetings_live_facts",
+        "workspaces_public_owners", "files_keys_in_use", "tasks_keep_sticker_values",
+        "workspaces_public_account", "workspaces_public_stores",
     }
 )  # fmt: skip
 FORBIDDEN_SCHEMAS: Final = frozenset({"pg_catalog", "information_schema", "pg_toast"})
@@ -59,6 +63,18 @@ def validated(sql: str, max_length: int, *, allow_writes: bool) -> str:
     _check_words(lowered)
     _check_functions(masked)
     return clean
+
+
+def check_function_scan(plan: Any) -> None:  # noqa: ANN401 — EXPLAIN JSON
+    """Refuse table functions in a plan: they can expose another slice's SECURITY DEFINER helper."""
+    if isinstance(plan, dict):
+        if plan.get("Node Type") == "Function Scan":
+            raise SqlRefusalError("function_not_allowed")
+        for value in plan.values():
+            check_function_scan(value)
+    elif isinstance(plan, list):
+        for value in plan:
+            check_function_scan(value)
 
 
 def truncate_target(sql: str, allowed_tables: frozenset[str]) -> str | None:

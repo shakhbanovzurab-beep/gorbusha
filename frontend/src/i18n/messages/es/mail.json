@@ -10,94 +10,158 @@
   },
   "nav": {
     "inbox": "Bandeja de entrada",
-    "priority": "Prioritarios",
-    "drafts": "Borradores",
+    "waiting": "Te esperan",
+    "important": "Importante",
+    "unread": "No leídos",
     "sent": "Enviados",
-    "spam": "Spam",
+    "drafts": "Borradores",
     "archive": "Archivados",
+    "attachments": "Adjuntos",
+    "spam": "Spam",
     "trash": "Papelera"
   },
   "sidebar": {
-    "newEmail": "Nuevo correo",
-    "folders": "Carpetas"
+    "newEmail": "Nuevo correo"
   },
-  "accounts": {
-    "switchTo": "Cambiar a {name}",
-    "menu": "Menú de la cuenta",
-    "title": "Cuentas",
-    "add": "Agregar cuenta",
-    "manage": "Administrar cuentas",
-    "settings": "Configuración de la cuenta",
-    "signOut": "Cerrar sesión"
+  "mailbox": {
+    "provisioning": "Se está configurando el buzón",
+    "failed": "El buzón no está disponible"
   },
-  "inbox": {
-    "filter": "Filtrar correo",
-    "refresh": "Actualizar bandeja de entrada",
-    "noSelection": "Ningún correo seleccionado",
+  "search": {
+    "placeholder": "Buscar correo",
+    "clear": "Borrar búsqueda",
+    "filters": "Filtros de búsqueda",
+    "sender": "De",
+    "recipient": "Para",
+    "subject": "Asunto",
+    "after": "Fecha inicial",
+    "before": "Fecha final",
+    "attachments": "Con adjuntos",
+    "unread": "Solo no leídos",
+    "important": "Solo importantes",
+    "reset": "Restablecer",
+    "apply": "Aplicar"
+  },
+  "list": {
+    "label": "Correos",
+    "selectAll": "Seleccionar todos",
+    "select": "Seleccionar «{subject}»",
+    "refresh": "Comprobar correo nuevo",
+    "syncFailed": "No se pudo conectar con el servidor de correo. El correo nuevo llegará cuando vuelva la conexión.",
+    "readAll": "Marcar todo como leído",
+    "selected": "{count, plural, one {# seleccionado} many {# de seleccionados} other {# seleccionados}}",
+    "count": "{count, plural, one {# correo} many {# de correos} other {# correos}}",
+    "threads": "{count, plural, one {# hilo} many {# de hilos} other {# hilos}}",
+    "empty": "No hay correos aquí",
+    "emptyHint": "Los correos nuevos aparecen aquí por sí solos.",
+    "loadFailed": "No se pudieron cargar los correos",
+    "retry": "Reintentar",
+    "unread": "No leído",
     "needsYou": "Te necesita",
-    "allMail": "Todo el correo",
-    "pinnedGroup": "Fijados ({count, number})",
-    "inboxGroup": "Bandeja de entrada ({count, number})",
-    "unreadOnly": "Solo no leídos",
-    "empty": "No hay mensajes"
+    "hasFiles": "Con adjuntos",
+    "noSubject": "(sin asunto)",
+    "star": "Marcar como importante",
+    "unstar": "Quitar de importantes",
+    "groups": {
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "week": "Esta semana",
+      "month": "Este mes",
+      "earlier": "Anteriores"
+    }
   },
-  "reader": {
-    "drawerTitle": "Correo",
-    "drawerDescription": "Lee el correo seleccionado",
-    "to": "Para: <names>{list}</names>",
-    "cc": "CC: <names>{list}</names>",
-    "attachments": "Archivos adjuntos ({count, number})"
-  },
-  "toolbar": {
-    "close": "Cerrar correo",
-    "previous": "Correo anterior",
-    "next": "Correo siguiente",
-    "pin": "Fijar hilo",
-    "reply": "Responder",
-    "more": "Más acciones",
-    "replyAll": "Responder a todos",
-    "forward": "Reenviar",
-    "addLabel": "Agregar etiqueta"
-  },
-  "menu": {
+  "actions": {
+    "back": "Volver a la lista",
+    "archive": "Archivar",
+    "toInbox": "Mover a la bandeja de entrada",
+    "spam": "Mover a spam",
+    "delete": "Eliminar",
     "markRead": "Marcar como leído",
     "markUnread": "Marcar como no leído",
-    "pin": "Fijar arriba",
-    "unpin": "Dejar de fijar",
-    "markPriority": "Marcar como prioritario",
-    "removePriority": "Quitar de Prioritarios",
-    "labels": "Etiquetas",
+    "star": "Marcar como importante",
+    "unstar": "Quitar de importantes",
+    "label": "Etiquetas",
+    "noLabels": "Aún no hay etiquetas",
+    "moveTo": "Mover a una carpeta",
     "copySender": "Copiar dirección del remitente",
-    "archive": "Archivar",
-    "trash": "Mover a la papelera",
-    "spam": "Mover a spam"
+    "copied": "Dirección copiada",
+    "copyFailed": "No se pudo copiar la dirección"
   },
-  "replyBar": {
-    "placeholder": "Responder a {name}…",
-    "label": "Responder a {name}",
-    "addEmoji": "Agregar emoji",
-    "attachFile": "Adjuntar archivo",
-    "send": "Enviar"
+  "reader": {
+    "noSelection": "Selecciona un correo para leerlo",
+    "noSubject": "(sin asunto)",
+    "to": "Para: {list}",
+    "cc": "Cc: {list}",
+    "expand": "Mostrar el correo",
+    "collapse": "Ocultar el correo",
+    "reply": "Responder",
+    "replyAll": "Responder a todos",
+    "forward": "Reenviar",
+    "replyPlaceholder": "Responder al correo…",
+    "composeFailed": "No se pudo abrir la ventana de redacción. Inténtalo de nuevo.",
+    "quoteHeader": "El {date}, {sender} escribió:",
+    "quote": "•••",
+    "body": "Correo: {subject}",
+    "imagesBlocked": "{count, plural, one {# imagen de internet está oculta para proteger tu privacidad.} many {# de imágenes de internet están ocultas para proteger tu privacidad.} other {# imágenes de internet están ocultas para proteger tu privacidad.}}",
+    "showImages": "Mostrar imágenes",
+    "attachments": "{count, plural, one {# archivo adjunto} many {# de archivos adjuntos} other {# archivos adjuntos}}",
+    "download": "Descargar {name}",
+    "analyse": "Preguntar a Leo sobre {name}"
+  },
+  "labels": {
+    "title": "Etiquetas",
+    "create": "Nueva etiqueta",
+    "edit": "Editar etiqueta",
+    "delete": "Eliminar etiqueta",
+    "empty": "Aún no hay etiquetas",
+    "name": "Nombre",
+    "color": "Color",
+    "colors": {
+      "gray": "Gris",
+      "red": "Rojo",
+      "orange": "Naranja",
+      "yellow": "Amarillo",
+      "green": "Verde",
+      "teal": "Verde azulado",
+      "blue": "Azul",
+      "violet": "Violeta",
+      "pink": "Rosa"
+    }
+  },
+  "folders": {
+    "title": "Carpetas",
+    "create": "Nueva carpeta",
+    "createAction": "Crear",
+    "rename": "Cambiar nombre de la carpeta",
+    "renameAction": "Cambiar nombre",
+    "delete": "Eliminar carpeta",
+    "empty": "Aún no tienes carpetas propias"
+  },
+  "drafts": {
+    "draft": "Borrador",
+    "noRecipients": "(sin destinatarios)",
+    "noSubject": "(sin asunto)",
+    "delete": "Eliminar borrador",
+    "empty": "No hay borradores",
+    "openFailed": "No se pudo abrir el borrador",
+    "deleteFailed": "No se pudo eliminar el borrador"
+  },
+  "waiting": {
+    "intro": "{count, plural, one {Leo encontró # correo que te necesita. Márcalo como hecho, aplázalo o quítalo de la lista.} many {Leo encontró # de correos que te necesitan. Márcalos como hechos, aplázalos o quítalos de la lista.} other {Leo encontró # correos que te necesitan. Márcalos como hechos, aplázalos o quítalos de la lista.}}",
+    "reply": "Esperando tu respuesta",
+    "promises": "Tus compromisos",
+    "emptyTitle": "Nada te está esperando",
+    "emptyHint": "Leo lee el correo nuevo y trae aquí lo que necesita tu respuesta, tu decisión o tu acción."
   },
   "toasts": {
-    "senderCopied": "Se copió {email}",
-    "senderCopyFailed": "No se pudo copiar la dirección",
-    "replySent": "Respuesta enviada a {name}",
-    "archived": "{count, plural, one {Se archivó # correo} many {Se archivaron # de correos} other {Se archivaron # correos}}",
-    "moved": "{folder, select, inbox {Se movió «{subject}» a la Bandeja de entrada} drafts {Se movió «{subject}» a Borradores} sent {Se movió «{subject}» a Enviados} archive {Se movió «{subject}» a Archivados} trash {Se movió «{subject}» a la papelera} other {Se movió «{subject}»}}",
-    "sendFailed": "El mensaje no se envió. Comprueba la conexión con el servidor de correo.",
-    "actionFailed": "No funcionó. Inténtalo de nuevo."
-  },
-  "compose": {
-    "title": "Nuevo correo",
-    "to": "Para",
-    "cc": "Cc",
-    "subject": "Asunto",
-    "body": "Escribe un mensaje…",
-    "send": "Enviar",
-    "sent": "Correo enviado",
-    "failed": "Indica destinatario, asunto y mensaje",
-    "removeAttachment": "Quitar {name}"
+    "actionFailed": "No se pudo hacer eso. Inténtalo de nuevo.",
+    "moved": "{count, plural, one {Correo movido a «{folder}»} many {# de correos movidos a «{folder}»} other {# correos movidos a «{folder}»}}",
+    "deleted": "{count, plural, one {Correo eliminado} many {# de correos eliminados} other {# correos eliminados}}",
+    "labelDeleted": "Etiqueta eliminada",
+    "folderDeleted": "Carpeta eliminada",
+    "nameTaken": "Ese nombre ya está en uso",
+    "folderHasSubfolders": "Primero elimina o mueve sus subcarpetas",
+    "folderMoveIntoItself": "Una carpeta no se puede mover a sí misma ni a una de sus subcarpetas"
   },
   "title": "Correo"
 }

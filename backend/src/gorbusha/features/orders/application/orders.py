@@ -17,7 +17,12 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.bulk_orders import BulkOrderTransition, OrderBulk
 from gorbusha.features.orders.application.context import ActorContext
-from gorbusha.features.orders.application.facts import OrderFacts, live_orders, order_facts
+from gorbusha.features.orders.application.facts import (
+    OrderFacts,
+    live_orders,
+    order_facts,
+    order_facts_many,
+)
 from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
 from gorbusha.features.orders.contracts.events import OrderStatusChanged
 from gorbusha.features.orders.domain.orders import (
@@ -77,7 +82,7 @@ class OrdersView:
             rows = list(
                 await session.scalars(statement.order_by(Order.created_at.desc(), Order.id))
             )
-            found = [await order_facts(session, row) for row in rows]
+            found = await order_facts_many(session, rows)
             return await live_orders(session, found, self._ports)
 
     async def get(self, actor: ActorContext, order_id: UUID) -> OrderFacts:
@@ -111,9 +116,9 @@ class OrdersView:
                 )
             )
             if wanted is OrderStatus.DELIVERED:
-                await self._consume(reservations)
+                await self._consume(reservations, session)
             if wanted is OrderStatus.CANCELLED:
-                await self._release(reservations)
+                await self._release(reservations, session)
             order.status = wanted
             order.updated_at = datetime.now(UTC)
             if wanted is OrderStatus.DELIVERED:
@@ -181,15 +186,15 @@ class OrdersView:
         """Move every allowed selected order to the target status and skip the rest."""
         return await self._bulk.transition(actor, order_ids, target)
 
-    async def _consume(self, reservations: list[OrderReservation]) -> None:
+    async def _consume(self, reservations: list[OrderReservation], session: AsyncSession) -> None:
         market = self._ports.get(MARKET_STOCK)
         for supplier_id, lines in _lines_by_supplier(reservations).items():
-            await market.consume(supplier_id, lines)
+            await market.consume(supplier_id, lines, session=session)
 
-    async def _release(self, reservations: list[OrderReservation]) -> None:
+    async def _release(self, reservations: list[OrderReservation], session: AsyncSession) -> None:
         market = self._ports.get(MARKET_STOCK)
         for supplier_id, lines in _lines_by_supplier(reservations).items():
-            await market.release(supplier_id, lines)
+            await market.release(supplier_id, lines, session=session)
 
     @staticmethod
     async def _order(

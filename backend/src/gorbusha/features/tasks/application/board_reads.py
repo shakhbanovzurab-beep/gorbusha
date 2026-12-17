@@ -36,7 +36,7 @@ from gorbusha.features.tasks.application.board_views import (
     column_of,
 )
 from gorbusha.features.tasks.application.landing import reconcile, waiting_for
-from gorbusha.features.tasks.application.part_reads import counted_columns, counted_of
+from gorbusha.features.tasks.application.part_reads import counted_of
 from gorbusha.features.tasks.application.placements import lock_board
 from gorbusha.features.tasks.application.sticker_views import card_values_json, values_of
 from gorbusha.features.tasks.application.task_parts import CardRecord
@@ -44,12 +44,17 @@ from gorbusha.features.tasks.application.views import CardView, Wanted, card_of,
 from gorbusha.features.tasks.domain.boards import BoardIcon
 from gorbusha.features.tasks.domain.placement import BoardColumn
 from gorbusha.features.tasks.domain.tasks import TaskStatus
+from gorbusha.features.tasks.infrastructure.attachment_records import TaskAttachmentRecord
 from gorbusha.features.tasks.infrastructure.board_records import (
     BoardColumnRecord,
     BoardRecord,
     TaskPlacementRecord,
 )
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
+from gorbusha.features.tasks.infrastructure.thread_records import (
+    TaskCommentRecord,
+    TaskSubtaskRecord,
+)
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY, Viewer
 
 PLACED = TaskPlacementRecord
@@ -140,8 +145,9 @@ class BoardReads:
         """
         viewer, now = principal.user_id, self._clock()
         account = principal.account_id
+        readable = self.readable(viewer, account)
         async with self._transactions.begin(principal.scope()) as session:
-            waits = and_(self.readable(viewer, account), waiting_for(viewer))
+            waits = and_(readable, waiting_for(viewer))
             board, incoming, landing, stickers = await board_and_incoming(
                 session, viewer, board_id, waits, account
             )
@@ -152,15 +158,15 @@ class BoardReads:
                     .order_by(BoardColumnRecord.position)
                 )
             )
-            rows = await self._cards(session, viewer, board_id, now, account)
+            rows = await self._cards(session, board_id, now, readable)
             known = (
                 [BoardColumn(c.id, TaskStatus(c.kind), c.position) for c in columns],
                 [(row.task.id, row.column_id, TaskStatus(row.task.status)) for row in rows],
             )
-            rules = (self.readable(viewer), now)
+            rules = (readable if account is None else self.readable(viewer), now)
             if await reconcile(session, viewer, (board_id, landing), rules, known):
                 await session.refresh(board)
-                rows = await self._cards(session, viewer, board_id, now, account)
+                rows = await self._cards(session, board_id, now, readable)
             view = await self._view(session, viewer, (board, incoming, columns), (rows, now))
             view = replace(view, stickers=tuple(stickers))
         signed = iter(
@@ -175,24 +181,57 @@ class BoardReads:
         return replace(view, columns=laid)
 
     async def _cards(
-        self,
-        session: AsyncSession,
-        viewer: UUID,
-        board_id: UUID,
-        now: datetime,
-        account_id: UUID | None = None,
+        self, session: AsyncSession, board_id: UUID, now: datetime, readable: ColumnElement[bool]
     ) -> list[PlacedCard]:
         """The board's shown cards in order, each with its column, counts and cover."""
         # Только поля карточки, строками, без учёта объектов ORM: у тысячи задач это заметно.
-        rows = await session.execute(
-            select(*CARD_COLUMNS, PLACED.column_id, *counted_columns(), card_values_json(board_id))
+        visible_tasks = (
+            select(TaskRecord.id.label("task_id"), PLACED.column_id, PLACED.rank)
             .join(PLACED, PLACED.task_id == TaskRecord.id)
-            .where(
-                PLACED.board_id == board_id,
-                self.readable(viewer, account_id),
-                shown(now),
+            .where(PLACED.board_id == board_id, readable, shown(now))
+            .cte("visible_tasks")
+            .prefix_with("MATERIALIZED")
+        )
+        subtasks = (
+            select(
+                TaskSubtaskRecord.task_id.label("task_id"),
+                func.count().filter(TaskSubtaskRecord.done).label("done"),
+                func.count().label("total"),
             )
-            .order_by(PLACED.rank)
+            .join(visible_tasks, visible_tasks.c.task_id == TaskSubtaskRecord.task_id)
+            .group_by(TaskSubtaskRecord.task_id)
+            .subquery()
+        )
+        comments = (
+            select(TaskCommentRecord.task_id.label("task_id"), func.count().label("count"))
+            .join(visible_tasks, visible_tasks.c.task_id == TaskCommentRecord.task_id)
+            .group_by(TaskCommentRecord.task_id)
+            .subquery()
+        )
+        files = (
+            select(TaskAttachmentRecord.task_id.label("task_id"), func.count().label("count"))
+            .join(visible_tasks, visible_tasks.c.task_id == TaskAttachmentRecord.task_id)
+            .group_by(TaskAttachmentRecord.task_id)
+            .subquery()
+        )
+        cover = TaskAttachmentRecord.__table__.alias("cover")
+        rows = await session.execute(
+            select(
+                *CARD_COLUMNS,
+                visible_tasks.c.column_id,
+                func.coalesce(subtasks.c.done, 0),
+                func.coalesce(subtasks.c.total, 0),
+                func.coalesce(comments.c.count, 0),
+                func.coalesce(files.c.count, 0),
+                cover.c.held_object_id,
+                card_values_json(board_id),
+            )
+            .join(visible_tasks, visible_tasks.c.task_id == TaskRecord.id)
+            .outerjoin(subtasks, subtasks.c.task_id == TaskRecord.id)
+            .outerjoin(comments, comments.c.task_id == TaskRecord.id)
+            .outerjoin(files, files.c.task_id == TaskRecord.id)
+            .outerjoin(cover, cover.c.id == TaskRecord.cover_attachment_id)
+            .order_by(visible_tasks.c.rank)
         )  # fmt: skip
         placed: list[PlacedCard] = []
         width = len(CARD_COLUMNS)
@@ -218,8 +257,7 @@ class BoardReads:
         context = await context_of(session, self._ports, viewer, tasks, Wanted(counted=counted))
         placed: defaultdict[UUID, list[CardView]] = defaultdict(list)
         for row in rows:
-            card = card_of(row.task, viewer, context)
-            placed[row.column_id].append(replace(card, values=row.values))
+            placed[row.column_id].append(card_of(row.task, viewer, context, row.values))
         heads = tuple(column_of(column, placed[column.id]) for column in columns)
         summary = summary_of(record, record.id if incoming else None, len(rows))
         return BoardDetailView(summary, heads, record.revision, now)

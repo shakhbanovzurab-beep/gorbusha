@@ -1,5 +1,6 @@
 """Server-built catalogue exports: create, status and the build task (G1.6c)."""
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -132,7 +133,9 @@ class CatalogExports:
             filters = _filters_from(row)
             exported = await self._reads.all_rows(org_id, filters)
             offers = await self._reads.offers_for_keys(org_id, [item.key for item in exported])
-            data, content_type, extension = build_export(row.format, row.fields, exported, offers)
+            data, content_type, extension = await asyncio.to_thread(
+                build_export, row.format, row.fields, exported, offers
+            )
             key = f"exports/{user_id}/{export_id}.{extension}"
             await self._objects.put(key, data, content_type=content_type)
         except Exception as error:  # noqa: BLE001 — the failed job is a code, not a trace

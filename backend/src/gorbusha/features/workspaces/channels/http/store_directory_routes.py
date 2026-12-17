@@ -1,17 +1,21 @@
-"""The public store directory of the supplier cabinet (`GET /v1/accounts/stores`)."""
+"""The public store directory of the supplier cabinet (`GET /v1/stores`)."""
 
 from datetime import datetime
+from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel
 
+from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.pagination.page import PageParameters
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
-from gorbusha.features.workspaces.contracts import AccountStatus
+from gorbusha.features.workspaces.application.team import Team
+from gorbusha.features.workspaces.contracts import AccountKind, AccountStatus
+from gorbusha.features.workspaces.domain.accounts import Permission
 
 
 class PublicStoreOut(BaseModel):
@@ -38,20 +42,31 @@ class PublicStorePageOut(BaseModel):
 
 
 def store_directory_routes(
-    router: APIRouter, directories: StoreDirectory, ports: PortDirectory
+    router: APIRouter, directories: StoreDirectory, team: Team, ports: PortDirectory
 ) -> None:
-    """Every store of the platform, for the supplier directory."""
+    """Every store of the platform, for the supplier directory only."""
     person_dependency = bearer_principal(ports)
+    portal_role_header = Annotated[str | None, Header(alias="X-Portal-Role")]
+
+    async def supplier(
+        person: Annotated[Principal, Depends(person_dependency)],
+        portal_role: portal_role_header = None,
+    ) -> Principal:
+        membership = await team.require(person, portal_role, Permission.CABINET)
+        if membership.kind is not AccountKind.SUPPLIER:
+            raise AppError("supplier_only", HTTPStatus.FORBIDDEN)
+        return person
 
     @router.get("/stores")
     async def list_stores(
-        person: Annotated[Principal, Depends(person_dependency)],
+        person: Annotated[Principal, Depends(supplier)],
         page: PageParameters,
         query: Annotated[str | None, Query(max_length=120)] = None,
         city: Annotated[str | None, Query(max_length=120)] = None,
         status: AccountStatus | None = None,
     ) -> PublicStorePageOut:
         """Every store of the platform, for the supplier directory."""
+        del person
         found = await directories.page(page, query=query, city=city, status=status)
         return PublicStorePageOut(
             items=[

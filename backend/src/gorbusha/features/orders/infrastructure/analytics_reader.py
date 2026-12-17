@@ -60,6 +60,26 @@ class OrdersAnalyticsReader(OrdersAnalytics):
             for order, lines in grouped.values()
         )
 
+    async def purchased_units(
+        self,
+        session: AsyncSession,
+        store_id: UUID,
+        start: datetime,
+        end: datetime,
+    ) -> int:
+        total = await session.scalar(
+            select(func.coalesce(func.sum(OrderItem.quantity), 0))
+            .join(Order, Order.id == OrderItem.order_id)
+            .where(
+                Order.org_id == store_id,
+                Order.supplier_org_id != store_id,
+                Order.status != "cancelled",
+                Order.created_at >= start,
+                Order.created_at < end,
+            )
+        )
+        return int(total or 0)
+
     async def status_counts(
         self, session: AsyncSession, account_ids: Collection[UUID], *, as_supplier: bool
     ) -> Mapping[UUID, Mapping[str, int]]:

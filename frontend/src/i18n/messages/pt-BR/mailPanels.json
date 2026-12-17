@@ -1,0 +1,81 @@
+{
+  "close": "Fechar",
+  "top": {
+    "calendar": "Calendário",
+    "contacts": "Contatos"
+  },
+  "folderDialog": {
+    "create": "Criar pasta",
+    "edit": "Editar pasta",
+    "createInside": "Criar pasta dentro de",
+    "icon": "Ícone",
+    "color": "Cor",
+    "name": "Nome da pasta",
+    "parent": "Dentro da pasta",
+    "noParent": "Sem pasta",
+    "submitCreate": "Criar pasta",
+    "submitEdit": "Salvar",
+    "icons": {
+      "folder": "Pasta",
+      "briefcase": "Maleta",
+      "star": "Estrela",
+      "heart": "Coração",
+      "flag": "Bandeira",
+      "bookmark": "Marcador de página",
+      "receipt": "Faturas",
+      "truck": "Entrega",
+      "package": "Encomenda",
+      "users": "Pessoas",
+      "tag": "Marcador",
+      "archive": "Arquivados"
+    }
+  },
+  "labelDialog": {
+    "add": "Adicionar",
+    "save": "Salvar"
+  },
+  "contacts": {
+    "title": "Contatos",
+    "search": "Pesquisar contatos",
+    "total": "{count, plural, one {{shown} contato} many {{shown} de contatos} other {{shown} contatos}}",
+    "orderLabel": "Ordem dos contatos",
+    "order": {
+      "recent": "Recentes",
+      "name": "Por nome"
+    },
+    "noName": "Sem nome",
+    "write": "Escrever para {name}",
+    "showMail": "E-mails de {name}",
+    "emptyTitle": "Nenhum contato ainda",
+    "empty": "Todas as pessoas com quem você troca e-mails aparecem aqui.",
+    "nothing": "Ninguém encontrado",
+    "error": "Não foi possível carregar os contatos"
+  },
+  "calendar": {
+    "today": "Hoje",
+    "previous": "Dia anterior",
+    "next": "Próximo dia",
+    "open": "Abrir calendário",
+    "empty": "Nada planejado para este dia",
+    "error": "Não foi possível carregar o calendário"
+  },
+  "mailbox": {
+    "wait": "O provedor de e-mail está criando a caixa de e-mail. Normalmente leva menos de um minuto.",
+    "retry": "Criar a caixa de e-mail novamente",
+    "retryFailed": "Não foi possível criar a caixa de e-mail. Tente novamente em um minuto.",
+    "unknown": "Código de erro: {code}. Tente criar a caixa de e-mail novamente.",
+    "reasons": {
+      "mailbox_missing": "O provedor de e-mail não tem essa caixa de e-mail: ela foi excluída ou nunca foi criada. Crie novamente: o endereço continua o mesmo.",
+      "mailbox_auth_failed": "O servidor de e-mail não aceita a senha da caixa de e-mail. Crie a caixa de e-mail novamente para restaurar o acesso.",
+      "provider_error": "O provedor de e-mail retornou um erro. Tente criar a caixa de e-mail novamente.",
+      "provider_unreachable": "O provedor de e-mail não está respondendo. Tente novamente em um minuto.",
+      "provider_busy": "O provedor de e-mail está ocupado. Tente novamente em um minuto.",
+      "provider_refused": "O provedor de e-mail recusou o acesso. Fale com o administrador da plataforma.",
+      "provider_unavailable": "O e-mail não está conectado na plataforma. Fale com o administrador da plataforma.",
+      "provision_failed": "Não foi possível criar a caixa de e-mail. Tente novamente.",
+      "mailbox_taken": "O endereço da caixa de e-mail já está em uso. Fale com o administrador da plataforma.",
+      "mailbox_name_unavailable": "O provedor de e-mail não vai criar uma caixa de e-mail neste endereço: uma caixa de e-mail excluída ainda o ocupa. Tente novamente em alguns minutos ou fale com o administrador da plataforma.",
+      "provider_no_funds": "O saldo da plataforma no provedor de e-mail acabou, então a caixa de e-mail não foi criada. Peça ao administrador da plataforma para recarregar o saldo da Timeweb e depois crie a caixa de e-mail novamente."
+    }
+  }
+}

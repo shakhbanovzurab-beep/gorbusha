@@ -60,7 +60,11 @@ from gorbusha.features.agent.infrastructure.proxy_metrics import (
     ProxyOutcome,
     ProxyRoute,
 )
-from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, Principal
+from gorbusha.features.identity.contracts import (
+    ACCOUNT_PROFILE_READER,
+    CONSENT_READER,
+    Principal,
+)
 from gorbusha.features.studio.contracts import ModelRole, PromptRole, ResolvedRoute
 
 PROXY_LIMIT: Final = RateLimit("agent.proxy", 30, timedelta(minutes=1), 10)
@@ -191,7 +195,10 @@ class NativeProxy:
             profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(
                 session, principal.user_id
             )
+            consent = await self._ports.get(CONSENT_READER).cross_border(session, principal.user_id)
             layers = await studio_layers(self._ports, session, principal.user_id, role)
+        if not consent:
+            raise AppError("consent_required", HTTPStatus.FORBIDDEN)
         resolved, _ = await studio_route(
             (self._ports, self._transactions), principal,
             (ModelRole(role.value), None, frozenset()), legacy=self._route() is not None,
@@ -204,7 +211,7 @@ class NativeProxy:
             raise RateLimitedError(verdict.retry_after)
         interface = profile.language if profile is not None else None
         language = answer_language(preferences_of(stored), interface)
-        return Admitted(consent=True, language=language, resolved=resolved, layers=layers)
+        return Admitted(consent=consent, language=language, resolved=resolved, layers=layers)
 
     async def _answer(
         self, principal: Principal, admitted: Admitted, request: ChatRequest, route: ProxyRoute

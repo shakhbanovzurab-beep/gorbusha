@@ -2,7 +2,7 @@
 
 A store compares offers only of the identical product: the same brand, model words, memory,
 RAM and colour; the country is compared offer by offer. Names are written differently by
-each supplier («Apple iPhone 16 128GB Черный (EAC)» and «iPhone 16 128Gb Black»), so the key
+each supplier ("Apple iPhone 16 128GB Black (EAC)" and "iPhone 16 128Gb Black"), so the key
 is built from the characteristics a name carries, not from the name itself: word order,
 case, Russian colour names and certification marks do not matter, a different colour,
 memory or model word always does.

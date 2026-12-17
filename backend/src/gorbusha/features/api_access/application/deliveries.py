@@ -139,7 +139,8 @@ class WebhookDeliveries:
             signature = hmac.new(
                 secret.encode(), f"{stamp}.{body}".encode(), hashlib.sha256
             ).hexdigest()
-            response = await self._client.post(
+            async with self._client.stream(
+                "POST",
                 endpoint.url,
                 content=body.encode(),
                 headers={
@@ -148,14 +149,14 @@ class WebhookDeliveries:
                     "x-gorbusha-delivery": str(delivery.id),
                     "x-gorbusha-signature": f"t={stamp},v1={signature}",
                 },
-                follow_redirects=False,
-            )
+            ) as response:
+                status = response.status_code
         except Exception as failure:  # noqa: BLE001 - every failure is a delivery outcome
             code = getattr(failure, "code", "webhook_failed")
             return "failed", None, str(code)[:120]
-        if 200 <= response.status_code < 300:
-            return "delivered", response.status_code, None
-        return "failed", response.status_code, f"http_{response.status_code}"
+        if 200 <= status < 300:
+            return "delivered", status, None
+        return "failed", status, f"http_{status}"
 
     async def _settle(self, account_id: UUID, settlement: Settlement) -> None:
         now = self._clock()
