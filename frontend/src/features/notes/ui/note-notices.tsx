@@ -1,9 +1,8 @@
 "use client";
 
 import { AudioLines, CircleAlert } from "lucide-react";
+import { ThinkingOrb } from "thinking-orbs";
 import { useTranslations } from "use-intl";
-
-import { Spinner } from "@/components/ui/spinner";
 
 import type { MeetingPage } from "../domain/meeting-page";
 import { runFailureOf } from "../domain/problems";
@@ -25,7 +24,9 @@ export function NoteNotices({ note }: { readonly note: MeetingPage }) {
   if (note.notes === "processing")
     return (
       <p className={NOTICE} role="status">
-        <Spinner aria-hidden="true" className="text-muted-foreground" />
+        <span className="mt-0.5 flex size-4 shrink-0 [&_canvas]:size-4!" aria-hidden="true">
+          <ThinkingOrb state="breathing" size={20} />
+        </span>
         {t("notices.writing")}
       </p>
     );
