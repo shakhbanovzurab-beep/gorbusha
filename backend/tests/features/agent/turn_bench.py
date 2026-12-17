@@ -1,9 +1,5 @@
-"""Turns end to end over the slot's database and Valkey (agent step 5a).
-
-The API's routes admit and stream; the `agent` queue is an inline worker that drives a sent
-turn at once in the background, unless the bench holds it to play a lost worker; the model is
-a script of pieces, with a pause or a gate between them and an optional failure at the end.
-The plan's token decision and the person's consent are doubles the test sets.
+"""Turns end to end over the slot's database and Valkey (agent step 5a): routes admit and
+stream and an inline queue drives sent turns, with a scripted model and optional gates/failures.
 """
 
 import asyncio

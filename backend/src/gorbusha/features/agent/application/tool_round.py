@@ -37,6 +37,7 @@ from gorbusha.features.agent.application.tool_answers import (
     duplicate_content,
     error_content,
     step_detail,
+    tool_failed_repeatedly,
 )
 from gorbusha.features.agent.application.tool_artifacts import artifact_of
 from gorbusha.features.agent.application.tool_clarification import (
@@ -58,7 +59,7 @@ from gorbusha.features.agent.application.tool_round_helpers import (
 )
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.application.write_round import WriteRound
-from gorbusha.features.agent.domain.budgets import estimate_tokens
+from gorbusha.features.agent.domain.budgets import FAILED_CALLS_PER_TOOL, estimate_tokens
 from gorbusha.features.agent.domain.call_keys import call_fingerprint
 from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
@@ -93,13 +94,22 @@ class ToolRound:
         parts: ToolParts,
         run: tuple[TurnPayload, RunWork, Emitter],
         clock: Callable[[], float] = time.monotonic,
+        wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._parts = parts
         self._payload, self._work, self._emitter = run
         self._clock = clock
+        self._wall_clock = wall_clock
         self._reader = ResultReader(
             (parts.pages, parts.sources, parts.bulkhead), (self._payload, self._work)
         )
+
+    def _context(self) -> ToolContext:
+        """The per-call context: every call gets its own 180 s budget from its start."""
+        return ToolContext(
+            self._payload.scope(), self._payload.run_id,
+            self._wall_clock() + TURN_DEADLINE, self._work.taint,
+        )  # fmt: skip
 
     async def run(
         self, number: int, answer: ModelAnswer, *, replay: bool = False
@@ -107,16 +117,17 @@ class ToolRound:
         """The model's message and an answer to each of its calls, in their order."""
         offer = self._offer()
         calls = named_calls(answer, number)
-        context = ToolContext(
-            self._payload.scope(), self._payload.run_id,
-            self._payload.started_at + TURN_DEADLINE, self._work.taint,
-        )  # fmt: skip
+        context = self._context()
         card = card_indices_of(offer, calls, context)
         refusals = refusals_of(offer, calls, cut=answer.finish_reason == LENGTH_FINISH)
-        writes = WriteRound(self._parts, (self._payload, self._work, self._emitter), self._clock)
+        writes = WriteRound(
+            self._parts, (self._payload, self._work, self._emitter), self._clock, self._wall_clock
+        )
 
         async def answer_call(index: int) -> CallAnswer:
-            return await self._answer(offer, calls[index], context, refused=refusals.get(index))
+            return await self._answer(
+                offer, calls[index], self._context(), refused=refusals.get(index)
+            )
 
         ask_index = ask_index_of(offer, calls, refusals)
         if ask_index is not None:
@@ -164,6 +175,9 @@ class ToolRound:
             invalid = ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "name"})
             return CallAnswer(call.call_id, spec.name, error_content(invalid))
         fingerprint = call_fingerprint(spec.name, arguments.model_dump(mode="json"))
+        if self._work.failure_streak(spec.name) >= FAILED_CALLS_PER_TOOL:
+            log.info("Leo: инструмент уже падал подряд, повтор отклонён", tool=spec.name)
+            return CallAnswer(call.call_id, spec.name, tool_failed_repeatedly())
         read_toolset = spec.toolset if spec.effect is ToolEffect.READ else None
         if not await self._work.reserve_call(fingerprint, read_toolset=read_toolset):
             log.info("Leo: повторный вызов инструмента отклонён", tool=spec.name)

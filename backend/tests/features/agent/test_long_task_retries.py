@@ -4,6 +4,7 @@ import uuid
 
 import pytest
 
+from gorbusha.features.agent.application.run_context import text_of
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import ProbeTools, calling, saying
 from tests.features.agent.turn_bench import stream_of
@@ -12,13 +13,39 @@ SEARCH_ONE = ("notes__search", '{"query": "one"}')
 TASKS_SEARCH = ("tasks__search", '{"query": "budget"}')
 WRITE_ANNA = ("tasks__create", '{"query": "Call Anna"}')
 WRITE_BORIS = ("tasks__create", '{"query": "Call Boris"}')
+MOVE_ANNA = ("tasks__move", '{"query": "Anna"}')
 MOVE_BORIS = ("tasks__move", '{"query": "Boris"}')
+MOVE_IRIS = ("tasks__move", '{"query": "Iris"}')
 
 
 @pytest.fixture
 def probe_tools() -> ProbeTools:
     """The probe with its reversible write."""
     return ProbeTools(reversible=True)
+
+
+async def test_a_write_that_fails_twice_in_a_row_is_not_proposed_again(
+    action_bench: ActionBench,
+) -> None:
+    turns, person = action_bench.turns, uuid.uuid4()
+    thread = await turns.thread(person)
+    turns.tools.refuse_execute = True
+    turns.model.calls.clear()
+    turns.model.scripts = [
+        calling(MOVE_ANNA),
+        calling(MOVE_BORIS),
+        calling(MOVE_IRIS),
+        saying("Could not move them."),
+    ]
+
+    events = stream_of(await turns.ask(person, thread, "Move three tasks."))
+    actions = await action_bench.rows(
+        "SELECT status FROM agent_actions WHERE user_id = %s ORDER BY created_at", person
+    )
+
+    assert [action["status"] for action in actions] == ["failed", "failed"]
+    assert "tool_failed_repeatedly" in text_of(turns.model.calls[3].messages[-1])
+    assert events[-1][0] == "run.completed"
 
 
 async def test_a_refused_card_call_can_be_proposed_after_the_first_card_is_decided(

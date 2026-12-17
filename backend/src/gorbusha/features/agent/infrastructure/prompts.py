@@ -92,6 +92,11 @@ DUPLICATE_CALL: Final = (
     "This exact tool call already ran in this turn, and its result is above. Do not repeat "
     "it; continue with what you already have or take a different step."
 )
+TOOL_FAILED_REPEATEDLY: Final = (
+    "This tool failed twice in a row in this turn, so it will not be called again. Do not "
+    "retry it; continue without it or tell the person plainly what failed and what you "
+    "could not do."
+)
 # Запись хода (шаг 9a): что модель читает вместо результата и что узнаёт в следующих ходах.
 PROPOSED: Final = (
     "The change was not made yet: Gorbusha shows the person a card with it to approve or reject. "
@@ -229,7 +234,7 @@ PROMPT_TEXTS: Final = (
     PERSONAL_CONTEXT, MEMORY_ON, MEMORY_OFF, REMEMBERED, RECALLED, MEMORY_LINE,
     TITLE_TASK, SUMMARY_TASK,
     FIRST_QUESTION, CONCLUDE, LAST_ROUND, EMPTY_ANSWER, LOADABLE, UNKNOWN_TOOL, EXTRA_CALL,
-    CUT_CALL, DUPLICATE_CALL,
+    CUT_CALL, DUPLICATE_CALL, TOOL_FAILED_REPEATEDLY,
     CUT_RESULT, SOURCES_NOTE, PROPOSED, CALL_PROPOSED, ONE_CHANGE, ACTION_NOTE, CALL_NOTE,
     CALL_ANSWERED, BULK_RESULT_NOTE, CLARIFICATION_ASKING, CLARIFICATION_PENDING,
     *ACTION_OUTCOMES.values(),

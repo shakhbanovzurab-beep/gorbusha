@@ -10,6 +10,7 @@ output no longer fits it, is left out: the server note still says what became of
 
 import json
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from typing import Final
 from uuid import UUID
 
@@ -123,7 +124,7 @@ class EgressAnswers:
             return earlier
         payload = self._payload
         context = ToolContext(
-            payload.scope(), payload.run_id, payload.started_at + TURN_DEADLINE, self._work.taint
+            payload.scope(), payload.run_id, datetime.now(UTC) + TURN_DEADLINE, self._work.taint
         )
         read = await self._reader.read(
             offer, offered, ToolResult(output, sources=kept.sources), context

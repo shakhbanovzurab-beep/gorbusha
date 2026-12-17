@@ -2,8 +2,9 @@
 
 The scope is the principal's tenancy scope: a slice opens its own transaction under it, so
 row-level security and the slice's access policy run inside the owner (inv-14). The
-deadline is the turn's; a handler gives up when it passes. Taint grows within a run and
-never falls (Leo §7.4): egress needs a card from `external`, memory ignores `suspicious`.
+deadline belongs to one call and starts when the call starts; a handler gives up when it
+passes. Taint grows within a run and never falls (Leo §7.4): egress needs a card from
+`external`, memory ignores `suspicious`.
 """
 
 from dataclasses import dataclass

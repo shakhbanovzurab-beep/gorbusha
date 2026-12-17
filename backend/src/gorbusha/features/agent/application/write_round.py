@@ -9,8 +9,11 @@ applying it twice.
 
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
+
+import structlog
 
 from gorbusha.core.agent_tools.arguments import parse_arguments
 from gorbusha.core.agent_tools.context import ToolContext
@@ -22,13 +25,17 @@ from gorbusha.features.agent.application.card_proposals import (
     PreparedWrite,
 )
 from gorbusha.features.agent.application.run_work import CallAnswer, RunWork
-from gorbusha.features.agent.application.tool_answers import error_content
+from gorbusha.features.agent.application.tool_answers import error_content, tool_failed_repeatedly
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.application.write_schedule import run_independent
+from gorbusha.features.agent.domain.budgets import FAILED_CALLS_PER_TOOL
+from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 
 if TYPE_CHECKING:
     from gorbusha.features.agent.application.tool_round import ToolParts
+
+log = structlog.stdlib.get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,10 +59,12 @@ class WriteRound:
         parts: ToolParts,
         run: tuple[TurnPayload, RunWork, Emitter],
         clock: Callable[[], float] = time.monotonic,
+        wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._parts = parts
         self._run = run
         self._clock = clock
+        self._wall_clock = wall_clock
 
     async def run(self, order: WriteOrder) -> dict[int, CallAnswer]:
         """Answers for the selected card calls, by their place in the model's answer."""
@@ -64,27 +73,10 @@ class WriteRound:
             self._run,
             self._clock,
         )
-        payload = self._run[0]
         answers: dict[int, CallAnswer] = {}
         prepared: list[tuple[int, PreparedWrite]] = []
         for index in order.selected:
-            call = order.calls[index]
-            offered = order.offer.tool(call.name)
-            refused = order.refusals.get(index)
-            if refused is not None or offered is None:
-                answers[index] = CallAnswer(call.call_id, call.name, refused or "")
-                continue
-            arguments = parse_arguments(offered.spec, call.arguments)
-            if isinstance(arguments, ToolError):
-                answers[index] = CallAnswer(
-                    call.call_id, offered.spec.name, error_content(arguments)
-                )
-                continue
-            origin_key = f"turn:{payload.run_id}:{order.number}:{index}"
-            result = await proposals.prepare(
-                call, offered.tool, arguments, order.context,
-                CallSource(origin_key, order.replay),
-            )  # fmt: skip
+            result = await self._one(proposals, order, index)
             if isinstance(result, PreparedWrite):
                 prepared.append((index, result))
             else:
@@ -105,3 +97,25 @@ class WriteRound:
                 raise RuntimeError(message)
             answers[index] = outcome.value
         return answers
+
+    async def _one(
+        self, proposals: CardProposals, order: WriteOrder, index: int
+    ) -> PreparedWrite | CallAnswer:
+        """One selected call: refused, parsed or handed to the gateway."""
+        call = order.calls[index]
+        offered = order.offer.tool(call.name)
+        refused = order.refusals.get(index)
+        if refused is not None or offered is None:
+            return CallAnswer(call.call_id, call.name, refused or "")
+        if self._run[1].failure_streak(offered.spec.name) >= FAILED_CALLS_PER_TOOL:
+            log.info("Leo: запись уже падала подряд, повтор отклонена", tool=offered.spec.name)
+            return CallAnswer(call.call_id, offered.spec.name, tool_failed_repeatedly())
+        arguments = parse_arguments(offered.spec, call.arguments)
+        if isinstance(arguments, ToolError):
+            return CallAnswer(call.call_id, offered.spec.name, error_content(arguments))
+        payload = self._run[0]
+        origin_key = f"turn:{payload.run_id}:{order.number}:{index}"
+        context = replace(order.context, deadline=self._wall_clock() + TURN_DEADLINE)
+        return await proposals.prepare(
+            call, offered.tool, arguments, context, CallSource(origin_key, order.replay)
+        )

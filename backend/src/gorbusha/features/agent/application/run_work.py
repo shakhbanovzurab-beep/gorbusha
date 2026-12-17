@@ -19,6 +19,7 @@ from uuid import UUID
 from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.context import Taint
+from gorbusha.core.agent_tools.results import ToolErrorCode
 from gorbusha.core.agent_tools.sources import SourceRef
 from gorbusha.core.agent_tools.spec import ToolEffect
 from gorbusha.core.ai.requests import ChatMessage, Role, ToolCall
@@ -27,10 +28,21 @@ from gorbusha.features.agent.application.injection_watch import CONTEXT_TOOL, In
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.domain.call_keys import call_fingerprint
 from gorbusha.features.agent.domain.sources import SourceLedger
+from gorbusha.features.agent.domain.threads import StepStatus
 from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, Label, boundary, taint_after
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 
 DETAIL_MAX: Final = 80
+# Service-like errors count toward the repeated-failure guard; a model's own invalid
+# arguments or a conflict are not the tool failing.
+FAILURE_CODES: Final = frozenset(
+    {
+        ToolErrorCode.TIMEOUT.value,
+        ToolErrorCode.UNAVAILABLE.value,
+        ToolErrorCode.RATE_LIMITED.value,
+        ToolErrorCode.FAILED.value,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -234,6 +246,18 @@ class RunWork:
             for fingerprint in stale:
                 self.seen_calls.discard(fingerprint)
                 del self.read_calls[fingerprint]
+
+    def failure_streak(self, name: str) -> int:
+        """How many times in a row this tool ended with a service failure in this run."""
+        count = 0
+        for step in reversed(self.steps):
+            if step.activity != name:
+                continue
+            failed = step.status == StepStatus.FAILED.value and step.code in FAILURE_CODES
+            if not failed:
+                break
+            count += 1
+        return count
 
     def note_tool(self, name: str) -> None:
         """This run selected the tool, in the order the model called it."""

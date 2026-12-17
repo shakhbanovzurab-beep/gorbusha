@@ -91,6 +91,22 @@ async def test_an_identical_tool_call_is_refused_instead_of_running_twice(
     assert "duplicate_call" in text_of(turn_bench.model.calls[2].messages[-1])
 
 
+async def test_a_tool_that_fails_twice_in_a_row_is_not_called_again(
+    turn_bench: TurnBench,
+) -> None:
+    events = await asked(
+        turn_bench,
+        calling(("notes__fail", '{"query": "a"}')),
+        calling(("notes__fail", '{"query": "b"}')),
+        calling(("notes__fail", '{"query": "c"}')),
+    )
+    failed = [data for kind, _, data in events if kind == "step.failed"]
+
+    assert len(failed) == 2
+    assert codes(turn_bench.model.calls[3]) == ["failed", "failed", "tool_failed_repeatedly"]
+    assert "will not be called again" in text_of(turn_bench.model.calls[3].messages[-1])
+
+
 async def test_a_transient_stream_failure_retries_without_repeating_the_tool(
     turn_bench: TurnBench,
 ) -> None:

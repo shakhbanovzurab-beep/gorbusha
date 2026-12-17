@@ -23,6 +23,9 @@ HARD_ROUNDS: Final = 100
 DEEP_SOFT_ROUNDS: Final = 2 * SOFT_ROUNDS
 DEEP_HARD_ROUNDS: Final = 2 * HARD_ROUNDS
 CALLS_PER_ROUND: Final = 8
+# A tool that failed this many times in a row in one run is not called again: the model gets
+# a refusal to keep it from turning a broken dependency into a storm of retries.
+FAILED_CALLS_PER_TOOL: Final = 2
 # Доля сегмента недавних сообщений, после которой фон сворачивает старые ходы в сводку.
 COMPACTION_SHARE: Final = 0.7
 # Байт UTF-8 на токен: латиница ≈ 3–4 символа на токен, кириллица ≈ 2, CJK ≈ 1 — с запасом.

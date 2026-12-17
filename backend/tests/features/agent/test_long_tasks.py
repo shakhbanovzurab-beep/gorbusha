@@ -8,6 +8,7 @@ import pytest
 
 from gorbusha.features.agent.application import steps_checkpoint
 from gorbusha.features.agent.application.lost_runs import LostRuns
+from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.infrastructure.run_keys import lease_key
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import ProbeTools, calling, saying
@@ -80,6 +81,26 @@ async def test_a_long_turn_continues_across_segments_without_a_command(
     assert rows[-1]["text"] == "Both done."
     assert progress == []
     assert not await turn_bench.valkey.exists(lease_key(uuid.UUID(thread)))
+
+
+async def test_a_tool_run_after_the_turn_deadline_gets_its_own_deadline(
+    turn_bench: TurnBench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    person = uuid.uuid4()
+    thread = await turn_bench.thread(person)
+    long_ago = datetime.now(UTC) - TURN_DEADLINE - timedelta(minutes=1)
+    await turn_bench.connection.execute(
+        "UPDATE agent_threads SET created_at = %s WHERE id = %s",
+        (long_ago, uuid.UUID(thread)),
+    )
+    monkeypatch.setattr(turn_bench.starter, "_clock", lambda: long_ago)
+    turn_bench.model.scripts = [calling(SEARCH_ONE), saying("Found it.")]
+
+    events = stream_of(await turn_bench.ask(person, thread, "Look up one."))
+
+    assert turn_bench.tools.ran == ["one"]
+    assert [data for kind, _, data in events if kind == "step.failed"] == []
+    assert events[-1][0] == "run.completed"
 
 
 async def test_independent_writes_run_in_parallel(action_bench: ActionBench) -> None:

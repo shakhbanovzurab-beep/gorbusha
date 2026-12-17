@@ -80,6 +80,13 @@ disjoint, while tools that changed many rows in one call were already batched.
    continuations; hand-offs and recoveries log ids, segment and reason only. The HTTP SSE
    protocol, `Last-Event-ID`, run ids, cards and existing `agent.run_turn`, `agent.run_action`
    and `agent.resume_run` task names are unchanged; the new task is `agent.continue_run`.
+8. **Per-call deadline and repeated failures** (amended 2026-12-17 after a long turn whose
+   tools all began returning timeout once 180 s had passed from admission). The 180 s deadline
+   belongs to each model or tool call and starts when that call starts, not when the turn was
+   admitted; a long segmented turn keeps running its tools after 180 s. A tool that fails twice
+   in a row in the same run (timeout, unavailable, rate limit or failure) is refused before it
+   runs again, with a registered message telling the model not to retry it; a successful call
+   resets the streak.
 
 ## Alternatives considered
 

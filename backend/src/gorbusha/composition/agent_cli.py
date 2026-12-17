@@ -1,7 +1,7 @@
-"""`gorbusha agent eval` and `gorbusha agent eval cases`: the parser of Leo's engineer commands.
+"""`gorbusha agent eval`, `eval cases` and `failures`: the parser of Leo's engineer commands.
 
-The arguments of the evaluation suites (AG-D8) and of the donated cases (AG-D13), and the
-commands they make; `cli` mounts them under the `agent` role.
+The arguments of the evaluation suites (AG-D8), of the donated cases (AG-D13) and of the
+failure review, and the commands they make; `cli` mounts them under the `agent` role.
 """
 
 import argparse
@@ -11,6 +11,7 @@ from uuid import UUID
 
 from gorbusha.composition.agent_cases_command import AgentCasesCommand
 from gorbusha.composition.agent_eval_command import AgentEvalCommand, default_report, words_file
+from gorbusha.composition.agent_failures_command import AgentFailuresCommand
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
 from gorbusha.features.agent.domain.feedback import Rating
@@ -58,6 +59,24 @@ def add_agent(roles: argparse._SubParsersAction[argparse.ArgumentParser]) -> Non
         help="a platform layer for every turn of the run",
     )  # fmt: skip
     add_cases(evaluation)
+    add_failures(tools)
+
+
+def add_failures(tools: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """`gorbusha agent failures`: problematic runs for the failure review."""
+    failures = tools.add_parser("failures", help="problem runs of Leo; show is audited")
+    actions = failures.add_subparsers(dest="action", required=True, metavar="ACTION")
+    listed = actions.add_parser("list", help="recent failed, stopped or runaway runs — no text")
+    listed.add_argument(
+        "--days", type=int, default=7, choices=range(1, 121), metavar="1..120",
+        help="how many days back to read",
+    )  # fmt: skip
+    listed.add_argument(
+        "--limit", type=int, default=50, choices=range(1, 501), metavar="1..500",
+        help="how many runs to show",
+    )  # fmt: skip
+    show = actions.add_parser("show", help="one run with messages and tool rounds, audited")
+    show.add_argument("run_id", type=UUID)
 
 
 def add_cases(evaluation: argparse.ArgumentParser) -> None:
@@ -103,6 +122,16 @@ def agent_eval_command(arguments: argparse.Namespace) -> AgentEvalCommand:
         about=arguments.about or "",
         platform_layer=arguments.platform_layer or "",
         temperature=arguments.temperature,
+    )
+
+
+def agent_failures_command(arguments: argparse.Namespace) -> AgentFailuresCommand:
+    """The failure-review command from the parsed arguments."""
+    return AgentFailuresCommand(
+        action=arguments.action,
+        run_id=getattr(arguments, "run_id", None),
+        days=getattr(arguments, "days", 0),
+        limit=getattr(arguments, "limit", 0),
     )
 
 

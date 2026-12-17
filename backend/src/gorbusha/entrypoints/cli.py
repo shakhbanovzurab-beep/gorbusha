@@ -16,6 +16,7 @@
     gorbusha agent eval [--scripted] [--scenario ID] [--language CODE] [--record REASON]
                                    Leo's evaluation suites, in development only
     gorbusha agent eval cases list|show ID|replay   donated cases on the host, every read audited
+    gorbusha agent failures list|show ID    problematic runs; a trace read is audited
 
 Every long-running role also serves `/livez`, `/readyz` and `/metrics` on OPS_PORT. The
 settings come from the environment only (`.env.example`, section 2). One process runs
@@ -31,8 +32,14 @@ from uuid import UUID
 import uvloop
 
 from gorbusha.composition.agent_cases_command import run_agent_cases
-from gorbusha.composition.agent_cli import add_agent, agent_cases_command, agent_eval_command
+from gorbusha.composition.agent_cli import (
+    add_agent,
+    agent_cases_command,
+    agent_eval_command,
+    agent_failures_command,
+)
 from gorbusha.composition.agent_eval_command import run_agent_eval
+from gorbusha.composition.agent_failures_command import run_agent_failures
 from gorbusha.composition.ai_command import KillSwitchAction, KillSwitchCommand, run_kill_switch
 from gorbusha.composition.ai_rebuild import run_rebuild
 from gorbusha.composition.analytics_command import run_analytics_rebuild
@@ -173,8 +180,10 @@ def engineer_command(
     """The coroutine of a debug switch, of Leo's evaluation or of the Decision Layer's policies."""
     if role is ProcessRole.DECISIONS:
         return run_decisions(environ, decisions_command(arguments))
-    if role is ProcessRole.AGENT and arguments.cases is not None:
+    if role is ProcessRole.AGENT and getattr(arguments, "cases", None) is not None:
         return run_agent_cases(environ, agent_cases_command(arguments))
+    if role is ProcessRole.AGENT and getattr(arguments, "tool", None) == "failures":
+        return run_agent_failures(environ, agent_failures_command(arguments))
     if role is ProcessRole.AGENT:
         return run_agent_eval(environ, agent_eval_command(arguments))
     return run_debug_switch(environ, debug_command(arguments))
