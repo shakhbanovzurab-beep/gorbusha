@@ -43,6 +43,7 @@ from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.billing.contracts import MEETING_MINUTES
 from gorbusha.features.identity.contracts import ME_CONTRIBUTIONS
 from gorbusha.features.notes.application.account_data import ACCOUNT_DATA, NotesAccountData
+from gorbusha.features.notes.application.call_recordings import CallRecordings
 from gorbusha.features.notes.application.deletion import MeetingDeletion
 from gorbusha.features.notes.application.folders import Folders
 from gorbusha.features.notes.application.hidden_meetings import HiddenMeetings
@@ -230,14 +231,17 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     archive = TranscriptArchive(services.objects)
     archiver = TranscriptArchiver(transactions, (archive, ArchiveMetrics(services.registry)))
     recovery = RunRecovery(transactions, (engine, pipeline_metrics))
+    call_recordings = CallRecordings(transactions, (ports, engine))
     settings = MeetingSettings(transactions)
     extras = (load_native_words(), settings)
     async with part_client() as http:
         yield FeatureParts(
             http_routers=http_routers(services, (lifecycle, engine), (PartLinks(http), *extras)),
-            task_handlers=task_handlers((sweeps, hidden, archiver), (engine, recovery)),
+            task_handlers=task_handlers(
+                (sweeps, hidden, archiver), (engine, recovery), call_recordings
+            ),
             agent_tools=agent_tools(services, engine),
-            subscriptions=subscriptions(ports),
+            subscriptions=subscriptions(services.tasks),
             periodic_jobs=PERIODIC_JOBS,
             provides=(
                 ACCOUNT_DATA_HANDLERS.bind(handler),

@@ -21,6 +21,7 @@ def test_every_published_event_is_registered_and_named_for_the_slice() -> None:
     assert {event.event_type for event in declared} == {
         "meetings.call.started",
         "meetings.call.ended",
+        "meetings.recording.ended",
         "meetings.recording.ready",
     }
     assert MEETINGS in FEATURES

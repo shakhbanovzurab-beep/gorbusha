@@ -57,6 +57,7 @@ from gorbusha.features.studio.contracts import (
 )
 
 PARTS_AT_ONCE: Final = 4
+TRANSCRIPT_EMPTY: Final = "transcript_empty"
 # 90 минут записи Scribe отвечает примерно за 75 с; запас — на отправку и очередь провайдера.
 CALL_DEADLINE: Final = timedelta(minutes=5)
 log = structlog.stdlib.get_logger(__name__)
@@ -137,7 +138,7 @@ class TranscribeStage:
                 return parts, True
         key, duration_ms = recording
         if key is None:
-            raise StageFailedError(UNREADABLE)
+            raise StageFailedError(TRANSCRIPT_EMPTY)
         return await self._transcribed(
             work, (key, duration_ms), consent=consent, route=route
         ), False
@@ -204,8 +205,9 @@ class TranscribeStage:
     ) -> list[dict[str, Any]] | None:
         """Each channel heard alone, its segments placed on the meeting's timeline.
 
-        A channel that cannot be read is left out; when no channel has speech, None asks
-        the caller to transcribe the composite recording instead.
+        A channel whose media cannot be read is left out; when no channel has speech, None
+        asks the caller to transcribe the composite recording instead. Other failures
+        propagate, so a transient fault is retried rather than called unreadable media.
         """
         gate = asyncio.Semaphore(PARTS_AT_ONCE)
         async with scratch() as directory:
@@ -218,6 +220,9 @@ class TranscribeStage:
                 ),
                 return_exceptions=True,
             )
+        for part in heard:
+            if isinstance(part, BaseException):
+                raise part
         parts = [part for part in heard if isinstance(part, dict) and part["segments"]]
         return parts or None
 
@@ -263,7 +268,6 @@ class TranscribeStage:
                     )
                     for index, (part, span, file) in enumerate(zip(cuts, heard, files, strict=True))
                 ),
-                return_exceptions=True,
             )
         except MediaError as error:
             log.warning(
@@ -275,14 +279,6 @@ class TranscribeStage:
             return None
         segments: list[dict[str, Any]] = []
         for index, answer in enumerate(asked):
-            if isinstance(answer, BaseException):
-                log.warning(
-                    "Часть дорожки не расшифрована",
-                    run_id=str(work.run_id),
-                    channel=number,
-                    part=index,
-                )
-                continue
             low = channel.start_ms + (cuts[index].start_ms if index > 0 else 0)
             high = channel.start_ms + (
                 cuts[index].end_ms if index < len(cuts) - 1 else facts.duration_ms

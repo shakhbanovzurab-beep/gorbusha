@@ -49,7 +49,7 @@ log = structlog.stdlib.get_logger(__name__)
 
 
 def waiting_for_recording() -> ColumnElement[bool]:
-    """A desktop recording's run whose audio is not bound yet or whose meeting goes on."""
+    """A recording run whose audio is not bound yet, or whose desktop meeting goes on."""
     live = (
         select(MeetingRecord.id)
         .where(
@@ -58,10 +58,11 @@ def waiting_for_recording() -> ColumnElement[bool]:
         )
         .exists()
     )
-    return and_(
-        RunRecord.source == RunSource.RECORDING.value,
-        or_(RunRecord.audio_expires_at.is_(None), live),
+    unbound = and_(
+        RunRecord.source.in_([RunSource.IMPORT.value, RunSource.RECORDING.value]),
+        RunRecord.audio_expires_at.is_(None),
     )
+    return or_(unbound, and_(RunRecord.source == RunSource.RECORDING.value, live))
 
 
 class RunRecovery:

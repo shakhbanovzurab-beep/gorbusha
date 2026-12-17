@@ -40,7 +40,12 @@ from gorbusha.features.meetings.application.video_server import (
     TrackKind,
 )
 from gorbusha.features.meetings.channels.http.admin_livekit import build_admin_livekit_router
-from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
+from gorbusha.features.meetings.contracts.events import (
+    CallEnded,
+    CallStarted,
+    RecordingEnded,
+    RecordingReady,
+)
 from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
 from gorbusha.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord
 from tests.core.web.probe_app import build_probe_app, client_of
@@ -115,7 +120,7 @@ async def admin_bench(
     ports = PortDirectory()
     journal = OperatorJournal(EventOutbox(EventTypes(list(IDENTITY_EVENTS))))
     ports.install([ADMIN_GATE.bind(BenchGate()), OPERATOR_AUDIT.bind(journal)])
-    outbox = EventOutbox(EventTypes([CallStarted, CallEnded, RecordingReady]))
+    outbox = EventOutbox(EventTypes([CallStarted, CallEnded, RecordingEnded, RecordingReady]))
     calls = Calls(transactions, (outbox, cast("TaskSender", None)), lambda: NOW)
     sfu, passes = rooms_bench.sfu, RoomPasses(valkey)
     router = build_admin_livekit_router(

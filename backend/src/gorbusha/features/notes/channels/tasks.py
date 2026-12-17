@@ -15,6 +15,11 @@ from gorbusha.core.schedule.jobs import PeriodicJob
 from gorbusha.core.tasks.declaration import NO_RETRY, TaskDeclaration, TaskHandler, TaskKind
 from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
+from gorbusha.features.notes.application.call_recordings import (
+    IMPORT_CALL_RECORDING,
+    CallRecordings,
+    CallRecordingTask,
+)
 from gorbusha.features.notes.application.hidden_meetings import HiddenMeetings
 from gorbusha.features.notes.application.pipeline import PipelineEngine
 from gorbusha.features.notes.application.run_recovery import RunRecovery
@@ -54,6 +59,7 @@ PERIODIC_JOBS: Final = (
 def task_handlers(
     sweeps: tuple[MeetingSweeps, HiddenMeetings, TranscriptArchiver],
     pipeline: tuple[PipelineEngine, RunRecovery],
+    call_recordings: CallRecordings,
 ) -> tuple[TaskHandler[Any], ...]:
     """The handlers of the slice's tasks in this process."""
     live, hidden, archiver = sweeps
@@ -71,6 +77,9 @@ def task_handlers(
     async def run_stage(payload: StagePayload) -> None:
         await engine.run_stage(payload)
 
+    async def import_call_recording(payload: CallRecordingTask) -> None:
+        await call_recordings.open(payload)
+
     async def purge_hidden(payload: ScopedTaskPayload) -> None:
         await hidden.purge()
 
@@ -82,6 +91,7 @@ def task_handlers(
         TaskHandler(SETTLE_ENDED, settle_ended),
         TaskHandler(RECOVER_RUNS, recover_runs),
         TaskHandler(RUN_STAGE, run_stage),
+        TaskHandler(IMPORT_CALL_RECORDING, import_call_recording),
         TaskHandler(PURGE_HIDDEN, purge_hidden),
         TaskHandler(ARCHIVE_TRANSCRIPTS, archive_transcripts),
     )

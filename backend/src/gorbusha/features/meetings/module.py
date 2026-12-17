@@ -61,7 +61,12 @@ from gorbusha.features.meetings.channels.http.webhook import build_webhook_route
 from gorbusha.features.meetings.channels.subscriptions import subscriptions
 from gorbusha.features.meetings.channels.tasks import PERIODIC_JOBS, task_handlers
 from gorbusha.features.meetings.contracts import ROOM_LINKS
-from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
+from gorbusha.features.meetings.contracts.events import (
+    CallEnded,
+    CallStarted,
+    RecordingEnded,
+    RecordingReady,
+)
 from gorbusha.features.meetings.contracts.recordings import RECORDING_CHANNELS
 from gorbusha.features.meetings.infrastructure.broadcast_queues import BroadcastQueues
 from gorbusha.features.meetings.infrastructure.livekit_load import PrometheusLoad, open_sfu_metrics
@@ -193,7 +198,7 @@ MEETINGS = FeatureModule(
     name="meetings",
     build=build_meetings,
     models=MODELS,
-    events=(CallStarted, CallEnded, RecordingReady),
+    events=(CallStarted, CallEnded, RecordingEnded, RecordingReady),
     production_checks=(livekit_settings_safe,),
     settings=(LiveKitSettings, MeetingsSettings),
     account_data=(ACCOUNT_DATA,),

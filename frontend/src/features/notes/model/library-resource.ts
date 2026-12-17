@@ -4,6 +4,7 @@ import { inDomain } from "@/lib/resource-domains";
 
 import { notesApi } from "../api/notes-api";
 import { isBusyCard, type LibraryFolder, type MeetingCard } from "../domain/library";
+import { callNoteArrived, callNoteExpected } from "./incoming-note";
 import { cardOf } from "./library-cards";
 
 /*
@@ -54,14 +55,12 @@ function libraryOf(folder: LibraryFolder | undefined): PollingResource<LibraryPa
     createPollingResource(
       async () => {
         const page = await notesApi.page({ folder, limit: PAGE });
+        const cards = page.items.map(cardOf);
+        callNoteArrived(cards);
         const state = resource.getSnapshot();
-        return merged(
-          state.status === "ready" ? state.data : null,
-          visible(page.items.map(cardOf)),
-          page.next_cursor ?? null,
-        );
+        return merged(state.status === "ready" ? state.data : null, visible(cards), page.next_cursor ?? null);
       },
-      (data) => data.items.some(isBusyCard),
+      (data) => data.items.some(isBusyCard) || callNoteExpected(),
     ),
   );
   libraries.set(key, resource);

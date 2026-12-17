@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { Spinner } from "@/components/ui/spinner";
+import { expectCallNote } from "@/features/notes/model/incoming-note";
 
 import type { CallSession } from "../../domain/call-session";
 import { lastSeq, unreadCount } from "../../domain/chat-log";
@@ -40,6 +41,9 @@ export function CallScreen({ session, media, onRejoin }: CallScreenProps) {
     window.addEventListener("pagehide", leave);
     return () => window.removeEventListener("pagehide", leave);
   }, [session]);
+  useEffect(() => {
+    if (call.status === "ended") expectCallNote();
+  }, [call.status]);
 
   const self = call.people.find((person) => person.identity === call.self);
   if (call.status === "ended") return <CallEnded end={call.end ?? "lost"} onRejoin={onRejoin} />;

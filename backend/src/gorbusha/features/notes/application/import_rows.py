@@ -120,3 +120,81 @@ async def open_import(  # noqa: PLR0913
     run.source_filename = filename or title
     meeting.latest_run_id = run_id
     return ImportRows(meeting.id, run_id, created=True)
+
+
+async def reserve_call_import(
+    session: AsyncSession,
+    user_id: UUID,
+    recording_id: UUID,
+    now: datetime,
+    seconds: int,
+) -> ImportRows:
+    """The meeting card of a call that just ended, before its channels finish finalizing.
+
+    The run stays pending with no audio window, so the recovery sweep leaves it alone until
+    `complete_call_import` binds the channels and sends its first stage.
+    """
+    existing = await existing_import(session, user_id, recording_id)
+    if existing is not None:
+        return existing
+    settings = await session.get(SettingsRecord, user_id)
+    if settings is not None and not settings.keep_meetings:
+        raise MeetingsNotKeptError
+    title = title_or_default("", now)
+    meeting = MeetingRecord(
+        id=new_id(), user_id=user_id, title=title,
+        status=MeetingStatus.COMPLETED.value, source=MeetingSource.IMPORT.value,
+        started_at=now, ended_at=now, seconds=max(0, seconds),
+        created_at=now, updated_at=now,
+        account_hidden=settings is not None and settings.account_hidden,
+    )  # fmt: skip
+    session.add(meeting)
+    await session.flush()
+    key = idempotency_key(RunSource.IMPORT, upload_id=recording_id)
+    run_id = await ensure_run(session, meeting, RunSource.IMPORT, key)
+    run = await session.get(RunRecord, run_id)
+    if run is None:
+        message = "прогон импорта не создан"
+        raise RuntimeError(message)
+    run.source_filename = title
+    meeting.latest_run_id = run_id
+    return ImportRows(meeting.id, run_id, created=True)
+
+
+async def complete_call_import(  # noqa: PLR0913
+    session: AsyncSession,
+    user_id: UUID,
+    recording: RecordingObject | None,
+    now: datetime,
+    *,
+    recording_id: UUID,
+    channels: Sequence[ChannelAudio],
+    keep_audio: bool,
+) -> ImportRows:
+    """Bind a finished call's audio to its meeting, or open both when the card is absent."""
+    existing = await existing_import(session, user_id, recording_id)
+    if existing is None:
+        return await open_import(
+            session,
+            user_id,
+            recording,
+            now,
+            keep_audio=keep_audio,
+            recording_id=recording_id,
+            channels=channels,
+        )
+    run = await session.get(RunRecord, existing.run_id, with_for_update=True)
+    if run is None:
+        return existing
+    if run.audio_expires_at is None:
+        if recording is not None:
+            run.audio_key, run.audio_content_type = recording.object_key, recording.content_type
+            run.audio_size_bytes = recording.size_bytes
+        run.audio_expires_at = now + AUDIO_KEPT_FOR
+        run.keep_audio = keep_audio
+        run.channels = [channel.as_json() for channel in channels]
+        run.updated_at = now
+        meeting = await session.get(MeetingRecord, existing.meeting_id, with_for_update=True)
+        if meeting is not None:
+            meeting.updated_at = now
+    return existing

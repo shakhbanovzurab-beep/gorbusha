@@ -28,7 +28,12 @@ from gorbusha.features.meetings.application.sweep import Sweep
 from gorbusha.features.meetings.application.video_server import RoomSpec, SfuWebhook, WebhookKind
 from gorbusha.features.meetings.channels.http.webhook import build_webhook_router
 from gorbusha.features.meetings.contracts import PENDING_EVENTS
-from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingReady
+from gorbusha.features.meetings.contracts.events import (
+    CallEnded,
+    CallStarted,
+    RecordingEnded,
+    RecordingReady,
+)
 from gorbusha.features.meetings.infrastructure.call_records import RoomChatMessageRecord
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
@@ -102,7 +107,7 @@ LIMITS = RecordingLimits(
 
 def outbox_of() -> EventOutbox:
     """An outbox that knows meetings' events."""
-    return EventOutbox(EventTypes([CallStarted, CallEnded, RecordingReady]))
+    return EventOutbox(EventTypes([CallStarted, CallEnded, RecordingEnded, RecordingReady]))
 
 
 def calls_of(access: DatabaseAccess, sent: SentTasks) -> Calls:

@@ -35,6 +35,23 @@ class CallEnded(DomainEvent):
     participants: int
 
 
+class RecordingEnded(DomainEvent):
+    """A call's capture stopped with its room; its channel files are still finalizing.
+
+    Notes opens the owner's meeting as soon as it arrives, so the meeting appears when the
+    call ends; `RecordingReady` follows once the egress reports complete and starts its run.
+    """
+
+    event_type: ClassVar[str] = "meetings.recording.ended"
+    version: ClassVar[int] = 1
+    recording_id: UUID
+    room_id: UUID
+    owner_id: UUID
+    org_id: UUID | None = None
+    seconds: int
+    notes_on: bool = False
+
+
 class RecordingReady(DomainEvent):
     """A call's recording is finished: the file of the room's owner, or the voices alone.
 

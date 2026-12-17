@@ -4,6 +4,7 @@ import { addMinutes } from "date-fns";
 
 import { isServed } from "@/config/unserved-slices";
 import { isBusyCard, type MeetingCard } from "@/features/notes/domain/library";
+import { callNoteExpected } from "@/features/notes/model/incoming-note";
 import { recentRecordings } from "@/features/notes/model/recent-notes";
 import { usePollingResource } from "@/hooks/use-polling-resource";
 import { createPollingResource } from "@/lib/polling-resource";
@@ -86,7 +87,8 @@ export const meetingsResource = inDomain(
       const [plans, recorded, rooms] = await Promise.all([scheduled(), recordings(), liveRooms()]);
       return [...rooms, ...plans, ...recorded];
     },
-    (meetings) => meetings.some((meeting) => meeting.recording?.busy === true || meeting.endless === true),
+    (meetings) =>
+      meetings.some((meeting) => meeting.recording?.busy === true || meeting.endless === true) || callNoteExpected(),
   ),
 );
 

@@ -27,11 +27,19 @@ from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.meetings.application.handover import HAND_OVER_CALL, CallTask
 from gorbusha.features.meetings.application.joining import FoundRoom
 from gorbusha.features.meetings.application.video_server import SfuWebhook, WebhookKind
-from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted
+from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingEnded
 from gorbusha.features.meetings.domain.calls import CallState
+from gorbusha.features.meetings.domain.recordings import ACTIVE_STATES
 from gorbusha.features.meetings.domain.rooms import CEILING_MIN
-from gorbusha.features.meetings.infrastructure.call_records import RoomChatMessageRecord
-from gorbusha.features.meetings.infrastructure.room_records import CEILING_MAX, RoomCallRecord
+from gorbusha.features.meetings.infrastructure.call_records import (
+    RoomChatMessageRecord,
+    RoomRecordingRecord,
+)
+from gorbusha.features.meetings.infrastructure.room_records import (
+    CEILING_MAX,
+    RoomCallRecord,
+    RoomRecord,
+)
 
 LOOKUP = text("SELECT room_id, owner_id, org_id FROM meetings_room_by_livekit_name(:name)")
 CALL_EVENTS = frozenset(
@@ -92,14 +100,35 @@ class Calls:
         ).first()
         if row is None:
             return False
+        seconds = max(0, int((at - row.started_at).total_seconds()))
         await self._outbox.add(
             session,
             CallEnded(
                 room_id=found.room_id, call_id=call_id, owner_id=found.owner_id,
-                org_id=found.org_id, seconds=max(0, int((at - row.started_at).total_seconds())),
-                participants=row.peak_participants,
+                org_id=found.org_id, seconds=seconds, participants=row.peak_participants,
             ),
         )  # fmt: skip
+        room = await session.get_one(RoomRecord, found.room_id)
+        recording_id = None
+        if room.notes_on:
+            recording_id = await session.scalar(
+                select(RoomRecordingRecord.id)
+                .where(
+                    RoomRecordingRecord.room_id == found.room_id,
+                    RoomRecordingRecord.state.in_([state.value for state in ACTIVE_STATES]),
+                )
+                .order_by(RoomRecordingRecord.started_at.desc())
+                .limit(1)
+            )
+        if recording_id is not None:
+            await self._outbox.add(
+                session,
+                RecordingEnded(
+                    recording_id=recording_id, room_id=found.room_id,
+                    owner_id=found.owner_id, org_id=found.org_id, seconds=seconds,
+                    notes_on=room.notes_on,
+                ),
+            )  # fmt: skip
         log.info("Звонок закончен", room_id=str(found.room_id), call_id=str(call_id))
         return True
 
