@@ -17,9 +17,10 @@ commands keep working.
 - A buyer browses categories, searches in several words with an optional `до`/`от` price
   range, opens a card, adds goods to a basket and submits a request. No online payment.
 - The buyer's menu is a two-column button grid: «Каталог» / «Поиск», «Избранное» /
-  «Корзина», «Мои заказы» / «Мои данные», «Связаться» / «Скачать прайс». No bot name or
-  prompt is printed above the menu; «Связаться» renders the contacts
-  with emoji. Categories and supplier model lines also use the two-column grid. A
+  «Корзина», «Мои заказы» / «Мои данные», «Связаться» / «Скачать прайс». No bot name,
+  store description or prompt is printed above the menu; «Связаться» renders the store
+  description and contacts with emoji. Categories and supplier model lines also use the
+  two-column grid. A
   supplier's «Каталог» opens model lines: «iPhone 16», «iPhone 17 Pro», «MacBook Air 13»,
   «Samsung» and so on. The family classifier reads the name and brand, normalizes known
   lines and leaves the rest to a small AI batch; its cache keeps the catalogue fast.

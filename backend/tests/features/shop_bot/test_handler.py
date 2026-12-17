@@ -30,7 +30,8 @@ async def test_a_store_showcase_takes_a_request_and_delivers_contacts_on_the_pla
     assert "адрес" in sc.sender.sent[-1][1].lower()
     await submit(sc, Step(555, buyer, 3, text="Москва, Ленина 1"))
     assert "Спасибо" in sc.sender.sent[-2][1]
-    assert sc.sender.sent[-1][1] == "Телефоны и аксессуары"
+    assert sc.sender.sent[-1][1] == "🛍️"
+    assert "Телефоны и аксессуары" not in sc.sender.sent[-1][1]
     assert labels(sc.sender.keyboards[-1]) == [
         "Каталог",
         "Поиск",

@@ -263,6 +263,8 @@ def customer_orders(orders: tuple[OrderFacts, ...]) -> str:
 
 def contact(settings: SettingsFacts) -> tuple[str, BotKeyboard]:
     lines = ["📞 <b>Связаться с нами</b>"]
+    if settings.description:
+        lines.extend(["", f"🛍️ <b>О магазине:</b> {escape(settings.description)}"])
     if settings.contact_phone:
         lines.extend(["", f"☎️ <b>Телефон:</b> {escape(settings.contact_phone)}"])
     if settings.manager_username:

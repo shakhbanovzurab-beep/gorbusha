@@ -127,7 +127,8 @@ def test_a_product_card_marks_added_or_the_available_stock() -> None:
 
 def test_the_menu_has_no_bot_title_and_contact_is_formatted_with_emoji() -> None:
     text, keyboard = main_menu(SETTINGS)
-    assert text == "Телефоны и аксессуары"
+    assert text == "🛍️"
+    assert "Телефоны и аксессуары" not in text
     assert "Выберите раздел" not in text
     assert _labels(keyboard) == [
         "Каталог",
@@ -141,11 +142,14 @@ def test_the_menu_has_no_bot_title_and_contact_is_formatted_with_emoji() -> None
     ]
     assert [len(row) for row in keyboard] == [2, 2, 2, 2]
     assert "upload" not in {button.data for row in keyboard for button in row}
-    empty_menu, _ = main_menu(replace(SETTINGS, description=""))
-    assert empty_menu == "🛍️"
+    no_description_menu, _ = main_menu(replace(SETTINGS, description=""))
+    assert no_description_menu == "🛍️"
 
     contact_text, contact_keyboard = contact(SETTINGS)
-    assert all(mark in contact_text for mark in ("📞", "☎️", "💳", "🚚", "Телефон", "СДЭК"))
+    assert all(
+        mark in contact_text
+        for mark in ("📞", "🛍️", "☎️", "💳", "🚚", "О магазине", "Телефоны и аксессуары", "СДЭК")
+    )
     assert "@shop_manager" in contact_text
     assert _labels(contact_keyboard) == ["Написать @shop_manager", "← В меню"]
     link = contact_keyboard[0][0]

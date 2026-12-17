@@ -82,8 +82,8 @@
   are asked once and saved. The «Мои данные» menu button shows the profile and edits each
   field; checkout only asks fields still missing and never asks complete data again.
 - **Menu and contact:** the menu has no bot name or «Выберите раздел:» title above its
-  buttons and gains a «Мои данные» button; «Связаться» shows phone, payment and delivery
-  terms formatted with emoji and a «В меню» button.
+  buttons and gains a «Мои данные» button; «Связаться» shows the store description and
+  phone, payment and delivery terms formatted with emoji and a «В меню» button.
 - **Store categories:** a store's «Каталог» lists the categories of `/store/my-products`
   (created empty categories included) as `cat:<index>` buttons and filters the storefront
   by category; the AI family classifier is not used for store categories. When the store
