@@ -130,10 +130,10 @@
   the platform id. The bot re-reads the tree on every screen and resolves the id again, so
   platform renames, moves, created and deleted categories are reflected automatically.
 - **Navigation:** «Каталог» shows the top-level categories; a category opens its
-  subcategories (with a `▸` mark when they have children of their own) and the first page of
-  products from the category and all its subcategories, with «Ещё →» and «← Назад» to the
-  parent. A leaf category shows its products directly; an empty category shows its
-  subcategories or «В этой категории пока нет товаров». Suppliers keep model-line families.
+  subcategories (with a `▸` mark when they have children of their own) and never shows
+  products while it has subcategories, with «← Назад» to the parent. A leaf category shows
+  its products directly with «Ещё →» and price sorting; an empty leaf shows «В этой
+  категории пока нет товаров». Suppliers keep model-line families.
 
 ## Amendment 2026-12-16 — Menu grid, persistent search, sorting and Excel
 

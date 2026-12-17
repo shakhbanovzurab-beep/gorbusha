@@ -29,12 +29,12 @@ commands keep working.
   lists the staff commands of the account kind instead. Opening or closing the showcase
   updates the button and commands through `api_access` without blocking the settings save.
 - A store's «Каталог» mirrors the live **platform category tree** of `/store/my-products`
-  (including created empty categories): top-level categories open their subcategories
-  (marked `▸`) and the products of the whole selected subtree, with «← Назад» returning to
-  the parent category. Category callbacks carry the platform category id; the bot re-reads
-  the tree on every screen, so renames, moves, new or deleted categories appear without a
-  separate bot structure. Products are never classified automatically. When the store has
-  no categories, the catalogue opens with all products immediately and hides the
+  (including created empty categories): a parent category opens only its subcategories
+  (marked `▸`) and never shows products; a leaf category shows its products, with «← Назад»
+  returning to the parent category. Category callbacks carry the platform category id; the
+  bot re-reads the tree on every screen, so renames, moves, new or deleted categories appear
+  without a separate bot structure. Products are never classified automatically. When the
+  store has no categories, the catalogue opens with all products immediately and hides the
   «Категории» button.
 - Catalogue pages sort goods by price («Цена ↓» / «Цена ↑»): a store category asks
   `STORE_ASSORTMENT.storefront(sort=…)` for price-ordered cursor pages, a supplier's all

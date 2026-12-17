@@ -59,7 +59,7 @@ def store_category_screen(
     *,
     has_next: bool,
 ) -> tuple[str, BotKeyboard]:
-    """One category: its subcategories and products from the whole subtree."""
+    """One category: its subcategories, or the products of a leaf category."""
     parents = _parents(categories)
     nested = {parent for parent in parents.values() if parent is not None}
     children = _sorted(
@@ -67,15 +67,14 @@ def store_category_screen(
         for item in categories
         if item.id != category.id and parents.get(item.id) == category.id
     )
-    rows: list[list[BotButton]] = []
-    if products:
-        rows.append([BotButton("Цена ↓", data="sort:desc"), BotButton("Цена ↑", data="sort:asc")])
-    rows.extend(_category_rows(children, nested))
-    for product in products:
-        label = f"{product.name} — {money(product.price)} ₽"[:64]
-        rows.append([BotButton(label, data=f"p:{product.ref}")])
-    if has_next:
-        rows.append([BotButton("Ещё →", data="next")])
+    lines = [f"<b>{escape(category.name)}</b>"]
+    if children:
+        rows = _category_rows(children, nested)
+        lines.extend(["", "Подкатегории:"])
+    else:
+        rows = _leaf_rows(products, has_next=has_next)
+        if not products:
+            lines.extend(["", "В этой категории пока нет товаров."])
     parent_id = parents.get(category.id)
     back = f"cat:{parent_id}" if parent_id is not None else "catalog"
     rows.append(
@@ -85,12 +84,24 @@ def store_category_screen(
             BotButton("← Назад", data=back),
         ]
     )
-    lines = [f"<b>{escape(category.name)}</b>"]
-    if children:
-        lines.extend(["", "Подкатегории:"])
-    if not products:
-        lines.extend(["", "В этой категории пока нет товаров."])
     return "\n".join(lines), tuple(tuple(row) for row in rows)
+
+
+def _leaf_rows(products: tuple[ShopProduct, ...], *, has_next: bool) -> list[list[BotButton]]:
+    rows: list[list[BotButton]] = []
+    if products:
+        rows.append([BotButton("Цена ↓", data="sort:desc"), BotButton("Цена ↑", data="sort:asc")])
+    for product in products:
+        label = f"{product.name} — {money(product.price)} ₽"[:64]
+        rows.append([BotButton(label, data=f"p:{product.ref}")])
+    if has_next:
+        rows.append([BotButton("Ещё →", data="next")])
+    return rows
+
+
+def category_has_children(categories: Sequence[StorefrontCategory], category_id: UUID) -> bool:
+    """Whether the platform category has nested subcategories."""
+    return any(item.parent_id == category_id for item in categories)
 
 
 def _parents(categories: Sequence[StorefrontCategory]) -> dict[UUID, UUID | None]:

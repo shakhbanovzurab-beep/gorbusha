@@ -61,7 +61,7 @@ async def test_without_categories_the_store_immediately_shows_all_products(
     assert "Категории" not in labels(sc.sender.keyboards[-1])
 
 
-async def test_nested_store_categories_keep_hierarchy_and_subtree_products(
+async def test_nested_store_categories_keep_hierarchy_without_parent_products(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     del run_slot
@@ -80,9 +80,12 @@ async def test_nested_store_categories_keep_hierarchy_and_subtree_products(
     galaxy_phone = StorefrontProduct(
         "p3", "A-3", "Galaxy S26", "Galaxy S", Decimal("900"), 4, Decimal("600")
     )
+    parent_only = StorefrontProduct(
+        "p4", "A-4", "Apple Care", "Apple", Decimal("300"), 2, Decimal("100")
+    )
     sc = await showcase(
         db,
-        products=(phone, laptop, galaxy_phone),
+        products=(phone, laptop, galaxy_phone, parent_only),
         categories=(apple, iphone, iphone_18, macbook, samsung, galaxy),
     )
     buyer = BotUser(704, "buyer", "Иван")
@@ -105,15 +108,27 @@ async def test_nested_store_categories_keep_hierarchy_and_subtree_products(
     await submit(sc, Step(704, buyer, next_id + 1, callback=apple_data, message_id=1))
     apple_screen = sc.sender.keyboards[-1]
     assert "Apple" in sc.sender.edited[-1][1]
-    assert "iPhone ▸" in labels(apple_screen)
-    assert "MacBook" in labels(apple_screen)
-    assert any("iPhone 18 Pro" in label for label in labels(apple_screen))
-    assert any("MacBook Air" in label for label in labels(apple_screen))
-    assert all("Galaxy" not in label for label in labels(apple_screen))
+    assert "Подкатегории:" in sc.sender.edited[-1][1]
+    assert labels(apple_screen) == [
+        "iPhone ▸",
+        "MacBook",
+        "Корзина",
+        "Поиск",
+        "← Назад",
+    ]
+    assert all(
+        product not in "\n".join(labels(apple_screen))
+        for product in ("iPhone 18 Pro", "MacBook Air", "Apple Care")
+    )
 
     await submit(sc, Step(704, buyer, next_id + 2, callback=f"cat:{iphone.id}", message_id=1))
     iphone_screen = sc.sender.keyboards[-1]
-    assert "iPhone 18" in labels(iphone_screen)
+    assert labels(iphone_screen) == [
+        "iPhone 18",
+        "Корзина",
+        "Поиск",
+        "← Назад",
+    ]
     assert "MacBook" not in labels(iphone_screen)
     await submit(sc, Step(704, buyer, next_id + 3, callback=f"cat:{iphone_18.id}", message_id=1))
     leaf = labels(sc.sender.keyboards[-1])
