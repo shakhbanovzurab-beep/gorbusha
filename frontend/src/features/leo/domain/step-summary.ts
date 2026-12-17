@@ -7,7 +7,7 @@ export const MIN_VISIBLE_DURATION_MS = 1000;
 // tools are how the agent works, not a stage of the answer.
 const HIDDEN_STEP_ACTIONS = new Set(["core.read_result", "core.load_toolset"]);
 
-/** Consecutive steps with the same visible label as one stage, so tools do not flood the feed. */
+/** Consecutive visible steps with the same label as one stage, so tools do not flood the feed. */
 export type StepGroup = {
   key: string;
   action: string;
@@ -24,10 +24,10 @@ export function groupSteps(steps: readonly LeoStep[], labelOf: (step: LeoStep) =
     if (HIDDEN_STEP_ACTIONS.has(step.action)) continue;
     const label = labelOf(step);
     const previous = groups.at(-1);
-    if (previous?.label === label && previous.action === step.action && previous.detail === step.detail) {
+    if (previous?.label === label) {
       previous.count += 1;
       previous.status = step.status;
-      previous.detail = step.detail ?? previous.detail;
+      if (previous.detail !== step.detail) previous.detail = undefined;
       previous.durationMs = (previous.durationMs ?? 0) + (step.durationMs ?? 0);
       continue;
     }
