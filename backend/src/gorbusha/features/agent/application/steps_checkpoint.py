@@ -48,9 +48,10 @@ class SegmentBoundaryError(Exception):
 class PauseRestoredError(Exception):
     """A resumed pending round already proposed a card; pause on it."""
 
-    def __init__(self, action_id: object) -> None:
+    def __init__(self, action_id: object, *, clarification: bool = False) -> None:
         super().__init__(str(action_id))
         self.action_id = action_id
+        self.clarification = clarification
 
 
 @dataclass(frozen=True, slots=True)

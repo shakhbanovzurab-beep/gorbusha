@@ -23,6 +23,10 @@ from gorbusha.features.agent.application.action_invariants import ActionInvarian
 from gorbusha.features.agent.application.action_sweeps import ActionSweeps
 from gorbusha.features.agent.application.after_turn import COMPACT_THREAD, TITLE_THREAD, ThreadTask
 from gorbusha.features.agent.application.case_care import CasePurge
+from gorbusha.features.agent.application.clarifications import (
+    RESUME_CLARIFICATION,
+    ClarificationPayload,
+)
 from gorbusha.features.agent.application.departures import Departures
 from gorbusha.features.agent.application.lost_runs import LostRuns
 from gorbusha.features.agent.application.platform_images import PlatformImages
@@ -99,11 +103,15 @@ def agent_queue_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
     async def continue_run(payload: ContinuePayload) -> None:
         await engine.continue_run(payload)
 
+    async def resume_clarification(payload: ClarificationPayload) -> None:
+        await engine.resume_clarification(payload)
+
     return (
         TaskHandler(RUN_TURN, run_turn),
         TaskHandler(RUN_ACTION, run_action),
         TaskHandler(RESUME_RUN, resume_run),
         TaskHandler(CONTINUE_RUN, continue_run),
+        TaskHandler(RESUME_CLARIFICATION, resume_clarification),
     )
 
 

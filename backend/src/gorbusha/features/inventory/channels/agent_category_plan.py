@@ -277,6 +277,8 @@ async def plan_delete(
     org: UUID, arguments: DeleteCategory, categories: StoreCategories
 ) -> PlannedEffect | ToolError:
     """Validate the category and freeze its name and subtree goods count."""
+    if arguments.name is None:
+        return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "name"})
     found = _find(await categories.list(org), arguments.name)
     if found is None:
         return ToolError(ToolErrorCode.NOT_FOUND, {"fields": "name"})

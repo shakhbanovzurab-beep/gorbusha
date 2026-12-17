@@ -23,7 +23,11 @@ from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.action_cards import ActionCards, invalidated
-from gorbusha.features.agent.application.action_execution import AUDITED_ENDS, apply_write
+from gorbusha.features.agent.application.action_execution import (
+    AUDITED_ENDS,
+    apply_write,
+    ending_event,
+)
 from gorbusha.features.agent.application.action_rows import (
     AuditEntry,
     action_row,
@@ -36,7 +40,6 @@ from gorbusha.features.agent.domain.action_items import ActionItem, ItemState
 from gorbusha.features.agent.domain.actions import (
     ActionEvent,
     ActionStatus,
-    finishing_event,
     item_key,
     transition,
 )
@@ -120,7 +123,7 @@ class AutoActions:
     ) -> Carried:
         """The item's outcome and the action's end in one transaction, with its card."""
         now = self._clock()
-        event = finishing_event([applied.outcome])
+        event = ending_event([applied])
         async with self._transactions.begin(scope) as session:
             ended = await moved(
                 session, claimed.id, transition(ActionStatus.EXECUTING, event),

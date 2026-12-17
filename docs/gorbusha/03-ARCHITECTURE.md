@@ -498,8 +498,8 @@ Each slice has: **scope**, **owns** (tables), **routes**, **depends on** (contra
 ### 6.17 `agent` (Leo)
 
 - **Scope:** threads, runs, SSE streaming, action gateway, approvals, tools, skills, admin Leo.
-- **Owns:** `agent_threads`, `agent_messages`, `agent_runs`, `agent_actions`, `agent_audit`.
-- **Routes:** `/v1/agent/*`, `/v1/admin/agent/*`.
+- **Owns:** `agent_threads`, `agent_messages`, `agent_runs`, `agent_actions`, `agent_audit`, `agent_clarifications`, `agent_run_progress`.
+- **Routes:** `/v1/agent/*` (including clarification answers), `/v1/admin/agent/*`.
 - **Depends on:** studio (models/prompts), catalog/orders/messaging/accounts/files/tasks/meetings/notes/mail/
   support/analytics contracts.
 - **Emits:** `agent.action.executed`.

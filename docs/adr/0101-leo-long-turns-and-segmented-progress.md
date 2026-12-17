@@ -47,12 +47,13 @@ disjoint, while tools that changed many rows in one call were already batched.
    adds its rounds, calls, tokens and time to the paused run's row and moves the answer after
    the server note. Stop requests and superseding turns are honoured between and within
    segments.
-4. **The model is told to finish long work.** The policy (`leo-policy@2026-12-16`) asks Leo
+4. **The model is told to finish long work.** The policy (`leo-policy@2026-12-16.2`) asks Leo
    to split a large task into stages, continue from stage to stage automatically without
-   asking for "continue", and batch independent calls in one round; the soft round reminder
-   says the same. The hard safety ceiling rises from 10 to 100 rounds (200 for "Think
-   longer"); ten is no longer a turn stop. The policy digest and the scripted evaluation cost
-   baseline are recorded for the new prompt.
+   asking for "continue", batch only independent reads and reversible changes in one round,
+   and make one call that waits for a card at a time; the soft round reminder says the same.
+   The hard safety ceiling rises from 10 to 100 rounds (200 for "Think longer"); ten is no
+   longer a turn stop. The policy digest and the scripted evaluation cost baseline are
+   recorded for the new prompt.
 5. **Independent writes run in parallel; dependent writes keep the model's order.** Reads and
    untainted egress calls stay parallel under the database bulkhead. Writes go through the
    Action Gateway in `WriteRound`: card proposals are prepared one at a time in model order,
@@ -68,7 +69,11 @@ disjoint, while tools that changed many rows in one call were already batched.
    store their slice output on the item, recover an `executing` item under the gateway's
    per-item idempotency ledger (`ActionItems.once`, key `action:index`), and return the
    stored outcome after a crash; the gateway's as-most-once semantics for approved cards and
-   irreversible writes are unchanged. Model rounds keep their existing transient retry.
+   irreversible writes are unchanged. A refused or failed call releases its dedupe
+   fingerprint, and a successful read is released when a write invalidates its toolset or
+   when a card decision resumes the run, so the model can retry a refused call and re-read
+   changed data; successful writes keep their fingerprints so they never repeat. Model
+   rounds keep their existing transient retry.
 7. **Observability and compatibility.** New counters
    `gorbusha_agent_segment_handoffs_total{reason}` and
    `gorbusha_agent_segment_continuations_total{outcome}` show hand-offs and claimed

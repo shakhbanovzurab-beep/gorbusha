@@ -21,10 +21,12 @@ from sqlalchemy import select
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.connection import REDIS_FAILURES
+from gorbusha.features.agent.domain.clarifications import ClarificationStatus
 from gorbusha.features.agent.domain.endings import paused, recorded
 from gorbusha.features.agent.domain.runs import STREAM_STALL, RunStatus
 from gorbusha.features.agent.domain.stream import StreamEvent
 from gorbusha.features.agent.domain.threads import MessageRole
+from gorbusha.features.agent.infrastructure.clarification_records import AgentClarificationRecord
 from gorbusha.features.agent.infrastructure.log_tail import LogTail, Silence
 from gorbusha.features.agent.infrastructure.run_log import RunLog
 from gorbusha.features.agent.infrastructure.run_metrics import RunMetrics
@@ -113,9 +115,12 @@ class RunStreams:
         run = await self.owned(principal, run_id)
         if run.status is RunStatus.PAUSED:
             action_id = await self._awaited(principal, run)
-            if action_id is None:
+            if action_id is not None:
+                return StreamEvent(seq + 1, *paused(action_id).terminal(None))
+            clarification_id = await self._awaiting_clarification(principal, run)
+            if clarification_id is None:
                 return None
-            return StreamEvent(seq + 1, *paused(action_id).terminal(None))
+            return StreamEvent(seq + 1, *paused(clarification_id=clarification_id).terminal(None))
         ending = recorded(run.status, run.code)
         if ending is None:
             return None
@@ -129,6 +134,19 @@ class RunStreams:
                 select(AgentActionRecord.id)
                 .where(AgentActionRecord.run_id == run.run_id)
                 .order_by(AgentActionRecord.created_at.desc())
+                .limit(1)
+            )
+
+    async def _awaiting_clarification(self, principal: Principal, run: RunRecord) -> UUID | None:
+        """The question a paused run waits on."""
+        async with self._transactions.begin(principal.scope(), read_only=True) as session:
+            return await session.scalar(
+                select(AgentClarificationRecord.id)
+                .where(
+                    AgentClarificationRecord.run_id == run.run_id,
+                    AgentClarificationRecord.status == ClarificationStatus.PROPOSED.value,
+                )
+                .order_by(AgentClarificationRecord.created_at.desc())
                 .limit(1)
             )
 

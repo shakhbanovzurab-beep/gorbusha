@@ -22,6 +22,7 @@ from pydantic import JsonValue
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.agent_tools.bulk import bulk_counts
 from gorbusha.core.agent_tools.spec import ToolEffect
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
@@ -42,6 +43,7 @@ from gorbusha.features.agent.domain.threads import MessageRole
 from gorbusha.features.agent.infrastructure.prompts import (
     ACTION_NOTE,
     ACTION_OUTCOMES,
+    BULK_RESULT_NOTE,
     CALL_ANSWERED,
     CALL_NOTE,
 )
@@ -92,10 +94,35 @@ def action_note(record: AgentActionRecord) -> str:
     outcome = ACTION_OUTCOMES[record.status].format(code=code)
     first = items[0]
     if first.effect != ToolEffect.EGRESS.value:
-        return ACTION_NOTE.format(tool=first.tool, outcome=outcome)
+        note = ACTION_NOTE.format(tool=first.tool, outcome=outcome)
+        counts = bulk_counts(first.output)
+        if counts is None or (counts[0] <= 1 and counts[2] == 0):
+            return note
+        requested, succeeded, failed = counts
+        result = BULK_RESULT_NOTE.format(
+            requested=requested,
+            succeeded=succeeded,
+            failed=failed,
+            failures=_failed_items(first.output),
+        )
+        return f"{note} {result}"
     note = CALL_NOTE.format(tool=first.tool, outcome=outcome)
     # Результат одобренного вызова эпилог ставит ответом на сам вызов (`egress_answers`).
     return f"{note} {CALL_ANSWERED}" if first.result is not None else note
+
+
+def _failed_items(output: object) -> str:
+    """The failed keys and codes of a stored bulk output, capped for the note."""
+    raw = output.get("items") if isinstance(output, dict) else None
+    failed = [
+        f"{item.get('key')} ({item.get('code')})"
+        for item in (raw if isinstance(raw, list) else [])
+        if isinstance(item, dict) and item.get("status") == "failed"
+    ]
+    if not failed:
+        return "none"
+    shown = ", ".join(failed[:20])
+    return shown if len(failed) <= 20 else f"{shown}, and {len(failed) - 20} more"
 
 
 def resumable(record: AgentActionRecord) -> bool:

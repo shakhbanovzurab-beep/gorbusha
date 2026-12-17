@@ -2,6 +2,7 @@
 
 from gorbusha.core.agent_tools.results import PlannedEffect, Preview, ToolErrorCode
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.features.inventory.channels.agent_category_bulk_plan import preview_delete_many
 from gorbusha.features.inventory.channels.agent_category_words import (
     CATEGORY_WORDING,
     DELETE_WORDING,
@@ -54,7 +55,9 @@ def preview_edit(planned: PlannedEffect) -> Preview:
 
 
 def preview_delete(planned: PlannedEffect) -> Preview:
-    """The card of a category deletion."""
+    """The card of a category deletion, or of the whole batch."""
+    if planned.data.get("bulk"):
+        return preview_delete_many(planned)
     return Preview(
         DELETE_WORDING.key,
         {"name": str(planned.data["name"]), "goods": int(str(planned.data["goods"]))},

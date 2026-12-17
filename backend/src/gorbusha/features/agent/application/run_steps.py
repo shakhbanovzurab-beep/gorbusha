@@ -23,12 +23,10 @@ from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.ai.calls import CallContext, CallOrigin
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ReasoningEffort, Role
 from gorbusha.features.agent.application.effort_judging import EffortJudging
-from gorbusha.features.agent.application.egress_answers import EgressAnswers, kept_call
 from gorbusha.features.agent.application.page_toolsets import page_section
 from gorbusha.features.agent.application.run_checkpoint import RecalledState
 from gorbusha.features.agent.application.run_context import PreparedContext, text_message
 from gorbusha.features.agent.application.run_continuation import Attempt
-from gorbusha.features.agent.application.run_earlier import earlier_work
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_manifest import record_manifest
 from gorbusha.features.agent.application.run_steps_types import RunState
@@ -42,13 +40,17 @@ from gorbusha.features.agent.application.steps_checkpoint import (
     segment_expired,
 )
 from gorbusha.features.agent.application.steps_model import ModelCaller, with_images
+from gorbusha.features.agent.application.steps_resume import (
+    resume_after_action,
+    resume_after_clarification,
+)
 from gorbusha.features.agent.application.thinking import shaped
 from gorbusha.features.agent.application.tool_offer import TurnOffer
-from gorbusha.features.agent.application.tool_read_back import ResultReader
 from gorbusha.features.agent.application.tool_round import ToolRound
 from gorbusha.features.agent.application.turn_route import call_class_of
 from gorbusha.features.agent.domain.budgets import Segment, estimate_tokens, round_policy
 from gorbusha.features.agent.domain.operator import payer_of
+from gorbusha.features.agent.domain.pauses import PauseKind, PauseRef
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.wrapper import Label, unwrapped
 from gorbusha.features.agent.infrastructure.prompts import CONCLUDE, LAST_ROUND
@@ -97,6 +99,9 @@ class RunSteps:
                 manifest=False,
             )  # fmt: skip
             return
+        if self._attempt.resumed_clarification_id is not None:
+            await self.resume_clarification(self._attempt.resumed_clarification_id)
+            return
         if self._attempt.resumed_action_id is not None:
             await self.resume(self._attempt.resumed_action_id)
             return
@@ -143,33 +148,12 @@ class RunSteps:
         return self._parts.context.build(prepared, recalled)
 
     async def resume(self, action_id: UUID) -> None:
-        """After the card's decision: the context again, the run's rounds before the card and
-        the note on what became of the action, with the run's work as it was."""
-        payload, sizes, work = self._run.payload, self._run.times.sizes, self._run.work
-        labels: list[tuple[Provenance, str]] = []
-        with self._parts.telemetry.context():
-            async with self._parts.transactions.begin(payload.scope(), read_only=True) as session:
-                request = await self._parts.context.request(session, payload, sizes, labels)
-                offer = await self._parts.routing.offer(session, payload)
-                earlier = await earlier_work(session, payload, action_id)
-                kept = await kept_call(session, payload, action_id)
-        offer.restore(earlier.routing)
-        work.resume_from(earlier)
-        if any(source.org_id is not None for source in earlier.sources):
-            await self._parts.tools.sources.admit(work, payload, ())
-        if kept is not None:
-            earlier = await self._answers().fold(earlier, offer, kept)
-        self._run.buffer.restore(earlier.text)
-        self._recalled = None
-        self._begin(request, offer, labels, earlier.messages)
+        """After the card's decision: rebuild the request with the action's note."""
+        await resume_after_action(self, action_id)
 
-    def _answers(self) -> EgressAnswers:
-        """What puts an approved call's result in place of its waiting answer."""
-        tools, run = self._parts.tools, self._run
-        reader = ResultReader((tools.pages, tools.sources, tools.bulkhead), (run.payload, run.work))
-        return EgressAnswers(
-            (self._parts.transactions, reader), (run.payload, run.work, run.emitter)
-        )
+    async def resume_clarification(self, clarification_id: UUID) -> None:
+        """After the person's answer: put it in the ask_user row and continue the task."""
+        await resume_after_clarification(self, clarification_id)
 
     def _begin(
         self,
@@ -205,6 +189,8 @@ class RunSteps:
         work, payload, route = self._run.work, self._run.payload, self._run.route
         if work.proposed is not None:
             raise PauseRestoredError(work.proposed)
+        if work.clarification is not None:
+            raise PauseRestoredError(work.clarification, clarification=True)
         if self._pending_replay is not None:
             answer, self._pending_replay = self._pending_replay, None
             self._replay_tools = bool(answer.tool_calls)
@@ -259,8 +245,8 @@ class RunSteps:
             )  # fmt: skip
         return answer
 
-    async def tools(self) -> UUID | None:
-        """Run the last answer's calls into the conversation; the action a write proposed."""
+    async def tools(self) -> PauseRef | None:
+        """Run the last answer's calls into the conversation; the pause they opened."""
         run, request = self._run, self._current()
         began = self._monotonic()
         try:
@@ -274,7 +260,11 @@ class RunSteps:
         await save_round_checkpoint(
             self._parts, run, self._attempt.segment, run.work.rounds[-1], recalled=self._recalled
         )
-        return run.work.proposed
+        if run.work.proposed is not None:
+            return PauseRef.of(PauseKind.ACTION, run.work.proposed)
+        if run.work.clarification is not None:
+            return PauseRef.of(PauseKind.CLARIFICATION, run.work.clarification)
+        return None
 
     def answer(self) -> ModelAnswer | None:
         """The model's last answer in this run."""

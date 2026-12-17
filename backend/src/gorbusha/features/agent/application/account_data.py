@@ -24,6 +24,7 @@ from gorbusha.core.db.model_base import ModelBase
 from gorbusha.core.db.person_rows import PersonRows, person_lines, tables_holding, whole_rows
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.infrastructure.clarification_records import AgentClarificationRecord
 from gorbusha.features.agent.infrastructure.image_records import (
     AgentImageRecord,
     AgentImageReleaseRecord,
@@ -55,6 +56,7 @@ ERASED: Final[tuple[type[ModelBase], ...]] = (
     AgentMessageRecord,
     AgentToolResultRecord,
     AgentActionRecord,
+    AgentClarificationRecord,
     AgentSettingsRecord,
     AgentSkillRecord,
     AgentFeedbackRecord,
@@ -130,6 +132,9 @@ class AgentAccountData:
             # Сообщения, оценки и случаи уходят с тредами каскадом базы.
             await session.execute(
                 delete(AgentActionRecord).where(AgentActionRecord.user_id == user_id)
+            )
+            await session.execute(
+                delete(AgentClarificationRecord).where(AgentClarificationRecord.user_id == user_id)
             )
             await session.execute(
                 delete(AgentRunProgressRecord).where(AgentRunProgressRecord.user_id == user_id)

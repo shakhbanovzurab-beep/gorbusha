@@ -53,3 +53,14 @@ class Attempt:
     checkpoint: Checkpoint
     fresh_card_resume: bool = False
     after: int = 1
+    resumed_clarification_id: UUID | None = None
+
+    @property
+    def resumed(self) -> bool:
+        """Whether this segment resumes a run paused on a card or a clarification."""
+        return self.resumed_action_id is not None or self.resumed_clarification_id is not None
+
+    @property
+    def fresh_resume(self) -> bool:
+        """Whether the section starts from a fresh frame resume rather than a segment hand-off."""
+        return self.fresh_card_resume or self.resumed_clarification_id is not None

@@ -37,6 +37,7 @@ from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.action_cards import ActionCards
 from gorbusha.features.agent.application.action_proposal import ActionProposer
+from gorbusha.features.agent.application.clarifications import Clarifications
 from gorbusha.features.agent.application.friction_judging import FrictionJudging
 from gorbusha.features.agent.application.history import History
 from gorbusha.features.agent.application.model_stream import Pace
@@ -58,6 +59,7 @@ from gorbusha.features.agent.application.turn_commit import TurnParts
 from gorbusha.features.agent.application.turn_start import TurnStarter
 from gorbusha.features.agent.channels.agent_tools import core_tools
 from gorbusha.features.agent.channels.http.callers import operator_mount, person_mount
+from gorbusha.features.agent.channels.http.clarifications import build_clarifications_router
 from gorbusha.features.agent.channels.http.threads import build_threads_router
 from gorbusha.features.agent.channels.http.turns import build_turns_router
 from gorbusha.features.agent.contracts import FRICTION_JUDGE, INJECTION_JUDGE, TURN_ROUTER
@@ -253,9 +255,10 @@ async def turn_bench(
     sources = RunSources(db.transactions, ports)
     cards = ActionCards(catalog, ports)
     judging = FrictionJudging(ports, cards, db.transactions)
+    clarifications = Clarifications(db.transactions, queue)
     tool_parts = ToolParts(
         pages, sources, asyncio.Semaphore(4), ToolMetrics(registry), tracer,
-        ActionProposer(db.transactions, cards, judging=judging),
+        ActionProposer(db.transactions, cards, judging=judging), clarifications,
     )  # fmt: skip
     frames = TurnSaver(valkey)
     parts = EngineParts(
@@ -285,6 +288,7 @@ async def turn_bench(
         for router in (
             build_threads_router((threads, history), mount),
             build_turns_router((starter, streams), mount),
+            build_clarifications_router(clarifications, mount),
         )
     )
     await fleet.alive("bench-worker")

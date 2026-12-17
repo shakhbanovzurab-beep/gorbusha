@@ -166,6 +166,7 @@ class WorkState(BaseModel):
     taint: int = 0
     taint_sources: list[str] = Field(default_factory=list)
     proposed: str | None = None
+    clarification: str | None = None
     cards: list[str] = Field(default_factory=list)
     done: list[str] = Field(default_factory=list)
     artifacts: list[dict[str, JsonValue]] = Field(default_factory=list)
@@ -179,6 +180,7 @@ class WorkState(BaseModel):
     calls_count: int = 0
     tool_rounds: int = 0
     seen_calls: list[str] = Field(default_factory=list)
+    read_calls: dict[str, str] = Field(default_factory=dict)
     last_row_at: datetime | None = None
     buffer_text: str = ""
 
@@ -215,6 +217,7 @@ def state_of(work: RunWork, *, buffer_text: str) -> WorkState:
         taint=int(work.taint),
         taint_sources=list(work.taint_sources),
         proposed=None if work.proposed is None else str(work.proposed),
+        clarification=None if work.clarification is None else str(work.clarification),
         cards=[str(card) for card in work.cards],
         done=[str(card) for card in work.done],
         artifacts=[dict(artifact) for artifact in work.artifacts],
@@ -228,6 +231,7 @@ def state_of(work: RunWork, *, buffer_text: str) -> WorkState:
         calls_count=work.calls_count,
         tool_rounds=work.tool_rounds,
         seen_calls=sorted(work.seen_calls),
+        read_calls=dict(work.read_calls),
         last_row_at=work.last_row_at,
         buffer_text=buffer_text,
     )
@@ -240,6 +244,7 @@ def apply_state(
     work.taint = Taint(state.taint)
     work.taint_sources = list(state.taint_sources)
     work.proposed = None if state.proposed is None else UUID(state.proposed)
+    work.clarification = None if state.clarification is None else UUID(state.clarification)
     work.cards = [UUID(card) for card in state.cards]
     work.done = [UUID(card) for card in state.done]
     work.artifacts = [dict(artifact) for artifact in state.artifacts]
@@ -253,6 +258,7 @@ def apply_state(
     work.rounds_before, work.calls_before = state.rounds_before, state.calls_before
     work.calls_count, work.tool_rounds = state.calls_count, state.tool_rounds
     work.seen_calls = set(state.seen_calls)
+    work.read_calls = dict(state.read_calls)
     work.last_row_at = state.last_row_at
     if pending is None:
         return None

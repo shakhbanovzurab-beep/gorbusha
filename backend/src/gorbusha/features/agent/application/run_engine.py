@@ -22,6 +22,10 @@ import structlog
 
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.kv.connection import REDIS_FAILURES
+from gorbusha.features.agent.application.clarification_resumption import (
+    ClarificationResumption,
+)
+from gorbusha.features.agent.application.clarifications import ClarificationPayload
 from gorbusha.features.agent.application.injection_watch import injection_watch
 from gorbusha.features.agent.application.model_stream import (
     AnswerBuffer,
@@ -41,6 +45,8 @@ from gorbusha.features.agent.application.run_engine_output import (
     failure_of,
     finish_run,
     handoff,
+    pause_ending,
+    restored_pause,
     times_of,
 )
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
@@ -65,9 +71,9 @@ from gorbusha.features.agent.domain.endings import (
     answered,
     cancelled,
     failed,
-    paused,
     stopped,
 )
+from gorbusha.features.agent.domain.pauses import PauseKind, PauseRef
 from gorbusha.features.agent.domain.runs import SEGMENT_HARD, RunFailure
 from gorbusha.features.agent.infrastructure.turn_graph import TurnAnswer, resume_turn, run_turn
 
@@ -90,6 +96,9 @@ class RunEngine:
         self._monotonic = monotonic
         frame = (parts.graph, parts.frames, parts.run_log, parts.leases)
         self._resumption = RunResumption(parts.transactions, frame, parts.telemetry.metrics)
+        self._clarification_resumption = ClarificationResumption(
+            parts.transactions, frame, parts.telemetry.metrics
+        )
         self._closer = RunCloser((parts.transactions, parts.outbox), (parts.run_log, parts.frames))
 
     async def run(self, payload: TurnPayload) -> None:
@@ -103,7 +112,13 @@ class RunEngine:
             log.info("Ход Leo уже взят другим сегментом", run=payload.run_id)
             return
         await self._go(
-            Attempt(claim.payload, claim.segment, claim.resumed_action_id, claim.checkpoint)
+            Attempt(
+                claim.payload,
+                claim.segment,
+                claim.resumed_action_id,
+                claim.checkpoint,
+                resumed_clarification_id=claim.resumed_clarification_id,
+            )
         )
 
     async def continue_run(self, payload: ContinuePayload) -> None:
@@ -126,6 +141,7 @@ class RunEngine:
         attempt = Attempt(
             claim.payload, claim.segment, claim.resumed_action_id, claim.checkpoint,
             after=last.seq if last is not None else 0,
+            resumed_clarification_id=claim.resumed_clarification_id,
         )  # fmt: skip
         try:
             await self._parts.fleet.renew([(user_id, payload.run_id)])
@@ -144,6 +160,20 @@ class RunEngine:
         attempt = Attempt(
             claimed.payload, 1, resume.action_id, Checkpoint(), fresh_card_resume=True,
             after=claimed.after,
+        )  # fmt: skip
+        await self._go(attempt)
+
+    async def resume_clarification(self, payload: ClarificationPayload) -> None:
+        """Take a paused run back after the person answered its clarifying question."""
+        claimed = await self._clarification_resumption.claim(payload)
+        if isinstance(claimed, ResumeOutcome):
+            user_id = payload.user_id
+            if user_id is not None:
+                await self._closer.lose_paused(user_id, payload.run_id, payload.thread_id)
+            return
+        attempt = Attempt(
+            claimed.payload, 1, None, Checkpoint(), after=claimed.after,
+            resumed_clarification_id=payload.clarification_id,
         )  # fmt: skip
         await self._go(attempt)
 
@@ -170,7 +200,7 @@ class RunEngine:
             buffer, work, emitter,
         )  # fmt: skip
         telemetry, registry = self._parts.telemetry, self._parts.registry
-        if attempt.segment == 1 and not attempt.fresh_card_resume:
+        if attempt.segment == 1 and not attempt.fresh_resume:
             telemetry.picked(state.times)
         with telemetry.run(payload):
             registry.join(run)
@@ -198,7 +228,7 @@ class RunEngine:
                 return
             await finish_run(
                 self._parts, state, outcome,
-                resumed=attempt.resumed_action_id is not None, clock=self._clock,
+                resumed=attempt.resumed, clock=self._clock,
             )  # fmt: skip
 
     async def _drive(self, state: RunState, run: ActiveRun, attempt: Attempt) -> Ending | Handoff:
@@ -212,8 +242,11 @@ class RunEngine:
         payload = state.payload
         if attempt.fresh_card_resume:
             frame = resume_turn(graph, steps, payload.run_id, UUID(str(attempt.resumed_action_id)))
+        elif attempt.resumed_clarification_id is not None and not attempt.checkpoint.prepared:
+            ref = PauseRef.of(PauseKind.CLARIFICATION, attempt.resumed_clarification_id)
+            frame = resume_turn(graph, steps, payload.run_id, ref)
         else:
-            if attempt.segment > 1 or attempt.resumed_action_id is not None:
+            if attempt.segment > 1 or attempt.resumed:
                 await self._parts.frames.forget(payload.run_id)
             frame = run_turn(graph, steps, payload.run_id, payload.model_dump(mode="json"))
         work = asyncio.create_task(frame, name="agent-turn")
@@ -242,7 +275,7 @@ class RunEngine:
         except SegmentBoundaryError:
             return Handoff("segment_budget")
         except PauseRestoredError as restored:
-            return paused(UUID(str(restored.action_id)))
+            return restored_pause(restored.action_id, clarification=restored.clarification)
         except RunOwnershipLostError:
             raise
         except (EmptyAnswerError, ModelStalledError, AiCallError) as error:
@@ -260,6 +293,6 @@ class RunEngine:
             if work.cancelled() and current is not None and current.cancelling() == 0:
                 return stopped()
             raise
-        if kept.paused is not None:
-            return paused(kept.paused)
+        if (ending := pause_ending(kept)) is not None:
+            return ending
         return answered(truncated=kept.truncated)

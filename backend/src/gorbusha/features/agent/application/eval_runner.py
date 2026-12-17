@@ -37,6 +37,7 @@ from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.features.agent.application.action_cards import ActionCards
 from gorbusha.features.agent.application.action_proposal import ActionProposer
+from gorbusha.features.agent.application.clarifications import Clarifications
 from gorbusha.features.agent.application.eval_model import RecordingModel, tools_text
 from gorbusha.features.agent.application.eval_observe import observed_turn
 from gorbusha.features.agent.application.eval_stage import EvalStage, EvalTools, scenario_problems
@@ -163,6 +164,7 @@ class EvalRunner:
             pages, RunSources(transactions, ports), asyncio.Semaphore(services.tool_calls_at_once),
             ToolMetrics(CollectorRegistry()), NoOpTracer(),
             ActionProposer(transactions, ActionCards(catalog, ports)),
+            Clarifications(transactions),
         )  # fmt: skip
         # Модель у каждого хода своя, за записью; остальное движку оценки общее.
         self._parts_with = partial(

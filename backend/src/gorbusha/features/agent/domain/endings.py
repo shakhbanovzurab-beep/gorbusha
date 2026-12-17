@@ -25,13 +25,14 @@ CLOSED: Final = frozenset(reason.value for reason in CloseReason)
 @dataclass(frozen=True, slots=True)
 class Ending:
     """The run's status and code, the kept answer's status, whether a limit cut it, and the
-    action a paused run waits for."""
+    action or clarification a paused run waits for."""
 
     status: RunStatus
     code: str
     answer: AnswerStatus | None
     truncated: bool = False
     action_id: UUID | None = None
+    clarification_id: UUID | None = None
 
     def terminal(self, reply_id: UUID | None) -> tuple[EventKind, EventData]:
         """The event that closes the run's stream — for now, when it pauses; the answer's id,
@@ -39,6 +40,8 @@ class Ending:
         if self.status is RunStatus.FAILED:
             return EventKind.RUN_FAILED, {"code": self.code}
         if self.status is RunStatus.PAUSED:
+            if self.clarification_id is not None:
+                return EventKind.RUN_PAUSED, {"clarification_id": str(self.clarification_id)}
             return EventKind.RUN_PAUSED, {"action_id": str(self.action_id)}
         # Отменённый удалением треда прогон закрывается для клиента как остановленный.
         answered_now = self.code == Completion.ANSWERED or self.code in CLOSED
@@ -72,9 +75,18 @@ def failed(failure: RunFailure) -> Ending:
     return Ending(RunStatus.FAILED, failure.value, AnswerStatus.FAILED)
 
 
-def paused(action_id: UUID) -> Ending:
-    """The run proposed a write and waits for the person; the answer so far is kept."""
-    return Ending(RunStatus.PAUSED, PAUSED_CODE, AnswerStatus.DONE, action_id=action_id)
+def paused(action_id: UUID | None = None, *, clarification_id: UUID | None = None) -> Ending:
+    """The run waits for a card or a clarification; the answer so far is kept."""
+    if (action_id is None) == (clarification_id is None):
+        message = "пауза ждёт либо карточку, либо уточнение"
+        raise ValueError(message)
+    return Ending(
+        RunStatus.PAUSED,
+        PAUSED_CODE,
+        AnswerStatus.DONE,
+        action_id=action_id,
+        clarification_id=clarification_id,
+    )
 
 
 def closed(reason: CloseReason) -> Ending:

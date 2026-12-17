@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from uuid import UUID
 
 import structlog
 
@@ -21,8 +22,9 @@ from gorbusha.features.agent.application.run_steps_types import RunState
 from gorbusha.features.agent.application.run_telemetry import TurnTimes
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.determinism import text_digest
-from gorbusha.features.agent.domain.endings import Ending
+from gorbusha.features.agent.domain.endings import Ending, paused
 from gorbusha.features.agent.domain.runs import PAUSED_LOG, RunFailure, RunStatus
+from gorbusha.features.agent.infrastructure.turn_graph import TurnAnswer
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -32,6 +34,22 @@ class Handoff:
 
     def __init__(self, reason: str) -> None:
         self.reason = reason
+
+
+def pause_ending(kept: TurnAnswer) -> Ending | None:
+    """The pause a model round stopped on, either a card or a clarifying question."""
+    if kept.paused is None:
+        return None
+    if kept.clarification:
+        return paused(clarification_id=kept.paused)
+    return paused(kept.paused)
+
+
+def restored_pause(identifier: object, *, clarification: bool) -> Ending:
+    """The pause reconstructed from a restored pending round."""
+    if clarification:
+        return paused(clarification_id=UUID(str(identifier)))
+    return paused(UUID(str(identifier)))
 
 
 def times_of(attempt: Attempt, now: datetime) -> TurnTimes:
@@ -44,7 +62,7 @@ def times_of(attempt: Attempt, now: datetime) -> TurnTimes:
             timedelta(milliseconds=saved.model_ms),
             timedelta(milliseconds=saved.tools_ms),
         )
-    began = now if attempt.fresh_card_resume else attempt.payload.started_at
+    began = now if attempt.fresh_resume else attempt.payload.started_at
     return TurnTimes(began=began, picked_up=now)
 
 

@@ -22,6 +22,7 @@ import structlog
 from sqlalchemy import select
 
 from gorbusha.core.agent_tools.bindings import ReadTool, WriteTool
+from gorbusha.core.agent_tools.bulk import bulk_counts
 from gorbusha.core.agent_tools.catalog import AgentToolCatalog
 from gorbusha.core.agent_tools.context import Taint, ToolContext
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolResult
@@ -134,7 +135,7 @@ class ActionExecution:
         return applied
 
     async def _finish(self, claimed: Claimed, items: list[ActionItem]) -> None:
-        event = finishing_event([item.outcome for item in items])
+        event = ending_event(items)
         now = self._clock()
         async with self._transactions.begin(claimed.scope) as session:
             record = await moved(
@@ -154,6 +155,23 @@ class ActionExecution:
             self._metrics.ended_after_approval(record.status, waited)
         changed = invalidated(self._catalog, items)
         await self._paused.tell(record, settled, changed)
+
+
+def ending_event(items: list[ActionItem]) -> ActionEvent:
+    """The action's end from its items; a partial bulk report makes the action partial too."""
+    event = finishing_event([item.outcome for item in items])
+    if event is not ActionEvent.SUCCEED:
+        return event
+    counts = [
+        found
+        for item in items
+        if item.state is ItemState.SUCCEEDED and (found := bulk_counts(item.output)) is not None
+    ]
+    if not any(failed for _, _, failed in counts):
+        return event
+    if all(succeeded == 0 for _, succeeded, _ in counts):
+        return ActionEvent.FAIL
+    return ActionEvent.SUCCEED_PARTLY
 
 
 async def apply_write(

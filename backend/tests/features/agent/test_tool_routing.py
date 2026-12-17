@@ -110,7 +110,7 @@ def test_reads_of_every_toolset_come_before_the_writes_of_any() -> None:
 
     assert (plain.selected, plain.reading) == (("core", "files", "account"), ("notes", "tasks"))
     assert plain.deferred == ("notes", "tasks")
-    assert (on_board.selected, on_board.reading) == (("core", "tasks"), ("files",))
+    assert (on_board.selected, on_board.reading) == (("core", "tasks"), ())
     assert on_board.deferred == ("notes", "files", "account")
 
 

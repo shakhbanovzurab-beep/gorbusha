@@ -26,8 +26,10 @@ from gorbusha.core.agent_tools.arguments import parse_arguments
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode, ToolResult
+from gorbusha.core.agent_tools.spec import ToolEffect
 from gorbusha.core.ai.requests import ChatMessage, ToolCall
 from gorbusha.features.agent.application.action_proposal import ActionProposer
+from gorbusha.features.agent.application.clarifications import Clarifications
 from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.application.run_sources import RunSources, listed
 from gorbusha.features.agent.application.run_work import CallAnswer, Round, RunWork, Step
@@ -37,6 +39,10 @@ from gorbusha.features.agent.application.tool_answers import (
     step_detail,
 )
 from gorbusha.features.agent.application.tool_artifacts import artifact_of
+from gorbusha.features.agent.application.tool_clarification import (
+    ask_index_of,
+    clarification_round,
+)
 from gorbusha.features.agent.application.tool_follow import follow
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.application.tool_read_back import ResultReader
@@ -76,6 +82,7 @@ class ToolParts:
     metrics: ToolMetrics
     tracer: Tracer
     proposer: ActionProposer
+    clarifications: Clarifications
 
 
 class ToolRound:
@@ -111,8 +118,15 @@ class ToolRound:
         async def answer_call(index: int) -> CallAnswer:
             return await self._answer(offer, calls[index], context, refused=refusals.get(index))
 
-        order = RoundOrder(number, offer, calls, card, refusals, context, replay)
-        final = await dispatch(answer_call, writes, order)
+        ask_index = ask_index_of(offer, calls, refusals)
+        if ask_index is not None:
+            final = await clarification_round(
+                (self._parts.clarifications, self._payload, self._work, self._emitter),
+                offer, calls, refusals, ask_index,
+            )  # fmt: skip
+        else:
+            order = RoundOrder(number, offer, calls, card, refusals, context, replay)
+            final = await dispatch(answer_call, writes, order)
         note_chosen(self._work, offer, calls, number)
         self._work.rounds.append(Round(datetime.now(UTC), answer.text, calls, final))
         self._work.calls_count += len(calls)
@@ -150,7 +164,8 @@ class ToolRound:
             invalid = ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "name"})
             return CallAnswer(call.call_id, spec.name, error_content(invalid))
         fingerprint = call_fingerprint(spec.name, arguments.model_dump(mode="json"))
-        if not await self._work.reserve_call(fingerprint):
+        read_toolset = spec.toolset if spec.effect is ToolEffect.READ else None
+        if not await self._work.reserve_call(fingerprint, read_toolset=read_toolset):
             log.info("Leo: повторный вызов инструмента отклонён", tool=spec.name)
             return CallAnswer(call.call_id, spec.name, duplicate_content())
         seq = self._work.open_step()

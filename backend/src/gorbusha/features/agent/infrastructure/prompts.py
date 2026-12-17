@@ -129,6 +129,18 @@ ACTION_OUTCOMES: Final = {
     "expired": "expired before the person decided",
     "superseded": "was withdrawn before the person decided",
 }
+BULK_RESULT_NOTE: Final = (
+    "The bulk call finished: {requested} requested, {succeeded} succeeded, {failed} failed. "
+    "Failure details: {failures}."
+)
+CLARIFICATION_ASKING: Final = (
+    "The clarifying question was sent to the person. The run waits for their answer; the "
+    "answer will replace this result."
+)
+CLARIFICATION_PENDING: Final = (
+    "This call did not run because Leo is waiting for the person's answer to a clarifying "
+    "question. Make it again after the answer."
+)
 # Источники прошлого ответа в контексте следующих ходов: виды и id, без чужого текста. Заметка
 # помечена как слова Gorbusha: строку в обычном виде модель повторяла в новых ответах.
 SOURCES_NOTE: Final = (
@@ -219,7 +231,8 @@ PROMPT_TEXTS: Final = (
     FIRST_QUESTION, CONCLUDE, LAST_ROUND, EMPTY_ANSWER, LOADABLE, UNKNOWN_TOOL, EXTRA_CALL,
     CUT_CALL, DUPLICATE_CALL,
     CUT_RESULT, SOURCES_NOTE, PROPOSED, CALL_PROPOSED, ONE_CHANGE, ACTION_NOTE, CALL_NOTE,
-    CALL_ANSWERED, *ACTION_OUTCOMES.values(),
+    CALL_ANSWERED, BULK_RESULT_NOTE, CLARIFICATION_ASKING, CLARIFICATION_PENDING,
+    *ACTION_OUTCOMES.values(),
     ATTACHED_TEXT, ATTACHED_MORE, ATTACHED_IMAGE, ATTACHED_UNREADABLE, WEB_SEARCH,
     PROXY_RESPONSES, PROXY_LANGUAGE, PROXY_VISION, VISION_TASK, VISION_FRAMES,
     PROXY_CODE, PROXY_SYSTEM_DESIGN, PROXY_SKILLS, SKILL_HEADING,

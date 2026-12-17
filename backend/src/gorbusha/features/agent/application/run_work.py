@@ -20,6 +20,7 @@ from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.sources import SourceRef
+from gorbusha.core.agent_tools.spec import ToolEffect
 from gorbusha.core.ai.requests import ChatMessage, Role, ToolCall
 from gorbusha.core.ai.results import Usage
 from gorbusha.features.agent.application.injection_watch import CONTEXT_TOOL, InjectionWatch
@@ -109,6 +110,7 @@ class EarlierWork:
     tool_sequence: tuple[str, ...] = ()
     taint: Taint = Taint.NONE
     taint_sources: tuple[str, ...] = ()
+    refused_calls: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -122,6 +124,8 @@ class RunWork:
     taint_sources: list[str] = field(default_factory=list)
     # Предложенная запись: ход встаёт на паузу до решения человека.
     proposed: UUID | None = None
+    # Заданный человеку уточняющий вопрос: ход встаёт на паузу до его ответа.
+    clarification: UUID | None = None
     # Карточки прогона, прежние вместе: ответ показывает их в истории.
     cards: list[UUID] = field(default_factory=list)
     # Правки, которые Leo внёс сам (ADR 0098 LO-D1): в ответе они среди карточек, уже решённые.
@@ -148,6 +152,8 @@ class RunWork:
     spaces_read: asyncio.Lock = field(default_factory=asyncio.Lock)
     # Отпечатки уже вызванных инструментов с точными аргументами: один ход не повторяет их.
     seen_calls: set[str] = field(default_factory=set)
+    # Отпечатки успешных чтений и их набор: после записи в набор чтение можно повторить.
+    read_calls: dict[str, str] = field(default_factory=dict)
     calls_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     # Судья подсказок в тексте (decisions' `content.injection`); None — не привязан.
     watch: InjectionWatch | None = None
@@ -167,8 +173,9 @@ class RunWork:
         if self.watch is not None and await self.watch.settle():
             self.taint = taint_after(self.taint, None, instructions_seen=True)
 
-    def resume_from(self, earlier: EarlierWork) -> None:
-        """Go on from the run's work before its card."""
+    def resume_from(self, earlier: EarlierWork, offer: TurnOffer | None = None) -> None:
+        """Go on from the run's work before its card: a refusal did not run, and a successful
+        read may see fresh data after the decision."""
         self.rounds_before, self.calls_before = earlier.rounds, earlier.calls
         self.determinism = dict(earlier.determinism)
         self.tool_sequence = list(earlier.tool_sequence)
@@ -191,21 +198,42 @@ class RunWork:
             if message.role is not Role.ASSISTANT:
                 continue
             for call in message.tool_calls:
-                if call.call_id in answered:
-                    self.seen_calls.add(call_fingerprint(call.name, call.arguments))
+                if call.call_id not in answered or call.call_id in earlier.refused_calls:
+                    continue
+                offered = offer.tool(call.name) if offer is not None else None
+                if offered is not None and offered.spec.effect is ToolEffect.READ:
+                    continue
+                self.seen_calls.add(call_fingerprint(call.name, call.arguments))
 
-    async def reserve_call(self, fingerprint: str) -> bool:
+    async def reserve_call(self, fingerprint: str, *, read_toolset: str | None = None) -> bool:
         """Claim a call's exact fingerprint for this run; False when it already ran."""
         async with self.calls_lock:
             if fingerprint in self.seen_calls:
                 return False
             self.seen_calls.add(fingerprint)
+            if read_toolset is not None:
+                self.read_calls[fingerprint] = read_toolset
             return True
 
     async def release_call(self, fingerprint: str) -> None:
         """Allow a call again when its attempt produced no effect (a failed read)."""
         async with self.calls_lock:
             self.seen_calls.discard(fingerprint)
+            self.read_calls.pop(fingerprint, None)
+
+    async def release_reads(self, domains: tuple[str, ...]) -> None:
+        """Allow reads of the toolsets a made change invalidated, so the model sees fresh data."""
+        if not domains:
+            return
+        async with self.calls_lock:
+            stale = [
+                fingerprint
+                for fingerprint, toolset in self.read_calls.items()
+                if toolset in domains
+            ]
+            for fingerprint in stale:
+                self.seen_calls.discard(fingerprint)
+                del self.read_calls[fingerprint]
 
     def note_tool(self, name: str) -> None:
         """This run selected the tool, in the order the model called it."""

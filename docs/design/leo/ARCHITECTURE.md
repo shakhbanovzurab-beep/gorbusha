@@ -3,6 +3,7 @@
 - **Status:** accepted by the owner on 2026-10-08, with ADR 0023–0033. The amendments of [§16](#16-proposed-amendments-to-the-target-architecture) are applied to the [target architecture](../ARCHITECTURE.md). Amended on 2026-10-13 by the [slice map](../../plan/SLICE_MAP.md): the `models` slice is absorbed by `studio` ([ADR 0038](../../adr/0038-feature-slices-derived-from-the-product.md)); Leo is one per person across Personal and every workspace ([ADR 0039](../../adr/0039-one-account-per-person-with-workspaces.md)); package ids S01–S17 are replaced by slice names. Amended on 2026-10-23 by the [`agent` slice plan](../../plan/slices/agent.md) ([ADR 0068](../../adr/0068-leo-agent-slice.md)): sources from tools (§13.2), LangGraph's boundary (§3.3), rules before Jev (§6.3), parts built with their first consumer (§8.2, §8.4, §13.2), feedback and donated evaluation cases (§11.4), the cabinet's renderer (§17 Q-2), and turns run by worker processes of a dedicated `agent` queue, the API only streaming them (§3.1, §11.1, §12). Amended on 2026-10-26 by agent step 11c (agent-derived): donated cases are replayed on the host by `gorbusha agent eval cases replay`, every read audited (§11.4). Amended on 2026-10-26 by the [`decisions` slice plan](../../plan/slices/decisions.md) ([ADR 0069](../../adr/0069-decision-layer-slice.md)): Jev under Leo's cross-border consent while its endpoint stays zero-retention (§6.1, §17 Q-3), the first scope of three points (§6.3), a human reference set (§6.4), records and outcomes (§6.5, §10, §13.1). Amended on 2026-10-27 by the [`memory` slice plan](../../plan/slices/memory.md) ([ADR 0071](../../adr/0071-leo-memory-slice.md)): candidates until `memory.admit` earns auto-save on the person's answers (§6.3, §7.2), per-turn admission and recollections by event (§7.2, §13.1), exact search per person (§7.2), facts that follow their source (§7.2, §10), segment 4's keyed boundary and the trust of a confirmed fact (§7.3, §7.4), the routes (§13.2), no personalization table (§3.3, §7.1).
 - **Amended on 2026-12-14** by [ADR 0098](../../adr/0098-leo-operational-assistant.md): reversible writes of Leo's own clean turns run without a card while the person allows it (§8.4, §9.2; LO-D1); mail and the messenger carry untrusted labels, `message:foreign` added to §7.4's set (LO-D2); segment 4 names the company and its side of the market (§7.3; LO-D3); the catalogue's SQL changes only through a card (LO-D4); the administrator's Leo reads every account's data with each read audited and acts through the admin panel's operations (amends AG-D5; LO-D6).
 - **Amended on 2026-12-16** by [ADR 0101](../../adr/0101-leo-long-turns-and-segmented-progress.md): a long turn runs as bounded worker segments with durable progress in `agent_run_progress`, hands over by `agent.continue_run` and continues after a lost worker; the hard round ceiling is 100 (200 thinking longer), the prompt asks for automatic stage continuation and batching, and reversible writes with disjoint targets run in parallel in model order among conflicts (§5.1–§5.3, §8.3, §10–§12, §20).
+- **Amended on 2026-12-16** by [ADR 0102](../../adr/0102-leo-system-map-bulk-actions-and-clarifications.md): a system map of sections, entities and owning toolsets sits in the stable head; a bulk write is one planned effect with one card and a typed per-object report, and `inventory.delete_category` accepts a `names` array; `core.ask_user` pauses the same run on an `agent_clarifications` row and resumes it through the answer endpoint (§5.3, §7.3, §8.2–§8.4, §13.2).
 - **Scope:** Leo, the proactive AI agent at the centre of the workspace (brand Gorbusha). The slices `agent`, `decisions`, `memory`, `proactive` and `errands`, and the agent-facing parts of `capture` (voice), `mcp`, `connectors` and `studio` (models and prompts).
 - **Inputs:** [AUDIT.md](AUDIT.md) (the draft's Leo); target architecture §1–§22; the new cabinet design in `frontend/src/features/leo`; the D1 contract (`contracts/draft/`); [Jev](#6-decision-layer-and-jev) public documentation as of 2026-10-08.
 - **Diagram:** [architecture.html](architecture.html) — components and layers, the turn and approval path, the proactive pipeline.
@@ -243,6 +244,7 @@ The platform overhead budget is steps 1–7 plus 11, about 300 ms for EU users. 
 2. The gateway executes the items through their slices with idempotency keys `action_id:item` (§8.4). It records the per-item outcome, and the audit goes through the outbox.
 3. If the run's checkpoint is alive, the graph resumes with the results. The model writes the epilogue in the same `run_id`, and the client receives `action.updated` then text. The resumed epilogue has its own progress row and may continue across worker segments; its rounds, calls, tokens and time are added to the paused run's row and its answer moves after the server note.
 4. If the checkpoint is gone, the action still executes, because it lives in the DB. The result is appended to the thread as a server message (trusted, structured), and the run is closed `completed` with reason `checkpoint_lost`. Before this design, the same loss restarted the dialogue (§8.1).
+5. **Clarification pause (ADR 0102):** a valid `core.ask_user` call stores a row in `agent_clarifications`, emits `clarification.requested` with its question and options, and pauses the run `paused` with `run.paused {clarification_id}`. `POST /v1/agent/clarifications/{id}/answer` answers it once and enqueues `agent.resume_clarification`; the worker takes the same run and frame back, replaces the `ask_user` tool answer with the person's answer, restores the taint and counts, and continues the original task in the same stream. A new turn supersedes the pending question and closes its run; deleting a thread deletes its questions.
 
 ### 5.4 Background runs
 
@@ -441,9 +443,9 @@ Recall does **not** refresh decay. The person's confirmation — accepting, edit
 | # | Segment | Changes | Cap (default tier) | Notes |
 |---|---|---|---|---|
 | 1 | Platform system policy (versioned, English) | per release | 2 500 | role, rules, confirmation protocol, language directive; then studio's platform layer, the operator's published English text (≤ 1 000, [ADR 0074](../../adr/0074-studio-slice.md)) |
-| 2 | Tool schemas of the selected toolsets, canonical order | per thread, rarely | 4 000 | core toolset ≈ 600; draft: 20–25 K |
+| 2 | Tool schemas of the selected toolsets, canonical order | per thread, rarely | 4 500 | core toolset ≈ 900 including clarification; draft: 20–25 K |
 | 3 | Active skill playbook | per skill | 1 500 | |
-| 4 | Profile core | per user, rarely | 3 200 | pinned memory and preferences (≤ 400), Studio's personal context (≤ 4 000 characters, ≤ 2 700, ADR 0074), timezone, answer language; memory's facts wrapped with a boundary keyed by a server secret, stable while they are (§7.4) |
+| 4 | Profile core and system map | per user, rarely | 3 200 | pinned memory and preferences (≤ 400), Studio's personal context (≤ 4 000 characters, ≤ 2 700, ADR 0074), timezone, answer language, and the compact Gorbusha system map of sections, entities and owning toolsets (ADR 0102); memory's facts wrapped with a boundary keyed by a server secret, stable while they are (§7.4) |
 | ↑ | **cache breakpoint** | | | explicit where the provider supports it |
 | 5 | Thread summary | every few turns | 1 000 | rolling, written in the background |
 | 6 | Recent messages, verbatim | per turn | 5 000 | questions and answers; earlier turns' tool rounds left out (agent step 6) |
@@ -520,15 +522,17 @@ About 14 toolsets, each owned by a slice:
 - support and account;
 - studio.
 
-**Always on:** the **core toolset**, about 600 tokens:
+**Always on:** the **core toolset**, about 900 tokens:
 
 - `workspace.search`, a cross-domain search returning typed refs;
 - `read_result`;
 - `load_toolset`;
 - `navigate`;
-- `ask_user`, a structured clarification.
+- `ask_user`, a structured clarification with 2–5 concrete options that pauses the same run and resumes it with the answer ([ADR 0102](../../adr/0102-leo-system-map-bulk-actions-and-clarifications.md)).
 
-Each arrives with its first consumer ([ADR 0068](../../adr/0068-leo-agent-slice.md) AG-D10): `read_result`, `load_toolset` and `navigate` with the agent's tools; `workspace.search` with `knowledge`; `ask_user` with a cabinet UI for a structured question.
+Each arrives with its first consumer ([ADR 0068](../../adr/0068-leo-agent-slice.md) AG-D10): `read_result`, `load_toolset`, `navigate` and `ask_user` with the agent's tools and the clarification routes; `workspace.search` with `knowledge`.
+
+**System map (ADR 0102).** The stable head carries a compact English map of the cabinet's sections — My products (`/store/my-products`, `inventory`), supplier catalogue, orders, analytics, mail, tasks, meetings, files, account, support, admin and core tools — with the entities each owns, the toolset that owns them and its key tools. It tells Leo to use the owning toolset first and not scan unrelated spaces, and it names ambiguous terms (product categories: the store's own in My products versus the supplier catalogue's) with the rule to ask `core.ask_user` before reading or changing. The map is generated from curated `domain/system_map_areas.py`, appends catalog toolsets the map does not know, and a composition test fails when a toolset or key tool drifts. When a turn has a cabinet surface, `domain/routing.py` offers its toolsets, core and the thread's own toolsets without filling unrelated reads; another toolset comes only through `core.load_toolset`.
 
 **Routing** combines these signals:
 
@@ -544,10 +548,12 @@ If the model needs more, `load_toolset(name)` adds the schemas for the next roun
 
 - **Reads and egress** run in parallel, at most 8 calls per round; further calls of the round are refused. Each has its own timeout, and its result is capped by `result_budget`. Errors become typed error data the model can explain; a call of a tool not offered, or with arguments its schema refuses, never runs. Calls pass a per-process bulkhead sized below the database pool, so a burst waits for a connection instead of failing for one.
 - **Writes and egress join with their cards**: writes with the Action Gateway (agent step 9a), egress in agent step 13b. An egress call made once the run's taint is external or worse is proposed as a card like a write (one card waits at a time), runs once on approval as the person, and its kept result becomes that call's answer when the epilogue resumes — its sources numbered among the run's, its text wrapped with the tool's label; an untainted run's egress call runs at once.
-- **Parallel writes keep target safety**: card proposals are prepared in model order; reversible changes Leo may make itself run concurrently up to four under the same bulkhead when their namespace, space and target keys are disjoint, while overlapping keys run in call order (`write_schedule.py`). Every call has a stable origin key so a retried round finds its stored action instead of duplicating a card or a change (ADR 0101).
+- **Parallel writes keep target safety**: card proposals are prepared in model order; reversible changes Leo may make itself run concurrently up to four under the same bulkhead when their namespace, space and target keys are disjoint, while overlapping keys run in call order (`write_schedule.py`). Every call has a stable origin key so a retried round finds its stored action instead of duplicating a card or a change (ADR 0101). Refused calls do not keep their dedupe fingerprint, and a successful read is released after a write invalidates its toolset or after a card decision, so the model can retry a refused call and re-read changed data.
+- **Bulk writes are one planned effect with per-object results**: a tool may take a list of objects and plan the whole list as one `PlannedEffect`; its card shows the count, total and composition, one approval executes it once, and its output is `core.agent_tools.bulk.BulkResult` with a per-key status, code and small detail. The action ends `partially_succeeded` when some keys failed, and Leo's action note carries the counts and failed keys (ADR 0102). `inventory.delete_category` takes `names` (up to 200) beside its single `name` form; its plan freezes unique goods and covered descendants and its execution applies the batch inside the gateway's transaction with per-key outcomes.
+- **Clarification calls pause the round**: a valid `core.ask_user` call stores an `agent_clarifications` row, emits `clarification.requested` and pauses the run; calls beside it are refused for that round with a typed `clarification_pending` error. The answer endpoint resumes the same run and replaces the waiting tool result with the answer (ADR 0102).
 - **Egress** additionally requires a card when taint ≥ external (§7.4), and is metered.
 - **Rounds:**
-  - soft limit 4: from the fifth round the prompt reminds the model to stay on task, continue unfinished stages, batch independent calls and answer only when every part is done;
+  - soft limit 4: from the fifth round the prompt reminds the model to stay on task, continue unfinished stages, batch independent reads and reversible changes, make one card-waiting call at a time and answer only when every part is done;
   - hard safety limit 100 (200 for "Think longer"): the last round has no tools. It is a runaway guard, not a per-turn task stop: a long turn continues across worker segments with its durable checkpoint (ADR 0101).
 - **`finish_reason=length`** is detected. Text is marked truncated; a tool call with truncated JSON is rejected with an error result instead of being executed with `{}` (fixes C6).
 - **External MCP tools** (`mcp`, client side):
@@ -753,7 +759,8 @@ If any check fails, the errand becomes a **new proposal** delivered to the user,
 | home PostgreSQL | `agent_tool_results` (monthly partitions) | authoritative | home | read for 30 d, partitions dropped after 2 months | — |
 | home PostgreSQL | `agent_feedback`, `agent_eval_cases` (ADR 0068 AG-D13) | authoritative | home | a rating with its answer; a case only with `improve_models` consent, erased with the rating, the consent, the thread or the account, and after 12 months | — |
 | home PostgreSQL | `agent_runs` (partitions) | authoritative telemetry: ids, model, tokens, cost, latencies, outcome, policy versions, the run's final taint (`content.injection`, for memory's admission) | home | 90 d | — |
-| home PostgreSQL | `agent_run_progress` | in-flight durable progress of a running turn: admitted terms, segment, resumed card action, JSON checkpoint (references and answers' numbers; no prompt or tool result text) | home, personal RLS | deleted with its run's end or card pause, with the thread/account; at most 2 MB | — |
+| home PostgreSQL | `agent_run_progress` | in-flight durable progress of a running turn: admitted terms, segment, resumed card action or clarification, JSON checkpoint (references and answers' numbers; no prompt or tool result text) | home, personal RLS | deleted with its run's end or card pause, with the thread/account; at most 2 MB | — |
+| home PostgreSQL | `agent_clarifications` | a `core.ask_user` question of a paused run: run/thread/call ids, question, 2–5 options, answer, taint and expiry | home, personal RLS | deleted with its thread or account; one-hour expiry | — |
 | home PostgreSQL | `agent_actions` | authoritative | home | 30 d after a terminal state; audit stays 12 months | — |
 | home PostgreSQL | `agent_audit` (partitions) | authoritative, append-only | home | 12 months | — |
 | home PostgreSQL | `memory_facts` with pgvector embeddings (ADR 0033), `memory_settings`, `memory_summaries`, `memory_refusals` (ADR 0071) | authoritative | home | user controls; forgotten or superseded → deleted after a day, a refusal's trace without text 90 d; forget all → everything at once; a fact follows its source's space, meeting or team chat (ADR 0071) | — |
@@ -964,6 +971,7 @@ Each lever has a metric (§11.3) and an eval gate on cost (§11.4).
 | `POST /v1/agent/threads/{id}/turns` → `text/event-stream` | a turn; JSON body `{text, surface, mentions[], upload_ids[], options}` plus `Idempotency-Key` (client message id) so a retried POST does not duplicate the turn; attachments uploaded first through presigned uploads |
 | `GET /v1/agent/runs/{id}/events` (SSE, `Last-Event-ID`) | resume a dropped stream (fixes C5, H3 of the client audit) |
 | `POST /v1/agent/runs/{id}/cancel` | stop |
+| `GET /v1/agent/clarifications/{id}` · `POST /v1/agent/clarifications/{id}/answer` | read a clarifying question and answer it to resume the same run (`clarification_not_found`, `clarification_not_pending`, `clarification_answer_invalid`) |
 | `GET /v1/agent/actions?status=proposed&cursor=` · `POST /v1/agent/actions/{id}/approve` · `POST /v1/agent/actions/{id}/reject` | approvals inbox and cards |
 | `GET /v1/agent/suggestions?surface=&subject=` · `POST /v1/agent/suggestions/{id}/feedback` | feed, in-context chips, feedback |
 | `GET/PUT /v1/agent/settings` | initiative level, quiet hours, channels, model, answer language, style, switches |
@@ -986,7 +994,8 @@ The full contract — turn body, refusals, page shapes — is in the [agent plan
 | `client.action` | `{navigate: {to}}` (`set_theme` dropped, ADR 0068 AG-D10) | `action{navigate,set_theme}` |
 | `action.proposed` | the action as stored, server preview, friction, taint note, `invalidates` | `action{action_proposal}` |
 | `action.updated` | id, status, per-item outcome, `invalidates` | `action_result` |
-| `run.paused` | `action_id` | — |
+| `clarification.requested` | `clarification {id, run_id, thread_id, question, options, allow_free_text, status, expires_at}` | structured clarification UI |
+| `run.paused` | `action_id` for a card, or `clarification_id` for a question | — |
 | `run.completed` | `message_id, outcome (answered · stopped), truncated?` | `done` |
 | `run.failed` | `code` (i18n key on the client) | `error` |
 

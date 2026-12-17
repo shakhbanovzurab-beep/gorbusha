@@ -12,6 +12,7 @@ from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.context import account_line, profile_core
 from gorbusha.features.agent.domain.memory_text import MemoryBlock
 from gorbusha.features.agent.infrastructure.prompts import turn_instructions
+from gorbusha.features.agent.infrastructure.system_map import SYSTEM_MAP
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 
@@ -32,7 +33,11 @@ async def profile_segment(
     )
     remembered = await memory.profile(session, payload)
     own = await personal_context(ports, session, user_id)
-    return "\n".join(part for part in (core, remembered.text, own) if part), zone, remembered
+    return (
+        "\n".join(part for part in (core, SYSTEM_MAP, remembered.text, own) if part),
+        zone,
+        remembered,
+    )
 
 
 async def _account(ports: PortDirectory, session: AsyncSession, payload: TurnPayload) -> str | None:

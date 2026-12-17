@@ -68,8 +68,10 @@ category (an empty category means uncategorized) and keyset-pages goods with `ne
 assortment over a thousand goods is read page by page. `inventory.edit_category` creates
 (optionally under a parent), renames, reparents, moves goods (including to uncategorized), sets
 markup or stock for every good in a category and its subcategories — the bulk actions freeze the
-exact goods at planning; `inventory.delete_category` deletes a category and its subcategories and
-returns all their goods to uncategorized on a card. `inventory.edit` accepts a category per good
+exact goods at planning; `inventory.delete_category` deletes one category with `name` or a batch
+with `names` (up to 200), returns all their goods to uncategorized, shows one card for the batch
+and returns a `BulkResult` with one outcome per category, including covered descendants and
+partial failures. `inventory.edit` accepts a category per good
 (empty clears it) and batches up to 100 goods; `inventory.add` files a manual item into a
 category. Category reads and writes run only for a store account, and every write goes through the
 Action Gateway's once-per-key ledger and `inventory` invalidation domain.

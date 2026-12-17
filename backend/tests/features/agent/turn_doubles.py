@@ -21,6 +21,7 @@ from gorbusha.core.ai.results import ChatDelta, ChatResult, Usage
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.agent.application.after_turn import ThreadTask
+from gorbusha.features.agent.application.clarifications import ClarificationPayload
 from gorbusha.features.agent.application.run_continuation import ContinuePayload
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.turn_task import TurnPayload
@@ -100,12 +101,22 @@ class InlineQueue:
     hold: bool = False
     sent: list[TurnPayload] = field(default_factory=list)
     continued: list[ContinuePayload] = field(default_factory=list)
+    clarifications: list[ClarificationPayload] = field(default_factory=list)
     running: list[asyncio.Task[None]] = field(default_factory=list)
     # Отправитель настоящей очереди `agent`: ход уходит в её поток Valkey и ждёт воркера.
     sender: TaskSender | None = None
 
-    async def send(self, task: TaskDeclaration[Any], payload: TurnPayload | ContinuePayload) -> str:
-        """Run the turn or continuation in the background, or send it to the real queue."""
+    async def send(
+        self,
+        task: TaskDeclaration[Any],
+        payload: TurnPayload | ContinuePayload | ClarificationPayload,
+    ) -> str:
+        """Run the turn, continuation or answered question in the background."""
+        if isinstance(payload, ClarificationPayload):
+            self.clarifications.append(payload)
+            if not self.hold and self.engine is not None:
+                self.running.append(asyncio.create_task(self.engine.resume_clarification(payload)))
+            return str(uuid.uuid4())
         if isinstance(payload, ContinuePayload):
             self.continued.append(payload)
             if not self.hold and self.engine is not None:

@@ -31,6 +31,7 @@ from pydantic import JsonValue
 from gorbusha.core.ai.requests import ToolCall
 from gorbusha.core.ai.results import Usage
 from gorbusha.features.agent.domain.budgets import DEEP_HARD_ROUNDS
+from gorbusha.features.agent.domain.pauses import PauseKind, PauseRef
 
 # Причина остановки модели, после которой ответ обрезан пределом токенов.
 LENGTH_FINISH: Final = "length"
@@ -60,11 +61,12 @@ class ModelAnswer:
 @dataclass(frozen=True, slots=True)
 class TurnAnswer:
     """How the turn stopped: the model's last answer, whether a token limit cut it, and the
-    action it paused for."""
+    action or clarification it paused for."""
 
     model: ModelAnswer
     truncated: bool
     paused: UUID | None = None
+    clarification: bool = False
 
 
 class TurnSteps(Protocol):
@@ -78,12 +80,16 @@ class TurnSteps(Protocol):
         """The next round's answer, streamed into the run's log as it is written."""
         ...
 
-    async def tools(self) -> UUID | None:
-        """Run the calls of the last answer; the action a write call proposed, if one did."""
+    async def tools(self) -> UUID | PauseRef | str | None:
+        """Run the calls of the last answer; the pause a card or a question opened."""
         ...
 
     async def resume(self, action_id: UUID) -> None:
         """After the person's decision: the conversation again, with what became of it."""
+        ...
+
+    async def resume_clarification(self, clarification_id: UUID) -> None:
+        """After the person's answer: continue the run with that answer."""
         ...
 
     def answer(self) -> ModelAnswer | None:
@@ -123,16 +129,21 @@ async def model_node(state: TurnState, runtime: Runtime[TurnContext]) -> TurnSta
 
 
 async def tools_node(state: TurnState, runtime: Runtime[TurnContext]) -> TurnState:
-    """Run the tools the model called; note the action a write call proposed."""
+    """Run the tools the model called; note the pause they opened."""
     del state
-    proposed = await runtime.context.steps.tools()
-    return {"paused": None if proposed is None else str(proposed)}
+    paused = await runtime.context.steps.tools()
+    return {"paused": None if paused is None else PauseRef.parse(paused).token}
 
 
 async def approval_node(state: TurnState, runtime: Runtime[TurnContext]) -> TurnState:
-    """Pause on the card; entered again after the decision, go on with what became of it."""
-    decided = interrupt(state.get("paused"))
-    await runtime.context.steps.resume(UUID(str(decided)))
+    """Pause on a card or a question; on resume continue with the decision or the answer."""
+    raw = state.get("paused")
+    decided = interrupt(raw)
+    ref = PauseRef.parse(raw if raw is not None else str(decided))
+    if ref.kind is PauseKind.CLARIFICATION:
+        await runtime.context.steps.resume_clarification(ref.id)
+    else:
+        await runtime.context.steps.resume(ref.id)
     return {"paused": None}
 
 
@@ -178,11 +189,11 @@ async def run_turn(
 
 
 async def resume_turn(
-    graph: TurnGraph, steps: TurnSteps, run_id: UUID, action_id: UUID
+    graph: TurnGraph, steps: TurnSteps, run_id: UUID, value: UUID | str | PauseRef
 ) -> TurnAnswer:
-    """Drive a paused turn on from its card, once its action is decided."""
+    """Drive a paused turn on from its card or its clarifying answer."""
     final = await graph.ainvoke(
-        Command(resume=str(action_id)),
+        Command(resume=PauseRef.parse(value).token),
         config={"configurable": {"thread_id": str(run_id)}, "recursion_limit": STEPS_LIMIT},
         context=TurnContext(steps),
         durability="async",
@@ -191,15 +202,20 @@ async def resume_turn(
 
 
 def stopped_at(final: dict[str, Any], steps: TurnSteps) -> TurnAnswer:
-    """How the frame stopped: answered, cut, or paused on a card."""
+    """How the frame stopped: answered, cut, or paused on a card or a question."""
     answer = steps.answer()
     if answer is None:
         message = "каркас хода закончился без ответа модели"
         raise TypeError(message)
     interrupts = final.get(INTERRUPTS) or ()
-    paused = UUID(str(interrupts[0].value)) if interrupts else None
-    truncated = paused is None and final.get("truncated") is True
-    return TurnAnswer(answer, truncated=truncated, paused=paused)
+    ref = PauseRef.parse(str(interrupts[0].value)) if interrupts else None
+    truncated = ref is None and final.get("truncated") is True
+    return TurnAnswer(
+        answer,
+        truncated=truncated,
+        paused=None if ref is None else ref.id,
+        clarification=ref is not None and ref.kind is PauseKind.CLARIFICATION,
+    )
 
 
 async def paused_terms(graph: TurnGraph, run_id: UUID) -> dict[str, JsonValue] | None:

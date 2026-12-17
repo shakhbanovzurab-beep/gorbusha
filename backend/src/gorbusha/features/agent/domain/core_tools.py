@@ -10,3 +10,4 @@ from typing import Final
 READ_RESULT: Final = "core.read_result"
 LOAD_TOOLSET: Final = "core.load_toolset"
 NAVIGATE: Final = "core.navigate"
+ASK_USER: Final = "core.ask_user"

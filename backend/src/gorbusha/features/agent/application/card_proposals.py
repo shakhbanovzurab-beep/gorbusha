@@ -186,6 +186,7 @@ class CardProposals:
             carried = await self._proposer.carry_out(
                 prepared.proposed, prepared.tool, prepared.context
             )
+        await self._work.release_reads(prepared.tool.spec.invalidates)
         self._remember_card(carried.record.id)
         if carried.record.id not in self._work.done:
             self._work.done.append(carried.record.id)
@@ -230,8 +231,7 @@ class CardProposals:
     def _opened(self, tool: AgentTool, arguments: BaseModel, *, announce: bool) -> _Opened:
         seq = self._work.open_step()
         fields: dict[str, JsonValue] = {"id": f"step-{seq}", "seq": seq, "activity": tool.spec.name}
-        detail = step_detail(tool.spec, arguments)
-        return _Opened(seq, fields, detail, self._clock(), announced=announce)
+        return _Opened(seq, fields, step_detail(tool.spec, arguments), self._clock(), announce)
 
     async def _open(self, tool: AgentTool, arguments: BaseModel) -> _Opened:
         opened = self._opened(tool, arguments, announce=False)

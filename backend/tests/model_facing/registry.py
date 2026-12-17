@@ -27,6 +27,7 @@ from gorbusha.features.agent.domain.context import CONTEXT_TEXTS
 from gorbusha.features.agent.infrastructure.autonomy_prompts import AUTONOMY_TEXTS
 from gorbusha.features.agent.infrastructure.eval_prompts import JUDGE_TEXTS
 from gorbusha.features.agent.infrastructure.prompts import PROMPT_TEXTS as AGENT_PROMPTS
+from gorbusha.features.agent.infrastructure.system_map import SYSTEM_MAP, SYSTEM_MAP_TEXTS
 from gorbusha.features.agent.infrastructure.voice_prompts import VOICE_PROMPT_TEXTS
 from gorbusha.features.analytics.channels.chart_defaults import CHART_HINTS, HINT
 from gorbusha.features.capture.infrastructure.voice_texts import VOICE_TEXTS
@@ -94,6 +95,9 @@ MODEL_FACING_SOURCES: tuple[ModelFacingSource, ...] = (
     ModelFacingSource(owner="notes", name="notes prompts", collect=lambda: NOTES_PROMPTS),
     ModelFacingSource(owner="mail", name="Leo in Mail", collect=lambda: MAIL_PROMPTS),
     ModelFacingSource(owner="agent", name="Leo's policy", collect=lambda: AGENT_PROMPTS),
+    ModelFacingSource(
+        owner="agent", name="Leo's system map", collect=lambda: (SYSTEM_MAP, *SYSTEM_MAP_TEXTS)
+    ),
     ModelFacingSource(owner="agent", name="Leo's voice", collect=lambda: VOICE_PROMPT_TEXTS),
     ModelFacingSource(owner="agent", name="Leo's own changes", collect=lambda: AUTONOMY_TEXTS),
     ModelFacingSource(

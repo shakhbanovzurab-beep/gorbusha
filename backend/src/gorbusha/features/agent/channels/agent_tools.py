@@ -9,7 +9,7 @@ so their handlers only check and echo the request.
 """
 
 import re
-from typing import Final
+from typing import Annotated, Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -20,6 +20,13 @@ from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.domain import core_tools as tool_names
 from gorbusha.features.agent.domain.cabinet_pages import PAGE_LIST, is_cabinet_page
+from gorbusha.features.agent.domain.clarifications import (
+    ANSWER_MAX,
+    OPTION_MAX,
+    OPTIONS_MAX,
+    OPTIONS_MIN,
+    QUESTION_MAX,
+)
 from gorbusha.features.agent.domain.context import PATH_MAX, clean_path
 
 TOOLSET_NAME_MAX: Final = 40
@@ -89,6 +96,28 @@ class NavigateOutput(BaseModel):
     to: str = Field(description="The path the web app opens.")
 
 
+class AskUserInput(Strict):
+    """A short clarifying question with concrete options."""
+
+    question: str = Field(
+        min_length=1,
+        max_length=QUESTION_MAX,
+        description="A short question in the person's language.",
+    )
+    options: list[Annotated[str, Field(min_length=1, max_length=OPTION_MAX)]] = Field(
+        min_length=OPTIONS_MIN, max_length=OPTIONS_MAX, description="Concrete short answers."
+    )
+    allow_free_text: bool = Field(
+        default=True, description="Whether free-form answers are allowed."
+    )
+
+
+class AskUserOutput(BaseModel):
+    """The person's answer to the clarifying question."""
+
+    answer: str = Field(max_length=ANSWER_MAX, description="The person's answer.")
+
+
 READ_RESULT: Final = ToolSpec(
     name=tool_names.READ_RESULT,
     toolset="core",
@@ -126,7 +155,21 @@ NAVIGATE: Final = ToolSpec(
     result_budget=200,
     step_detail="to",
 )
-CORE_TOOLS: Final = (READ_RESULT, LOAD_TOOLSET, NAVIGATE)
+ASK_USER: Final = ToolSpec(
+    name=tool_names.ASK_USER,
+    toolset="core",
+    description=(
+        "Ask a short clarifying question with 2-5 concrete options when the request is "
+        "ambiguous; the run pauses until the person answers, then continues with that answer."
+    ),
+    input=AskUserInput,
+    output=AskUserOutput,
+    effect=ToolEffect.READ,
+    result_budget=300,
+    step_detail="question",
+    mcp=False,
+)
+CORE_TOOLS: Final = (READ_RESULT, LOAD_TOOLSET, NAVIGATE, ASK_USER)
 
 
 def core_tools(pages: ResultPages) -> tuple[AgentTool, ...]:
@@ -164,8 +207,13 @@ def core_tools(pages: ResultPages) -> tuple[AgentTool, ...]:
             return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="to")
         return ToolResult(NavigateOutput(to=path if not query else f"{path}?{query}"))
 
+    async def ask_user(arguments: AskUserInput, context: ToolContext) -> ToolResult[AskUserOutput]:
+        del arguments, context
+        return ToolResult.failed(ToolErrorCode.UNAVAILABLE)
+
     return (
         ReadTool(READ_RESULT, read_result),
         ReadTool(LOAD_TOOLSET, load_toolset),
         ReadTool(NAVIGATE, navigate),
+        ReadTool(ASK_USER, ask_user),
     )

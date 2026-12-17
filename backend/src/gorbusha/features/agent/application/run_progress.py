@@ -35,6 +35,7 @@ class ProgressClaim:
     payload: TurnPayload
     segment: int
     resumed_action_id: UUID | None
+    resumed_clarification_id: UUID | None
     checkpoint: Checkpoint
 
 
@@ -56,6 +57,7 @@ class RunProgressStore:
         *,
         segment: int = 0,
         resumed_action_id: UUID | None = None,
+        resumed_clarification_id: UUID | None = None,
     ) -> None:
         """Insert the row in the caller's transaction (admission or a card's resume)."""
         session.add(
@@ -68,6 +70,7 @@ class RunProgressStore:
                 terms=payload.model_dump(mode="json"),
                 checkpoint={},
                 resumed_action_id=resumed_action_id,
+                resumed_clarification_id=resumed_clarification_id,
                 updated_at=self._now(),
             )
         )
@@ -90,6 +93,7 @@ class RunProgressStore:
                         PROGRESS.terms,
                         PROGRESS.checkpoint,
                         PROGRESS.resumed_action_id,
+                        PROGRESS.resumed_clarification_id,
                         PROGRESS.segment,
                     )
                 )
@@ -98,7 +102,13 @@ class RunProgressStore:
             return None
         payload = TurnPayload.model_validate(row.terms)
         checkpoint = Checkpoint.model_validate(row.checkpoint or {})
-        return ProgressClaim(payload, int(row.segment), row.resumed_action_id, checkpoint)
+        return ProgressClaim(
+            payload,
+            int(row.segment),
+            row.resumed_action_id,
+            row.resumed_clarification_id,
+            checkpoint,
+        )
 
     async def save(self, run_id: UUID, user_id: UUID, segment: int, checkpoint: Checkpoint) -> bool:
         """Rewrite the checkpoint if this segment still owns the row; whether it did."""

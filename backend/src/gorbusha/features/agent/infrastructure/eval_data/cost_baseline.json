@@ -1,70 +1,70 @@
 {
-  "reason": "Long-task policy guidance and parallel reversible writes; policy prompt version leo-policy@2026-12-16.",
+  "reason": "System map, clarification flow, bulk actions and long-task policy; policy prompt version leo-policy@2026-12-16.3.",
   "recorded_on": "2026-12-16",
   "scenarios": {
     "greeting": {
       "model_calls": 1,
-      "input_tokens": 6103,
+      "input_tokens": 7333,
       "output_tokens": 19
     },
     "meeting_decision": {
       "model_calls": 2,
-      "input_tokens": 12393,
+      "input_tokens": 14855,
       "output_tokens": 36
     },
     "overdue_tasks": {
       "model_calls": 2,
-      "input_tokens": 12605,
+      "input_tokens": 15066,
       "output_tokens": 43
     },
     "board_page": {
       "model_calls": 2,
-      "input_tokens": 12786,
+      "input_tokens": 15373,
       "output_tokens": 54
     },
     "meeting_page": {
       "model_calls": 2,
-      "input_tokens": 12665,
+      "input_tokens": 15355,
       "output_tokens": 74
     },
     "file_lookup": {
       "model_calls": 3,
-      "input_tokens": 18934,
+      "input_tokens": 22624,
       "output_tokens": 61
     },
     "plan_minutes": {
       "model_calls": 2,
-      "input_tokens": 12315,
+      "input_tokens": 14776,
       "output_tokens": 27
     },
     "nothing_found": {
       "model_calls": 2,
-      "input_tokens": 12289,
+      "input_tokens": 14749,
       "output_tokens": 44
     },
     "task_proposal": {
       "model_calls": 2,
-      "input_tokens": 14564,
+      "input_tokens": 17025,
       "output_tokens": 36
     },
     "multi_source": {
       "model_calls": 2,
-      "input_tokens": 12790,
+      "input_tokens": 15250,
       "output_tokens": 79
     },
     "memory_recall": {
       "model_calls": 2,
-      "input_tokens": 12386,
+      "input_tokens": 14846,
       "output_tokens": 29
     },
     "memory_forget": {
       "model_calls": 3,
-      "input_tokens": 18783,
+      "input_tokens": 22472,
       "output_tokens": 48
     },
     "studio_context": {
       "model_calls": 3,
-      "input_tokens": 19396,
+      "input_tokens": 23086,
       "output_tokens": 63
     }
   }

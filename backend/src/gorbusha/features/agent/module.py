@@ -28,6 +28,7 @@ from gorbusha.features.agent.application.action_decisions import ActionDecisions
 from gorbusha.features.agent.application.action_inbox import ActionInbox
 from gorbusha.features.agent.application.after_turn import AfterTurn
 from gorbusha.features.agent.application.case_care import CasePurge
+from gorbusha.features.agent.application.clarifications import Clarifications
 from gorbusha.features.agent.application.departures import Departures
 from gorbusha.features.agent.application.feedback import Feedback
 from gorbusha.features.agent.application.fleet_presence import present_in_fleet
@@ -69,6 +70,7 @@ from gorbusha.features.agent.assembly import (
 from gorbusha.features.agent.channels.agent_tools import CORE_TOOLS
 from gorbusha.features.agent.channels.http.actions import build_actions_router
 from gorbusha.features.agent.channels.http.callers import operator_mount, person_mount
+from gorbusha.features.agent.channels.http.clarifications import build_clarifications_router
 from gorbusha.features.agent.channels.http.feedback import build_feedback_router
 from gorbusha.features.agent.channels.http.images import build_images_router
 from gorbusha.features.agent.channels.http.native_proxy import build_native_proxy_router
@@ -86,6 +88,7 @@ from gorbusha.features.agent.contracts import ACTION_PROPOSALS, SKILL_READER
 from gorbusha.features.agent.contracts.events import SkillRemoved, TurnCompleted
 from gorbusha.features.agent.contracts.memory import PERSON_WORDS
 from gorbusha.features.agent.contracts.voice import VOICE_TURNS
+from gorbusha.features.agent.infrastructure.clarification_records import CLARIFICATION_MODELS
 from gorbusha.features.agent.infrastructure.feedback_metrics import FeedbackMetrics
 from gorbusha.features.agent.infrastructure.fleet import Fleet
 from gorbusha.features.agent.infrastructure.github_skills import github_client
@@ -112,16 +115,17 @@ TRACER_NAME = "gorbusha.agent"
 
 def tool_parts(
     services: CoreServices, tracer: Tracer
-) -> tuple[ToolParts, ResultPages, ActionCards]:
-    """A run's tools: stored results, sources, the bulkhead, their metrics and the cards."""
+) -> tuple[ToolParts, ResultPages, ActionCards, Clarifications]:
+    """A run's tools: stored results, sources, the bulkhead, metrics, cards and questions."""
     ports = services.ports
     pages = ResultPages(services.transactions, ports)
     cards = ActionCards(services.agent_tools, ports)
+    clarifications = Clarifications(services.transactions, services.tasks)
     tools = ToolParts(
         pages, RunSources(services.transactions, ports), tool_bulkhead(services.role),
-        ToolMetrics(services.registry), tracer, card_proposer(services, cards),
+        ToolMetrics(services.registry), tracer, card_proposer(services, cards), clarifications,
     )  # fmt: skip
-    return tools, pages, cards
+    return tools, pages, cards, clarifications
 
 
 def context_builder(services: CoreServices, ports: PortDirectory) -> ContextBuilder:
@@ -144,7 +148,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     skill_clients = (github_client(settings.github_token()), directory_client())
     tracer = services.tracer_provider.get_tracer(TRACER_NAME)
     metrics, context = RunMetrics(services.registry), context_builder(services, ports)
-    tools, pages, cards = tool_parts(services, tracer)
+    tools, pages, cards, clarifications = tool_parts(services, tracer)
     routing, frames = TurnRouting(ToolRegistry(services.agent_tools), ports), TurnSaver(valkey)
     engine = RunEngine(
         EngineParts(
@@ -181,7 +185,8 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             http_routers=(
                 build_settings_router(preferences, ports),
                 *_conversations(
-                    ((threads, history), (starter, streams), (decisions, inbox)), ports
+                    ((threads, history), (starter, streams), (decisions, inbox), clarifications),
+                    ports,
                 ),
                 build_feedback_router(feedback, ports),
                 build_native_proxy_router(native_proxy(services, settings), ports),
@@ -210,13 +215,15 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
 
 def _conversations(
     parts: tuple[
-        tuple[Threads, History], tuple[TurnStarter, RunStreams], tuple[ActionDecisions, ActionInbox]
+        tuple[Threads, History],
+        tuple[TurnStarter, RunStreams],
+        tuple[ActionDecisions, ActionInbox],
+        Clarifications,
     ],
     ports: PortDirectory,
 ) -> tuple[APIRouter, ...]:
-    """Threads, turns and cards, for a person by bearer token and for the operator by the admin's
-    session (AG-D5, ADR 0098 LO-D6)."""
-    threads, turns, actions = parts
+    """Threads, turns, cards and questions for a person and for the operator."""
+    threads, turns, actions, clarifications = parts
     return tuple(
         router
         for mount in (person_mount(ports), operator_mount(ports))
@@ -224,6 +231,7 @@ def _conversations(
             build_threads_router(threads, mount),
             build_turns_router(turns, mount),
             build_actions_router(actions, mount),
+            build_clarifications_router(clarifications, mount),
         )
     )
 
@@ -231,7 +239,7 @@ def _conversations(
 AGENT = FeatureModule(
     name="agent",
     build=build,
-    models=(*THREAD_MODELS, *RUN_MODELS, *PERSON_MODELS, *IMAGE_MODELS),
+    models=(*THREAD_MODELS, *RUN_MODELS, *PERSON_MODELS, *IMAGE_MODELS, *CLARIFICATION_MODELS),
     events=(TurnCompleted, SkillRemoved),
     settings=(AgentSettings,),
     production_checks=(agent_model_set,),

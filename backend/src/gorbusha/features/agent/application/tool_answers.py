@@ -5,6 +5,7 @@ text: the tools' own error texts, the agent's refusals and the digest's note. A 
 budget becomes a digest naming its `result_ref`; a step shows the one argument its tool names.
 """
 
+import json
 from typing import Any, Final
 from uuid import UUID
 
@@ -19,6 +20,7 @@ from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.digests import compact, digest
 from gorbusha.features.agent.infrastructure.autonomy_prompts import DONE, NOT_DONE, UNKNOWN
 from gorbusha.features.agent.infrastructure.prompts import (
+    CLARIFICATION_PENDING,
     CUT_RESULT,
     DUPLICATE_CALL,
     ONE_CHANGE,
@@ -42,6 +44,18 @@ def refusal_content(code: str, text: str) -> str:
 def duplicate_content() -> str:
     """The answer to a call whose exact tool and arguments already ran in this turn."""
     return refusal_content("duplicate_call", DUPLICATE_CALL)
+
+
+def answer_refused(content: str) -> bool:
+    """Whether a tool answer is a typed error or refusal, so the call kept no effect."""
+    try:
+        value = json.loads(content)
+    except ValueError:
+        return False
+    if not isinstance(value, dict) or set(value) != {"error"}:
+        return False
+    error = value["error"]
+    return isinstance(error, dict) and isinstance(error.get("code"), str)
 
 
 def digest_content(value: JsonValue, budget: int, ref: UUID, cites: list[JsonValue]) -> str:
@@ -78,6 +92,11 @@ def named(call: ToolCall, round_number: int, index: int) -> ToolCall:
 def one_change() -> str:
     """The refusal of a second card call while one card waits."""
     return refusal_content(ONE_CHANGE_CODE, ONE_CHANGE)
+
+
+def clarification_pending() -> str:
+    """The refusal of calls beside a clarifying question that pauses the run."""
+    return refusal_content("clarification_pending", CLARIFICATION_PENDING)
 
 
 def read_back(carried: Carried) -> str:

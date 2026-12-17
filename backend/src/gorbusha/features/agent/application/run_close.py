@@ -24,8 +24,10 @@ from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.features.agent.application.run_resumption import ResumePayload
 from gorbusha.features.agent.application.turn_task import RunEmitter
 from gorbusha.features.agent.contracts.events import TurnCompleted
+from gorbusha.features.agent.domain.clarifications import ClarificationStatus
 from gorbusha.features.agent.domain.endings import closed
 from gorbusha.features.agent.domain.runs import CloseReason, RunStatus
+from gorbusha.features.agent.infrastructure.clarification_records import AgentClarificationRecord
 from gorbusha.features.agent.infrastructure.run_log import RunLog
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
 from gorbusha.features.agent.infrastructure.thread_records import AgentThreadRecord
@@ -37,6 +39,14 @@ log = structlog.stdlib.get_logger(__name__)
 
 async def close_for_new_turn(session: AsyncSession, thread_id: UUID, now: datetime) -> list[UUID]:
     """In a new turn's first transaction: the thread's paused runs end; their ids."""
+    await session.execute(
+        update(AgentClarificationRecord)
+        .where(
+            AgentClarificationRecord.thread_id == thread_id,
+            AgentClarificationRecord.status == ClarificationStatus.PROPOSED.value,
+        )
+        .values(status=ClarificationStatus.SUPERSEDED.value, updated_at=now)
+    )
     closed_runs = await session.scalars(
         update(RUN)
         .where(RUN.thread_id == thread_id, RUN.status == RunStatus.PAUSED.value)
@@ -82,18 +92,22 @@ class RunCloser:
 
     async def lose(self, resume: ResumePayload) -> None:
         """A resume that cannot happen: the run closes without its epilogue, its log ends."""
-        scope = TenancyScope(resume.user_id)
+        await self.lose_paused(resume.user_id, resume.run_id, resume.thread_id)
+
+    async def lose_paused(self, user_id: UUID | None, run_id: UUID, thread_id: UUID) -> None:
+        """Close a paused run whose resume cannot happen and forget its frame."""
+        scope = TenancyScope(user_id)
         async with self._transactions.begin(scope) as session:
             thread = await session.scalar(
-                select(AgentThreadRecord).where(AgentThreadRecord.id == resume.thread_id)
+                select(AgentThreadRecord).where(AgentThreadRecord.id == thread_id)
             )
             won = thread is not None and await self.close(
-                session, (resume.run_id, thread), CloseReason.CHECKPOINT_LOST
+                session, (run_id, thread), CloseReason.CHECKPOINT_LOST
             )
         if won:
-            await self.ended(resume.run_id, CloseReason.CHECKPOINT_LOST)
+            await self.ended(run_id, CloseReason.CHECKPOINT_LOST)
         else:
-            await self._frames.forget(resume.run_id)
+            await self._frames.forget(run_id)
 
     async def ended(self, run_id: UUID, reason: CloseReason, note_id: UUID | None = None) -> None:
         """After the commit: the run's end on its log — a log gone with its hour stays gone —

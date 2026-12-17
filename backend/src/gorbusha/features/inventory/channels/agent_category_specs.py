@@ -10,9 +10,13 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Final, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
+from gorbusha.core.agent_tools.bulk import BulkResult
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
+from gorbusha.features.inventory.channels.agent_category_bulk_words import (
+    DELETE_CATEGORIES_WORDING,
+)
 from gorbusha.features.inventory.channels.agent_category_words import (
     CATEGORY_WORDING,
     DELETE_WORDING,
@@ -103,16 +107,35 @@ class CategoryChanged(BaseModel):
 
 
 class DeleteCategory(Strict):
-    """The category to delete."""
+    """One category by name, or a list of categories deleted together."""
 
-    name: str = Field(min_length=1, max_length=120, description="The category name to delete.")
+    name: str | None = Field(
+        default=None, min_length=1, max_length=120, description="The one category name to delete."
+    )
+    names: list[str] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=200,
+        description=(
+            "Category names to delete in one bulk operation, each with its subcategories; "
+            "use this instead of name for more than one category."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def one_form(self) -> DeleteCategory:
+        """Either one name or a names array, never both, never neither."""
+        if (self.name is None) == (self.names is None):
+            message = "give either name or names"
+            raise ValueError(message)
+        return self
 
 
-class CategoryDeleted(BaseModel):
-    """What deleting a category did."""
+class CategoryDeleted(BulkResult):
+    """What deleting one or many categories did, with one result per category."""
 
-    name: str = Field(description="The deleted category.")
-    goods: int = Field(description="How many goods moved to uncategorized.")
+    name: str = Field(description="The deleted category; empty for a bulk operation.")
+    goods: int = Field(description="How many goods moved to uncategorized in total.")
 
 
 CATEGORIES: Final = ToolSpec(
@@ -154,16 +177,16 @@ DELETE_CATEGORY: Final = ToolSpec(
     name="inventory.delete_category",
     toolset=TOOLSET,
     description=(
-        "Delete a store product category and all its subcategories, moving all their goods to "
-        "uncategorized. The category names disappear; this cannot be undone, so it waits for "
-        "the person's card."
+        "Delete one store product category with name, or many with names in one bulk operation; "
+        "all subcategories are deleted and their goods moved to uncategorized. One card covers "
+        "the whole batch; the answer lists every category's outcome. This cannot be undone."
     ),
     input=DeleteCategory,
     output=CategoryDeleted,
     effect=ToolEffect.WRITE,
     reversibility=Reversibility.IRREVERSIBLE,
     invalidates=("inventory",),
-    result_budget=400,
-    timeout=timedelta(seconds=30),
-    previews=(DELETE_WORDING,),
+    result_budget=2_000,
+    timeout=timedelta(seconds=60),
+    previews=(DELETE_WORDING, DELETE_CATEGORIES_WORDING),
 )

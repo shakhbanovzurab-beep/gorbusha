@@ -7,10 +7,12 @@ execution cannot diverge. A category delete is irreversible and waits for a card
 category's subtree goods to uncategorized. Every change goes through the gateway's ledger.
 """
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
 from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool, WriteTool
+from gorbusha.core.agent_tools.bulk import BulkItemResult
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import (
     PlannedEffect,
@@ -25,7 +27,9 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.bulk_products import BulkEdit
 from gorbusha.features.inventory.application.categories import StoreCategories
+from gorbusha.features.inventory.application.category_delete_batch import delete_many
 from gorbusha.features.inventory.application.products import StoreProducts
+from gorbusha.features.inventory.channels.agent_category_bulk_plan import plan_delete_many
 from gorbusha.features.inventory.channels.agent_category_cards import (
     failure,
 )
@@ -169,6 +173,8 @@ class _Categories:
         org = await store_org(self._transactions, self._ports, context)
         if org is None:
             return ToolError(ToolErrorCode.FORBIDDEN)
+        if arguments.names is not None:
+            return await plan_delete_many(org, arguments, self._categories)
         return await plan_category_delete(org, arguments, self._categories)
 
     @staticmethod
@@ -182,16 +188,56 @@ class _Categories:
         org = await store_org(self._transactions, self._ports, context)
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        name = str(planned.data["name"])
+        name = str(planned.data.get("name") or "")
+        entries = planned.data.get("entries")
+        bulk = bool(planned.data.get("bulk"))
+        rows = (
+            [dict(item) for item in entries if isinstance(item, dict)]
+            if isinstance(entries, list)
+            else []
+        )
         try:
             async with self._transactions.begin(context.scope) as session:
 
                 async def effect() -> CategoryDeleted:
+                    if bulk:
+                        outcomes = await delete_many(session, org, rows, datetime.now(UTC))
+                        items = [
+                            BulkItemResult(
+                                key=item.name,
+                                status="failed" if item.code else "succeeded",
+                                code=item.code,
+                                detail={"goods": item.goods}
+                                | ({"covered_by": item.covered_by} if item.covered_by else {}),
+                            )
+                            for item in outcomes
+                        ]
+                        succeeded = sum(1 for item in outcomes if item.code is None)
+                        return CategoryDeleted(
+                            name="",
+                            goods=sum(item.goods for item in outcomes if item.code is None),
+                            requested=len(outcomes),
+                            succeeded=succeeded,
+                            failed=len(outcomes) - succeeded,
+                            items=items,
+                        )
                     moved = await self._categories.delete(org, name)
-                    return CategoryDeleted(name=name, goods=moved)
+                    return CategoryDeleted(
+                        name=name,
+                        goods=moved,
+                        requested=1,
+                        succeeded=1,
+                        failed=0,
+                        items=[
+                            BulkItemResult(key=name, status="succeeded", detail={"goods": moved})
+                        ],
+                    )
 
                 outcome = await self._items.once(
-                    session, (key, DELETE_CATEGORY.name, 1), CategoryDeleted, effect
+                    session,
+                    (key, DELETE_CATEGORY.name, len(rows) if bulk else 1),
+                    CategoryDeleted,
+                    effect,
                 )
         except AppError as error:
             code, field = failure(error)

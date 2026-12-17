@@ -32,6 +32,7 @@ class EventKind(StrEnum):
     CLIENT_ACTION = "client.action"
     ACTION_PROPOSED = "action.proposed"
     ACTION_UPDATED = "action.updated"
+    CLARIFICATION_REQUESTED = "clarification.requested"
     RUN_PAUSED = "run.paused"
     RUN_COMPLETED = "run.completed"
     RUN_FAILED = "run.failed"

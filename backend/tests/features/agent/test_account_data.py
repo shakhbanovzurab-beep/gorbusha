@@ -117,7 +117,7 @@ async def test_export_and_erasure_cover_every_row_and_live_key(
         "agent_threads.jsonl", "agent_messages.jsonl", "agent_tool_results.jsonl",
         "agent_actions.jsonl", "agent_settings.jsonl", "agent_skills.jsonl",
         "agent_feedback.jsonl", "agent_eval_cases.jsonl", "agent_images.jsonl",
-        "agent_run_progress.jsonl",
+        "agent_run_progress.jsonl", "agent_clarifications.jsonl",
     }  # fmt: skip
     assert b"assistant words" in exported["agent_messages.jsonl"]
     # Прогоны — числа и коды: истекают сами, со стиранием не уходят.

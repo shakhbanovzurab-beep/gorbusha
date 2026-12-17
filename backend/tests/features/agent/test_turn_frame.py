@@ -61,6 +61,9 @@ class Steps:
     async def resume(self, action_id: UUID) -> None:
         self.order.append(f"resume:{action_id}")
 
+    async def resume_clarification(self, clarification_id: UUID) -> None:
+        self.order.append(f"clarify:{clarification_id}")
+
     def answer(self) -> ModelAnswer | None:
         return self.answers[-1] if self.answers else None
 

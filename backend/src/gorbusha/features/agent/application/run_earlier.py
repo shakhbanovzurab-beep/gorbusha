@@ -19,8 +19,9 @@ from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
 from gorbusha.core.ai.requests import ChatMessage, Role, TextPart, ToolCall
 from gorbusha.features.agent.application.history_text import said
-from gorbusha.features.agent.application.run_context import text_message
+from gorbusha.features.agent.application.run_context import text_message, text_of
 from gorbusha.features.agent.application.run_work import EarlierWork, Step
+from gorbusha.features.agent.application.tool_answers import answer_refused
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.threads import MessageRole
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord, AgentRunRecord
@@ -31,16 +32,22 @@ MESSAGE = AgentMessageRecord
 RESUMED_ROLES = (MessageRole.ASSISTANT.value, MessageRole.TOOL.value, MessageRole.SERVER.value)
 
 
-async def earlier_work(session: AsyncSession, payload: TurnPayload, action_id: UUID) -> EarlierWork:
+async def earlier_work(
+    session: AsyncSession, payload: TurnPayload, action_id: UUID | None = None
+) -> EarlierWork:
     """The run's past as its person reads it."""
     run = await session.scalar(
         select(AgentRunRecord).where(
             AgentRunRecord.id == payload.run_id, AgentRunRecord.user_id == payload.user_id
         )
     )
-    action = await session.scalar(
-        select(AgentActionRecord).where(
-            AgentActionRecord.id == action_id, AgentActionRecord.user_id == payload.user_id
+    action = (
+        None
+        if action_id is None
+        else await session.scalar(
+            select(AgentActionRecord).where(
+                AgentActionRecord.id == action_id, AgentActionRecord.user_id == payload.user_id
+            )
         )
     )
     rows = list(
@@ -58,10 +65,18 @@ async def earlier_work(session: AsyncSession, payload: TurnPayload, action_id: U
     messages = tuple(
         message for row in rows if row.id != payload.reply_id and (message := read_again(row))
     )
+    refused = frozenset(
+        message.tool_call_id
+        for message in messages
+        if message.role is Role.TOOL
+        and message.tool_call_id is not None
+        and answer_refused(text_of(message))
+    )
     reply = next((row for row in rows if row.id == payload.reply_id), None)
     return replace(
-        answer_so_far(reply), messages=messages, **run_counts(run), **reached_taint(action)
-    )
+        answer_so_far(reply), messages=messages, refused_calls=refused, **run_counts(run),
+        **reached_taint(action),
+    )  # fmt: skip
 
 
 def answer_so_far(reply: AgentMessageRecord | None) -> EarlierWork:

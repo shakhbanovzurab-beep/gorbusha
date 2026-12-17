@@ -74,7 +74,9 @@ def route(facts: RouteFacts, ranked: Sequence[str] = ()) -> Route:
     whole = {toolset.name for toolset in allowed if toolset.name in wanted(facts)}
     reading = [toolset.name for toolset in allowed if toolset.name in facts.recent - whole]
     room = facts.cap - used_room(allowed, whole, reading)
-    filling = by_rank(allowed, ranked)
+    # На странице раздела открываются его наборы, core и наборы этого треда: остальные
+    # модель загружает сама, если задача выходит за раздел, вместо сканирования всего.
+    filling = [] if facts.surface else by_rank(allowed, ranked)
     room = fill_reads(filling, (whole, reading), room)
     add_writes(filling, (whole, reading), room)
     order = [toolset.name for toolset in allowed]

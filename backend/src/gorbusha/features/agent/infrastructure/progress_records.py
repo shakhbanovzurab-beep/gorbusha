@@ -37,4 +37,6 @@ class AgentRunProgressRecord(ModelBase):
     checkpoint: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="'{}'::jsonb")
     # Решение по карточке, продолжение эпилога которого ещё идёт; None для обычного хода.
     resumed_action_id: Mapped[UUID | None] = mapped_column(Uuid)
+    # Ответ на уточняющий вопрос, с которого продолжается ход; None для остальных.
+    resumed_clarification_id: Mapped[UUID | None] = mapped_column(Uuid)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

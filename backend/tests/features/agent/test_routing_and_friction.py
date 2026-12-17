@@ -49,7 +49,7 @@ def test_routing_offers_only_what_the_person_may_use_and_names_the_rest(
         assert sum(size[name] for name in chosen.selected) <= facts.cap
 
 
-def test_core_and_the_page_come_first_and_others_fill_the_room_in_order() -> None:
+def test_a_page_keeps_unrelated_toolsets_deferred_and_offers_only_its_own() -> None:
     facts = RouteFacts(
         (
             ToolsetFacts("core", 600),
@@ -64,8 +64,9 @@ def test_core_and_the_page_come_first_and_others_fill_the_room_in_order() -> Non
 
     chosen = route(facts)
 
-    assert chosen.selected == ("core", "notes", "tasks", "account")
-    assert chosen.deferred == ("files",)
+    assert chosen.selected == ("core", "tasks")
+    assert chosen.reading == ()
+    assert chosen.deferred == ("notes", "files", "account")
 
 
 def test_sticky_toolsets_are_the_last_three_turns() -> None:
