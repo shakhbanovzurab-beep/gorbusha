@@ -37,19 +37,19 @@ export const storePanelRoutes: RouteObject[] = [
       { path: "meetings", loader: meetings, ...page(() => import("../pages/store/meetings")) },
       {
         path: "meetings/notes/:id",
-        loader: meetings,
         ...pageWithData(
           () => import("../pages/user/note-loader"),
           () => import("../pages/user/note"),
+          meetings,
         ),
       },
       redirectRoute("notes", "/store/meetings?view=notes"),
       {
         path: "notes/:id",
-        loader: meetings,
         ...pageWithData(
           () => import("../pages/user/note-loader"),
           () => import("../pages/user/note"),
+          meetings,
         ),
       },
       { path: "calendar", loader: calendar, ...page(() => import("../pages/store/calendar")) },

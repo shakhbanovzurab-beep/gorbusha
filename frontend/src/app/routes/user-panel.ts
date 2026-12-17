@@ -45,19 +45,19 @@ export const userPanelRoutes: RouteObject[] = [
       { path: "meetings", loader: meetings, ...page(() => import("../pages/user/meetings")) },
       {
         path: "meetings/notes/:id",
-        loader: meetings,
         ...pageWithData(
           () => import("../pages/user/note-loader"),
           () => import("../pages/user/note"),
+          meetings,
         ),
       },
       redirectRoute("notes", "/app/meetings?view=notes"),
       {
         path: "notes/:id",
-        loader: meetings,
         ...pageWithData(
           () => import("../pages/user/note-loader"),
           () => import("../pages/user/note"),
+          meetings,
         ),
       },
       { path: "messages", ...page(() => import("../pages/user/messages")) },
