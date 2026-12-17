@@ -1,5 +1,6 @@
 """A call's meeting card at its end, and its channel transcription without swallowing failures."""
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -31,7 +32,7 @@ from gorbusha.features.notes.application.call_recordings import (
     CallRecordings,
     CallRecordingTask,
 )
-from gorbusha.features.notes.application.import_rows import open_import
+from gorbusha.features.notes.application.import_rows import open_import, reserve_call_import
 from gorbusha.features.notes.application.run_recovery import RunRecovery
 from gorbusha.features.notes.channels.subscriptions import subscriptions
 from gorbusha.features.notes.domain.recordings import ChannelAudio
@@ -166,6 +167,40 @@ async def test_the_card_opens_at_room_end_and_intake_waits_for_the_audio(
         assert [channel["object_key"] for channel in bound.channels] == [key]
         assert bound.audio_expires_at is not None
     assert [(expected[1], expected[2]) for expected in kicks.calls] == [(run.id, Stage.INTAKE)]
+
+
+async def test_a_ready_event_racing_the_reservation_binds_the_one_meeting_and_run(
+    recording_bench: RecordingBench, tmp_path: Path
+) -> None:
+    owner, recording_id = uuid.uuid4(), uuid.uuid4()
+    body = ogg(tmp_path / "channel.ogg")
+    key = f"transient/meetings/{recording_id}/channels/TR_call.ogg"
+    await recording_bench.storage.put(key, body, content_type="audio/ogg")
+    ports = PortDirectory()
+    ports.install([RECORDING_CHANNELS.bind(Channels((ready_channel(key, len(body)),)))])
+    kicks = Kicks()
+    calls = CallRecordings(recording_bench.db.transactions, (ports, kicks))
+    at = recording_bench.clock.now
+    ready = CallRecordingTask(
+        user_id=owner, recording_id=recording_id, ready=True,
+        occurred_at=at + timedelta(seconds=1), seconds=120,
+    )  # fmt: skip
+
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
+        reserved = await reserve_call_import(session, owner, recording_id, at, 120)
+        completing = asyncio.create_task(calls.open(ready))
+        await asyncio.sleep(0.2)
+    await completing
+
+    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
+        meetings = (await session.scalars(select(MeetingRecord.id))).all()
+        runs = (await session.scalars(select(RunRecord))).all()
+    assert meetings == [reserved.meeting_id]
+    assert [run.id for run in runs] == [reserved.run_id]
+    assert runs[0].idempotency_key == f"import:{recording_id}"
+    assert [channel["object_key"] for channel in runs[0].channels] == [key]
+    assert runs[0].audio_expires_at is not None
+    assert [(call[1], call[2]) for call in kicks.calls] == [(reserved.run_id, Stage.INTAKE)]
 
 
 async def test_a_channel_is_transcribed_and_a_broken_storage_read_is_retried(

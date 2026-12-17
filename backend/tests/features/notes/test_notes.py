@@ -5,6 +5,7 @@ from datetime import UTC, date, timedelta
 from http import HTTPStatus
 
 from gorbusha.features.notes.application.pipeline import StageWork
+from gorbusha.features.notes.application.write_up_stage import TITLE_TOKENS
 from gorbusha.features.notes.domain.runs import RunSource, RunState, Stage
 from gorbusha.features.notes.domain.transcript_text import numbered, rendered
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
@@ -97,6 +98,8 @@ async def test_leo_names_the_meeting_with_its_moment_unless_a_person_renamed_it(
     assert record.title_source == "model"
     assert notes.map is not None
     assert notes.map["label"] == record.title
+    [title] = notes_bench.model.of("title")
+    assert (title.max_tokens, title.reasoning) == (TITLE_TOKENS, {"enabled": False})
 
     renamed = await notes_bench.meeting(LAUNCH_LINES)
     async with notes_bench.db.transactions.begin(renamed.scope) as session:

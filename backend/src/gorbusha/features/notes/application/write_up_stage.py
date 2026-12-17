@@ -22,6 +22,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.ai.requests import ReasoningEffort
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.ports.directory import PortDirectory
@@ -77,7 +78,7 @@ from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from gorbusha.features.notes.infrastructure.transcript_archive import TranscriptArchive
 
 SUMMARY_TOKENS: Final = 800
-TITLE_TOKENS: Final = 64
+TITLE_TOKENS: Final = 256
 INITIAL_TITLE: Final = "initial"
 MODEL_TITLE: Final = "model"
 log = structlog.stdlib.get_logger(__name__)
@@ -208,12 +209,9 @@ class WriteUpStage:
         if summary:
             parts.append(f"{TITLE_SUMMARY_HEADER}\n{summary}")
         question = Question(
-            NotesCall.TITLE,
-            2,
-            draft.studio.styled(TITLE_INSTRUCTIONS),
-            "\n\n".join(parts),
-            TITLE_TOKENS,
-        )
+            NotesCall.TITLE, 2, draft.studio.styled(TITLE_INSTRUCTIONS),
+            "\n\n".join(parts), TITLE_TOKENS, reasoning=ReasoningEffort.NONE,
+        )  # fmt: skip
         answer = await self._model.ask(
             work, question, TitleAnswer, consent=True, studio=draft.studio
         )

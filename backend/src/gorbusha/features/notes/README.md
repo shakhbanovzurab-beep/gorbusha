@@ -44,7 +44,7 @@ Every recorded meeting becomes something the person never has to hold in their h
 ## Pipeline (step 5)
 
 - `application/pipeline.py` — the engine: a delivery claims its stage under the run's lock and commits the running mark, the handler works without an engine transaction, a second transaction records the outcome, the next stage is sent after that commit.
-- `application/call_recordings.py`, `channels/subscriptions.py` — `meetings.recording.ended` opens the call's meeting card at once through the `notes.import_call_recording` task; its unbound run waits beyond the recovery sweep until `meetings.recording.ready` binds the channels (or adopted file) and sends intake immediately after the commit. A call with notes off makes nothing.
+- `application/call_recordings.py`, `channels/subscriptions.py` — `meetings.recording.ended` opens the call's meeting card at once through the `notes.import_call_recording` task; its unbound run waits beyond the recovery sweep until `meetings.recording.ready` binds the channels (or adopted file) and sends intake immediately after the commit. A call with notes off makes nothing. Both tasks take the person's import lock (`infrastructure/import_lock.py`) before looking for the import, so the two events racing create one meeting and run.
 - `application/transcribe_stage.py` — channel read or provider failures propagate and are retried; an unreadable single channel is left out, and a call whose channels hold no speech ends `transcript_empty` rather than `media_unreadable`.
 - `application/stage_task.py` — `notes.run_stage` on the `meeting` queue; a retry rides the broker's back-off.
 - `application/run_recovery.py` — every minute per home: stages lost or held past the hold limit are sent again; the oldest open run is measured.

@@ -22,6 +22,7 @@ from gorbusha.features.notes.application.run_rows import ensure_run
 from gorbusha.features.notes.domain.meetings import MeetingSource, MeetingStatus, title_or_default
 from gorbusha.features.notes.domain.recordings import ChannelAudio
 from gorbusha.features.notes.domain.runs import RunSource, idempotency_key
+from gorbusha.features.notes.infrastructure.import_lock import hold_import_lock
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
@@ -84,7 +85,33 @@ async def open_import(  # noqa: PLR0913
     A room recorded for notes has no file of its own: `recording` is none and `recording_id`
     names the row the channels belong to, so a repeat answers the same run.
     """
-    object_id = recording.object_id if recording is not None else recording_id
+    await hold_import_lock(session, user_id)
+    return await _open_import(
+        session,
+        user_id,
+        recording,
+        now,
+        keep_audio=keep_audio,
+        channels=channels,
+        recording_id=recording_id,
+    )
+
+
+async def _open_import(  # noqa: PLR0913
+    session: AsyncSession,
+    user_id: UUID,
+    recording: RecordingObject | None,
+    now: datetime,
+    *,
+    keep_audio: bool,
+    channels: Sequence[ChannelAudio],
+    recording_id: UUID | None,
+) -> ImportRows:
+    object_id = (
+        recording_id
+        if recording_id is not None
+        else (recording.object_id if recording is not None else None)
+    )
     if object_id is None:
         message = "импорту нужна запись или её файл"
         raise ValueError(message)
@@ -134,6 +161,7 @@ async def reserve_call_import(
     The run stays pending with no audio window, so the recovery sweep leaves it alone until
     `complete_call_import` binds the channels and sends its first stage.
     """
+    await hold_import_lock(session, user_id)
     existing = await existing_import(session, user_id, recording_id)
     if existing is not None:
         return existing
@@ -172,9 +200,10 @@ async def complete_call_import(  # noqa: PLR0913
     keep_audio: bool,
 ) -> ImportRows:
     """Bind a finished call's audio to its meeting, or open both when the card is absent."""
+    await hold_import_lock(session, user_id)
     existing = await existing_import(session, user_id, recording_id)
     if existing is None:
-        return await open_import(
+        return await _open_import(
             session,
             user_id,
             recording,

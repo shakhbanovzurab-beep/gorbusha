@@ -19,7 +19,7 @@ from pydantic import BaseModel, ValidationError
 
 from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRoute
 from gorbusha.core.ai.port import AiProviders
-from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ReasoningEffort, Role, TextPart
 from gorbusha.features.notes.application.notes_studio import (
     MODEL_ROLE_UNCONFIGURED,
     NotesStudio,
@@ -48,6 +48,7 @@ class Question:
     instructions: str
     data: str
     max_output_tokens: int
+    reasoning: ReasoningEffort | None = None
 
 
 def _message(role: Role, text: str) -> ChatMessage:
@@ -141,6 +142,7 @@ class NotesModel:
             messages=messages,
             max_output_tokens=question.max_output_tokens,
             temperature=TEMPERATURE,
+            reasoning=question.reasoning,
         )
         result = await self._ai.chat(context, route, request)
         return result.text

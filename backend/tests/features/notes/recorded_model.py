@@ -27,6 +27,8 @@ class Asked:
     part: int | None
     again: bool
     messages: list[tuple[str, str]]
+    max_tokens: int | None = None
+    reasoning: Json | None = None
 
     @property
     def data(self) -> str:
@@ -74,9 +76,19 @@ class RecordedModel:
         )
 
     def _handle(self, request: httpx.Request) -> httpx.Response:
-        messages = _texts(json.loads(request.content))
+        body = json.loads(request.content)
+        messages = _texts(body)
         call, part = _question(messages)
-        self.asked.append(Asked(call, part, messages[-1][1] == ASK_AGAIN, messages))
+        self.asked.append(
+            Asked(
+                call,
+                part,
+                messages[-1][1] == ASK_AGAIN,
+                messages,
+                body.get("max_tokens"),
+                body.get("reasoning"),
+            )
+        )
         queue = self.answers.get((call, part)) or self.answers.get((call, None))
         if not queue:
             if call == "map":
