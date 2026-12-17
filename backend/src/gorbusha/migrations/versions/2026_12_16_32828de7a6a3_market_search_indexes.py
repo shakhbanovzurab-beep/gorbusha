@@ -5,7 +5,7 @@ from alembic import op
 from gorbusha.core.db.migration_scope import MigrationScope
 
 revision: str = "32828de7a6a3"
-down_revision: str | None = "f9d8c7b6a5e4"
+down_revision: str | None = "c2a4b6d8e0f1"
 branch_labels: str | None = None
 depends_on: str | None = None
 
