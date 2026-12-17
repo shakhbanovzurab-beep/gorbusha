@@ -154,7 +154,7 @@ class WriteUpStage:
             consent = await cross_border(session, self._ports, meeting.user_id)
             # Модель зовёт только раздел итогов: без него studio не спрашивается.
             studio = (
-                await notes_studio(self._ports, session, work.scope, legacy=self._model.legacy)
+                await notes_studio(self._ports, session, work.scope)
                 if summarised
                 else NotesStudio()
             )

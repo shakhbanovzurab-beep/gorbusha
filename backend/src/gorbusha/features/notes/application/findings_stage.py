@@ -126,7 +126,7 @@ class FindingsStage:
             archived = meeting.transcript_archive_key
             lines = await spoken_lines(session, meeting) if archived is None else []
             consent = await cross_border(session, self._ports, meeting.user_id)
-            studio = await notes_studio(self._ports, session, work.scope, legacy=self._model.legacy)
+            studio = await notes_studio(self._ports, session, work.scope)
         if archived is not None:
             lines = await archived_spoken(self._archive, archived)
         if not lines:

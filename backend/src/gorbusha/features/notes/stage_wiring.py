@@ -1,10 +1,13 @@
 """The pipeline's stage handlers this process runs, from its settings (plan steps 6, 9a, 10, 29).
 
-The findings and write-up stages need the notes' model; the recording's stages — intake,
-transcribe and align — need the transcription model, which marks the speakers too
-(ADR 0073), and the tools — `ffprobe`, `ffmpeg` and `prlimit` — on the path (the runtime
-image has them). A stage without its handler waits for a process that has it, so a
-development machine without a model or the tools leaves runs pending.
+The findings and write-up stages use studio's platform route of the `leo` role, the same
+model installed for Leo; `NOTES_MODEL` stands in only where studio is not bound. The
+recording's stages — intake, transcribe and align — need the transcription model, which
+marks the speakers too (ADR 0073), and the tools — `ffprobe`, `ffmpeg` and `prlimit` — on
+the path (the runtime image has them); the transcript cleanup after Scribe also takes
+Leo's model through studio, with `NOTES_ENHANCE_MODEL` only as the fallback without it. A
+stage without its handler waits for a process that has it, so a development machine
+without a model or the tools leaves runs pending.
 """
 
 import shutil
@@ -44,8 +47,7 @@ def route_of(model: str, fallback: str | None) -> ModelRoute:
 def notes_stages(
     services: CoreServices, metrics: NotesMetrics | None = None
 ) -> dict[Stage, StageHandler]:
-    """The findings and write-up stages on studio's `notes` role; `NOTES_MODEL` stands in while
-    the role has no default (studio step 12).
+    """The findings and write-up stages on Leo's model; `NOTES_MODEL` stands in without studio.
 
     The counter is created once for the whole pipeline: Prometheus refuses a second collector
     with the same name in one registry, and the recording stages count the same answers.
@@ -69,7 +71,7 @@ def notes_stages(
 def recording_stages(
     services: CoreServices, metrics: NotesMetrics | None = None
 ) -> dict[Stage, StageHandler]:
-    """The recording's stages over the transcription model and the tools."""
+    """The recording's stages over the transcription model, Leo's cleanup model and the tools."""
     settings = services.settings.features.get(NotesSettings)
     missing = [tool for tool in TOOLS if shutil.which(tool) is None]
     if missing:

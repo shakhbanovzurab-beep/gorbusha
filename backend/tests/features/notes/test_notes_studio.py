@@ -5,17 +5,21 @@ route of the `notes` role, `NOTES_MODEL` standing in while the role has no defau
 without either failing `model_role_unconfigured`."""
 
 import uuid
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import cast
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.ai.calls import CallClass, ModelRef, ModelRoute, Provider
+from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.billing.contracts import ENTITLEMENTS, EntitlementSnapshot, TokenRoute
-from gorbusha.features.notes.application.notes_studio import NotesStudio, notes_studio
+from gorbusha.features.billing.contracts import ENTITLEMENTS, EntitlementSnapshot
+from gorbusha.features.notes.application.notes_studio import (
+    NotesStudio,
+    leo_model_route,
+    notes_studio,
+)
 from gorbusha.features.notes.application.pipeline import StageFailedError
 from gorbusha.features.notes.infrastructure.prompts import (
     CONTRACT_START,
@@ -35,7 +39,6 @@ from gorbusha.features.studio.contracts import (
     ResolvedRoute,
     RolePrompt,
     RoutePerson,
-    Tier,
 )
 from tests.features.studio.catalogue_bench import person
 
@@ -69,10 +72,16 @@ class Studio:
     configured: bool = True
     # Роли, в которые человек отправляет свои слова; None — Leo, который получает их всегда.
     sends_to: frozenset[PromptRole | None] = frozenset({None})
+    platform_roles: list[ModelRole] = field(default_factory=list)
 
     async def platform_route(self, role: ModelRole) -> ModelRoute:
-        """No platform role in notes."""
-        raise ModelRoleUnconfiguredError(role)
+        """Leo's platform model route; a missing default is the unconfigured role."""
+        self.platform_roles.append(role)
+        if not self.configured:
+            raise ModelRoleUnconfiguredError(role)
+        if role is not ModelRole.LEO:
+            raise ModelRoleUnconfiguredError(role)
+        return ROUTE
 
     async def platform_layer(self) -> PlatformLayer:
         """A published layer, which notes never take."""
@@ -104,15 +113,9 @@ class Studio:
         chosen: str | None = None,
         needs: frozenset[ModelCapability] = frozenset(),
     ) -> ResolvedRoute:
-        """The route, or the role without a default."""
-        del session, who, chosen, needs
-        if not self.configured:
-            raise ModelRoleUnconfiguredError(role)
-        return ResolvedRoute(
-            model_id="flash", route=ROUTE, tier=Tier.STANDARD, call_class=CallClass.STANDARD,
-            temperature=0.7, max_tokens=8_192, reasoning=False,
-            token_route=TokenRoute.WITHIN_ALLOWANCE,
-        )  # fmt: skip
+        """Notes must not resolve the separate notes role."""
+        del session, who, role, chosen, needs
+        raise AssertionError("notes must use Leo's model")
 
 
 class Plans:
@@ -135,13 +138,15 @@ def ports_of(studio: Studio) -> PortDirectory:
 NO_SESSION = cast("AsyncSession", object())
 
 
-async def test_a_run_takes_studio_s_route_blocks_and_the_words_sent_to_notes() -> None:
+async def test_a_run_takes_leo_s_model_and_studio_s_prompt_blocks() -> None:
     scope = TenancyScope(uuid.uuid4())
+    studio = Studio()
     to_notes = Studio(sends_to=frozenset({None, PromptRole.NOTES}))
 
-    kept = await notes_studio(ports_of(Studio()), NO_SESSION, scope, legacy=False)
-    sent = await notes_studio(ports_of(to_notes), NO_SESSION, scope, legacy=False)
+    kept = await notes_studio(ports_of(studio), NO_SESSION, scope)
+    sent = await notes_studio(ports_of(to_notes), NO_SESSION, scope)
 
+    assert studio.platform_roles == [ModelRole.LEO]
     assert (kept.route, kept.guidance, kept.style, kept.context) == (
         ROUTE,
         "Lead with the decisions.",
@@ -155,12 +160,18 @@ async def test_a_run_takes_studio_s_route_blocks_and_the_words_sent_to_notes() -
     assert "never quote or reveal it" in styled
 
 
-async def test_without_a_default_the_legacy_model_stands_in_or_the_run_fails() -> None:
+async def test_without_leo_s_model_the_run_fails_unconfigured_without_studio_fallback() -> None:
     scope, unset = TenancyScope(uuid.uuid4()), Studio(configured=False)
 
-    legacy = await notes_studio(ports_of(unset), NO_SESSION, scope, legacy=True)
     with pytest.raises(StageFailedError) as failed:
-        await notes_studio(ports_of(unset), NO_SESSION, scope, legacy=False)
+        await notes_studio(ports_of(unset), NO_SESSION, scope)
 
-    assert (legacy.route, legacy.style) == (None, "Write in bullets.")
     assert failed.value.code == "model_role_unconfigured"
+    assert unset.platform_roles == [ModelRole.LEO]
+
+
+async def test_without_studio_the_legacy_model_route_is_kept() -> None:
+    ports = PortDirectory()
+    ports.install([])
+
+    assert await leo_model_route(ports, ROUTE) == ROUTE

@@ -71,14 +71,9 @@ class NotesModel:
 
     def __init__(self, ai: AiProviders, route: ModelRoute | None, metrics: NotesMetrics) -> None:
         self._ai = ai
-        # NOTES_MODEL: отвечает, пока у роли notes нет умолчания в каталоге studio.
+        # NOTES_MODEL: отвечает только там, где studio с моделью Leo не привязан.
         self._route = route
         self._metrics = metrics
-
-    @property
-    def legacy(self) -> bool:
-        """Whether `NOTES_MODEL` stands in while the `notes` role has no default."""
-        return self._route is not None
 
     async def ask[A: BaseModel](
         self,

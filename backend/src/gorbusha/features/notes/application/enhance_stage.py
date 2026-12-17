@@ -1,9 +1,10 @@
-"""Correcting a recording's transcript before it becomes lines (DeepSeek Flash by default).
+"""Correcting a recording's transcript before it becomes lines on Leo's model.
 
 The raw transcript is read from the bucket, sent in small batches — the model sees
 its speakers and text — and written back with the text corrected but the timing and
 speakers untouched. A batch the model cannot answer keeps its original text; the stage
-never loses speech because of the model.
+never loses speech because of the model. The model is studio's platform route of the
+`leo` role; `NOTES_ENHANCE_MODEL` stands in only where studio is not bound.
 """
 
 import json
@@ -16,6 +17,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.notes.application.notes_model import NotesModel, Question
+from gorbusha.features.notes.application.notes_studio import NotesStudio, leo_model_route
 from gorbusha.features.notes.application.pipeline import StageFailedError, StageWork
 from gorbusha.features.notes.application.stage_reads import cross_border, present_meeting
 from gorbusha.features.notes.infrastructure.media_tools import UNREADABLE
@@ -60,6 +62,7 @@ class EnhanceStage:
             consent = await cross_border(session, self._ports, meeting.user_id)
         if not consent:
             raise StageFailedError("consent_required")
+        studio = NotesStudio(route=await leo_model_route(self._ports, self._route))
         raw = await self._read(raw_key)
         # Distinct from the transcribe stage's part numbers so the effect keys never collide.
         chunk_number = 10_000
@@ -90,6 +93,7 @@ class EnhanceStage:
                     ),
                     CorrectedAnswer,
                     consent=True,
+                    studio=studio,
                 )
                 if answer is not None:
                     for line in answer.lines:

@@ -29,6 +29,7 @@ class Asked:
     messages: list[tuple[str, str]]
     max_tokens: int | None = None
     reasoning: Json | None = None
+    model: str | None = None
 
     @property
     def data(self) -> str:
@@ -49,6 +50,8 @@ def _question(messages: list[tuple[str, str]]) -> tuple[str, int | None]:
         return "title", None
     if system.startswith("You build the mind map"):
         return "map", None
+    if system.startswith("You correct the text"):
+        return "enhance", None
     return ("merge" if system.startswith("You merge") else "summary"), None
 
 
@@ -87,6 +90,7 @@ class RecordedModel:
                 messages,
                 body.get("max_tokens"),
                 body.get("reasoning"),
+                body.get("model"),
             )
         )
         queue = self.answers.get((call, part)) or self.answers.get((call, None))
