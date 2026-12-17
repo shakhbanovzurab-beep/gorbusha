@@ -7,20 +7,15 @@ from importlib.resources import as_file, files  # nosemgrep
 from fpdf import FPDF
 
 from gorbusha.core.pdf.invoice import (
-    ACCENT,
     BORDER,
     BOTTOM,
-    CARD,
     COLUMNS,
     CONTENT_Y,
     DETAIL,
-    HEADER,
     INK,
     MARGIN,
     MUTED,
-    STRIPE,
     TABLE_WIDTH,
-    WHITE,
     Color,
     InvoiceDocument,
     InvoiceParty,
@@ -97,70 +92,61 @@ class _Renderer:
 
     def _header(self) -> None:
         pdf, doc = self.pdf, self.document
-        pdf.set_fill_color(*INK)
-        pdf.rect(0, 0, pdf.w, HEADER, style="F")
-        pdf.image(self.logo, x=MARGIN, y=8.5, w=15, h=15)
-        self._font("B", 15, WHITE)
-        pdf.text(33, 16, "GORBUSHA")
-        self._font("", 7.5, (180, 180, 180))
-        pdf.text(33, 21.5, "Торговая площадка электроники")
-        self._font("B", 17, WHITE)
-        pdf.text(pdf.w - MARGIN - pdf.get_string_width(doc.title), 16.5, doc.title)
-        self._font("", 8.5, (228, 228, 228))
+        pdf.image(self.logo, x=MARGIN, y=10, w=6.5, h=6.5)
+        self._font("", 8, INK)
+        pdf.text(MARGIN + 8.5, 14.6, "Gorbusha")
+        self._font("B", 14, INK)
+        pdf.text(pdf.w - MARGIN - pdf.get_string_width(doc.title), 15, doc.title)
+        self._font("", 8.5, DETAIL)
         line = f"№ {doc.number} от {doc.issued_at.strftime('%d.%m.%Y')}"
-        pdf.text(pdf.w - MARGIN - pdf.get_string_width(line), 22, line)
-        pdf.set_fill_color(*ACCENT)
-        pdf.rect(0, HEADER, pdf.w, 1.1, style="F")
+        pdf.text(pdf.w - MARGIN - pdf.get_string_width(line), 20.5, line)
+        pdf.set_draw_color(*BORDER)
+        pdf.set_line_width(0.3)
+        pdf.line(MARGIN, 26, pdf.w - MARGIN, 26)
+        pdf.set_line_width(0.2)
 
     def _parties(self, y: float) -> float:
-        width = (self.pdf.w - 2 * MARGIN - 6) / 2
+        width = (self.pdf.w - 2 * MARGIN - 8) / 2
         left = self._party_layout(self.document.seller, width)
         right = self._party_layout(self.document.buyer, width)
         height = max(self._party_height(left), self._party_height(right))
-        self._party_box(MARGIN, y, width, height, left)
-        self._party_box(self.pdf.w - MARGIN - width, y, width, height, right)
+        self._party_box(MARGIN, y, height, left)
+        self._party_box(self.pdf.w - MARGIN - width, y, height, right)
+        self.pdf.set_draw_color(*BORDER)
+        self.pdf.line(self.pdf.w / 2, y + 1, self.pdf.w / 2, y + height - 1)
         return y + height
 
     def _party_layout(self, party: InvoiceParty, width: float) -> tuple[str, list[str], list[str]]:
-        self._font("B", 10.5, INK)
-        name = wrap(self.pdf, party.name or "—", width - 9)
+        self._font("B", 10, INK)
+        name = wrap(self.pdf, party.name or "—", width - 2)
         self._font("", 8, DETAIL)
         details: list[str] = []
         for value in party.details:
-            details.extend(wrap(self.pdf, value, width - 9))
+            details.extend(wrap(self.pdf, value, width - 2))
         return party.label, name, details
 
     @staticmethod
     def _party_height(layout: tuple[str, list[str], list[str]]) -> float:
         _label, name, details = layout
-        height = 11 + len(name) * 4.6
+        height = 9 + len(name) * 4.4
         if details:
-            height += 2 + len(details) * 3.7
-        return height + 4
+            height += 1.5 + len(details) * 3.6
+        return height + 3
 
     def _party_box(
-        self,
-        x: float,
-        y: float,
-        width: float,
-        height: float,
-        layout: tuple[str, list[str], list[str]],
+        self, x: float, y: float, height: float, layout: tuple[str, list[str], list[str]]
     ) -> None:
         pdf = self.pdf
         label, name, details = layout
-        pdf.set_fill_color(*CARD)
-        pdf.rect(x, y, width, height, style="F", round_corners=True, corner_radius=2)
-        pdf.set_fill_color(*INK)
-        pdf.rect(x, y, 1.3, height, style="F")
         self._font("", 6.5, MUTED)
-        pdf.text(x + 5, y + 5, label.upper())
-        cursor = y + 9
-        self._font("B", 10.5, INK)
-        cursor = draw_lines(pdf, x + 5, cursor, name, 4.6)
+        pdf.text(x, y + 3.5, label.upper())
+        cursor = y + 8
+        self._font("B", 10, INK)
+        cursor = draw_lines(pdf, x, cursor, name, 4.4)
         if details:
-            cursor += 1.8
+            cursor += 1.5
             self._font("", 8, DETAIL)
-            draw_lines(pdf, x + 5, cursor, details, 3.7)
+            draw_lines(pdf, x, cursor, details, 3.6)
 
     def _meta(self, y: float) -> float:
         entries = self.document.meta
@@ -169,15 +155,13 @@ class _Renderer:
         pdf = self.pdf
         width = pdf.w - 2 * MARGIN
         column = width / len(entries)
-        pdf.set_fill_color(*CARD)
-        pdf.rect(MARGIN, y, width, 13, style="F", round_corners=True, corner_radius=2)
         for index, (label, value) in enumerate(entries):
-            x = MARGIN + 4 + column * index
+            x = MARGIN + column * index
             self._font("", 6.5, MUTED)
-            pdf.text(x, y + 4.5, label.upper())
-            self._font("B", 8.5, INK)
-            pdf.text(x, y + 9.5, fit(pdf, value, column - 7))
-        return y + 13
+            pdf.text(x, y + 3.5, label.upper())
+            self._font("", 8.5, INK)
+            pdf.text(x, y + 8.5, fit(pdf, value, column - 4))
+        return y + 10
 
     def _table(self, y: float) -> float:
         pdf = self.pdf
@@ -191,9 +175,6 @@ class _Renderer:
             if y + height > pdf.h - BOTTOM:
                 y = self._page()
                 y = self._table_head(y)
-            if index % 2 == 0:
-                pdf.set_fill_color(*STRIPE)
-                pdf.rect(MARGIN, y, TABLE_WIDTH, height, style="F")
             pdf.set_draw_color(*BORDER)
             pdf.line(MARGIN, y + height, MARGIN + TABLE_WIDTH, y + height)
             values = (
@@ -225,9 +206,7 @@ class _Renderer:
 
     def _table_head(self, y: float) -> float:
         pdf = self.pdf
-        pdf.set_fill_color(*INK)
-        pdf.rect(MARGIN, y, TABLE_WIDTH, 8, style="F")
-        self._font("B", 7.5, WHITE)
+        self._font("B", 7.5, INK)
         x = MARGIN
         for label, width, align in COLUMNS:
             if align == "right":
@@ -237,6 +216,10 @@ class _Renderer:
             else:
                 pdf.text(x + 2, y + 5.2, label)
             x += width
+        pdf.set_draw_color(*INK)
+        pdf.set_line_width(0.3)
+        pdf.line(MARGIN, y + 7.5, MARGIN + TABLE_WIDTH, y + 7.5)
+        pdf.set_line_width(0.2)
         return y + 8
 
     def _total(self, y: float) -> float:
@@ -244,7 +227,9 @@ class _Renderer:
         if y + 9 > pdf.h - BOTTOM:
             y = self._page()
         pdf.set_draw_color(*INK)
+        pdf.set_line_width(0.3)
         pdf.line(MARGIN, y, pdf.w - MARGIN, y)
+        pdf.set_line_width(0.2)
         units = sum(line.quantity for line in doc.lines)
         self._font("", 8, MUTED)
         pdf.text(MARGIN, y + 5.5, f"Позиций: {len(doc.lines)} · Товаров: {units} шт.")
@@ -283,6 +268,8 @@ class _Renderer:
             self._font("", 6.5, MUTED)
             pdf.text(x, y + 3, role.upper())
             pdf.set_draw_color(*INK)
+            pdf.set_line_width(0.25)
             pdf.line(x, y + 13, x + width, y + 13)
+            pdf.set_line_width(0.2)
             self._font("", 8, DETAIL)
             pdf.text(x, y + 18, fit(pdf, name, width))

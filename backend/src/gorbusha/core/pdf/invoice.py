@@ -10,17 +10,12 @@ from fpdf import FPDF
 
 Color = tuple[int, int, int]
 Align = Literal["left", "center", "right"]
-INK: Color = (10, 10, 10)
-MUTED: Color = (110, 110, 110)
-DETAIL: Color = (62, 62, 62)
-BORDER: Color = (220, 220, 222)
-CARD: Color = (246, 246, 247)
-STRIPE: Color = (250, 250, 251)
-WHITE: Color = (255, 255, 255)
-ACCENT: Color = (194, 65, 12)
+INK: Color = (26, 26, 26)
+MUTED: Color = (120, 120, 120)
+DETAIL: Color = (58, 58, 58)
+BORDER: Color = (214, 214, 216)
 MARGIN = 14.0
-HEADER = 32.0
-CONTENT_Y = 40.0
+CONTENT_Y = 33.0
 BOTTOM = 19.0
 TABLE_WIDTH = 182.0
 

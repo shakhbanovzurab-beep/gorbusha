@@ -53,7 +53,7 @@ def test_the_invoice_is_branded_and_reads_cyrillic_data() -> None:
     assert data.startswith(b"%PDF")
     assert pages == 1
     for part in (
-        "GORBUSHA",
+        "Gorbusha",
         "НАКЛАДНАЯ",
         "ЗК-00001",
         "ООО Поставка",
@@ -72,7 +72,7 @@ def test_a_long_invoice_breaks_pages_with_repeated_branding() -> None:
 
     pages, text = text_of(data)
     assert pages >= 2
-    assert text.count("GORBUSHA") >= pages
+    assert text.count("Gorbusha") >= pages
     assert "стр. 2" in text
 
 
