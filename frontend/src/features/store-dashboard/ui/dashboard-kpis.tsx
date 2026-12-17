@@ -9,30 +9,32 @@ const compactRub = (value: number) => `${COMPACT.format(value)} ₽`;
 /** The six numbers under the revenue and profit chart. */
 export function StoreDashboardKpis({ report }: { report: DashboardReport }) {
   return (
-    <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))]">
-      <KpiCard label="Выручка" value={compactRub(report.revenue)} note={<KpiDelta value={report.revenueDelta} />} />
-      <KpiCard label="Прибыль" value={compactRub(report.profit)} note={<KpiDelta value={report.profitDelta} />} />
-      <KpiCard label="Продажи" value={INTEGER.format(report.sales)} note={<KpiDelta value={report.salesDelta} />} />
-      <KpiCard
-        label="Закупки"
-        value={compactRub(report.spend)}
-        note={
-          <span className="text-muted-foreground text-sm">
-            {INTEGER.format(report.purchasedUnits)} шт. · За выбранный период
-          </span>
-        }
-      />
-      <KpiCard
-        label="Товаров в наличии"
-        value={INTEGER.format(report.activeProducts)}
-        note={<span className="text-muted-foreground text-sm">Позиций в «Моих товарах»</span>}
-      />
-      <KpiCard
-        label="Ожидают поставки"
-        value={INTEGER.format(report.pendingPositions)}
-        note={<span className="text-muted-foreground text-sm">Позиций в заказах</span>}
-        accent
-      />
+    <div className="@container">
+      <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+        <KpiCard label="Выручка" value={compactRub(report.revenue)} note={<KpiDelta value={report.revenueDelta} />} />
+        <KpiCard label="Прибыль" value={compactRub(report.profit)} note={<KpiDelta value={report.profitDelta} />} />
+        <KpiCard label="Продажи" value={INTEGER.format(report.sales)} note={<KpiDelta value={report.salesDelta} />} />
+        <KpiCard
+          label="Закупки"
+          value={compactRub(report.spend)}
+          note={
+            <span className="text-muted-foreground text-sm">
+              {INTEGER.format(report.purchasedUnits)} шт. · За выбранный период
+            </span>
+          }
+        />
+        <KpiCard
+          label="Товаров в наличии"
+          value={INTEGER.format(report.activeProducts)}
+          note={<span className="text-muted-foreground text-sm">Позиций в «Моих товарах»</span>}
+        />
+        <KpiCard
+          label="Ожидают поставки"
+          value={INTEGER.format(report.pendingPositions)}
+          note={<span className="text-muted-foreground text-sm">Позиций в заказах</span>}
+          accent
+        />
+      </div>
     </div>
   );
 }
