@@ -32,6 +32,16 @@ export async function createManualSale(body: {
   );
 }
 
+export async function saleInvoicePdf(saleId: string): Promise<Blob> {
+  return dataOf<Blob>(
+    apiClient.GET("/v1/sales/{sale_id}/invoice", {
+      headers: STORE,
+      params: { path: { sale_id: saleId } },
+      parseAs: "blob",
+    }),
+  );
+}
+
 export async function setSaleStatus(saleId: string, status: SaleStatus, reason: string): Promise<SaleOut> {
   return dataOf(
     apiClient.PATCH("/v1/sales/{sale_id}/status", {

@@ -26,7 +26,8 @@ Every created or updated sale publishes `sales.sale.recorded` in the caller's tr
 
 `GET /v1/sales` filters by `period` (0, 7, 30, …), `channel`, `q`, pages by a keyset cursor
 and returns the totals of the filtered set. Pending and refunded counts are separate from
-the paid revenue and margin.
+the paid revenue and margin. `GET /v1/sales/{id}/invoice` renders the sale's branded
+inline PDF with the store card, buyer contacts, lines and total.
 
 ## Changes and deletion
 

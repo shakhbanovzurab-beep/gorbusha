@@ -1,8 +1,10 @@
 import { AccountAvatar } from "@/components/account-avatar";
+import { PdfOpenButton } from "@/components/pdf-open-button";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 import { ORDER_NEXT, ORDER_NEXT_LABEL, type Order, type OrderStatus, orderTotal, orderUnits } from "../domain/orders";
+import { loadOrderInvoice } from "../model/orders";
 import { OrderStatusBadge, PaymentBadge } from "./order-badges";
 import { OrderItems } from "./order-items";
 import { OrderStoreCard } from "./order-store-card";
@@ -42,7 +44,14 @@ export function OrderSheet({
                 </div>
                 <OrderStatusBadge status={order.status} />
               </div>
-              <p className="text-muted-foreground text-xs">Создан {createdLabel(order.createdAt)}</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-muted-foreground text-xs">Создан {createdLabel(order.createdAt)}</p>
+                <PdfOpenButton
+                  load={() => loadOrderInvoice(order.id)}
+                  label="Накладная PDF"
+                  errorMessage="Не удалось открыть накладную"
+                />
+              </div>
             </SheetHeader>
 
             <div className="flex flex-col gap-6 p-5">

@@ -1,4 +1,11 @@
-import { deleteOrder, deleteOrders, listOrders, transitionOrder, transitionOrders } from "../api/orders-api";
+import {
+  deleteOrder,
+  deleteOrders,
+  listOrders,
+  orderInvoicePdf,
+  transitionOrder,
+  transitionOrders,
+} from "../api/orders-api";
 import type { Order, OrderStatus } from "../domain/orders";
 import { orderOf } from "./order-map";
 
@@ -20,4 +27,8 @@ export async function removeOrders(ids: string[]): Promise<number> {
 
 export async function moveOrders(ids: string[], status: OrderStatus): Promise<{ updated: number; skipped: number }> {
   return transitionOrders(ids, status);
+}
+
+export function loadOrderInvoice(orderId: string): Promise<Blob> {
+  return orderInvoicePdf(orderId);
 }

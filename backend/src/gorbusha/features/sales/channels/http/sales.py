@@ -1,18 +1,22 @@
 """The store's sales read API (`/v1/sales`, G3.2)."""
 
+import asyncio
 from datetime import datetime
 from decimal import Decimal
 from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.pdf.invoice_pdf import build_invoice_pdf
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.web.pdf import pdf_response
 from gorbusha.features.sales.application.ingest import SalesIngest
+from gorbusha.features.sales.application.invoice import sale_invoice_document
 from gorbusha.features.sales.application.manage import SalesManage
 from gorbusha.features.sales.application.reads import (
     SaleFacts,
@@ -216,6 +220,16 @@ def build_sales_router(
     ) -> None:
         """Delete a sale recorded by mistake and its lines."""
         await manage.delete(access.account_id, sale_id)
+
+    @router.get("/{sale_id}/invoice")
+    async def sale_invoice(
+        sale_id: UUID,
+        access: Annotated[SalesAccess, Depends(dependency)],
+    ) -> Response:
+        """Render the sale invoice as an inline PDF for a new browser tab."""
+        document = await sale_invoice_document(transactions, ports, access.account_id, sale_id)
+        data = await asyncio.to_thread(build_invoice_pdf, document)
+        return pdf_response(data, f"Накладная {document.number}.pdf")
 
     @router.get("")
     async def list_sales(

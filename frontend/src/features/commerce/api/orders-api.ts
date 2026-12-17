@@ -24,6 +24,16 @@ export async function searchOrders(q: string): Promise<OrderOut[]> {
   return page.items;
 }
 
+export async function orderInvoicePdf(orderId: string): Promise<Blob> {
+  return dataOf<Blob>(
+    apiClient.GET("/v1/orders/{order_id}/invoice", {
+      headers: SUPPLIER,
+      params: { path: { order_id: orderId } },
+      parseAs: "blob",
+    }),
+  );
+}
+
 export async function transitionOrder(
   orderId: string,
   status: Exclude<OrderStatus, "cancelled"> | "cancelled",

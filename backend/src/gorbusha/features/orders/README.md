@@ -56,6 +56,8 @@ is the SSE stream of status changes for the active panel's account. `POST
 lines atomically; ids that are already gone are ignored, so a retry is safe.
 `DELETE /v1/orders/{id}`, `POST /v1/orders/bulk/delete` and `POST
 /v1/orders/bulk/transition` let either side hide its own view of orders or move several
-orders at once, skipping transitions the state machine refuses. Hiding is side-local: the
+orders at once, skipping transitions the state machine refuses. `GET
+/v1/orders/{id}/invoice` renders a branded inline PDF invoice with both parties, the
+order's lines and totals for the visible order. Hiding is side-local: the
 order, its reservations and its timeline stay for the other side, and the other side can
 keep working it. The caller names the panel with `X-Portal-Role`.

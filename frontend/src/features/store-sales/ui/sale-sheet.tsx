@@ -1,3 +1,4 @@
+import { PdfOpenButton } from "@/components/pdf-open-button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { integer, itemsLabel, moment, money, unitsLabel } from "@/features/store-portal/domain/format";
 
@@ -11,6 +12,7 @@ import {
   saleTotal,
   saleUnits,
 } from "../domain/sale";
+import { loadSaleInvoice } from "../model/sales";
 import { ChannelBadge } from "./channel-badge";
 import { SaleBuyerContacts } from "./sale-buyer-contacts";
 import { SaleStatusActions } from "./sale-status-actions";
@@ -44,9 +46,16 @@ export function SaleSheet({
                   {SALE_STATUS_LABELS[sale.status]}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <ChannelBadge channel={sale.channel} botUsername={sale.botUsername} />
-                {sale.manager ? <span className="text-muted-foreground text-xs">продавец {sale.manager}</span> : null}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ChannelBadge channel={sale.channel} botUsername={sale.botUsername} />
+                  {sale.manager ? <span className="text-muted-foreground text-xs">продавец {sale.manager}</span> : null}
+                </div>
+                <PdfOpenButton
+                  load={() => loadSaleInvoice(sale.id)}
+                  label="Накладная PDF"
+                  errorMessage="Не удалось открыть накладную"
+                />
               </div>
             </SheetHeader>
 

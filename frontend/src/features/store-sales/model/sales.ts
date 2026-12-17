@@ -4,6 +4,7 @@ import {
   createManualSale,
   deleteSale,
   listSales,
+  saleInvoicePdf,
   setSaleStatus,
 } from "../api/sales-api";
 import type { SalePeriod, SaleStatus, SaleTotals, StoreSale } from "../domain/sale";
@@ -40,6 +41,10 @@ export async function changeSaleStatus(saleId: string, status: SaleStatus, reaso
 
 export async function removeSale(saleId: string): Promise<void> {
   await deleteSale(saleId);
+}
+
+export function loadSaleInvoice(saleId: string): Promise<Blob> {
+  return saleInvoicePdf(saleId);
 }
 
 export async function removeSales(ids: string[]): Promise<number> {

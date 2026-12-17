@@ -2,12 +2,14 @@ import { ChevronRight } from "lucide-react";
 
 import { AccountAvatar } from "@/components/account-avatar";
 import { OrdersTableHeader } from "@/components/orders-table-header";
+import { PdfOpenMenuItem } from "@/components/pdf-open-button";
 import { RowContextMenu } from "@/components/row-context-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { selectionState } from "@/hooks/use-row-selection";
 
 import { type Order, orderTotal, orderUnits } from "../domain/orders";
+import { loadOrderInvoice } from "../model/orders";
 import { OrderStatusBadge, PaymentBadge } from "./order-badges";
 import { createdShort, deliveryLabel, integer, itemsLabel, money } from "./orders-format";
 
@@ -49,6 +51,13 @@ export function OrdersTable({
               onOpen={() => onOpen(order)}
               onDelete={() => onDelete(order)}
               deleteLabel="Удалить заказ"
+              actions={
+                <PdfOpenMenuItem
+                  load={() => loadOrderInvoice(order.id)}
+                  label="Накладная PDF"
+                  errorMessage="Не удалось открыть накладную"
+                />
+              }
             >
               <TableRow
                 data-selected={selected.has(order.id)}

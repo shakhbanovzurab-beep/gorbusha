@@ -1,17 +1,21 @@
 """The shared order routes (`/v1/orders`, G2.4)."""
 
+import asyncio
 from collections.abc import AsyncIterable
 from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.pdf.invoice_pdf import build_invoice_pdf
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.web.pdf import pdf_response
 from gorbusha.features.orders.application.context import ActorContext
+from gorbusha.features.orders.application.invoice import order_invoice_document
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.realtime import OrderTopics
 from gorbusha.features.orders.channels.http.access import (
@@ -71,6 +75,7 @@ def build_orders_router(
     router = APIRouter(prefix="/v1/orders", tags=["orders"])
     dependency = require_orders(transactions, ports)
     _add_events_route(router, dependency, topics)
+    _add_order_invoice_route(router, orders, dependency)
 
     @router.get("")
     async def list_orders(
@@ -134,6 +139,19 @@ def build_orders_router(
         )
 
     return router
+
+
+def _add_order_invoice_route(
+    router: APIRouter, orders: OrdersView, dependency: AccountDependency
+) -> None:
+    @router.get("/{order_id}/invoice")
+    async def order_invoice(
+        order_id: UUID, access: Annotated[OrderAccess, Depends(dependency)]
+    ) -> Response:
+        """Render the order invoice as an inline PDF for a new browser tab."""
+        facts = await orders.get(_actor(access), order_id)
+        data = await asyncio.to_thread(build_invoice_pdf, order_invoice_document(facts))
+        return pdf_response(data, f"Накладная {facts.number}.pdf")
 
 
 def _add_events_route(

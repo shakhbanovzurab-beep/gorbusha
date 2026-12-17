@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 
+import { PdfOpenMenuItem } from "@/components/pdf-open-button";
 import { RowContextMenu } from "@/components/row-context-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -7,6 +8,7 @@ import { itemsLabel, moment, money } from "@/features/store-portal/domain/format
 import { selectionState } from "@/hooks/use-row-selection";
 
 import { SALE_STATUS_LABELS, SALE_STATUS_STYLE, type StoreSale, saleTotal } from "../domain/sale";
+import { loadSaleInvoice } from "../model/sales";
 import { ChannelBadge } from "./channel-badge";
 
 /** Продажи магазина: одна строка на заказ покупателя, открывается в боковой панели. */
@@ -55,6 +57,13 @@ export function SalesTable({
               onOpen={() => onOpen(sale)}
               onDelete={() => onDelete(sale)}
               deleteLabel="Удалить продажу"
+              actions={
+                <PdfOpenMenuItem
+                  load={() => loadSaleInvoice(sale.id)}
+                  label="Накладная PDF"
+                  errorMessage="Не удалось открыть накладную"
+                />
+              }
             >
               <TableRow
                 data-selected={selected.has(sale.id)}
