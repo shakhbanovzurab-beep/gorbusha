@@ -9,7 +9,12 @@ from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
 from gorbusha.features.agent.application.run_context import text_of
 from gorbusha.features.agent.domain.budgets import HARD_ROUNDS, SOFT_ROUNDS
-from gorbusha.features.agent.infrastructure.prompts import CONCLUDE, LAST_ROUND
+from gorbusha.features.agent.infrastructure.prompts import (
+    CONCLUDE,
+    LAST_ROUND,
+    REPEATED_READS,
+    REPEATED_TOOL_STOP,
+)
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.agent.turn_doubles import Script
@@ -105,6 +110,25 @@ async def test_a_tool_that_fails_twice_in_a_row_is_not_called_again(
     assert len(failed) == 2
     assert codes(turn_bench.model.calls[3]) == ["failed", "failed", "tool_failed_repeatedly"]
     assert "will not be called again" in text_of(turn_bench.model.calls[3].messages[-1])
+
+
+async def test_a_read_tool_repeated_with_new_arguments_warns_then_stops(
+    turn_bench: TurnBench,
+) -> None:
+    first = calling(*[("notes__search", json.dumps({"query": f"first-{n}"})) for n in range(8)])
+    second = calling(*[("notes__search", json.dumps({"query": f"second-{n}"})) for n in range(8)])
+    events = await asked(turn_bench, first, second)
+
+    assert len(turn_bench.tools.ran) == 10
+    assert text_of(turn_bench.model.calls[1].messages[-1]) == REPEATED_READS.format(
+        tool="notes.search"
+    )
+    assert codes(turn_bench.model.calls[2]) == [None] * 10 + [
+        "tool_repeatedly_called"
+    ] * 6  # fmt: skip
+    assert turn_bench.model.calls[2].tools == ()
+    assert text_of(turn_bench.model.calls[2].messages[-1]) == REPEATED_TOOL_STOP
+    assert events[-1][0] == "run.completed"
 
 
 async def test_a_transient_stream_failure_retries_without_repeating_the_tool(

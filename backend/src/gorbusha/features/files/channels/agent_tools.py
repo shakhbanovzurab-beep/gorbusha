@@ -19,6 +19,7 @@ from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
 from gorbusha.features.files.application.file_content import CONTENT_MAX
 from gorbusha.features.files.channels import agent_previews as words
+from gorbusha.features.files.channels.agent_search_args import SearchFiles
 from gorbusha.features.files.domain.kinds import FileKind
 from gorbusha.features.files.domain.leo import LeoVia
 
@@ -31,15 +32,6 @@ class Strict(BaseModel):
     """Tool arguments: a field the schema lacks is refused."""
 
     model_config = ConfigDict(extra="forbid")
-
-
-class SearchFiles(Strict):
-    """Arguments of the file search."""
-
-    query: str = Field(
-        min_length=1, max_length=120, description="Part of the file's name, in any language."
-    )
-    limit: int = Field(default=10, ge=1, le=MAX_FOUND, description="How many files to return.")
 
 
 class FoundFile(BaseModel):
@@ -267,8 +259,9 @@ SEARCH: Final = ToolSpec(
     name="files.search",
     toolset="files",
     description=(
-        "Find files the user may read by part of the name. Use it before reading, moving or "
-        "deleting a file."
+        "Find files the user may read by part of the name. Use query for one fragment, or "
+        "queries for several fragments or extensions in one call; results are merged. Use it "
+        "before reading, moving or deleting a file."
     ),
     input=SearchFiles,
     output=FoundFiles,

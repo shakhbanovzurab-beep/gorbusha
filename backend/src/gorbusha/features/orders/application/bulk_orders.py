@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, select
+from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -79,7 +79,6 @@ class OrderBulk:
         if not ids:
             return 0
         side = _side(actor.kind)
-        now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             orders = list(
                 await session.scalars(
@@ -93,9 +92,9 @@ class OrderBulk:
                 raise AppError("order_not_found", HTTPStatus.NOT_FOUND)
             for order in orders:
                 if side is ActorSide.SUPPLIER:
-                    order.supplier_deleted_at = now
+                    order.supplier_deleted_at = func.now()
                 else:
-                    order.store_deleted_at = now
+                    order.store_deleted_at = func.now()
                 await self._outbox.add(
                     session,
                     OrderDeleted(

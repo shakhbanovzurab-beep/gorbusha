@@ -7,7 +7,7 @@ same row from their own side and never another account's.
 
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Final
+from typing import Final, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -62,7 +62,17 @@ class OrderDetail(BaseModel):
     comment: str = Field(description="The buyer's comment.")
     total: Decimal = Field(description="The order's total.")
     units: int = Field(description="How many units it holds.")
-    counterparty: str = Field(description="The store or the supplier on the other side.")
+    counterparty: str = Field(
+        description=(
+            "The name of the other side: supplier for a store's purchase, store for a "
+            "supplier's sale."
+        )
+    )
+    counterparty_role: Literal["store", "supplier"] = Field(
+        description=(
+            "The other side's role: supplier for a store's purchase, store for a supplier's sale."
+        )
+    )
     counterparty_city: str = Field(description="The counterparty's city.")
     counterparty_contact: str = Field(description="The counterparty's contact person.")
     created_at: datetime = Field(description="When it was made.")
@@ -122,6 +132,7 @@ def detail_tool(
                 total=found.total,
                 units=found.units,
                 counterparty=found.supplier_name if store else found.store_name,
+                counterparty_role="supplier" if store else "store",
                 counterparty_city=found.supplier_city if store else found.store_city,
                 counterparty_contact=found.supplier_contact if store else found.store_contact,
                 created_at=found.created_at,

@@ -97,6 +97,22 @@ TOOL_FAILED_REPEATEDLY: Final = (
     "retry it; continue without it or tell the person plainly what failed and what you "
     "could not do."
 )
+REPEATED_READS: Final = (
+    "Note from Gorbusha (the person did not write it): you have already called {tool} several "
+    "times in this turn with different arguments, and its results are above. Do not search "
+    "the same way again; use the data you already have, narrow the task, or answer with what "
+    "you found."
+)
+TOOL_REPEATEDLY_CALLED: Final = (
+    "This tool already ran its limit of times in this turn, so this call did not run. Its "
+    "results are above; do not call it again. Answer with what you have found or use another "
+    "tool for the rest."
+)
+REPEATED_TOOL_STOP: Final = (
+    "Note from Gorbusha (the person did not write it): a tool reached its call limit in this "
+    "turn, so no more tools can be called. Answer now with what you found and say what remains "
+    "unchecked."
+)
 # Запись хода (шаг 9a): что модель читает вместо результата и что узнаёт в следующих ходах.
 PROPOSED: Final = (
     "The change was not made yet: Gorbusha shows the person a card with it to approve or reject. "
@@ -234,7 +250,8 @@ PROMPT_TEXTS: Final = (
     PERSONAL_CONTEXT, MEMORY_ON, MEMORY_OFF, REMEMBERED, RECALLED, MEMORY_LINE,
     TITLE_TASK, SUMMARY_TASK,
     FIRST_QUESTION, CONCLUDE, LAST_ROUND, EMPTY_ANSWER, LOADABLE, UNKNOWN_TOOL, EXTRA_CALL,
-    CUT_CALL, DUPLICATE_CALL, TOOL_FAILED_REPEATEDLY,
+    CUT_CALL, DUPLICATE_CALL, TOOL_FAILED_REPEATEDLY, REPEATED_READS,
+    TOOL_REPEATEDLY_CALLED, REPEATED_TOOL_STOP,
     CUT_RESULT, SOURCES_NOTE, PROPOSED, CALL_PROPOSED, ONE_CHANGE, ACTION_NOTE, CALL_NOTE,
     CALL_ANSWERED, BULK_RESULT_NOTE, CLARIFICATION_ASKING, CLARIFICATION_PENDING,
     *ACTION_OUTCOMES.values(),

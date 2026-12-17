@@ -15,13 +15,13 @@ from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErro
 from gorbusha.core.agent_tools.sources import SourceKind
 from gorbusha.core.events.records import OutboxMessage
 from gorbusha.features.files.application.file_edits import FileChanges
+from gorbusha.features.files.channels.agent_search_args import SearchFiles
 from gorbusha.features.files.channels.agent_tools import (
     DeleteFile,
     ExcerptGap,
     ListFolders,
     MoveFile,
     ReadFile,
-    SearchFiles,
     SetLeoUse,
 )
 from gorbusha.features.files.domain.leo import LeoVia
@@ -65,11 +65,14 @@ async def test_the_search_finds_only_readable_files_by_part_of_their_name(
     percent = (await reads.search(SearchFiles(query="%"), context(owner))).output
     by_member = (await reads.search(SearchFiles(query="plan"), context(member))).output
     first = (await reads.search(SearchFiles(query="t", limit=1), context(owner))).output
+    batch = (await reads.search(SearchFiles(queries=["Budget", "Отчёт"]), context(owner))).output
 
     assert found is not None
     assert [(f.file_id, f.owned) for f in found.files] == [(budget.id, True)]
     assert russian is not None
     assert [f.name for f in russian.files] == ["Отчёт 100%.md"]
+    assert batch is not None
+    assert {f.name for f in batch.files} == {"Budget 2026.txt", "Отчёт 100%.md"}
     assert percent is not None
     assert [f.name for f in percent.files] == ["Отчёт 100%.md"]
     assert by_member is not None

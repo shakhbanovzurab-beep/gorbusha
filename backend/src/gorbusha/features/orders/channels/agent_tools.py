@@ -165,6 +165,7 @@ async def _list_orders(
                     counterparty=(
                         order.supplier_name if kind is AccountKind.STORE else order.store_name
                     ),
+                    counterparty_role="supplier" if kind is AccountKind.STORE else "store",
                     created_at=order.created_at,
                     expected_at=order.expected_at,
                 )

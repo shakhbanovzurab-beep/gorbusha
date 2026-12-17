@@ -19,6 +19,7 @@ STORAGE: Final = re.compile(
 MARKET_SUFFIX: Final = re.compile(r"(?i)\s*\((?:eac|ru|eu|us|global|cn|kz)\)")
 EMPTY_PARENS: Final = re.compile(r"\(\s*\)")
 BARE_IPHONE: Final = re.compile(r"^(?P<model>\d{2})(?![0-9])", re.IGNORECASE)
+MODEL_CODE_TOKEN: Final = re.compile(r"[a-z]{1,4}\d{3,}[a-z0-9]*", re.IGNORECASE)
 
 COLOR_PHRASES: Final = (
     "space black",
@@ -145,10 +146,22 @@ class ProductParts:
     color: str | None
 
 
+def _bare_iphone(lowered: str) -> bool:
+    """A bare two-digit iPhone model, not a laptop code such as `15 FC0002NW`."""
+    match = BARE_IPHONE.match(lowered)
+    if match is None:
+        return False
+    rest = lowered[match.end() :].strip().split()
+    return not rest or MODEL_CODE_TOKEN.fullmatch(rest[0]) is None
+
+
 def infer_brand(name: str, sheet_name: str | None = None) -> str | None:
-    """The brand the name starts with, else the sheet's brand, else a brand inside the name."""
+    """The sheet's brand when it names one, else the name's brand, else a known brand inside."""
     lowered = clean_text(name).casefold()
-    if BARE_IPHONE.match(lowered) or lowered.startswith(
+    named = sheet_brand(sheet_name) if sheet_name else None
+    if named is not None:
+        return named
+    if _bare_iphone(lowered) or lowered.startswith(
         ("iphone", "ipad", "macbook", "airpods", "apple watch", "apple")
     ):
         return "Apple"
@@ -156,9 +169,6 @@ def infer_brand(name: str, sheet_name: str | None = None) -> str | None:
         for alias in aliases:
             if re.match(rf"^{re.escape(alias)}(?:\s|$|[-/])", lowered):
                 return canonical
-    named = sheet_brand(sheet_name) if sheet_name else None
-    if named is not None:
-        return named
     for canonical, aliases in BRANDS:
         if any(
             re.search(rf"\b{re.escape(alias)}\b", lowered) for alias in aliases if len(alias) > 3
@@ -191,7 +201,7 @@ def split_name(
     if resolved:
         model = _drop_brand(model, resolved)
     model = clean_text(model).strip(" ,;:-—–")
-    if resolved == "Apple" and BARE_IPHONE.match(model):
+    if resolved == "Apple" and _bare_iphone(model.casefold()):
         model = f"iPhone {model}"
     if not model:
         model = cleaned

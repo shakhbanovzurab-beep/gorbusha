@@ -14,7 +14,9 @@ multiple statements or data-changing commands.
 
 ### `orders`
 
-One purchase order between a store and one supplier.
+One purchase order between a store and one supplier. Orders hidden on the current account's
+side (the store's or supplier's deletion marker) are already excluded by row-level security,
+so `orders`, `order_items` and `order_events` match the account's visible order list.
 
 | Column | Type | Notes |
 |---|---|---|

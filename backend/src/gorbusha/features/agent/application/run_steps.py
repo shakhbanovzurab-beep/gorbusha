@@ -24,6 +24,7 @@ from gorbusha.core.ai.calls import CallContext, CallOrigin
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ReasoningEffort, Role
 from gorbusha.features.agent.application.effort_judging import EffortJudging
 from gorbusha.features.agent.application.page_toolsets import page_section
+from gorbusha.features.agent.application.round_notes import model_tools_and_note
 from gorbusha.features.agent.application.run_checkpoint import RecalledState
 from gorbusha.features.agent.application.run_context import PreparedContext, text_message
 from gorbusha.features.agent.application.run_continuation import Attempt
@@ -53,7 +54,6 @@ from gorbusha.features.agent.domain.operator import payer_of
 from gorbusha.features.agent.domain.pauses import PauseKind, PauseRef
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.wrapper import Label, unwrapped
-from gorbusha.features.agent.infrastructure.prompts import CONCLUDE, LAST_ROUND
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 
 log = structlog.stdlib.get_logger(__name__)
@@ -205,8 +205,7 @@ class RunSteps:
             raise RuntimeError(message)
         number = work.round_number + 1
         policy = round_policy(number, think_longer=payload.think_longer)
-        tools = work.offer.schemas() if policy.tools and work.offer is not None else ()
-        note = LAST_ROUND if not policy.tools else CONCLUDE if policy.conclude else None
+        tools, note = model_tools_and_note(work.offer, work, policy)
         if note is not None:
             request = replace(request, messages=(*request.messages, text_message(Role.USER, note)))
         if self._reasoning_off:
@@ -237,6 +236,8 @@ class RunSteps:
             seed=request.seed,
         )
         work.answers.append(answer)
+        if work.reads.warning is not None:
+            work.reads.clear_warning()
         self._replay_tools = False
         if answer.tool_calls:
             await save_checkpoint(

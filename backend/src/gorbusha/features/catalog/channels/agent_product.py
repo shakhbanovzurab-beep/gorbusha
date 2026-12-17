@@ -49,7 +49,12 @@ class ProductArgs(Strict):
 class ProductOffer(BaseModel):
     vendor: str | None = Field(description="The supplier whose offer this is, for a supplier.")
     price: Decimal = Field(description="The offer's price, in the account's currency.")
-    stock: int | None = Field(description="Units in stock; null when unknown.")
+    stock: int | None = Field(
+        description=(
+            "Units stated in this vendor's offer; null when unknown. It can exceed the "
+            "product's available stock because of reservations."
+        )
+    )
     sku: str | None = Field(description="The vendor's SKU.")
     country: str | None = Field(description="The offer's country.")
     uploaded_at: datetime | None = Field(description="When the price list gave this offer.")
@@ -69,7 +74,12 @@ class ProductDetail(BaseModel):
     )
     markup_kind: str | None = Field(description="How the sale price is marked up, for a supplier.")
     markup_value: Decimal | None = Field(description="The markup's value, for a supplier.")
-    stock: int | None = Field(description="Units in stock; null when unknown.")
+    stock: int | None = Field(
+        description=(
+            "Units available to order now at the product's main offer, after reservations; "
+            "null when unknown. Each vendor offer's own stock is in offers."
+        )
+    )
     currency: str | None = Field(description="The market row's currency, for a store.")
     supplier: str | None = Field(description="The supplier's name, for a store.")
     supplier_city: str | None = Field(description="The supplier's city, for a store.")
@@ -82,9 +92,9 @@ PRODUCT: Final = ToolSpec(
     name="catalog.product",
     toolset=TOOLSET,
     description=(
-        "Open one product from catalog.search_products: its name, category, stock, every "
-        "offer and — for a supplier — the purchase cost, sale price, margin and markup. Use "
-        "it to compare offers and reason about a product's profitability."
+        "Open one product from catalog.search_products: its name, category, available stock, "
+        "every offer with that vendor's own stock, and — for a supplier — the purchase cost, "
+        "sale price, margin and markup. Use it to compare offers and reason about profitability."
     ),
     input=ProductArgs,
     output=ProductDetail,

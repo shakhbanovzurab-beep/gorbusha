@@ -181,6 +181,7 @@ class WorkState(BaseModel):
     tool_rounds: int = 0
     seen_calls: list[str] = Field(default_factory=list)
     read_calls: dict[str, str] = Field(default_factory=dict)
+    reads: dict[str, JsonValue] = Field(default_factory=dict)
     last_row_at: datetime | None = None
     buffer_text: str = ""
 
@@ -232,6 +233,7 @@ def state_of(work: RunWork, *, buffer_text: str) -> WorkState:
         tool_rounds=work.tool_rounds,
         seen_calls=sorted(work.seen_calls),
         read_calls=dict(work.read_calls),
+        reads=work.reads.snapshot(),
         last_row_at=work.last_row_at,
         buffer_text=buffer_text,
     )
@@ -259,6 +261,7 @@ def apply_state(
     work.calls_count, work.tool_rounds = state.calls_count, state.tool_rounds
     work.seen_calls = set(state.seen_calls)
     work.read_calls = dict(state.read_calls)
+    work.reads.restore(state.reads)
     work.last_row_at = state.last_row_at
     if pending is None:
         return None

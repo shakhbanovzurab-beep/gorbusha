@@ -6,7 +6,7 @@ read carries the `mail` label: Leo wraps the result with it and the run's taint 
 """
 
 from datetime import datetime, timedelta
-from typing import Final
+from typing import Annotated, Final, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -24,9 +24,36 @@ class Strict(BaseModel):
     model_config = {"extra": "forbid"}
 
 
+MailScope = Literal["auto", "inbox", "sent", "all", "trash", "spam", "archive"]
+
+
 class SearchMail(Strict):
     query: str = Field(
         default="", max_length=200, description="Words of the subject, sender or preview."
+    )
+    queries: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(
+        default_factory=list,
+        max_length=10,
+        description="Several alternative searches to run in one call; results are merged.",
+    )
+    scopes: list[MailScope] = Field(
+        default_factory=list,
+        max_length=5,
+        description=(
+            "Mailbox views to search together: inbox, sent, all, trash, spam or archive. "
+            "Empty means auto: inbox without a query, all folders with a query."
+        ),
+    )
+    sender: str | None = Field(
+        default=None,
+        max_length=120,
+        description="Only messages whose sender name or address contains this text.",
+    )
+    days: int | None = Field(
+        default=None,
+        ge=1,
+        le=3650,
+        description="Only messages from the last N days.",
     )
     limit: int = Field(default=10, ge=1, le=30, description="How many messages to return.")
 
@@ -108,7 +135,9 @@ SEARCH: Final = ToolSpec(
     name="mail.search",
     toolset=TOOLSET,
     description=(
-        "Search the account's inbox, newest first: subjects, senders, dates and previews. "
+        "Search the account's mailbox, newest first: subjects, senders, dates and previews. "
+        "Use query for one phrase, queries to try several phrases or spellings together, "
+        "scopes to search several folders at once, and sender or days to narrow the result. "
         "Use it to find a letter, a thread with a supplier or a request."
     ),
     input=SearchMail,

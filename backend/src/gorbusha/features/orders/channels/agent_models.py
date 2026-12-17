@@ -33,7 +33,17 @@ class FoundOrder(BaseModel):
     status: str = Field(description="The order's status.")
     total: Decimal = Field(description="The order's total, in its currency.")
     units: int = Field(description="How many units the order holds.")
-    counterparty: str = Field(description="The store or the supplier on the other side.")
+    counterparty: str = Field(
+        description=(
+            "The name of the other side: supplier for a store's purchase, store for a "
+            "supplier's sale."
+        )
+    )
+    counterparty_role: Literal["store", "supplier"] = Field(
+        description=(
+            "The other side's role: supplier for a store's purchase, store for a supplier's sale."
+        )
+    )
     created_at: datetime = Field(description="When the order was made.")
     expected_at: datetime | None = Field(description="When delivery is expected; null is unknown.")
 

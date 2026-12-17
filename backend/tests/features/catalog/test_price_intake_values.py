@@ -116,6 +116,9 @@ def test_sku_detection_rejects_storage_and_short_model_numbers() -> None:
 def test_sheet_brand_wins_over_name_and_generic_sheet_is_ignored() -> None:
     assert infer_brand("A65 F/DS", "Samsung") == "Samsung"
     assert infer_brand("Samsung Galaxy A07s", "Смартфоны") == "Samsung"
+    assert infer_brand("15 FC0002NW 15.6 AMD Ryzen 7-5825U", "HP") == "HP"
+    assert infer_brand("15 FC0002NW 15.6 AMD Ryzen 7-5825U") != "Apple"
+    assert infer_brand("15 128GB Black", "Лист1") == "Apple"
 
 
 def test_a_printed_currency_is_kept_with_the_amount() -> None:

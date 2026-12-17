@@ -25,6 +25,7 @@ from gorbusha.core.agent_tools.spec import ToolEffect
 from gorbusha.core.ai.requests import ChatMessage, Role, ToolCall
 from gorbusha.core.ai.results import Usage
 from gorbusha.features.agent.application.injection_watch import CONTEXT_TOOL, InjectionWatch
+from gorbusha.features.agent.application.read_repeats import ReadRepeats
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.domain.call_keys import call_fingerprint
 from gorbusha.features.agent.domain.sources import SourceLedger
@@ -166,6 +167,7 @@ class RunWork:
     seen_calls: set[str] = field(default_factory=set)
     # Отпечатки успешных чтений и их набор: после записи в набор чтение можно повторить.
     read_calls: dict[str, str] = field(default_factory=dict)
+    reads: ReadRepeats = field(default_factory=ReadRepeats)
     calls_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     # Судья подсказок в тексте (decisions' `content.injection`); None — не привязан.
     watch: InjectionWatch | None = None

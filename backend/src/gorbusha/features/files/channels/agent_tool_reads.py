@@ -32,6 +32,7 @@ from gorbusha.core.storage.errors import ObjectNotFoundError, StorageUnavailable
 from gorbusha.features.files.application.file_reader import FilesReader
 from gorbusha.features.files.application.leo_use import leo_folders, own_folders
 from gorbusha.features.files.application.visibility import visible_files
+from gorbusha.features.files.channels.agent_search_args import SearchFiles
 from gorbusha.features.files.channels.agent_tools import (
     FOLDERS,
     READ,
@@ -44,7 +45,6 @@ from gorbusha.features.files.channels.agent_tools import (
     FoundFolders,
     ListFolders,
     ReadFile,
-    SearchFiles,
     TableRows,
 )
 from gorbusha.features.files.contracts import FileFacts, FileUnreadableError
@@ -112,7 +112,7 @@ class FileReads:
         )
 
     async def search(self, arguments: SearchFiles, context: ToolContext) -> ToolResult[FoundFiles]:
-        """Files whose names contain the query, newest first."""
+        """Files whose names contain any query term, newest first."""
         user_id = context.scope.user_id
         if user_id is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
@@ -122,7 +122,7 @@ class FileReads:
                 self._ports.get(ACCESS_POLICY),
                 Viewer(user_id, account_id=context.scope.org_id),
             )
-            .where(files.name.icontains(arguments.query, autoescape=True))
+            .where(arguments.matches())
             .order_by(files.modified_at.desc(), files.id)
             .limit(arguments.limit + 1)
         )

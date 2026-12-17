@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from gorbusha.features.catalog.domain.categories import ProductCategory, category_of
 from gorbusha.features.catalog.domain.price_intake.blocks import BlockContext, parse_blocks
 from gorbusha.features.catalog.domain.price_intake.columns import heuristic_plan, parse_table
 from gorbusha.features.catalog.domain.price_intake.enums import (
@@ -81,6 +82,14 @@ def test_preorder_is_a_block_sheet_with_preorder_availability(
     )
     assert first.price == 52050
     assert first.delivery_date == date(2026, 11, 18)
+    hp_sheet = next(sheet for sheet in workbook.sheets if sheet.name == "HP")
+    hp = parse_blocks(
+        hp_sheet,
+        BlockContext(2026, PriceType.PREORDER, Availability.PREORDER, sheet_brand="HP"),
+    )
+    laptop = next(row for row in hp.rows if row.raw_name.startswith("15 FC0002NW"))
+    assert laptop.brand == "HP"
+    assert category_of(laptop.raw_name, laptop.brand) is ProductCategory.LAPTOPS
 
 
 def test_one_c_table_is_mapped_by_headers(reader: Reader) -> None:

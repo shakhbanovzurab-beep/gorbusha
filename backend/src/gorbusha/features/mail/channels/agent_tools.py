@@ -22,16 +22,12 @@ from gorbusha.core.agent_tools.results import (
 )
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.features.mail.application.facts import (
-    FlagChange,
-    MailView,
-    MessageFacts,
-    SearchFilter,
-)
+from gorbusha.features.mail.application.facts import FlagChange
 from gorbusha.features.mail.application.manager_files import manager_files
 from gorbusha.features.mail.application.sending import Envelope
 from gorbusha.features.mail.application.services import MailServices
 from gorbusha.features.mail.channels import agent_previews as words
+from gorbusha.features.mail.channels.agent_search import mail_item, search_mail
 from gorbusha.features.mail.channels.agent_specs import (
     BODY_CAP,
     DELETE_MAIL,
@@ -46,7 +42,6 @@ from gorbusha.features.mail.channels.agent_specs import (
     FolderItem,
     FoldersOutput,
     ListFolders,
-    MailItem,
     MailSearchOutput,
     MailWritten,
     MoveMail,
@@ -64,24 +59,11 @@ def _strings(data: dict[str, JsonValue], key: str) -> list[str]:
     return [str(item) for item in raw] if isinstance(raw, list) else []
 
 
-def _item(item: MessageFacts) -> MailItem:
-    return MailItem(
-        id=item.id,
-        subject=item.subject,
-        from_name=item.from_name,
-        from_address=item.from_address,
-        sent_at=item.sent_at,
-        snippet=item.snippet,
-        seen=item.seen,
-        has_attachments=item.has_attachments,
-    )
-
-
 def mail_tools(mail: MailServices, items: ActionItems) -> tuple[AgentTool, ...]:
     """The bound reads and writes of Leo's `mail` toolset."""
 
     async def search(arguments: SearchMail, context: ToolContext) -> ToolResult[MailSearchOutput]:
-        return await _search(mail, arguments, context)
+        return await search_mail(mail, arguments, context)
 
     async def read(arguments: ReadMail, context: ToolContext) -> ToolResult[ReadMailOutput]:
         return await _read(mail, arguments, context)
@@ -108,22 +90,6 @@ def mail_tools(mail: MailServices, items: ActionItems) -> tuple[AgentTool, ...]:
     )
 
 
-async def _search(
-    mail: MailServices, arguments: SearchMail, context: ToolContext
-) -> ToolResult[MailSearchOutput]:
-    org = context.scope.org_id
-    if org is None:
-        return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    wanted = SearchFilter(
-        view=MailView.ALL if arguments.query else MailView.INBOX, query=arguments.query or None
-    )
-    try:
-        page = await mail.reads.page(org, wanted, None, arguments.limit)
-    except AppError:
-        return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-    return ToolResult(MailSearchOutput(messages=[_item(item) for item in page.items]))
-
-
 async def _read(
     mail: MailServices, arguments: ReadMail, context: ToolContext
 ) -> ToolResult[ReadMailOutput]:
@@ -134,7 +100,7 @@ async def _read(
         detail = await mail.reads.message(org, arguments.message_id)
     except AppError:
         return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-    head = _item(detail.summary)
+    head = mail_item(detail.summary)
     return ToolResult(
         ReadMailOutput(
             **head.model_dump(),

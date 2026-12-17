@@ -24,7 +24,7 @@ from gorbusha.features.catalog.application.price_intake.contracts import (
 )
 from gorbusha.features.catalog.application.price_intake.repair import repaired
 from gorbusha.features.catalog.domain.price_intake.blocks import BlockContext, parse_blocks
-from gorbusha.features.catalog.domain.price_intake.brands import sheet_category
+from gorbusha.features.catalog.domain.price_intake.brands import sheet_brand, sheet_category
 from gorbusha.features.catalog.domain.price_intake.columns import heuristic_plan, parse_table
 from gorbusha.features.catalog.domain.price_intake.enums import (
     Availability,
@@ -138,6 +138,7 @@ class PriceIntakePipeline:
                 default_year=context.default_year,
                 price_type=text_context.price_type,
                 availability=text_context.availability,
+                sheet_brand=sheet_brand(sheet.name),
             )
             outcome = parse_blocks(sheet, block_context)
             done = await repaired(

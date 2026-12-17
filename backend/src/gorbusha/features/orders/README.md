@@ -10,8 +10,11 @@ shipping.
 `order_drafts`, `order_draft_items`, `orders`, `order_items`, `order_events` and
 `order_reservations`. Drafts are store-private. Orders, their items, timeline and
 reservations carry both `org_id` (the store) and `supplier_org_id`, so one permissive
-supplier policy sits beside company isolation. `order_events` is append-only for the
-application. The order number is `ЗК-NNNNN` from `order_number_seq`.
+supplier policy sits beside company isolation. A restrictive read policy hides orders a side
+has hidden, together with their items and events, from the application role's SQL and
+analytics queries; the other side keeps its view, and the order's hiding update passes in its
+own transaction through the marker's transaction timestamp. `order_events` is append-only for
+the application. The order number is `ЗК-NNNNN` from `order_number_seq`.
 
 ## Lifecycle
 
