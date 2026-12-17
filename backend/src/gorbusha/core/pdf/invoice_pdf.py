@@ -45,22 +45,26 @@ class _InvoicePdf(FPDF):
 
 
 @contextmanager
-def _assets() -> Iterator[tuple[str, str, str]]:
+def _assets() -> Iterator[tuple[str, str, str, str]]:
     with ExitStack() as stack:
         regular = stack.enter_context(as_file(files("gorbusha.assets").joinpath("DejaVuSans.ttf")))
         bold = stack.enter_context(
             as_file(files("gorbusha.assets").joinpath("DejaVuSans-Bold.ttf"))
         )
+        brand = stack.enter_context(
+            as_file(files("gorbusha.assets").joinpath("BebasNeue-Regular.ttf"))
+        )
         logo = stack.enter_context(as_file(files("gorbusha.assets").joinpath("gorbusha-mark.png")))
-        yield str(regular), str(bold), str(logo)
+        yield str(regular), str(bold), str(brand), str(logo)
 
 
 def build_invoice_pdf(document: InvoiceDocument) -> bytes:
-    """Render one A4 portrait invoice with the bundled brand mark and DejaVu fonts."""
-    with _assets() as (regular, bold, logo):
+    """Render one A4 portrait invoice with the bundled brand mark and fonts."""
+    with _assets() as (regular, bold, brand, logo):
         pdf = _InvoicePdf(document.number)
         pdf.add_font("DejaVu", "", regular)
         pdf.add_font("DejaVu", "B", bold)
+        pdf.add_font("Bebas", "", brand)
         pdf.add_page()
         _Renderer(pdf, document, logo).render()
         return bytes(pdf.output())
@@ -86,15 +90,17 @@ class _Renderer:
         self._header()
         return CONTENT_Y
 
-    def _font(self, style: str, size: float, color: Color) -> None:
-        self.pdf.set_font("DejaVu", style, size)
+    def _font(self, style: str, size: float, color: Color, family: str = "DejaVu") -> None:
+        self.pdf.set_font(family, style, size)
         self.pdf.set_text_color(*color)
 
     def _header(self) -> None:
         pdf, doc = self.pdf, self.document
         pdf.image(self.logo, x=MARGIN, y=10, w=6.5, h=6.5)
-        self._font("", 8, INK)
-        pdf.text(MARGIN + 8.5, 14.6, "Gorbusha")
+        self._font("", 15, INK, family="Bebas")
+        pdf.set_char_spacing(0.25)
+        pdf.text(MARGIN + 8.5, 15.1, "GORBUSHA")
+        pdf.set_char_spacing(0)
         self._font("B", 14, INK)
         pdf.text(pdf.w - MARGIN - pdf.get_string_width(doc.title), 15, doc.title)
         self._font("", 8.5, DETAIL)

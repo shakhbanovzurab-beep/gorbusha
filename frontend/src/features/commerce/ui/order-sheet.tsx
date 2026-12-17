@@ -30,7 +30,7 @@ export function OrderSheet({
 
   return (
     <Sheet open={order !== null} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-lg">
+      <SheetContent className="gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
         {order ? (
           <>
             <SheetHeader className="gap-3 border-b p-5 pe-12">
