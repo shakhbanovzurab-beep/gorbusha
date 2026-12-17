@@ -229,6 +229,11 @@ class DraftSender:
             store_city="" if store is None else store.city,
             store_contact="" if store is None else store.contact_name,
             store_phone="" if store is None else store.phone,
+            store_profile="" if store is None or store.store is None else store.store.profile,
+            store_address="" if store is None else store.address,
+            store_telegram=""
+            if store is None or store.store is None
+            else store.store.telegram_username,
             supplier_name=items[0].supplier_name or quote.supplier_name,
             supplier_city=quote.supplier_city,
             supplier_contact=quote.supplier_contact,

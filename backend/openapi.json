@@ -56778,6 +56778,18 @@
             "type": "string",
             "title": "Store Phone"
           },
+          "store_profile": {
+            "type": "string",
+            "title": "Store Profile"
+          },
+          "store_address": {
+            "type": "string",
+            "title": "Store Address"
+          },
+          "store_telegram": {
+            "type": "string",
+            "title": "Store Telegram"
+          },
           "store_avatar_url": {
             "anyOf": [
               {
@@ -56896,6 +56908,9 @@
           "store_city",
           "store_contact",
           "store_phone",
+          "store_profile",
+          "store_address",
+          "store_telegram",
           "store_avatar_url",
           "supplier_id",
           "supplier_name",

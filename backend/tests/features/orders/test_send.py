@@ -27,6 +27,7 @@ from gorbusha.features.workspaces.infrastructure.account_reader import AccountDi
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
+    StoreProfile,
 )
 from tests.features.orders.fakes import NoAvatars
 from tests.harness.connections import fetch_rows
@@ -48,6 +49,9 @@ async def seed(
                 name="Магазин",
                 kind="store",
                 created_by=store_user,
+                address="Москва, ТЦ Пример, павильон 7",
+                contact_name="Хамза",
+                phone="+7 999 999-99-99",
             )
         )
         await session.flush()
@@ -58,6 +62,13 @@ async def seed(
                 user_id=store_user,
                 role="owner",
                 job_title="head",
+            )
+        )
+        session.add(
+            StoreProfile(
+                org_id=store,
+                profile="Электроника и аксессуары",
+                telegram_username="hamza_store",
             )
         )
     offers: list[tuple[uuid.UUID, uuid.UUID]] = []
@@ -155,6 +166,11 @@ async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_ret
     assert {order.source for order in sent} == {OrderSource.CABINET.value}
     assert [order.id for order in again] == [order.id for order in sent]
     assert {order.supplier_name for order in sent} == set(SUPPLIER_NAMES)
+    assert {order.store_profile for order in sent} == {"Электроника и аксессуары"}
+    assert {order.store_address for order in sent} == {"Москва, ТЦ Пример, павильон 7"}
+    assert {order.store_contact for order in sent} == {"Хамза"}
+    assert {order.store_phone for order in sent} == {"+7 999 999-99-99"}
+    assert {order.store_telegram for order in sent} == {"hamza_store"}
     assert [order.items[0].quantity for order in sent] == [1, 2]
     async with db.transactions.begin(TenancyScope(user, store), read_only=True) as session:
         counts = (

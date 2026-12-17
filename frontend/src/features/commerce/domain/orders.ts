@@ -20,6 +20,9 @@ export interface Order {
   city: string;
   contact: string;
   phone: string;
+  profile: string;
+  address: string;
+  telegram: string;
   createdAt: number;
   status: OrderStatus;
   source: OrderSource;

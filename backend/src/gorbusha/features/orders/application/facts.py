@@ -50,6 +50,9 @@ class OrderFacts:
     store_city: str
     store_contact: str
     store_phone: str
+    store_profile: str
+    store_address: str
+    store_telegram: str
     store_avatar_url: str | None
     supplier_id: UUID
     supplier_name: str
@@ -123,6 +126,9 @@ def _facts_of(order: Order, items: Sequence[OrderItem], events: Sequence[OrderEv
         store_city=order.store_city,
         store_contact=order.store_contact,
         store_phone=order.store_phone,
+        store_profile=order.store_profile,
+        store_address=order.store_address,
+        store_telegram=order.store_telegram,
         store_avatar_url=None,
         supplier_id=order.supplier_org_id,
         supplier_name=order.supplier_name,

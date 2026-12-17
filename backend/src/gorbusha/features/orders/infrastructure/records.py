@@ -114,6 +114,9 @@ class Order(ModelBase):
         CheckConstraint(f"delivery IN ({DELIVERY})", name="delivery_known"),
         CheckConstraint("length(comment) <= 2000", name="comment_length"),
         CheckConstraint("length(store_name) BETWEEN 1 AND 120", name="store_name_length"),
+        CheckConstraint("length(store_profile) <= 300", name="store_profile_length"),
+        CheckConstraint("length(store_address) <= 300", name="store_address_length"),
+        CheckConstraint("length(store_telegram) <= 64", name="store_telegram_length"),
         CheckConstraint("length(supplier_name) BETWEEN 1 AND 120", name="supplier_name_length"),
         UniqueConstraint("number", name="uq_orders_number"),
         Index("ix_orders_org_status", "org_id", "status", "created_at"),
@@ -155,6 +158,9 @@ class Order(ModelBase):
     store_city: Mapped[str] = mapped_column(Text, server_default="")
     store_contact: Mapped[str] = mapped_column(Text, server_default="")
     store_phone: Mapped[str] = mapped_column(Text, server_default="")
+    store_profile: Mapped[str] = mapped_column(Text, server_default="")
+    store_address: Mapped[str] = mapped_column(Text, server_default="")
+    store_telegram: Mapped[str] = mapped_column(Text, server_default="")
     supplier_name: Mapped[str] = mapped_column(Text)
     supplier_city: Mapped[str] = mapped_column(Text, server_default="")
     supplier_contact: Mapped[str] = mapped_column(Text, server_default="")

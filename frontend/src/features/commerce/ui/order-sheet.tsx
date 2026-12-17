@@ -1,5 +1,3 @@
-import { MapPin, Phone } from "lucide-react";
-
 import { AccountAvatar } from "@/components/account-avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -7,8 +5,11 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { ORDER_NEXT, ORDER_NEXT_LABEL, type Order, type OrderStatus, orderTotal, orderUnits } from "../domain/orders";
 import { OrderStatusBadge, PaymentBadge } from "./order-badges";
 import { OrderItems } from "./order-items";
+import { OrderStoreCard } from "./order-store-card";
 import { OrderTimeline } from "./order-timeline";
 import { createdLabel, deliveryLabel, integer, money } from "./orders-format";
+
+const storeHeading = (order: Order) => (order.city ? `${order.storeName} · ${order.city}` : order.storeName);
 
 /** One shop order with its items, timeline and the next-step actions. */
 export function OrderSheet({
@@ -36,7 +37,7 @@ export function OrderSheet({
                   <SheetTitle>Заказ {order.number}</SheetTitle>
                   <SheetDescription className="flex items-center gap-2">
                     <AccountAvatar name={order.storeName} src={order.storeAvatarUrl} className="size-6" />
-                    {order.storeName} · {order.city}
+                    {storeHeading(order)}
                   </SheetDescription>
                 </div>
                 <OrderStatusBadge status={order.status} />
@@ -74,21 +75,7 @@ export function OrderSheet({
                 <OrderTimeline status={order.status} />
               </section>
 
-              <section className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-4">
-                <h3 className="font-medium text-sm">Магазин</h3>
-                <p className="text-sm">{order.contact}</p>
-                <a
-                  href={`tel:${order.phone.replace(/[^\d+]/g, "")}`}
-                  className="flex items-center gap-2 text-sm hover:underline"
-                >
-                  <Phone className="size-4 text-muted-foreground" aria-hidden="true" />
-                  {order.phone}
-                </a>
-                <p className="flex items-center gap-2 text-muted-foreground text-sm">
-                  <MapPin className="size-4" aria-hidden="true" />
-                  {order.city}
-                </p>
-              </section>
+              <OrderStoreCard order={order} />
 
               {order.comment ? (
                 <section className="flex flex-col gap-1">

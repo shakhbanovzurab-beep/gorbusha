@@ -15523,6 +15523,12 @@ export interface components {
             store_contact: string;
             /** Store Phone */
             store_phone: string;
+            /** Store Profile */
+            store_profile: string;
+            /** Store Address */
+            store_address: string;
+            /** Store Telegram */
+            store_telegram: string;
             /** Store Avatar Url */
             store_avatar_url: string | null;
             /**
