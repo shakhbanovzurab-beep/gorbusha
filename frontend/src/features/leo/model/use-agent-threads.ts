@@ -26,7 +26,7 @@ export interface LeoThreads {
   readonly remove: (threadId: string) => Promise<void>;
 }
 
-const listKey = (scope: string) => ["agent", "threads", "list", scope] as const;
+const listKey = (scope: string) => [...threadsKey(scope), "list"] as const;
 
 export function useAgentThreads(
   routes: AgentRoutes,
@@ -42,10 +42,14 @@ export function useAgentThreads(
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
     enabled: open,
+    // Заголовок треда пишет служебная модель уже после ответа: свежий список при открытии и
+    // короткий опрос, пока меню открыто, показывают новое имя без перезагрузки страницы.
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: open ? 2_000 : false,
   });
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: listKey(scopeKey) });
     void queryClient.invalidateQueries({ queryKey: threadsKey(scopeKey) });
   };
 

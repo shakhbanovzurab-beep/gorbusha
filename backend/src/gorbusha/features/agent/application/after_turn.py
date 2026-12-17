@@ -72,7 +72,7 @@ class AfterTurn:
         if thread is None:
             return
         work = ThreadTask(user_id=completed.user_id, thread_id=thread.id)
-        if thread.title_source == QUESTION_TITLE and await answers(session, thread) == 1:
+        if thread.title_source == QUESTION_TITLE and await answers(session, thread) >= 1:
             await self._queue.send(TITLE_THREAD, work)
         if needs_compaction(await recent_tokens(session, thread)):
             await self._queue.send(COMPACT_THREAD, work)

@@ -34,6 +34,7 @@ from gorbusha.features.agent.application.run_continuation import CONTINUE_RUN, C
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.run_resumption import RESUME_RUN, ResumePayload
 from gorbusha.features.agent.application.thread_care import ThreadCare
+from gorbusha.features.agent.application.title_backfill import TitleBackfill
 from gorbusha.features.agent.application.turn_task import RUN_TURN, TurnPayload
 
 
@@ -56,6 +57,7 @@ CHECK_ACTIONS: Final = tick("agent.check_actions", timedelta(minutes=5))
 PURGE_CASES: Final = tick("agent.purge_cases", timedelta(minutes=5))
 # Объекты картинок удалённых тредов оператора уходят из бакета (step 16b2).
 RELEASE_IMAGES: Final = tick("agent.release_images", timedelta(minutes=5))
+BACKFILL_TITLES: Final = tick("agent.backfill_titles", timedelta(minutes=1))
 PERIODIC_JOBS: Final = (
     PeriodicJob(PURGE_DEPARTED, every=timedelta(hours=1)),
     PeriodicJob(SWEEP_LOST_RUNS, every=timedelta(minutes=1)),
@@ -63,6 +65,7 @@ PERIODIC_JOBS: Final = (
     PeriodicJob(CHECK_ACTIONS, every=timedelta(hours=1)),
     PeriodicJob(PURGE_CASES, every=timedelta(days=1)),
     PeriodicJob(RELEASE_IMAGES, every=timedelta(minutes=15)),
+    PeriodicJob(BACKFILL_TITLES, every=timedelta(minutes=30)),
 )
 
 
@@ -77,6 +80,7 @@ class Handlers:
     actions: tuple[ActionExecution, ActionSweeps, ActionInvariants]
     # Чистки: случаи оценки и объекты картинок оператора.
     purges: tuple[CasePurge, PlatformImages]
+    titles: TitleBackfill
 
 
 def task_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
@@ -144,6 +148,10 @@ def upkeep_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
     async def release_images(payload: ScopedTaskPayload) -> None:
         await handlers.purges[1].release()
 
+    async def backfill_titles(payload: ScopedTaskPayload) -> None:
+        del payload
+        await handlers.titles.sweep()
+
     return (
         TaskHandler(PURGE_DEPARTED, purge_departed),
         TaskHandler(SWEEP_LOST_RUNS, sweep_lost_runs),
@@ -153,4 +161,5 @@ def upkeep_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
         TaskHandler(RELEASE_IMAGES, release_images),
         TaskHandler(TITLE_THREAD, title_thread),
         TaskHandler(COMPACT_THREAD, compact_thread),
+        TaskHandler(BACKFILL_TITLES, backfill_titles),
     )

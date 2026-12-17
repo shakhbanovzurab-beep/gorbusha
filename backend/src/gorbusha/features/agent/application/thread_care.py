@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute
 from gorbusha.core.ai.errors import AiCallError
-from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ReasoningEffort, Role, TextPart
 from gorbusha.core.ai.results import ChatResult
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
@@ -51,12 +51,24 @@ THREAD = AgentThreadRecord
 KEEP_TOKENS: Final = 2_500
 FIRST_TOKENS: Final = 300
 FOLD_TOKENS: Final = 12_000
-TITLE_TOKENS: Final = 32
+TITLE_TOKENS: Final = 64
 SUMMARY_TOKENS: Final = 900
 SPEAKERS: Final = {MessageRole.USER.value: "Person", MessageRole.ASSISTANT.value: "Leo"}
 # Кавычки и точки, которыми модель любит обрамлять заголовок.
 TITLE_TRIM: Final = "\"'«»“”„.!"
+TITLE_META: Final = ("person ", "user ", "leo ", "assistant ", "conversation ", "the conversation ")
 log = structlog.stdlib.get_logger(__name__)
+
+
+def model_title(answer: str) -> str | None:
+    """A title the utility model returned, or None for an empty, cut or meta fragment."""
+    try:
+        title = clean_title(answer.strip().strip(TITLE_TRIM))
+    except ThreadRuleError:
+        return None
+    if len(title) < 4 or title.casefold().startswith(TITLE_META):
+        return None
+    return title
 
 
 class ChatModel(Protocol):
@@ -105,14 +117,18 @@ class ThreadCare:
         transcript = "\n\n".join(
             f"{SPEAKERS[line.role]}: {clip(line.text, FOLD_TOKENS // 4)}" for line in first
         )
-        answer = await self._ask(
-            (task, f"title:{task.thread_id}"), (TITLE_TASK, transcript), (TITLE_TOKENS, consent)
+        result = await self._ask(
+            (task, f"title:{task.thread_id}"),
+            (TITLE_TASK, transcript),
+            (TITLE_TOKENS, consent),
+            reasoning=ReasoningEffort.NONE,
         )
-        if answer is None:
+        if result is None or result.finish_reason == "length":
+            if result is not None:
+                log.warning("Модель обрезала заголовок треда Leo", thread_id=str(task.thread_id))
             return
-        try:
-            title = clean_title(answer.strip().strip(TITLE_TRIM))
-        except ThreadRuleError:
+        title = model_title(result.text)
+        if title is None:
             log.warning("Модель не дала заголовок треда Leo", thread_id=str(task.thread_id))
             return
         async with self._transactions.begin(task.scope()) as session:
@@ -139,15 +155,15 @@ class ThreadCare:
         earlier = f"{summary}\n\n" if summary else ""
         transcript = earlier + "\n\n".join(f"{SPEAKERS[line.role]}: {line.text}" for line in fold)
         wrapped = wrap(clip(transcript, FOLD_TOKENS), Label.of(Provenance.MEMORY), token)
-        written = await self._ask(
+        result = await self._ask(
             (task, f"compaction:{task.thread_id}:{fold[-1].message_id}"),
             (SUMMARY_TASK, wrapped),
             (SUMMARY_TOKENS, consent),
         )
-        if written is None:
+        if result is None:
             return
         head = FIRST_QUESTION.format(question=clip(question[0].text, FIRST_TOKENS))
-        folded = clip(f"{head}\n\n{written.strip()}", SEGMENT_CAPS[Segment.SUMMARY])
+        folded = clip(f"{head}\n\n{result.text.strip()}", SEGMENT_CAPS[Segment.SUMMARY])
         async with self._transactions.begin(task.scope()) as session:
             unchanged = (
                 THREAD.summary_upto.is_(None) if upto is None else THREAD.summary_upto == upto
@@ -168,7 +184,9 @@ class ThreadCare:
         keyed: tuple[ThreadTask, str],
         prompt: tuple[str, str],
         limits: tuple[int, bool],
-    ) -> str | None:
+        *,
+        reasoning: ReasoningEffort | None = None,
+    ) -> ChatResult | None:
         """The utility model's answer, or None when it failed (logged). The call's key names
         its effect — a thread's title, a fold up to a message — so a repeat is recorded once."""
         task, effect = keyed
@@ -193,9 +211,10 @@ class ThreadCare:
                 ChatMessage(role=Role.USER, parts=(TextPart(content),)),
             ),
             max_output_tokens=output,
+            reasoning=reasoning,
         )
         try:
-            return (await self._ai.chat(context, self._route, request)).text
+            return await self._ai.chat(context, self._route, request)
         except AiCallError as error:
             log.warning("Модель не помогла треду Leo", purpose=purpose, failure=error.failure.value)
             return None

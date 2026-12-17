@@ -42,9 +42,11 @@ RECALLED: Final = (
 )
 MEMORY_LINE: Final = "- [{kind}] {statement}"
 TITLE_TASK: Final = (
-    "Write a short title, at most six words, for the conversation below between a person and "
-    "Leo, their assistant. Write it in the language of the person's message. Answer with the "
-    "title only, without quotes."
+    "Write a short title, two to six words, for the conversation below between a person and "
+    "Leo, their assistant. Name the concrete topic or task of the person's first message, in "
+    "the language of that message. Do not write a sentence, do not mention Person, User, Leo "
+    "or Conversation, and do not start with a greeting. Answer with the title only, without "
+    "quotes or a trailing full stop."
 )
 SUMMARY_TASK: Final = (
     "You keep the memory of a long conversation between a person and Leo, their assistant. "

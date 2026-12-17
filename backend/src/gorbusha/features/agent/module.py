@@ -52,6 +52,7 @@ from gorbusha.features.agent.application.run_streams import RunStreams
 from gorbusha.features.agent.application.run_telemetry import RunTelemetry
 from gorbusha.features.agent.application.thread_care import ThreadCare
 from gorbusha.features.agent.application.threads import Threads
+from gorbusha.features.agent.application.title_backfill import TitleBackfill
 from gorbusha.features.agent.application.tool_offer import TurnRouting
 from gorbusha.features.agent.application.tool_registry import ToolRegistry
 from gorbusha.features.agent.application.tool_round import ToolParts
@@ -136,8 +137,7 @@ def context_builder(services: CoreServices, ports: PortDirectory) -> ContextBuil
 
 @asynccontextmanager
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
-    """Settings > Leo, threads and their history, turns and runs, departures, and the
-    handler of a person's data."""
+    """Settings > Leo, threads, turns and runs, departures and the person's data handler."""
     transactions, ports, valkey = services.transactions, services.ports, services.valkey
     preferences = AgentPreferences(transactions, CatalogueLeoModels(ports))
     departures = Departures(transactions, ports)
@@ -171,12 +171,13 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     streams = RunStreams(transactions, (run_log, tail), leases, metrics)
     lost_runs = LostRuns(transactions, (run_log, leases, fleet), metrics, services.tasks)
     care = ThreadCare(transactions, (services.ai, settings.utility_route()), ports)
+    titles = TitleBackfill(transactions, services.tasks)
     decisions, actions = action_gateway(services, cards, (run_log, frames), pages)
     feedback = Feedback((transactions, ports, threads), FeedbackMetrics(services.registry))
     voice = voice_turns(services, (threads, routing, tools, cards, decisions, context.memory))
     images = platform_images(services, settings)
     upkeep = Handlers(
-        departures, lost_runs, engine, care, actions, (CasePurge(transactions), images)
+        departures, lost_runs, engine, care, actions, (CasePurge(transactions), images), titles
     )
     proposals = PortProposals(transactions, (services.agent_tools, cards, threads))
     history, inbox = History(transactions, threads, cards), ActionInbox(transactions, cards)

@@ -4,10 +4,12 @@ import uuid
 
 from prometheus_client import CollectorRegistry
 
+from gorbusha.core.ai.requests import ReasoningEffort
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.after_turn import AfterTurn, ThreadTask
-from gorbusha.features.agent.application.thread_care import ThreadCare
+from gorbusha.features.agent.application.thread_care import TITLE_TOKENS, ThreadCare
+from gorbusha.features.agent.application.title_backfill import TitleBackfill
 from gorbusha.features.agent.contracts.events import TurnCompleted
 from gorbusha.features.identity.contracts import CONSENT_READER
 from tests.features.agent.test_context import text_of
@@ -69,6 +71,50 @@ async def test_a_first_answer_names_the_thread_unless_the_person_did(turn_bench:
     assert (await thread_row(turn_bench, named))["title_source"] == "model"
     assert (await thread_row(turn_bench, renamed))["title"] == "Mine"
     assert len(utility.requests) == 1
+    assert utility.requests[0].reasoning is ReasoningEffort.NONE
+    assert utility.requests[0].max_output_tokens == TITLE_TOKENS
+
+
+async def test_a_fragment_is_not_taken_as_a_title_and_is_retried_next_turn(
+    turn_bench: TurnBench,
+) -> None:
+    person = uuid.uuid4()
+    thread = await turn_bench.thread(person)
+    await turn_bench.ask(person, thread, "What is a vector database?")
+    task = ThreadTask(user_id=person, thread_id=uuid.UUID(thread))
+    utility = Utility(['"for"', "Vector databases"])
+
+    await care(turn_bench, utility).title(task)
+    kept_question = await thread_row(turn_bench, thread)
+    retried = await follow(turn_bench, person, thread)
+    await care(turn_bench, utility).title(task)
+    renamed = await thread_row(turn_bench, thread)
+
+    assert kept_question["title_source"] == "question"
+    assert retried == ["agent.title_thread"]
+    assert renamed["title"] == "Vector databases"
+    assert renamed["title_source"] == "model"
+
+
+async def test_backfill_requeues_recent_question_titled_threads(turn_bench: TurnBench) -> None:
+    person = uuid.uuid4()
+    answered = await turn_bench.thread(person)
+    await turn_bench.ask(person, answered, "What is a vector database?")
+    renamed = await turn_bench.thread(person)
+    await turn_bench.http.patch(
+        f"/v1/agent/threads/{renamed}",
+        json={"title": "Mine"},
+        headers={"Authorization": f"Bearer person:{person}"},
+    )
+    sent = SentTasks()
+
+    async with turn_bench.sweeping() as transactions:
+        count = await TitleBackfill(transactions, sent).sweep()
+
+    assert count == 1
+    assert [(name, payload.thread_id) for name, payload in sent.sent] == [
+        ("agent.title_thread", uuid.UUID(answered))
+    ]
 
 
 async def test_a_long_thread_folds_into_a_summary_that_keeps_its_first_question(
