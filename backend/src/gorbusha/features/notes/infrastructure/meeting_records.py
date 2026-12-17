@@ -70,6 +70,9 @@ class MeetingRecord(ModelBase):
         CheckConstraint("(status = 'active') = (ended_at IS NULL)", name="end_with_status"),
         CheckConstraint("ended_at IS NULL OR ended_at >= started_at", name="end_after_start"),
         CheckConstraint("length(title) BETWEEN 1 AND 256", name="title_length"),
+        CheckConstraint(
+            "title_source IN ('initial', 'model', 'person')", name="title_source_known"
+        ),
         CheckConstraint("length(client_device_id) <= 256", name="device_length"),
         CheckConstraint("length(template_id) BETWEEN 1 AND 128", name="template_length"),
         CheckConstraint(
@@ -111,6 +114,8 @@ class MeetingRecord(ModelBase):
     org_id: Mapped[UUID | None] = mapped_column(Uuid)
     access: Mapped[str | None] = mapped_column(Text)
     title: Mapped[str] = mapped_column(Text)
+    # Кто дал название: исходное у встречи, Leo по заметкам или человек.
+    title_source: Mapped[str] = mapped_column(Text, server_default="initial")
     status: Mapped[str] = mapped_column(Text, server_default="active")
     source: Mapped[str] = mapped_column(Text, server_default="live")
     # Неизменно: по нему выбирается партиция расшифровки.
@@ -190,6 +195,7 @@ class SpeakerRecord(ModelBase):
     __tablename__ = "meeting_speakers"
     __table_args__ = (
         CheckConstraint("role IN ('owner', 'other', 'numbered')", name="role_known"),
+        CheckConstraint("name IS NULL OR length(name) BETWEEN 1 AND 120", name="name_length"),
         CheckConstraint("idx >= 0 AND talk_ms >= 0", name="numbers_not_negative"),
         Index("uq_meeting_speakers_number", "session_id", "idx", unique=True),
         Index("ix_meeting_speakers_user", "user_id"),
@@ -202,6 +208,8 @@ class SpeakerRecord(ModelBase):
     org_id: Mapped[UUID | None] = mapped_column(Uuid)
     idx: Mapped[int] = mapped_column(SmallInteger)
     role: Mapped[str] = mapped_column(Text, server_default="numbered")
+    # Имя, которое говорящему дал человек; без него голос зовут «Спикер N».
+    name: Mapped[str | None] = mapped_column(Text)
     talk_ms: Mapped[int] = mapped_column(Integer, server_default="0")
     # Человек из commitments, когда тот срез его узнает.
     person_id: Mapped[UUID | None] = mapped_column(Uuid)

@@ -53,10 +53,13 @@ class ParticipantOut(BaseModel):
 
 
 class SpeakerOut(BaseModel):
-    """A speaker by number: their role and how long they spoke."""
+    """A speaker by number: their role, own name and how long they spoke."""
 
     idx: int
     role: str
+    name: str | None = Field(
+        default=None, description="The reader's name for this voice; null for a numbered voice."
+    )
     talk_ms: int
 
 
@@ -165,7 +168,10 @@ def meeting_out(view: MeetingView) -> MeetingOut:
             ParticipantOut(id=p.participant_id, name=p.name, email=p.email, source=p.source)
             for p in view.participants
         ],
-        speakers=[SpeakerOut(idx=s.idx, role=s.role, talk_ms=s.talk_ms) for s in view.speakers],
+        speakers=[
+            SpeakerOut(idx=s.idx, role=s.role, name=s.name, talk_ms=s.talk_ms)
+            for s in view.speakers
+        ],
     )  # fmt: skip
 
 

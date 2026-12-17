@@ -26,6 +26,8 @@
     "keepsWorking": "Bağlantı süresiz olarak çalışır.",
     "updateFailed": "Bağlantı güncellenemedi",
     "turnedOff": "Bağlantı devre dışı bırakıldı",
-    "turnOffFailed": "Bağlantı devre dışı bırakılamadı"
-  }
+    "turnOffFailed": "Bağlantı devre dışı bırakılamadı",
+    "title": "Bağlantıyla paylaş"
+  },
+  "button": "Paylaş"
 }

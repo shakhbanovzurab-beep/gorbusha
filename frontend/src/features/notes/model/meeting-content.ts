@@ -3,7 +3,7 @@ import { createPollingResource, type PollingResource } from "@/lib/polling-resou
 
 import { contentApi, type TranscriptLineOut } from "../api/note-content-api";
 import type { MeetingSpeaker, Voice } from "../domain/meeting-page";
-import { voiceOf } from "../domain/meeting-page";
+import { speakerNameOf, voiceOf } from "../domain/meeting-page";
 import { type FlatMapNode, mindMapTree } from "../domain/mind-map-tree";
 import { isApiCode } from "../domain/problems";
 import type { MindMapNode, TranscriptLine } from "../domain/types";
@@ -75,10 +75,14 @@ export function transcriptLinesOf(
   speakers: readonly MeetingSpeaker[],
   name: (voice: Voice) => string,
 ): TranscriptLine[] {
-  return lines.map((line) => ({
-    speaker: name(voiceOf(line.speaker, speakers)),
-    at: Math.floor(line.start_ms / 1000),
-    duration: line.duration_ms / 1000,
-    text: line.text,
-  }));
+  return lines.map((line) => {
+    const voice = voiceOf(line.speaker, speakers);
+    return {
+      speaker: speakerNameOf(voice, speakers) ?? name(voice),
+      speakerIdx: voice.kind === "unknown" ? null : voice.idx,
+      at: Math.floor(line.start_ms / 1000),
+      duration: line.duration_ms / 1000,
+      text: line.text,
+    };
+  });
 }

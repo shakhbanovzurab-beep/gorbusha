@@ -152,6 +152,7 @@ class MeetingLifecycle:
             record = await self._managed(session, principal, meeting_id)
             if title is not None:
                 record.title = checked_title(title)
+                record.title_source = "person"
                 record.updated_at = self._clock()
             before = run_id = record.latest_run_id
             if status in {MeetingStatus.COMPLETED, MeetingStatus.FAILED}:

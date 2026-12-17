@@ -26,6 +26,8 @@
     "keepsWorking": "連結會持續有效。",
     "updateFailed": "無法更新連結",
     "turnedOff": "已關閉連結",
-    "turnOffFailed": "無法關閉連結"
-  }
+    "turnOffFailed": "無法關閉連結",
+    "title": "透過連結分享"
+  },
+  "button": "分享"
 }

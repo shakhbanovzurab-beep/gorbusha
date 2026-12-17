@@ -56,13 +56,22 @@
   "speakers": {
     "title": "發言者",
     "share": "{speaker}：佔發言時間的 {share}",
-    "lines": "{count, plural, other {# 段發言}}"
+    "lines": "{count, plural, other {# 段發言}}",
+    "rename": "重新命名發言者",
+    "renameNamed": "重新命名發言者：{speaker}",
+    "renameTitle": "發言者名稱",
+    "nameLabel": "發言者名稱"
   },
   "mindMap": {
     "title": "心智圖：{topic}",
     "caption": "根據會議逐字稿產生。",
     "loadFailed": "無法載入心智圖",
-    "none": "還沒有心智圖，會和 Leo 的筆記一起出現。"
+    "none": "還沒有心智圖，會和 Leo 的筆記一起出現。",
+    "download": "下載",
+    "downloadAs": "下載格式",
+    "downloadFailed": "無法下載心智圖",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "這場會議仍在進行中，筆記會在結束後出現。",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "{date} 到期"
+  },
+  "title": {
+    "rename": "重新命名筆記",
+    "renameTitle": "重新命名筆記",
+    "nameLabel": "筆記標題"
   }
 }

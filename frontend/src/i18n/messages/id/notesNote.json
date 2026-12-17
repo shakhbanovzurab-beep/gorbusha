@@ -56,13 +56,22 @@
   "speakers": {
     "title": "Siapa yang berbicara",
     "share": "{speaker}: {share} dari waktu bicara",
-    "lines": "{count, plural, other {# baris}}"
+    "lines": "{count, plural, other {# baris}}",
+    "rename": "Ganti nama pembicara",
+    "renameNamed": "Ganti nama pembicara: {speaker}",
+    "renameTitle": "Nama pembicara",
+    "nameLabel": "Nama pembicara"
   },
   "mindMap": {
     "title": "Peta pikiran: {topic}",
     "caption": "Dibuat dari transkrip rapat.",
     "loadFailed": "Tidak dapat memuat peta pikiran",
-    "none": "Belum ada peta pikiran. Peta akan muncul bersama catatan Leo."
+    "none": "Belum ada peta pikiran. Peta akan muncul bersama catatan Leo.",
+    "download": "Unduh",
+    "downloadAs": "Unduh sebagai",
+    "downloadFailed": "Tidak dapat mengunduh peta pikiran",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "Rapat ini masih berlangsung. Catatannya akan muncul setelah selesai.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "Tenggat {date}"
+  },
+  "title": {
+    "rename": "Ganti nama catatan",
+    "renameTitle": "Ganti nama catatan",
+    "nameLabel": "Judul catatan"
   }
 }

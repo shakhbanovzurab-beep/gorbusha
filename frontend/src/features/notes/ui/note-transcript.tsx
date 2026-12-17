@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { Pencil } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -17,10 +18,11 @@ interface NoteTranscriptProps {
   readonly moment?: number;
   /** A search to highlight: every match, and the one the user moved to (-1 for none yet). */
   readonly search?: { readonly query: string; readonly current: number };
+  readonly onRenameSpeaker?: (speaker: { readonly idx: number; readonly label: string }) => void;
 }
 
 /** What was said, line by line; speakers' names and words keep their own direction in any interface language. */
-export function NoteTranscript({ lines, moment, search }: NoteTranscriptProps) {
+export function NoteTranscript({ lines, moment, search, onRenameSpeaker }: NoteTranscriptProps) {
   const t = useTranslations("notesNote");
   const current = moment === undefined ? undefined : lineAt(lines, moment);
   const marked = markTranscript(lines, search?.query ?? "");
@@ -40,9 +42,24 @@ export function NoteTranscript({ lines, moment, search }: NoteTranscriptProps) {
             </Avatar>
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex items-baseline gap-2">
-                <span dir="auto" className="font-medium text-sm">
-                  {line.speaker}
-                </span>
+                {onRenameSpeaker && line.speakerIdx != null ? (
+                  <button
+                    type="button"
+                    className="group/name inline-flex items-center gap-1 rounded-sm font-medium text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                    aria-label={t("speakers.renameNamed", { speaker: line.speaker })}
+                    onClick={() => onRenameSpeaker({ idx: line.speakerIdx as number, label: line.speaker })}
+                  >
+                    <span dir="auto">{line.speaker}</span>
+                    <Pencil
+                      aria-hidden="true"
+                      className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-visible/name:opacity-100"
+                    />
+                  </button>
+                ) : (
+                  <span dir="auto" className="font-medium text-sm">
+                    {line.speaker}
+                  </span>
+                )}
                 <time className="font-mono text-muted-foreground text-xs tabular-nums" dateTime={`PT${line.at}S`}>
                   {formatTimestamp(line.at)}
                 </time>

@@ -298,6 +298,7 @@
     "PATCH /v1/meetings/rooms/{room_id}/participants/{identity}/hand",
     "PATCH /v1/notes/folders/{folder_id}",
     "PATCH /v1/notes/{meeting_id}",
+    "PATCH /v1/notes/{meeting_id}/speakers/{speaker_idx}",
     "PATCH /v1/open/orders/{order_id}",
     "PATCH /v1/sales/{sale_id}/status",
     "PATCH /v1/sessions/{session_id}",

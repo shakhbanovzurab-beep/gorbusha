@@ -113,7 +113,10 @@
     "meetings_not_kept": "Tài khoản của bạn không lưu cuộc họp nên không thể tải bản ghi lên.",
     "private_meeting": "Cuộc họp này không được lưu nên không có gì để chia sẻ.",
     "upload_rejected": "Tệp đến nơi bị hỏng. Hãy tải lên lại.",
-    "upload_interrupted": "Quá trình tải lên bị gián đoạn. Hãy kiểm tra kết nối và tải tệp lên lại."
+    "upload_interrupted": "Quá trình tải lên bị gián đoạn. Hãy kiểm tra kết nối và tải tệp lên lại.",
+    "title_empty": "Hãy đặt tiêu đề cho ghi chú.",
+    "speaker_not_found": "Người nói này không còn trong cuộc họp.",
+    "speaker_name_too_long": "Tên người nói quá dài."
   },
   "library": {
     "loadFailed": "Không thể tải các cuộc họp của bạn",

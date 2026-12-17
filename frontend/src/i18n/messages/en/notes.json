@@ -113,7 +113,10 @@
     "meetings_not_kept": "Meetings aren’t kept on your account, so recordings can’t be uploaded.",
     "private_meeting": "This meeting wasn’t kept, so there’s nothing to share.",
     "upload_rejected": "The file arrived damaged. Upload it again.",
-    "upload_interrupted": "The upload was interrupted. Check your connection and upload the file again."
+    "upload_interrupted": "The upload was interrupted. Check your connection and upload the file again.",
+    "title_empty": "Give the note a title.",
+    "speaker_not_found": "This speaker is no longer in the meeting.",
+    "speaker_name_too_long": "The speaker name is too long."
   },
   "library": {
     "loadFailed": "Couldn’t load your meetings",

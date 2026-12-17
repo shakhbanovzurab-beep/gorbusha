@@ -17,7 +17,7 @@ export function pageOf(out: MeetingOut): MeetingPage {
     revision: out.revision,
     runId: out.run_id,
     participants: out.participants.map((p) => ({ id: p.id, name: p.name, email: p.email, source: p.source })),
-    speakers: out.speakers.map((s) => ({ idx: s.idx, role: s.role, talkMs: s.talk_ms })),
+    speakers: out.speakers.map((s) => ({ idx: s.idx, role: s.role, name: s.name ?? null, talkMs: s.talk_ms })),
   };
 }
 

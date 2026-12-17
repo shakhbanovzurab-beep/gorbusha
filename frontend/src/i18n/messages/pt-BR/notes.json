@@ -113,7 +113,10 @@
     "meetings_not_kept": "Sua conta não guarda reuniões, então não é possível fazer upload de gravações.",
     "private_meeting": "Esta reunião não foi guardada, então não há nada para compartilhar.",
     "upload_rejected": "O arquivo chegou corrompido. Faça upload dele novamente.",
-    "upload_interrupted": "O upload foi interrompido. Verifique sua conexão e faça upload do arquivo novamente."
+    "upload_interrupted": "O upload foi interrompido. Verifique sua conexão e faça upload do arquivo novamente.",
+    "title_empty": "Dê um título à nota.",
+    "speaker_not_found": "Este falante não está mais na reunião.",
+    "speaker_name_too_long": "O nome do falante é longo demais."
   },
   "library": {
     "loadFailed": "Não foi possível carregar suas reuniões",

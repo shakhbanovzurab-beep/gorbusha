@@ -56,13 +56,22 @@
   "speakers": {
     "title": "Who spoke",
     "share": "{speaker}: {share} of the talk time",
-    "lines": "{count, plural, one {# line} other {# lines}}"
+    "lines": "{count, plural, one {# line} other {# lines}}",
+    "rename": "Rename speaker",
+    "renameNamed": "Rename speaker: {speaker}",
+    "renameTitle": "Speaker name",
+    "nameLabel": "Speaker name"
   },
   "mindMap": {
     "title": "Mind map: {topic}",
     "caption": "Generated from the meeting transcript.",
     "loadFailed": "Couldn’t load the mind map",
-    "none": "There’s no mind map yet. It appears with Leo’s notes."
+    "none": "There’s no mind map yet. It appears with Leo’s notes.",
+    "download": "Download",
+    "downloadAs": "Download as",
+    "downloadFailed": "Couldn’t download the mind map",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "This meeting is still going. Its notes appear after it ends.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "Due {date}"
+  },
+  "title": {
+    "rename": "Rename note",
+    "renameTitle": "Rename note",
+    "nameLabel": "Note title"
   }
 }

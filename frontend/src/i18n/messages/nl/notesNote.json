@@ -56,13 +56,22 @@
   "speakers": {
     "title": "Wie sprak er",
     "share": "{speaker}: {share} van de spreektijd",
-    "lines": "{count, plural, one {# regel} other {# regels}}"
+    "lines": "{count, plural, one {# regel} other {# regels}}",
+    "rename": "Naam van spreker wijzigen",
+    "renameNamed": "Naam van spreker wijzigen: {speaker}",
+    "renameTitle": "Naam van de spreker",
+    "nameLabel": "Naam van de spreker"
   },
   "mindMap": {
     "title": "Mindmap: {topic}",
     "caption": "Gegenereerd uit de transcriptie van de vergadering.",
     "loadFailed": "Kan de mindmap niet laden",
-    "none": "Nog geen mindmap. Die verschijnt samen met Leo’s notities."
+    "none": "Nog geen mindmap. Die verschijnt samen met Leo’s notities.",
+    "download": "Downloaden",
+    "downloadAs": "Downloaden als",
+    "downloadFailed": "Kan de mindmap niet downloaden",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "Deze vergadering is nog bezig. De notities verschijnen als ze is afgelopen.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "Deadline {date}"
+  },
+  "title": {
+    "rename": "Naam van notitie wijzigen",
+    "renameTitle": "Naam van notitie wijzigen",
+    "nameLabel": "Titel van de notitie"
   }
 }

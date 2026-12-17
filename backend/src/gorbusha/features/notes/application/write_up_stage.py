@@ -12,8 +12,6 @@ recording's run rewrites the write-up only while it is Leo's automatic one: once
 chose a template or rewrote it, the recording leaves it as it is (MT-D3).
 """
 
-import unicodedata
-from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -27,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from gorbusha.features.notes.application.found_items import listed
 from gorbusha.features.notes.application.notes_model import NotesModel, Question
 from gorbusha.features.notes.application.notes_studio import NotesStudio, notes_studio
@@ -40,8 +39,14 @@ from gorbusha.features.notes.application.stage_reads import (
 )
 from gorbusha.features.notes.application.stored_findings import findings_of
 from gorbusha.features.notes.application.write_up_layout import layout_of
-from gorbusha.features.notes.contracts.events import NotesReady
-from gorbusha.features.notes.domain.findings import Finding, FindingKind
+from gorbusha.features.notes.application.write_up_support import (
+    focus_of,
+    kept_by_person,
+    ready,
+    summary_text,
+)
+from gorbusha.features.notes.domain.findings import Finding
+from gorbusha.features.notes.domain.meetings import leo_title
 from gorbusha.features.notes.domain.mind_map import MapNode, project_map
 from gorbusha.features.notes.domain.runs import RunSource
 from gorbusha.features.notes.domain.templates import ENHANCED, LEO_LAYOUT, SectionKind
@@ -60,18 +65,21 @@ from gorbusha.features.notes.infrastructure.notes_metrics import NotesCall
 from gorbusha.features.notes.infrastructure.notes_records import NotesRecord
 from gorbusha.features.notes.infrastructure.prompts import (
     MIND_MAP_INSTRUCTIONS,
-    OWN_FOCUS,
-    SUMMARY_FOCUS,
     SUMMARY_INSTRUCTIONS,
+    TITLE_INSTRUCTIONS,
+    TITLE_SUMMARY_HEADER,
     TRANSCRIPT_END_HEADER,
     MindMapAnswer,
     SummaryAnswer,
+    TitleAnswer,
 )
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from gorbusha.features.notes.infrastructure.transcript_archive import TranscriptArchive
 
 SUMMARY_TOKENS: Final = 800
-SUMMARY_MAX: Final = 4_000
+TITLE_TOKENS: Final = 64
+INITIAL_TITLE: Final = "initial"
+MODEL_TITLE: Final = "model"
 log = structlog.stdlib.get_logger(__name__)
 
 
@@ -87,21 +95,9 @@ class Draft:
     consent: bool
     title: str
     studio: NotesStudio = field(default_factory=NotesStudio)
-
-
-def summary_text(answer: SummaryAnswer | None) -> str | None:
-    """The summary without control characters, within its bound; None when empty."""
-    if answer is None:
-        return None
-    text = "".join(c for c in answer.summary if c in "\n" or unicodedata.category(c) != "Cc")
-    return text.strip()[:SUMMARY_MAX] or None
-
-
-def focus_of(plan: SectionPlan) -> str:
-    """What the summary of this section is about."""
-    if plan.title is not None:
-        return OWN_FOCUS.replace("<title>", plan.title)
-    return SUMMARY_FOCUS.get(plan.heading_code or "", SUMMARY_FOCUS[SectionKind.SUMMARY.value])
+    started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    title_source: str = INITIAL_TITLE
+    timezone: str | None = None
 
 
 class WriteUpStage:
@@ -128,8 +124,11 @@ class WriteUpStage:
         plan = next((p for p in draft.layout if p.kind is SectionKind.SUMMARY), None)
         if plan is not None:
             summary = summary_text(await self._summary(work, draft, plan))
-        mind_map = await self._mind_map(work, draft)
-        await self._write(work, draft, summary, mind_map)
+        title = (
+            await self._title(work, draft, summary) if draft.title_source == INITIAL_TITLE else None
+        )
+        mind_map = await self._mind_map(work, draft, title or draft.title)
+        await self._write(work, draft, summary, title, mind_map)
 
     async def _read(self, work: StageWork) -> Draft | None:
         """What the notes need, or None when this run already wrote them."""
@@ -158,12 +157,14 @@ class WriteUpStage:
                 if summarised
                 else NotesStudio()
             )
+            readers = self._ports.all(ACCOUNT_PROFILE_READER)
+            profile = await readers[0].profile(session, meeting.user_id) if readers else None
+            timezone = profile.timezone if profile is not None else None
         if archived is not None:
             lines = await archived_spoken(self._archive, archived)
         return Draft(
             template_id, layout, findings_run, findings, lines, consent,
-            meeting.title or "",
-            studio,
+            meeting.title or "", studio, meeting.started_at, meeting.title_source, timezone,
         )  # fmt: skip
 
     async def _layout(
@@ -198,10 +199,32 @@ class WriteUpStage:
             work, question, SummaryAnswer, consent=draft.consent, studio=draft.studio
         )
 
-    async def _mind_map(self, work: StageWork, draft: Draft) -> MapNode:
+    async def _title(self, work: StageWork, draft: Draft, summary: str | None) -> str | None:
+        """Leo's short title with the meeting's moment; None when the model gave none."""
+        findings = [finding for _, finding in draft.findings]
+        if not draft.consent or (not findings and not summary):
+            return None
+        parts = [listed(findings)]
+        if summary:
+            parts.append(f"{TITLE_SUMMARY_HEADER}\n{summary}")
+        question = Question(
+            NotesCall.TITLE,
+            2,
+            draft.studio.styled(TITLE_INSTRUCTIONS),
+            "\n\n".join(parts),
+            TITLE_TOKENS,
+        )
+        answer = await self._model.ask(
+            work, question, TitleAnswer, consent=True, studio=draft.studio
+        )
+        if answer is None:
+            return None
+        return leo_title(answer.title, draft.started_at, draft.timezone)
+
+    async def _mind_map(self, work: StageWork, draft: Draft, title: str) -> MapNode:
         """The model's map of the findings; the deterministic projection when it is unavailable."""
         findings = [finding for _, finding in draft.findings]
-        fallback = project_map(draft.title, findings)
+        fallback = project_map(title, findings)
         if not draft.consent:
             return fallback
         question = Question(
@@ -227,10 +250,15 @@ class WriteUpStage:
         topics = [topic for topic in topics if len(topic.children) >= 2]
         if not topics:
             return fallback
-        return MapNode(draft.title[:120], tuple(topics))
+        return MapNode(title[:120], tuple(topics))
 
     async def _write(
-        self, work: StageWork, draft: Draft, summary: str | None, mind_map: MapNode
+        self,
+        work: StageWork,
+        draft: Draft,
+        summary: str | None,
+        title: str | None,
+        mind_map: MapNode,
     ) -> None:
         now = self._clock()
         async with self._transactions.begin(work.scope) as session:
@@ -257,6 +285,9 @@ class WriteUpStage:
             notes.write_up_automatic = work.source is not RunSource.REGENERATE
             notes.map = map_json(mind_map)
             notes.write_up_written_at = notes.updated_at = now
+            # Человек мог переименовать встречу, пока модель придумывала название: его имя важнее.
+            if title is not None and meeting.title_source == INITIAL_TITLE:
+                meeting.title, meeting.title_source = title, MODEL_TITLE
             meeting.notes_revision += 1
             meeting.updated_at = now
             await self._outbox.add(session, ready(meeting, work.run_id, findings))
@@ -266,20 +297,3 @@ class WriteUpStage:
             revision=meeting.notes_revision,
             summary=summary is not None,
         )
-
-
-def kept_by_person(source: RunSource, notes: NotesRecord | None) -> bool:
-    """A desktop recording rewrites only Leo's automatic write-up (MT-D3)."""
-    return source is RunSource.RECORDING and notes is not None and not notes.write_up_automatic
-
-
-def ready(meeting: MeetingRecord, run_id: UUID, findings: list[Finding]) -> NotesReady:
-    """The event of the meeting's new notes: its revision and the findings it lists."""
-    counts = Counter(finding.kind for finding in findings)
-    return NotesReady(
-        meeting_id=meeting.id, run_id=run_id, user_id=meeting.user_id, org_id=meeting.org_id,
-        revision=meeting.notes_revision, key_points=counts[FindingKind.KEY_POINT],
-        decisions=counts[FindingKind.DECISION], action_items=counts[FindingKind.ACTION_ITEM],
-        promises=counts[FindingKind.PROMISE], risks=counts[FindingKind.RISK],
-        questions=counts[FindingKind.QUESTION],
-    )  # fmt: skip

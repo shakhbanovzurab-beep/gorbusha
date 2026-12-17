@@ -113,7 +113,10 @@
     "meetings_not_kept": "In deinem Konto werden keine Meetings gespeichert, deshalb lassen sich keine Aufnahmen hochladen.",
     "private_meeting": "Dieses Meeting wurde nicht gespeichert, daher gibt es nichts zu teilen.",
     "upload_rejected": "Die Datei kam beschädigt an. Lade sie noch einmal hoch.",
-    "upload_interrupted": "Das Hochladen wurde unterbrochen. Prüfe deine Verbindung und lade die Datei noch einmal hoch."
+    "upload_interrupted": "Das Hochladen wurde unterbrochen. Prüfe deine Verbindung und lade die Datei noch einmal hoch.",
+    "title_empty": "Gib der Notiz einen Titel.",
+    "speaker_not_found": "Dieser Sprecher ist nicht mehr im Meeting.",
+    "speaker_name_too_long": "Der Name des Sprechers ist zu lang."
   },
   "library": {
     "loadFailed": "Deine Meetings konnten nicht geladen werden",

@@ -25,6 +25,9 @@ export const notesApi = {
   /** Кладёт встречу в папку; null вынимает её из папки. */
   file: (id: string, folderId: string | null): Promise<MeetingOut> =>
     dataOf(apiClient.PATCH("/v1/notes/{meeting_id}", { ...meeting(id), body: { folder_id: folderId } })),
+  /** Переименовывает встречу; название, данное человеком, Leo больше не меняет. */
+  rename: (id: string, title: string): Promise<MeetingOut> =>
+    dataOf(apiClient.PATCH("/v1/notes/{meeting_id}", { ...meeting(id), body: { title } })),
   remove: (id: string): Promise<void> => dataOf(apiClient.DELETE("/v1/notes/{meeting_id}", meeting(id))),
 
   folders: (cursor?: string): Promise<Schemas["Page_FolderOut_"]> =>

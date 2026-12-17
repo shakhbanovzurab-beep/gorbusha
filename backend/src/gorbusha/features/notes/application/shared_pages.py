@@ -61,6 +61,7 @@ class SharedPage:
     lines: Sequence[TranscriptLine] | None
     truncated: bool
     roles: dict[int, str]
+    speaker_names: dict[int, str]
     owner_name: str | None
 
 
@@ -113,18 +114,21 @@ class SharedPages:
                         )
                     ).all()
                 )
-            roles = await session.execute(
-                select(SpeakerRecord.idx, SpeakerRecord.role).where(
-                    SpeakerRecord.session_id == meeting.id
+            role_rows = (
+                await session.execute(
+                    select(SpeakerRecord.idx, SpeakerRecord.role, SpeakerRecord.name).where(
+                        SpeakerRecord.session_id == meeting.id
+                    )
                 )
-            )
+            ).all()
             owner_name = None
             if link.show_names:
                 profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(
                     session, meeting.user_id
                 )
                 owner_name = profile.display_name if profile is not None else None
-            speakers = {idx: role for idx, role in roles}
+            speakers = {idx: role for idx, role, _ in role_rows}
+            speaker_names = {idx: name for idx, _, name in role_rows if name}
             listed = [Person(p.name, p.email) for p in people]
         if archived is not None:
             lines = spoken_order(await self._archive.lines(archived))[: LINES_SHOWN + 1]
@@ -132,7 +136,7 @@ class SharedPages:
             link=link, meeting=meeting, participants=listed, notes=notes, findings=findings,
             lines=None if lines is None else lines[:LINES_SHOWN],
             truncated=lines is not None and len(lines) > LINES_SHOWN,
-            roles=speakers, owner_name=owner_name,
+            roles=speakers, speaker_names=speaker_names, owner_name=owner_name,
         )  # fmt: skip
 
     async def comments(self, token: str) -> list[ShareCommentRecord]:

@@ -56,13 +56,22 @@
   "speakers": {
     "title": "Quem falou",
     "share": "{speaker}: {share} do tempo de fala",
-    "lines": "{count, plural, one {# fala} many {# de falas} other {# falas}}"
+    "lines": "{count, plural, one {# fala} many {# de falas} other {# falas}}",
+    "rename": "Renomear falante",
+    "renameNamed": "Renomear falante: {speaker}",
+    "renameTitle": "Nome do falante",
+    "nameLabel": "Nome do falante"
   },
   "mindMap": {
     "title": "Mapa mental: {topic}",
     "caption": "Gerado a partir da transcrição da reunião.",
     "loadFailed": "Não foi possível carregar o mapa mental",
-    "none": "Nenhum mapa mental ainda. Ele aparece com as notas do Leo."
+    "none": "Nenhum mapa mental ainda. Ele aparece com as notas do Leo.",
+    "download": "Baixar",
+    "downloadAs": "Baixar como",
+    "downloadFailed": "Não foi possível baixar o mapa mental",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "Esta reunião ainda está em andamento. As notas aparecem quando ela terminar.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "Prazo: {date}"
+  },
+  "title": {
+    "rename": "Renomear nota",
+    "renameTitle": "Renomear nota",
+    "nameLabel": "Título da nota"
   }
 }

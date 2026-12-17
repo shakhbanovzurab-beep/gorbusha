@@ -56,13 +56,22 @@
   "speakers": {
     "title": "Qui a parlé",
     "share": "{speaker} : {share} du temps de parole",
-    "lines": "{count, plural, one {# intervention} many {# d’interventions} other {# interventions}}"
+    "lines": "{count, plural, one {# intervention} many {# d’interventions} other {# interventions}}",
+    "rename": "Renommer l’intervenant",
+    "renameNamed": "Renommer l’intervenant : {speaker}",
+    "renameTitle": "Nom de l’intervenant",
+    "nameLabel": "Nom de l’intervenant"
   },
   "mindMap": {
     "title": "Carte mentale : {topic}",
     "caption": "Générée à partir de la transcription de la réunion.",
     "loadFailed": "Impossible de charger la carte mentale",
-    "none": "Aucune carte mentale pour l’instant. Elle apparaîtra avec les notes de Leo."
+    "none": "Aucune carte mentale pour l’instant. Elle apparaîtra avec les notes de Leo.",
+    "download": "Télécharger",
+    "downloadAs": "Télécharger au format",
+    "downloadFailed": "Impossible de télécharger la carte mentale",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "Cette réunion est encore en cours. Ses notes apparaîtront quand elle sera terminée.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "Échéance le {date}"
+  },
+  "title": {
+    "rename": "Renommer la note",
+    "renameTitle": "Renommer la note",
+    "nameLabel": "Titre de la note"
   }
 }

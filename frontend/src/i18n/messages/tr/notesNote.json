@@ -56,13 +56,22 @@
   "speakers": {
     "title": "Kim konuştu",
     "share": "{speaker}: konuşma süresinin {share} kadarı",
-    "lines": "{count, plural, one {# satır} other {# satır}}"
+    "lines": "{count, plural, one {# satır} other {# satır}}",
+    "rename": "Konuşmacıyı yeniden adlandır",
+    "renameNamed": "Konuşmacıyı yeniden adlandır: {speaker}",
+    "renameTitle": "Konuşmacı adı",
+    "nameLabel": "Konuşmacı adı"
   },
   "mindMap": {
     "title": "Zihin haritası: {topic}",
     "caption": "Toplantı transkriptinden oluşturuldu.",
     "loadFailed": "Zihin haritası yüklenemedi",
-    "none": "Henüz zihin haritası yok. Leo’nun notlarıyla birlikte görünür."
+    "none": "Henüz zihin haritası yok. Leo’nun notlarıyla birlikte görünür.",
+    "download": "İndir",
+    "downloadAs": "İndirme biçimi",
+    "downloadFailed": "Zihin haritası indirilemedi",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "Bu toplantı hâlâ devam ediyor. Notları bittikten sonra görünür.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "Son tarih: {date}"
+  },
+  "title": {
+    "rename": "Notu yeniden adlandır",
+    "renameTitle": "Notu yeniden adlandır",
+    "nameLabel": "Not başlığı"
   }
 }

@@ -26,6 +26,8 @@
     "keepsWorking": "Le lien reste actif sans limite de durée.",
     "updateFailed": "Impossible de mettre à jour le lien",
     "turnedOff": "Lien désactivé",
-    "turnOffFailed": "Impossible de désactiver le lien"
-  }
+    "turnOffFailed": "Impossible de désactiver le lien",
+    "title": "Partager par lien"
+  },
+  "button": "Partager"
 }

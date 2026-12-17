@@ -1,30 +1,43 @@
-import { cn } from "cn";
 import { useLocale, useTranslations } from "use-intl";
 
 import { languageDirection } from "@/lib/language";
 
+import { MIND_MAP_PADDING, wrapMindMapLabel } from "../domain/mind-map-export";
 import { layoutMindMap, NODE_HEIGHT, NODE_WIDTH } from "../domain/mind-map-layout";
 import type { MindMapNode } from "../domain/types";
+import { MindMapDownloadMenu } from "./mind-map-download-menu";
 
-const PADDING = 16;
+const LINE_HEIGHT = 13;
+
+function nodeClasses(depth: number) {
+  if (depth === 0) return "fill-primary stroke-none";
+  if (depth === 1) return "fill-card stroke-border";
+  return "fill-background stroke-border";
+}
+
+function labelClasses(depth: number) {
+  if (depth === 0) return "fill-primary-foreground";
+  if (depth === 1) return "fill-card-foreground";
+  return "fill-muted-foreground";
+}
 
 /**
  * The meeting's topics as a tree growing along the line of text: from the left in a left-to-right interface,
  * mirrored from the right in a right-to-left one. The topics are Leo's words, so each keeps its own direction.
  */
-export function NoteMindMap({ root }: { readonly root: MindMapNode }) {
+export function NoteMindMap({ root, title }: { readonly root: MindMapNode; readonly title: string }) {
   const t = useTranslations("notesNote");
   // The page may render on the server, where Radix's direction context isn't there: the language says it.
   const rtl = languageDirection(useLocale()) === "rtl";
   const { nodes, edges, width, height } = layoutMindMap(root, rtl);
-  const viewWidth = width + PADDING * 2;
-  const viewHeight = height + PADDING * 2;
+  const viewWidth = width + MIND_MAP_PADDING * 2;
+  const viewHeight = height + MIND_MAP_PADDING * 2;
 
   return (
     <figure className="flex flex-col gap-3">
       <div className="overflow-x-auto rounded-xl border bg-muted/30">
         <svg
-          viewBox={`${-PADDING} ${-PADDING} ${viewWidth} ${viewHeight}`}
+          viewBox={`${-MIND_MAP_PADDING} ${-MIND_MAP_PADDING} ${viewWidth} ${viewHeight}`}
           width={viewWidth}
           height={viewHeight}
           className="mx-auto block max-w-none"
@@ -37,25 +50,43 @@ export function NoteMindMap({ root }: { readonly root: MindMapNode }) {
               <path key={id} d={path} />
             ))}
           </g>
-          {nodes.map((node) => (
-            <foreignObject key={node.id} x={node.x} y={node.y} width={NODE_WIDTH} height={NODE_HEIGHT}>
-              <div
-                className={cn(
-                  "flex size-full items-center justify-center rounded-lg px-2 text-center text-xs leading-tight",
-                  node.depth === 0 && "bg-primary font-medium text-primary-foreground",
-                  node.depth === 1 && "border bg-card font-medium text-card-foreground",
-                  node.depth > 1 && "border border-dashed bg-background text-muted-foreground",
-                )}
-              >
-                <span dir="auto" className="line-clamp-2">
-                  {node.label}
-                </span>
-              </div>
-            </foreignObject>
-          ))}
+          {nodes.map((node) => {
+            const lines = wrapMindMapLabel(node.label);
+            const centerX = node.x + NODE_WIDTH / 2;
+            const firstY = node.y + NODE_HEIGHT / 2 - ((lines.length - 1) * LINE_HEIGHT) / 2 + 4;
+            return (
+              <g key={node.id}>
+                <rect
+                  x={node.x}
+                  y={node.y}
+                  width={NODE_WIDTH}
+                  height={NODE_HEIGHT}
+                  rx={8}
+                  strokeWidth={1}
+                  strokeDasharray={node.depth > 1 ? "4 3" : undefined}
+                  className={nodeClasses(node.depth)}
+                />
+                <text
+                  textAnchor="middle"
+                  fontSize={11}
+                  fontWeight={node.depth <= 1 ? 500 : 400}
+                  className={labelClasses(node.depth)}
+                >
+                  {lines.map((line, index) => (
+                    <tspan key={line} x={centerX} y={firstY + index * LINE_HEIGHT}>
+                      {line}
+                    </tspan>
+                  ))}
+                </text>
+              </g>
+            );
+          })}
         </svg>
       </div>
-      <figcaption className="text-muted-foreground text-xs">{t("mindMap.caption")}</figcaption>
+      <figcaption className="flex items-center justify-between gap-3">
+        <span className="text-muted-foreground text-xs">{t("mindMap.caption")}</span>
+        <MindMapDownloadMenu root={root} title={title} rtl={rtl} />
+      </figcaption>
     </figure>
   );
 }

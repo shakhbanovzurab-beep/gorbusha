@@ -113,7 +113,10 @@
     "meetings_not_kept": "你的帳號不保留會議，因此無法上傳錄製內容。",
     "private_meeting": "這場會議沒有保存，因此沒有可分享的內容。",
     "upload_rejected": "檔案傳到時已損毀，請重新上傳。",
-    "upload_interrupted": "上傳中斷了。請檢查連線後重新上傳檔案。"
+    "upload_interrupted": "上傳中斷了。請檢查連線後重新上傳檔案。",
+    "title_empty": "請為筆記命名。",
+    "speaker_not_found": "這位發言者已不在會議中。",
+    "speaker_name_too_long": "發言者名稱太長。"
   },
   "library": {
     "loadFailed": "無法載入你的會議",

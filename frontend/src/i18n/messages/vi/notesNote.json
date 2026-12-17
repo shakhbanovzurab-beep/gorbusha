@@ -56,13 +56,22 @@
   "speakers": {
     "title": "Ai đã nói",
     "share": "{speaker}: {share} thời gian nói",
-    "lines": "{count, plural, other {# lượt nói}}"
+    "lines": "{count, plural, other {# lượt nói}}",
+    "rename": "Đổi tên người nói",
+    "renameNamed": "Đổi tên người nói: {speaker}",
+    "renameTitle": "Tên người nói",
+    "nameLabel": "Tên người nói"
   },
   "mindMap": {
     "title": "Sơ đồ tư duy: {topic}",
     "caption": "Được tạo từ bản chép lời cuộc họp.",
     "loadFailed": "Không thể tải sơ đồ tư duy",
-    "none": "Chưa có sơ đồ tư duy nào. Sơ đồ sẽ xuất hiện cùng ghi chú của Leo."
+    "none": "Chưa có sơ đồ tư duy nào. Sơ đồ sẽ xuất hiện cùng ghi chú của Leo.",
+    "download": "Tải xuống",
+    "downloadAs": "Tải xuống dưới dạng",
+    "downloadFailed": "Không thể tải sơ đồ tư duy xuống",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "Cuộc họp này vẫn đang diễn ra. Ghi chú sẽ xuất hiện sau khi cuộc họp kết thúc.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "Hạn chót {date}"
+  },
+  "title": {
+    "rename": "Đổi tên ghi chú",
+    "renameTitle": "Đổi tên ghi chú",
+    "nameLabel": "Tiêu đề ghi chú"
   }
 }

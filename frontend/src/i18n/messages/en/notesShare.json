@@ -26,6 +26,8 @@
     "keepsWorking": "The link keeps working.",
     "updateFailed": "Couldn’t update the link",
     "turnedOff": "Link turned off",
-    "turnOffFailed": "Couldn’t turn the link off"
-  }
+    "turnOffFailed": "Couldn’t turn the link off",
+    "title": "Share by link"
+  },
+  "button": "Share"
 }

@@ -139,10 +139,12 @@ def session_row(row: NativeRow, now: datetime | None = None) -> SessionRow:
 def speaker_label(
     found: NativeMeeting, speaker: int | None, words: tuple[NativeWords, str | None]
 ) -> str:
-    """The person's name for their own voice, "Speaker N" for another; empty for none."""
+    """The reader's name for a voice, else their own name, else "Speaker N"; empty for none."""
     vocabulary, language = words
     if speaker is None:
         return ""
+    if speaker in found.speaker_names:
+        return found.speaker_names[speaker]
     own = found.roles.get(speaker) == OWNER or (
         not found.roles and speaker == SIDE_SPEAKER[Side.ME]
     )

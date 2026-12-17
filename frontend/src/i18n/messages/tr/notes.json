@@ -113,7 +113,10 @@
     "meetings_not_kept": "Hesabınızda toplantılar saklanmıyor, bu yüzden kayıt yüklenemez.",
     "private_meeting": "Bu toplantı saklanmadı, bu yüzden paylaşılacak bir şey yok.",
     "upload_rejected": "Dosya bozuk geldi. Yeniden yükleyin.",
-    "upload_interrupted": "Yükleme yarıda kesildi. Bağlantınızı kontrol edip dosyayı yeniden yükleyin."
+    "upload_interrupted": "Yükleme yarıda kesildi. Bağlantınızı kontrol edip dosyayı yeniden yükleyin.",
+    "title_empty": "Nota bir başlık verin.",
+    "speaker_not_found": "Bu konuşmacı artık toplantıda değil.",
+    "speaker_name_too_long": "Konuşmacı adı çok uzun."
   },
   "library": {
     "loadFailed": "Toplantılarınız yüklenemedi",

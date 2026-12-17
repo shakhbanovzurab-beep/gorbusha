@@ -25337,6 +25337,86 @@
         }
       }
     },
+    "/v1/notes/{meeting_id}/speakers/{speaker_idx}": {
+      "patch": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "Rename Speaker",
+        "description": "Give a speaker their own name, or clear it to the numbered voice.",
+        "operationId": "rename_speaker_v1_notes__meeting_id__speakers__speaker_idx__patch",
+        "parameters": [
+          {
+            "name": "meeting_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Meeting Id"
+            }
+          },
+          {
+            "name": "speaker_idx",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "Speaker Idx"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakerNameIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeakerOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/users/{user_id}/notes": {
       "get": {
         "tags": [
@@ -62890,7 +62970,7 @@
               }
             ],
             "title": "Speaker Name",
-            "description": "The owner's name for their voice, names shown."
+            "description": "The name given to the voice or the owner's name, names shown."
           },
           "text": {
             "type": "string",
@@ -63505,6 +63585,26 @@
         "title": "SpaceOut",
         "description": "The workspace a task belongs to, with its address in the cabinet."
       },
+      "SpeakerNameIn": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SpeakerNameIn",
+        "description": "A speaker's new name; null or an empty string clears it."
+      },
       "SpeakerOut": {
         "properties": {
           "idx": {
@@ -63514,6 +63614,18 @@
           "role": {
             "type": "string",
             "title": "Role"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The reader's name for this voice; null for a numbered voice."
           },
           "talk_ms": {
             "type": "integer",
@@ -63527,7 +63639,7 @@
           "talk_ms"
         ],
         "title": "SpeakerOut",
-        "description": "A speaker by number: their role and how long they spoke."
+        "description": "A speaker by number: their role, own name and how long they spoke."
       },
       "SqlBody": {
         "properties": {

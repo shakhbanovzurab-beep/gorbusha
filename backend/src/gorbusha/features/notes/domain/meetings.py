@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Final
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 MAX_LENGTH: Final = timedelta(hours=6)
 WARNING_BEFORE: Final = timedelta(minutes=10)
@@ -20,6 +21,8 @@ WARNING_BEFORE: Final = timedelta(minutes=10)
 # черновик намерил до 92 минут, а запись при этом идёт.
 SILENCE_AFTER: Final = timedelta(minutes=5)
 TITLE_MAX: Final = 256
+LEO_TITLE_MAX: Final = 120
+TITLE_TRIM: Final = "\"'«»“”„.!"
 # Код отказа для встречи, которую человек не хранит (MT-D6): ей ничего не записывается.
 PRIVATE_MEETING: Final = "private_meeting"
 
@@ -76,6 +79,25 @@ def title_or_default(raw: str, started_at: datetime) -> str:
         return checked_title(raw)
     except TitleRuleError:
         return started_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def _zone(name: str | None) -> ZoneInfo:
+    """The person's time zone, or UTC when it is absent or unknown."""
+    try:
+        return ZoneInfo(name or "UTC")
+    except ZoneInfoNotFoundError, ValueError:
+        return ZoneInfo("UTC")
+
+
+def leo_title(raw: str, started_at: datetime, timezone: str | None) -> str | None:
+    """Leo's short title with the meeting's date and time in the person's zone, or None if empty."""
+    cleaned = "".join(c for c in raw if unicodedata.category(c) != "Cc")
+    title = " ".join(cleaned.strip().strip(TITLE_TRIM).split())
+    if not title:
+        return None
+    when = started_at.astimezone(_zone(timezone)).strftime("%d.%m.%Y, %H:%M")
+    titled = f"{title[:LEO_TITLE_MAX].rstrip()} - {when}"
+    return checked_title(titled)
 
 
 def ends_by(started_at: datetime) -> datetime:

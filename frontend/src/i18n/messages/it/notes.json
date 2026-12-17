@@ -113,7 +113,10 @@
     "meetings_not_kept": "Il tuo account non conserva le riunioni, quindi non puoi caricare registrazioni.",
     "private_meeting": "Questa riunione non è stata salvata, quindi non c’è nulla da condividere.",
     "upload_rejected": "Il file è arrivato danneggiato. Caricalo di nuovo.",
-    "upload_interrupted": "Il caricamento si è interrotto. Controlla la connessione e carica di nuovo il file."
+    "upload_interrupted": "Il caricamento si è interrotto. Controlla la connessione e carica di nuovo il file.",
+    "title_empty": "Dai un titolo alla nota.",
+    "speaker_not_found": "Questo partecipante non è più nella riunione.",
+    "speaker_name_too_long": "Il nome del partecipante è troppo lungo."
   },
   "library": {
     "loadFailed": "Impossibile caricare le tue riunioni",

@@ -26,6 +26,8 @@
     "keepsWorking": "De link blijft werken.",
     "updateFailed": "Kan de link niet bijwerken",
     "turnedOff": "Link uitgeschakeld",
-    "turnOffFailed": "Kan de link niet uitschakelen"
-  }
+    "turnOffFailed": "Kan de link niet uitschakelen",
+    "title": "Via link delen"
+  },
+  "button": "Delen"
 }

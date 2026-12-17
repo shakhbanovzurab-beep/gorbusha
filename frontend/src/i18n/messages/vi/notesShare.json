@@ -26,6 +26,8 @@
     "keepsWorking": "Liên kết sẽ tiếp tục hoạt động.",
     "updateFailed": "Không thể cập nhật liên kết",
     "turnedOff": "Đã tắt liên kết",
-    "turnOffFailed": "Không thể tắt liên kết"
-  }
+    "turnOffFailed": "Không thể tắt liên kết",
+    "title": "Chia sẻ qua liên kết"
+  },
+  "button": "Chia sẻ"
 }

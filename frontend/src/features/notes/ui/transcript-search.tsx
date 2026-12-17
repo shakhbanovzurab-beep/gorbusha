@@ -25,13 +25,14 @@ function reveal(match: number) {
 interface TranscriptSearchProps {
   readonly lines: TranscriptLine[];
   readonly moment?: number;
+  readonly onRenameSpeaker?: (speaker: { readonly idx: number; readonly label: string }) => void;
 }
 
 /**
  * The transcript with a find bar: typing highlights every match, Enter and the arrows step through them
  * (Shift+Enter goes back), Escape clears.
  */
-export function TranscriptSearch({ lines, moment }: TranscriptSearchProps) {
+export function TranscriptSearch({ lines, moment, onRenameSpeaker }: TranscriptSearchProps) {
   const t = useTranslations("notesNote");
   const [query, setQuery] = useState("");
   // The match the user moved to; -1 until they move.
@@ -114,7 +115,12 @@ export function TranscriptSearch({ lines, moment }: TranscriptSearchProps) {
           ) : null}
         </InputGroup>
       </search>
-      <NoteTranscript lines={lines} moment={moment} search={searching ? { query, current } : undefined} />
+      <NoteTranscript
+        lines={lines}
+        moment={moment}
+        search={searching ? { query, current } : undefined}
+        onRenameSpeaker={onRenameSpeaker}
+      />
     </div>
   );
 }

@@ -26,6 +26,8 @@
     "keepsWorking": "このリンクは無期限で有効です。",
     "updateFailed": "リンクを更新できませんでした",
     "turnedOff": "リンクを無効にしました",
-    "turnOffFailed": "リンクを無効にできませんでした"
-  }
+    "turnOffFailed": "リンクを無効にできませんでした",
+    "title": "リンクで共有"
+  },
+  "button": "共有"
 }

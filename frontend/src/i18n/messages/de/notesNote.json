@@ -56,13 +56,22 @@
   "speakers": {
     "title": "Wer hat gesprochen",
     "share": "{speaker}: {share} der Redezeit",
-    "lines": "{count, plural, one {# Beitrag} other {# Beiträge}}"
+    "lines": "{count, plural, one {# Beitrag} other {# Beiträge}}",
+    "rename": "Sprecher umbenennen",
+    "renameNamed": "Sprecher umbenennen: {speaker}",
+    "renameTitle": "Name des Sprechers",
+    "nameLabel": "Name des Sprechers"
   },
   "mindMap": {
     "title": "Mindmap: {topic}",
     "caption": "Aus dem Meeting-Transkript erstellt.",
     "loadFailed": "Die Mindmap konnte nicht geladen werden",
-    "none": "Noch keine Mindmap. Sie erscheint mit Leos Notizen."
+    "none": "Noch keine Mindmap. Sie erscheint mit Leos Notizen.",
+    "download": "Herunterladen",
+    "downloadAs": "Herunterladen als",
+    "downloadFailed": "Die Mindmap konnte nicht heruntergeladen werden",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "Dieses Meeting läuft noch. Die Notizen erscheinen, wenn es zu Ende ist.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "Fällig am {date}"
+  },
+  "title": {
+    "rename": "Notiz umbenennen",
+    "renameTitle": "Notiz umbenennen",
+    "nameLabel": "Titel der Notiz"
   }
 }

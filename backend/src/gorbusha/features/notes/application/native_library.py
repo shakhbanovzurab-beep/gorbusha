@@ -47,11 +47,12 @@ class NativeRow:
 
 @dataclass(frozen=True, slots=True)
 class NativeMeeting:
-    """A meeting with its lines, the roles of its speakers, its map and its reader."""
+    """A meeting with its lines, its speakers' roles and names, its map and its reader."""
 
     meeting: MeetingRecord
     lines: Sequence[TranscriptLine]
     roles: dict[int, str]
+    speaker_names: dict[int, str]
     map: dict[str, Any] | None
     reader: AccountProfile | None
 
@@ -130,22 +131,25 @@ class NativeLibrary:
                     .order_by(Lines.start_ms, Lines.seq)
                 )
                 lines = found.all()
-            roles = await session.execute(
-                select(SpeakerRecord.idx, SpeakerRecord.role).where(
-                    SpeakerRecord.session_id == meeting.id
+            role_rows = (
+                await session.execute(
+                    select(SpeakerRecord.idx, SpeakerRecord.role, SpeakerRecord.name).where(
+                        SpeakerRecord.session_id == meeting.id
+                    )
                 )
-            )
+            ).all()
             tree = await session.scalar(
                 select(NotesRecord.map).where(NotesRecord.session_id == meeting.id)
             )
             reader = await self._ports.get(ACCOUNT_PROFILE_READER).profile(
                 session, principal.user_id
             )
-            speakers = {idx: role for idx, role in roles}
+            speakers = {idx: role for idx, role, _ in role_rows}
+            speaker_names = {idx: name for idx, _, name in role_rows if name}
         if meeting.transcript_archive_key is not None:
             archived = await self._archive.lines(meeting.transcript_archive_key)
             lines = spoken_order(archived)
-        return NativeMeeting(meeting, lines, speakers, tree, reader)
+        return NativeMeeting(meeting, lines, speakers, speaker_names, tree, reader)
 
     async def note(self, principal: Principal, meeting_id: UUID) -> NativeNote:
         """The person's own notes and Leo's write-up of a meeting they may read."""

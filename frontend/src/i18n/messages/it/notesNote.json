@@ -56,13 +56,22 @@
   "speakers": {
     "title": "Chi ha parlato",
     "share": "{speaker}: {share} del tempo di parola",
-    "lines": "{count, plural, one {# intervento} many {# di interventi} other {# interventi}}"
+    "lines": "{count, plural, one {# intervento} many {# di interventi} other {# interventi}}",
+    "rename": "Rinomina partecipante",
+    "renameNamed": "Rinomina partecipante: {speaker}",
+    "renameTitle": "Nome del partecipante",
+    "nameLabel": "Nome del partecipante"
   },
   "mindMap": {
     "title": "Mappa mentale: {topic}",
     "caption": "Generata dalla trascrizione della riunione.",
     "loadFailed": "Impossibile caricare la mappa mentale",
-    "none": "Ancora nessuna mappa mentale. Comparirà con le note di Leo."
+    "none": "Ancora nessuna mappa mentale. Comparirà con le note di Leo.",
+    "download": "Scarica",
+    "downloadAs": "Scarica come",
+    "downloadFailed": "Impossibile scaricare la mappa mentale",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "Questa riunione è ancora in corso. Le note compariranno quando sarà finita.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "Scade il {date}"
+  },
+  "title": {
+    "rename": "Rinomina nota",
+    "renameTitle": "Rinomina nota",
+    "nameLabel": "Titolo della nota"
   }
 }

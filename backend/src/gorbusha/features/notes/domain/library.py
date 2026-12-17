@@ -10,6 +10,7 @@ removed, and a meeting lists at most 100.
 
 import re
 import unicodedata
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
@@ -18,6 +19,7 @@ CABINET_NOTES_MAX_CHARS: Final = 50_000
 NATIVE_NOTES_MAX_BYTES: Final = 256 * 1024
 EMAIL_MAX: Final = 254
 PARTICIPANT_NAME_MAX: Final = 120
+SPEAKER_NAME_MAX: Final = 120
 PARTICIPANTS_MAX: Final = 100
 EMAIL: Final = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
@@ -43,6 +45,7 @@ class LibraryRule(StrEnum):
     NOTES_TOO_LONG = "notes_too_long"
     EMAIL_INVALID = "participant_email_invalid"
     PARTICIPANTS_LIMIT = "participants_limit_reached"
+    SPEAKER_NAME_TOO_LONG = "speaker_name_too_long"
 
 
 class LibraryRuleError(ValueError):
@@ -126,6 +129,26 @@ def participant_name(raw: str | None) -> str | None:
     """A participant's name as stored, if any."""
     name = _clean(raw or "")
     return name[:PARTICIPANT_NAME_MAX] or None
+
+
+def speaker_name(raw: str | None) -> str | None:
+    """A speaker's own name as stored, or None to fall back to their numbered voice."""
+    name = _clean(raw or "")
+    if not name:
+        return None
+    if len(name) > SPEAKER_NAME_MAX:
+        raise LibraryRuleError(LibraryRule.SPEAKER_NAME_TOO_LONG)
+    return name
+
+
+@dataclass(frozen=True, slots=True)
+class Speaker:
+    """A speaker of the meeting by number, their role, own name and how long they spoke."""
+
+    idx: int
+    role: str
+    talk_ms: int
+    name: str | None = None
 
 
 def removable(source: ParticipantSource) -> bool:

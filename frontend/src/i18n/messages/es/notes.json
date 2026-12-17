@@ -113,7 +113,10 @@
     "meetings_not_kept": "Tu cuenta no guarda reuniones, así que no se pueden subir grabaciones.",
     "private_meeting": "Esta reunión no se guardó, así que no hay nada que compartir.",
     "upload_rejected": "El archivo llegó corrupto. Súbelo de nuevo.",
-    "upload_interrupted": "La subida se interrumpió. Revisa tu conexión y sube el archivo de nuevo."
+    "upload_interrupted": "La subida se interrumpió. Revisa tu conexión y sube el archivo de nuevo.",
+    "title_empty": "Ponle un título a la nota.",
+    "speaker_not_found": "Este hablante ya no está en la reunión.",
+    "speaker_name_too_long": "El nombre del hablante es demasiado largo."
   },
   "library": {
     "loadFailed": "No se pudieron cargar tus reuniones",

@@ -25,6 +25,8 @@ export interface NoteActionItem {
 
 export interface TranscriptLine {
   speaker: string;
+  /** Номер голоса на сервере: по нему спикера переименовывают во всей расшифровке. */
+  speakerIdx?: number | null;
   /** Seconds from the start of the recording. */
   at: number;
   text: string;

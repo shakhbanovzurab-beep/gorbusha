@@ -34,6 +34,7 @@ from gorbusha.features.notes.application.visibility import (
 )
 from gorbusha.features.notes.application.write_up_layout import layout_of
 from gorbusha.features.notes.application.write_up_rewrites import TemplateNotFoundError
+from gorbusha.features.notes.domain.library import Speaker
 from gorbusha.features.notes.domain.meetings import checked_title
 from gorbusha.features.notes.domain.reading import filing_refusal
 from gorbusha.features.notes.domain.templates import builtin
@@ -116,15 +117,6 @@ class Participant:
     name: str | None
     email: str | None
     source: str
-
-
-@dataclass(frozen=True, slots=True)
-class Speaker:
-    """A speaker of the meeting by number, their role and how long they spoke."""
-
-    idx: int
-    role: str
-    talk_ms: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +214,7 @@ class MeetingLibrary:
                 raise MeetingReadOnlyError
             if change.title is not None:
                 meeting.title = checked_title(change.title)
+                meeting.title_source = "person"
             if change.folder_given:
                 await self._file(session, principal, meeting, change.folder_id)
             if change.template_given:
@@ -305,5 +298,5 @@ class MeetingLibrary:
             participants=tuple(
                 Participant(p.id, p.name, p.email, p.source) for p in participants
             ),
-            speakers=tuple(Speaker(s.idx, s.role, s.talk_ms) for s in speakers),
+            speakers=tuple(Speaker(s.idx, s.role, s.talk_ms, s.name) for s in speakers),
         )  # fmt: skip

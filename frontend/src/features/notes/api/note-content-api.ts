@@ -12,6 +12,7 @@ export type MapPageOut = Schemas["Page_MapNodeOut_"];
 export type MapNodeOut = Schemas["MapNodeOut"];
 export type MyNotesOut = Schemas["MyNotesOut"];
 export type ParticipantOut = Schemas["ParticipantOut"];
+export type SpeakerOut = Schemas["SpeakerOut"];
 
 // Самые большие страницы, что отдаёт сервер: расшифровка и карта читаются целиком за несколько запросов.
 const TRANSCRIPT_PAGE = 500;
@@ -51,6 +52,13 @@ export const contentApi = {
     dataOf(
       apiClient.DELETE("/v1/notes/{meeting_id}/participants/{participant_id}", {
         params: { path: { meeting_id: id, participant_id: participantId } },
+      }),
+    ),
+  renameSpeaker: (id: string, idx: number, name: string | null): Promise<SpeakerOut> =>
+    dataOf(
+      apiClient.PATCH("/v1/notes/{meeting_id}/speakers/{speaker_idx}", {
+        params: { path: { meeting_id: id, speaker_idx: idx } },
+        body: { name },
       }),
     ),
 };

@@ -16,7 +16,7 @@ Every recorded meeting becomes something the person never has to hold in their h
 - `domain/findings.py` — key points, decisions, action items, promises, risks and questions, each with evidence inside the meeting; due dates within a year of the meeting.
 - `domain/mind_map.py` — the map projected from the findings: the title, up to six topics of two to five findings.
 - `domain/sharing.py`, `domain/redaction.py` — one link per meeting with its settings and expiry, one refusal for every link that does not open, comments; a shared page never shows an address and numbers hidden speakers by first appearance.
-- `domain/library.py` — flat folders in five colours, the person's own notes (last write wins, a growing version), participants by address.
+- `domain/library.py` — flat folders in five colours, the person's own notes (last write wins, a growing version), participants by address, a speaker's own name (at most 120 characters, cleared back to the numbered voice).
 
 ## Tables (revision `a2c7e4f9b318`)
 
@@ -53,7 +53,7 @@ Every recorded meeting becomes something the person never has to hold in their h
 ## Notes (step 6)
 
 - `application/findings_stage.py` — the transcript in one call, or in windows of whole lines overlapping by eight, asked at once; a window unreadable twice is lost (counted and logged), every window lost retries the attempt; exact repeats of overlapping windows are kept once, then one merging pass; written once per run.
-- `application/write_up_stage.py` — the layout (a rewrite's copy, the meeting's template, or Leo's), the summary from the findings and the closing lines that fit, the other sections listing findings by id, the map; the notes, the meeting's revision and `notes.meeting.notes_ready` in one transaction, once per run.
+- `application/write_up_stage.py` — the layout (a rewrite's copy, the meeting's template, or Leo's), the summary from the findings and the closing lines that fit, Leo's short title with the meeting's date and time in the owner's zone while the title is still the initial one, the other sections listing findings by id, the map; the notes, the meeting's revision and `notes.meeting.notes_ready` in one transaction, once per run. `application/write_up_support.py` holds the summary text, focus, desktop guard and event helpers.
 - `application/notes_model.py` — calls through the AI port under `meetings:{run}:{stage}:{2n}`, a second asking under `2n + 1`; answers are JSON objects read by their Pydantic shape.
 - `application/write_up_rewrites.py`, `channels/http/write_up.py` — `POST /v1/notes/{id}/write-up {template_id}`: whoever may manage the meeting, ten a minute, once per `Idempotency-Key`; the findings and their ids are kept.
 - `infrastructure/prompts.py` — English instructions and answer shapes, registered in the model-facing test; the notes are written in the language most of the meeting is spoken in (MT-D9).
@@ -68,7 +68,7 @@ Every recorded meeting becomes something the person never has to hold in their h
 - `application/meeting_content.py` — transcript pages (up to 500 lines, within the meeting's partition), the write-up with its findings inline, findings pages, map pages in pre-order.
 - `application/visibility.py` — `meeting_scope`: a change is written in the meeting's own scope, since row-level security writes a company's row only there.
 - `domain/reading.py` — the notes' state, who may file a meeting, the map as nodes.
-- `channels/http/meetings.py`, `channels/http/meeting_content.py`, `channels/http/meeting_models.py` — the routes and their snake_case shapes.
+- `channels/http/meetings.py`, `channels/http/meeting_content.py`, `channels/http/meeting_models.py` — the routes and their snake_case shapes; `application/speakers.py`, `channels/http/speakers.py` — `PATCH /v1/notes/{id}/speakers/{idx}` names a voice for whoever may manage the meeting, creating its record if the meeting had none. Revision `c7d9e1f3a5b2` adds `meeting_speakers.name` and `sessions.title_source` (`initial`, `model`, `person`); a person's rename stops Leo from changing the title, and the shared page shows custom voice names only when names are shown.
 
 ## The cabinet's library counts (steps 17–18)
 

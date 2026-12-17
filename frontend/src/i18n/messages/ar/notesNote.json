@@ -56,13 +56,22 @@
   "speakers": {
     "title": "المتحدثون",
     "share": "{speaker}: {share} من وقت الحديث",
-    "lines": "{count, plural, zero {# مداخلة} one {مداخلة واحدة} two {مداخلتان} few {# مداخلات} many {# مداخلة} other {# مداخلة}}"
+    "lines": "{count, plural, zero {# مداخلة} one {مداخلة واحدة} two {مداخلتان} few {# مداخلات} many {# مداخلة} other {# مداخلة}}",
+    "rename": "إعادة تسمية المتحدث",
+    "renameNamed": "إعادة تسمية المتحدث: {speaker}",
+    "renameTitle": "اسم المتحدث",
+    "nameLabel": "اسم المتحدث"
   },
   "mindMap": {
     "title": "الخريطة الذهنية: {topic}",
     "caption": "تم إنشاؤها من نص الاجتماع.",
     "loadFailed": "تعذر تحميل الخريطة الذهنية",
-    "none": "لا توجد خريطة ذهنية بعد. ستظهر مع ملاحظات Leo."
+    "none": "لا توجد خريطة ذهنية بعد. ستظهر مع ملاحظات Leo.",
+    "download": "تنزيل",
+    "downloadAs": "تنزيل بصيغة",
+    "downloadFailed": "تعذر تنزيل الخريطة الذهنية",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "هذا الاجتماع ما زال جاريًا. ستظهر ملاحظاته بعد انتهائه.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "مستحقة في {date}"
+  },
+  "title": {
+    "rename": "إعادة تسمية الملاحظة",
+    "renameTitle": "إعادة تسمية الملاحظة",
+    "nameLabel": "عنوان الملاحظة"
   }
 }

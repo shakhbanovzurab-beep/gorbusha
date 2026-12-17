@@ -69,6 +69,7 @@ from gorbusha.features.notes.application.runs_view import RunViews
 from gorbusha.features.notes.application.share_links import ShareLinks
 from gorbusha.features.notes.application.shared_links import SharedLinks
 from gorbusha.features.notes.application.shared_pages import SharedPages
+from gorbusha.features.notes.application.speakers import Speakers
 from gorbusha.features.notes.application.support_meetings import SupportMeetings
 from gorbusha.features.notes.application.sweeps import MeetingSweeps
 from gorbusha.features.notes.application.templates import Templates
@@ -98,6 +99,7 @@ from gorbusha.features.notes.channels.http.runs import build_runs_router
 from gorbusha.features.notes.channels.http.settings import build_settings_router
 from gorbusha.features.notes.channels.http.share_links import build_share_links_router
 from gorbusha.features.notes.channels.http.shared import build_shared_router
+from gorbusha.features.notes.channels.http.speakers import build_speakers_router
 from gorbusha.features.notes.channels.http.templates import build_templates_router
 from gorbusha.features.notes.channels.http.write_up import build_write_up_router
 from gorbusha.features.notes.channels.subscriptions import subscriptions
@@ -188,6 +190,7 @@ def http_routers(
         build_meetings_router((library, deletion), ports),
         build_meeting_content_router(MeetingContent(transactions, ports, archive), ports),
         build_my_notes_router((my_notes, Participants(transactions, ports)), ports),
+        build_speakers_router(Speakers(transactions, ports), ports),
         build_admin_meetings_router(support, ports),
         build_imports_router(imports, ports),
         build_share_links_router(ShareLinks(transactions, ports), ports),

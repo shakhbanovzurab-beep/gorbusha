@@ -113,7 +113,10 @@
     "meetings_not_kept": "Akun Anda tidak menyimpan rapat, jadi Anda tidak dapat mengunggah rekaman.",
     "private_meeting": "Rapat ini tidak disimpan, jadi tidak ada yang bisa dibagikan.",
     "upload_rejected": "File tiba dalam keadaan rusak. Unggah lagi.",
-    "upload_interrupted": "Unggahan terputus. Periksa koneksi Anda dan unggah file lagi."
+    "upload_interrupted": "Unggahan terputus. Periksa koneksi Anda dan unggah file lagi.",
+    "title_empty": "Beri judul untuk catatan.",
+    "speaker_not_found": "Pembicara ini sudah tidak ada di rapat.",
+    "speaker_name_too_long": "Nama pembicara terlalu panjang."
   },
   "library": {
     "loadFailed": "Tidak dapat memuat rapat Anda",

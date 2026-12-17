@@ -56,13 +56,22 @@
   "speakers": {
     "title": "발언자",
     "share": "{speaker}: 발언 시간의 {share}",
-    "lines": "{count, plural, other {발언 #회}}"
+    "lines": "{count, plural, other {발언 #회}}",
+    "rename": "화자 이름 변경",
+    "renameNamed": "화자 이름 변경: {speaker}",
+    "renameTitle": "화자 이름",
+    "nameLabel": "화자 이름"
   },
   "mindMap": {
     "title": "마인드맵: {topic}",
     "caption": "회의 스크립트에서 생성했어요.",
     "loadFailed": "마인드맵을 불러오지 못했어요",
-    "none": "아직 마인드맵이 없어요. Leo의 노트와 함께 나타나요."
+    "none": "아직 마인드맵이 없어요. Leo의 노트와 함께 나타나요.",
+    "download": "다운로드",
+    "downloadAs": "다운로드 형식",
+    "downloadFailed": "마인드맵을 다운로드하지 못했어요",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "이 회의는 아직 진행 중이에요. 노트는 회의가 끝난 뒤 나타나요.",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "{date} 마감"
+  },
+  "title": {
+    "rename": "노트 이름 변경",
+    "renameTitle": "노트 이름 변경",
+    "nameLabel": "노트 제목"
   }
 }

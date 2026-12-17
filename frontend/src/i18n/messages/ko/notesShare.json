@@ -26,6 +26,8 @@
     "keepsWorking": "링크가 계속 유지돼요.",
     "updateFailed": "링크를 업데이트하지 못했어요",
     "turnedOff": "링크를 비활성화했어요",
-    "turnOffFailed": "링크를 비활성화하지 못했어요"
-  }
+    "turnOffFailed": "링크를 비활성화하지 못했어요",
+    "title": "링크로 공유"
+  },
+  "button": "공유"
 }

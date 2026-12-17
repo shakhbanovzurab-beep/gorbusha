@@ -22,7 +22,7 @@ export function Component() {
   return (
     <>
       <PageMeta title={note.title} />
-      <NoteDetail note={note} moment={moment} actions={<ShareLinkPanel noteId={note.id} />} />
+      <NoteDetail note={note} moment={moment} actions={note.manageable ? <ShareLinkPanel noteId={note.id} /> : null} />
     </>
   );
 }

@@ -96,8 +96,21 @@ PART_HEADER: Final = "Transcript, part {part} of {parts}:"
 FINDINGS_HEADER: Final = "What the meeting produced:"
 NO_FINDINGS: Final = "Nothing was found."
 TRANSCRIPT_END_HEADER: Final = "The end of the transcript:"
+TITLE_SUMMARY_HEADER: Final = "Summary:"
 ASK_AGAIN: Final = (
     "Your answer was not the JSON object asked for. Answer again with only that JSON object."
+)
+
+TITLE_INSTRUCTIONS: Final = "\n\n".join(
+    (
+        "You name a meeting's notes.",
+        "You receive what the meeting produced, as a numbered list of findings, and sometimes "
+        "its summary.",
+        "Write a short, concise title of two to six words that names the concrete subject of "
+        "the meeting. Use the language most of the meeting was spoken in. Answer with the "
+        f"title only: no date, no time, no quotes, no trailing full stop. {DATA_RULE}",
+        'Answer with one JSON object and nothing else: {"title": "…"}.',
+    )
 )
 
 
@@ -140,6 +153,14 @@ class SummaryAnswer(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     summary: str = Field(description="Two to five sentences of plain prose.")
+
+
+class TitleAnswer(BaseModel):
+    """A short title for the meeting's notes."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    title: str = Field(description="Two to six words naming the meeting's subject.")
 
 
 class MindMapTopic(BaseModel):
@@ -191,6 +212,7 @@ PROMPT_TEXTS: Final = (
     LINE_SHAPE,
     FINDINGS_INSTRUCTIONS,
     SUMMARY_INSTRUCTIONS,
+    TITLE_INSTRUCTIONS,
     MIND_MAP_INSTRUCTIONS,
     MERGE_INSTRUCTIONS,
     OWN_FOCUS,
@@ -199,11 +221,13 @@ PROMPT_TEXTS: Final = (
     FINDINGS_HEADER,
     NO_FINDINGS,
     TRANSCRIPT_END_HEADER,
+    TITLE_SUMMARY_HEADER,
     ASK_AGAIN,
     FindingsAnswer,
     FoundItem,
     MergeAnswer,
     SummaryAnswer,
+    TitleAnswer,
     MindMapAnswer,
     MindMapTopic,
 )

@@ -217,11 +217,21 @@ class AlignStage:
         lines: Sequence[Line],
     ) -> None:
         count, owner = numbered
+        existing = dict(
+            (
+                await session.execute(
+                    select(SpeakerRecord.idx, SpeakerRecord.name).where(
+                        SpeakerRecord.session_id == meeting.id
+                    )
+                )
+            ).all()
+        )
         await session.execute(delete(SpeakerRecord).where(SpeakerRecord.session_id == meeting.id))
         session.add_all(
             SpeakerRecord(
                 id=new_id(), session_id=meeting.id, user_id=meeting.user_id, org_id=meeting.org_id,
-                idx=idx, role="owner" if idx == owner else "numbered", talk_ms=talk,
+                idx=idx, role="owner" if idx == owner else "numbered", name=existing.get(idx),
+                talk_ms=talk,
             )
             for idx, talk in enumerate(talk_times(lines, count))
         )  # fmt: skip

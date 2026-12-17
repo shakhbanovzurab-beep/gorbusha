@@ -26,6 +26,8 @@
     "keepsWorking": "Der Link bleibt gültig.",
     "updateFailed": "Der Link konnte nicht aktualisiert werden",
     "turnedOff": "Link deaktiviert",
-    "turnOffFailed": "Der Link konnte nicht deaktiviert werden"
-  }
+    "turnOffFailed": "Der Link konnte nicht deaktiviert werden",
+    "title": "Per Link teilen"
+  },
+  "button": "Teilen"
 }

@@ -113,7 +113,10 @@
     "meetings_not_kept": "계정에 회의가 보관되지 않아서 녹음을 업로드할 수 없어요.",
     "private_meeting": "이 회의는 저장되지 않아 공유할 내용이 없어요.",
     "upload_rejected": "파일이 손상된 채로 도착했어요. 다시 업로드해 주세요.",
-    "upload_interrupted": "업로드가 중단되었어요. 연결을 확인하고 파일을 다시 업로드해 주세요."
+    "upload_interrupted": "업로드가 중단되었어요. 연결을 확인하고 파일을 다시 업로드해 주세요.",
+    "title_empty": "노트 제목을 입력해 주세요.",
+    "speaker_not_found": "이 화자는 더 이상 회의에 없어요.",
+    "speaker_name_too_long": "화자 이름이 너무 길어요."
   },
   "library": {
     "loadFailed": "회의를 불러오지 못했어요",

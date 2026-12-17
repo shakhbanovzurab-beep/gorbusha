@@ -26,6 +26,8 @@
     "keepsWorking": "Tautan tetap berfungsi.",
     "updateFailed": "Tidak dapat memperbarui tautan",
     "turnedOff": "Tautan dinonaktifkan",
-    "turnOffFailed": "Tidak dapat menonaktifkan tautan"
-  }
+    "turnOffFailed": "Tidak dapat menonaktifkan tautan",
+    "title": "Bagikan lewat tautan"
+  },
+  "button": "Bagikan"
 }

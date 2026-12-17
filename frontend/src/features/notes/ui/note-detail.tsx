@@ -15,6 +15,7 @@ import { NoteFolderPicker } from "./note-folder-picker";
 import { NoteNotices } from "./note-notices";
 import { NoteParticipants } from "./note-participants";
 import { type NoteTab, NoteTabs } from "./note-tabs";
+import { NoteTitle } from "./note-title";
 
 interface NoteDetailProps {
   readonly note: MeetingPage;
@@ -50,9 +51,7 @@ export function NoteDetail({ note, actions, renderActionItems, meta, moment }: N
           </Link>
         </Button>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <h1 id="note-title" dir="auto" className="text-2xl leading-tight tracking-tight">
-            {note.title}
-          </h1>
+          <NoteTitle noteId={note.id} title={note.title} manageable={note.manageable} />
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {actions}
             {note.lineCount > 0 ? <ExportTranscriptMenu meetingId={note.id} /> : null}
@@ -74,7 +73,7 @@ export function NoteDetail({ note, actions, renderActionItems, meta, moment }: N
         notes={<MyNotes noteId={note.id} />}
         renderActionItems={renderActionItems}
         transcript={<TranscriptPanel note={note} moment={moment} />}
-        mindMap={<MindMapPanel noteId={note.id} />}
+        mindMap={<MindMapPanel noteId={note.id} title={note.title} />}
       />
     </article>
   );

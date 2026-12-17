@@ -26,6 +26,8 @@
     "keepsWorking": "Il link resta attivo.",
     "updateFailed": "Impossibile aggiornare il link",
     "turnedOff": "Link disattivato",
-    "turnOffFailed": "Impossibile disattivare il link"
-  }
+    "turnOffFailed": "Impossibile disattivare il link",
+    "title": "Condividi tramite link"
+  },
+  "button": "Condividi"
 }

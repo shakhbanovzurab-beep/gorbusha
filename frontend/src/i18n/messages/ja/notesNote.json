@@ -56,13 +56,22 @@
   "speakers": {
     "title": "発言者",
     "share": "{speaker}：発言時間の {share}",
-    "lines": "{count, plural, other {# 件の発言}}"
+    "lines": "{count, plural, other {# 件の発言}}",
+    "rename": "話者の名前を変更",
+    "renameNamed": "話者の名前を変更：{speaker}",
+    "renameTitle": "話者の名前",
+    "nameLabel": "話者の名前"
   },
   "mindMap": {
     "title": "マインドマップ：{topic}",
     "caption": "会議の文字起こしから生成しました。",
     "loadFailed": "マインドマップを読み込めませんでした",
-    "none": "マインドマップはまだありません。Leo のノートと一緒に表示されます。"
+    "none": "マインドマップはまだありません。Leo のノートと一緒に表示されます。",
+    "download": "ダウンロード",
+    "downloadAs": "ダウンロード形式",
+    "downloadFailed": "マインドマップをダウンロードできませんでした",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "この会議はまだ進行中です。ノートは会議の終了後に表示されます。",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "期限：{date}"
+  },
+  "title": {
+    "rename": "ノートの名前を変更",
+    "renameTitle": "ノートの名前を変更",
+    "nameLabel": "ノートのタイトル"
   }
 }

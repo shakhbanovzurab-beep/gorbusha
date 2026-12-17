@@ -5235,6 +5235,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notes/{meeting_id}/speakers/{speaker_idx}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename Speaker
+         * @description Give a speaker their own name, or clear it to the numbered voice.
+         */
+        patch: operations["rename_speaker_v1_notes__meeting_id__speakers__speaker_idx__patch"];
+        trace?: never;
+    };
     "/v1/admin/users/{user_id}/notes": {
         parameters: {
             query?: never;
@@ -17903,7 +17923,7 @@ export interface components {
             speaker: number | null;
             /**
              * Speaker Name
-             * @description The owner's name for their voice, names shown.
+             * @description The name given to the voice or the owner's name, names shown.
              */
             speaker_name: string | null;
             /** Text */
@@ -18171,14 +18191,27 @@ export interface components {
             workspace_name: string;
         };
         /**
+         * SpeakerNameIn
+         * @description A speaker's new name; null or an empty string clears it.
+         */
+        SpeakerNameIn: {
+            /** Name */
+            name?: string | null;
+        };
+        /**
          * SpeakerOut
-         * @description A speaker by number: their role and how long they spoke.
+         * @description A speaker by number: their role, own name and how long they spoke.
          */
         SpeakerOut: {
             /** Idx */
             idx: number;
             /** Role */
             role: string;
+            /**
+             * Name
+             * @description The reader's name for this voice; null for a numbered voice.
+             */
+            name?: string | null;
             /** Talk Ms */
             talk_ms: number;
         };
@@ -32425,6 +32458,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_speaker_v1_notes__meeting_id__speakers__speaker_idx__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                meeting_id: string;
+                speaker_idx: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakerNameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeakerOut"];
+                };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */
             default: {

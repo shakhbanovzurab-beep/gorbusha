@@ -9,7 +9,10 @@ import httpx
 from sqlalchemy import func, select
 
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
+from gorbusha.features.notes.infrastructure.meeting_records import (
+    MeetingRecord,
+    SpeakerRecord,
+)
 from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
 from gorbusha.features.notes.infrastructure.share_records import (
     ShareCommentRecord,
@@ -151,6 +154,33 @@ async def test_names_hidden_never_leak_a_name_or_an_address(share_bench: ShareBe
         "kind": "summary", "heading_code": "summary", "title": None,
         "text": "We agreed the budget.", "items": None,
     }  # fmt: skip
+
+
+async def test_named_speakers_show_only_when_the_link_shows_names(
+    share_bench: ShareBench,
+) -> None:
+    owner = uuid.uuid4()
+    share_bench.people.by_person[owner] = ("Мария Соколова", "ru")
+    meeting_id = await meeting(
+        share_bench.db, owner, ("Budget", START), Written(LINES, roles=("owner", "other"))
+    )
+    async with share_bench.db.transactions.begin(TenancyScope(owner)) as session:
+        speaker = await session.scalar(
+            select(SpeakerRecord).where(
+                SpeakerRecord.session_id == meeting_id, SpeakerRecord.idx == 1
+            )
+        )
+        assert speaker is not None
+        speaker.name = "Иван Петров"
+    link = await turned_on(share_bench, owner, meeting_id, show_names=False)
+    hidden = (await share_bench.http.get(f"/v1/shared/{link['token']}")).json()
+    await turned_on(share_bench, owner, meeting_id, show_names=True)
+    named = (await share_bench.http.get(f"/v1/shared/{link['token']}")).json()
+
+    assert [line["speaker_name"] for line in hidden["transcript"]] == [None, None, None]
+    assert [line["speaker_name"] for line in named["transcript"]] == [
+        "Мария Соколова", "Иван Петров", "Мария Соколова",
+    ]  # fmt: skip
 
 
 async def test_a_hidden_transcript_and_closed_comments(share_bench: ShareBench) -> None:

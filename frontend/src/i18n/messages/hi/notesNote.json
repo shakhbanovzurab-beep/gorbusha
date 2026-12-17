@@ -56,13 +56,22 @@
   "speakers": {
     "title": "कौन बोला",
     "share": "{speaker}: बातचीत के समय का {share}",
-    "lines": "{count, plural, one {# लाइन} other {# लाइनें}}"
+    "lines": "{count, plural, one {# लाइन} other {# लाइनें}}",
+    "rename": "स्पीकर का नाम बदलें",
+    "renameNamed": "स्पीकर का नाम बदलें: {speaker}",
+    "renameTitle": "स्पीकर का नाम",
+    "nameLabel": "स्पीकर का नाम"
   },
   "mindMap": {
     "title": "माइंड मैप: {topic}",
     "caption": "मीटिंग के ट्रांसक्रिप्ट से बनाया गया।",
     "loadFailed": "माइंड मैप लोड नहीं किया जा सका",
-    "none": "अभी तक कोई माइंड मैप नहीं है। यह Leo के नोट के साथ दिखेगा।"
+    "none": "अभी तक कोई माइंड मैप नहीं है। यह Leo के नोट के साथ दिखेगा।",
+    "download": "डाउनलोड करें",
+    "downloadAs": "इस रूप में डाउनलोड करें",
+    "downloadFailed": "माइंड मैप डाउनलोड नहीं किया जा सका",
+    "png": "PNG",
+    "svg": "SVG"
   },
   "notices": {
     "live": "यह मीटिंग अभी चल रही है। इसके नोट खत्म होने के बाद दिखेंगे।",
@@ -81,5 +90,10 @@
   },
   "actionItems": {
     "due": "{date} तक"
+  },
+  "title": {
+    "rename": "नोट का नाम बदलें",
+    "renameTitle": "नोट का नाम बदलें",
+    "nameLabel": "नोट का शीर्षक"
   }
 }

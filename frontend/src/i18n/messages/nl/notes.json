@@ -113,7 +113,10 @@
     "meetings_not_kept": "Je account bewaart geen vergaderingen, dus je kunt geen opnames uploaden.",
     "private_meeting": "Deze vergadering is niet bewaard, dus er is niets om te delen.",
     "upload_rejected": "Het bestand kwam beschadigd aan. Upload het opnieuw.",
-    "upload_interrupted": "Het uploaden is onderbroken. Controleer je verbinding en upload het bestand opnieuw."
+    "upload_interrupted": "Het uploaden is onderbroken. Controleer je verbinding en upload het bestand opnieuw.",
+    "title_empty": "Geef de notitie een titel.",
+    "speaker_not_found": "Deze spreker zit niet meer in de vergadering.",
+    "speaker_name_too_long": "De naam van de spreker is te lang."
   },
   "library": {
     "loadFailed": "Kan je vergaderingen niet laden",

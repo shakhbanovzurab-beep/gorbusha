@@ -101,6 +101,40 @@ async def test_the_owner_files_and_renames_and_a_reader_may_only_read(
     assert bad_filter.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
 
+async def test_a_manager_names_a_speaker_once_and_clears_the_name(
+    library_bench: LibraryBench,
+) -> None:
+    owner = uuid.uuid4()
+    meeting = await library_bench.seed(full(owner, NOW - timedelta(hours=1)))
+    url = f"/v1/notes/{meeting.meeting_id}/speakers"
+    headers = bearer(owner)
+
+    named = await library_bench.http.patch(
+        f"{url}/1", json={"name": "  Иван   Петров "}, headers=headers
+    )
+    page = (await library_bench.get(owner, f"/v1/notes/{meeting.meeting_id}")).json()
+    too_long = await library_bench.http.patch(f"{url}/1", json={"name": "x" * 121}, headers=headers)
+    created = await library_bench.http.patch(
+        f"{url}/5", json={"name": "Новый голос"}, headers=headers
+    )
+    after = (await library_bench.get(owner, f"/v1/notes/{meeting.meeting_id}")).json()
+    cleared = await library_bench.http.patch(f"{url}/1", json={"name": "   "}, headers=headers)
+
+    assert named.status_code == 200
+    assert named.json() == {
+        "idx": 1, "role": "other", "name": "Иван Петров", "talk_ms": 4000,
+    }  # fmt: skip
+    assert page["speakers"][1]["name"] == "Иван Петров"
+    assert (too_long.status_code, too_long.json()["error"]["code"]) == (
+        422, "speaker_name_too_long",
+    )  # fmt: skip
+    assert (created.status_code, created.json()["name"]) == (200, "Новый голос")
+    assert [(s["idx"], s["name"]) for s in after["speakers"]] == [
+        (0, None), (1, "Иван Петров"), (5, "Новый голос"),
+    ]  # fmt: skip
+    assert (cleared.status_code, cleared.json()["name"]) == (200, None)
+
+
 async def test_a_meeting_s_page_and_content_come_in_the_cabinet_s_shapes(
     library_bench: LibraryBench,
 ) -> None:
@@ -126,8 +160,8 @@ async def test_a_meeting_s_page_and_content_come_in_the_cabinet_s_shapes(
         "id": page["participants"][5]["id"], "name": None, "email": "anna@x.io", "source": "added",
     }  # fmt: skip
     assert page["speakers"] == [
-        {"idx": 0, "role": "owner", "talk_ms": 9000},
-        {"idx": 1, "role": "other", "talk_ms": 4000},
+        {"idx": 0, "role": "owner", "name": None, "talk_ms": 9000},
+        {"idx": 1, "role": "other", "name": None, "talk_ms": 4000},
     ]
     assert [line["text"] for line in lines] == ["Начнём.", "Сборка готова.", "Хорошо.", "Итак."]
     assert lines[2] == {

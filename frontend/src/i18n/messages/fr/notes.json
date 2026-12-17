@@ -113,7 +113,10 @@
     "meetings_not_kept": "Les réunions ne sont pas conservées sur votre compte, les enregistrements ne peuvent donc pas être importés.",
     "private_meeting": "Cette réunion n’a pas été conservée : il n’y a rien à partager.",
     "upload_rejected": "Le fichier est arrivé endommagé. Importez-le à nouveau.",
-    "upload_interrupted": "L’importation a été interrompue. Vérifiez votre connexion et importez le fichier à nouveau."
+    "upload_interrupted": "L’importation a été interrompue. Vérifiez votre connexion et importez le fichier à nouveau.",
+    "title_empty": "Donnez un titre à la note.",
+    "speaker_not_found": "Cet intervenant n’est plus dans la réunion.",
+    "speaker_name_too_long": "Le nom de l’intervenant est trop long."
   },
   "library": {
     "loadFailed": "Impossible de charger vos réunions",

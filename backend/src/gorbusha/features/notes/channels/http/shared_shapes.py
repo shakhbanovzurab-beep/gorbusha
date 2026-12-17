@@ -3,8 +3,8 @@
 The page never shows an address. With names hidden it gives only how many people took
 part, no owner of an action item and no name of a voice; voices are numbered by first
 appearance either way, and the reader's interface words the number ("Speaker 2"). With
-names shown, the owner's own voice carries the owner's name — the one name a voice has
-until commitments knows people. Headings come as the write-up keeps them, codes the
+names shown, a voice carries the name the meeting's reader gave it, or the owner's name
+for the owner's own voice. Headings come as the write-up keeps them, codes the
 reader's interface words. The transcript is there only when the link shows it.
 """
 
@@ -15,7 +15,12 @@ from pydantic import BaseModel, Field
 
 from gorbusha.features.notes.application.shared_pages import SharedPage
 from gorbusha.features.notes.domain.findings import FindingKind
-from gorbusha.features.notes.domain.redaction import owner_view, people_view, speaker_views
+from gorbusha.features.notes.domain.redaction import (
+    owner_view,
+    people_view,
+    shown_name,
+    speaker_views,
+)
 from gorbusha.features.notes.domain.sharing import ShareExpiry
 from gorbusha.features.notes.domain.templates import SectionKind
 from gorbusha.features.notes.domain.transcript import SIDE_SPEAKER, Side
@@ -71,7 +76,9 @@ class SharedLineOut(BaseModel):
     start_ms: int
     duration_ms: int
     speaker: int | None = Field(description="The voice's number by first appearance, from 1.")
-    speaker_name: str | None = Field(description="The owner's name for their voice, names shown.")
+    speaker_name: str | None = Field(
+        description="The name given to the voice or the owner's name, names shown."
+    )
     text: str
 
 
@@ -161,20 +168,37 @@ def sections_out(page: SharedPage) -> list[SharedSectionOut]:
     return out
 
 
+def shown_speaker_names(page: SharedPage, owner: int | None) -> dict[int, str]:
+    """The names of the voices the link lets people see, keyed by the voice's number."""
+    if not page.link.show_names:
+        return {}
+    names: dict[int, str] = {}
+    for idx, raw in page.speaker_names.items():
+        shown = shown_name(raw)
+        if shown:
+            names[idx] = shown
+    if owner is not None and owner not in names:
+        shown_owner = shown_name(page.owner_name)
+        if shown_owner:
+            names[owner] = shown_owner
+    return names
+
+
 def transcript_out(page: SharedPage) -> list[SharedLineOut] | None:
-    """The lines with their voices numbered, the owner's named when names show."""
+    """The lines with their voices numbered, named when the link shows names."""
     if page.lines is None:
         return None
     voices = speaker_views([line.speaker_idx for line in page.lines], {}, show_names=False)
     owner = next((idx for idx, role in page.roles.items() if role == "owner"), None)
     if owner is None and not page.roles:
         owner = SIDE_SPEAKER[Side.ME]
-    name = page.owner_name if page.link.show_names else None
+    names = shown_speaker_names(page, owner)
     return [
         SharedLineOut(
             start_ms=line.start_ms, duration_ms=line.duration_ms,
             speaker=voices[line.speaker_idx].number if line.speaker_idx is not None else None,
-            speaker_name=name if line.speaker_idx == owner else None, text=line.text,
+            speaker_name=names.get(line.speaker_idx) if line.speaker_idx is not None else None,
+            text=line.text,
         )
         for line in page.lines
     ]  # fmt: skip

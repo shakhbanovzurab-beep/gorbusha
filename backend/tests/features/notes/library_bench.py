@@ -31,12 +31,14 @@ from gorbusha.features.notes.application.meeting_content import MeetingContent
 from gorbusha.features.notes.application.my_notes import MyNotes
 from gorbusha.features.notes.application.participants import Participants
 from gorbusha.features.notes.application.run_rows import stage_state
+from gorbusha.features.notes.application.speakers import Speakers
 from gorbusha.features.notes.application.templates import Templates
 from gorbusha.features.notes.channels.http.counts import build_counts_router
 from gorbusha.features.notes.channels.http.folders import build_folders_router
 from gorbusha.features.notes.channels.http.meeting_content import build_meeting_content_router
 from gorbusha.features.notes.channels.http.meetings import build_meetings_router
 from gorbusha.features.notes.channels.http.my_notes import build_my_notes_router
+from gorbusha.features.notes.channels.http.speakers import build_speakers_router
 from gorbusha.features.notes.channels.http.templates import build_templates_router
 from gorbusha.features.notes.domain.runs import RunSource, initial_progress
 from gorbusha.features.notes.infrastructure.meeting_records import (
@@ -259,6 +261,7 @@ async def library_bench(db: DatabaseAccess) -> AsyncIterator[LibraryBench]:
             (MeetingLibrary(transactions, ports), MeetingDeletion(transactions, (ports, OUTBOX))),
             ports,
         ),
+        build_speakers_router(Speakers(transactions, ports), ports),
         build_meeting_content_router(MeetingContent(transactions, ports, NO_ARCHIVE), ports),
         build_my_notes_router(
             (MyNotes(transactions, ports), Participants(transactions, ports)), ports

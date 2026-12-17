@@ -1,12 +1,13 @@
 """The notes after a meeting against a recorded model: findings, write-up, map (notes step 6)."""
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 from http import HTTPStatus
 
 from gorbusha.features.notes.application.pipeline import StageWork
 from gorbusha.features.notes.domain.runs import RunSource, RunState, Stage
 from gorbusha.features.notes.domain.transcript_text import numbered, rendered
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.prompts import ASK_AGAIN
 from tests.features.notes.meeting_bench import bearer
 from tests.features.notes.notes_bench import Meeting, NotesBench, recorded, spoken_lines
@@ -75,8 +76,42 @@ async def test_notes_from_recorded_answers_keep_findings_with_evidence_inside_th
             f"notes:{meeting.run_id}:findings:0",
             f"notes:{meeting.run_id}:write_up:0",
             f"notes:{meeting.run_id}:write_up:2",
+            f"notes:{meeting.run_id}:write_up:4",
         ]
     )
+
+
+async def test_leo_names_the_meeting_with_its_moment_unless_a_person_renamed_it(
+    notes_bench: NotesBench,
+) -> None:
+    meeting = await notes_bench.meeting(LAUNCH_LINES)
+    notes_bench.model.answer("window", LAUNCH["findings"])
+    notes_bench.model.answer("summary", LAUNCH["summary"])
+    notes_bench.model.answer("title", '{"title": "«Запуск приложения». "}')
+
+    assert await notes_bench.drive(meeting.first)
+
+    notes, record, _ = await notes_bench.notes(meeting)
+    when = meeting.started_at.astimezone(UTC).strftime("%d.%m.%Y, %H:%M")
+    assert record.title == f"Запуск приложения - {when}"
+    assert record.title_source == "model"
+    assert notes.map is not None
+    assert notes.map["label"] == record.title
+
+    renamed = await notes_bench.meeting(LAUNCH_LINES)
+    async with notes_bench.db.transactions.begin(renamed.scope) as session:
+        found = await session.get(MeetingRecord, renamed.meeting_id)
+        assert found is not None
+        found.title, found.title_source = "Своё название", "person"
+    notes_bench.model.answer("window", LAUNCH["findings"])
+    notes_bench.model.answer("summary", LAUNCH["summary"])
+    asked_titles = len(notes_bench.model.of("title"))
+
+    assert await notes_bench.drive(renamed.first)
+
+    _, kept, _ = await notes_bench.notes(renamed)
+    assert (kept.title, kept.title_source) == ("Своё название", "person")
+    assert len(notes_bench.model.of("title")) == asked_titles
 
 
 async def test_a_redelivered_stage_writes_nothing_twice_and_a_repeated_call_costs_one_row(
@@ -117,6 +152,7 @@ async def test_a_redelivered_stage_writes_nothing_twice_and_a_repeated_call_cost
     assert expected | {
         f"notes:{meeting.run_id}:write_up:0",
         f"notes:{meeting.run_id}:write_up:2",
+        f"notes:{meeting.run_id}:write_up:4",
     } == set(keys)
 
 
