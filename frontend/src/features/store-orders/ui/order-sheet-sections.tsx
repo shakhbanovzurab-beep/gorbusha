@@ -21,26 +21,27 @@ import { StoreOrderTimeline } from "./order-timeline";
 /** The order number, supplier, status and dates at the top of the sheet. */
 export function OrderHeader({ order }: { order: StoreOrder }) {
   return (
-    <SheetHeader className="gap-3 border-b p-5 pe-12">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <SheetTitle>Заказ {order.number}</SheetTitle>
-          <SheetDescription className="flex items-center gap-2">
-            <AccountAvatar name={order.supplierName} src={order.supplierAvatarUrl} className="size-6" />
-            {order.supplierName}
-          </SheetDescription>
-        </div>
+    <SheetHeader className="gap-4 border-b bg-muted/20 p-5 pe-14">
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+        <SheetTitle className="font-semibold text-lg tracking-tight">Заказ {order.number}</SheetTitle>
         <StoreOrderStatusBadge status={order.status} />
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
-        <span>Создан {moment(order.createdAt)}</span>
+      <SheetDescription className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <AccountAvatar name={order.supplierName} src={order.supplierAvatarUrl} className="size-6" />
+          <span className="truncate font-medium text-foreground">{order.supplierName}</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
+          <CalendarClock className="size-3.5" aria-hidden="true" />
+          Создан {moment(order.createdAt)}
+        </span>
         {order.expectedAt ? (
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
             <CalendarClock className="size-3.5" aria-hidden="true" />
             Ожидается {shortDate(order.expectedAt)}
           </span>
         ) : null}
-      </div>
+      </SheetDescription>
     </SheetHeader>
   );
 }

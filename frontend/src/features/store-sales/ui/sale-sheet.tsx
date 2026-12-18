@@ -1,4 +1,7 @@
+import { CalendarClock, UserRound } from "lucide-react";
+
 import { PdfOpenButton } from "@/components/pdf-open-button";
+import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { integer, itemsLabel, moment, money, unitsLabel } from "@/features/store-portal/domain/format";
 
@@ -34,29 +37,35 @@ export function SaleSheet({
       <SheetContent className="gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
         {sale ? (
           <>
-            <SheetHeader className="gap-3 border-b p-5 pe-12">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <SheetTitle>Продажа {sale.number}</SheetTitle>
-                  <SheetDescription>
-                    {moment(sale.at)} · {sale.customer}
-                  </SheetDescription>
-                </div>
-                <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-xs ${SALE_STATUS_STYLE[sale.status]}`}>
-                  {SALE_STATUS_LABELS[sale.status]}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ChannelBadge channel={sale.channel} botUsername={sale.botUsername} />
-                  {sale.manager ? <span className="text-muted-foreground text-xs">продавец {sale.manager}</span> : null}
+            <SheetHeader className="gap-4 border-b bg-muted/20 p-5 pe-14">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                  <SheetTitle className="font-semibold text-lg tracking-tight">Продажа {sale.number}</SheetTitle>
+                  <Badge variant="outline" className={`shrink-0 font-normal ${SALE_STATUS_STYLE[sale.status]}`}>
+                    {SALE_STATUS_LABELS[sale.status]}
+                  </Badge>
                 </div>
                 <PdfOpenButton
                   load={() => loadSaleInvoice(sale.id)}
                   label="Накладная PDF"
                   errorMessage="Не удалось открыть накладную"
+                  className="shrink-0"
                 />
               </div>
+              <SheetDescription className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <ChannelBadge channel={sale.channel} botUsername={sale.botUsername} />
+                {sale.customer ? (
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-foreground">
+                    <UserRound className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="truncate">{sale.customer}</span>
+                  </span>
+                ) : null}
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
+                  <CalendarClock className="size-3.5" aria-hidden="true" />
+                  {moment(sale.at)}
+                </span>
+                {sale.manager ? <span className="text-muted-foreground text-xs">Менеджер: {sale.manager}</span> : null}
+              </SheetDescription>
             </SheetHeader>
 
             <div className="flex flex-col gap-6 p-5">

@@ -1,17 +1,13 @@
-import { AccountAvatar } from "@/components/account-avatar";
-import { PdfOpenButton } from "@/components/pdf-open-button";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetFooter } from "@/components/ui/sheet";
 
 import { ORDER_NEXT, ORDER_NEXT_LABEL, type Order, type OrderStatus, orderTotal, orderUnits } from "../domain/orders";
-import { loadOrderInvoice } from "../model/orders";
-import { OrderStatusBadge, PaymentBadge } from "./order-badges";
+import { PaymentBadge } from "./order-badges";
 import { OrderItems } from "./order-items";
+import { OrderHeader } from "./order-sheet-header";
 import { OrderStoreCard } from "./order-store-card";
 import { OrderTimeline } from "./order-timeline";
-import { createdLabel, deliveryLabel, integer, money } from "./orders-format";
-
-const storeHeading = (order: Order) => (order.city ? `${order.storeName} · ${order.city}` : order.storeName);
+import { deliveryLabel, integer, money } from "./orders-format";
 
 /** One shop order with its items, timeline and the next-step actions. */
 export function OrderSheet({
@@ -33,26 +29,7 @@ export function OrderSheet({
       <SheetContent className="gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
         {order ? (
           <>
-            <SheetHeader className="gap-3 border-b p-5 pe-12">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <SheetTitle>Заказ {order.number}</SheetTitle>
-                  <SheetDescription className="flex items-center gap-2">
-                    <AccountAvatar name={order.storeName} src={order.storeAvatarUrl} className="size-6" />
-                    {storeHeading(order)}
-                  </SheetDescription>
-                </div>
-                <OrderStatusBadge status={order.status} />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-muted-foreground text-xs">Создан {createdLabel(order.createdAt)}</p>
-                <PdfOpenButton
-                  load={() => loadOrderInvoice(order.id)}
-                  label="Накладная PDF"
-                  errorMessage="Не удалось открыть накладную"
-                />
-              </div>
-            </SheetHeader>
+            <OrderHeader order={order} />
 
             <div className="flex flex-col gap-6 p-5">
               <div className="grid grid-cols-2 gap-4">
