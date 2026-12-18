@@ -1,8 +1,9 @@
-import { Boxes, CalendarClock, MessageSquare } from "lucide-react";
+import { Boxes, CalendarClock, MessageSquare, Package } from "lucide-react";
 
 import { AccountAvatar } from "@/components/account-avatar";
+import { SheetHeaderCard } from "@/components/sheet-header-card";
 import { Button } from "@/components/ui/button";
-import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetFooter } from "@/components/ui/sheet";
 import { integer, itemsLabel, moment, money, shortDate } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 
@@ -14,35 +15,39 @@ import {
   storeOrderTotal,
   storeOrderUnits,
 } from "../domain/order";
-import { StoreOrderStatusBadge, StorePaymentBadge } from "./order-badges";
+import { StoreOrderStatusPill, StorePaymentBadge } from "./order-badges";
 import { deliveryLabel } from "./order-format";
 import { StoreOrderTimeline } from "./order-timeline";
 
 /** The order number, supplier, status and dates at the top of the sheet. */
 export function OrderHeader({ order }: { order: StoreOrder }) {
   return (
-    <SheetHeader className="gap-3 border-b p-5 pe-14">
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-        <SheetTitle className="font-semibold text-lg tracking-tight">Заказ {order.number}</SheetTitle>
-        <StoreOrderStatusBadge status={order.status} />
-      </div>
-      <SheetDescription className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="inline-flex min-w-0 items-center gap-2">
-          <AccountAvatar name={order.supplierName} src={order.supplierAvatarUrl} className="size-7" />
-          <span className="truncate font-medium text-foreground">{order.supplierName}</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
-          <CalendarClock className="size-3.5" aria-hidden="true" />
-          Создан {moment(order.createdAt)}
-        </span>
-        {order.expectedAt ? (
+    <SheetHeaderCard
+      icon={<Package />}
+      title={`Заказ №${order.number}`}
+      meta={
+        <>
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
+            Создан {moment(order.createdAt)}
+          </span>
+          <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground/50" />
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <AccountAvatar name={order.supplierName} src={order.supplierAvatarUrl} shape="circle" className="size-5" />
+            <span className="truncate font-medium text-foreground/80">{order.supplierName}</span>
+          </span>
+        </>
+      }
+      detail={
+        order.expectedAt ? (
           <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
             <CalendarClock className="size-3.5" aria-hidden="true" />
             Ожидается {shortDate(order.expectedAt)}
           </span>
-        ) : null}
-      </SheetDescription>
-    </SheetHeader>
+        ) : undefined
+      }
+      status={<StoreOrderStatusPill status={order.status} />}
+    />
   );
 }
 

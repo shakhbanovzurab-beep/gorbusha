@@ -26,7 +26,7 @@ export function OrderSheet({
 }) {
   return (
     <Sheet open={order !== null} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-lg">
+      <SheetContent showCloseButton={false} className="w-full gap-0 overflow-y-auto sm:max-w-2xl">
         {order ? (
           <>
             <OrderHeader order={order} />
