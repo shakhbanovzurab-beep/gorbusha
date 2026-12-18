@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/useMediaCaption: видеосообщение расшифровывается кнопкой «→A», встроенной дорожки субтитров нет.
 import { useRef, useState } from "react";
 
 import { cn } from "cn";
@@ -14,6 +15,7 @@ export function VideoNote({
   progress = 0,
   mine = false,
   messageId,
+  onPlayingChange,
 }: {
   messageId?: string;
   url: string;
@@ -22,9 +24,15 @@ export function VideoNote({
   progress?: number;
   /** The note is on the right of the chat: it grows leftwards, never past the edge. */
   mine?: boolean;
+  /** Сообщает о начале, паузе и конце воспроизведения; кнопка расшифровки в этот момент скрыта. */
+  onPlayingChange?: (playing: boolean) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const updatePlaying = (next: boolean) => {
+    setPlaying(next);
+    onPlayingChange?.(next);
+  };
 
   const playback = useMediaPlayback(videoRef, messageId);
   const toggle = () => {
@@ -51,12 +59,12 @@ export function VideoNote({
         src={url ? `${url}#t=0.001` : url}
         preload="metadata"
         playsInline
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
+        onPlay={() => updatePlaying(true)}
+        onPause={() => updatePlaying(false)}
         onEnded={(event) => {
           // Досмотрел — кружок сворачивается и встаёт на начало, без повтора по кругу.
           event.currentTarget.currentTime = 0;
-          setPlaying(false);
+          updatePlaying(false);
         }}
         className="size-full object-cover"
       />

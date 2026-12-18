@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { cn } from "cn";
 
 import type { Message } from "../domain/types";
@@ -38,6 +40,7 @@ export function VoiceMessage({ message, mine }: { message: Recording<"audio">; m
 /** A video note: the circle, the «→A» square beside it and, when opened, its text below. */
 export function VideoNoteMessage({ message, mine }: { message: Recording<"videoNote">; mine: boolean }) {
   const transcript = useTranscript(storedId(message), message.transcript);
+  const [playing, setPlaying] = useState(false);
   return (
     <div className={cn("flex flex-col gap-1.5", mine ? "items-end" : "items-start")}>
       <div className="relative">
@@ -48,10 +51,11 @@ export function VideoNoteMessage({ message, mine }: { message: Recording<"videoN
           uploading={message.uploading}
           progress={message.uploadProgress ?? 0}
           mine={mine}
+          onPlayingChange={setPlaying}
         />
-        {storedId(message) ? (
-          // «→A» в верхнем правом углу кружка.
-          <div className="absolute end-0 top-0 z-30">
+        {storedId(message) && !playing ? (
+          // «→A» за кругом в верхнем правом углу; во время воспроизведения скрыта.
+          <div className="absolute -end-3 -top-3 z-30">
             <TranscriptButton state={transcript} onDark={false} />
           </div>
         ) : null}
