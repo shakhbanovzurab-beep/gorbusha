@@ -21,14 +21,14 @@ import { StoreOrderTimeline } from "./order-timeline";
 /** The order number, supplier, status and dates at the top of the sheet. */
 export function OrderHeader({ order }: { order: StoreOrder }) {
   return (
-    <SheetHeader className="gap-4 border-b bg-muted/20 p-5 pe-14">
+    <SheetHeader className="gap-3 border-b p-5 pe-14">
       <div className="flex min-w-0 flex-wrap items-center gap-2.5">
         <SheetTitle className="font-semibold text-lg tracking-tight">Заказ {order.number}</SheetTitle>
         <StoreOrderStatusBadge status={order.status} />
       </div>
       <SheetDescription className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="inline-flex min-w-0 items-center gap-2">
-          <AccountAvatar name={order.supplierName} src={order.supplierAvatarUrl} className="size-6" />
+          <AccountAvatar name={order.supplierName} src={order.supplierAvatarUrl} className="size-7" />
           <span className="truncate font-medium text-foreground">{order.supplierName}</span>
         </span>
         <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
