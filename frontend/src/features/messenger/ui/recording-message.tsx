@@ -54,8 +54,8 @@ export function VideoNoteMessage({ message, mine }: { message: Recording<"videoN
           onPlayingChange={setPlaying}
         />
         {storedId(message) && !playing ? (
-          // «→A» за кругом в верхнем правом углу; во время воспроизведения скрыта.
-          <div className="absolute -end-3 -top-3 z-30">
+          // «→A» за кругом справа у верхнего края, ниже строки времени; во время воспроизведения скрыта.
+          <div className="absolute -end-4 top-0 z-30">
             <TranscriptButton state={transcript} onDark={false} />
           </div>
         ) : null}
