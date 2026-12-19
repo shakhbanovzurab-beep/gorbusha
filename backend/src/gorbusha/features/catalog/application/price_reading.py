@@ -6,6 +6,7 @@ bank's latest rate the platform keeps; an amount in a currency with no rate is n
 its row is reported as `currency_without_rate`.
 """
 
+import re
 from collections.abc import Awaitable, Callable
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Final, Protocol
@@ -139,18 +140,31 @@ def _emoji(rows: list[CanonicalRow]) -> str | None:
 
 
 def display_name(row: CanonicalRow) -> str:
-    """The product's name: a line the code read is rebuilt from its parts, without the price,
-    flag and date the line also carries; a table cell or the model's reading is kept as is."""
+    """The product's name with its brand; a line the code read is rebuilt from its parts."""
     payload = row.raw_payload
     if "line" not in payload or payload.get("extraction") == "llm":
-        return row.raw_name
-    parts: list[str] = []
-    if row.brand and not row.model.casefold().startswith(row.brand.casefold()):
-        parts.append(row.brand)
-    parts.append(row.model)
-    if row.storage_gb:
-        size = row.storage_gb
-        parts.append(f"{size // 1024}TB" if size >= 1024 and size % 1024 == 0 else f"{size}GB")
-    if row.color:
-        parts.append(row.color)
-    return " ".join(parts)
+        base = row.raw_name
+    else:
+        parts: list[str] = []
+        if row.brand and not row.model.casefold().startswith(row.brand.casefold()):
+            parts.append(row.brand)
+        parts.append(row.model)
+        if row.storage_gb:
+            size = row.storage_gb
+            parts.append(f"{size // 1024}TB" if size >= 1024 and size % 1024 == 0 else f"{size}GB")
+        if row.color:
+            parts.append(row.color)
+        base = " ".join(parts)
+    return _with_brand(base, row.brand)
+
+
+def _with_brand(name: str, brand: str | None) -> str:
+    """Prefix the known brand when the product name does not already mention it."""
+    text = name.strip()
+    clean_brand = (brand or "").strip()
+    if not clean_brand:
+        return text
+    token = re.escape(clean_brand.casefold())
+    if re.search(rf"(?<!\w){token}(?!\w)", text.casefold()) is not None:
+        return text
+    return f"{clean_brand} {text}".strip()

@@ -23,9 +23,11 @@ file bytes
 
 The model sees the first rows of **every** sheet and maps them to the target database
 schema: product name, brand, category, storage, color; offer prices by meaning and currency,
-SKU/barcode, stock, availability, delivery date, region/country and supplier. Fields whose
-meaning is not unambiguous are returned as null and omitted; the schema is never forced to
-a fixed file template. The plan is validated against the sheet and applied by code; rows the
+SKU/barcode, stock, availability, delivery date, region/country and supplier. The known brand
+is taken from the sheet name, a mapped brand column or the model's reading and included in
+the offer name (`Samsung A075 F/DS 4+ 64Gb Black`). Fields whose meaning is not unambiguous
+are returned as null and omitted; the schema is never forced to a fixed file template. The
+plan is validated against the sheet and applied by code; rows the
 plan or the code cannot read go back to the model as line batches with their context. When
 the model is unavailable, routing and parsing run deterministically and failed rows stay in
 quarantine with a reason code.

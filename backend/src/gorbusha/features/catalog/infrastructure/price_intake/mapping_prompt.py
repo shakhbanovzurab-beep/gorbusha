@@ -41,10 +41,12 @@ RULES: Final = (
     "guess, invent or force a mapping. Ignore totals, discounts, markups, percentages, "
     "notes, contacts and columns whose purpose is unclear. Repeated cells in a merged "
     "heading row mean one value. "
-    "sheet_brand is the manufacturer when the sheet name or its data makes it clear, "
-    "else null; sheet_category is the product category when the sheet is clearly named "
-    "after one, else null. default_currency is the ISO 4217 code printed in the sheet, "
-    "RUB only when nothing says otherwise."
+    "sheet_brand is the manufacturer when the sheet name or its data makes it clear "
+    "(for example Samsung for a sheet named Samsung, whose product headings may omit "
+    "the brand), else null; sheet_category is the product category when the sheet is "
+    "clearly named after one, else null. The parser puts the known brand into the "
+    "product name. default_currency is the ISO 4217 code printed in the sheet, RUB only "
+    "when nothing says otherwise."
 )
 PROMPT_TEXTS: Final = (SYSTEM, RULES)
 

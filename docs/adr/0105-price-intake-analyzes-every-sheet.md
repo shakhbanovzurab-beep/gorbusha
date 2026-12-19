@@ -25,9 +25,12 @@ saw the error.
    new model call.
 2. **The prompt carries the target database schema.** The model knows the canonical product
    fields (name, brand, category, storage, color) and offer fields (SKU/barcode, prices by
-   meaning, currency, stock, availability, delivery date, region/country, supplier). A field
-   whose meaning or value is not unambiguous is returned as null or omitted; unknown columns
-   are never forced into the schema.
+   meaning, currency, stock, availability, delivery date, region/country, supplier). The
+   brand comes from the sheet name, a mapped column or the model's reading and is prefixed
+   to the product name when the supplier's heading omits it (`A075 F/DS 4+ 64Gb Black` on a
+   Samsung sheet becomes `Samsung A075 F/DS 4+ 64Gb Black`). A field whose meaning or value
+   is not unambiguous is returned as null or omitted; unknown columns are never forced into
+   the schema.
 3. **The plan is the unified transformation.** `table` plans are executed by `parse_table`,
    `blocks` plans by `parse_planned_blocks` (offer rows by mapped columns, names from heading
    rows above), `text` plans hand the whole sheet to the line extractor against the same

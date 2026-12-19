@@ -72,6 +72,7 @@ class _OfferFacts:
     quantity: int | None
     availability: Availability
     sku: str | None
+    brand: str | None
     category: str | None
     supplier: str | None
 
@@ -136,7 +137,7 @@ def _offer_rows(
                 make_row(
                     RowSpec(
                         raw_name=name,
-                        brand=state.plan.sheet_brand or context.sheet_brand,
+                        brand=facts.brand or state.plan.sheet_brand or context.sheet_brand,
                         sheet_name=sheet.name,
                         sku=facts.sku,
                         price=price,
@@ -179,6 +180,7 @@ def _facts(cells: tuple[CellValue, ...], state: _OfferState) -> _OfferFacts:
         quantity=quantity,
         availability=availability,
         sku=_first_text(cells, plan.columns.get("sku"), plan.columns.get("barcode")),
+        brand=text_of(_cell(cells, plan.columns.get("brand"))) or None,
         category=category or None,
         supplier=text_of(_cell(cells, plan.columns.get("supplier"))) or None,
     )
