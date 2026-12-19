@@ -158,27 +158,27 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             AttachmentReader(transactions, (services.objects, DocumentReader(), pages)),
             RunProgressStore(transactions), ports=ports,
             context_tokens=services.settings.ai_guards.ai_max_context_tokens,
+            model_context_tokens=services.settings.ai_guards.ai_model_context_tokens,
         ), services.tasks,
     )  # fmt: skip
     starter = TurnStarter(
-        TurnParts(
-            transactions, ports, services.effects, services.rate_limiter, services.tasks,
-            run_log, leases, fleet, threads, frames,
-            legacy_route=settings.standard_route() is not None,
-            controlled_determinism=settings.agent_controlled_determinism,
+        TurnParts(transactions, ports, services.effects, services.rate_limiter, services.tasks,
+                  run_log, leases, fleet, threads, frames,
+                  legacy_route=settings.standard_route() is not None,
+                  controlled_determinism=settings.agent_controlled_determinism,
         )
     )  # fmt: skip
     streams = RunStreams(transactions, (run_log, tail), leases, metrics)
     lost_runs = LostRuns(transactions, (run_log, leases, fleet), metrics, services.tasks)
     care = ThreadCare(transactions, (services.ai, settings.utility_route()), ports)
-    titles = TitleBackfill(transactions, services.tasks)
     decisions, actions = action_gateway(services, cards, (run_log, frames), pages)
     feedback = Feedback((transactions, ports, threads), FeedbackMetrics(services.registry))
     voice = voice_turns(services, (threads, routing, tools, cards, decisions, context.memory))
     images = platform_images(services, settings)
     upkeep = Handlers(
-        departures, lost_runs, engine, care, actions, (CasePurge(transactions), images), titles
-    )
+        departures, lost_runs, engine, care, actions, (CasePurge(transactions), images),
+        TitleBackfill(transactions, services.tasks),
+    )  # fmt: skip
     proposals = PortProposals(transactions, (services.agent_tools, cards, threads))
     history, inbox = History(transactions, threads, cards), ActionInbox(transactions, cards)
     try:

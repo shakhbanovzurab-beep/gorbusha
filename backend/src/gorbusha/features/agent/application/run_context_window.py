@@ -222,15 +222,17 @@ def _note_compaction(result: FitResult) -> None:
     )
 
 
-async def fit_context(
+async def fit_context(  # noqa: PLR0913, PLR0917 — контекст, запрос, стадия и предел маршрута
     parts: EngineParts,
     run: RunState,
     request: ChatRequest,
     base_count: int,
     stage: FitStage = PROACTIVE_FIT,
+    limit: int | None = None,
 ) -> FitResult:
     """Fit one model request into the turn's context budget and a recovery stage."""
-    limit = parts.context_tokens
+    if limit is None:
+        limit = parts.context_tokens
     before = request_tokens(request)
     target = _target_for(limit, before, stage)
     if target is None:

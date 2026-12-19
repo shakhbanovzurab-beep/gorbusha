@@ -30,6 +30,7 @@ from gorbusha.core.agent_tools.results import (
 from gorbusha.core.agent_tools.sources import SourceRef
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.features import FeatureModule
+from gorbusha.features.agent.domain.core_tools import OWN_TOOL_NAMES
 from gorbusha.features.agent.domain.eval_cases import EvalScenario, EvalSubject
 from gorbusha.features.agent.domain.eval_checks import ToolRun
 from gorbusha.features.agent.domain.routing import CORE
@@ -79,10 +80,13 @@ class EvalStage:
 
 
 def answered_specs(features: Iterable[FeatureModule]) -> tuple[ToolSpec[Any, Any], ...]:
-    """The tools a scenario answers: every slice's, and the agent's own but its core toolset,
-    which runs for real."""
+    """The tools a scenario answers: every slice's, and the agent's own but its core tools and
+    coordination tools, which run for real."""
     return tuple(
-        spec for feature in features for spec in feature.agent_tools if spec.toolset != CORE
+        spec
+        for feature in features
+        for spec in feature.agent_tools
+        if spec.toolset != CORE and spec.name not in OWN_TOOL_NAMES
     )
 
 

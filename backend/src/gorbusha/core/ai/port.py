@@ -81,7 +81,7 @@ class AiProviders:
         self, context: CallContext, route: ModelRoute, request: ChatRequest
     ) -> ChatResult:
         """A model's answer to a conversation."""
-        self._guards.caps.check_chat(request)
+        self._guards.caps.check_chat(request, [model.model for model in route.models])
         operation = Operation(
             "chat", self._openrouter("chat"), lambda c, m: c.chat(m, reasoned(request, route, m)),
             chat_estimate(request),
@@ -96,7 +96,7 @@ class AiProviders:
             self._openrouter("chat"), lambda c, m: c.stream_chat(m, reasoned(request, route, m)),
             chat_estimate(request),
         )  # fmt: skip
-        self._guards.caps.check_chat(request)
+        self._guards.caps.check_chat(request, [model.model for model in route.models])
         async with (
             self._guards.streams.held(context),
             aclosing(self._runner.answer_stream(context, route, operation)) as pieces,

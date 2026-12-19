@@ -208,7 +208,16 @@ class RunSteps:
             raise RuntimeError(message)
         number = work.round_number + 1
         policy = round_policy(number, think_longer=payload.think_longer)
-        tools, note = model_tools_and_note(work.offer, policy)
+        tools, note = model_tools_and_note(work.offer, policy, work)
+        if work.progress.stalled_rounds >= 6:
+            log.warning(
+                "Leo: застой выполнения",
+                round=number,
+                stalled_rounds=work.progress.stalled_rounds,
+                progress_events=work.progress.progress_count,
+                explored_reads=len(work.progress.explored_reads),
+                tools_offered=bool(tools),
+            )
         scope, platform = payer_of(payload.scope())
         context = CallContext(
             effect_key=f"agent.turn:{payload.run_id}:{number}",

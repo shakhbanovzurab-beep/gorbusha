@@ -3,14 +3,12 @@ agent steps 9a, 13b; ADR 0098 LO-D1).
 
 A write waits for a card, and so does a call that sends data out once the run has read text
 from outside Gorbusha — except a reversible write of a clean run while the person lets Leo
-make such changes itself: it is stored approved and carried out at once, through the same
-gateway, and the run goes on with the slice's answer. The person sees each call as a step;
-the slice plans and previews a write within its timeout, and a refusal goes back to the
-model as a typed error with no card. One card waits at a time: a proposal is stored,
-announced by `action.proposed`, and the run pauses after the round; a
-second change needing a card is refused until the person decides. A change made at once is
-announced settled by `action.updated`. A retried round finds the action its call already
-stored by its origin key, so a crash never duplicates a card or a change.
+make such changes itself: it is stored approved and carried out at once, and the run goes
+on with the slice's answer. Per call: the person sees a step, the slice plans and previews
+a write within its timeout, and a refusal is a typed error with no card. One card waits at
+a time: a proposal is stored, announced as `action.proposed`, and the run pauses after the
+round; another card call is refused until decided. A change at once is announced by
+`action.updated`; a retry finds the stored action by origin key, so no duplicate.
 """
 
 import asyncio
@@ -190,6 +188,8 @@ class CardProposals:
         self._remember_card(carried.record.id)
         if carried.record.id not in self._work.done:
             self._work.done.append(carried.record.id)
+        if carried.succeeded:
+            self._work.progress.note_progress()
         await self._close_prepared(prepared.tool, prepared.opened, carried)
         return CallAnswer(prepared.call.call_id, prepared.tool.spec.name, read_back(carried))
 

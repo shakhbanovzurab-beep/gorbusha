@@ -4,6 +4,7 @@
 a dotenv file: `env_file` is off, and an empty variable counts as unset.
 """
 
+from collections.abc import Mapping
 from decimal import Decimal
 from enum import StrEnum
 from ipaddress import IPv4Address
@@ -250,6 +251,9 @@ class AiGuardSettings(SettingsSection):
     # Интерактивных потоков и сессий одного пользователя одновременно (F6-C20).
     ai_interactive_streams: PositiveInt = 2
     ai_max_context_tokens: PositiveInt = 32_000
+    # Optional per-model input windows: model name -> max input tokens. A route uses the
+    # configured primary model's window; models absent here keep AI_MAX_CONTEXT_TOKENS.
+    ai_model_context_tokens: Mapping[str, PositiveInt] = Field(default_factory=dict)
     ai_max_images: PositiveInt = 6
     ai_max_image_mb: PositiveInt = 8
 

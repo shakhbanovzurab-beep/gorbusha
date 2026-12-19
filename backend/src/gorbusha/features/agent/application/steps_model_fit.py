@@ -47,7 +47,7 @@ async def answer_with_context(  # noqa: PLR0913, PLR0917 — один аргум
         raw = replace(raw, messages=(*raw.messages, text_message(Role.USER, note)))
     if reasoning_off:
         raw = replace(raw, reasoning=ReasoningEffort.NONE)
-    fitted = await fit_context(parts, run, raw, base_count)
+    fitted = await fit_context(parts, run, raw, base_count, limit=context_limit(parts, route))
     asked = fitted.request
     attempt = 0
     while True:
@@ -71,6 +71,21 @@ async def answer_with_context(  # noqa: PLR0913, PLR0917 — один аргум
                 round=run.work.round_number + 1,
             )
             stage = FitStage(level=level, previous_tokens=request_tokens(asked))
-            fitted = await fit_context(parts, run, raw, base_count, stage)
+            fitted = await fit_context(
+                parts, run, raw, base_count, stage, limit=context_limit(parts, route)
+            )
             asked = fitted.request
             context = replace(context, effect_key=f"{context.effect_key}:compact{attempt}")
+
+
+def context_limit(parts: EngineParts, route: ModelRoute) -> int:
+    """The input window for this route: the primary model's configured window, else the cap."""
+    primary = parts.model_context_tokens.get(route.primary.model)
+    if primary is not None:
+        return primary
+    known = [
+        parts.model_context_tokens[model.model]
+        for model in route.models
+        if model.model in parts.model_context_tokens
+    ]
+    return min(known) if known else parts.context_tokens

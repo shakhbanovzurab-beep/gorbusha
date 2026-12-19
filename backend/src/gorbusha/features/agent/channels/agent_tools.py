@@ -18,6 +18,9 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.features.agent.application.result_pages import ResultPages
+from gorbusha.features.agent.channels.agent_delegate_tools import DELEGATE_SPEC
+from gorbusha.features.agent.channels.agent_plan_tools import PLAN as PLAN_TOOL
+from gorbusha.features.agent.channels.agent_plan_tools import plan_tools
 from gorbusha.features.agent.domain import core_tools as tool_names
 from gorbusha.features.agent.domain.cabinet_pages import PAGE_LIST, is_cabinet_page
 from gorbusha.features.agent.domain.clarifications import (
@@ -135,7 +138,8 @@ LOAD_TOOLSET: Final = ToolSpec(
     toolset="core",
     description=(
         "Load another toolset of Gorbusha when none of your tools fits the request. "
-        "Its tools become available from your next round."
+        "Its tools become available from your next round. Use 'coordination' for the durable "
+        "task plan and isolated subagent."
     ),
     input=LoadToolsetInput,
     output=LoadToolsetOutput,
@@ -169,7 +173,7 @@ ASK_USER: Final = ToolSpec(
     step_detail="question",
     mcp=False,
 )
-CORE_TOOLS: Final = (READ_RESULT, LOAD_TOOLSET, NAVIGATE, ASK_USER)
+CORE_TOOLS: Final = (READ_RESULT, LOAD_TOOLSET, NAVIGATE, ASK_USER, PLAN_TOOL, DELEGATE_SPEC)
 
 
 def core_tools(pages: ResultPages) -> tuple[AgentTool, ...]:
@@ -216,4 +220,5 @@ def core_tools(pages: ResultPages) -> tuple[AgentTool, ...]:
         ReadTool(LOAD_TOOLSET, load_toolset),
         ReadTool(NAVIGATE, navigate),
         ReadTool(ASK_USER, ask_user),
+        *plan_tools(),
     )

@@ -65,13 +65,21 @@ the store panel with `X-Portal-Role`; the `orders` permission is required.
 Leo's `inventory` toolset covers the same manager: `inventory.categories` reads every category
 with its parent, subtree goods count and uncategorized goods; `inventory.products` filters by
 category (an empty category means uncategorized) and keyset-pages goods with `next_cursor`, so an
-assortment over a thousand goods is read page by page. `inventory.edit_category` creates
+assortment over a thousand goods is read page by page; `view="compact"` returns the whole
+filtered list at once as `SKU<TAB>name` lines in one read (`result_budget` 24 000 tokens) for
+global classification while the default `full` view stays backward compatible. `inventory.edit_category` creates
 (optionally under a parent), renames, reparents, moves goods (including to uncategorized), sets
 markup or stock for every good in a category and its subcategories — the bulk actions freeze the
 exact goods at planning; `inventory.delete_category` deletes one category with `name` or a batch
 with `names` (up to 200), returns all their goods to uncategorized, shows one card for the batch
 and returns a `BulkResult` with one outcome per category, including covered descendants and
-partial failures. `inventory.edit` accepts a category per good
+partial failures. `inventory.build_taxonomy` (ADR 0106) builds a three-level tree and files the
+whole assortment in one transactional reversible action: up to 200 ordered rules map any keyword
+in a good's SKU or name to a three-level `path`, up to 500 exact-SKU overrides take precedence,
+category names must have one parent in a store, the plan freezes every matched good and
+unmatched explicitly, execution creates/reuses categories and assigns all matched goods
+idempotently by effect key, and the result reports created/reused counts, assigned/total,
+unmatched `SKU<TAB>name` lines and `verified`. `inventory.edit` accepts a category per good
 (empty clears it) and batches up to 100 goods; `inventory.add` files a manual item into a
 category; `inventory.remove` deletes up to 50 goods named by row id or every good in
 «Мои товары» at once with `all: true` — one planned action and one card, deleting manual

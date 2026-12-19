@@ -18,9 +18,11 @@ from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
 from gorbusha.core.ai.requests import ToolCall
 from gorbusha.core.ai.results import Unit, Usage
+from gorbusha.features.agent.application.run_progress_state import ProgressState
 from gorbusha.features.agent.application.run_work import RunWork, Step
 from gorbusha.features.agent.domain.determinism import plain
 from gorbusha.features.agent.domain.sources import SourceLedger
+from gorbusha.features.agent.domain.task_plan import TaskPlan
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 
 
@@ -183,6 +185,10 @@ class WorkState(BaseModel):
     seen_calls: list[str] = Field(default_factory=list)
     read_calls: dict[str, str] = Field(default_factory=dict)
     read_call_ids: dict[str, str] = Field(default_factory=dict)
+    plan: dict[str, JsonValue] | None = None
+    explored_reads: list[str] = Field(default_factory=list)
+    progress_count: int = 0
+    stalled_rounds: int = 0
     last_row_at: datetime | None = None
     buffer_text: str = ""
 
@@ -236,6 +242,10 @@ def state_of(work: RunWork, *, buffer_text: str) -> WorkState:
         seen_calls=sorted(work.seen_calls),
         read_calls=dict(work.read_calls),
         read_call_ids=dict(work.read_call_ids),
+        plan=None if work.progress.plan is None else work.progress.plan.to_dict(),
+        explored_reads=sorted(work.progress.explored_reads),
+        progress_count=work.progress.progress_count,
+        stalled_rounds=work.progress.stalled_rounds,
         last_row_at=work.last_row_at,
         buffer_text=buffer_text,
     )
@@ -265,6 +275,12 @@ def apply_state(
     work.seen_calls = set(state.seen_calls)
     work.read_calls = dict(state.read_calls)
     work.read_call_ids = dict(state.read_call_ids)
+    work.progress = ProgressState(
+        plan=None if state.plan is None else TaskPlan.from_dict(state.plan),
+        explored_reads=set(state.explored_reads),
+        progress_count=state.progress_count,
+        stalled_rounds=state.stalled_rounds,
+    )
     work.last_row_at = state.last_row_at
     if pending is None:
         return None

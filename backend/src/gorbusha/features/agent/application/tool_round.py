@@ -60,9 +60,10 @@ from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.application.write_round import WriteRound
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.call_keys import call_fingerprint
-from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET
+from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET, PLAN
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.stream import EventKind
+from gorbusha.features.agent.domain.task_plan import TaskPlan
 from gorbusha.features.agent.domain.threads import StepStatus
 from gorbusha.features.agent.infrastructure.tool_metrics import ToolMetrics
 from gorbusha.features.agent.infrastructure.turn_graph import LENGTH_FINISH, ModelAnswer
@@ -116,6 +117,7 @@ class ToolRound:
         """The model's message and an answer to each of its calls, in their order."""
         offer = self._offer()
         calls = named_calls(answer, number)
+        progress_before = self._work.progress.progress_count
         context = self._context()
         card = card_indices_of(offer, calls, context)
         refusals = refusals_of(offer, calls, cut=answer.finish_reason == LENGTH_FINISH)
@@ -141,6 +143,18 @@ class ToolRound:
         self._work.rounds.append(Round(datetime.now(UTC), answer.text, calls, final))
         self._work.calls_count += len(calls)
         self._work.tool_rounds += 1
+        progressed = self._work.progress.finish_round(progress_before)
+        log.info(
+            "Leo: прогресс хода",
+            round=number,
+            progressed=progressed,
+            stalled_rounds=self._work.progress.stalled_rounds,
+            progress_events=self._work.progress.progress_count,
+            explored_reads=len(self._work.progress.explored_reads),
+            plan=None
+            if self._work.progress.plan is None
+            else self._work.progress.plan.fingerprint(),
+        )
         return round_messages(answer.text, calls, final)
 
     def _offer(self) -> TurnOffer:
@@ -188,6 +202,10 @@ class ToolRound:
         with self._parts.tracer.start_as_current_span(name, attributes=attributes) as span:
             result = await self._execute(offered, arguments, context)
             offer.called(offered)
+            if result.error is None:
+                self._note_progress(
+                    spec.name, arguments, fingerprint, is_read=spec.effect is ToolEffect.READ
+                )
             read = await self._reader.read(offer, offered, result, context)
             outcome = OK if result.error is None else result.error.code.value
             span.set_attribute("tool.outcome", outcome)
@@ -213,6 +231,23 @@ class ToolRound:
             sources = listed(self._work, self._payload.language)
             await self._emitter.emit(EventKind.SOURCES, {"sources": list(sources)})
         return CallAnswer(call.call_id, spec.name, read.text, read.result_id)
+
+    def _note_progress(
+        self, name: str, arguments: BaseModel, fingerprint: str, *, is_read: bool
+    ) -> None:
+        """Count a new read, a changed plan or another real step; repeats make no progress."""
+        if name == PLAN:
+            try:
+                plan = TaskPlan.from_dict(arguments.model_dump(mode="json"))
+            except ValueError:
+                return
+            if self._work.progress.update_plan(plan):
+                log.info("Leo: план задачи обновлён", stages=len(plan.stages))
+            return
+        if is_read:
+            self._work.progress.note_read(fingerprint)
+        else:
+            self._work.progress.note_progress()
 
     async def _execute(
         self, offered: OfferedTool, arguments: BaseModel, context: ToolContext

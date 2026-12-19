@@ -21,7 +21,11 @@ SYSTEM_AREAS: Final[tuple[SystemArea, ...]] = (
         "store's own goods and own product categories",
         ("/store/my-products",),
         ("inventory",),
-        ("inventory.categories", "inventory.delete_category"),
+        (
+            "inventory.categories",
+            "inventory.delete_category",
+            "inventory.build_taxonomy",
+        ),
     ),
     SystemArea(
         "Supplier catalogue",
@@ -99,5 +103,12 @@ SYSTEM_AREAS: Final[tuple[SystemArea, ...]] = (
         (),
         ("core", "web", "images"),
         ("core.ask_user",),
+    ),
+    SystemArea(
+        "Task coordination",
+        "durable task plan and isolated subagent for complex multi-step work",
+        (),
+        ("coordination",),
+        ("core.plan", "core.delegate"),
     ),
 )

@@ -1,12 +1,13 @@
 """How a change of the store's goods is frozen for its card (ADR 0098 package 4)."""
 
+from decimal import Decimal
 from uuid import UUID
 
 from pydantic import JsonValue
 
 from gorbusha.features.inventory.application.bulk_products import BulkTarget
 from gorbusha.features.inventory.channels.agent_specs import Good, GoodChange, RemoveGoods
-from gorbusha.features.inventory.domain.products import AssortmentItem
+from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft
 
 MANUAL = "manual"
 
@@ -18,6 +19,22 @@ def good_model(item: AssortmentItem) -> Good:
         supplier=item.supplier_name, source=item.source, category=item.category,
         purchase_price=item.purchase_price, retail_price=item.retail_price,
         stock=item.stock, sold=item.sold,
+    )  # fmt: skip
+
+
+def manual_draft(entry: dict[str, JsonValue]) -> ManualDraft:
+    """A manual item frozen in a write plan, back as its domain draft."""
+
+    def money(name: str) -> Decimal | None:
+        value = entry.get(name)
+        return None if value is None else Decimal(str(value))
+
+    return ManualDraft(
+        sku=str(entry["sku"]), name=str(entry["name"]),
+        supplier_name=str(entry.get("supplier_name") or ""),
+        category=str(entry.get("category") or ""),
+        purchase_price=money("purchase_price"), retail_price=money("retail_price"),
+        stock=int(str(entry.get("stock") or 0)),
     )  # fmt: skip
 
 

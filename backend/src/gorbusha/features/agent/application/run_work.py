@@ -24,6 +24,7 @@ from gorbusha.core.agent_tools.spec import ToolEffect
 from gorbusha.core.ai.requests import ChatMessage, Role, ToolCall
 from gorbusha.core.ai.results import Usage
 from gorbusha.features.agent.application.injection_watch import CONTEXT_TOOL, InjectionWatch
+from gorbusha.features.agent.application.run_progress_state import ProgressState
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.domain.call_keys import call_fingerprint
 from gorbusha.features.agent.domain.sources import SourceLedger
@@ -159,6 +160,8 @@ class RunWork:
     calls_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     # Судья подсказок в тексте (decisions' `content.injection`); None — не привязан.
     watch: InjectionWatch | None = None
+    # Сохраняемый план задачи и счётчики реального прогресса хода.
+    progress: ProgressState = field(default_factory=ProgressState)
     opened: int = field(default=0, init=False)
 
     def read_wrapped(self, label: Label, text: str = "", tool: str = CONTEXT_TOOL) -> None:

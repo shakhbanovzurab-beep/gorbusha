@@ -33,6 +33,7 @@ from gorbusha.features.agent.application.tool_offer import TurnRouting
 from gorbusha.features.agent.application.tool_round import ToolParts
 from gorbusha.features.agent.application.voice_approval import VoiceApproval
 from gorbusha.features.agent.application.voice_turns import AgentVoiceTurns, VoiceParts
+from gorbusha.features.agent.channels.agent_delegate_tools import delegate_tools
 from gorbusha.features.agent.channels.agent_tools import core_tools
 from gorbusha.features.agent.channels.oversight_tools import oversight_tools
 from gorbusha.features.agent.channels.platform_reads import PlatformReads
@@ -141,6 +142,7 @@ def own_tools(
     reads = PlatformReads((services.ai_spend, ratings, services.ports))
     return (
         *core_tools(pages),
+        *delegate_tools(services.ai, settings.standard_route, _web_consent(services)),
         *web_tools(services.ai, settings.standard_route, _web_consent(services)),
         *platform_tools(reads, images),
         *oversight_tools(OversightThreads(services.transactions, services.ports)),

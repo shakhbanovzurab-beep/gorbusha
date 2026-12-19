@@ -28,7 +28,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.assortment import AssortmentFilters, filter_items
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
@@ -37,6 +37,7 @@ from gorbusha.features.inventory.channels.agent_changes import (
     MANUAL,
     edit_entry,
     good_model,
+    manual_draft,
     removal_plan,
     removal_targets,
     target_of,
@@ -57,8 +58,9 @@ from gorbusha.features.inventory.channels.agent_specs import (
     RemoveGoods,
     SetMarkup,
 )
+from gorbusha.features.inventory.channels.agent_taxonomy_tools import taxonomy_tool
 from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING, REMOVE_ALL_WORDING
-from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft, ProductPatch
+from gorbusha.features.inventory.domain.products import AssortmentItem, ProductPatch
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -102,6 +104,27 @@ class _Inventory:
                 return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="cursor")
             raise
         markup = await self._markups.get(org)
+        if arguments.view == "compact":
+            items = filter_items(
+                await self._products.assortment(org),
+                AssortmentFilters(
+                    query=arguments.query,
+                    stock=arguments.stock,
+                    category="" if uncategorized else (raw_category or ""),
+                    uncategorized=uncategorized,
+                ),
+            )
+            text = "\n".join(f"{item.sku}\t{item.name}" for item in items)
+            return ToolResult(
+                Goods(
+                    goods=[],
+                    compact=text,
+                    total=len(items),
+                    next_cursor=None,
+                    markup_kind=markup.kind,
+                    markup_value=markup.value,
+                )
+            )
         return ToolResult(
             Goods(
                 goods=[good_model(item) for item in page.items],
@@ -219,7 +242,7 @@ class _Inventory:
         if action == "markup":
             await self._markups.set(org, str(entry["kind"]), Decimal(str(entry["value"])))
         elif action == "add":
-            await self._products.create_manual(org, _draft(entry))
+            await self._products.create_manual(org, manual_draft(entry))
         else:
             await self._edit(org, entry)
 
@@ -252,20 +275,6 @@ class _Inventory:
         await self._products.update(org, UUID(str(entry["row"])), patch)
 
 
-def _draft(entry: dict[str, JsonValue]) -> ManualDraft:
-    def money(name: str) -> Decimal | None:
-        value = entry.get(name)
-        return None if value is None else Decimal(str(value))
-
-    return ManualDraft(
-        sku=str(entry["sku"]), name=str(entry["name"]),
-        supplier_name=str(entry.get("supplier_name") or ""),
-        category=str(entry.get("category") or ""),
-        purchase_price=money("purchase_price"), retail_price=money("retail_price"),
-        stock=int(str(entry.get("stock") or 0)),
-    )  # fmt: skip
-
-
 def inventory_tools(
     transactions: Transactions,
     ports: PortDirectory,
@@ -279,4 +288,5 @@ def inventory_tools(
         *(WriteTool(spec, inventory.plan, inventory.preview, inventory.execute)
           for spec in (EDIT, ADD, REMOVE, MARKUP)),
         *category_tools(transactions, ports, (categories, products, items)),
+        taxonomy_tool(transactions, ports, (products, categories, items)),
     )  # fmt: skip

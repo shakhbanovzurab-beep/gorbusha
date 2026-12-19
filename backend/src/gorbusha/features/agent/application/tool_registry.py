@@ -41,7 +41,7 @@ TOOLSET_ORDER: Final[tuple[str, ...]] = (
     "boards",
     "whiteboards",
 )
-TOOLS_PER_TOOLSET: Final = 8
+TOOLS_PER_TOOLSET: Final = 9
 OFFERED_EFFECTS: Final = frozenset(
     {ToolEffect.READ, ToolEffect.EGRESS, ToolEffect.CLIENT, ToolEffect.WRITE}
 )
@@ -128,7 +128,7 @@ class ToolRegistry:
         self._toolsets: Toolsets | None = None
 
     def toolsets(self) -> Toolsets:
-        """The offerable toolsets; a toolset of more than eight tools stops the turn."""
+        """The offerable toolsets; a toolset of more than nine tools stops the turn."""
         if self._toolsets is None:
             self._toolsets = toolsets_of(self._catalog)
         return self._toolsets

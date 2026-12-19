@@ -136,7 +136,9 @@ async def test_a_long_tool_turn_compacts_old_rounds_and_keeps_full_results(
         for message in turn_bench.model.calls[-1].messages
         if message.role.value == "tool"
     ]
-    assert any('"tool":"notes.search"' in text for text in read_back)
+    assert any(
+        '"tool":"notes.search"' in text or '"tool":"tasks.search"' in text for text in read_back
+    )
     steps = [data["activity"] for kind, _, data in events if kind == "step.completed"]
     assert "core.read_result" in steps
 

@@ -5,8 +5,8 @@ leases and the fleet, the compiled frame and our saver of it, the context builde
 routing of tools, the tools' bulkhead and pages, the telemetry, and the stream's pace.
 """
 
-from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from collections.abc import AsyncIterator, Mapping
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from gorbusha.core.ai.calls import CallContext, ModelRoute
@@ -65,3 +65,5 @@ class EngineParts:
     ports: PortDirectory | None = None
     # Предел входа модели из настроек: сжатие контекста хода держится ниже него.
     context_tokens: int = 32_000
+    # Окна конкретных моделей: маршрут берёт окно основной модели, если оно задано.
+    model_context_tokens: Mapping[str, int] = field(default_factory=dict)

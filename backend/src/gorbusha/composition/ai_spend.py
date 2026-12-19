@@ -95,5 +95,6 @@ def user_guards(settings: AiGuardSettings, valkey: Redis) -> UserGuards:
         context_tokens=settings.ai_max_context_tokens,
         images=settings.ai_max_images,
         image_bytes=settings.ai_max_image_mb * MEGABYTE,
+        model_context_tokens=settings.ai_model_context_tokens,
     )
     return UserGuards(caps=caps, streams=StreamCap(valkey, settings.ai_interactive_streams))

@@ -20,6 +20,7 @@ from gorbusha.features.inventory.channels.agent_category_specs import (
     CATEGORY,
     DELETE_CATEGORY,
 )
+from gorbusha.features.inventory.channels.agent_taxonomy_specs import TAXONOMY
 from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING, REMOVE_ALL_WORDING
 
 TOOLSET: Final = "inventory"
@@ -48,6 +49,14 @@ class ListGoods(Strict):
         max_length=4_000,
         description="The next_cursor from the previous page; null for the first page.",
     )
+    view: Literal["full", "compact"] = Field(
+        default="full",
+        description=(
+            "full pages complete goods; compact returns the whole filtered list at once as "
+            "SKU<TAB>name lines in compact (ignore limit/cursor) for classifying a large "
+            "assortment."
+        ),
+    )
 
 
 class Good(BaseModel):
@@ -68,6 +77,10 @@ class Good(BaseModel):
 
 class Goods(BaseModel):
     goods: list[Good] = Field(description="The goods, as the page lists them.")
+    compact: str | None = Field(
+        default=None,
+        description="For view=compact: all matching goods as SKU<TAB>name lines; null otherwise.",
+    )
     total: int = Field(description="How many goods match the filters.")
     next_cursor: str | None = Field(
         description="Pass as cursor for the next page; null at the last page."
@@ -170,12 +183,13 @@ GOODS: Final = ToolSpec(
         "hand, and the store markup that prices goods without a retail price. Filter by words, "
         "stock and category (empty category lists uncategorized). Results are keyset-paged: "
         "pass next_cursor as cursor until it is null to read the whole assortment; there is no "
-        "page or call limit. Keep limit at 50 or less for whole pages."
+        "page or call limit. Keep limit at 50 or less for whole pages; for a global analysis "
+        "or taxonomy call once with view='compact' to receive all filtered SKU and name lines."
     ),
     input=ListGoods,
     output=Goods,
     effect=ToolEffect.READ,
-    result_budget=12_000,
+    result_budget=24_000,
     timeout=timedelta(seconds=10),
     step_detail="query",
 )
@@ -217,4 +231,5 @@ INVENTORY_TOOLS: Final = (
     CATEGORIES,
     CATEGORY,
     DELETE_CATEGORY,
+    TAXONOMY,
 )

@@ -1,0 +1,178 @@
+"""Leo builds a three-level taxonomy and files 1306 goods by server-side rules."""
+
+import time
+import uuid
+from datetime import UTC, datetime
+
+from gorbusha.core.agent_tools.previews import render_preview
+from gorbusha.core.agent_tools.results import PlannedEffect
+from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.domain.budgets import estimate_tokens
+from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.channels.agent_specs import ListGoods
+from gorbusha.features.inventory.channels.agent_taxonomy_specs import (
+    BuildTaxonomy,
+    TaxonomyOverride,
+    TaxonomyRule,
+)
+from gorbusha.features.inventory.channels.agent_taxonomy_words import TAXONOMY_WORDING
+from gorbusha.features.inventory.infrastructure.records import StoreProduct
+from tests.features.inventory.test_agent_tools import Tools, context
+from tests.features.inventory.test_products import category_service, products, seed
+from tests.harness.database_access import DatabaseAccess
+
+SHAPES = (
+    ("Apple iPhone {n}", "iPhone"),
+    ("Samsung Galaxy {n}", "Galaxy"),
+    ("Xiaomi Redmi {n}", "Redmi"),
+    ("Apple MacBook {n}", "MacBook"),
+    ("Lenovo ThinkPad {n}", "ThinkPad"),
+    ("Apple AirPods {n}", "AirPods"),
+    ("Sony Headphones {n}", "Headphones"),
+    ("Silicone cover {n}", "Cases"),
+    ("Generic phone {n}", "OtherPhone"),
+)
+
+
+def rules_of() -> list[TaxonomyRule]:
+    def rule(leaf: str, *words: str) -> TaxonomyRule:
+        middle = {
+            "iPhone": "Phones",
+            "Galaxy": "Phones",
+            "Redmi": "Phones",
+            "OtherPhone": "Phones",
+            "MacBook": "Laptops",
+            "ThinkPad": "Laptops",
+            "OtherLaptop": "Laptops",
+            "AirPods": "Audio",
+            "Headphones": "Audio",
+            "OtherAudio": "Audio",
+            "Cases": "Accessories",
+        }[leaf]
+        return TaxonomyRule(path=["Electronics", middle, leaf], keywords=list(words))
+
+    return [
+        rule("iPhone", "iphone"),
+        rule("Galaxy", "samsung", "galaxy"),
+        rule("Redmi", "xiaomi", "redmi"),
+        rule("MacBook", "macbook"),
+        rule("ThinkPad", "thinkpad", "lenovo"),
+        rule("AirPods", "airpods"),
+        rule("Headphones", "headphones", "sony"),
+        rule("Cases", "silicone", "cover", "case"),
+        rule("OtherPhone", "phone"),
+    ]
+
+
+async def seed_goods(db: DatabaseAccess, store: uuid.UUID) -> None:
+    now = datetime.now(UTC)
+    rows = []
+    for index in range(1_305):
+        name, _ = SHAPES[index % len(SHAPES)]
+        rows.append(
+            StoreProduct(
+                id=uuid.uuid4(),
+                org_id=store,
+                product_id=None,
+                sku=f"T-{index:05d}",
+                name=name.format(n=index),
+                supplier_name="Склад",
+                category="",
+                memory="",
+                color="",
+                country="",
+                stock_adjustment=1,
+                manual=True,
+                created_at=now,
+                updated_at=now,
+            )
+        )
+    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
+        session.add_all(rows)
+
+
+async def test_building_a_three_level_taxonomy_files_1306_goods_in_one_action(
+    db: DatabaseAccess,
+) -> None:
+    store, user, _ = await seed(db)
+    await seed_goods(db, store)
+    tools, call = Tools(db), context(user, store)
+
+    started = time.monotonic()
+    compact = await tools.read("inventory.products").run(ListGoods(view="compact"), call)
+    taxonomy = tools.write("inventory.build_taxonomy")
+    planned = await taxonomy.plan(BuildTaxonomy(rules=rules_of()), call)
+    assert isinstance(planned, PlannedEffect)
+    preview = await taxonomy.preview(planned, call)
+    result = await taxonomy.execute(planned, call, "taxonomy:1306")
+    elapsed = time.monotonic() - started
+
+    assert compact.output is not None
+    assert compact.output.total == 1_306
+    assert compact.output.compact is not None
+    assert len(compact.output.compact.splitlines()) == 1_306
+    assert estimate_tokens(compact.output.compact) <= 24_000
+    assert preview.key == TAXONOMY_WORDING.key
+    assert render_preview(TAXONOMY_WORDING, preview, "en").title == (
+        "Build category tree: 14 categories, 1306 goods"
+    )
+    assert result.output is not None
+    assert (result.output.goods_total, result.output.goods_assigned) == (1_306, 1_306)
+    assert result.output.unmatched_count == 0
+    assert result.output.verified is True
+    assert result.output.categories_created == 14
+    assert elapsed < 180
+
+    categories = await category_service(db).list(store)
+    by_id = {item.id: item for item in categories}
+    depth = {}
+    for item in categories:
+        chain = [item.name]
+        parent = item.parent_id
+        while parent is not None:
+            parent_item = by_id[parent]
+            chain.append(parent_item.name)
+            parent = parent_item.parent_id
+        depth[item.name] = len(chain)
+    leaves = {name for name, value in depth.items() if value == 3}
+    assert len(categories) == 14
+    assert len(leaves) == 9
+    page = await products(db).list(store, AssortmentFilters(limit=200))
+    all_items = await products(db).assortment(store)
+    assert len(all_items) == 1_306
+    assert all(item.category in leaves for item in all_items)
+    assert page.totals.count == 1_306
+    replayed = await taxonomy.execute(planned, call, "taxonomy:1306")
+    assert replayed.output is not None
+    assert replayed.output.verified is True
+    assert len(await category_service(db).list(store)) == 14
+
+
+async def test_taxonomy_returns_unmatched_goods_and_accepts_an_override(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
+    tools, call = Tools(db), context(user, store)
+    taxonomy = tools.write("inventory.build_taxonomy")
+    partial = BuildTaxonomy(
+        rules=[
+            TaxonomyRule(path=["Electronics", "Phones", "iPhone"], keywords=["definitely-no-match"])
+        ]
+    )
+    planned = await taxonomy.plan(partial, call)
+    assert isinstance(planned, PlannedEffect)
+    result = await taxonomy.execute(planned, call, "taxonomy:partial")
+
+    assert result.output is not None
+    assert result.output.verified is False
+    assert result.output.unmatched_count == 1
+    assert "A-1" in result.output.unmatched_text
+
+    fixed = BuildTaxonomy(
+        rules=partial.rules,
+        overrides=[TaxonomyOverride(sku="A-1", path=["Electronics", "Phones", "OtherPhone"])],
+    )
+    planned_fixed = await taxonomy.plan(fixed, call)
+    assert isinstance(planned_fixed, PlannedEffect)
+    result_fixed = await taxonomy.execute(planned_fixed, call, "taxonomy:fixed")
+    assert result_fixed.output is not None
+    assert result_fixed.output.verified is True
+    assert result_fixed.output.goods_assigned == 1

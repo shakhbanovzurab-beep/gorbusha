@@ -19,7 +19,11 @@ from gorbusha.composition.features import FEATURES
 from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool
 from gorbusha.core.agent_tools.spec import ToolEffect
 from gorbusha.features.agent.application.route_ranking import ONE_MS, ROUTE_WAIT
-from gorbusha.features.agent.application.tool_registry import OFFERED_EFFECTS, wire_name
+from gorbusha.features.agent.application.tool_registry import (
+    OFFERED_EFFECTS,
+    TOOLSET_ORDER,
+    wire_name,
+)
 from gorbusha.features.agent.contracts import RouteRequest, TurnRouter
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.digests import compact
@@ -185,6 +189,30 @@ def test_today_s_catalog_outgrows_the_room_so_the_router_ranks_what_is_left() ->
     # The catalog now exceeds the room: ranking fills it with what fits; what does not fit
     # stays deferred. It must still bring in at least one of the left toolsets.
     assert left & (set(ranked.selected) | set(ranked.reading))
+
+
+def test_the_real_catalog_keeps_the_common_reads_and_defers_coordination() -> None:
+    specs = [spec for feature in FEATURES for spec in feature.agent_tools]
+    sizes: Counter[str] = Counter()
+    reads: Counter[str] = Counter()
+    for spec in specs:
+        if spec.effect in OFFERED_EFFECTS and offered_to(spec, operator=False):
+            schema: dict[str, JsonValue] = {
+                "name": wire_name(spec.name), "description": spec.description,
+                "parameters": spec.input_schema(),
+            }  # fmt: skip
+            tokens = estimate_tokens(compact(schema))
+            sizes[spec.toolset] += tokens
+            reads[spec.toolset] += 0 if spec.effect is ToolEffect.WRITE else tokens
+    order = [n for n in TOOLSET_ORDER if n in sizes]
+    order += sorted(n for n in sizes if n not in TOOLSET_ORDER)
+    facts = RouteFacts(tuple(ToolsetFacts(n, sizes[n], read_tokens=reads[n]) for n in order))
+    chosen = route(facts)
+    offered = set(chosen.selected) | set(chosen.reading)
+
+    assert {"memory", "tasks", "notes", "files"} <= offered
+    assert "coordination" not in offered
+    assert "coordination" in chosen.deferred
 
 
 def test_ranked_toolsets_fill_the_room_first_and_the_route_keeps_the_fixed_order() -> None:

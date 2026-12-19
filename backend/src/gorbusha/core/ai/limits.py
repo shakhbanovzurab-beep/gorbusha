@@ -6,7 +6,8 @@ embedding's texts are held to the same context cap. A call over a cap is refused
 `input_too_large`, whose English text tells a model what to change.
 """
 
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Final
 
 from gorbusha.core.ai.decisions import DecisionRequest
@@ -24,22 +25,27 @@ class InputCaps:
     context_tokens: int
     images: int
     image_bytes: int
+    model_context_tokens: Mapping[str, int] = field(default_factory=dict)
 
-    def check_chat(self, request: ChatRequest) -> None:
-        """Refuse a conversation over a cap."""
+    def check_chat(self, request: ChatRequest, models: Sequence[str] = ()) -> None:
+        """Refuse a conversation over a cap; a route with known models uses the widest of them."""
         images = [p for m in request.messages for p in m.parts if isinstance(p, ImagePart)]
         if len(images) > self.images or any(len(i.data) > self.image_bytes for i in images):
             raise AiCallError(AiFailure.INPUT_TOO_LARGE)
-        self._context(chat_estimate(request).input_tokens)
+        known = [
+            self.model_context_tokens[name] for name in models if name in self.model_context_tokens
+        ]
+        limit = max(known) if known else self.context_tokens
+        self._context(chat_estimate(request).input_tokens, limit)
 
     def check_embedding(self, request: EmbeddingRequest) -> None:
         """Refuse texts over the context cap."""
-        self._context(embedding_estimate(request).input_tokens)
+        self._context(embedding_estimate(request).input_tokens, self.context_tokens)
 
     def check_decision(self, request: DecisionRequest) -> None:
         """Refuse a decision's state over the context cap."""
-        self._context(decision_estimate(request).input_tokens)
+        self._context(decision_estimate(request).input_tokens, self.context_tokens)
 
-    def _context(self, tokens: int) -> None:
-        if tokens > self.context_tokens:
+    def _context(self, tokens: int, limit: int) -> None:
+        if tokens > limit:
             raise AiCallError(AiFailure.INPUT_TOO_LARGE)
