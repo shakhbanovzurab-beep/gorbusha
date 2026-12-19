@@ -16,6 +16,7 @@ import {
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 import { Input } from "@/components/ui/input";
+import { matchesSearch, searchScore } from "@/lib/search/match";
 
 import type { Chat } from "../domain/types";
 import { ChatAvatar } from "./chat-avatar";
@@ -43,13 +44,15 @@ export function ChatList({
   onDelete: (id: string) => void;
 }) {
   const [deleting, setDeleting] = useState<Chat | null>(null);
-  const term = query.trim().toLowerCase();
+  const term = query.trim();
+  const fieldsOf = (chat: Chat) => [chat.name, previewOf(lastMessageOf(chat))];
   const visible = chats
-    .filter((chat) => {
-      if (!term) return true;
-      return `${chat.name} ${previewOf(lastMessageOf(chat))}`.toLowerCase().includes(term);
-    })
+    .filter((chat) => !term || matchesSearch(term, fieldsOf(chat)))
     .sort((left, right) => {
+      if (term) {
+        const rank = searchScore(term, fieldsOf(right)) - searchScore(term, fieldsOf(left));
+        if (rank !== 0) return rank;
+      }
       if (left.pinned !== right.pinned) return left.pinned ? -1 : 1;
       const leftAt = lastMessageOf(left)?.at ?? 0;
       const rightAt = lastMessageOf(right)?.at ?? 0;

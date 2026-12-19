@@ -1,20 +1,15 @@
 import type { ReactNode } from "react";
 
-const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+import { highlightPattern } from "@/lib/search/highlight";
 
 /** The person's words in a result, highlighted without turning their text into HTML. */
 export function Highlight({ text, query }: { text: string; query: string }): ReactNode {
-  const tokens = query
-    .trim()
-    .split(/\s+/)
-    .filter((token) => token.length > 0)
-    .map(escapeRegex);
-  if (tokens.length === 0) return text;
-  const pattern = new RegExp(`(${tokens.join("|")})`, "giu");
+  const pattern = highlightPattern(query);
+  if (pattern === null) return text;
   return (
     <>
       {text.split(pattern).map((part, index) =>
-        part.match(pattern) ? (
+        index % 2 === 1 ? (
           <mark key={`${index}:${part}`} className="rounded-sm bg-primary/20 px-0.5 text-foreground">
             {part}
           </mark>

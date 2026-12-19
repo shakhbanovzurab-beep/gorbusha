@@ -6,18 +6,14 @@ import { listStores } from "@/features/stores/api/stores-api";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
+import { matchesSearch } from "@/lib/search/match";
 
-import { HITS_PER_SOURCE } from "./helpers";
+import { CANDIDATE_HITS } from "./helpers";
 import type { GlobalHit, GlobalSource } from "./types";
 
 type CatalogRow = components["schemas"]["CatalogRowOut"];
 type CatalogPage = components["schemas"]["CatalogPageOut"];
 type MarketPage = components["schemas"]["MarketPageOut"];
-
-const matches = (values: (string | null | undefined)[], query: string) => {
-  const needle = query.trim().toLocaleLowerCase();
-  return values.some((value) => value?.toLocaleLowerCase().includes(needle));
-};
 
 function productHits(rows: CatalogRow[]): GlobalHit[] {
   return rows.map((row) => ({
@@ -38,7 +34,7 @@ export function appCommerceSources(): GlobalSource[] {
       search: async (query) => {
         const page = await dataOf<CatalogPage>(
           apiClient.GET("/v1/catalog/products", {
-            params: { query: { q: query, limit: HITS_PER_SOURCE } },
+            params: { query: { q: query, limit: CANDIDATE_HITS } },
           }),
         );
         return productHits(page.items);
@@ -84,7 +80,7 @@ export function storeCommerceSources(): GlobalSource[] {
       search: async (query) => {
         const page = await dataOf<MarketPage>(
           apiClient.GET("/v1/catalog/market", {
-            params: { query: { q: query, limit: HITS_PER_SOURCE } },
+            params: { query: { q: query, limit: CANDIDATE_HITS } },
           }),
         );
         return page.items.map((row) => ({
@@ -117,7 +113,7 @@ export function storeCommerceSources(): GlobalSource[] {
       search: async (query) => {
         const suppliers = await listMarketSuppliers();
         return suppliers
-          .filter((supplier) => matches([supplier.name, supplier.city], query))
+          .filter((supplier) => matchesSearch(query, [supplier.name, supplier.city]))
           .map((supplier) => ({
             id: supplier.id,
             source: "suppliers" as const,
@@ -131,7 +127,7 @@ export function storeCommerceSources(): GlobalSource[] {
     {
       id: "sales",
       search: async (query) => {
-        const page = await listSales({ period: 0, query, limit: HITS_PER_SOURCE });
+        const page = await listSales({ period: 0, query, limit: CANDIDATE_HITS });
         return page.items.map((sale) => ({
           id: sale.id,
           source: "sales" as const,

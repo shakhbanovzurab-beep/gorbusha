@@ -7,6 +7,7 @@ import { useTranslations } from "use-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { matchesSearch } from "@/lib/search/match";
 
 export type Choice = { value: string; label: string; mark?: ReactNode };
 
@@ -35,8 +36,7 @@ export function ChoiceList({
   const t = useTranslations("kanbanFilters");
   const [query, setQuery] = useState("");
   const baseId = useId();
-  const words = query.trim().toLocaleLowerCase();
-  const shown = words ? choices.filter((choice) => choice.label.toLocaleLowerCase().includes(words)) : choices;
+  const shown = query.trim() ? choices.filter((choice) => matchesSearch(query, [choice.label])) : choices;
   const checked = new Set(selected);
   return (
     <fieldset className="flex flex-col gap-2">

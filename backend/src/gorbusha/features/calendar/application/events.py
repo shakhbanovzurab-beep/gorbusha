@@ -12,9 +12,10 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -227,13 +228,8 @@ class CalendarEvents:
         ) as session:
             statement = select(Event).where(Event.account_id == account_id, Event.starts_at < end)
             if text:
-                escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-                pattern = f"%{escaped}%"
                 statement = statement.where(
-                    or_(
-                        Event.title.ilike(pattern, escape="\\"),
-                        Event.description.ilike(pattern, escape="\\"),
-                    )
+                    fields_condition([Event.title, Event.description], text)
                 )
             rows = list(await session.scalars(statement.order_by(Event.starts_at, Event.id)))
             if not rows:

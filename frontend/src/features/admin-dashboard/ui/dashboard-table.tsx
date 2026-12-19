@@ -8,6 +8,7 @@ import { ArrowDown, ArrowUp, Download, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { matchesSearch, searchScore } from "@/lib/search/match";
 
 import { downloadCsv } from "../model/csv";
 
@@ -48,25 +49,28 @@ export function DashboardTable<T>({
   const [sort, setSort] = useState<{ key: string; down: boolean } | null>(null);
 
   const visible = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
+    const needle = query.trim();
     const filtered = rows.filter(
-      (row) =>
-        (wanted === "all" || status(row) === wanted) &&
-        (!needle || searchText(row).toLocaleLowerCase().includes(needle)),
+      (row) => (wanted === "all" || status(row) === wanted) && (!needle || matchesSearch(needle, [searchText(row)])),
     );
-    if (!sort) return filtered;
-    const column = columns.find((item) => item.key === sort.key);
-    if (!column) return filtered;
-    const direction = sort.down ? -1 : 1;
-    return filtered.toSorted((left, right) => {
-      const a = column.value(left);
-      const b = column.value(right);
-      if (a === b) return 0;
-      if (a === null) return 1;
-      if (b === null) return -1;
-      if (typeof a === "number" && typeof b === "number") return (a - b) * direction;
-      return String(a).localeCompare(String(b), "ru") * direction;
-    });
+    if (sort) {
+      const column = columns.find((item) => item.key === sort.key);
+      if (!column) return filtered;
+      const direction = sort.down ? -1 : 1;
+      return filtered.toSorted((left, right) => {
+        const a = column.value(left);
+        const b = column.value(right);
+        if (a === b) return 0;
+        if (a === null) return 1;
+        if (b === null) return -1;
+        if (typeof a === "number" && typeof b === "number") return (a - b) * direction;
+        return String(a).localeCompare(String(b), "ru") * direction;
+      });
+    }
+    if (!needle) return filtered;
+    return filtered.toSorted(
+      (left, right) => searchScore(needle, [searchText(right)]) - searchScore(needle, [searchText(left)]),
+    );
   }, [columns, query, rows, sort, status, searchText, wanted]);
 
   function exportCsv() {
@@ -87,7 +91,7 @@ export function DashboardTable<T>({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative min-w-52">
+          <div className="relative min-w-52">
             <Search className="absolute start-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden="true" />
             <Input
               className="ps-8"
@@ -96,7 +100,7 @@ export function DashboardTable<T>({
               onChange={(event) => setQuery(event.target.value)}
               aria-label={`Поиск: ${title}`}
             />
-          </label>
+          </div>
           <select
             className="h-9 rounded-md border bg-background px-2 text-sm"
             value={wanted}

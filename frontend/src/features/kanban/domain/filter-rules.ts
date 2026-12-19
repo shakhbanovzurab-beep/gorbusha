@@ -1,3 +1,5 @@
+import { matchesSearch } from "@/lib/search/match";
+
 import { type BoardFilter, type DueBucket, EMPTY_STATE, type NumberFilter, UNASSIGNED } from "./filter-contract";
 import { daysFrom } from "./recurrence";
 import type { Assignee, Card } from "./tasks-contract";
@@ -17,9 +19,8 @@ export function dueBucket(card: Pick<Card, "due_on" | "status">, today: string):
   return days < 7 ? "week" : "later";
 }
 
-const fold = (text: string) => text.toLocaleLowerCase().normalize("NFKC");
-/** Есть ли в тексте этот кусок (оба уже приведены `fold`). */
-const contains = (text: string, part: string) => text.includes(part);
+/** Есть ли в тексте слова запроса в любом написании. */
+const contains = (text: string, part: string) => matchesSearch(part, [text]);
 
 function numberMatches(filter: NumberFilter, value: number | undefined) {
   if (filter.mode === "empty") return value === undefined;
@@ -44,7 +45,7 @@ function stickersMatch(card: Card, filter: BoardFilter) {
     if (!numberMatches(number, value && "number" in value ? value.number : undefined)) return false;
   }
   for (const [id, text] of Object.entries(filter.texts))
-    if (text.trim() && !contains(fold(textOf(card, id)), fold(text.trim()))) return false;
+    if (text.trim() && !contains(textOf(card, id), text.trim())) return false;
   return true;
 }
 

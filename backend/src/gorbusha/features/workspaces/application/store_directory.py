@@ -16,6 +16,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.search import matches_search
 from gorbusha.features.workspaces.contracts import (
     STORE_DIRECTORY_READER,
     AccountStatus,
@@ -95,11 +96,12 @@ def _matches(
         return False
     if city is not None and store.city.casefold() != city.casefold():
         return False
-    needle = "" if query is None else query.strip().casefold()
+    needle = "" if query is None else query.strip()
     if not needle:
         return True
-    haystack = " ".join(
-        (
+    return matches_search(
+        needle,
+        [
             store.name,
             store.city,
             store.phone,
@@ -107,6 +109,5 @@ def _matches(
             store.address,
             store.contact_name,
             store.telegram_username,
-        )
-    ).casefold()
-    return needle in haystack
+        ],
+    )

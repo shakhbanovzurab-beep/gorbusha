@@ -2,11 +2,13 @@
 
 import base64
 import binascii
+import json
 from dataclasses import dataclass
 from decimal import Decimal
 from http import HTTPStatus
 
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.search import search_score
 from gorbusha.features.inventory.domain.products import AssortmentItem
 
 STOCK_FILTERS = frozenset({"all", "in", "out", "negative"})
@@ -46,13 +48,25 @@ class AssortmentPage:
     total_count: int = 0
 
 
+def _search_fields(item: AssortmentItem) -> list[str]:
+    return [
+        item.name,
+        item.sku,
+        item.supplier_name,
+        item.category,
+        item.memory,
+        item.color,
+        item.country,
+    ]
+
+
 def filter_items(
     items: tuple[AssortmentItem, ...], filters: AssortmentFilters
 ) -> list[AssortmentItem]:
-    """The rows matching the text and the stock state."""
+    """The rows matching the text and the stock state, strongest matches first."""
     if filters.stock not in STOCK_FILTERS:
         raise AppError("store_product_stock_filter_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-    needle = filters.query.strip().casefold()
+    query = filters.query.strip()
     category = filters.category.strip().casefold()
     scope = filters.category_keys or (frozenset({category}) if category else frozenset())
     visible: list[AssortmentItem] = []
@@ -61,9 +75,11 @@ def filter_items(
             item.stock, filters.stock
         ):
             continue
-        if needle and needle not in f"{item.name} {item.sku} {item.supplier_name}".casefold():
+        if query and not search_score(query, _search_fields(item)):
             continue
         visible.append(item)
+    if query:
+        visible.sort(key=lambda item: _relevance_key(item, query))
     return visible
 
 
@@ -106,16 +122,17 @@ def page_of(
 ) -> tuple[tuple[AssortmentItem, ...], str | None]:
     """The requested slice and the cursor of the next one."""
     limit = max(1, min(filters.limit, MAX_LIMIT))
-    after = _decode_cursor(filters.cursor)
+    query = filters.query.strip()
+    after = _decode_cursor(filters.cursor, ranked=bool(query))
     start = 0
     if after is not None:
         start = len(items)
         for index, item in enumerate(items):
-            if _sort_key(item) > after:
+            if _cursor_key(item, query) > after:
                 start = index
                 break
     page = items[start : start + limit]
-    next_cursor = _encode_cursor(page[-1]) if page and start + limit < len(items) else None
+    next_cursor = _encode_cursor(page[-1], query) if page and start + limit < len(items) else None
     return tuple(page), next_cursor
 
 
@@ -123,17 +140,43 @@ def _sort_key(item: AssortmentItem) -> tuple[str, str, str]:
     return item.name.casefold(), item.sku.casefold(), str(item.product_id or item.id or "")
 
 
-def _encode_cursor(item: AssortmentItem) -> str:
-    raw = "|".join(_sort_key(item))
+def _relevance_key(item: AssortmentItem, query: str) -> tuple[int, str, str, str]:
+    return (-search_score(query, _search_fields(item)), *_sort_key(item))
+
+
+def _cursor_key(
+    item: AssortmentItem, query: str
+) -> tuple[int, str, str, str] | tuple[str, str, str]:
+    return _relevance_key(item, query) if query else _sort_key(item)
+
+
+def _encode_cursor(item: AssortmentItem, query: str) -> str:
+    raw = (
+        json.dumps(_relevance_key(item, query), ensure_ascii=False)
+        if query
+        else "|".join(_sort_key(item))
+    )
     return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
 
 
-def _decode_cursor(value: str | None) -> tuple[str, str, str] | None:
+def _decode_cursor(
+    value: str | None, *, ranked: bool
+) -> tuple[int, str, str, str] | tuple[str, str, str] | None:
     if not value:
         return None
     try:
         raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode()
+        if ranked:
+            parts = json.loads(raw)
+            if (
+                isinstance(parts, list)
+                and len(parts) == 4
+                and isinstance(parts[0], int)
+                and all(isinstance(part, str) for part in parts[1:])
+            ):
+                return (parts[0], parts[1], parts[2], parts[3])
+            raise ValueError
         name, sku, key = raw.split("|", 2)
         return name, sku, key
-    except (UnicodeDecodeError, binascii.Error, ValueError) as error:
+    except (UnicodeDecodeError, binascii.Error, ValueError, json.JSONDecodeError) as error:
         raise AppError("store_product_cursor_invalid", HTTPStatus.UNPROCESSABLE_ENTITY) from error

@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBytes } from "@/i18n/format-units";
+import { matchesSearch } from "@/lib/search/match";
 
 import type { FileItem } from "../domain/contract";
 import { filesResource, useFiles } from "../model/files-resource";
@@ -33,8 +34,7 @@ export function FilePicker({ isSelected, onToggle, unavailable, label }: FilePic
     return <LoadError title={t("loadFailed")} message={files.message} onRetry={() => void filesResource.refresh()} />;
   if (files.status === "loading") return <Skeleton className="h-56 rounded-lg" />;
   const { folders } = files.data;
-  const words = q.trim().toLowerCase();
-  const shown = files.data.files.filter((f) => !words || f.name.toLowerCase().includes(words));
+  const shown = files.data.files.filter((file) => matchesSearch(q, [file.name]));
 
   return (
     <div className="flex min-h-0 flex-col gap-2">

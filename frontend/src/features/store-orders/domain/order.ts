@@ -1,3 +1,6 @@
+import { matchesSearch, searchScore } from "@/lib/search/match";
+import { rankBySearch } from "@/lib/search/rank";
+
 export type StoreOrderStatus = "draft" | "sent" | "processing" | "packed" | "shipped" | "delivered" | "cancelled";
 export type StorePaymentStatus = "paid" | "pending";
 export type StoreDeliveryKind = "pickup" | "courier" | "transport";
@@ -137,14 +140,31 @@ export const matchesStoreOrderFilter = (order: StoreOrder, filter: StoreOrderFil
   return order.status === "delivered" || order.status === "cancelled";
 };
 
-export const matchesStoreOrderQuery = (order: StoreOrder, query: string) => {
-  const term = query.trim().toLocaleLowerCase();
-  if (!term) return true;
-  return [order.number, order.supplierName, ...order.items.map((item) => `${item.name} ${item.sku ?? ""}`)]
-    .join(" ")
-    .toLocaleLowerCase()
-    .includes(term);
-};
+const orderSearchFields = (order: StoreOrder) => [
+  order.number,
+  order.supplierName,
+  order.comment,
+  ...order.items.flatMap((item) => [item.name, item.sku, item.supplierName]),
+];
+
+export const storeOrderSearchScore = (order: StoreOrder, query: string) => searchScore(query, orderSearchFields(order));
+
+export const matchesStoreOrderQuery = (order: StoreOrder, query: string) =>
+  matchesSearch(query, orderSearchFields(order));
+
+/** Свежие закупки выше; при поиске сильнее совпавшие поднимаются перед ними. */
+export const sortStoreOrderResults = (orders: StoreOrder[], query: string): StoreOrder[] =>
+  rankBySearch(orders, query, orderSearchFields, (left, right) => right.createdAt - left.createdAt);
+
+/** Позиции черновика, совпавшие с запросом, сильнее совпавшие выше. */
+export function matchingStoreOrderItems(order: StoreOrder, items: StoreOrderItem[], query: string): StoreOrderItem[] {
+  const needle = query.trim();
+  if (!needle) return items;
+  const fields = (item: StoreOrderItem) => [item.name, item.sku, item.supplierName ?? order.supplierName];
+  return items
+    .filter((item) => matchesSearch(needle, fields(item)))
+    .toSorted((left, right) => searchScore(needle, fields(right)) - searchScore(needle, fields(left)));
+}
 
 export const storeOrderStats = (orders: StoreOrder[]) => ({
   draft: orders.filter((order) => order.status === "draft").length,

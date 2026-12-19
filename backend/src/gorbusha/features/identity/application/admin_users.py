@@ -14,10 +14,11 @@ from typing import Any, Final, cast
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import Row, Select, Table, or_, select
+from sqlalchemy import Row, Select, Table, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.spend.reports import SpendReports, UserSpend
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -110,10 +111,9 @@ class AdminUsers:
         return Page(items=[_summary(row, account) for row in rows], next_cursor=None)
 
     async def by_name(self, text: str, request: PageRequest) -> Page[UserSummary]:
-        """Accounts whose full or display name contains the text, newest first."""
-        pattern = f"%{_escaped(text)}%"
+        """Accounts whose name or address matches the text, newest first."""
         after = None if request.cursor is None else (CODEC.decode(request.cursor).id,)
-        found = await self._named_in(pattern, after, request.limit)
+        found = await self._named_in(text, after, request.limit)
         page = page_of(
             found, request, CODEC, _summary, lambda row: UserPosition(id=row.id),
         )  # fmt: skip
@@ -162,11 +162,9 @@ class AdminUsers:
         async with self._transactions.begin(TenancyScope(summary.id), read_only=True) as session:
             return replace(summary, account=await self._primary_in(session, summary.id))
 
-    async def _named_in(
-        self, pattern: str, after: tuple[UUID] | None, limit: int
-    ) -> list[Row[Any]]:
+    async def _named_in(self, text: str, after: tuple[UUID] | None, limit: int) -> list[Row[Any]]:
         named: Select[tuple[Any, ...]] = select(*SUMMARY).where(
-            or_(USERS.c.full_name.ilike(pattern), USERS.c.display_name.ilike(pattern)),
+            fields_condition([USERS.c.full_name, USERS.c.display_name, USERS.c.email], text),
             # Удаляемых администратор больше не видит: стирание уже идёт.
             USERS.c.state.not_in((AccountState.DELETING.value, AccountState.DELETED.value)),
         )
@@ -174,11 +172,6 @@ class AdminUsers:
         async with self._transactions.begin(TenancyScope(), read_only=True) as session:
             rows = (await session.execute(statement)).all()
         return list(rows)
-
-
-def _escaped(text: str) -> str:
-    """The text as a literal inside LIKE: its wildcards and the escape stand for themselves."""
-    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _summary(row: Row[Any], account: AccountBrief | None = None) -> UserSummary:

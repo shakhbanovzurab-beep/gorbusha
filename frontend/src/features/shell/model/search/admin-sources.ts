@@ -4,14 +4,10 @@ import { plansApi } from "@/features/admin-plans/api/plans-api";
 import { supportApi } from "@/features/admin-support/api/support-api";
 import { searchUsers } from "@/features/admin-users/api/users-api";
 import { userSearchOf } from "@/features/admin-users/domain/search";
+import { matchesSearch } from "@/lib/search/match";
 
 import { HITS_PER_SOURCE } from "./helpers";
 import type { GlobalHit, GlobalSource } from "./types";
-
-const matches = (values: (string | null | undefined)[], query: string) => {
-  const needle = query.trim().toLocaleLowerCase();
-  return values.some((value) => value?.toLocaleLowerCase().includes(needle));
-};
 
 /** The operator's directory: people, support, complaints and plans. */
 export function adminSources(): GlobalSource[] {
@@ -66,7 +62,7 @@ export function adminSources(): GlobalSource[] {
       search: async (query) => {
         const { plans } = await plansApi.listPlans();
         const planHits: GlobalHit[] = plans
-          .filter((plan) => matches([plan.name, plan.slug, plan.description], query))
+          .filter((plan) => matchesSearch(query, [plan.name, plan.slug, plan.description]))
           .map((plan) => ({
             id: plan.id,
             source: "plans" as const,
@@ -83,7 +79,7 @@ export function adminSources(): GlobalSource[] {
       search: async (query) => {
         const { models } = await aiModelsApi.list();
         return models
-          .filter((model) => matches([model.name, model.openrouter_id, model.provider], query))
+          .filter((model) => matchesSearch(query, [model.name, model.openrouter_id, model.provider]))
           .map((model) => ({
             id: model.id,
             source: "models" as const,

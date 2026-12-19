@@ -1,3 +1,6 @@
+import { matchesSearch } from "@/lib/search/match";
+import { rankBySearch } from "@/lib/search/rank";
+
 import { type CatalogOffer, type CatalogProduct, stockOf } from "./catalog";
 import {
   type Markup,
@@ -86,10 +89,23 @@ export function overlapVendorsOf(offers: CatalogOffer[]): number {
   return Math.max(0, ...[...vendors.values()].map((group) => group.size));
 }
 
+function rowFields({ product }: CatalogRow): (string | null | undefined)[] {
+  return [
+    product.name,
+    product.brand,
+    ...product.offers.flatMap((offer) => [
+      offer.sku,
+      offer.country,
+      offer.country === null ? null : countryName(offer.country),
+    ]),
+  ];
+}
+
 export function filterRows(rows: CatalogRow[], filters: CatalogFilters): CatalogRow[] {
-  const needle = filters.query.trim().toLocaleLowerCase();
+  const query = filters.query.trim();
   const categories = new Set(filters.categories);
-  return rows.filter(({ product, purchase, stock, offersCount }) => {
+  const found = rows.filter((row) => {
+    const { product, purchase, stock, offersCount } = row;
     if (categories.size > 0 && !categories.has(product.category)) return false;
     if (filters.priceListId && !product.offers.some((offer) => offer.priceListId === filters.priceListId)) return false;
     if (offersCount < filters.minOffers) return false;
@@ -97,33 +113,26 @@ export function filterRows(rows: CatalogRow[], filters: CatalogFilters): Catalog
     if (filters.maxPrice !== null && purchase > filters.maxPrice) return false;
     if (filters.stock === "in" && (stock === null || stock <= 0)) return false;
     if (filters.stock === "out" && stock !== null && stock > 0) return false;
-    if (!needle) return true;
-    return (
-      product.name.toLocaleLowerCase().includes(needle) ||
-      product.brand.toLocaleLowerCase().includes(needle) ||
-      product.offers.some(
-        (offer) =>
-          offer.sku?.toLocaleLowerCase().includes(needle) ||
-          offer.country?.toLocaleLowerCase().includes(needle) ||
-          (offer.country !== null && countryName(offer.country).toLocaleLowerCase().includes(needle)),
-      )
-    );
+    return !query || matchesSearch(query, rowFields(row));
   });
+  return rankBySearch(found, query, rowFields);
 }
 
-export function sortRows(rows: CatalogRow[], sort: CatalogSort): CatalogRow[] {
-  return rows.toSorted((left, right) => {
-    switch (sort) {
-      case "price-asc":
-        return left.purchase - right.purchase;
-      case "price-desc":
-        return right.purchase - left.purchase;
-      case "offers-desc":
-        return right.offersCount - left.offersCount;
-      case "updated-desc":
-        return right.product.updatedAt.localeCompare(left.product.updatedAt);
-      default:
-        return left.product.name.localeCompare(right.product.name);
-    }
-  });
+function compareCatalogRows(left: CatalogRow, right: CatalogRow, sort: CatalogSort): number {
+  switch (sort) {
+    case "price-asc":
+      return left.purchase - right.purchase;
+    case "price-desc":
+      return right.purchase - left.purchase;
+    case "offers-desc":
+      return right.offersCount - left.offersCount;
+    case "updated-desc":
+      return right.product.updatedAt.localeCompare(left.product.updatedAt);
+    default:
+      return left.product.name.localeCompare(right.product.name);
+  }
+}
+
+export function sortRows(rows: CatalogRow[], sort: CatalogSort, query = ""): CatalogRow[] {
+  return rankBySearch(rows, query, rowFields, (left, right) => compareCatalogRows(left, right, sort));
 }

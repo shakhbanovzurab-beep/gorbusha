@@ -16,9 +16,10 @@ from typing import Final
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import Select, Text, cast, or_, select
+from sqlalchemy import ColumnElement, Select, Text, cast, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.search import search_condition, term_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.pagination.cursor import CursorCodec
@@ -64,12 +65,6 @@ LIBRARY_CURSOR: Final = CursorCodec("notes.library", LibraryPosition)
 NOTES: Final = MEETING_RESOURCE.table
 LIBRARY_ORDER: Final = Keyset((NOTES.c.started_at, NOTES.c.id), descending=True)
 UNFILED: Final = "none"
-
-
-def _contains(text: str) -> str:
-    """A `LIKE` pattern finding the text anywhere, its wildcards taken literally."""
-    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
 
 
 class MeetingReadOnlyError(AppError):
@@ -164,24 +159,25 @@ class MeetingLibrary:
                 else MeetingRecord.folder_id == folder,
             )
         if narrowing.text:
-            pattern = _contains(narrowing.text)
-            transcript = select(TranscriptLineRecord.session_id).where(
-                TranscriptLineRecord.text.ilike(pattern, escape="\\")
-            )
-            write_up = select(NotesRecord.session_id).where(
-                cast(NotesRecord.write_up, Text).ilike(pattern, escape="\\")
-            )
-            findings = select(FindingRecord.session_id).where(
-                FindingRecord.text.ilike(pattern, escape="\\")
-            )
-            statement = statement.where(
-                or_(
-                    MeetingRecord.title.ilike(pattern, escape="\\"),
+
+            def match_term(term: str) -> ColumnElement[bool]:
+                transcript = select(TranscriptLineRecord.session_id).where(
+                    term_condition(TranscriptLineRecord.text, term)
+                )
+                write_up = select(NotesRecord.session_id).where(
+                    term_condition(cast(NotesRecord.write_up, Text), term)
+                )
+                findings = select(FindingRecord.session_id).where(
+                    term_condition(FindingRecord.text, term)
+                )
+                return or_(
+                    term_condition(MeetingRecord.title, term),
                     MeetingRecord.id.in_(transcript),
                     MeetingRecord.id.in_(write_up),
                     MeetingRecord.id.in_(findings),
                 )
-            )
+
+            statement = statement.where(search_condition(narrowing.text, match_term))
         after = None
         if request.cursor is not None:
             position = LIBRARY_CURSOR.decode(request.cursor)

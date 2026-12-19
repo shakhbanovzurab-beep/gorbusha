@@ -8,6 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.features.tasks.domain.tasks import TaskStatus
 from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
 from gorbusha.features.workspaces.contracts import Viewer
@@ -56,8 +57,7 @@ def filters_of(query: TaskQuery, viewer: Viewer) -> list[ColumnElement[bool]]:
     if query.due_before is not None:
         found.append(TaskRecord.due_on <= query.due_before)
     if query.text:
-        escaped = query.text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        found.append(TaskRecord.title.ilike(f"%{escaped}%", escape="\\"))
+        found.append(fields_condition([TaskRecord.title], query.text))
     return found
 
 

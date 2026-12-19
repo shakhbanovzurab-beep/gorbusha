@@ -6,9 +6,10 @@ from http import HTTPStatus
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, Text, cast, func, or_, select
+from sqlalchemy import Select, Text, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
@@ -227,15 +228,11 @@ class AdminComplaints:
             statement = statement.where(Complaint.target_type == query.target_type)
         term = (query.query or "").strip()
         if term:
-            like = f"%{term}%"
-            statement = statement.where(
-                or_(
-                    Complaint.reporter_name.ilike(like),
-                    Complaint.target_name.ilike(like),
-                    cast(Complaint.submitted_by, Text).ilike(like),
-                    cast(Complaint.target_id, Text).ilike(like),
-                )
-            )
+            fields = [
+                Complaint.reporter_name, Complaint.target_name,
+                cast(Complaint.submitted_by, Text), cast(Complaint.target_id, Text),
+            ]  # fmt: skip
+            statement = statement.where(fields_condition(fields, term))
         return statement
 
     async def _warn_target(self, session: AsyncSession, row: Complaint, body: str) -> None:

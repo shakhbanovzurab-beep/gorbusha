@@ -1,27 +1,22 @@
+import { searchScore } from "@/lib/search/match";
+
 import type { GlobalHit } from "./types";
 
 /** The result count one source may add; the whole palette stays scannable. */
 export const HITS_PER_SOURCE = 5;
+/** A source asks for a wider pool so the strongest matches survive ranking. */
+export const CANDIDATE_HITS = HITS_PER_SOURCE * 4;
 /** A slow section must not hold the whole palette. */
 const SOURCE_TIMEOUT_MS = 3_500;
 
-const normal = (text: string) => text.trim().toLocaleLowerCase();
-
-/** Exact title, then a prefix, then a word start, then any substring, then a subtitle match. */
+/**
+ * Exact title, then a prefix, then a word start, then any substring, then a subtitle match;
+ * Russian and Latin spellings rank as equal names. A newer match wins equal titles.
+ */
 export function relevance(hit: GlobalHit, query: string): number {
-  const needle = normal(query);
-  if (!needle) return 0;
-  const title = normal(hit.title);
-  let score = 0;
-  if (title === needle) score = 100;
-  else if (title.startsWith(needle)) score = 80;
-  else if (` ${title}`.includes(` ${needle}`)) score = 60;
-  else if (title.includes(needle)) score = 40;
-  else if (normal(hit.subtitle ?? "").includes(needle)) score = 30;
-  else if (normal(hit.snippet ?? "").includes(needle)) score = 20;
-  else score = 10;
+  const score = searchScore(query, [hit.title, hit.subtitle, hit.snippet], [12, 5, 2]);
   const at = hit.at === undefined ? 0 : Date.parse(hit.at) || 0;
-  return score * 1e13 + at;
+  return Math.max(score, 1) * 1e13 + at;
 }
 
 /** Orders the matches of one source and keeps the strongest. */

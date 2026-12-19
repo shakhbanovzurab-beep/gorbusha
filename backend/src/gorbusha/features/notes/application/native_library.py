@@ -15,6 +15,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile, Principal
@@ -69,12 +70,6 @@ class NativeNote:
     language: str | None
 
 
-def searched(text: str) -> str:
-    """A `LIKE` pattern finding the text anywhere, its wildcards taken literally."""
-    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
-
-
 class NativeLibrary:
     """Reads the person's meetings for the shipped clients."""
 
@@ -99,7 +94,7 @@ class NativeLibrary:
         if status:
             statement = statement.where(MeetingRecord.status == status)
         if text:
-            statement = statement.where(MeetingRecord.title.ilike(searched(text), escape="\\"))
+            statement = statement.where(fields_condition([MeetingRecord.title], text))
         statement = (
             statement.order_by(MeetingRecord.started_at.desc(), MeetingRecord.id.desc())
             .offset(offset)

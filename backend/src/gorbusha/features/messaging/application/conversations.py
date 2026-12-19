@@ -8,6 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, case, delete, func, or_, select
 
+from gorbusha.core.db.search import search_condition, term_condition
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -73,7 +74,9 @@ class Conversations:
                     ),
                     else_=Conversation.store_name,
                 )
-                statement = statement.where(name.ilike(f"%{term}%"))
+                statement = statement.where(
+                    search_condition(term, lambda word: term_condition(name, word))
+                )
             key = func.coalesce(Conversation.last_message_at, Conversation.created_at)
             if after is not None:
                 at, conversation_id = after

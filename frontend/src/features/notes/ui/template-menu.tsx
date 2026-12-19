@@ -12,15 +12,14 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { searchScore } from "@/lib/search/match";
 
 import type { NoteTemplate } from "../domain/templates";
 import { TEMPLATE_ICON_GLYPHS } from "./template-icons";
 
-/** Plain substring search over a template's name and description, so "pitch" finds only what says pitch. */
-const containsQuery = (value: string, search: string, keywords?: string[]) => {
-  const needle = search.trim().toLowerCase();
-  return [value, ...(keywords ?? [])].some((text) => text.toLowerCase().includes(needle)) ? 1 : 0;
-};
+/** Ranked search over a template's name and description, Russian and Latin spellings together. */
+const containsQuery = (value: string, search: string, keywords?: string[]) =>
+  searchScore(search, [value, ...(keywords ?? [])]);
 
 interface TemplateMenuProps {
   /** Leo's own layout, listed first. */

@@ -16,6 +16,7 @@ import {
   type StoreOrder,
   type StoreOrderFilter,
   type StoreOrderStatus,
+  sortStoreOrderResults,
 } from "../domain/order";
 import { useStoreOrdersStore } from "../model/store";
 import { useStoreOrdersBulk } from "../model/use-orders-bulk";
@@ -51,14 +52,15 @@ export function OrdersScreen() {
 
   const visible = useMemo(
     () =>
-      orders
-        .filter(
+      sortStoreOrderResults(
+        orders.filter(
           (order) =>
             matchesStoreOrderFilter(order, filter) &&
             matchesStoreOrderQuery(order, query) &&
             (!supplier || order.supplierName === supplier),
-        )
-        .toSorted((left, right) => right.createdAt - left.createdAt),
+        ),
+        query,
+      ),
     [orders, filter, query, supplier],
   );
   const suppliers = useMemo(

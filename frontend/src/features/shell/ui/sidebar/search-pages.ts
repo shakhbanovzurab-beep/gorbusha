@@ -1,4 +1,5 @@
 import type { Panel } from "@/lib/panel";
+import { matchesSearch } from "@/lib/search/match";
 
 import { adminSidebarItems } from "../admin-navigation";
 import { type NavGroup, type NavMainItem, type ShellT, userPanelItems } from "../navigation";
@@ -62,6 +63,5 @@ export function groupBy(items: SearchItem[]) {
 }
 
 export function itemMatches(item: SearchItem, query: string) {
-  const needle = query.trim().toLocaleLowerCase();
-  return !item.disabled && `${item.label} ${item.group}`.toLocaleLowerCase().includes(needle);
+  return !item.disabled && matchesSearch(query, [item.label, item.group]);
 }

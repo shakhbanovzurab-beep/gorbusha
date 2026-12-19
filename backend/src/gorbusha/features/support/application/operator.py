@@ -8,10 +8,11 @@ from http import HTTPStatus
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -248,13 +249,8 @@ class OperatorTickets:
             statement = statement.where(Ticket.priority == query.priority)
         term = (query.query or "").strip()
         if term:
-            like = f"%{term}%"
             statement = statement.where(
-                or_(
-                    Ticket.subject.ilike(like),
-                    Ticket.account_name.ilike(like),
-                    Ticket.account_email.ilike(like),
-                )
+                fields_condition([Ticket.subject, Ticket.account_name, Ticket.account_email], term)
             )
         return statement
 

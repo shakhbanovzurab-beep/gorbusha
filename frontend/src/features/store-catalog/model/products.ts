@@ -2,6 +2,8 @@ import type { CatalogOffer, CatalogProduct } from "@/features/prices/domain/cata
 import { stockOf } from "@/features/prices/domain/catalog";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 import { countryName } from "@/features/prices/domain/places";
+import { matchesSearch } from "@/lib/search/match";
+import { rankBySearch } from "@/lib/search/rank";
 
 import { spreadOf } from "./market-view";
 
@@ -88,13 +90,30 @@ export function buildStoreRows(catalog: CatalogProduct[]): StoreProductRow[] {
   }));
 }
 
+function rowFields({ product, best }: StoreProductRow): (string | null | undefined)[] {
+  return [
+    product.name,
+    product.brand,
+    product.storage,
+    product.color,
+    ...product.offers.flatMap((offer) => [
+      offer.supplierName,
+      offer.sku,
+      offer.country,
+      offer.country === null ? null : countryName(offer.country),
+    ]),
+    best.supplierName,
+  ];
+}
+
 export function filterStoreProducts(rows: StoreProductRow[], filters: StoreProductFilters): StoreProductRow[] {
-  const needle = filters.query.trim().toLocaleLowerCase();
+  const query = filters.query.trim();
   const categories = new Set(filters.categories);
   const suppliers = new Set(filters.suppliers);
   const brands = new Set(filters.brands);
   const countries = new Set(filters.countries);
-  return rows.filter(({ best, product, price, stock, offersCount, supplierCount }) => {
+  const found = rows.filter((row) => {
+    const { best, product, price, stock, offersCount, supplierCount } = row;
     if (categories.size > 0 && !categories.has(product.category)) return false;
     if (suppliers.size > 0 && !suppliers.has(best.supplierId)) return false;
     if (brands.size > 0 && !brands.has(product.brand)) return false;
@@ -107,19 +126,9 @@ export function filterStoreProducts(rows: StoreProductRow[], filters: StoreProdu
     if (filters.maxPrice !== null && price > filters.maxPrice) return false;
     if (filters.stock === "in" && (stock === null || stock <= 0)) return false;
     if (filters.stock === "out" && stock !== null && stock > 0) return false;
-    if (!needle) return true;
-    return (
-      product.name.toLocaleLowerCase().includes(needle) ||
-      product.brand.toLocaleLowerCase().includes(needle) ||
-      product.offers.some(
-        (offer) =>
-          offer.supplierName.toLocaleLowerCase().includes(needle) ||
-          offer.sku?.toLocaleLowerCase().includes(needle) ||
-          offer.country?.toLocaleLowerCase().includes(needle) ||
-          (offer.country !== null && countryName(offer.country).toLocaleLowerCase().includes(needle)),
-      )
-    );
+    return !query || matchesSearch(query, rowFields(row));
   });
+  return rankBySearch(found, query, rowFields);
 }
 
 /**
@@ -132,27 +141,29 @@ export function scopeRowsToSuppliers(rows: StoreProductRow[], supplierIds: strin
   return rows.filter((row) => allowed.has(row.best.supplierId));
 }
 
-export function sortStoreProducts(rows: StoreProductRow[], sort: StoreProductSort): StoreProductRow[] {
-  return rows.toSorted((left, right) => {
-    switch (sort) {
-      case "price-asc":
-        return left.price - right.price;
-      case "price-desc":
-        return right.price - left.price;
-      case "margin-desc":
-        return right.salePrice - right.price - (left.salePrice - left.price);
-      case "spread-desc":
-        return right.offerSpread - left.offerSpread;
-      case "offers-desc":
-        return right.supplierCount - left.supplierCount;
-      case "stock-desc":
-        return (right.stock ?? -1) - (left.stock ?? -1);
-      case "updated-desc":
-        return right.product.updatedAt.localeCompare(left.product.updatedAt);
-      default:
-        return left.product.name.localeCompare(right.product.name, "ru");
-    }
-  });
+function compareStoreRows(left: StoreProductRow, right: StoreProductRow, sort: StoreProductSort): number {
+  switch (sort) {
+    case "price-asc":
+      return left.price - right.price;
+    case "price-desc":
+      return right.price - left.price;
+    case "margin-desc":
+      return right.salePrice - right.price - (left.salePrice - left.price);
+    case "spread-desc":
+      return right.offerSpread - left.offerSpread;
+    case "offers-desc":
+      return right.supplierCount - left.supplierCount;
+    case "stock-desc":
+      return (right.stock ?? -1) - (left.stock ?? -1);
+    case "updated-desc":
+      return right.product.updatedAt.localeCompare(left.product.updatedAt);
+    default:
+      return left.product.name.localeCompare(right.product.name, "ru");
+  }
+}
+
+export function sortStoreProducts(rows: StoreProductRow[], sort: StoreProductSort, query = ""): StoreProductRow[] {
+  return rankBySearch(rows, query, rowFields, (left, right) => compareStoreRows(left, right, sort));
 }
 
 /** The headline numbers above the market: size, price level, availability and supplier spread. */
@@ -176,4 +187,4 @@ export const supplierOptions = (rows: StoreProductRow[]) =>
 
 /** The market rows after the toolbar filters and the chosen order. */
 export const visibleStoreRows = (rows: StoreProductRow[], filters: StoreProductFilters, sort: StoreProductSort) =>
-  sortStoreProducts(scopeRowsToSuppliers(filterStoreProducts(rows, filters), filters.suppliers), sort);
+  sortStoreProducts(scopeRowsToSuppliers(filterStoreProducts(rows, filters), filters.suppliers), sort, filters.query);

@@ -16,6 +16,7 @@ from uuid import UUID
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, Select, exists, func, or_, select
 
+from gorbusha.core.db.search import search_condition, term_condition
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
 from gorbusha.features.catalog.infrastructure.records import (
@@ -103,21 +104,22 @@ def filters_of(
     """The predicates of the account and the toolbar, for the list and its totals."""
     found: list[ColumnElement[bool]] = [CatalogProduct.org_id == org_id]
     if filters.query:
-        escaped = filters.query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pattern = f"%{escaped}%"
-        found.append(
-            or_(
-                CatalogProduct.name.ilike(pattern, escape="\\"),
-                CatalogProduct.brand.ilike(pattern, escape="\\"),
-                exists(
-                    select(ProductOffer.id).where(
-                        ProductOffer.org_id == org_id,
-                        ProductOffer.product_id == CatalogProduct.id,
-                        ProductOffer.sku.ilike(pattern, escape="\\"),
-                    )
-                ),
+
+        def match_term(term: str) -> ColumnElement[bool]:
+            sku = exists(
+                select(ProductOffer.id).where(
+                    ProductOffer.org_id == org_id,
+                    ProductOffer.product_id == CatalogProduct.id,
+                    term_condition(ProductOffer.sku, term),
+                )
             )
-        )
+            return or_(
+                term_condition(CatalogProduct.name, term),
+                term_condition(CatalogProduct.brand, term),
+                sku,
+            )
+
+        found.append(search_condition(filters.query, match_term))
     found.extend(_toolbar(filters, org_id, count))
     return found
 

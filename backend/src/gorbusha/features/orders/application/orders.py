@@ -5,9 +5,10 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.search import search_condition, term_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -31,7 +32,12 @@ from gorbusha.features.orders.domain.orders import (
     ReservationState,
     allows,
 )
-from gorbusha.features.orders.infrastructure.records import Order, OrderEvent, OrderReservation
+from gorbusha.features.orders.infrastructure.records import (
+    Order,
+    OrderEvent,
+    OrderItem,
+    OrderReservation,
+)
 from gorbusha.features.workspaces.contracts import AccountKind
 
 
@@ -69,16 +75,26 @@ class OrdersView:
             if status is not None:
                 statement = statement.where(Order.status == status)
             if text:
-                escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-                pattern = f"%{escaped}%"
-                statement = statement.where(
-                    or_(
-                        Order.number.ilike(pattern, escape="\\"),
-                        Order.store_name.ilike(pattern, escape="\\"),
-                        Order.supplier_name.ilike(pattern, escape="\\"),
-                        Order.comment.ilike(pattern, escape="\\"),
+
+                def match_term(term: str) -> ColumnElement[bool]:
+                    items = exists(
+                        select(OrderItem.id).where(
+                            OrderItem.order_id == Order.id,
+                            or_(
+                                term_condition(OrderItem.name, term),
+                                term_condition(OrderItem.sku, term),
+                            ),
+                        )
                     )
-                )
+                    return or_(
+                        term_condition(Order.number, term),
+                        term_condition(Order.store_name, term),
+                        term_condition(Order.supplier_name, term),
+                        term_condition(Order.comment, term),
+                        items,
+                    )
+
+                statement = statement.where(search_condition(text, match_term))
             rows = list(
                 await session.scalars(statement.order_by(Order.created_at.desc(), Order.id))
             )

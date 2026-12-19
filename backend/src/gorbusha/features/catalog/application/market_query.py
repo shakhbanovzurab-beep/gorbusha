@@ -18,6 +18,7 @@ import sqlalchemy as sa
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, Select
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
 from gorbusha.features.catalog.application.catalog_query import StockFilter
@@ -105,15 +106,7 @@ def filters_of(filters: MarketFilters) -> list[ColumnElement[bool]]:
     """The toolbar predicates; the view already limits suppliers to active accounts."""
     found: list[ColumnElement[bool]] = []
     if filters.query:
-        escaped = filters.query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pattern = f"%{escaped}%"
-        found.append(
-            sa.or_(
-                MARKET.c.name.ilike(pattern, escape="\\"),
-                MARKET.c.brand.ilike(pattern, escape="\\"),
-                MARKET.c.sku.ilike(pattern, escape="\\"),
-            )
-        )
+        found.append(fields_condition([MARKET.c.name, MARKET.c.brand, MARKET.c.sku], filters.query))
     if filters.suppliers:
         found.append(MARKET.c.supplier_id.in_(filters.suppliers))
     if filters.categories:

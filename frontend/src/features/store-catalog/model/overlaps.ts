@@ -1,3 +1,6 @@
+import { matchesSearch } from "@/lib/search/match";
+import { rankBySearch } from "@/lib/search/rank";
+
 import { samenessOf } from "./product-details";
 import type { StoreProductRow } from "./products";
 
@@ -62,18 +65,20 @@ export function overlapsOf(rows: readonly StoreProductRow[]): Overlap[] {
   return overlaps;
 }
 
-/** Найденные по запросу группы в выбранном порядке. */
+function overlapFields(overlap: Overlap): (string | null | undefined)[] {
+  const product = overlap.row.product;
+  return [product.name, product.brand, product.storage, product.color];
+}
+
+/** Найденные по запросу группы в выбранном порядке; при поиске — сильнее совпавшие выше. */
 export function visibleOverlaps(overlaps: readonly Overlap[], query: string, sort: OverlapSort): Overlap[] {
-  const words = query.toLocaleLowerCase("ru").split(/\s+/).filter(Boolean);
-  const found = overlaps.filter((overlap) => {
-    const text = `${overlap.row.product.brand} ${overlap.row.product.name}`.toLocaleLowerCase("ru");
-    return words.every((word) => text.includes(word));
-  });
+  const needle = query.trim();
+  const found = needle ? overlaps.filter((overlap) => matchesSearch(needle, overlapFields(overlap))) : [...overlaps];
   const order: Record<OverlapSort, (left: Overlap, right: Overlap) => number> = {
     saving: (left, right) => right.saving - left.saving,
     spread: (left, right) => right.spread - left.spread,
     price: (left, right) => left.min - right.min,
     name: (left, right) => left.row.product.name.localeCompare(right.row.product.name, "ru"),
   };
-  return found.toSorted(order[sort]);
+  return rankBySearch(found, needle, overlapFields, order[sort]);
 }

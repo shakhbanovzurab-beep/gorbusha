@@ -16,6 +16,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -73,19 +74,15 @@ class FileManager:
         self, principal: Principal, *, text: str | None = None
     ) -> tuple[list[FolderView], list[FileView]]:
         """The person's folders by name and files newest first, narrowed by a name fragment."""
-        pattern = None
-        if text:
-            escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            pattern = f"%{escaped}%"
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
             folders_statement = own_folders(principal.user_id)
             files_statement = self._edits.own_files(principal)
-            if pattern is not None:
+            if text:
                 folders_statement = folders_statement.where(
-                    FileFolderRecord.name.ilike(pattern, escape="\\")
+                    fields_condition([FileFolderRecord.name], text)
                 )
                 files_statement = files_statement.where(
-                    StorageFileRecord.name.ilike(pattern, escape="\\")
+                    fields_condition([StorageFileRecord.name], text)
                 )
             folders = list(await session.scalars(folders_statement))
             files = list(

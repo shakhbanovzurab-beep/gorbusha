@@ -1,3 +1,6 @@
+import { matchesSearch, searchScore } from "@/lib/search/match";
+import { rankBySearch } from "@/lib/search/rank";
+
 import type { Order } from "../domain/orders";
 
 export type OrderFilter = "all" | "new" | "active" | "shipped" | "done";
@@ -18,20 +21,26 @@ export const matchesOrderFilter = (order: Order, filter: OrderFilter) => {
   return order.status === "delivered" || order.status === "cancelled";
 };
 
-export const matchesOrderQuery = (order: Order, query: string) => {
-  const term = query.trim().toLowerCase();
-  if (!term) return true;
-  const haystack = [
-    order.number,
-    order.storeName,
-    order.city,
-    order.contact,
-    ...order.items.map((item) => `${item.name} ${item.sku}`),
-  ]
-    .join(" ")
-    .toLowerCase();
-  return haystack.includes(term);
-};
+const orderSearchFields = (order: Order) => [
+  order.number,
+  order.storeName,
+  order.city,
+  order.contact,
+  order.phone,
+  order.profile,
+  order.address,
+  order.telegram,
+  order.comment,
+  ...order.items.flatMap((item) => [item.name, item.sku]),
+];
+
+export const orderSearchScore = (order: Order, query: string) => searchScore(query, orderSearchFields(order));
+
+export const matchesOrderQuery = (order: Order, query: string) => matchesSearch(query, orderSearchFields(order));
+
+/** Свежие заказы выше; при поиске сильнее совпавшие поднимаются перед ними. */
+export const sortOrderResults = (orders: Order[], query: string): Order[] =>
+  rankBySearch(orders, query, orderSearchFields, (left, right) => right.createdAt - left.createdAt);
 
 /** The KPI numbers and the per-tab counters. */
 export const orderStats = (orders: Order[]) => ({

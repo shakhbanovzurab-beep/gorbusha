@@ -7,6 +7,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -113,12 +114,15 @@ class ApiLogs:
             conditions.append(ApiRequestLogRecord.status >= 400)
         term = (query or "").strip()
         if term:
-            escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            pattern = f"%{escaped}%"
             conditions.append(
-                (ApiRequestLogRecord.path.ilike(pattern, escape="\\"))
-                | (ApiRequestLogRecord.method.ilike(pattern, escape="\\"))
-                | (ApiRequestLogRecord.key_name.ilike(pattern, escape="\\"))
+                fields_condition(
+                    [
+                        ApiRequestLogRecord.path,
+                        ApiRequestLogRecord.method,
+                        ApiRequestLogRecord.key_name,
+                    ],
+                    term,
+                )
             )
         async with self._transactions.begin(
             TenancyScope(access.user_id, access.account_id),

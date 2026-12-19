@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import ColumnElement, and_, func, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
@@ -36,7 +37,6 @@ LISTING: Final = Keyset(
 IMPORTED_CANDIDATE: Final = and_(
     FACT.status == FactStatus.CANDIDATE.value, FACT.source_kind == MemorySource.IMPORTED.value
 )
-LIKE_SPECIALS: Final = str.maketrans({"\\": "\\\\", "%": "\\%", "_": "\\_"})
 
 
 class FactPosition(BaseModel):
@@ -120,8 +120,7 @@ def filters(query: FactQuery) -> list[ColumnElement[bool]]:
     if query.thread_id is not None:
         conditions.append(FACT.thread_id == query.thread_id)
     if query.words:
-        pattern = f"%{query.words.translate(LIKE_SPECIALS)}%"
-        conditions.append(FACT.statement.ilike(pattern, escape="\\"))
+        conditions.append(fields_condition([FACT.statement], query.words))
     return conditions
 
 

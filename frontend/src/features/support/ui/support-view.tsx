@@ -9,6 +9,7 @@ import { useDirection } from "@/components/ui/direction";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsLg } from "@/hooks/use-lg";
+import { matchesSearch, searchScore } from "@/lib/search/match";
 
 import { matchesFilter, type TicketFilter } from "../domain/tickets";
 import { ticketsResource, useSupport, useTickets } from "../model/support-store";
@@ -39,7 +40,7 @@ export function SupportView() {
   const sheetSide = useDirection() === "rtl" ? "left" : "right";
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<TicketFilter>("all");
-  const deferredQuery = useDeferredValue(query.trim().toLowerCase());
+  const deferredQuery = useDeferredValue(query.trim());
   const close = () => select(null);
   const openNew = () => select("new");
   const open = (id: string) => showTicket(t, id);
@@ -47,12 +48,16 @@ export function SupportView() {
   const all = tickets.status === "ready" ? tickets.data.tickets : [];
   const resolved = all.filter((ticket) => ticket.status === "resolved").length;
   const counts = { open: all.length - resolved, resolved, all: all.length };
-  const visible = all.filter(
-    (ticket) =>
-      matchesFilter(ticket, filter) &&
-      (!deferredQuery ||
-        `#${ticket.number} ${ticket.subject} ${ticket.last_message}`.toLowerCase().includes(deferredQuery)),
+  const ticketFields = (ticket: (typeof all)[number]) => [`#${ticket.number}`, ticket.subject, ticket.last_message];
+  const matched = all.filter(
+    (ticket) => matchesFilter(ticket, filter) && (!deferredQuery || matchesSearch(deferredQuery, ticketFields(ticket))),
   );
+  const visible = deferredQuery
+    ? matched.toSorted(
+        (left, right) =>
+          searchScore(deferredQuery, ticketFields(right)) - searchScore(deferredQuery, ticketFields(left)),
+      )
+    : matched;
 
   let body: ReactNode;
   if (tickets.status === "loading") body = <Skeleton className="h-64 rounded-xl" aria-label={t("list.loading")} />;

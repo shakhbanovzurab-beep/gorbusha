@@ -39,7 +39,7 @@ export function useCatalogFilters(rows: CatalogRow[], focusListId: string | null
     void loadViews().catch(() => undefined);
   }, [loadViews]);
 
-  const filtered = useMemo(() => sortRows(filterRows(rows, filters), sort), [rows, filters, sort]);
+  const filtered = useMemo(() => sortRows(filterRows(rows, filters), sort, filters.query), [rows, filters, sort]);
   const visible = filtered.slice(0, visibleCount);
 
   const changeFilters = (next: CatalogFilters) => {

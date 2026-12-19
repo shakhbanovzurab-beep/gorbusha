@@ -12,7 +12,13 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { integer, itemsLabel } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 
-import { type StoreOrder, storeOrderSupplierLabel, storeOrderSupplierNames, storeOrderUnits } from "../domain/order";
+import {
+  matchingStoreOrderItems,
+  type StoreOrder,
+  storeOrderSupplierLabel,
+  storeOrderSupplierNames,
+  storeOrderUnits,
+} from "../domain/order";
 import { useStoreOrdersStore } from "../model/store";
 import { DraftBulkBar } from "./draft-bulk-bar";
 import { DraftGroups } from "./draft-groups";
@@ -34,14 +40,7 @@ export function OrderDraftSheet({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const items = useMemo(() => {
-    if (!order) return [];
-    const term = query.trim().toLocaleLowerCase();
-    if (!term) return order.items;
-    return order.items.filter((item) =>
-      [item.name, item.sku ?? "", item.supplierName ?? order.supplierName].join(" ").toLocaleLowerCase().includes(term),
-    );
-  }, [order, query]);
+  const items = useMemo(() => (order ? matchingStoreOrderItems(order, order.items, query) : []), [order, query]);
   const allSelected = items.length > 0 && items.every((item) => selected.has(item.id));
   const selectedIds = [...selected].filter((id) => order?.items.some((item) => item.id === id));
   const supplierNames = order ? storeOrderSupplierNames(order) : [];

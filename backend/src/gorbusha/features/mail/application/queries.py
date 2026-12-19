@@ -9,7 +9,9 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Select, and_, cast, exists, func, or_, select, true
 from sqlalchemy.dialects.postgresql import TEXT, distinct_on
 
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.search import search_terms, search_variants
 from gorbusha.features.mail.application.facts import MailView, SearchFilter
 from gorbusha.features.mail.infrastructure.client_records import MessageLabel
 from gorbusha.features.mail.infrastructure.message_records import Folder, Message
@@ -67,20 +69,38 @@ def _place(wanted: SearchFilter) -> ColumnElement[bool]:
     return Folder.role.not_in(HIDDEN_ROLES)
 
 
+def _expanded_tsquery(words: str) -> ColumnElement[bool] | None:
+    groups: list[str] = []
+    for term in search_terms(words):
+        variants: list[str] = []
+        for variant in search_variants(term):
+            if not variant.isalnum():
+                continue
+            variants.append(variant)
+            if "е" in variant:
+                variants.append(variant.replace("е", "ё", 1))
+                variants.append(variant.replace("е", "ё"))
+        unique = list(dict.fromkeys(variants))
+        if unique:
+            groups.append("(" + " | ".join(unique) + ")")
+    if not groups:
+        return None
+    return Message.search.op("@@")(func.to_tsquery("simple", " & ".join(groups)))
+
+
 def _text_conditions(wanted: SearchFilter) -> list[ColumnElement[bool]]:
     where: list[ColumnElement[bool]] = []
     if wanted.query:
         words = " ".join(wanted.query.split())
         tsquery = func.websearch_to_tsquery("simple", words)
-        pattern = escaped(words)
-        where.append(
-            or_(
-                Message.search.op("@@")(tsquery),
-                Message.subject.ilike(pattern, escape="\\"),
-                Message.from_name.ilike(pattern, escape="\\"),
-                Message.from_address.ilike(pattern, escape="\\"),
-            )
+        expanded = _expanded_tsquery(words)
+        headers = fields_condition(
+            [Message.subject, Message.from_name, Message.from_address], words
         )
+        found: list[ColumnElement[bool]] = [Message.search.op("@@")(tsquery), headers]
+        if expanded is not None:
+            found.append(expanded)
+        where.append(or_(*found))
     if wanted.sender:
         pattern = escaped(wanted.sender.strip())
         where.append(

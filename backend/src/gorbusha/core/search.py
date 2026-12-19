@@ -4,136 +4,25 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
+from gorbusha.core.search_lexicon import ALIASES
+from gorbusha.core.search_score import matches_search, search_score
+from gorbusha.core.search_stopwords import STOP_WORDS
+from gorbusha.core.search_text import (
+    canonical_word,
+    escape_like,
+    normalize_text,
+    search_patterns,
+    search_terms,
+    search_variants,
+    tokenize,
+)
+
 PRICE = re.compile(
     r"(?:(?P<max>до|дешевле|не\s+дороже)\s*(?P<max_value>\d[\d\s]*)|"
     r"(?P<min>от|дороже)\s*(?P<min_value>\d[\d\s]*))",
     re.IGNORECASE,
 )
-STOP_WORDS = frozenset(
-    {
-        "а",
-        "без",
-        "бы",
-        "бюджетная",
-        "бюджетное",
-        "бюджетные",
-        "бюджетный",
-        "в",
-        "во",
-        "все",
-        "где",
-        "дешевая",
-        "дешевле",
-        "дешевое",
-        "дешевые",
-        "дешевый",
-        "для",
-        "дорогая",
-        "дорогое",
-        "дорогие",
-        "дорогой",
-        "дороже",
-        "есть",
-        "и",
-        "или",
-        "ищу",
-        "ищем",
-        "какой",
-        "какие",
-        "крутая",
-        "крутое",
-        "крутой",
-        "крутые",
-        "купить",
-        "лучше",
-        "лучшая",
-        "лучшее",
-        "лучшие",
-        "лучший",
-        "мне",
-        "мощная",
-        "мощное",
-        "мощные",
-        "мощный",
-        "на",
-        "не",
-        "недорогая",
-        "недорогие",
-        "недорогое",
-        "недорогой",
-        "нужен",
-        "нужна",
-        "нужно",
-        "нужны",
-        "по",
-        "под",
-        "пожалуйста",
-        "покажи",
-        "покажите",
-        "посоветуй",
-        "посоветуйте",
-        "порекомендуй",
-        "порекомендуйте",
-        "подбери",
-        "подберите",
-        "подобрать",
-        "р",
-        "руб",
-        "рублей",
-        "рубля",
-        "с",
-        "самая",
-        "самое",
-        "самые",
-        "самый",
-        "сколько",
-        "стоит",
-        "хорошая",
-        "хорошее",
-        "хорошие",
-        "хороший",
-        "хотел",
-        "хотела",
-        "хочу",
-        "что",
-        "это",
-    }
-)
-# Русские названия ходовых марок и моделей: ищем их в латинских названиях каталога.
-TOKEN_ALIASES = {
-    "айпад": "ipad",
-    "айпада": "ipad",
-    "айпадов": "ipad",
-    "айпады": "ipad",
-    "айфон": "iphone",
-    "айфона": "iphone",
-    "айфонов": "iphone",
-    "айфоны": "iphone",
-    "асер": "acer",
-    "асус": "asus",
-    "делли": "dell",
-    "леново": "lenovo",
-    "мак": "mac",
-    "мака": "mac",
-    "маки": "mac",
-    "макбук": "macbook",
-    "макбука": "macbook",
-    "макбуки": "macbook",
-    "макбуков": "macbook",
-    "маков": "mac",
-    "макс": "max",
-    "мини": "mini",
-    "мси": "msi",
-    "про": "pro",
-    "самсунг": "samsung",
-    "самсунга": "samsung",
-    "самсунги": "samsung",
-    "сони": "sony",
-    "сяоми": "xiaomi",
-    "хуавей": "huawei",
-    "эйр": "air",
-    "эпл": "apple",
-}
+TOKEN_ALIASES = ALIASES
 MAX_TOKENS = 6
 
 
@@ -170,12 +59,31 @@ def parse_search(value: str) -> SearchQuery:
 
 
 def matches_tokens(text: str, tokens: tuple[str, ...]) -> bool:
-    """Every token is in the text, case-folded; no token means no restriction."""
+    """Every token is in the text in any spelling; no token means no restriction."""
     if not tokens:
         return True
-    haystack = text.casefold().replace("ё", "е")
-    return all(token in haystack for token in tokens)
+    return matches_search(" ".join(tokens), [text])
 
 
 def _money(value: str) -> Decimal:
     return Decimal("".join(char for char in value if char.isdigit()) or "0")
+
+
+__all__ = [
+    "MAX_TOKENS",
+    "PRICE",
+    "STOP_WORDS",
+    "TOKEN_ALIASES",
+    "SearchQuery",
+    "canonical_word",
+    "escape_like",
+    "matches_search",
+    "matches_tokens",
+    "normalize_text",
+    "parse_search",
+    "search_patterns",
+    "search_score",
+    "search_terms",
+    "search_variants",
+    "tokenize",
+]

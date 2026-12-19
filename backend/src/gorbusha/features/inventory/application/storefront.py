@@ -6,7 +6,7 @@ import json
 from decimal import Decimal, InvalidOperation
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from gorbusha.core.search import SearchQuery, matches_tokens, parse_search
+from gorbusha.core.search import SearchQuery, parse_search, search_score
 from gorbusha.features.inventory.application.assortment import MAX_LIMIT, AssortmentFilters, page_of
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.category_tree import CategoryNode, subtree_keys
@@ -140,7 +140,9 @@ def _matches(item: AssortmentItem, search: SearchQuery) -> bool:
         return False
     if search.max_price is not None and price > search.max_price:
         return False
-    return matches_tokens(f"{item.name} {item.sku}", search.tokens)
+    if search.empty:
+        return True
+    return search_score(" ".join(search.tokens), [item.name, item.sku]) > 0
 
 
 def _in_category(

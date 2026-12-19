@@ -9,9 +9,10 @@ from http import HTTPStatus
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import ColumnElement, and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.search import search_condition, term_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -124,21 +125,26 @@ def _conditions(org_id: UUID, period: int, channel: str | None, query: str | Non
         conditions.append(Sale.channel == channel)
     term = (query or "").strip()
     if term:
-        like = f"%{term}%"
-        conditions.append(
-            or_(
-                Sale.number.ilike(like),
-                Sale.customer.ilike(like),
-                Sale.customer_phone.ilike(like),
-                Sale.customer_username.ilike(like),
-                Sale.customer_address.ilike(like),
-                exists().where(
-                    SaleItem.sale_id == Sale.id,
-                    SaleItem.org_id == org_id,
-                    or_(SaleItem.name.ilike(like), SaleItem.sku.ilike(like)),
+
+        def match_term(word: str) -> ColumnElement[bool]:
+            items = exists().where(
+                SaleItem.sale_id == Sale.id,
+                SaleItem.org_id == org_id,
+                or_(
+                    term_condition(SaleItem.name, word),
+                    term_condition(SaleItem.sku, word),
                 ),
             )
-        )
+            return or_(
+                term_condition(Sale.number, word),
+                term_condition(Sale.customer, word),
+                term_condition(Sale.customer_phone, word),
+                term_condition(Sale.customer_username, word),
+                term_condition(Sale.customer_address, word),
+                items,
+            )
+
+        conditions.append(search_condition(term, match_term))
     return conditions
 
 

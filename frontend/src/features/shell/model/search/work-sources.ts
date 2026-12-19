@@ -7,14 +7,10 @@ import { searchConversations } from "@/features/messenger/api/messaging-api";
 import { notesApi } from "@/features/notes/api/notes-api";
 import { supportApi } from "@/features/support/api/support-api";
 import { whiteboardsApi } from "@/features/whiteboards/api/whiteboards-api";
+import { matchesSearch } from "@/lib/search/match";
 
-import { HITS_PER_SOURCE } from "./helpers";
+import { CANDIDATE_HITS } from "./helpers";
 import type { GlobalHit, GlobalSource } from "./types";
-
-const searchable = (values: (string | null | undefined)[], query: string) => {
-  const needle = query.trim().toLocaleLowerCase();
-  return values.some((value) => value?.toLocaleLowerCase().includes(needle));
-};
 
 const year = (offset: number) => {
   const date = new Date();
@@ -29,7 +25,7 @@ export function workSources(panel: "dashboard" | "store"): GlobalSource[] {
     {
       id: "notes",
       search: async (query) => {
-        const page = await notesApi.page({ limit: HITS_PER_SOURCE, q: query });
+        const page = await notesApi.page({ limit: CANDIDATE_HITS, q: query });
         return page.items.map((card) => ({
           id: card.id,
           source: "notes" as const,
@@ -43,7 +39,7 @@ export function workSources(panel: "dashboard" | "store"): GlobalSource[] {
     {
       id: "tasks",
       search: async (query) => {
-        const page = await tasksApi.search(query, HITS_PER_SOURCE);
+        const page = await tasksApi.search(query, CANDIDATE_HITS);
         return page.items.map((task) => ({
           id: task.id,
           source: "tasks" as const,
@@ -82,7 +78,7 @@ export function workSources(panel: "dashboard" | "store"): GlobalSource[] {
     {
       id: "mail",
       search: async (query) => {
-        const messages = await mailApi.search(query, HITS_PER_SOURCE);
+        const messages = await mailApi.search(query, CANDIDATE_HITS);
         return messages.map((message) => ({
           id: message.id,
           source: "mail" as const,
@@ -127,7 +123,7 @@ export function workSources(panel: "dashboard" | "store"): GlobalSource[] {
       search: async (query) => {
         const rooms = await roomApi.live();
         return rooms
-          .filter((room) => searchable([room.title], query))
+          .filter((room) => matchesSearch(query, [room.title]))
           .map((room) => ({
             id: room.id,
             source: "meetings" as const,
@@ -142,7 +138,7 @@ export function workSources(panel: "dashboard" | "store"): GlobalSource[] {
       search: async (query) => {
         const boards = await whiteboardsApi.list();
         return boards
-          .filter((board) => searchable([board.title], query))
+          .filter((board) => matchesSearch(query, [board.title]))
           .map((board) => ({
             id: board.id,
             source: "whiteboards" as const,
@@ -157,7 +153,7 @@ export function workSources(panel: "dashboard" | "store"): GlobalSource[] {
       search: async (query) => {
         const page = await supportApi.list();
         return page.tickets
-          .filter((ticket) => searchable([ticket.subject, ticket.last_message], query))
+          .filter((ticket) => matchesSearch(query, [ticket.subject, ticket.last_message]))
           .map((ticket) => ({
             id: ticket.id,
             source: "support" as const,

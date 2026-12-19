@@ -11,7 +11,7 @@ import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
 
 import { ORDER_STATUS_LABELS, type Order, type OrderStatus, type PaymentStatus } from "../domain/orders";
-import { matchesOrderFilter, matchesOrderQuery, type OrderFilter } from "../model/order-filters";
+import { matchesOrderFilter, matchesOrderQuery, type OrderFilter, sortOrderResults } from "../model/order-filters";
 import { loadOrders, moveOrder } from "../model/orders";
 import { useCommerceOrdersBulk } from "../model/use-orders-bulk";
 import { useOrdersLive } from "../model/use-orders-live";
@@ -73,14 +73,15 @@ export function OrdersScreen() {
 
   const visible = useMemo(
     () =>
-      orders
-        .filter(
+      sortOrderResults(
+        orders.filter(
           (order) =>
             matchesOrderFilter(order, filter) &&
             matchesOrderQuery(order, query) &&
             (!store || order.storeName === store),
-        )
-        .sort((left, right) => right.createdAt - left.createdAt),
+        ),
+        query,
+      ),
     [orders, filter, query, store],
   );
   const stores = useMemo(

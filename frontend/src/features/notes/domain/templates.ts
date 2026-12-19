@@ -1,3 +1,5 @@
+import { matchesSearch } from "@/lib/search/match";
+
 /** The parts of a meeting Leo writes up from the transcript and the user's own notes. */
 export type EnhancedSectionKind = "summary" | "keyPoints" | "decisions" | "actionItems";
 
@@ -47,11 +49,8 @@ export interface NoteTemplate {
 /** Leo's own layout, used until the user picks a template: every section, in `SECTION_KINDS` order. */
 export const ENHANCED_TEMPLATE_ID = "enhanced";
 
-/** Templates whose name or description contains the query, ignoring case. */
+/** Templates whose name or description matches the query in any spelling. */
 export function filterTemplates(templates: NoteTemplate[], query: string) {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return templates;
-  return templates.filter(
-    (template) => template.name.toLowerCase().includes(needle) || template.description.toLowerCase().includes(needle),
-  );
+  if (!query.trim()) return templates;
+  return templates.filter((template) => matchesSearch(query, [template.name, template.description]));
 }

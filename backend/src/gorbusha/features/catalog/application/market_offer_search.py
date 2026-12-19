@@ -6,7 +6,6 @@ less what orders already hold, and the country of the offer the price comes from
 prices and counts exactly what `orders` will quote when it sends the order.
 """
 
-import re
 from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any, Final
@@ -16,8 +15,10 @@ import sqlalchemy as sa
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.search import term_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.search import search_terms
 from gorbusha.features.catalog.application.market_query import MARKET
 from gorbusha.features.catalog.contracts.market_offers import MarketOffer
 from gorbusha.features.catalog.domain.sameness import color_of, sameness_key
@@ -25,19 +26,6 @@ from gorbusha.features.catalog.infrastructure.records import MarketListing, Prod
 
 WORDS_MAX: Final = 12
 COUNTRY: Final = "country"
-TOKEN: Final = re.compile(r"[^\W_]+")
-# «256GB» и «256 GB» в названиях пишут по-разному: число и единица — отдельные слова поиска.
-BOUNDARY: Final = re.compile(r"(?<=\d)(?=[^\W\d_])|(?<=[^\W\d_])(?=\d)")
-
-
-def words_of(query: str) -> list[str]:
-    """The search words of a product's description, numbers apart from their units."""
-    return [part for token in TOKEN.findall(query.casefold()) for part in BOUNDARY.split(token)]
-
-
-def _pattern(word: str) -> str:
-    escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
 
 
 class MarketOfferSearch:
@@ -49,17 +37,25 @@ class MarketOfferSearch:
     async def find(self, query: str, limit: int) -> tuple[MarketOffer, ...]:
         """The listings holding every word of the query in their brand, name or SKU, cheapest
         first."""
-        terms = words_of(query)[:WORDS_MAX]
+        terms = search_terms(query)[:WORDS_MAX]
         if not terms:
             return ()
-        text = sa.func.concat_ws(" ", MARKET.c.brand, MARKET.c.name, MARKET.c.sku)
         statement = (
             select(
                 MARKET.c.supplier_id, MARKET.c.supplier_name, MARKET.c.min_order,
                 MARKET.c.catalog_product_id, MARKET.c.name, MARKET.c.brand, MARKET.c.storage,
                 MARKET.c.color,
             )
-            .where(*(text.ilike(_pattern(term), escape="\\") for term in terms))
+            .where(
+                *(
+                    sa.or_(
+                        term_condition(MARKET.c.brand, term),
+                        term_condition(MARKET.c.name, term),
+                        term_condition(MARKET.c.sku, term),
+                    )
+                    for term in terms
+                )
+            )
             .order_by(MARKET.c.sale_price, MARKET.c.listing_id)
             .limit(limit)
         )  # fmt: skip
