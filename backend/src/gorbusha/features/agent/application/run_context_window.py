@@ -36,6 +36,7 @@ from gorbusha.features.agent.application.run_progress_note import (
 )
 from gorbusha.features.agent.application.run_steps_types import RunState
 from gorbusha.features.agent.application.thinking import THINK_LONGER_NOTE
+from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.run_compaction import (
     FORCED_KEEP_UNITS,
     FORCED_REDUCTIONS,
@@ -49,6 +50,7 @@ from gorbusha.features.agent.domain.run_compaction import (
     units_of,
 )
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
+from gorbusha.features.agent.infrastructure.prompts import CONTEXT_COMPACTED
 
 log = structlog.stdlib.get_logger(__name__)
 # Keep at least a minimal progress note when a recovery stage still has runtime work to keep.
@@ -150,11 +152,10 @@ async def _compact_runtime(
         replace(entry, reference=real_ref(entry.reference, mapping)) for entry in entries
     )
     kept_tokens = sum(message_tokens(message) for message in messages)
-    note = (
-        build_progress_note(resolved, max(budget - kept_tokens - MESSAGE_OVERHEAD, 0))
-        if resolved
-        else None
-    )
+    note_budget = max(budget - kept_tokens - MESSAGE_OVERHEAD, 0)
+    note = build_progress_note(resolved, note_budget) if resolved else None
+    if note is None and resolved and not kept and estimate_tokens(CONTEXT_COMPACTED) <= note_budget:
+        note = CONTEXT_COMPACTED
     fitted: list[ChatMessage] = []
     if note is not None:
         fitted.append(ChatMessage(Role.USER, (TextPart(note),)))

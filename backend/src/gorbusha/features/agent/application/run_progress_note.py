@@ -62,7 +62,7 @@ def _render(entries: tuple[ProgressEntry, ...], *, excerpts: bool, start: int = 
 
 
 def build_progress_note(entries: tuple[ProgressEntry, ...], budget: int) -> str | None:
-    """The progress note within `budget` tokens, or None when even its header does not fit."""
+    """The progress note with at least one entry within `budget`, else None."""
     if not entries or budget <= 0 or estimate_tokens(CONTEXT_COMPACTED) >= budget:
         return None
     with_excerpts = _render(entries, excerpts=True)
@@ -73,7 +73,7 @@ def build_progress_note(entries: tuple[ProgressEntry, ...], budget: int) -> str 
         return minimal
     total = len(entries)
     if estimate_tokens(_render(entries, excerpts=False, start=total)) > budget:
-        return CONTEXT_COMPACTED if estimate_tokens(CONTEXT_COMPACTED) <= budget else None
+        return None
     low, high = 1, total
     while low < high:
         middle = (low + high) // 2

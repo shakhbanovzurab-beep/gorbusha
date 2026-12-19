@@ -19,6 +19,7 @@ from gorbusha.features.agent.application.run_progress_note import (
     ProgressEntry,
     build_progress_note,
 )
+from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.run_compaction import (
     ParsedResult,
     parse_result,
@@ -65,6 +66,7 @@ def test_a_progress_note_keeps_the_newest_entries_within_budget() -> None:
     assert "tool.29" in note
     assert "omitted" in note
     assert note.count("result_ref=") < len(entries)
+    assert build_progress_note(entries, estimate_tokens(CONTEXT_COMPACTED) + 1) is None
 
 
 class Wrap:
