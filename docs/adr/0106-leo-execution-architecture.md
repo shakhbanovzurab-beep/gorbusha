@@ -56,11 +56,14 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
    paged `full` view and adds `view="compact"`, returning all filtered goods as one
    `SKU<TAB>name` list within the 24 000-token result budget. `inventory.build_taxonomy` is a
    reversible Action Gateway write that accepts ordered three-level `path` + `keywords` rules
-   and exact-SKU overrides. Its plan freezes every matched good and unmatched explicitly; its
+   and exact-SKU overrides. Category names are unique across the whole store and have one
+   parent; invalid paths or existing-parent conflicts return an English `problem` naming the
+   category and path. Its plan freezes every matched good and unmatched explicitly; its
    single transactional execution creates/reuses the unique category tree, assigns all
-   matched goods, verifies the applied count, and returns totals, misses and a `verified`
-   flag. The action is idempotent by effect key; unmatched goods can be refined by a second
-   call with exact overrides.
+   matched goods, verifies the applied count, and returns cumulative assigned/total, misses
+   and a `verified` flag. Goods already filed in a valid three-level leaf stay filed, so
+   unmatched goods are refined by later calls with rules or overrides; the action is
+   idempotent by effect key.
 7. **Compaction references survive tight budgets.** The progress note refuses to render an
    empty omitted-only summary while entries remain; fitting folds more old rounds or shrinks
    so at least the newest progress entries with `result_ref`s remain readable.

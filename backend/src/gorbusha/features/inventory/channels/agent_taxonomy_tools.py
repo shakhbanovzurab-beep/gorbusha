@@ -1,7 +1,8 @@
 """Leo's taxonomy builder bound to the inventory slice and the Action Gateway."""
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
-from uuid import UUID
+from typing import Final
 
 from pydantic import JsonValue
 
@@ -17,13 +18,16 @@ from gorbusha.core.agent_tools.results import (
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.application.categories import StoreCategories
+from gorbusha.features.inventory.application.categories import CategoryFacts, StoreCategories
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.taxonomy_apply import apply_taxonomy
 from gorbusha.features.inventory.application.taxonomy_plan import (
+    ExistingIssue,
     Path,
+    PathIssue,
     clean_path,
     match_rules,
+    validate_existing,
     validate_paths,
 )
 from gorbusha.features.inventory.channels.agent_scope import store_org
@@ -33,6 +37,11 @@ from gorbusha.features.inventory.channels.agent_taxonomy_specs import (
     TaxonomyBuilt,
 )
 from gorbusha.features.inventory.channels.agent_taxonomy_words import TAXONOMY_WORDING
+
+_PATH_SHAPE_ERROR: Final = {
+    "fields": "rules",
+    "problem": "every path needs exactly three non-empty distinct names up to 120 characters",
+}
 
 
 class _Taxonomy:
@@ -58,28 +67,42 @@ class _Taxonomy:
         for rule in arguments.rules:
             path = clean_path(rule.path)
             if path is None:
-                return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "rules"})
+                return ToolError(ToolErrorCode.INVALID_ARGUMENTS, _PATH_SHAPE_ERROR)
             parsed.append((path, rule.keywords))
         overrides: dict[str, Path] = {}
         for override in arguments.overrides:
             path = clean_path(override.path)
             if path is None:
-                return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "overrides"})
+                return ToolError(ToolErrorCode.INVALID_ARGUMENTS, _PATH_SHAPE_ERROR)
             overrides[override.sku.strip().casefold()] = path
         paths = validate_paths(tuple([*(path for path, _ in parsed), *overrides.values()]))
-        if paths is None:
-            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "rules"})
+        if isinstance(paths, PathIssue):
+            return ToolError(
+                ToolErrorCode.INVALID_ARGUMENTS,
+                {"fields": "rules", "problem": _path_problem(paths)},
+            )
+        existing = await self._categories.list(org)
+        issue = validate_existing(paths, _existing_parents(existing))
+        if issue is not None:
+            return ToolError(
+                ToolErrorCode.INVALID_ARGUMENTS,
+                {"fields": "rules", "problem": _existing_problem(issue)},
+            )
         try:
             goods = await self._products.assortment(org)
-            matched = match_rules(goods, parsed, overrides)
+            matched = match_rules(goods, parsed, overrides, filed_leaves=_leaf_names(existing))
         except ValueError:
-            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "rules"})
-        conflict = await self._category_conflict(org, matched.paths)
-        if conflict:
-            return ToolError(ToolErrorCode.CONFLICT, {"fields": "rules"})
+            return ToolError(
+                ToolErrorCode.INVALID_ARGUMENTS,
+                {
+                    "fields": "rules",
+                    "problem": "each rule needs 1-50 non-empty keywords up to 120 characters",
+                },
+            )
         data: dict[str, JsonValue] = {
             "paths": [list(path) for path in matched.paths],
             "entries": [dict(entry) for entry in matched.entries],
+            "already_assigned": matched.already_assigned,
             "goods_total": matched.total,
             "unmatched_count": matched.unmatched_count,
             "unmatched_text": matched.unmatched_text,
@@ -93,23 +116,6 @@ class _Taxonomy:
             )
         )
         return PlannedEffect(targets, data, org_id=org)
-
-    async def _category_conflict(self, org: UUID, paths: tuple[Path, ...]) -> bool:
-        existing = await self._categories.list(org)
-        by_name = {item.name.strip().casefold(): item for item in existing}
-        names = {item.id: item.name.strip().casefold() for item in existing}
-        for path in paths:
-            parent: str | None = None
-            for name in path:
-                found = by_name.get(name.casefold())
-                if found is not None:
-                    existing_parent = (
-                        None if found.parent_id is None else names.get(found.parent_id)
-                    )
-                    if existing_parent != parent:
-                        return True
-                parent = name.casefold()
-        return False
 
     @staticmethod
     async def preview(planned: PlannedEffect, context: ToolContext) -> Preview:
@@ -146,6 +152,7 @@ class _Taxonomy:
             else []
         )
         total = int(str(planned.data.get("goods_total") or 0))
+        already = int(str(planned.data.get("already_assigned") or 0))
         unmatched_count = int(str(planned.data.get("unmatched_count") or 0))
         unmatched_text = str(planned.data.get("unmatched_text") or "")
         try:
@@ -157,7 +164,7 @@ class _Taxonomy:
                         categories_created=applied.categories_created,
                         categories_reused=applied.categories_reused,
                         goods_total=total,
-                        goods_assigned=applied.goods_assigned,
+                        goods_assigned=already + applied.goods_assigned,
                         unmatched_count=unmatched_count,
                         unmatched_text=unmatched_text,
                         verified=applied.verified and unmatched_count == 0,
@@ -169,6 +176,55 @@ class _Taxonomy:
         except ValueError:
             return ToolResult.failed(ToolErrorCode.CONFLICT, fields="rules")
         return ToolResult(outcome)
+
+
+def _path_problem(issue: PathIssue) -> str:
+    shown = " > ".join(issue.path)
+    if issue.kind == "repeated":
+        return (
+            f"category name '{issue.name}' is repeated in path '{shown}'; the three names in a "
+            "path must be different"
+        )
+    current = " > ".join(issue.parent) or "top level"
+    previous = " > ".join(issue.other_parent) or "top level"
+    return (
+        f"category name '{issue.name}' is used under '{previous}' and would also be under "
+        f"'{current}' (path '{shown}'); a category name must have one parent in the whole tree"
+    )
+
+
+def _existing_problem(issue: ExistingIssue) -> str:
+    shown = " > ".join(issue.path)
+    actual = issue.parent or "top level"
+    expected = issue.expected or "top level"
+    return (
+        f"category '{issue.name}' already exists under '{actual}', so it cannot be under "
+        f"'{expected}' in path '{shown}'; reuse its existing parent or choose a unique name"
+    )
+
+
+def _existing_parents(categories: Sequence[CategoryFacts]) -> dict[str, str | None]:
+    names = {item.id: item.name for item in categories}
+    return {
+        item.name.strip().casefold(): (
+            None if item.parent_id is None else names.get(item.parent_id)
+        )
+        for item in categories
+    }
+
+
+def _leaf_names(categories: Sequence[CategoryFacts]) -> frozenset[str]:
+    by_id = {item.id: item for item in categories}
+    leaves: set[str] = set()
+    for item in categories:
+        depth, parent, seen = 1, item.parent_id, {item.id}
+        while parent is not None and parent in by_id and parent not in seen:
+            seen.add(parent)
+            depth += 1
+            parent = by_id[parent].parent_id
+        if depth == 3 and parent is None:
+            leaves.add(item.name.strip().casefold())
+    return frozenset(leaves)
 
 
 def taxonomy_tool(

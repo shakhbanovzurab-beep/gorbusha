@@ -13,17 +13,44 @@ type Path = tuple[str, str, str]
 
 
 @dataclass(frozen=True, slots=True)
+class PathIssue:
+    """Why a set of paths cannot form one unique-name three-level tree."""
+
+    kind: str
+    name: str
+    path: Path
+    parent: tuple[str, ...] = ()
+    other_parent: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ExistingIssue:
+    """Why a path disagrees with the existing category tree."""
+
+    name: str
+    path: Path
+    parent: str | None
+    expected: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class TaxonomyMatch:
-    """The frozen assignments, declared paths and unmatched goods of one plan."""
+    """The frozen assignments, declared paths, already-filed and unmatched goods of one plan."""
 
     paths: tuple[Path, ...]
     entries: tuple[dict[str, str | None], ...]
+    already_assigned: int
     unmatched_count: int
     unmatched_text: str
 
     @property
     def total(self) -> int:
-        return len(self.entries) + self.unmatched_count
+        return len(self.entries) + self.already_assigned + self.unmatched_count
+
+    @property
+    def assigned_total(self) -> int:
+        """Goods filed into a valid leaf after this plan runs."""
+        return len(self.entries) + self.already_assigned
 
 
 def clean_path(raw: Sequence[object]) -> Path | None:
@@ -38,21 +65,42 @@ def clean_path(raw: Sequence[object]) -> Path | None:
     return names[0], names[1], names[2]
 
 
-def validate_paths(paths: Sequence[Path]) -> tuple[Path, ...] | None:
-    """The unique paths when each category name has one parent in the tree."""
+def validate_paths(paths: Sequence[Path]) -> tuple[Path, ...] | PathIssue:
+    """The unique paths, or the first category name repeated or under another parent."""
     unique: list[Path] = []
     parents: dict[str, tuple[str, ...]] = {}
     for path in paths:
         for index, name in enumerate(path):
             key = name.casefold()
-            parent = tuple(part.casefold() for part in path[:index])
+            if any(part.casefold() == key for part in path[:index]):
+                return PathIssue("repeated", name, path, path[:index])
+            parent = path[:index]
             previous = parents.get(key)
-            if previous is not None and previous != parent:
-                return None
+            if previous is not None and tuple(part.casefold() for part in previous) != tuple(
+                part.casefold() for part in parent
+            ):
+                return PathIssue("different_parent", name, path, parent, previous)
             parents[key] = parent
         if path not in unique:
             unique.append(path)
     return tuple(unique)
+
+
+def validate_existing(
+    paths: Sequence[Path], existing: Mapping[str, str | None]
+) -> ExistingIssue | None:
+    """The first path whose category name already sits under another parent."""
+    for path in paths:
+        parent: str | None = None
+        for name in path:
+            key = name.casefold()
+            if key in existing:
+                actual = existing[key]
+                expected = None if parent is None else parent.casefold()
+                if (None if actual is None else actual.casefold()) != expected:
+                    return ExistingIssue(name, path, actual, parent)
+            parent = name
+    return None
 
 
 def _clean_rules(
@@ -83,15 +131,21 @@ def match_rules(
     goods: Sequence[AssortmentItem],
     rules: Sequence[tuple[Path, Sequence[str]]],
     overrides: Mapping[str, Path],
+    *,
+    filed_leaves: frozenset[str] = frozenset(),
 ) -> TaxonomyMatch:
-    """Match each good by exact SKU override first, then the first rule with a keyword hit."""
+    """Match goods by override or rule; goods already in a valid leaf stay filed."""
     cleaned_rules = _clean_rules(rules)
     entries: list[dict[str, str | None]] = []
     unmatched: list[tuple[str, str]] = []
+    already = 0
     for item in goods:
         chosen = _choose(item, cleaned_rules, overrides)
         if chosen is None:
-            unmatched.append((item.sku, item.name))
+            if item.category.strip().casefold() in filed_leaves:
+                already += 1
+            else:
+                unmatched.append((item.sku, item.name))
             continue
         entries.append(
             {
@@ -103,6 +157,7 @@ def match_rules(
     return TaxonomyMatch(
         paths=tuple(dict.fromkeys((*[path for path, _ in cleaned_rules], *overrides.values()))),
         entries=tuple(entries),
+        already_assigned=already,
         unmatched_count=len(unmatched),
         unmatched_text=_unmatched_text(unmatched),
     )

@@ -5,7 +5,7 @@ import uuid
 from datetime import UTC, datetime
 
 from gorbusha.core.agent_tools.previews import render_preview
-from gorbusha.core.agent_tools.results import PlannedEffect
+from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
@@ -148,7 +148,80 @@ async def test_building_a_three_level_taxonomy_files_1306_goods_in_one_action(
     assert len(await category_service(db).list(store)) == 14
 
 
-async def test_taxonomy_returns_unmatched_goods_and_accepts_an_override(db: DatabaseAccess) -> None:
+async def test_taxonomy_refines_unmatched_goods_incrementally(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
+    now = datetime.now(UTC)
+    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
+        session.add(
+            StoreProduct(
+                id=uuid.uuid4(), org_id=store, product_id=None, sku="B-2", name="Case",
+                supplier_name="Склад", category="", stock_adjustment=1, manual=True,
+                created_at=now, updated_at=now,
+            )
+        )  # fmt: skip
+    tools, call = Tools(db), context(user, store)
+    taxonomy = tools.write("inventory.build_taxonomy")
+
+    first = BuildTaxonomy(
+        rules=[TaxonomyRule(path=["Электроника", "Смартфоны", "Телефоны"], keywords=["phone"])]
+    )
+    planned = await taxonomy.plan(first, call)
+    assert isinstance(planned, PlannedEffect)
+    partial = await taxonomy.execute(planned, call, "taxonomy:incremental:1")
+    assert partial.output is not None
+    assert partial.output.goods_total == 2
+    assert partial.output.goods_assigned == 1
+    assert partial.output.unmatched_count == 1
+    assert "Case" in partial.output.unmatched_text
+    assert partial.output.verified is False
+
+    second = BuildTaxonomy(
+        rules=[TaxonomyRule(path=["Электроника", "Аксессуары", "Чехлы"], keywords=["case"])]
+    )
+    planned = await taxonomy.plan(second, call)
+    assert isinstance(planned, PlannedEffect)
+    done = await taxonomy.execute(planned, call, "taxonomy:incremental:2")
+    assert done.output is not None
+    assert done.output.goods_total == 2
+    assert done.output.goods_assigned == 2
+    assert done.output.unmatched_count == 0
+    assert done.output.verified is True
+    categories = await category_service(db).list(store)
+    leaves = {item.name for item in categories if item.name in {"Телефоны", "Чехлы"}}
+    all_items = await products(db).assortment(store)
+    assert {item.category for item in all_items} == leaves
+
+
+async def test_taxonomy_explains_duplicate_category_names(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
+    tools, call = Tools(db), context(user, store)
+    taxonomy = tools.write("inventory.build_taxonomy")
+
+    repeated = await taxonomy.plan(
+        BuildTaxonomy(rules=[TaxonomyRule(path=["Phones", "Honor", "Honor"], keywords=["phone"])]),
+        call,
+    )
+    assert isinstance(repeated, ToolError)
+    assert repeated.code is ToolErrorCode.INVALID_ARGUMENTS
+    assert "distinct" in str(repeated.params["problem"])
+
+    shared = await taxonomy.plan(
+        BuildTaxonomy(
+            rules=[
+                TaxonomyRule(path=["Phones", "Apple", "iPhone"], keywords=["phone"]),
+                TaxonomyRule(path=["Laptops", "Apple", "MacBook"], keywords=["phone"]),
+            ]
+        ),
+        call,
+    )
+    assert isinstance(shared, ToolError)
+    assert shared.code is ToolErrorCode.INVALID_ARGUMENTS
+    assert "one parent" in str(shared.params["problem"])
+
+
+async def test_taxonomy_returns_unmatched_goods_and_accepts_an_override(
+    db: DatabaseAccess,
+) -> None:
     store, user, _ = await seed(db)
     tools, call = Tools(db), context(user, store)
     taxonomy = tools.write("inventory.build_taxonomy")

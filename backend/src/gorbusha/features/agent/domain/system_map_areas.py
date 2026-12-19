@@ -18,7 +18,7 @@ class SystemArea:
 SYSTEM_AREAS: Final[tuple[SystemArea, ...]] = (
     SystemArea(
         "My products",
-        "store's own goods and own product categories",
+        "store's own goods and categories; use only inventory tools, not supplier catalog tools",
         ("/store/my-products",),
         ("inventory",),
         (

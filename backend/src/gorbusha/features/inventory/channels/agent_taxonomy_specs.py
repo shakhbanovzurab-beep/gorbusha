@@ -23,7 +23,10 @@ class TaxonomyRule(Strict):
     path: list[str] = Field(
         min_length=3,
         max_length=3,
-        description="Exactly three category names: top level, middle level, leaf.",
+        description=(
+            "Exactly three category names: top level, middle level, leaf. The three names "
+            "must differ and every category name must be unique across the whole tree."
+        ),
     )
     keywords: list[str] = Field(
         min_length=1,
@@ -42,7 +45,10 @@ class TaxonomyOverride(Strict):
     path: list[str] = Field(
         min_length=3,
         max_length=3,
-        description="Exactly three category names: top level, middle level, leaf.",
+        description=(
+            "Exactly three category names: top level, middle level, leaf. The three names "
+            "must differ and every category name must be unique across the whole tree."
+        ),
     )
 
 
@@ -67,10 +73,14 @@ class TaxonomyBuilt(BaseModel):
     categories_created: int = Field(description="New categories created.")
     categories_reused: int = Field(description="Existing categories reused.")
     goods_total: int = Field(description="Visible goods in My products.")
-    goods_assigned: int = Field(description="Goods filed into a leaf category.")
-    unmatched_count: int = Field(description="Goods not matched by any rule or override.")
+    goods_assigned: int = Field(
+        description="Visible goods filed into a three-level leaf category after this call."
+    )
+    unmatched_count: int = Field(
+        description="Visible goods still not filed into a three-level leaf category."
+    )
     unmatched_text: str = Field(
-        description="SKU<TAB>name lines of unmatched goods (capped); empty when all matched."
+        description="SKU<TAB>name lines of still-unfiled goods (capped); empty when all filed."
     )
     verified: bool = Field(
         description="True when every visible good is filed into a three-level leaf category."
@@ -81,13 +91,15 @@ TAXONOMY: Final = ToolSpec(
     name="inventory.build_taxonomy",
     toolset=TOOLSET,
     description=(
-        "Build the store's category tree and file all visible goods in one server-side action. "
-        "Read all goods once with inventory.products(view='compact'), design a logical tree of "
-        "exactly three levels (top, middle, leaf), and pass ordered rules (any keyword in SKU "
-        "or name -> path) plus optional exact-SKU overrides. The server creates missing "
-        "categories, assigns every matched good, and returns counts and unmatched goods to "
-        "refine with a second call. All category names in the tree must be unique. Use this "
-        "instead of many inventory.edit_category or inventory.edit calls."
+        "Build the store's category tree and file visible goods in one server-side action. "
+        "Read goods once with inventory.products(view='compact'); do not load supplier catalog "
+        "tools for My products. Pass ordered rules (keyword in SKU/name -> path) and optional "
+        "exact-SKU overrides. Paths have exactly three levels; category names are globally "
+        "unique in the store, each name has one parent, and the three names in a path differ "
+        "(e.g. Electronics > Apple > iPhone and Electronics > Apple > MacBook Air). Existing "
+        "filed goods stay filed: if verified=false, use unmatched_text (only unfiled goods) "
+        "to add rules/overrides in another call. Up to 200 rules and 500 overrides. Use this "
+        "instead of many edit_category/edit calls; on an error, fix the named category or path."
     ),
     input=BuildTaxonomy,
     output=TaxonomyBuilt,
