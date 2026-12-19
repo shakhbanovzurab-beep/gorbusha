@@ -116,6 +116,7 @@ def filters_of(
             return or_(
                 term_condition(CatalogProduct.name, term),
                 term_condition(CatalogProduct.brand, term),
+                term_condition(CatalogProduct.category, term),
                 sku,
             )
 

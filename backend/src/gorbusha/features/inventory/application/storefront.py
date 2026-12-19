@@ -142,7 +142,7 @@ def _matches(item: AssortmentItem, search: SearchQuery) -> bool:
         return False
     if search.empty:
         return True
-    return search_score(" ".join(search.tokens), [item.name, item.sku]) > 0
+    return search_score(" ".join(search.tokens), [item.name, item.sku, item.category]) > 0
 
 
 def _in_category(

@@ -26,6 +26,8 @@ export type GlobalHit = {
   subtitle?: string;
   snippet?: string;
   href: string;
+  /** A family of near-identical hits (storage/colour variants): the strongest one represents it. */
+  family?: string;
   /** When the thing happened or was changed; newer matches rank higher. */
   at?: string;
 };

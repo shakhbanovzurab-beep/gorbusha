@@ -106,7 +106,11 @@ def filters_of(filters: MarketFilters) -> list[ColumnElement[bool]]:
     """The toolbar predicates; the view already limits suppliers to active accounts."""
     found: list[ColumnElement[bool]] = []
     if filters.query:
-        found.append(fields_condition([MARKET.c.name, MARKET.c.brand, MARKET.c.sku], filters.query))
+        found.append(
+            fields_condition(
+                [MARKET.c.name, MARKET.c.brand, MARKET.c.category, MARKET.c.sku], filters.query
+            )
+        )
     if filters.suppliers:
         found.append(MARKET.c.supplier_id.in_(filters.suppliers))
     if filters.categories:

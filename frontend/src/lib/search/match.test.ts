@@ -26,6 +26,16 @@ describe("platform search", () => {
     expect(matchesSearch("макбук", ["MacBook Air 13"])).toBe(true);
   });
 
+  it("finds rare catalog names by their Russian pronunciation and category", () => {
+    const whoop = ["Whoop MG SuperKnit Luxe Obsidian Life", "Whoop", "wearables"];
+    expect(matchesSearch("вуп", whoop)).toBe(true);
+    expect(matchesSearch("вуп люкс", whoop)).toBe(true);
+    expect(matchesSearch("вейфарер", ["Wayfarer (Gen 3) G15 Green Havana", "Meta", "glasses"])).toBe(true);
+    expect(matchesSearch("очки", ["Wayfarer (Gen 3) G15 Green Havana", "Meta", "glasses"])).toBe(true);
+    expect(matchesSearch("планшет", ["Xiaomi Pad 8 Pro", "Xiaomi", "tablets"])).toBe(true);
+    expect(matchesSearch("наушники", ["Galaxy Buds 4 Pro", "Samsung", "audio"])).toBe(true);
+  });
+
   it("ranks exact, prefix and substring matches in order", () => {
     const exact = searchScore("айпад", ["iPad"]);
     const prefix = searchScore("айпад", ["iPad Pro"]);

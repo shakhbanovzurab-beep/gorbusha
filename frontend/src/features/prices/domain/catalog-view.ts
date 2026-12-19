@@ -93,6 +93,7 @@ function rowFields({ product }: CatalogRow): (string | null | undefined)[] {
   return [
     product.name,
     product.brand,
+    product.category,
     ...product.offers.flatMap((offer) => [
       offer.sku,
       offer.country,

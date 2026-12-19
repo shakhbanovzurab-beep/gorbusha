@@ -94,6 +94,7 @@ function rowFields({ product, best }: StoreProductRow): (string | null | undefin
   return [
     product.name,
     product.brand,
+    product.category,
     product.storage,
     product.color,
     ...product.offers.flatMap((offer) => [

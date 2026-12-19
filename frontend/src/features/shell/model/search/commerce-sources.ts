@@ -9,11 +9,15 @@ import type { components } from "@/lib/api/generated/schema";
 import { matchesSearch } from "@/lib/search/match";
 
 import { CANDIDATE_HITS } from "./helpers";
+import { productFamily } from "./product-family";
 import type { GlobalHit, GlobalSource } from "./types";
 
 type CatalogRow = components["schemas"]["CatalogRowOut"];
 type CatalogPage = components["schemas"]["CatalogPageOut"];
 type MarketPage = components["schemas"]["MarketPageOut"];
+
+/** The market and catalogue limits allow at most one hundred rows per page. */
+const PRODUCT_CANDIDATES = 100;
 
 function productHits(rows: CatalogRow[]): GlobalHit[] {
   return rows.map((row) => ({
@@ -22,6 +26,7 @@ function productHits(rows: CatalogRow[]): GlobalHit[] {
     title: row.name,
     subtitle: [row.brand, row.category].filter(Boolean).join(" · ") || undefined,
     href: `/app/products?tab=catalog&q=${encodeURIComponent(row.name)}`,
+    family: productFamily(row.name, row.brand),
     at: row.updated_at,
   }));
 }
@@ -34,7 +39,7 @@ export function appCommerceSources(): GlobalSource[] {
       search: async (query) => {
         const page = await dataOf<CatalogPage>(
           apiClient.GET("/v1/catalog/products", {
-            params: { query: { q: query, limit: CANDIDATE_HITS } },
+            params: { query: { q: query, limit: PRODUCT_CANDIDATES } },
           }),
         );
         return productHits(page.items);
@@ -80,7 +85,7 @@ export function storeCommerceSources(): GlobalSource[] {
       search: async (query) => {
         const page = await dataOf<MarketPage>(
           apiClient.GET("/v1/catalog/market", {
-            params: { query: { q: query, limit: CANDIDATE_HITS } },
+            params: { query: { q: query, limit: PRODUCT_CANDIDATES } },
           }),
         );
         return page.items.map((row) => ({
@@ -89,6 +94,7 @@ export function storeCommerceSources(): GlobalSource[] {
           title: row.name,
           subtitle: [row.brand, row.supplier.name].filter(Boolean).join(" · "),
           href: `/store/products?q=${encodeURIComponent(row.name)}`,
+          family: productFamily(row.name, row.brand),
           at: row.updated_at,
         }));
       },

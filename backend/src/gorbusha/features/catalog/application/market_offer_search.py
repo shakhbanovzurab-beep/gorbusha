@@ -50,6 +50,7 @@ class MarketOfferSearch:
                 *(
                     sa.or_(
                         term_condition(MARKET.c.brand, term),
+                        term_condition(MARKET.c.category, term),
                         term_condition(MARKET.c.name, term),
                         term_condition(MARKET.c.sku, term),
                     )

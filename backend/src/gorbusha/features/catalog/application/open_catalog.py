@@ -13,7 +13,7 @@ from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.selectable import Subquery
 
-from gorbusha.core.db.search import term_condition
+from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -473,13 +473,11 @@ def _conditions(ranked: Subquery, filters: OpenProductFilter) -> list[Any]:
     """The outer predicates of the ranked market page."""
     conditions: list[Any] = [ranked.c.rank == 1]
     search = parse_search(filters.query or "")
-    conditions.extend(
-        sa.or_(
-            term_condition(ranked.c.name, token),
-            term_condition(ranked.c.brand, token),
-            term_condition(ranked.c.sku, token),
+    conditions.append(
+        fields_condition(
+            [ranked.c.name, ranked.c.brand, ranked.c.category, ranked.c.sku],
+            " ".join(search.tokens),
         )
-        for token in search.tokens
     )
     if search.min_price is not None:
         conditions.append(ranked.c.sale_price >= search.min_price)

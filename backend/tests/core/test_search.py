@@ -67,3 +67,15 @@ def test_relevance_ranks_exact_then_prefix_then_inside() -> None:
 def test_parse_search_reads_names_and_skips_request_words() -> None:
     query = parse_search("найди айпад про")
     assert query.tokens == ("ipad", "pro")
+
+
+def test_rare_catalog_names_match_russian_pronunciation() -> None:
+    whoop = ["Whoop MG SuperKnit Luxe Obsidian Life", "Whoop", "wearables"]
+    assert matches_search("вуп", whoop)
+    assert matches_search("вуп люкс", whoop)
+    assert matches_search("супернит", whoop)
+    assert matches_search("синкбук", ["Thinkbook 16G8IAL", "Lenovo", "laptops"])
+    assert matches_search("вейфарер", ["Wayfarer (Gen 3) G15 Green Havana", "Meta", "glasses"])
+    assert matches_search("очки", ["Wayfarer (Gen 3) G15 Green Havana", "Meta", "glasses"])
+    assert matches_search("планшет", ["Xiaomi Pad 8 Pro", "Xiaomi", "tablets"])
+    assert matches_search("наушники", ["Galaxy Buds 4 Pro", "Samsung", "audio"])

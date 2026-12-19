@@ -19,9 +19,20 @@ export function relevance(hit: GlobalHit, query: string): number {
   return Math.max(score, 1) * 1e13 + at;
 }
 
-/** Orders the matches of one source and keeps the strongest. */
+/** Orders the matches of one source, collapses variant families and keeps the strongest. */
 export function bestHits(hits: GlobalHit[], query: string): GlobalHit[] {
-  return [...hits].sort((left, right) => relevance(right, query) - relevance(left, query)).slice(0, HITS_PER_SOURCE);
+  const ranked = [...hits].sort((left, right) => relevance(right, query) - relevance(left, query));
+  const found: GlobalHit[] = [];
+  const families = new Set<string>();
+  for (const hit of ranked) {
+    if (hit.family !== undefined) {
+      if (families.has(hit.family)) continue;
+      families.add(hit.family);
+    }
+    found.push(hit);
+    if (found.length >= HITS_PER_SOURCE) break;
+  }
+  return found;
 }
 
 /** A rejected or hanging source does not take the rest of the palette with it. */

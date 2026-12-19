@@ -67,7 +67,7 @@ export function overlapsOf(rows: readonly StoreProductRow[]): Overlap[] {
 
 function overlapFields(overlap: Overlap): (string | null | undefined)[] {
   const product = overlap.row.product;
-  return [product.name, product.brand, product.storage, product.color];
+  return [product.name, product.brand, product.category, product.storage, product.color];
 }
 
 /** Найденные по запросу группы в выбранном порядке; при поиске — сильнее совпавшие выше. */
