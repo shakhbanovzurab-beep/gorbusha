@@ -85,7 +85,15 @@
     "markup": "Aggiorno il tuo ricarico",
     "categories": "Controllo le tue categorie",
     "edit_category": "Aggiorno le tue categorie",
-    "delete_category": "Elimino una categoria"
+    "delete_category": "{count, plural, one {Elimino una categoria} many {Elimino categorie} other {Elimino categorie}}",
+    "build_taxonomy": "Creo categorie e assegno i prodotti",
+    "create_category": "{count, plural, one {Creo una categoria} many {Creo categorie} other {Creo categorie}}",
+    "rename_category": "{count, plural, one {Rinomino una categoria} many {Rinomino categorie} other {Rinomino categorie}}",
+    "reparent_category": "{count, plural, one {Sposto una categoria} many {Sposto categorie} other {Sposto categorie}}",
+    "move_products": "Assegno i prodotti alle categorie",
+    "category_markup": "{count, plural, one {Aggiorno il ricarico della categoria} many {Aggiorno il ricarico delle categorie} other {Aggiorno il ricarico delle categorie}}",
+    "category_stock": "{count, plural, one {Aggiorno le scorte della categoria} many {Aggiorno le scorte delle categorie} other {Aggiorno le scorte delle categorie}}",
+    "delete_categories": "Elimino categorie"
   },
   "stages": {
     "data": "Analizzando i dati",

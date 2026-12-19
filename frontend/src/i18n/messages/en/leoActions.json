@@ -85,7 +85,15 @@
     "markup": "Updating your markup",
     "categories": "Reviewing your categories",
     "edit_category": "Updating your categories",
-    "delete_category": "Deleting a category"
+    "delete_category": "{count, plural, one {Deleting a category} other {Deleting categories}}",
+    "build_taxonomy": "Creating categories and filing products",
+    "create_category": "{count, plural, one {Creating a category} other {Creating categories}}",
+    "rename_category": "{count, plural, one {Renaming a category} other {Renaming categories}}",
+    "reparent_category": "{count, plural, one {Moving a category} other {Moving categories}}",
+    "move_products": "Filing products into categories",
+    "category_markup": "{count, plural, one {Updating markup in a category} other {Updating markup in categories}}",
+    "category_stock": "{count, plural, one {Updating stock in a category} other {Updating stock in categories}}",
+    "delete_categories": "Deleting categories"
   },
   "stages": {
     "data": "Analyzing data",

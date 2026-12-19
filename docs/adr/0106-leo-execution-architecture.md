@@ -57,13 +57,13 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
    `SKU<TAB>name` list within the 24 000-token result budget. `inventory.build_taxonomy` is a
    reversible Action Gateway write that accepts ordered three-level `path` + `keywords` rules
    and exact-SKU overrides. Category names are unique across the whole store and have one
-   parent; invalid paths or existing-parent conflicts return an English `problem` naming the
-   category and path. Its plan freezes every matched good and unmatched explicitly; its
-   single transactional execution creates/reuses the unique category tree, assigns all
-   matched goods, verifies the applied count, and returns cumulative assigned/total, misses
-   and a `verified` flag. Goods already filed in a valid three-level leaf stay filed, so
-   unmatched goods are refined by later calls with rules or overrides; the action is
-   idempotent by effect key.
+   parent; invalid paths or existing-parent conflicts return one English `problem` listing all
+   path problems to fix at once, with the shared top-level/brand/leaf rule restated. Its plan
+   freezes every matched good and unmatched explicitly; its single transactional execution
+   creates/reuses the unique category tree, assigns all matched goods, verifies the applied
+   count, and returns cumulative assigned/total, misses and a `verified` flag. Goods already
+   filed in a valid three-level leaf stay filed, so unmatched goods are refined by later calls
+   with rules or overrides; the action is idempotent by effect key.
 7. **Compaction references survive tight budgets.** The progress note refuses to render an
    empty omitted-only summary while entries remain; fitting folds more old rounds or shrinks
    so at least the newest progress entries with `result_ref`s remain readable.
@@ -72,10 +72,14 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
    send `provider.order` with `allow_fallbacks: false`, so OpenRouter cannot silently switch
    an upstream between rounds while keeping the same model name. Unmapped models keep
    OpenRouter's default routing; a pinned endpoint fails visibly instead of moving to another
-   provider. The run manifest records the provider order beside the generation terms.
-   `ToolSpec.changed_field` makes a write count as progress only when its result reports
-   changed data: no-op edits, repeated writes, failed retries and work after verified
-   completion leave `stalled_rounds` rising. `ToolSpec.complete_field`
+   provider. The run manifest records the provider order beside the generation terms. The
+   policy and per-turn language line require every word written to the person, including any
+   text before or between tool calls, to be in the answer language and call tools without
+   narration; step labels for category writes name the action (create, rename, reparent, move,
+   markup, stock, delete) with count-aware wording. `ToolSpec.changed_field` makes a write
+   count as progress only when its result reports changed data: no-op edits, repeated writes,
+   failed retries and work after verified completion leave `stalled_rounds` rising.
+   `ToolSpec.complete_field`
    (`inventory.build_taxonomy`'s `verified=true`) marks the task complete in durable progress
    and injects a server note telling Leo to answer instead of continuing edits; later tool
    rounds still accumulate stalls and end with tools withheld at 12. `inventory.edit` names
@@ -99,9 +103,9 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
 - Staging must set `AI_MODEL_CONTEXT_TOKENS` for the deployed Leo model (for example
   `{"deepseek/deepseek-v4.1-flash-1214":128000}`) to verify the wider-window path; with `{}`
   the old 32 000-token cap still applies. It must also set `AI_MODEL_PROVIDERS` (for example
-  `{"deepseek/deepseek-v4.1-flash-1214":["deepseek"]}`) so OpenRouter keeps one upstream per
-  model across rounds; without it OpenRouter's default routing can return different upstream
-  implementations of the same model.
+  `{"deepseek/deepseek-v4.1-flash-1214":["morph/fp8"]}`) so OpenRouter keeps one fast upstream
+  per model across rounds; without it OpenRouter's default routing can return different
+  upstream implementations of the same model.
 - Tests cover: plan persistence across segment hand-offs, stall warnings and forced stop,
   progress accounting (including no-op writes and post-completion manual edits), isolated
   subagent request/response, dynamic route limits and input caps, compact goods view,

@@ -9,40 +9,25 @@ import { useLocale, useTranslations } from "use-intl";
 import { formatDuration } from "@/i18n/format-units";
 
 import { isLeoActionId, LEO_ACTIONS } from "../domain/actions";
+import { groupLabeledSteps, stageKey, stepWords } from "../domain/step-labels";
 import { stepMark } from "../domain/step-marks";
-import { groupSteps, MIN_VISIBLE_DURATION_MS, type StepGroup } from "../domain/step-summary";
+import { MIN_VISIBLE_DURATION_MS, type StepGroup } from "../domain/step-summary";
 import type { LeoMessage, LeoStep } from "../domain/types";
 import { LeoStepSources } from "./leo-step-sources";
 
 type ActionsT = ReturnType<typeof useTranslations<"leoActions">>;
+type ActionKey = Parameters<ActionsT>[0];
 
-const STAGE_BY_TOOLSET: Record<string, string> = {
-  analytics: "data",
-  orders: "orders",
-  sales: "sales",
-  catalog: "catalog",
-  notes: "workspace",
-  tasks: "workspace",
-  boards: "workspace",
-  files: "workspace",
-  messages: "workspace",
-  meetings: "workspace",
-  calendar: "workspace",
-  support: "workspace",
-  whiteboards: "workspace",
-  mail: "workspace",
-  studio: "workspace",
-  inventory: "data",
-};
+function translateAction(tActions: ActionsT, key: string, count?: number): string {
+  const translate = tActions as unknown as (key: string, values?: { count: number }) => string;
+  return count === undefined ? translate(key) : translate(key, { count });
+}
 
-/** Слова шага: точное название инструмента, иначе значимый этап по его набору. */
-function activityLabel(tActions: ActionsT, activity: string): string {
-  if (tActions.has(activity as Parameters<ActionsT>[0])) {
-    return tActions(activity as Parameters<ActionsT>[0]);
-  }
-  const toolset = activity.split(".")[0] ?? "";
-  const stage = STAGE_BY_TOOLSET[toolset] ?? "other";
-  return tActions(`stages.${stage}` as Parameters<ActionsT>[0]);
+/** Слова шага: точное название инструмента или действия, иначе значимый этап по набору. */
+function activityLabel(tActions: ActionsT, action: string, detail: string | undefined, count: number): string {
+  const words = stepWords(action, detail, count);
+  if (tActions.has(words.key as ActionKey)) return translateAction(tActions, words.key, words.count);
+  return translateAction(tActions, stageKey(action));
 }
 
 /** Лента хода: шаги по порядку, найденные источники и итог; узлы соединены тонкой линией. */
@@ -51,7 +36,10 @@ export function LeoStepsTimeline({ message, steps }: { readonly message: LeoMess
   const tActions = useTranslations("leoActions");
   const isRunning = message.status === "streaming";
   const sources = message.sources ?? [];
-  const groups = useMemo(() => groupSteps(steps, (step) => activityLabel(tActions, step.action)), [steps, tActions]);
+  const groups = useMemo(
+    () => groupLabeledSteps(steps, (action, detail, count) => activityLabel(tActions, action, detail, count)),
+    [steps, tActions],
+  );
 
   return (
     <ol aria-label={t("steps.label")} aria-live="polite" className="mt-3 flex flex-col">

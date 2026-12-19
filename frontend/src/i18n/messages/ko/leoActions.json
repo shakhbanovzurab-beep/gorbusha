@@ -85,7 +85,15 @@
     "markup": "마크업을 수정하고 있어요",
     "categories": "카테고리를 확인하고 있어요",
     "edit_category": "카테고리를 수정하고 있어요",
-    "delete_category": "카테고리를 삭제하고 있어요"
+    "delete_category": "{count, plural, other {카테고리를 삭제하고 있어요}}",
+    "build_taxonomy": "카테고리를 만들고 상품을 분류하고 있어요",
+    "create_category": "{count, plural, other {카테고리를 만들고 있어요}}",
+    "rename_category": "{count, plural, other {카테고리 이름을 바꾸고 있어요}}",
+    "reparent_category": "{count, plural, other {카테고리를 이동하고 있어요}}",
+    "move_products": "상품을 카테고리로 분류하고 있어요",
+    "category_markup": "{count, plural, other {카테고리 마진을 수정하고 있어요}}",
+    "category_stock": "{count, plural, other {카테고리 재고를 수정하고 있어요}}",
+    "delete_categories": "카테고리를 삭제하고 있어요"
   },
   "stages": {
     "data": "데이터 분석 중",

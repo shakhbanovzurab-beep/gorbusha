@@ -85,7 +85,15 @@
     "markup": "आपका मार्जिन बदल रहा हूँ",
     "categories": "आपकी श्रेणियाँ देख रहा हूँ",
     "edit_category": "आपकी श्रेणियाँ बदल रहा हूँ",
-    "delete_category": "श्रेणी हटा रहा हूँ"
+    "delete_category": "{count, plural, one {श्रेणी हटा रहा हूँ} other {श्रेणियाँ हटा रहा हूँ}}",
+    "build_taxonomy": "श्रेणियाँ बना रहा हूँ और उत्पाद वितरित कर रहा हूँ",
+    "create_category": "{count, plural, one {श्रेणी बना रहा हूँ} other {श्रेणियाँ बना रहा हूँ}}",
+    "rename_category": "{count, plural, one {श्रेणी का नाम बदल रहा हूँ} other {श्रेणियों के नाम बदल रहा हूँ}}",
+    "reparent_category": "{count, plural, one {श्रेणी ले जा रहा हूँ} other {श्रेणियाँ ले जा रहा हूँ}}",
+    "move_products": "उत्पाद श्रेणियों में वितरित कर रहा हूँ",
+    "category_markup": "{count, plural, one {श्रेणी का मार्कअप बदल रहा हूँ} other {श्रेणियों का मार्कअप बदल रहा हूँ}}",
+    "category_stock": "{count, plural, one {श्रेणी का स्टॉक बदल रहा हूँ} other {श्रेणियों का स्टॉक बदल रहा हूँ}}",
+    "delete_categories": "श्रेणियाँ हटा रहा हूँ"
   },
   "stages": {
     "data": "डेटा का विश्लेषण",

@@ -31,12 +31,15 @@ HONEST_OUTCOME: Final = (
 )
 # Версия промпта входит в манифест детерминизма каждого хода; тест закрепляет дайджест текста за
 # версией, так что правка без новой версии не проходит. Политика — стабильная голова контекста.
-PROMPT_VERSION: Final = "leo-policy@2026-12-19.2"
+PROMPT_VERSION: Final = "leo-policy@2026-12-19.3"
 POLICY: Final = (
     f"{IDENTITY}\n"
     "\n"
     "Rules:\n"
     "- Answer the person's latest message, using the conversation so far.\n"
+    "- Do not write text before or between tool calls: call tools directly and write to the "
+    "person only the final answer, in the answer language named below. Never write English "
+    "progress notes.\n"
     f"- When the answer needs {DATA}, read it with your tools instead of guessing; call the "
     "tools that do not depend on each other in the same round. Use the Gorbusha system map "
     "in this context: call the owning toolset directly and do not scan unrelated toolsets. "

@@ -85,7 +85,15 @@
     "markup": "أحدّث هامش الربح",
     "categories": "أراجع فئاتك",
     "edit_category": "أحدّث فئاتك",
-    "delete_category": "أحذف فئة"
+    "delete_category": "{count, plural, zero {أحذف الفئات} one {أحذف فئة} two {أحذف فئتين} few {أحذف فئات} many {أحذف الفئات} other {أحذف الفئات}}",
+    "build_taxonomy": "أنشئ الفئات وأوزّع المنتجات",
+    "create_category": "{count, plural, zero {أنشئ فئات} one {أنشئ فئة} two {أنشئ فئتين} few {أنشئ فئات} many {أنشئ الفئات} other {أنشئ الفئات}}",
+    "rename_category": "{count, plural, zero {أعيد تسمية فئات} one {أعيد تسمية فئة} two {أعيد تسمية فئتين} few {أعيد تسمية فئات} many {أعيد تسمية الفئات} other {أعيد تسمية الفئات}}",
+    "reparent_category": "{count, plural, zero {أنقل فئات} one {أنقل فئة} two {أنقل فئتين} few {أنقل فئات} many {أنقل الفئات} other {أنقل الفئات}}",
+    "move_products": "أوزّع المنتجات على الفئات",
+    "category_markup": "{count, plural, zero {أعدّل هوامش الفئات} one {أعدّل هامش الفئة} two {أعدّل هامش الفئتين} few {أعدّل هوامش الفئات} many {أعدّل هوامش الفئات} other {أعدّل هوامش الفئات}}",
+    "category_stock": "{count, plural, zero {أعدّل مخزون الفئات} one {أعدّل مخزون الفئة} two {أعدّل مخزون الفئتين} few {أعدّل مخزون الفئات} many {أعدّل مخزون الفئات} other {أعدّل مخزون الفئات}}",
+    "delete_categories": "أحذف الفئات"
   },
   "stages": {
     "data": "تحليل البيانات",

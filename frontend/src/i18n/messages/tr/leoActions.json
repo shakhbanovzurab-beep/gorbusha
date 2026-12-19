@@ -85,7 +85,15 @@
     "markup": "Kâr marjınız güncelleniyor",
     "categories": "Kategorileriniz inceleniyor",
     "edit_category": "Kategorileriniz güncelleniyor",
-    "delete_category": "Kategori siliniyor"
+    "delete_category": "{count, plural, one {Kategoriyi siliyorum} other {Kategorileri siliyorum}}",
+    "build_taxonomy": "Kategorileri oluşturup ürünleri yerleştiriyorum",
+    "create_category": "{count, plural, one {Kategori oluşturuyorum} other {Kategoriler oluşturuyorum}}",
+    "rename_category": "{count, plural, one {Kategoriyi yeniden adlandırıyorum} other {Kategorileri yeniden adlandırıyorum}}",
+    "reparent_category": "{count, plural, one {Kategoriyi taşıyorum} other {Kategorileri taşıyorum}}",
+    "move_products": "Ürünleri kategorilere yerleştiriyorum",
+    "category_markup": "{count, plural, one {Kategori kâr payını güncelliyorum} other {Kategorilerin kâr payını güncelliyorum}}",
+    "category_stock": "{count, plural, one {Kategori stoğunu güncelliyorum} other {Kategorilerin stoğunu güncelliyorum}}",
+    "delete_categories": "Kategorileri siliyorum"
   },
   "stages": {
     "data": "Veriler analiz ediliyor",

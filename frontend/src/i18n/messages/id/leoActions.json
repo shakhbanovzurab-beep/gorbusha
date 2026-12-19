@@ -85,7 +85,15 @@
     "markup": "Memperbarui markup Anda",
     "categories": "Meninjau kategori Anda",
     "edit_category": "Memperbarui kategori Anda",
-    "delete_category": "Menghapus kategori"
+    "delete_category": "{count, plural, other {Menghapus kategori}}",
+    "build_taxonomy": "Membuat kategori dan menempatkan produk",
+    "create_category": "{count, plural, other {Membuat kategori}}",
+    "rename_category": "{count, plural, other {Mengganti nama kategori}}",
+    "reparent_category": "{count, plural, other {Memindahkan kategori}}",
+    "move_products": "Menempatkan produk ke kategori",
+    "category_markup": "{count, plural, other {Memperbarui markup kategori}}",
+    "category_stock": "{count, plural, other {Memperbarui stok kategori}}",
+    "delete_categories": "Menghapus kategori"
   },
   "stages": {
     "data": "Menganalisis data",

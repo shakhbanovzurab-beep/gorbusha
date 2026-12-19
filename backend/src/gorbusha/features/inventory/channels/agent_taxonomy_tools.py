@@ -81,14 +81,14 @@ class _Taxonomy:
         if checked.issues:
             return ToolError(
                 ToolErrorCode.INVALID_ARGUMENTS,
-                {"fields": "rules", "problem": _path_problem(checked.issues[0])},
+                {"fields": "rules", "problem": _issues_problem(checked.issues)},
             )
         existing = await self._categories.list(org)
         issues = validate_existing(checked.paths, _existing_parents(existing))
         if issues:
             return ToolError(
                 ToolErrorCode.INVALID_ARGUMENTS,
-                {"fields": "rules", "problem": _existing_problem(issues[0])},
+                {"fields": "rules", "problem": _issues_problem(issues)},
             )
         try:
             goods = await self._products.assortment(org)
@@ -184,6 +184,22 @@ class _Taxonomy:
         except ValueError:
             return ToolResult.failed(ToolErrorCode.CONFLICT, fields="rules")
         return ToolResult(outcome)
+
+
+def _issues_problem(issues: Sequence[PathIssue | ExistingIssue]) -> str:
+    lines = [
+        _path_problem(issue) if isinstance(issue, PathIssue) else _existing_problem(issue)
+        for issue in issues[:6]
+    ]
+    more = len(issues) - len(lines)
+    if more > 0:
+        lines.append(f"and {more} more path problems")
+    return (
+        "Fix all listed category paths before calling again. Every path must have the same "
+        "single top-level name (for example 'Electronics'); the product's brand goes as the "
+        "second name; the third name is a unique product family different from the brand and "
+        "the first name. Problems: " + "; ".join(lines)
+    )
 
 
 def _path_problem(issue: PathIssue) -> str:

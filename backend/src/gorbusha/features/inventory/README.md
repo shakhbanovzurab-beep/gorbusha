@@ -82,9 +82,10 @@ creates/reuses categories and assigns all matched goods idempotently by effect k
 result reports created/reused counts, cumulative assigned/total, unmatched `SKU<TAB>name` lines
 of still-unfiled goods, `verified` and `changed` (false when a repeat changed nothing). Goods
 already in a valid three-level leaf stay filed, so a caller refines unmatched goods with later
-rules or overrides; invalid paths or existing-parent conflicts return an English `problem`
-naming the category and path to fix. `verified=true` marks the taxonomy task complete in Leo's
-progress state and stops the turn from counting further edits as progress. `inventory.edit`
+rules or overrides; invalid paths or existing-parent conflicts return one English `problem`
+listing all path problems to fix at once, with the shared top-level/brand/leaf rule restated.
+`verified=true` marks the taxonomy task complete in Leo's progress state and stops the turn
+from counting further edits as progress. `inventory.edit`
 accepts a category per good (empty clears it) and batches up to 100 goods, reports `changed=false`
 and `done=0` for values already in effect, and names missing change indices and
 `product_id`/`id` values in `not_found` errors; `inventory.add` files a manual item into a

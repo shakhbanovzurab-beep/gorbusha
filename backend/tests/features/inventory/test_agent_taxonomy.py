@@ -223,6 +223,24 @@ async def test_taxonomy_explains_duplicate_category_names(db: DatabaseAccess) ->
     assert shared.code is ToolErrorCode.INVALID_ARGUMENTS
     assert "one parent" in str(shared.params["problem"])
 
+    several = await taxonomy.plan(
+        BuildTaxonomy(
+            rules=[
+                TaxonomyRule(path=["Electronics", "iPad", "iPad"], keywords=["tablet"]),
+                TaxonomyRule(path=["Electronics", "iPhone", "Phone"], keywords=["phone"]),
+                TaxonomyRule(path=["Electronics", "Pixel", "Phone"], keywords=["pixel"]),
+            ]
+        ),
+        call,
+    )
+    assert isinstance(several, ToolError)
+    assert several.code is ToolErrorCode.INVALID_ARGUMENTS
+    problem = str(several.params["problem"])
+    assert problem.startswith("Fix all listed category paths")
+    assert "same single top-level name" in problem
+    assert "iPad" in problem
+    assert "Phone" in problem
+
 
 async def test_taxonomy_returns_unmatched_goods_and_accepts_an_override(
     db: DatabaseAccess,

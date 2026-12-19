@@ -85,7 +85,15 @@
     "markup": "Atualizando sua margem",
     "categories": "Revisando suas categorias",
     "edit_category": "Atualizando suas categorias",
-    "delete_category": "Excluindo uma categoria"
+    "delete_category": "{count, plural, one {Excluindo uma categoria} many {Excluindo categorias} other {Excluindo categorias}}",
+    "build_taxonomy": "Criando categorias e distribuindo produtos",
+    "create_category": "{count, plural, one {Criando uma categoria} many {Criando categorias} other {Criando categorias}}",
+    "rename_category": "{count, plural, one {Renomeando uma categoria} many {Renomeando categorias} other {Renomeando categorias}}",
+    "reparent_category": "{count, plural, one {Movendo uma categoria} many {Movendo categorias} other {Movendo categorias}}",
+    "move_products": "Distribuindo produtos por categoria",
+    "category_markup": "{count, plural, one {Atualizando a margem da categoria} many {Atualizando a margem das categorias} other {Atualizando a margem das categorias}}",
+    "category_stock": "{count, plural, one {Atualizando o estoque da categoria} many {Atualizando o estoque das categorias} other {Atualizando o estoque das categorias}}",
+    "delete_categories": "Excluindo categorias"
   },
   "stages": {
     "data": "Analisando dados",

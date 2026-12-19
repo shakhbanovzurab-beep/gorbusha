@@ -85,7 +85,15 @@
     "markup": "Je opslag wordt bijgewerkt",
     "categories": "Je categorieën worden bekeken",
     "edit_category": "Je categorieën worden bijgewerkt",
-    "delete_category": "Categorie wordt verwijderd"
+    "delete_category": "{count, plural, one {Categorie wordt verwijderd} other {Categorieën worden verwijderd}}",
+    "build_taxonomy": "Categorieën maken en producten indelen",
+    "create_category": "{count, plural, one {Categorie wordt aangemaakt} other {Categorieën worden aangemaakt}}",
+    "rename_category": "{count, plural, one {Naam van categorie wordt gewijzigd} other {Namen van categorieën worden gewijzigd}}",
+    "reparent_category": "{count, plural, one {Categorie wordt verplaatst} other {Categorieën worden verplaatst}}",
+    "move_products": "Producten worden in categorieën ingedeeld",
+    "category_markup": "{count, plural, one {Categorie-opslag wordt bijgewerkt} other {Opslag van categorieën wordt bijgewerkt}}",
+    "category_stock": "{count, plural, one {Categorievoorraad wordt bijgewerkt} other {Voorraad van categorieën wordt bijgewerkt}}",
+    "delete_categories": "Categorieën worden verwijderd"
   },
   "stages": {
     "data": "Gegevens analyseren",

@@ -85,7 +85,15 @@
     "markup": "Je modifie votre marge",
     "categories": "Je consulte vos catégories",
     "edit_category": "Je modifie vos catégories",
-    "delete_category": "Je supprime une catégorie"
+    "delete_category": "{count, plural, one {Je supprime une catégorie} many {Je supprime des catégories} other {Je supprime des catégories}}",
+    "build_taxonomy": "Je crée des catégories et classe les produits",
+    "create_category": "{count, plural, one {Je crée une catégorie} many {Je crée des catégories} other {Je crée des catégories}}",
+    "rename_category": "{count, plural, one {Je renomme une catégorie} many {Je renomme des catégories} other {Je renomme des catégories}}",
+    "reparent_category": "{count, plural, one {Je déplace une catégorie} many {Je déplace des catégories} other {Je déplace des catégories}}",
+    "move_products": "Je classe les produits par catégorie",
+    "category_markup": "{count, plural, one {Je modifie la marge de la catégorie} many {Je modifie la marge des catégories} other {Je modifie la marge des catégories}}",
+    "category_stock": "{count, plural, one {Je modifie le stock de la catégorie} many {Je modifie le stock des catégories} other {Je modifie le stock des catégories}}",
+    "delete_categories": "Je supprime des catégories"
   },
   "stages": {
     "data": "Analyse des données",

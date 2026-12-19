@@ -85,7 +85,15 @@
     "markup": "Dein Aufschlag wird geändert",
     "categories": "Deine Kategorien werden geprüft",
     "edit_category": "Deine Kategorien werden geändert",
-    "delete_category": "Kategorie wird gelöscht"
+    "delete_category": "{count, plural, one {Kategorie wird gelöscht} other {Kategorien werden gelöscht}}",
+    "build_taxonomy": "Kategorien erstellen und Waren zuordnen",
+    "create_category": "{count, plural, one {Kategorie wird erstellt} other {Kategorien werden erstellt}}",
+    "rename_category": "{count, plural, one {Kategorie wird umbenannt} other {Kategorien werden umbenannt}}",
+    "reparent_category": "{count, plural, one {Kategorie wird verschoben} other {Kategorien werden verschoben}}",
+    "move_products": "Waren werden Kategorien zugeordnet",
+    "category_markup": "{count, plural, one {Kategorie-Aufschlag wird geändert} other {Kategorie-Aufschläge werden geändert}}",
+    "category_stock": "{count, plural, one {Kategoriebestand wird geändert} other {Kategoriebestände werden geändert}}",
+    "delete_categories": "Kategorien werden gelöscht"
   },
   "stages": {
     "data": "Daten werden analysiert",

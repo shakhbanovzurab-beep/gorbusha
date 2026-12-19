@@ -161,6 +161,7 @@ async def test_category_writes_validate_names_conflicts_and_the_store_account(
     assert refusal_code(gone) is ToolErrorCode.NOT_FOUND
     assert CATEGORY.reversibility is Reversibility.REVERSIBLE
     assert DELETE_CATEGORY.reversibility is Reversibility.IRREVERSIBLE
+    assert (CATEGORY.step_detail, DELETE_CATEGORY.step_detail) == ("action", "name")
 
     supplier, supplier_user = await account(db, "supplier")
     forbidden_read = await tools.read("inventory.categories").run(

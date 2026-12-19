@@ -104,9 +104,9 @@ TAXONOMY: Final = ToolSpec(
         "parent, and the three names in a path differ. Existing filed goods stay filed: if "
         "verified=false, use unmatched_text (only unfiled goods) to add rules/overrides in "
         "another call. Up to 200 rules and 500 overrides. Use this instead of many "
-        "edit_category/edit calls; on an error, fix the named category or path. When "
-        "verified=true the taxonomy task is complete: answer the person now and do not keep "
-        "editing categories or goods."
+        "edit_category/edit calls; on an error, fix every listed category path problem before "
+        "calling again. When verified=true the taxonomy task is complete: answer the person "
+        "now and do not keep editing categories or goods."
     ),
     input=BuildTaxonomy,
     output=TaxonomyBuilt,

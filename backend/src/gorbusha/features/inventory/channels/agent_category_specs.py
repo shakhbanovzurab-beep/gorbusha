@@ -181,6 +181,7 @@ CATEGORY: Final = ToolSpec(
     timeout=timedelta(seconds=60),
     previews=(CATEGORY_WORDING,),
     changed_field="changed",
+    step_detail="action",
 )
 DELETE_CATEGORY: Final = ToolSpec(
     name="inventory.delete_category",
@@ -199,4 +200,5 @@ DELETE_CATEGORY: Final = ToolSpec(
     timeout=timedelta(seconds=60),
     previews=(DELETE_WORDING, DELETE_CATEGORIES_WORDING),
     changed_field="changed",
+    step_detail="name",
 )

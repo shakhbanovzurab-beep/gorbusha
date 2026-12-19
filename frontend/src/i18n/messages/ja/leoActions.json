@@ -85,7 +85,15 @@
     "markup": "マークアップを更新しています",
     "categories": "カテゴリを確認しています",
     "edit_category": "カテゴリを更新しています",
-    "delete_category": "カテゴリを削除しています"
+    "delete_category": "{count, plural, other {カテゴリを削除しています}}",
+    "build_taxonomy": "カテゴリを作成して商品を分類しています",
+    "create_category": "{count, plural, other {カテゴリを作成しています}}",
+    "rename_category": "{count, plural, other {カテゴリ名を変更しています}}",
+    "reparent_category": "{count, plural, other {カテゴリを移動しています}}",
+    "move_products": "商品をカテゴリに分類しています",
+    "category_markup": "{count, plural, other {カテゴリの値入率を更新しています}}",
+    "category_stock": "{count, plural, other {カテゴリの在庫を更新しています}}",
+    "delete_categories": "カテゴリを削除しています"
   },
   "stages": {
     "data": "データを分析中",

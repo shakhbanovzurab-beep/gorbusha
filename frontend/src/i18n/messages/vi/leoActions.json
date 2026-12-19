@@ -85,7 +85,15 @@
     "markup": "Đang cập nhật mức lợi nhuận",
     "categories": "Đang xem danh mục của bạn",
     "edit_category": "Đang cập nhật danh mục của bạn",
-    "delete_category": "Đang xóa danh mục"
+    "delete_category": "{count, plural, other {Đang xóa danh mục}}",
+    "build_taxonomy": "Đang tạo danh mục và phân loại hàng hóa",
+    "create_category": "{count, plural, other {Đang tạo danh mục}}",
+    "rename_category": "{count, plural, other {Đang đổi tên danh mục}}",
+    "reparent_category": "{count, plural, other {Đang di chuyển danh mục}}",
+    "move_products": "Đang phân loại hàng hóa theo danh mục",
+    "category_markup": "{count, plural, other {Đang cập nhật mức cộng giá danh mục}}",
+    "category_stock": "{count, plural, other {Đang cập nhật tồn kho danh mục}}",
+    "delete_categories": "Đang xóa danh mục"
   },
   "stages": {
     "data": "Đang phân tích dữ liệu",
