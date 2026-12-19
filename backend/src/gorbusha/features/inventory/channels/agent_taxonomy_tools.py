@@ -41,8 +41,7 @@ from gorbusha.features.inventory.channels.agent_taxonomy_words import TAXONOMY_W
 _PATH_SHAPE_ERROR: Final = {
     "fields": "rules",
     "problem": (
-        "every path needs exactly three non-empty distinct names up to 120 characters; use one "
-        "shared top category and brands as middle names (e.g. Electronics > Apple > iPhone)"
+        "every path needs exactly three non-empty names up to 120 characters (top, middle, leaf)"
     ),
 }
 
@@ -186,7 +185,7 @@ def _path_problem(issue: PathIssue) -> str:
     if issue.kind == "repeated":
         return (
             f"category name '{issue.name}' is repeated in path '{shown}'; the three names in a "
-            "path must be different"
+            "path must be different — rename the leaf (e.g. add 'phones' or use 'Other')"
         )
     current = " > ".join(issue.parent) or "top level"
     previous = " > ".join(issue.other_parent) or "top level"

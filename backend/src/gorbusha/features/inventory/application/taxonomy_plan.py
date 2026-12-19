@@ -60,8 +60,6 @@ def clean_path(raw: Sequence[object]) -> Path | None:
     names = [str(part).strip() for part in raw]
     if any(not name or len(name) > MAX_NAME for name in names):
         return None
-    if len({name.casefold() for name in names}) != 3:
-        return None
     return names[0], names[1], names[2]
 
 

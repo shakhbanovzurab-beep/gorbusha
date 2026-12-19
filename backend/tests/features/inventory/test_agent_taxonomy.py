@@ -203,7 +203,8 @@ async def test_taxonomy_explains_duplicate_category_names(db: DatabaseAccess) ->
     )
     assert isinstance(repeated, ToolError)
     assert repeated.code is ToolErrorCode.INVALID_ARGUMENTS
-    assert "distinct" in str(repeated.params["problem"])
+    assert "repeated" in str(repeated.params["problem"])
+    assert "Honor" in str(repeated.params["problem"])
 
     shared = await taxonomy.plan(
         BuildTaxonomy(
