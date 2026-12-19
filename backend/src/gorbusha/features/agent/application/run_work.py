@@ -133,7 +133,6 @@ class RunWork:
     token: str = field(default_factory=lambda: boundary(secrets.token_bytes(BOUNDARY_BYTES)))
     offer: TurnOffer | None = None
     taint: Taint = Taint.NONE
-    # Метки обёрнутого текста, который прочёл ход: из них карточка называет, по чему готовилась.
     taint_sources: list[str] = field(default_factory=list)
     # Предложенная запись: ход встаёт на паузу до решения человека.
     proposed: UUID | None = None
@@ -160,7 +159,8 @@ class RunWork:
     # Controlled Determinism: условия хода и последовательность выбранных инструментов.
     determinism: dict[str, JsonValue] = field(default_factory=dict)
     tool_sequence: list[str] = field(default_factory=list)
-    # Пространства человека с именами: читаются при первом источнике, один раз за ход.
+    # Ссылки результатов, сохранённых при сжатии: ход не хранит их повторно.
+    result_refs: dict[str, str] = field(default_factory=dict)
     spaces: dict[UUID, str] | None = None
     spaces_read: asyncio.Lock = field(default_factory=asyncio.Lock)
     # Отпечатки уже вызванных инструментов с точными аргументами: один ход не повторяет их.

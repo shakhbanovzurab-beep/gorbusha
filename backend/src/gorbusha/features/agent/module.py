@@ -157,8 +157,8 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             routing, tools, RunTelemetry(metrics, tracer),
             AttachmentReader(transactions, (services.objects, DocumentReader(), pages)),
             RunProgressStore(transactions), ports=ports,
-        ),
-        services.tasks,
+            context_tokens=services.settings.ai_guards.ai_max_context_tokens,
+        ), services.tasks,
     )  # fmt: skip
     starter = TurnStarter(
         TurnParts(

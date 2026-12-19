@@ -9,7 +9,7 @@ the result is refused and nothing it may hold is paged out again (re-asking the 
 what they may read now). A ref that is not the person's, or older than 30 days, is not found.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Final
@@ -56,19 +56,30 @@ class ResultPages:
 
     async def keep(self, context: ToolContext, tool: str, payload: str) -> UUID:
         """Store a whole result with the person's workspaces now; its ref."""
+        ids = await self.keep_many(context, ((tool, payload),))
+        return ids[0]
+
+    async def keep_many(
+        self, context: ToolContext, items: Sequence[tuple[str, str]]
+    ) -> tuple[UUID, ...]:
+        """Store several whole results in one transaction with the person's workspaces now."""
+        if not items:
+            return ()
         user_id = person(context)
-        result_id = new_id()
+        result_ids = tuple(new_id() for _ in items)
+        now = self._clock()
         async with self._transactions.begin(context.scope) as session:
             memberships = await self._ports.get(MEMBERSHIP_READER).active(session, user_id)
-            spaces = frozenset(membership.org_id for membership in memberships)
-            session.add(
+            spaces = sorted(frozenset(membership.org_id for membership in memberships))
+            session.add_all(
                 RESULT(
-                    id=result_id, created_at=self._clock(), user_id=user_id,
+                    id=result_id, created_at=now, user_id=user_id,
                     run_id=context.run_id, tool_name=tool, payload={"json": payload},
-                    spaces=sorted(spaces), tokens=estimate_tokens(payload),
+                    spaces=spaces, tokens=estimate_tokens(payload),
                 )
+                for result_id, (tool, payload) in zip(result_ids, items, strict=True)
             )  # fmt: skip
-        return result_id
+        return result_ids
 
     async def page(self, context: ToolContext, ref: str, cursor: int) -> ResultPage | ToolErrorCode:
         """A page of the person's result; `not_found` for a ref that is not theirs or too old,

@@ -63,3 +63,5 @@ class EngineParts:
     pace: Pace = DEFAULT_PACE
     # Порты срезов: судья подсказок в тексте (decisions' `content.injection`), когда привязан.
     ports: PortDirectory | None = None
+    # Предел входа модели из настроек: сжатие контекста хода держится ниже него.
+    context_tokens: int = 32_000

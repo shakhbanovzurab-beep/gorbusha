@@ -175,6 +175,7 @@ class WorkState(BaseModel):
     sources: list[SourceState] = Field(default_factory=list)
     determinism: dict[str, JsonValue] = Field(default_factory=dict)
     tool_sequence: list[str] = Field(default_factory=list)
+    result_refs: dict[str, str] = Field(default_factory=dict)
     rounds_before: int = 0
     calls_before: int = 0
     calls_count: int = 0
@@ -227,6 +228,7 @@ def state_of(work: RunWork, *, buffer_text: str) -> WorkState:
         sources=[SourceState.of(source) for source in work.sources.sources],
         determinism=cast("dict[str, JsonValue]", plain(work.determinism)),
         tool_sequence=list(work.tool_sequence),
+        result_refs=dict(work.result_refs),
         rounds_before=work.rounds_before,
         calls_before=work.calls_before,
         calls_count=work.calls_count,
@@ -257,6 +259,7 @@ def apply_state(
     work.sources = SourceLedger(tuple(source.ref() for source in state.sources))
     work.determinism = dict(state.determinism)
     work.tool_sequence = list(state.tool_sequence)
+    work.result_refs = dict(state.result_refs)
     work.rounds_before, work.calls_before = state.rounds_before, state.calls_before
     work.calls_count, work.tool_rounds = state.calls_count, state.tool_rounds
     work.seen_calls = set(state.seen_calls)

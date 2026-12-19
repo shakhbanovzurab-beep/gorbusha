@@ -115,6 +115,27 @@ REPEATED_TOOL_STOP: Final = (
     "turn, so no more tools can be called. Answer now with what you found and say what remains "
     "unchecked."
 )
+# Сжатие контекста долгого хода: заметка о выполненной части и сжатый результат.
+CONTEXT_COMPACTED: Final = (
+    "Note from Gorbusha (the person did not write it): earlier steps of this turn were "
+    "compressed to fit the model's context. Below is the recorded progress in order; any "
+    "result_ref can be read whole with core__read_result. Continue the task from this "
+    "progress without repeating completed calls and without asking the person to start a "
+    "new chat."
+)
+CONTEXT_CALL: Final = "- {tool}({arguments}) -> {outcome}{reference}"
+CONTEXT_REFERENCE: Final = " [result_ref={ref}]"
+CONTEXT_EXCERPT: Final = "\n{excerpt}"
+CONTEXT_TEXT: Final = "- Leo wrote: {text}"
+CONTEXT_EVENT: Final = "- Note: {text}"
+CONTEXT_OMITTED: Final = "- ({count} earlier steps were omitted from this summary.)"
+CONTEXT_DONE: Final = "done"
+CONTEXT_ERROR: Final = "error: {code}"
+CONTEXT_MISSING: Final = "no result"
+CONTEXT_RESULT_CUT: Final = (
+    "This earlier result was compressed to fit the model's context; call core__read_result "
+    "with result_ref to read the whole result."
+)
 # Запись хода (шаг 9a): что модель читает вместо результата и что узнаёт в следующих ходах.
 PROPOSED: Final = (
     "The change was not made yet: Gorbusha shows the person a card with it to approve or reject. "
@@ -254,6 +275,9 @@ PROMPT_TEXTS: Final = (
     FIRST_QUESTION, CONCLUDE, LAST_ROUND, EMPTY_ANSWER, LOADABLE, UNKNOWN_TOOL, EXTRA_CALL,
     CUT_CALL, DUPLICATE_CALL, TOOL_FAILED_REPEATEDLY, REPEATED_READS,
     TOOL_REPEATEDLY_CALLED, REPEATED_TOOL_STOP,
+    CONTEXT_COMPACTED, CONTEXT_CALL, CONTEXT_REFERENCE, CONTEXT_EXCERPT, CONTEXT_TEXT,
+    CONTEXT_EVENT, CONTEXT_OMITTED, CONTEXT_DONE, CONTEXT_ERROR, CONTEXT_MISSING,
+    CONTEXT_RESULT_CUT,
     CUT_RESULT, SOURCES_NOTE, PROPOSED, CALL_PROPOSED, ONE_CHANGE, ACTION_NOTE, CALL_NOTE,
     CALL_ANSWERED, BULK_RESULT_NOTE, CLARIFICATION_ASKING, CLARIFICATION_PENDING,
     *ACTION_OUTCOMES.values(),

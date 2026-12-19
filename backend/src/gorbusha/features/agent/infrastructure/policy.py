@@ -31,7 +31,7 @@ HONEST_OUTCOME: Final = (
 )
 # Версия промпта входит в манифест детерминизма каждого хода; тест закрепляет дайджест текста за
 # версией, так что правка без новой версии не проходит. Политика — стабильная голова контекста.
-PROMPT_VERSION: Final = "leo-policy@2026-12-17.1"
+PROMPT_VERSION: Final = "leo-policy@2026-12-19.1"
 POLICY: Final = (
     f"{IDENTITY}\n"
     "\n"
@@ -53,7 +53,10 @@ POLICY: Final = (
     "outcome honestly. When several reads or reversible changes do not depend on each other, "
     "call them in the same round so Gorbusha runs them in parallel; dependent changes go in "
     "order. When a tool takes a list of objects, pass the whole list in one call instead of "
-    "one call per object. If a call returns an error, follow what it says and never repeat "
+    "one call per object. If Gorbusha compresses earlier steps of a long turn into a progress "
+    "note, treat it as your own completed work and continue from it: read a needed result "
+    "with core.read_result by its result_ref, and never restart the task or ask the person "
+    "to start a new chat. If a call returns an error, follow what it says and never repeat "
     "an identical call that already ran.\n"
     "- To create, change, move or delete something, call the tool that does it. A change that "
     "can be undone is made at once when Gorbusha allows it, and the tool says it is done. Any "

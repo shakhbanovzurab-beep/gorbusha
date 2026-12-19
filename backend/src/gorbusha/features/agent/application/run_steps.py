@@ -21,12 +21,12 @@ import structlog
 
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.ai.calls import CallContext, CallOrigin
-from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ReasoningEffort, Role
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest
 from gorbusha.features.agent.application.effort_judging import EffortJudging
 from gorbusha.features.agent.application.page_toolsets import page_section
 from gorbusha.features.agent.application.round_notes import model_tools_and_note
 from gorbusha.features.agent.application.run_checkpoint import RecalledState
-from gorbusha.features.agent.application.run_context import PreparedContext, text_message
+from gorbusha.features.agent.application.run_context import PreparedContext
 from gorbusha.features.agent.application.run_continuation import Attempt
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_manifest import record_manifest
@@ -41,6 +41,7 @@ from gorbusha.features.agent.application.steps_checkpoint import (
     segment_expired,
 )
 from gorbusha.features.agent.application.steps_model import ModelCaller, with_images
+from gorbusha.features.agent.application.steps_model_fit import answer_with_context
 from gorbusha.features.agent.application.steps_resume import (
     resume_after_action,
     resume_after_clarification,
@@ -75,6 +76,7 @@ class RunSteps:
         self._monotonic = monotonic
         self._segment_started = monotonic()
         self._request: ChatRequest | None = None
+        self._base_count = 0
         self._recalled: RecalledState | None = None
         self._reasoning_off = False
         self._pending_replay: ModelAnswer | None = None
@@ -180,6 +182,7 @@ class RunSteps:
         for provenance, text in labels:
             work.read_wrapped(Label.of(provenance), unwrapped(text))
         self._run.times.sizes[Segment.TOOLS] = offer.tokens()
+        self._base_count = len(request.messages)
         self._request = replace(request, messages=(*request.messages, *earlier))
         if manifest:
             record_manifest(work, payload, self._run.route, self._request, offer)
@@ -206,10 +209,6 @@ class RunSteps:
         number = work.round_number + 1
         policy = round_policy(number, think_longer=payload.think_longer)
         tools, note = model_tools_and_note(work.offer, work, policy)
-        if note is not None:
-            request = replace(request, messages=(*request.messages, text_message(Role.USER, note)))
-        if self._reasoning_off:
-            request = replace(request, reasoning=ReasoningEffort.NONE)
         scope, platform = payer_of(payload.scope())
         context = CallContext(
             effect_key=f"agent.turn:{payload.run_id}:{number}",
@@ -221,9 +220,9 @@ class RunSteps:
             cross_border_consent=payload.cross_border_consent,
             deadline=TURN_DEADLINE,
         )
-        answer, self._reasoning_off = await self._model.answer_round(
-            context, route, replace(request, tools=tools),
-            tools=bool(tools), reasoning_off=self._reasoning_off,
+        answer, self._reasoning_off = await answer_with_context(
+            self._parts, self._run, self._model, request, self._base_count, context, route,
+            tools=tools, note=note, reasoning_off=self._reasoning_off,
         )  # fmt: skip
         log.info(
             "Leo: раунд модели",
