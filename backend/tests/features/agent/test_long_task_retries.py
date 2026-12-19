@@ -24,7 +24,7 @@ def probe_tools() -> ProbeTools:
     return ProbeTools(reversible=True)
 
 
-async def test_a_write_that_fails_twice_in_a_row_is_not_proposed_again(
+async def test_a_write_that_keeps_failing_can_be_tried_again_and_is_explained(
     action_bench: ActionBench,
 ) -> None:
     turns, person = action_bench.turns, uuid.uuid4()
@@ -43,8 +43,8 @@ async def test_a_write_that_fails_twice_in_a_row_is_not_proposed_again(
         "SELECT status FROM agent_actions WHERE user_id = %s ORDER BY created_at", person
     )
 
-    assert [action["status"] for action in actions] == ["failed", "failed"]
-    assert "tool_failed_repeatedly" in text_of(turns.model.calls[3].messages[-1])
+    assert [action["status"] for action in actions] == ["failed", "failed", "failed"]
+    assert "failed" in "\n".join(text_of(message) for message in turns.model.calls[3].messages)
     assert events[-1][0] == "run.completed"
 
 

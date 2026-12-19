@@ -39,6 +39,7 @@ from gorbusha.features.agent.domain.run_compaction import (
     FORCED_KEEP_UNITS,
     FORCED_REDUCTIONS,
     FORCED_SHARES,
+    MESSAGE_OVERHEAD,
     PROACTIVE_SHARE,
     Unit,
     compressed_result,
@@ -145,7 +146,11 @@ async def _compact_runtime(
         replace(entry, reference=real_ref(entry.reference, mapping)) for entry in entries
     )
     kept_tokens = sum(message_tokens(message) for message in messages)
-    note = build_progress_note(resolved, max(budget - kept_tokens, 0)) if resolved else None
+    note = (
+        build_progress_note(resolved, max(budget - kept_tokens - MESSAGE_OVERHEAD, 0))
+        if resolved
+        else None
+    )
     fitted: list[ChatMessage] = []
     if note is not None:
         fitted.append(ChatMessage(Role.USER, (TextPart(note),)))
@@ -165,9 +170,9 @@ def _fit_loop(  # noqa: PLR0913, PLR0917 — параметры одного п�
     count = 0
     while True:
         kept_tokens = units_tokens([unit for _, unit in kept])
-        note_budget = max(budget - kept_tokens, 0)
+        note_budget = max(budget - kept_tokens - MESSAGE_OVERHEAD, 0)
         note = build_progress_note(tuple(entries), note_budget) if entries else None
-        note_tokens = estimate_tokens(note) if note is not None else 0
+        note_tokens = MESSAGE_OVERHEAD + estimate_tokens(note) if note is not None else 0
         if note_tokens + kept_tokens <= budget and (not entries or note is not None):
             return count
         changed = shrink_units(plan, kept, ops, shrunk, shrink_budget)

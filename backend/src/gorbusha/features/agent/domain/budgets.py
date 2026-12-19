@@ -1,12 +1,12 @@
-"""How much a run may read and how long it may go on (Leo §7.3, §8.3; ADR 0031).
+"""How much a run may read and how long it may go on (Leo §7.3, §8.3; ADR 0031, ADR 0104).
 
 The model's input is split into eight segments with hard caps, ordered from the most static
 to the most volatile so the provider's prefix cache covers as much as possible; time and the
-surface go last. A round may call at most eight tools; after the fourth round the model is
-asked to conclude, and the tenth has no tools — a turn the person asked to think longer has
-twice the rounds. A tool result over its budget enters the
-context as a digest; the rest is paged with `read_result`. Token counts here are estimates
-for budgeting — the provider reports the real ones — and never depend on the text's language.
+surface go last. A tool result over its budget enters the context as a digest; the rest is
+paged with `read_result`. There is no call, page or round ceiling: the model works until it
+answers, pauses on a card or a clarifying question, is stopped, or hits a real platform limit
+such as spend or a per-call timeout. Token counts here are estimates for budgeting — the
+provider reports the real ones — and never depend on the text's language.
 """
 
 import math
@@ -16,16 +16,8 @@ from enum import StrEnum
 from typing import Final
 
 SOFT_ROUNDS: Final = 4
-# Предохранитель от бесконечного цикла, а не рабочий предел длинной задачи: ход может
-# идти сотнями раундов и сегментов, пока модель не закончит.
-HARD_ROUNDS: Final = 100
-# «Думать дольше»: вдвое больше раундов до просьбы закончить и до раунда без инструментов.
+# «Думать дольше»: вдвое позже напоминание о продолжении этапов, без жёсткого потолка.
 DEEP_SOFT_ROUNDS: Final = 2 * SOFT_ROUNDS
-DEEP_HARD_ROUNDS: Final = 2 * HARD_ROUNDS
-CALLS_PER_ROUND: Final = 8
-# A tool that failed this many times in a row in one run is not called again: the model gets
-# a refusal to keep it from turning a broken dependency into a storm of retries.
-FAILED_CALLS_PER_TOOL: Final = 2
 # Доля сегмента недавних сообщений, после которой фон сворачивает старые ходы в сводку.
 COMPACTION_SHARE: Final = 0.7
 # Байт UTF-8 на токен: латиница ≈ 3–4 символа на токен, кириллица ≈ 2, CJK ≈ 1 — с запасом.
@@ -65,23 +57,20 @@ def estimate_tokens(text: str) -> int:
 
 @dataclass(frozen=True, slots=True)
 class RoundPolicy:
-    """What the model may do in a round."""
+    """What the model is told in a round: only a reminder to continue after many rounds."""
 
-    tools: bool
-    # Попросить модель закончить: раунды сверх мягкого предела.
+    # Напомнить модели продолжать этапы и батчить вызовы: раунды сверх мягкого ориентира.
     conclude: bool
 
 
 def round_policy(round_number: int, *, think_longer: bool = False) -> RoundPolicy:
-    """Rounds count from 1: from the fifth Leo is reminded to stay on task; the hundredth
-    (two hundredth to think longer) is the last safety ceiling without tools."""
+    """Rounds count from 1: after the fourth Leo is reminded to continue the remaining stages
+    without stopping; there is no hard round ceiling."""
     if round_number < 1:
         message = "раунды считаются с первого"
         raise ValueError(message)
-    soft, hard = (
-        (DEEP_SOFT_ROUNDS, DEEP_HARD_ROUNDS) if think_longer else (SOFT_ROUNDS, HARD_ROUNDS)
-    )
-    return RoundPolicy(tools=round_number < hard, conclude=round_number > soft)
+    soft = DEEP_SOFT_ROUNDS if think_longer else SOFT_ROUNDS
+    return RoundPolicy(conclude=round_number > soft)
 
 
 def recent_window(newest_first: Sequence[int], cap: int = SEGMENT_CAPS[Segment.RECENT]) -> int:

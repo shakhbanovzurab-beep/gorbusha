@@ -10,7 +10,6 @@ from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
 from gorbusha.features.agent.domain.budgets import (
-    HARD_ROUNDS,
     SOFT_ROUNDS,
     estimate_tokens,
     needs_compaction,
@@ -69,11 +68,10 @@ def test_a_token_estimate_never_shrinks_when_text_grows(head: str, tail: str) ->
     assert estimate_tokens(head + tail) <= estimate_tokens(head) + estimate_tokens(tail) + 1
 
 
-def test_rounds_ask_to_conclude_after_the_fourth_and_end_tools_at_the_hard_limit() -> None:
+def test_rounds_remind_about_unfinished_stages_without_a_hard_ceiling() -> None:
     assert round_policy(SOFT_ROUNDS).conclude is False
     assert round_policy(SOFT_ROUNDS + 1).conclude is True
-    assert round_policy(HARD_ROUNDS - 1).tools is True
-    assert round_policy(HARD_ROUNDS).tools is False
+    assert round_policy(10_000).conclude is True
 
 
 @given(st.lists(st.integers(min_value=0, max_value=3_000), max_size=40))

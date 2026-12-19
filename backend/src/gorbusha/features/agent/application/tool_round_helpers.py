@@ -14,8 +14,7 @@ from gorbusha.features.agent.application.tool_answers import named, refusal_cont
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.application.tool_registry import waits_for_card
 from gorbusha.features.agent.application.write_round import WriteOrder, WriteRound
-from gorbusha.features.agent.domain.budgets import CALLS_PER_ROUND
-from gorbusha.features.agent.infrastructure.prompts import CUT_CALL, EXTRA_CALL, UNKNOWN_TOOL
+from gorbusha.features.agent.infrastructure.prompts import CUT_CALL, UNKNOWN_TOOL
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -38,12 +37,10 @@ def card_indices_of(
 
 
 def refusals_of(offer: TurnOffer, calls: tuple[ToolCall, ...], *, cut: bool) -> dict[int, str]:
-    """Calls refused before running: over the round cap, unknown, or cut by a length limit."""
+    """Calls refused before running: unknown, or cut by a length limit."""
     refusals: dict[int, str] = {}
     for index, call in enumerate(calls):
-        if index >= CALLS_PER_ROUND:
-            refusals[index] = refusal_content("too_many_calls", EXTRA_CALL)
-        elif offer.tool(call.name) is None:
+        if offer.tool(call.name) is None:
             refusals[index] = refusal_content("unknown_tool", UNKNOWN_TOOL)
         elif cut and index == len(calls) - 1:
             refusals[index] = refusal_content("cut_call", CUT_CALL)

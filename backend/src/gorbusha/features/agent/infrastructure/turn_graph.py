@@ -10,9 +10,9 @@ database with what became of the action, and the model writes the epilogue (Leo 
 state holds references only: the turn's terms, whether the last round called tools or was cut,
 and the action it waits for; the conversation stays with the run's steps. What each node does
 is ours and comes in as the run's steps: the context we build, the model call through the
-provider port — which decides what each round may call, so the tenth has no tools and the loop
-always ends — and the calls we run. Nothing of LangGraph's ready agents, tool nodes, model
-clients, savers or memory is used. The graph is compiled once per process with our saver, which
+provider port — the round always offers its tools, with no hard round ceiling — and the calls
+we run. Nothing of LangGraph's ready agents, tool nodes, model clients, savers or memory is
+used. The graph is compiled once per process with our saver, which
 keeps each step's checkpoint in the background of the next (`durability="async"`), so the
 frame costs the turn no wait.
 """
@@ -30,14 +30,13 @@ from pydantic import JsonValue
 
 from gorbusha.core.ai.requests import ToolCall
 from gorbusha.core.ai.results import Usage
-from gorbusha.features.agent.domain.budgets import DEEP_HARD_ROUNDS
 from gorbusha.features.agent.domain.pauses import PauseKind, PauseRef
 
 # Причина остановки модели, после которой ответ обрезан пределом токенов.
 LENGTH_FINISH: Final = "length"
-# Узлов за ход не больше: контекст, по модели, инструментам и одобрению на раунд — с запасом.
-# Предел шагов графа — по самому длинному ходу, «Думать дольше»; раунды обрезает round_policy.
-STEPS_LIMIT: Final = 3 * DEEP_HARD_ROUNDS + 4
+# Технический предохранитель LangGraph, а не рабочий потолок: ход продолжается сегментами,
+# пока модель не ответит, не встанет на карточку или уточнение, или его не остановят.
+STEPS_LIMIT: Final = 1_000_000
 # Ключ LangGraph, под которым кадр отдаёт прерывания, на которых он встал.
 INTERRUPTS: Final = "__interrupt__"
 

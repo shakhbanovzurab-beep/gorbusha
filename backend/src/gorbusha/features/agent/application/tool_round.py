@@ -26,7 +26,7 @@ from gorbusha.core.agent_tools.arguments import parse_arguments
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode, ToolResult
-from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
+from gorbusha.core.agent_tools.spec import ToolEffect
 from gorbusha.core.ai.requests import ChatMessage, ToolCall
 from gorbusha.features.agent.application.action_proposal import ActionProposer
 from gorbusha.features.agent.application.clarifications import Clarifications
@@ -37,8 +37,6 @@ from gorbusha.features.agent.application.tool_answers import (
     duplicate_content,
     error_content,
     step_detail,
-    tool_failed_repeatedly,
-    tool_repeated_too_often,
 )
 from gorbusha.features.agent.application.tool_artifacts import artifact_of
 from gorbusha.features.agent.application.tool_clarification import (
@@ -60,7 +58,7 @@ from gorbusha.features.agent.application.tool_round_helpers import (
 )
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.application.write_round import WriteRound
-from gorbusha.features.agent.domain.budgets import FAILED_CALLS_PER_TOOL, estimate_tokens
+from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.call_keys import call_fingerprint
 from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
@@ -176,13 +174,10 @@ class ToolRound:
             invalid = ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "name"})
             return CallAnswer(call.call_id, spec.name, error_content(invalid))
         fingerprint = call_fingerprint(spec.name, arguments.model_dump(mode="json"))
-        if self._work.failure_streak(spec.name) >= FAILED_CALLS_PER_TOOL:
-            log.info("Leo: инструмент уже падал подряд, повтор отклонён", tool=spec.name)
-            return CallAnswer(call.call_id, spec.name, tool_failed_repeatedly())
         read_toolset = spec.toolset if spec.effect is ToolEffect.READ else None
-        refusal, guarded = await self._claim_read(spec, fingerprint, read_toolset)
-        if refusal is not None:
-            return CallAnswer(call.call_id, spec.name, refusal)
+        if not await self._work.reserve_call(fingerprint, read_toolset=read_toolset):
+            log.info("Leo: повторный вызов инструмента отклонён", tool=spec.name)
+            return CallAnswer(call.call_id, spec.name, duplicate_content())
         seq = self._work.open_step()
         opened: dict[str, JsonValue] = {"id": f"step-{seq}", "seq": seq, "activity": spec.name}
         detail = step_detail(spec, arguments)
@@ -195,8 +190,6 @@ class ToolRound:
             offer.called(offered)
             read = await self._reader.read(offer, offered, result, context)
             outcome = OK if result.error is None else result.error.code.value
-            if guarded and await self._work.reads.end(spec.name, succeeded=outcome == OK):
-                log.info("Leo: инструмент вызывается слишком часто", tool=spec.name)
             span.set_attribute("tool.outcome", outcome)
             span.set_attribute("tool.result_tokens", estimate_tokens(read.text))
         seconds = self._clock() - began
@@ -220,23 +213,6 @@ class ToolRound:
             sources = listed(self._work, self._payload.language)
             await self._emitter.emit(EventKind.SOURCES, {"sources": list(sources)})
         return CallAnswer(call.call_id, spec.name, read.text, read.result_id)
-
-    async def _claim_read(
-        self,
-        spec: ToolSpec[Any, Any],
-        fingerprint: str,
-        read_toolset: str | None,
-    ) -> tuple[str | None, bool]:
-        """Claim one read call and its repeat slot; a refusal text and guarded flag."""
-        if not await self._work.reserve_call(fingerprint, read_toolset=read_toolset):
-            log.info("Leo: повторный вызов инструмента отклонён", tool=spec.name)
-            return duplicate_content(), False
-        guarded = read_toolset is not None and spec.toolset != "core"
-        if guarded and await self._work.reads.begin(spec.name) is None:
-            await self._work.release_call(fingerprint)
-            log.info("Leo: исчерпан лимит повторов чтения", tool=spec.name)
-            return tool_repeated_too_often(), False
-        return None, guarded
 
     async def _execute(
         self, offered: OfferedTool, arguments: BaseModel, context: ToolContext

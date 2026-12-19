@@ -24,15 +24,11 @@ from gorbusha.features.agent.infrastructure.prompts import (
     CUT_RESULT,
     DUPLICATE_CALL,
     ONE_CHANGE,
-    TOOL_FAILED_REPEATEDLY,
-    TOOL_REPEATEDLY_CALLED,
 )
 
 # Запас на конверт дайджеста сверх его оценки: ссылка, флаги, имена урезанных списков.
 ENVELOPE_SPARE: Final = 40
 ONE_CHANGE_CODE: Final = "one_change"
-TOOL_FAILED_REPEATEDLY_CODE: Final = "tool_failed_repeatedly"
-TOOL_REPEATEDLY_CALLED_CODE: Final = "tool_repeatedly_called"
 
 
 def error_content(error: ToolError) -> str:
@@ -48,16 +44,6 @@ def refusal_content(code: str, text: str) -> str:
 def duplicate_content() -> str:
     """The answer to a call whose exact tool and arguments already ran in this turn."""
     return refusal_content("duplicate_call", DUPLICATE_CALL)
-
-
-def tool_failed_repeatedly() -> str:
-    """The refusal of a tool that already failed twice in a row in this run."""
-    return refusal_content(TOOL_FAILED_REPEATEDLY_CODE, TOOL_FAILED_REPEATEDLY)
-
-
-def tool_repeated_too_often() -> str:
-    """The refusal of a tool that already reached its successful-call limit in this run."""
-    return refusal_content(TOOL_REPEATEDLY_CALLED_CODE, TOOL_REPEATEDLY_CALLED)
 
 
 def answer_refused(content: str) -> bool:

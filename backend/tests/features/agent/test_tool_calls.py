@@ -8,13 +8,8 @@ from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
 from gorbusha.features.agent.application.run_context import text_of
-from gorbusha.features.agent.domain.budgets import HARD_ROUNDS, SOFT_ROUNDS
-from gorbusha.features.agent.infrastructure.prompts import (
-    CONCLUDE,
-    LAST_ROUND,
-    REPEATED_READS,
-    REPEATED_TOOL_STOP,
-)
+from gorbusha.features.agent.domain.budgets import SOFT_ROUNDS
+from gorbusha.features.agent.infrastructure.prompts import CONCLUDE
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.agent.turn_doubles import Script
@@ -75,15 +70,17 @@ async def test_a_call_that_cannot_run_is_answered_with_an_error_and_never_runs(
     assert events[-1][0] == "run.completed"
 
 
-async def test_a_round_runs_eight_calls_and_refuses_the_cut_one(turn_bench: TurnBench) -> None:
-    nine = calling(*[("notes__search", json.dumps({"query": f"q{n}"})) for n in range(9)])
+async def test_a_round_runs_every_valid_call_and_refuses_only_the_cut_one(
+    turn_bench: TurnBench,
+) -> None:
+    ten = calling(*[("notes__search", json.dumps({"query": f"q{n}"})) for n in range(10)])
     cut = calling(SEARCH, ("notes__search", '{"query": "bud'), finish="length")
 
-    await asked(turn_bench, nine, cut)
+    await asked(turn_bench, ten, cut)
 
-    assert codes(turn_bench.model.calls[1]) == [None] * 8 + ["too_many_calls"]
-    assert codes(turn_bench.model.calls[2])[9:] == [None, "cut_call"]
-    assert sorted(turn_bench.tools.ran) == sorted([f"q{n}" for n in range(8)] + ["budget"])
+    assert codes(turn_bench.model.calls[1]) == [None] * 10
+    assert codes(turn_bench.model.calls[2])[10:] == [None, "cut_call"]
+    assert sorted(turn_bench.tools.ran) == sorted([f"q{n}" for n in range(10)] + ["budget"])
 
 
 async def test_an_identical_tool_call_is_refused_instead_of_running_twice(
@@ -96,7 +93,7 @@ async def test_an_identical_tool_call_is_refused_instead_of_running_twice(
     assert "duplicate_call" in text_of(turn_bench.model.calls[2].messages[-1])
 
 
-async def test_a_tool_that_fails_twice_in_a_row_is_not_called_again(
+async def test_a_failing_tool_can_be_tried_again_and_the_model_explains_it(
     turn_bench: TurnBench,
 ) -> None:
     events = await asked(
@@ -107,27 +104,21 @@ async def test_a_tool_that_fails_twice_in_a_row_is_not_called_again(
     )
     failed = [data for kind, _, data in events if kind == "step.failed"]
 
-    assert len(failed) == 2
-    assert codes(turn_bench.model.calls[3]) == ["failed", "failed", "tool_failed_repeatedly"]
-    assert "will not be called again" in text_of(turn_bench.model.calls[3].messages[-1])
+    assert len(failed) == 3
+    assert codes(turn_bench.model.calls[3]) == ["failed", "failed", "failed"]
+    assert events[-1][0] == "run.completed"
 
 
-async def test_a_read_tool_repeated_with_new_arguments_warns_then_stops(
+async def test_a_read_tool_can_be_paged_past_ten_calls_without_stopping(
     turn_bench: TurnBench,
 ) -> None:
     first = calling(*[("notes__search", json.dumps({"query": f"first-{n}"})) for n in range(8)])
     second = calling(*[("notes__search", json.dumps({"query": f"second-{n}"})) for n in range(8)])
     events = await asked(turn_bench, first, second)
 
-    assert len(turn_bench.tools.ran) == 10
-    assert text_of(turn_bench.model.calls[1].messages[-1]) == REPEATED_READS.format(
-        tool="notes.search"
-    )
-    assert codes(turn_bench.model.calls[2]) == [None] * 10 + [
-        "tool_repeatedly_called"
-    ] * 6  # fmt: skip
-    assert turn_bench.model.calls[2].tools == ()
-    assert text_of(turn_bench.model.calls[2].messages[-1]) == REPEATED_TOOL_STOP
+    assert len(turn_bench.tools.ran) == 16
+    assert codes(turn_bench.model.calls[2]) == [None] * 16
+    assert turn_bench.model.calls[2].tools
     assert events[-1][0] == "run.completed"
 
 
@@ -187,11 +178,13 @@ async def test_navigate_sends_the_cabinet_a_page_and_refuses_anything_else(
     assert "/app/kanban (Kanban boards with all of the user's tasks)" in refused["error"]["pages"]
 
 
-async def test_the_model_is_asked_to_conclude_from_the_fifth_and_the_hard_limit_has_no_tools(
+async def test_a_turn_runs_past_every_round_ceiling_until_the_model_answers(
     turn_bench: TurnBench,
 ) -> None:
-    rounds: list[Script] = [calling(SEARCH) for _ in range(HARD_ROUNDS - 1)]
-    turn_bench.model.scripts = [*rounds, [ChatDelta(text="Enough."), *calling(SEARCH)]]
+    rounds: list[Script] = [
+        calling(("notes__search", json.dumps({"query": f"r{n}"}))) for n in range(110)
+    ]
+    turn_bench.model.scripts = [*rounds, saying("Enough.")]
     person = uuid.uuid4()
     thread = await turn_bench.thread(person)
 
@@ -203,11 +196,10 @@ async def test_the_model_is_asked_to_conclude_from_the_fifth_and_the_hard_limit_
         (uuid.UUID(events[0][2]["run_id"]),),
     )
 
-    assert len(calls) == HARD_ROUNDS
-    assert [text_of(call.messages[-1]) == CONCLUDE for call in calls[:-1]] == (
-        [False] * SOFT_ROUNDS + [True] * (HARD_ROUNDS - 1 - SOFT_ROUNDS)
+    assert len(calls) == 111
+    assert all(call.tools for call in calls)
+    assert [text_of(call.messages[-1]) == CONCLUDE for call in calls] == (
+        [False] * SOFT_ROUNDS + [True] * (111 - SOFT_ROUNDS)
     )
-    assert (text_of(calls[-1].messages[-1]), calls[-1].tools) == (LAST_ROUND, ())
-    assert all(call.tools for call in calls[:-1])
-    assert (run[0]["rounds"], run[0]["tool_calls"]) == (HARD_ROUNDS, HARD_ROUNDS - 1)
+    assert (run[0]["rounds"], run[0]["tool_calls"]) == (111, 110)
     assert (events[-1][0], events[-1][2]["outcome"]) == ("run.completed", "answered")

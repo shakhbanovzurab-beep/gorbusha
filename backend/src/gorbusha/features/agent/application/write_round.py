@@ -25,11 +25,10 @@ from gorbusha.features.agent.application.card_proposals import (
     PreparedWrite,
 )
 from gorbusha.features.agent.application.run_work import CallAnswer, RunWork
-from gorbusha.features.agent.application.tool_answers import error_content, tool_failed_repeatedly
+from gorbusha.features.agent.application.tool_answers import error_content
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.application.write_schedule import run_independent
-from gorbusha.features.agent.domain.budgets import FAILED_CALLS_PER_TOOL
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 
 if TYPE_CHECKING:
@@ -107,9 +106,6 @@ class WriteRound:
         refused = order.refusals.get(index)
         if refused is not None or offered is None:
             return CallAnswer(call.call_id, call.name, refused or "")
-        if self._run[1].failure_streak(offered.spec.name) >= FAILED_CALLS_PER_TOOL:
-            log.info("Leo: запись уже падала подряд, повтор отклонена", tool=offered.spec.name)
-            return CallAnswer(call.call_id, offered.spec.name, tool_failed_repeatedly())
         arguments = parse_arguments(offered.spec, call.arguments)
         if isinstance(arguments, ToolError):
             return CallAnswer(call.call_id, offered.spec.name, error_content(arguments))

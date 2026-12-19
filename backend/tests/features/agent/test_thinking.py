@@ -17,9 +17,7 @@ from gorbusha.features.agent.application.thinking import (
     shaped,
 )
 from gorbusha.features.agent.domain.budgets import (
-    DEEP_HARD_ROUNDS,
     DEEP_SOFT_ROUNDS,
-    HARD_ROUNDS,
     SOFT_ROUNDS,
     round_policy,
 )
@@ -61,10 +59,7 @@ def test_thinking_longer_asks_for_the_highest_effort_and_a_checked_answer() -> N
     assert deep.messages == (*REQUEST.messages, text_message(Role.USER, THINK_LONGER_NOTE))
 
 
-def test_thinking_longer_doubles_the_rounds() -> None:
+def test_thinking_longer_delays_the_reminder_to_conclude() -> None:
     assert round_policy(SOFT_ROUNDS + 1).conclude
     assert not round_policy(SOFT_ROUNDS + 1, think_longer=True).conclude
     assert round_policy(DEEP_SOFT_ROUNDS + 1, think_longer=True).conclude
-    assert not round_policy(HARD_ROUNDS).tools
-    assert round_policy(HARD_ROUNDS, think_longer=True).tools
-    assert not round_policy(DEEP_HARD_ROUNDS, think_longer=True).tools

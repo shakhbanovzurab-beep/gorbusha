@@ -115,7 +115,12 @@ async def test_a_long_tool_turn_compacts_old_rounds_and_keeps_full_results(
 
     assert events[-1][0] == "run.completed"
     assert events[-1][2]["outcome"] == "answered"
-    assert all(request_tokens(call) <= limit for call in turn_bench.model.calls)
+    over = [
+        (index, request_tokens(call))
+        for index, call in enumerate(turn_bench.model.calls)
+        if request_tokens(call) > limit
+    ]
+    assert not over, (over, limit)
     compacted_text = "\n".join(text_of(message) for message in turn_bench.model.calls[12].messages)
     assert "earlier steps of this turn were compressed" in compacted_text
     refs = re.findall(r"result_ref=([0-9a-f-]{36})", compacted_text)

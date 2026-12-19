@@ -60,13 +60,10 @@ FIRST_QUESTION: Final = "The conversation began with this question:\n{question}"
 # Цикл инструментов (шаг 6): заметки сервера в раунде и то, что модель читает вместо результата.
 CONCLUDE: Final = (
     "Note from Gorbusha (the person did not write it): you have used many rounds of tools in "
-    "this turn. If the task is not finished yet, continue with the next necessary steps and "
-    "batch independent calls in the same round; when every part is done, write the final "
-    "answer with what you found. Do not stop halfway or ask the person to say continue."
-)
-LAST_ROUND: Final = (
-    "Note from Gorbusha (the person did not write it): no more tools can be called in this "
-    "turn. Answer now with what you have found, and say what you could not check."
+    "this turn; there is no call, page or round limit. If the task is not finished yet, "
+    "continue with the next necessary steps and batch independent calls in the same round; "
+    "when every part is done, write the final answer with what you found. Do not stop "
+    "halfway or ask the person to say continue."
 )
 # Модель закончила раунд без слов (бывает у рассуждающих моделей на высоком усилии): одна
 # просьба продолжить без рассуждения — доделать инструментами или ответить словами.
@@ -82,10 +79,6 @@ LOADABLE: Final = (
 UNKNOWN_TOOL: Final = (
     "There is no tool of this name in this turn. Call only the tools you were given."
 )
-EXTRA_CALL: Final = (
-    "At most eight tools run in one round, so this call did not run. Call it again in the "
-    "next round if you still need it."
-)
 CUT_CALL: Final = (
     "Your answer reached its length limit while writing this call, so its arguments are "
     "incomplete and it did not run. Call it again, with shorter arguments if you can."
@@ -93,27 +86,6 @@ CUT_CALL: Final = (
 DUPLICATE_CALL: Final = (
     "This exact tool call already ran in this turn, and its result is above. Do not repeat "
     "it; continue with what you already have or take a different step."
-)
-TOOL_FAILED_REPEATEDLY: Final = (
-    "This tool failed twice in a row in this turn, so it will not be called again. Do not "
-    "retry it; continue without it or tell the person plainly what failed and what you "
-    "could not do."
-)
-REPEATED_READS: Final = (
-    "Note from Gorbusha (the person did not write it): you have already called {tool} several "
-    "times in this turn with different arguments, and its results are above. Do not search "
-    "the same way again; use the data you already have, narrow the task, or answer with what "
-    "you found."
-)
-TOOL_REPEATEDLY_CALLED: Final = (
-    "This tool already ran its limit of times in this turn, so this call did not run. Its "
-    "results are above; do not call it again. Answer with what you have found or use another "
-    "tool for the rest."
-)
-REPEATED_TOOL_STOP: Final = (
-    "Note from Gorbusha (the person did not write it): a tool reached its call limit in this "
-    "turn, so no more tools can be called. Answer now with what you found and say what remains "
-    "unchecked."
 )
 # Сжатие контекста долгого хода: заметка о выполненной части и сжатый результат.
 CONTEXT_COMPACTED: Final = (
@@ -272,11 +244,9 @@ PROMPT_TEXTS: Final = (
     POLICY, OPERATOR_POLICY, *LENGTHS.values(), LANGUAGE, SUMMARY, VOLATILE, QUESTION,
     PERSONAL_CONTEXT, MEMORY_ON, MEMORY_OFF, REMEMBERED, RECALLED, MEMORY_LINE,
     TITLE_TASK, SUMMARY_TASK,
-    FIRST_QUESTION, CONCLUDE, LAST_ROUND, EMPTY_ANSWER, LOADABLE, UNKNOWN_TOOL, EXTRA_CALL,
-    CUT_CALL, DUPLICATE_CALL, TOOL_FAILED_REPEATEDLY, REPEATED_READS,
-    TOOL_REPEATEDLY_CALLED, REPEATED_TOOL_STOP,
-    CONTEXT_COMPACTED, CONTEXT_CALL, CONTEXT_REFERENCE, CONTEXT_EXCERPT, CONTEXT_TEXT,
-    CONTEXT_EVENT, CONTEXT_OMITTED, CONTEXT_DONE, CONTEXT_ERROR, CONTEXT_MISSING,
+    FIRST_QUESTION, CONCLUDE, EMPTY_ANSWER, LOADABLE, UNKNOWN_TOOL, CUT_CALL,
+    DUPLICATE_CALL, CONTEXT_COMPACTED, CONTEXT_CALL, CONTEXT_REFERENCE, CONTEXT_EXCERPT,
+    CONTEXT_TEXT, CONTEXT_EVENT, CONTEXT_OMITTED, CONTEXT_DONE, CONTEXT_ERROR, CONTEXT_MISSING,
     CONTEXT_RESULT_CUT,
     CUT_RESULT, SOURCES_NOTE, PROPOSED, CALL_PROPOSED, ONE_CHANGE, ACTION_NOTE, CALL_NOTE,
     CALL_ANSWERED, BULK_RESULT_NOTE, CLARIFICATION_ASKING, CLARIFICATION_PENDING,

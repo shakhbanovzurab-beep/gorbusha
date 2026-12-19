@@ -149,8 +149,8 @@ GOODS: Final = ToolSpec(
         "by hand, with SKU, supplier, category, unit cost, retail price, units sold and on "
         "hand, and the store markup that prices goods without a retail price. Filter by words, "
         "stock and category (empty category lists uncategorized). Results are keyset-paged: "
-        "pass next_cursor as cursor until it is null to read the whole assortment; keep limit "
-        "at 50 or less for whole pages."
+        "pass next_cursor as cursor until it is null to read the whole assortment; there is no "
+        "page or call limit. Keep limit at 50 or less for whole pages."
     ),
     input=ListGoods,
     output=Goods,
@@ -163,8 +163,8 @@ EDIT: Final = _write(
     "inventory.edit",
     "Change the category, retail price or units on hand of up to 100 of the store's goods, a "
     "bought good by product_id and a manual item by id, as inventory.products lists them; an "
-    "empty category returns a good to uncategorized. Repeat calls in batches for a big "
-    "assortment.",
+    "empty category returns a good to uncategorized. Repeat calls in batches until every good "
+    "is changed; there is no call limit.",
     (EditGoods, Changed), Reversibility.REVERSIBLE,
 )  # fmt: skip
 ADD: Final = _write(

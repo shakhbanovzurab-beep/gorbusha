@@ -208,7 +208,7 @@ class RunSteps:
             raise RuntimeError(message)
         number = work.round_number + 1
         policy = round_policy(number, think_longer=payload.think_longer)
-        tools, note = model_tools_and_note(work.offer, work, policy)
+        tools, note = model_tools_and_note(work.offer, policy)
         scope, platform = payer_of(payload.scope())
         context = CallContext(
             effect_key=f"agent.turn:{payload.run_id}:{number}",
@@ -235,8 +235,6 @@ class RunSteps:
             seed=request.seed,
         )
         work.answers.append(answer)
-        if work.reads.warning is not None:
-            work.reads.clear_warning()
         self._replay_tools = False
         if answer.tool_calls:
             await save_checkpoint(

@@ -16,10 +16,8 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
-from gorbusha.features.agent.domain.budgets import CALLS_PER_ROUND, HARD_ROUNDS
-
 POLICY_VERSION: Final = "controlled-determinism@1"
-WORKFLOW_VERSION: Final = "leo-turn-workflow@1"
+WORKFLOW_VERSION: Final = "leo-turn-workflow@2"
 TOOLS_VERSION: Final = "tool-registry@1"
 DEFAULT_MAX_TOKENS: Final = 4_096
 TEMPERATURE: Final = 0.0
@@ -35,9 +33,7 @@ WORKFLOW: Final[Mapping[str, object]] = {
         "tools": ("model", "approval"),
         "approval": ("model",),
     },
-    "max_rounds": HARD_ROUNDS,
-    "max_calls_per_round": CALLS_PER_ROUND,
-    "completion": ("answer", "paused_on_card", "round_limit", "deadline", "stopped", "failed"),
+    "completion": ("answer", "paused_on_card", "deadline", "stopped", "failed"),
 }
 RETRY_POLICY: Final[Mapping[str, object]] = {
     "model": "one retry before the first byte; then the next model of the route",
