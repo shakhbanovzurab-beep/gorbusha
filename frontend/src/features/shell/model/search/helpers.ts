@@ -19,20 +19,27 @@ export function relevance(hit: GlobalHit, query: string): number {
   return Math.max(score, 1) * 1e13 + at;
 }
 
-/** Orders the matches of one source, collapses variant families and keeps the strongest. */
+/**
+ * Orders the matches of one source. First one representative of every model family, then the
+ * remaining variants of the matched families up to the source limit: a broad query shows the
+ * different model lines, while a specific query shows several variants of the same line.
+ */
 export function bestHits(hits: GlobalHit[], query: string): GlobalHit[] {
   const ranked = [...hits].sort((left, right) => relevance(right, query) - relevance(left, query));
-  const found: GlobalHit[] = [];
+  const primary: GlobalHit[] = [];
+  const rest: GlobalHit[] = [];
   const families = new Set<string>();
   for (const hit of ranked) {
     if (hit.family !== undefined) {
-      if (families.has(hit.family)) continue;
+      if (families.has(hit.family)) {
+        rest.push(hit);
+        continue;
+      }
       families.add(hit.family);
     }
-    found.push(hit);
-    if (found.length >= HITS_PER_SOURCE) break;
+    primary.push(hit);
   }
-  return found;
+  return [...primary, ...rest].slice(0, HITS_PER_SOURCE);
 }
 
 /** A rejected or hanging source does not take the rest of the palette with it. */

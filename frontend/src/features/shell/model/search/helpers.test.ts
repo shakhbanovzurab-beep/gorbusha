@@ -37,13 +37,24 @@ describe("global search ranking", () => {
     expect(best.every((item) => item.title.includes("Прайс") || item.subtitle?.includes("Прайс"))).toBe(true);
   });
 
-  it("collapses variant families so one model line does not hide the others", () => {
+  it("shows one representative of each family first for a broad query", () => {
     const hits = [
       ...Array.from({ length: 8 }, (_, index) =>
         Object.assign(hit(`pro-${index}`, `iPad Pro ${index}`), { family: "ipad pro" }),
       ),
       Object.assign(hit("base", "iPad 11"), { family: "ipad 11" }),
     ];
-    expect(bestHits(hits, "ipad").map((item) => item.family)).toEqual(["ipad pro", "ipad 11"]);
+    const best = bestHits(hits, "ipad");
+    expect(best).toHaveLength(5);
+    expect(best.slice(0, 2).map((item) => item.family)).toEqual(["ipad pro", "ipad 11"]);
+  });
+
+  it("shows several variants of the same family for a specific query", () => {
+    const hits = Array.from({ length: 8 }, (_, index) =>
+      Object.assign(hit(`pro-${index}`, `iPad Pro ${index} 256Gb`), { family: "ipad pro" }),
+    );
+    const best = bestHits(hits, "ipad pro");
+    expect(best).toHaveLength(5);
+    expect(best.every((item) => item.family === "ipad pro")).toBe(true);
   });
 });

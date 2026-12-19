@@ -19,6 +19,17 @@ type MarketPage = components["schemas"]["MarketPageOut"];
 /** The market and catalogue limits allow at most one hundred rows per page. */
 const PRODUCT_CANDIDATES = 100;
 
+function matchedItems(
+  items: readonly { name: string; sku?: string | null }[],
+  query: string,
+  fallback?: string,
+): string | undefined {
+  const names = [
+    ...new Set(items.filter((item) => matchesSearch(query, [item.name, item.sku])).map((item) => item.name)),
+  ];
+  return names.length > 0 ? names.slice(0, 2).join(" · ") : fallback || items[0]?.name;
+}
+
 function productHits(rows: CatalogRow[]): GlobalHit[] {
   return rows.map((row) => ({
     id: row.key,
@@ -54,7 +65,7 @@ export function appCommerceSources(): GlobalSource[] {
           source: "orders" as const,
           title: `${order.number} · ${order.store_name}`,
           subtitle: [order.supplier_name, order.status].filter(Boolean).join(" · "),
-          snippet: order.comment || undefined,
+          snippet: matchedItems(order.items, query, order.comment || undefined),
           href: "/app/orders",
           at: order.updated_at,
         }));
@@ -108,7 +119,7 @@ export function storeCommerceSources(): GlobalSource[] {
           source: "orders" as const,
           title: `${order.number} · ${order.supplier_name}`,
           subtitle: order.status,
-          snippet: order.comment || undefined,
+          snippet: matchedItems(order.items, query, order.comment || undefined),
           href: "/store/orders",
           at: order.updated_at,
         }));
@@ -139,6 +150,7 @@ export function storeCommerceSources(): GlobalSource[] {
           source: "sales" as const,
           title: `${sale.number} · ${sale.customer}`,
           subtitle: [sale.channel, sale.status].filter(Boolean).join(" · "),
+          snippet: matchedItems(sale.items, query),
           href: "/store/sales",
           at: sale.occurred_at,
         }));
