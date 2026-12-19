@@ -18,7 +18,9 @@ class SystemArea:
 SYSTEM_AREAS: Final[tuple[SystemArea, ...]] = (
     SystemArea(
         "My products",
-        "store's own goods and categories; use only inventory tools, not supplier catalog tools",
+        "store's own goods and categories; use inventory tools only, not the supplier catalog; "
+        "a taxonomy tree uses one shared top category, brands as middle level, product lines "
+        "as leaves, with globally unique category names",
         ("/store/my-products",),
         ("inventory",),
         (

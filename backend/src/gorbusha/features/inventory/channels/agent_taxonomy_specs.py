@@ -94,12 +94,13 @@ TAXONOMY: Final = ToolSpec(
         "Build the store's category tree and file visible goods in one server-side action. "
         "Read goods once with inventory.products(view='compact'); do not load supplier catalog "
         "tools for My products. Pass ordered rules (keyword in SKU/name -> path) and optional "
-        "exact-SKU overrides. Paths have exactly three levels; category names are globally "
-        "unique in the store, each name has one parent, and the three names in a path differ "
-        "(e.g. Electronics > Apple > iPhone and Electronics > Apple > MacBook Air). Existing "
-        "filed goods stay filed: if verified=false, use unmatched_text (only unfiled goods) "
-        "to add rules/overrides in another call. Up to 200 rules and 500 overrides. Use this "
-        "instead of many edit_category/edit calls; on an error, fix the named category or path."
+        "exact-SKU overrides. Use ONE shared top category, brands as middle level and product "
+        "lines as leaves (e.g. Electronics > Apple > iPhone and Electronics > Apple > "
+        "MacBook Air): category names are globally unique in the store, each name has one "
+        "parent, and the three names in a path differ. Existing filed goods stay filed: if "
+        "verified=false, use unmatched_text (only unfiled goods) to add rules/overrides in "
+        "another call. Up to 200 rules and 500 overrides. Use this instead of many "
+        "edit_category/edit calls; on an error, fix the named category or path."
     ),
     input=BuildTaxonomy,
     output=TaxonomyBuilt,
