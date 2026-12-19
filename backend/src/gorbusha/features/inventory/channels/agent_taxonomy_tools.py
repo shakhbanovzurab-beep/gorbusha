@@ -77,22 +77,27 @@ class _Taxonomy:
             if path is None:
                 return ToolError(ToolErrorCode.INVALID_ARGUMENTS, _PATH_SHAPE_ERROR)
             overrides[override.sku.strip().casefold()] = path
-        paths = validate_paths(tuple([*(path for path, _ in parsed), *overrides.values()]))
-        if isinstance(paths, PathIssue):
+        checked = validate_paths(tuple([*(path for path, _ in parsed), *overrides.values()]))
+        if checked.issues:
             return ToolError(
                 ToolErrorCode.INVALID_ARGUMENTS,
-                {"fields": "rules", "problem": _path_problem(paths)},
+                {"fields": "rules", "problem": _issues_problem(checked.issues)},
             )
         existing = await self._categories.list(org)
-        issue = validate_existing(paths, _existing_parents(existing))
-        if issue is not None:
+        issues = validate_existing(checked.paths, _existing_parents(existing))
+        if issues:
             return ToolError(
                 ToolErrorCode.INVALID_ARGUMENTS,
-                {"fields": "rules", "problem": _existing_problem(issue)},
+                {"fields": "rules", "problem": _issues_problem(issues)},
             )
         try:
             goods = await self._products.assortment(org)
-            matched = match_rules(goods, parsed, overrides, filed_leaves=_leaf_names(existing))
+            matched = match_rules(
+                goods,
+                parsed,
+                overrides,
+                filed_leaves=_leaf_names(existing),
+            )
         except ValueError:
             return ToolError(
                 ToolErrorCode.INVALID_ARGUMENTS,
@@ -178,6 +183,17 @@ class _Taxonomy:
         except ValueError:
             return ToolResult.failed(ToolErrorCode.CONFLICT, fields="rules")
         return ToolResult(outcome)
+
+
+def _issues_problem(issues: Sequence[PathIssue | ExistingIssue]) -> str:
+    lines = [
+        _path_problem(issue) if isinstance(issue, PathIssue) else _existing_problem(issue)
+        for issue in issues[:6]
+    ]
+    more = len(issues) - len(lines)
+    if more > 0:
+        lines.append(f"and {more} more path problems")
+    return "Fix all listed category paths: " + "; ".join(lines)
 
 
 def _path_problem(issue: PathIssue) -> str:

@@ -34,6 +34,14 @@ class ExistingIssue:
 
 
 @dataclass(frozen=True, slots=True)
+class PathCheck:
+    """The unique valid paths and every path-shape problem found in a plan."""
+
+    paths: tuple[Path, ...]
+    issues: tuple[PathIssue, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class TaxonomyMatch:
     """The frozen assignments, declared paths, already-filed and unmatched goods of one plan."""
 
@@ -63,31 +71,39 @@ def clean_path(raw: Sequence[object]) -> Path | None:
     return names[0], names[1], names[2]
 
 
-def validate_paths(paths: Sequence[Path]) -> tuple[Path, ...] | PathIssue:
-    """The unique paths, or the first category name repeated or under another parent."""
+def validate_paths(paths: Sequence[Path]) -> PathCheck:
+    """The unique valid paths and all repeated/other-parent problems among them."""
     unique: list[Path] = []
     parents: dict[str, tuple[str, ...]] = {}
+    issues: list[PathIssue] = []
     for path in paths:
+        broken = False
         for index, name in enumerate(path):
             key = name.casefold()
             if any(part.casefold() == key for part in path[:index]):
-                return PathIssue("repeated", name, path, path[:index])
+                issues.append(PathIssue("repeated", name, path, path[:index]))
+                broken = True
+                break
             parent = path[:index]
             previous = parents.get(key)
             if previous is not None and tuple(part.casefold() for part in previous) != tuple(
                 part.casefold() for part in parent
             ):
-                return PathIssue("different_parent", name, path, parent, previous)
-            parents[key] = parent
-        if path not in unique:
+                issues.append(PathIssue("different_parent", name, path, parent, previous))
+                broken = True
+            elif previous is None:
+                parents[key] = parent
+        if not broken and path not in unique:
             unique.append(path)
-    return tuple(unique)
+    return PathCheck(tuple(unique), tuple(issues))
 
 
 def validate_existing(
     paths: Sequence[Path], existing: Mapping[str, str | None]
-) -> ExistingIssue | None:
-    """The first path whose category name already sits under another parent."""
+) -> tuple[ExistingIssue, ...]:
+    """Every path whose category name already sits under another parent."""
+    issues: list[ExistingIssue] = []
+    seen: set[tuple[str, str | None, str | None]] = set()
     for path in paths:
         parent: str | None = None
         for name in path:
@@ -95,10 +111,13 @@ def validate_existing(
             if key in existing:
                 actual = existing[key]
                 expected = None if parent is None else parent.casefold()
-                if (None if actual is None else actual.casefold()) != expected:
-                    return ExistingIssue(name, path, actual, parent)
+                actual_key = None if actual is None else actual.casefold()
+                signature = (key, actual_key, expected)
+                if actual_key != expected and signature not in seen:
+                    seen.add(signature)
+                    issues.append(ExistingIssue(name, path, actual, parent))
             parent = name
-    return None
+    return tuple(issues)
 
 
 def _clean_rules(
