@@ -73,8 +73,11 @@ with `names` (up to 200), returns all their goods to uncategorized, shows one ca
 and returns a `BulkResult` with one outcome per category, including covered descendants and
 partial failures. `inventory.edit` accepts a category per good
 (empty clears it) and batches up to 100 goods; `inventory.add` files a manual item into a
-category. Category reads and writes run only for a store account, and every write goes through the
-Action Gateway's once-per-key ledger and `inventory` invalidation domain.
+category; `inventory.remove` deletes up to 50 goods named by row id or every good in
+«Мои товары» at once with `all: true` — one planned action and one card, deleting manual
+items and hiding bought ones while their orders stay. Category reads and writes run only for a
+store account, and every write goes through the Action Gateway's once-per-key ledger and
+`inventory` invalidation domain.
 
 ## Boundaries
 

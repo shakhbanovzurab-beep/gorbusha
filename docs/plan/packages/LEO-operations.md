@@ -92,8 +92,9 @@
   the category, retail price or units on hand of up to 100 goods (the correction is worked out
   from bought and sold, and only the named fields change); `inventory.add` adds manual items; `inventory.markup`
   sets the store markup — all reversible, so Leo makes them itself in a clean run;
-  `inventory.remove` deletes manual items or clears a bought good's own settings and always waits
-  for a card.
+  `inventory.remove` deletes manual items or hides bought goods from «Мои товары» (their orders
+  stay) either by up to 50 ids or for every good at once with `all: true`, and always waits
+  for one card.
 - The store's «Мои товары» page brings `inventory` and `analytics`.
 - Categories: `inventory.categories` lists categories with counts, `inventory.products` filters
   by category and pages through large assortments with `next_cursor`, `inventory.edit_category`

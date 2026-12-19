@@ -79,6 +79,29 @@ ACTIONS: Final = {
     },
 }
 
+REMOVE_ALL_WORDING: Final = PreviewWording(
+    key="agent.inventory.remove_all",
+    params=("count",),
+    title={
+        "en": "Delete all goods from My products ({count})",
+        "ru": "Удалить все товары из «Моих товаров» ({count})",
+        "de": "Alle Waren aus „Meine Produkte“ löschen ({count})",
+        "fr": "Supprimer tous les produits de « Mes produits » ({count})",
+        "es": "Eliminar todos los productos de «Mis productos» ({count})",
+        "it": "Elimina tutti i prodotti da «I miei prodotti» ({count})",
+        "pt-BR": "Excluir todos os produtos de “Meus produtos” ({count})",
+        "nl": "Alle producten uit ‘Mijn producten’ verwijderen ({count})",
+        "tr": "“Ürünlerim”deki tüm ürünleri sil ({count})",
+        "ar": "حذف كل المنتجات من «منتجاتي» ({count})",
+        "hi": "“मेरे उत्पाद” से सभी उत्पाद हटाएँ ({count})",
+        "id": "Hapus semua produk dari “Produk saya” ({count})",
+        "ja": "「自社商品」からすべての商品を削除 ({count})",
+        "ko": "“내 상품”의 모든 상품 삭제 ({count})",
+        "vi": "Xóa tất cả sản phẩm khỏi “Sản phẩm của tôi” ({count})",
+        "zh-Hant": "從「我的商品」刪除所有商品（{count}）",
+    },
+)
+
 CHANGE_WORDING: Final = PreviewWording(
     key="agent.inventory.change",
     params=("action", "count", "lines"),

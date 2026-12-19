@@ -37,6 +37,10 @@ supplier catalogue's product categories.
    outcomes, and the action ends `partially_succeeded` when some objects failed. The gateway's
    idempotency key, audit and partial outcome rules are unchanged; a bulk result is reported to
    Leo in the action note and the detailed output remains on the action item.
+   `inventory.remove` keeps up to 50 selected row ids and adds `all: true`: its plan freezes
+   every good currently in «Мои товары», shows one card with the count (no 50-item batches or
+   repeated cards), deletes manual items and hides bought goods in one bulk transaction while
+   their order history stays.
 3. **Clarification is a first-class pause of the same run.** `core.ask_user` takes a short
    question and 2–5 concrete options. A valid call stores an `agent_clarifications` row
    (personal RLS, one-hour expiry) and pauses the run: the stream emits
@@ -72,6 +76,8 @@ supplier catalogue's product categories.
 - A page turn's tool menu is narrower by default; a needed toolset outside the page is one
   `core.load_toolset` round away.
 - The bulk result's per-object detail lives on the action item; the model reads the counts and
-  failed keys in the action note and can re-read the slice's read tool for fresh state.
+  failed keys in the action note and can re-read the slice's read tool for fresh state. A
+  request to delete all goods from «Мои товары» is one `inventory.remove(all=true)` action and
+  one card with the frozen count, not batches of 50 or repeated approvals.
 - The policy and system-map text grow the first model round; the deterministic evaluation
   records the new baseline and keeps the first round under the 12 000-token objective.

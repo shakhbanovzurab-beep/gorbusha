@@ -36,6 +36,9 @@ from gorbusha.features.inventory.channels.agent_category_tools import category_t
 from gorbusha.features.inventory.channels.agent_changes import (
     MANUAL,
     edit_entry,
+    good_model,
+    removal_plan,
+    removal_targets,
     target_of,
     targets_for,
 )
@@ -49,25 +52,15 @@ from gorbusha.features.inventory.channels.agent_specs import (
     AddGoods,
     Changed,
     EditGoods,
-    Good,
     Goods,
     ListGoods,
     RemoveGoods,
     SetMarkup,
 )
-from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING
+from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING, REMOVE_ALL_WORDING
 from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft, ProductPatch
 
 log = structlog.stdlib.get_logger(__name__)
-
-
-def _good(item: AssortmentItem) -> Good:
-    return Good(
-        id=item.id, product_id=item.product_id, sku=item.sku, name=item.name,
-        supplier=item.supplier_name, source=item.source, category=item.category,
-        purchase_price=item.purchase_price, retail_price=item.retail_price,
-        stock=item.stock, sold=item.sold,
-    )  # fmt: skip
 
 
 def _entries(planned: PlannedEffect) -> list[dict[str, JsonValue]]:
@@ -111,7 +104,7 @@ class _Inventory:
         markup = await self._markups.get(org)
         return ToolResult(
             Goods(
-                goods=[_good(item) for item in page.items],
+                goods=[good_model(item) for item in page.items],
                 total=page.totals.count,
                 next_cursor=page.next_cursor,
                 markup_kind=markup.kind,
@@ -131,6 +124,8 @@ class _Inventory:
         except ValueError:
             return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "changes"})
         data: dict[str, JsonValue] = {"action": action, "entries": entries, "lines": lines}
+        if isinstance(arguments, RemoveGoods) and arguments.all:
+            data["all"] = len(entries)
         return PlannedEffect(targets_for(action, entries), data, org_id=org)
 
     async def _frozen(
@@ -155,14 +150,8 @@ class _Inventory:
             )
         goods = await self._products.assortment(org)
         if isinstance(arguments, RemoveGoods):
-            rows = {item.id: item for item in goods if item.id is not None}
-            if any(row not in rows for row in arguments.ids):
-                raise LookupError
-            return (
-                "remove",
-                [str(row) for row in arguments.ids],
-                [rows[row].name for row in arguments.ids],
-            )
+            entries, lines = removal_plan(goods, arguments)
+            return "remove", entries, lines
         if not isinstance(arguments, EditGoods):
             raise ValueError
         return ("edit", *self._edits(goods, arguments))
@@ -184,6 +173,9 @@ class _Inventory:
     @staticmethod
     async def preview(planned: PlannedEffect, context: ToolContext) -> Preview:
         del context
+        all_count = planned.data.get("all")
+        if isinstance(all_count, int):
+            return Preview(REMOVE_ALL_WORDING.key, {"count": all_count})
         lines = planned.data.get("lines")
         body = "\n".join(str(line) for line in lines) if isinstance(lines, list) else ""
         count = len(lines) if isinstance(lines, list) else 0
@@ -200,12 +192,14 @@ class _Inventory:
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         action, entries = str(planned.data["action"]), _entries(planned)
-        if action == "remove":
-            raw = planned.data.get("entries")
-            entries = [{"row": str(row)} for row in raw] if isinstance(raw, list) else []
+        raw = planned.data.get("entries")
+        raw_entries: list[JsonValue] = raw if isinstance(raw, list) else []
         async with self._transactions.begin(context.scope) as session:
 
             async def effect() -> Changed:
+                if action == "remove":
+                    done = await self._products.bulk_delete(org, removal_targets(raw_entries))
+                    return Changed(done=done, refused=[])
                 refused: list[str] = []
                 for entry in entries:
                     try:
@@ -215,8 +209,9 @@ class _Inventory:
                         refused.append(error.code)
                 return Changed(done=len(entries) - len(refused), refused=refused)
 
+            count = len(raw_entries) if action == "remove" else len(entries)
             outcome = await self._items.once(
-                session, (key, f"inventory.{action}", len(entries)), Changed, effect
+                session, (key, f"inventory.{action}", count), Changed, effect
             )
         return ToolResult(outcome)
 
@@ -225,8 +220,6 @@ class _Inventory:
             await self._markups.set(org, str(entry["kind"]), Decimal(str(entry["value"])))
         elif action == "add":
             await self._products.create_manual(org, _draft(entry))
-        elif action == "remove":
-            await self._products.delete(org, UUID(str(entry["row"])))
         else:
             await self._edit(org, entry)
 

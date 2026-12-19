@@ -4,10 +4,21 @@ from uuid import UUID
 
 from pydantic import JsonValue
 
-from gorbusha.features.inventory.channels.agent_specs import GoodChange
+from gorbusha.features.inventory.application.bulk_products import BulkTarget
+from gorbusha.features.inventory.channels.agent_specs import Good, GoodChange, RemoveGoods
 from gorbusha.features.inventory.domain.products import AssortmentItem
 
 MANUAL = "manual"
+
+
+def good_model(item: AssortmentItem) -> Good:
+    """One good as the model's read tool lists it."""
+    return Good(
+        id=item.id, product_id=item.product_id, sku=item.sku, name=item.name,
+        supplier=item.supplier_name, source=item.source, category=item.category,
+        purchase_price=item.purchase_price, retail_price=item.retail_price,
+        stock=item.stock, sold=item.sold,
+    )  # fmt: skip
 
 
 def adjustment(item: AssortmentItem, stock: int) -> int:
@@ -56,8 +67,60 @@ def edit_entry(item: AssortmentItem, change: GoodChange) -> tuple[JsonValue, Jso
     return entry, f"{item.name}: " + "; ".join(parts)
 
 
+def remove_entry(item: AssortmentItem) -> dict[str, JsonValue]:
+    """One frozen target of a removal: its row, or the bought product it hides."""
+    return {
+        "row": None if item.id is None else str(item.id),
+        "product_id": None if item.product_id is None else str(item.product_id),
+    }
+
+
+def removal_targets(entries: list[JsonValue]) -> tuple[BulkTarget, ...]:
+    """The targets of a removal plan, including legacy plans that kept only row ids."""
+    targets: list[BulkTarget] = []
+    for raw in entries:
+        if isinstance(raw, dict):
+            row, product = raw.get("row"), raw.get("product_id")
+            targets.append(
+                BulkTarget(
+                    id=None if row in (None, "") else UUID(str(row)),
+                    product_id=None if product in (None, "") else UUID(str(product)),
+                )
+            )
+        elif isinstance(raw, str) and raw:
+            targets.append(BulkTarget(id=UUID(raw)))
+    return tuple(targets)
+
+
+def removal_plan(
+    goods: tuple[AssortmentItem, ...], arguments: RemoveGoods
+) -> tuple[list[JsonValue], list[JsonValue]]:
+    """Freeze the goods a removal names, or every visible good at once."""
+    if arguments.all:
+        if not goods:
+            raise LookupError
+        return [remove_entry(item) for item in goods], []
+    rows = {item.id: item for item in goods if item.id is not None}
+    ids = arguments.ids or ()
+    if any(row not in rows for row in ids):
+        raise LookupError
+    selected = [rows[row] for row in ids]
+    return [remove_entry(item) for item in selected], [item.name for item in selected]
+
+
+def _removal_keys(entries: list[JsonValue]) -> tuple[str, ...]:
+    keys: list[str] = []
+    for raw in entries:
+        row = raw.get("row") or raw.get("product_id") if isinstance(raw, dict) else raw
+        if row:
+            keys.append(f"good:{row}")
+    return tuple(dict.fromkeys(keys)) or ("remove",)
+
+
 def targets_for(action: str, entries: list[JsonValue]) -> tuple[str, ...]:
     """Stable conflict keys of the goods, categories and SKUs this change touches."""
+    if action == "remove":
+        return _removal_keys(entries)
     keys: list[str] = []
     for raw in entries:
         if action == "edit" and isinstance(raw, dict):
@@ -71,8 +134,6 @@ def targets_for(action: str, entries: list[JsonValue]) -> tuple[str, ...]:
                 keys.append(f"category:{new}")
         elif action == "add" and isinstance(raw, dict):
             keys.append(f"sku:{raw.get('sku', '')}")
-        elif action == "remove":
-            keys.append(f"good:{raw}")
     if action == "markup":
         keys.append("markup")
     return tuple(dict.fromkeys(keys)) or (action,)

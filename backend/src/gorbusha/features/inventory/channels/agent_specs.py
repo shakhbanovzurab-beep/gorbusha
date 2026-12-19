@@ -11,15 +11,16 @@ from decimal import Decimal
 from typing import Final, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
+from gorbusha.core.agent_tools.previews import PreviewWording
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
 from gorbusha.features.inventory.channels.agent_category_specs import (
     CATEGORIES,
     CATEGORY,
     DELETE_CATEGORY,
 )
-from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING
+from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING, REMOVE_ALL_WORDING
 
 TOOLSET: Final = "inventory"
 
@@ -112,12 +113,29 @@ class AddGoods(Strict):
 
 
 class RemoveGoods(Strict):
-    ids: list[UUID] = Field(
+    """Goods to remove: up to 50 row ids, or every good in My products."""
+
+    ids: list[UUID] | None = Field(
+        default=None,
         min_length=1,
         max_length=50,
-        description="Rows to remove: a manual item goes; a bought good loses its own price and "
-        "stock correction but stays, as its orders do.",
+        description="Row ids of up to 50 goods; omit when all is true.",
     )
+    all: bool = Field(
+        default=False,
+        description=(
+            "Remove every good in My products in one call and one card instead of batches; "
+            "omit ids when all is true."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def one_form(self) -> RemoveGoods:
+        """Either selected row ids or every good, never both, never neither."""
+        if (self.ids is None) == (not self.all):
+            message = "give either ids or all"
+            raise ValueError(message)
+        return self
 
 
 class SetMarkup(Strict):
@@ -132,12 +150,14 @@ class Changed(BaseModel):
     refused: list[str] = Field(description="Codes of the goods that refused, in order.")
 
 
-def _write(name: str, description: str, models: tuple[type[BaseModel], type[BaseModel]],
-           reversibility: Reversibility) -> ToolSpec[BaseModel, BaseModel]:  # fmt: skip
+def _write(
+    name: str, description: str, models: tuple[type[BaseModel], type[BaseModel]],
+    reversibility: Reversibility, previews: tuple[PreviewWording, ...] = (CHANGE_WORDING,),
+) -> ToolSpec[BaseModel, BaseModel]:  # fmt: skip
     return ToolSpec(
         name=name, toolset=TOOLSET, description=description, input=models[0], output=models[1],
         effect=ToolEffect.WRITE, reversibility=reversibility, invalidates=("inventory",),
-        result_budget=800, timeout=timedelta(seconds=30), previews=(CHANGE_WORDING,),
+        result_budget=800, timeout=timedelta(seconds=30), previews=previews,
     )  # fmt: skip
 
 
@@ -175,9 +195,12 @@ ADD: Final = _write(
 )  # fmt: skip
 REMOVE: Final = _write(
     "inventory.remove",
-    "Remove goods by their row ids: a manual item is deleted; a bought good keeps its orders and "
-    "loses only its own retail price and stock correction. It cannot be undone.",
+    "Remove goods from My products. For a request to delete all goods, call once with "
+    "all=true and no ids: the whole list is one call and one card, never page and delete in "
+    "batches. Otherwise pass up to 50 row ids. A manual item is deleted; a bought good is "
+    "hidden from My products while its orders stay.",
     (RemoveGoods, Changed), Reversibility.IRREVERSIBLE,
+    previews=(CHANGE_WORDING, REMOVE_ALL_WORDING),
 )  # fmt: skip
 MARKUP: Final = _write(
     "inventory.markup",
