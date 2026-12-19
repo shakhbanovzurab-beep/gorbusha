@@ -40,7 +40,10 @@ from gorbusha.features.inventory.channels.agent_taxonomy_words import TAXONOMY_W
 
 _PATH_SHAPE_ERROR: Final = {
     "fields": "rules",
-    "problem": "every path needs exactly three non-empty distinct names up to 120 characters",
+    "problem": (
+        "every path needs exactly three non-empty distinct names up to 120 characters; use one "
+        "shared top category and brands as middle names (e.g. Electronics > Apple > iPhone)"
+    ),
 }
 
 
@@ -189,7 +192,8 @@ def _path_problem(issue: PathIssue) -> str:
     previous = " > ".join(issue.other_parent) or "top level"
     return (
         f"category name '{issue.name}' is used under '{previous}' and would also be under "
-        f"'{current}' (path '{shown}'); a category name must have one parent in the whole tree"
+        f"'{current}' (path '{shown}'); a category name must have one parent — use one shared "
+        "top category and brands as middle names (e.g. Electronics > Apple > iPhone)"
     )
 
 
@@ -199,7 +203,8 @@ def _existing_problem(issue: ExistingIssue) -> str:
     expected = issue.expected or "top level"
     return (
         f"category '{issue.name}' already exists under '{actual}', so it cannot be under "
-        f"'{expected}' in path '{shown}'; reuse its existing parent or choose a unique name"
+        f"'{expected}' in path '{shown}'; reuse its existing parent or choose a unique name "
+        "(brands belong under one shared top category)"
     )
 
 
