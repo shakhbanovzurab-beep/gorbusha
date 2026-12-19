@@ -1,5 +1,6 @@
 """Planning entries and in-place result compression for a compressed turn context (ADR 0103)."""
 
+import json
 from dataclasses import dataclass, replace
 from typing import Final
 
@@ -10,13 +11,16 @@ from gorbusha.features.agent.application.run_progress_note import (
     EVENT,
     TEXT,
     ProgressEntry,
+    build_progress_note,
 )
 from gorbusha.features.agent.application.run_work import RunWork
 from gorbusha.features.agent.application.tool_offer import TurnOffer
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.context import clip
+from gorbusha.features.agent.domain.core_tools import READ_RESULT
 from gorbusha.features.agent.domain.run_compaction import (
     FORCED_SHARES,
+    MESSAGE_OVERHEAD,
     ParsedResult,
     Unit,
     compressed_result,
@@ -24,6 +28,7 @@ from gorbusha.features.agent.domain.run_compaction import (
     parse_result,
     result_excerpt,
     storage_key,
+    units_tokens,
 )
 from gorbusha.features.agent.infrastructure.prompts import (
     CONTEXT_DONE,
@@ -104,23 +109,45 @@ def real_ref(reference: str | None, mapping: dict[str, str]) -> str | None:
     return mapping.get(reference, reference)
 
 
-def _call_entry(
+def _call_entry(  # noqa: PLR0913, PLR0917 — одна запись прогресса о вызове
     plan: ContextPlan,
     call_id: str,
     wire: str,
     arguments: str,
     result: ChatMessage | None,
+    supplied_ref: str | None = None,
 ) -> ProgressEntry:
     if result is None:
         return ProgressEntry(CALL, tool=wire, arguments=arguments, outcome=CONTEXT_MISSING)
     parsed = parse_result(text_of(result))
-    reference = plan.ref_for(call_id, parsed, plan.canonical_tool(wire))
+    if parsed.error is not None:
+        reference = None
+    elif parsed.ref is not None:
+        reference = parsed.ref
+    elif supplied_ref is not None:
+        reference = supplied_ref
+    else:
+        reference = plan.ref_for(call_id, parsed, plan.canonical_tool(wire))
     outcome = CONTEXT_ERROR.format(code=parsed.error) if parsed.error else CONTEXT_DONE
     excerpt = result_excerpt(parsed, plan.excerpt_cap) if plan.excerpt_cap > 0 else ""
     return ProgressEntry(
         CALL, tool=wire, arguments=arguments, outcome=outcome,
         reference=reference, excerpt=excerpt,
     )  # fmt: skip
+
+
+def _read_ref(plan: ContextPlan, wire: str, arguments: str) -> str | None:
+    """The stored result a paged read named, instead of keeping its page again."""
+    if plan.canonical_tool(wire) != READ_RESULT:
+        return None
+    try:
+        value = json.loads(arguments)
+    except ValueError:
+        return None
+    if not isinstance(value, dict):
+        return None
+    raw = value.get("result_ref")
+    return raw if isinstance(raw, str) and raw else None
 
 
 def _plain_entries(plan: ContextPlan, message: ChatMessage) -> list[ProgressEntry]:
@@ -146,7 +173,14 @@ def _round_entries(plan: ContextPlan, unit: Unit) -> list[ProgressEntry]:
         if result is not None:
             matched.add(id(result))
         entries.append(
-            _call_entry(plan, call.call_id, call.name, clip(call.arguments, plan.args_cap), result)
+            _call_entry(
+                plan,
+                call.call_id,
+                call.name,
+                clip(call.arguments, plan.args_cap),
+                result,
+                _read_ref(plan, call.name, call.arguments),
+            )
         )
     for message in unit.messages[1:]:
         if message.role is Role.TOOL and id(message) not in matched:
@@ -162,12 +196,59 @@ def entries_for(plan: ContextPlan, unit: Unit) -> list[ProgressEntry]:
     return _plain_entries(plan, unit.messages[0])
 
 
-def shrink_units(
+def fold_unit(
+    plan: ContextPlan, unit: Unit, entries: list[ProgressEntry], released: set[str]
+) -> None:
+    """Fold one unit into the note and release its read calls to run again."""
+    entries.extend(entries_for(plan, unit))
+    for message in unit.messages:
+        if message.role is Role.TOOL and message.tool_call_id:
+            released.add(message.tool_call_id)
+
+
+def fit_units(  # noqa: PLR0913, PLR0917 — параметры одного прохода сжатия
+    plan: ContextPlan,
+    kept: list[tuple[int, Unit]],
+    entries: list[ProgressEntry],
+    budget: int,
+    shrink_budget: int,
+    ops: dict[tuple[int, int], ShrinkOp],
+    shrunk: set[tuple[int, int]],
+    released: set[str],
+) -> tuple[int, int]:
+    """Fold old rounds first; shrink or fold the newest only when it alone overflows."""
+    shrunk_count = 0
+    folded = 0
+    while True:
+        kept_tokens = units_tokens([unit for _, unit in kept])
+        note_budget = max(budget - kept_tokens - MESSAGE_OVERHEAD, 0)
+        note = build_progress_note(tuple(entries), note_budget) if entries else None
+        note_tokens = MESSAGE_OVERHEAD + estimate_tokens(note) if note is not None else 0
+        if note_tokens + kept_tokens <= budget and (not entries or note is not None):
+            return shrunk_count, folded
+        if len(kept) > 1:
+            _, unit = kept.pop(0)
+            fold_unit(plan, unit, entries, released)
+            folded += 1
+            continue
+        changed = shrink_units(plan, kept, ops, shrunk, shrink_budget, released)
+        if changed:
+            shrunk_count += changed
+            continue
+        if not kept:
+            return shrunk_count, folded
+        _, unit = kept.pop(0)
+        fold_unit(plan, unit, entries, released)
+        folded += 1
+
+
+def shrink_units(  # noqa: PLR0913, PLR0917 — один проход сжатия результатов
     plan: ContextPlan,
     kept: list[tuple[int, Unit]],
     ops: dict[tuple[int, int], ShrinkOp],
     shrunk: set[tuple[int, int]],
     budget: int,
+    released: set[str],
 ) -> int:
     """Compress large tool results of kept rounds in place; how many changed."""
     changed = 0
@@ -197,6 +278,7 @@ def shrink_units(
                 continue
             messages[index] = replace(message, parts=(TextPart(content),))
             ops[key] = ShrinkOp(uid, index, parsed, budget, CONTEXT_RESULT_CUT, reference)
+            released.add(call_id)
             changed += 1
         if messages != list(unit.messages):
             kept[position] = (

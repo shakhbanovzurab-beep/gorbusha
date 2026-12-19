@@ -27,7 +27,10 @@ provider port, and long runs already hand over across bounded segments (ADR 0101
    `tool_repeatedly_called` refusal are removed. The same read tool may be called as many
    times as needed with new arguments or cursors. Exact duplicate calls whose result is
    already in the turn are still refused by the per-run fingerprint, and a failed call
-   releases its fingerprint; a write still releases reads of the invalidated toolset.
+   releases its fingerprint; a write still releases reads of the invalidated toolset. When
+   context compaction folds or shrinks a read result out of the model's request, that read's
+   fingerprint is released as well (ADR 0103), so the model can call it again to recover data
+   that is no longer above instead of looping on `duplicate_call` refusals.
 2. **No failed-tool refusal.** A tool that fails returns its typed error result to the model,
    and the model may try it again or adapt; the `tool_failed_repeatedly` refusal and
    `failure_streak` counter are removed. A persistent failure remains the model's to explain.
@@ -58,7 +61,8 @@ provider port, and long runs already hand over across bounded segments (ADR 0101
   Only actual constraints remain: spend ceilings, per-call timeouts, cards, cancellation.
 - **Remove duplicate-call protection too.** Repeating an identical call adds no new data and
   can loop; exact duplicates are refused with a harmless refusal that tells the model to use
-  the result above, and a write or a new argument releases the path. Kept.
+  the result above, a write or a new argument releases the path, and compaction releases a
+  read once its result is no longer above. Kept.
 
 ## Consequences
 
@@ -69,4 +73,5 @@ provider port, and long runs already hand over across bounded segments (ADR 0101
 - There is no synthetic refusal to finish a task; a broken tool, an unavailable model, a spend
   ceiling or a person's stop still ends or pauses the turn honestly.
 - Tests cover paging the same read tool past ten calls, running more than eight calls in a
-  round, trying a failing tool again, and running past the old 100-round ceiling.
+  round, trying a failing tool again, running past the old 100-round ceiling, and re-reading
+  results that compaction folded out of the context.

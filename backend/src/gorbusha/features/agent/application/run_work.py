@@ -154,6 +154,8 @@ class RunWork:
     seen_calls: set[str] = field(default_factory=set)
     # Отпечатки успешных чтений и их набор: после записи в набор чтение можно повторить.
     read_calls: dict[str, str] = field(default_factory=dict)
+    # Последний вызов каждого успешного чтения: сжатие контекста освобождает его результат.
+    read_call_ids: dict[str, str] = field(default_factory=dict)
     calls_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     # Судья подсказок в тексте (decisions' `content.injection`); None — не привязан.
     watch: InjectionWatch | None = None
@@ -205,7 +207,9 @@ class RunWork:
                     continue
                 self.seen_calls.add(call_fingerprint(call.name, call.arguments))
 
-    async def reserve_call(self, fingerprint: str, *, read_toolset: str | None = None) -> bool:
+    async def reserve_call(
+        self, call_id: str, fingerprint: str, *, read_toolset: str | None = None
+    ) -> bool:
         """Claim a call's exact fingerprint for this run; False when it already ran."""
         async with self.calls_lock:
             if fingerprint in self.seen_calls:
@@ -213,6 +217,7 @@ class RunWork:
             self.seen_calls.add(fingerprint)
             if read_toolset is not None:
                 self.read_calls[fingerprint] = read_toolset
+                self.read_call_ids[call_id] = fingerprint
             return True
 
     async def release_call(self, fingerprint: str) -> None:
@@ -220,20 +225,37 @@ class RunWork:
         async with self.calls_lock:
             self.seen_calls.discard(fingerprint)
             self.read_calls.pop(fingerprint, None)
+            self.read_call_ids = {
+                call_id: read for call_id, read in self.read_call_ids.items() if read != fingerprint
+            }
+
+    async def release_call_ids(self, call_ids: set[str]) -> None:
+        """Allow reads whose results left the model's context to run again."""
+        if not call_ids:
+            return
+        async with self.calls_lock:
+            for call_id in call_ids:
+                fingerprint = self.read_call_ids.pop(call_id, None)
+                if fingerprint is not None:
+                    self.seen_calls.discard(fingerprint)
+                    self.read_calls.pop(fingerprint, None)
 
     async def release_reads(self, domains: tuple[str, ...]) -> None:
         """Allow reads of the toolsets a made change invalidated, so the model sees fresh data."""
         if not domains:
             return
         async with self.calls_lock:
-            stale = [
+            stale = {
                 fingerprint
                 for fingerprint, toolset in self.read_calls.items()
                 if toolset in domains
-            ]
+            }
             for fingerprint in stale:
                 self.seen_calls.discard(fingerprint)
                 del self.read_calls[fingerprint]
+            self.read_call_ids = {
+                call_id: read for call_id, read in self.read_call_ids.items() if read not in stale
+            }
 
     def note_tool(self, name: str) -> None:
         """This run selected the tool, in the order the model called it."""

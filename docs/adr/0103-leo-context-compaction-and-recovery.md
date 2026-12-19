@@ -39,10 +39,19 @@ and ended the turn, losing the remaining stages of a task that was still making 
    note or compressed result names it. The reference map is keyed by call and content hash and
    kept in the checkpoint (`RunWork.result_refs`), so later segments and retries reuse the
    same row instead of storing duplicates. `core.read_result` pages any earlier result whole,
-   re-checking its spaces and wrapping it with the producing tool's label.
-4. **Large recent results shrink in place.** A kept recent round whose tool result exceeds the
-   stage's limit becomes a smaller digest with `truncated: true`, its `result_ref`, a note and
-   any sources, wrapped as before; its call id and assistant tool-call pairing remain valid.
+   re-checking its spaces and wrapping it with the producing tool's label. A folded
+   `core.read_result` call keeps the original `result_ref` from its arguments instead of
+   storing the page again, so paging cannot grow a chain of page references.
+4. **Old rounds fold before the newest result is touched.** The fitter folds the oldest atomic
+   rounds into the progress note first as long as another unit remains; the newest round stays
+   verbatim until it alone does not fit the budget. Only then does a kept recent result shrink
+   in place to a smaller digest with `truncated: true`, its `result_ref`, a note and any
+   sources, wrapped as before; its call id and assistant tool-call pairing remain valid.
+   Whenever compaction folds or shrinks a read result out of the request, its exact-call
+   fingerprint is released (`RunWork.release_call_ids`), so the model can re-read data that
+   left its context instead of receiving a misleading `duplicate_call` refusal. Write
+   fingerprints stay reserved, and a write still releases reads of its invalidated toolset.
+   The released call ids travel in the checkpoint (`RunWork.read_call_ids`).
 5. **Provider overflow retries instead of failing.** `steps_model_fit.answer_with_context`
    catches `CONTEXT_LENGTH_EXCEEDED` and `INPUT_TOO_LARGE` before any answer text was streamed
    and retries the same round under a fresh effect key (`:compact1`…`:compact4`) with
@@ -88,5 +97,7 @@ and ended the turn, losing the remaining stages of a task that was still making 
   cache-friendly: the stable head and question are preserved, while the runtime tail is
   deterministically rebuilt.
 - Tests cover wrapped excerpts, budgeted notes, proactive compaction with `core.read_result`
-  recovery, provider overflow retry under a compressed request, and compaction across segment
-  hand-offs without duplicate result rows.
+  recovery, keeping the newest result whole while old rounds fold, releasing folded reads for
+  a fresh call (including `core.read_result` pages), long batched turns finishing under
+  compaction, provider overflow retry under a compressed request, and compaction across
+  segment hand-offs without duplicate result rows.

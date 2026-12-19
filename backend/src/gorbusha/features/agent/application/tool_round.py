@@ -175,7 +175,7 @@ class ToolRound:
             return CallAnswer(call.call_id, spec.name, error_content(invalid))
         fingerprint = call_fingerprint(spec.name, arguments.model_dump(mode="json"))
         read_toolset = spec.toolset if spec.effect is ToolEffect.READ else None
-        if not await self._work.reserve_call(fingerprint, read_toolset=read_toolset):
+        if not await self._work.reserve_call(call.call_id, fingerprint, read_toolset=read_toolset):
             log.info("Leo: повторный вызов инструмента отклонён", tool=spec.name)
             return CallAnswer(call.call_id, spec.name, duplicate_content())
         seq = self._work.open_step()

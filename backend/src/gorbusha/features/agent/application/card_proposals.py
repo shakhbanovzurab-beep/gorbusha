@@ -140,7 +140,7 @@ class CardProposals:
         """Store the call's proposal or prepare its auto change; a refusal as its answer."""
         spec = tool.spec
         fingerprint = call_fingerprint(spec.name, arguments.model_dump(mode="json"))
-        if not await self._work.reserve_call(fingerprint):
+        if not await self._work.reserve_call(call.call_id, fingerprint):
             log.info("Leo: повторная запись отклонена", tool=spec.name)
             return CallAnswer(call.call_id, spec.name, duplicate_content())
         if source.replay:

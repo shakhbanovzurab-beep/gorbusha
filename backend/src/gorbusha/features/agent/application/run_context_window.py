@@ -3,11 +3,13 @@
 The first round already obeys the segment caps; later rounds add every tool call and answer.
 Before each model call this module estimates the complete request — messages, images, calls and
 tool schemas — and, once it reaches the configured share of the input ceiling, folds the oldest
-rounds into a deterministic progress note or shrinks large recent results in place. Every full
-result is kept in `agent_tool_results` and named by a `result_ref`, so compression loses no
-data: the model can page any earlier result with `core.read_result`. The canonical conversation
-stays in the database and in memory; only the request sent to the model is compacted, and the
-same history deterministically yields the same compacted request on a later segment.
+rounds into a deterministic progress note first, keeping the newest round whole until it alone
+overflows and only then shrinking a recent result in place. Every full result is kept in
+`agent_tool_results` and named by a `result_ref`, so compression loses no data: the model can
+page any earlier result with `core.read_result`, and reads whose results left the request are
+released to run again. The canonical conversation stays in the database and in memory; only the
+request sent to the model is compacted, and the same history deterministically yields the same
+compacted request on a later segment.
 """
 
 from dataclasses import dataclass, replace
@@ -23,9 +25,9 @@ from gorbusha.features.agent.application.run_context_entries import (
     ContextPlan,
     ShrinkOp,
     compact_params,
-    entries_for,
+    fit_units,
+    fold_unit,
     real_ref,
-    shrink_units,
 )
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_progress_note import (
@@ -34,20 +36,17 @@ from gorbusha.features.agent.application.run_progress_note import (
 )
 from gorbusha.features.agent.application.run_steps_types import RunState
 from gorbusha.features.agent.application.thinking import THINK_LONGER_NOTE
-from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.run_compaction import (
     FORCED_KEEP_UNITS,
     FORCED_REDUCTIONS,
     FORCED_SHARES,
     MESSAGE_OVERHEAD,
     PROACTIVE_SHARE,
-    Unit,
     compressed_result,
     message_tokens,
     request_tokens,
     tools_tokens,
     units_of,
-    units_tokens,
 )
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 
@@ -116,6 +115,7 @@ async def _compact_runtime(
     _, excerpt_cap, args_cap, shrink_budget, text_cap = compact_params(level)
     plan = ContextPlan(run.work, run.work.offer, excerpt_cap, args_cap, text_cap, {}, {}, {})
     entries: list[ProgressEntry] = []
+    released: set[str] = set()
     folded = 0
     if level is None:
         kept = list(enumerate(units))
@@ -123,12 +123,16 @@ async def _compact_runtime(
         keep = FORCED_KEEP_UNITS[min(level, len(FORCED_KEEP_UNITS) - 1)]
         cut = max(len(units) - keep, 0)
         for unit in units[:cut]:
-            entries.extend(entries_for(plan, unit))
+            fold_unit(plan, unit, entries, released)
         folded = cut
         kept = list(enumerate(units))[cut:]
     shrunk: set[tuple[int, int]] = set()
     ops: dict[tuple[int, int], ShrinkOp] = {}
-    shrunk_count = _fit_loop(plan, kept, entries, budget, shrink_budget, ops, shrunk)
+    shrunk_count, extra = fit_units(
+        plan, kept, entries, budget, shrink_budget, ops, shrunk, released
+    )
+    folded += extra
+    await run.work.release_call_ids(released)
     mapping = await _resolve(parts, run, plan)
     messages: list[ChatMessage] = []
     for uid, unit in kept:
@@ -156,33 +160,6 @@ async def _compact_runtime(
         fitted.append(ChatMessage(Role.USER, (TextPart(note),)))
     fitted.extend(messages)
     return tuple(fitted), folded, shrunk_count
-
-
-def _fit_loop(  # noqa: PLR0913, PLR0917 — параметры одного прохода сжатия
-    plan: ContextPlan,
-    kept: list[tuple[int, Unit]],
-    entries: list[ProgressEntry],
-    budget: int,
-    shrink_budget: int,
-    ops: dict[tuple[int, int], ShrinkOp],
-    shrunk: set[tuple[int, int]],
-) -> int:
-    count = 0
-    while True:
-        kept_tokens = units_tokens([unit for _, unit in kept])
-        note_budget = max(budget - kept_tokens - MESSAGE_OVERHEAD, 0)
-        note = build_progress_note(tuple(entries), note_budget) if entries else None
-        note_tokens = MESSAGE_OVERHEAD + estimate_tokens(note) if note is not None else 0
-        if note_tokens + kept_tokens <= budget and (not entries or note is not None):
-            return count
-        changed = shrink_units(plan, kept, ops, shrunk, shrink_budget)
-        if changed:
-            count += changed
-            continue
-        if not kept:
-            return count
-        _, unit = kept.pop(0)
-        entries.extend(entries_for(plan, unit))
 
 
 def _trim_base(
