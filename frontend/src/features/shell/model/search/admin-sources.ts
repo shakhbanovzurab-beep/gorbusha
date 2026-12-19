@@ -6,12 +6,14 @@ import { searchUsers } from "@/features/admin-users/api/users-api";
 import { userSearchOf } from "@/features/admin-users/domain/search";
 import { matchesSearch } from "@/lib/search/match";
 
-import { HITS_PER_SOURCE } from "./helpers";
+import { adminDashboardSource } from "./admin-dashboard-source";
+import { adminLivekitSource } from "./admin-livekit-source";
 import type { GlobalHit, GlobalSource } from "./types";
 
-/** The operator's directory: people, support, complaints and plans. */
+/** The operator's screens: dashboard, people, support, complaints, plans and models. */
 export function adminSources(): GlobalSource[] {
   return [
+    adminDashboardSource(),
     {
       id: "users",
       search: async (query) => {
@@ -60,7 +62,12 @@ export function adminSources(): GlobalSource[] {
     {
       id: "plans",
       search: async (query) => {
-        const { plans } = await plansApi.listPlans();
+        const [plansResult, promosResult] = await Promise.allSettled([plansApi.listPlans(), plansApi.listPromoCodes()]);
+        if (plansResult.status === "rejected" && promosResult.status === "rejected") {
+          throw plansResult.reason;
+        }
+        const plans = plansResult.status === "fulfilled" ? plansResult.value.plans : [];
+        const promos = promosResult.status === "fulfilled" ? promosResult.value.promo_codes : [];
         const planHits: GlobalHit[] = plans
           .filter((plan) => matchesSearch(query, [plan.name, plan.slug, plan.description]))
           .map((plan) => ({
@@ -71,7 +78,17 @@ export function adminSources(): GlobalSource[] {
             snippet: plan.description,
             href: "/admin/plans",
           }));
-        return planHits.slice(0, HITS_PER_SOURCE);
+        const promoHits: GlobalHit[] = promos
+          .filter((promo) => matchesSearch(query, [promo.code, promo.scope, promo.status]))
+          .map((promo) => ({
+            id: promo.id,
+            source: "plans" as const,
+            title: promo.code,
+            subtitle: ["Промокод", promo.scope, promo.status].filter(Boolean).join(" · "),
+            href: "/admin/plans",
+            at: promo.created_at,
+          }));
+        return [...planHits, ...promoHits];
       },
     },
     {
@@ -89,5 +106,6 @@ export function adminSources(): GlobalSource[] {
           }));
       },
     },
+    adminLivekitSource(),
   ];
 }

@@ -6,11 +6,13 @@ import {
   Flag,
   FolderOpen,
   Kanban,
+  LayoutDashboard,
   LifeBuoy,
   type LucideIcon,
   Mail,
   MessageSquare,
   NotebookText,
+  Package,
   Shapes,
   ShoppingCart,
   Store,
@@ -45,6 +47,7 @@ export const SOURCE_ICONS: Record<GlobalSourceId, LucideIcon> = {
   messages: MessageSquare,
   meetings: Video,
   products: Boxes,
+  inventory: Package,
   orders: ShoppingCart,
   sales: TrendingUp,
   suppliers: Factory,
@@ -55,6 +58,8 @@ export const SOURCE_ICONS: Record<GlobalSourceId, LucideIcon> = {
   complaints: Flag,
   plans: Tags,
   models: Cpu,
+  dashboard: LayoutDashboard,
+  livekit: Video,
 };
 
 type Panel = "dashboard" | "store" | "admin";
@@ -78,6 +83,8 @@ export function sourceLabel(source: GlobalSourceId, panel: Panel, t: ShellT): st
       return t("nav.meetings");
     case "products":
       return panel === "store" ? "Каталог" : t("nav.products");
+    case "inventory":
+      return "Мои товары";
     case "orders":
       return panel === "store" ? "Закупки" : t("nav.orders");
     case "sales":
@@ -98,5 +105,9 @@ export function sourceLabel(source: GlobalSourceId, panel: Panel, t: ShellT): st
       return "Тарифы и промокоды";
     case "models":
       return "AI-модели";
+    case "dashboard":
+      return "Дашборд";
+    case "livekit":
+      return "LiveKit";
   }
 }

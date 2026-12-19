@@ -8,7 +8,6 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, case, delete, func, or_, select
 
-from gorbusha.core.db.search import search_condition, term_condition
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -24,6 +23,7 @@ from gorbusha.features.messaging.application.conversation_models import (
     ConversationQuery,
     Parties,
 )
+from gorbusha.features.messaging.application.conversation_search import matches_conversation
 from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.contracts.events import ConversationBlocked, MessageRead
@@ -60,38 +60,32 @@ class Conversations:
         either side sees, and a hidden chat comes back with a newer message.
         """
         after = _cursor(query.cursor)
+        term = (query.query or "").strip()
+        limit = min(query.limit, MAX_LIMIT)
         async with self._transactions.begin(
             TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             statement = self._mine(actor).where(
                 Conversation.last_seq > 0, ~_hidden_exists(actor.org_id)
             )
-            if term := (query.query or "").strip():
-                name = case(
-                    (
-                        Conversation.store_org_id == actor.org_id,
-                        Conversation.supplier_name,
-                    ),
-                    else_=Conversation.store_name,
-                )
-                statement = statement.where(
-                    search_condition(term, lambda word: term_condition(name, word))
-                )
             key = func.coalesce(Conversation.last_message_at, Conversation.created_at)
             if after is not None:
                 at, conversation_id = after
                 statement = statement.where(
                     or_(key < at, and_(key == at, Conversation.id < conversation_id))
                 )
-            rows = list(
-                await session.scalars(
-                    statement.order_by(key.desc(), Conversation.id.desc()).limit(
-                        min(query.limit, MAX_LIMIT) + 1
-                    )
-                )
-            )
-            if len(rows) > min(query.limit, MAX_LIMIT):
-                rows = rows[: min(query.limit, MAX_LIMIT)]
+            ordered_statement = statement.order_by(key.desc(), Conversation.id.desc())
+            if term:
+                # Sealed previews cannot be matched in SQL, so open them and rank here.
+                rows = [
+                    row
+                    for row in await session.scalars(ordered_statement)
+                    if matches_conversation(row, actor.org_id, term, self._sources.seal)
+                ][:limit]
+            else:
+                rows = list(await session.scalars(ordered_statement.limit(limit + 1)))
+                if len(rows) > limit:
+                    rows = rows[:limit]
             facts = await conversation_facts(session, rows, actor, self._sources)
         ordered = sorted(facts, key=lambda item: not item.pinned)
         return tuple(ordered)

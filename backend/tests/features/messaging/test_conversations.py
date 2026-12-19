@@ -82,6 +82,7 @@ async def test_the_list_counts_unread_searches_pins_and_hides(
     )
     fresh = await messaging.conversations.list(actor, ConversationQuery())
     found = await messaging.conversations.list(actor, ConversationQuery(query="постав"))
+    by_message = await messaging.conversations.list(actor, ConversationQuery(query="наличии"))
     await messaging.conversations.update(actor, conversation, pinned=True, hidden=None)
     pinned = await messaging.conversations.list(actor, ConversationQuery())
     await messaging.conversations.update(actor, conversation, pinned=None, hidden=True)
@@ -91,6 +92,7 @@ async def test_the_list_counts_unread_searches_pins_and_hides(
     assert fresh[0].last_message is not None
     assert fresh[0].last_message.text == "Есть в наличии?"
     assert [item.id for item in found] == [conversation]
+    assert [item.id for item in by_message] == [conversation]
     assert pinned[0].pinned is True
     assert hidden == ()
 

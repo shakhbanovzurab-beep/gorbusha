@@ -16,6 +16,7 @@ describe("the store directory API", () => {
     const page = await listStores("cursor", "  Shop  ", "paused");
 
     expect(client.GET).toHaveBeenCalledWith("/v1/stores", {
+      headers: { "X-Portal-Role": "supplier" },
       params: {
         query: { cursor: "cursor", limit: 50, query: "Shop", status: "paused" },
       },
@@ -29,6 +30,7 @@ describe("the store directory API", () => {
     await listStores(null, "   ", null);
 
     expect(client.GET).toHaveBeenCalledWith("/v1/stores", {
+      headers: { "X-Portal-Role": "supplier" },
       params: { query: { cursor: null, limit: 50, query: undefined, status: undefined } },
     });
   });

@@ -8,6 +8,7 @@ export type GlobalSourceId =
   | "messages"
   | "meetings"
   | "products"
+  | "inventory"
   | "orders"
   | "sales"
   | "suppliers"
@@ -17,7 +18,9 @@ export type GlobalSourceId =
   | "users"
   | "complaints"
   | "plans"
-  | "models";
+  | "models"
+  | "dashboard"
+  | "livekit";
 
 export type GlobalHit = {
   id: string;

@@ -1,4 +1,6 @@
 import { searchOrders as searchSupplierOrders } from "@/features/commerce/api/orders-api";
+import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
+import { SUPPLIER_STATUS_LABELS } from "@/features/store-catalog/domain/supplier";
 import { listMarketSuppliers } from "@/features/store-catalog/model/market-api";
 import { searchOrders as searchStoreOrders } from "@/features/store-orders/api/orders-api";
 import { listSales } from "@/features/store-sales/api/sales-api";
@@ -9,6 +11,7 @@ import type { components } from "@/lib/api/generated/schema";
 import { matchesSearch } from "@/lib/search/match";
 
 import { CANDIDATE_HITS } from "./helpers";
+import { storeInventorySource } from "./inventory-source";
 import { productFamily } from "./product-family";
 import type { GlobalHit, GlobalSource } from "./types";
 
@@ -27,7 +30,7 @@ function matchedItems(
   const names = [
     ...new Set(items.filter((item) => matchesSearch(query, [item.name, item.sku])).map((item) => item.name)),
   ];
-  return names.length > 0 ? names.slice(0, 2).join(" · ") : fallback || items[0]?.name;
+  return names.length > 0 ? names.slice(0, 2).join(" · ") : (fallback ?? items[0]?.name);
 }
 
 function productHits(rows: CatalogRow[]): GlobalHit[] {
@@ -36,6 +39,7 @@ function productHits(rows: CatalogRow[]): GlobalHit[] {
     source: "products" as const,
     title: row.name,
     subtitle: [row.brand, row.category].filter(Boolean).join(" · ") || undefined,
+    snippet: row.best_offer.sku ?? undefined,
     href: `/app/products?tab=catalog&q=${encodeURIComponent(row.name)}`,
     family: productFamily(row.name, row.brand),
     at: row.updated_at,
@@ -50,6 +54,7 @@ export function appCommerceSources(): GlobalSource[] {
       search: async (query) => {
         const page = await dataOf<CatalogPage>(
           apiClient.GET("/v1/catalog/products", {
+            headers: { "X-Portal-Role": "supplier" },
             params: { query: { q: query, limit: PRODUCT_CANDIDATES } },
           }),
         );
@@ -96,6 +101,7 @@ export function storeCommerceSources(): GlobalSource[] {
       search: async (query) => {
         const page = await dataOf<MarketPage>(
           apiClient.GET("/v1/catalog/market", {
+            headers: { "X-Portal-Role": "store" },
             params: { query: { q: query, limit: PRODUCT_CANDIDATES } },
           }),
         );
@@ -104,12 +110,19 @@ export function storeCommerceSources(): GlobalSource[] {
           source: "products" as const,
           title: row.name,
           subtitle: [row.brand, row.supplier.name].filter(Boolean).join(" · "),
+          snippet:
+            row.offers
+              ?.map((offer) => offer.sku)
+              .filter((sku): sku is string => Boolean(sku))
+              .slice(0, 2)
+              .join(" · ") || undefined,
           href: `/store/products?q=${encodeURIComponent(row.name)}`,
           family: productFamily(row.name, row.brand),
           at: row.updated_at,
         }));
       },
     },
+    storeInventorySource(),
     {
       id: "orders",
       search: async (query) => {
@@ -130,7 +143,19 @@ export function storeCommerceSources(): GlobalSource[] {
       search: async (query) => {
         const suppliers = await listMarketSuppliers();
         return suppliers
-          .filter((supplier) => matchesSearch(query, [supplier.name, supplier.city]))
+          .filter((supplier) =>
+            matchesSearch(query, [
+              supplier.name,
+              supplier.city,
+              supplier.contactName,
+              supplier.phone,
+              supplier.telegramUsername,
+              SUPPLIER_STATUS_LABELS[supplier.status],
+              ...supplier.categories.map(
+                (category) => CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS] ?? category,
+              ),
+            ]),
+          )
           .map((supplier) => ({
             id: supplier.id,
             source: "suppliers" as const,

@@ -5,6 +5,7 @@ import type { StoreDirectoryPage } from "../domain/directory";
 import type { StoreStatus } from "../domain/store";
 
 const PAGE_SIZE = 50;
+const SUPPLIER = { "X-Portal-Role": "supplier" } as const;
 
 /** One page of the platform's stores, filtered by the search and the status facet. */
 export async function listStores(
@@ -14,6 +15,7 @@ export async function listStores(
 ): Promise<StoreDirectoryPage> {
   const page = await dataOf(
     apiClient.GET("/v1/stores", {
+      headers: SUPPLIER,
       params: {
         query: {
           cursor,

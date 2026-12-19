@@ -113,8 +113,10 @@ export function workSources(panel: "dashboard" | "store"): GlobalSource[] {
           id: conversation.id,
           source: "messages" as const,
           title: conversation.counterpart.name,
+          subtitle: conversation.counterpart.phone || undefined,
           snippet: conversation.last_message?.text ?? undefined,
           href: `${base}/messages?chat=${conversation.id}`,
+          at: conversation.last_message?.at,
         }));
       },
     },
@@ -153,7 +155,9 @@ export function workSources(panel: "dashboard" | "store"): GlobalSource[] {
       search: async (query) => {
         const page = await supportApi.list();
         return page.tickets
-          .filter((ticket) => matchesSearch(query, [ticket.subject, ticket.last_message]))
+          .filter((ticket) =>
+            matchesSearch(query, [`#${ticket.number}`, ticket.subject, ticket.last_message, ticket.category]),
+          )
           .map((ticket) => ({
             id: ticket.id,
             source: "support" as const,
