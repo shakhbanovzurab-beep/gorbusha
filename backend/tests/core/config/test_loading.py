@@ -87,6 +87,20 @@ def test_an_empty_variable_counts_as_unset() -> None:
     )
 
 
+def test_provider_pins_are_read_from_a_json_model_map() -> None:
+    settings = load_settings(
+        local_environ(
+            AI_MODEL_PROVIDERS=(
+                '{"deepseek/deepseek-v4.1-flash-1214": ["deepseek", "inferact-vllm/fast"]}'
+            )
+        )
+    )
+
+    assert settings.ai.ai_model_providers == {
+        "deepseek/deepseek-v4.1-flash-1214": ("deepseek", "inferact-vllm/fast")
+    }
+
+
 def test_lists_are_comma_separated_and_normalized() -> None:
     settings = load_settings(
         local_environ(

@@ -24,6 +24,25 @@ async def test_leo_nests_lists_reparents_filters_and_deletes_a_subtree(
     other = await categories.create(store, "Аксессуары")
     tools, call = Tools(db), context(user, store)
 
+    existing = await tools.apply(
+        "inventory.edit_category",
+        CategoryArgs(action="create", name="Смартфоны"),
+        call,
+        "nested:noop-create",
+    )
+    same_parent = await tools.apply(
+        "inventory.edit_category",
+        CategoryArgs(action="reparent", name="Смартфоны", parent=""),
+        call,
+        "nested:noop-parent",
+    )
+    empty_move = await tools.apply(
+        "inventory.edit_category",
+        CategoryArgs(action="move", name="Смартфоны", destination="Аксессуары"),
+        call,
+        "nested:noop-move",
+    )
+    assert (existing.changed, same_parent.changed, empty_move.changed) == (False, False, False)
     nested = await tools.apply(
         "inventory.edit_category",
         CategoryArgs(action="create", name="Apple", parent="Смартфоны"),

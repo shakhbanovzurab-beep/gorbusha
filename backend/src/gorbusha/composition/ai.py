@@ -239,7 +239,9 @@ async def open_ai(
         admission, recorder, resilience(settings.ai, dependencies), spend, telemetry
     )
     guards = user_guards(settings.ai_guards, dependencies.valkey)
-    providers = AiProviders(clients, runner, LiveSessions(minutes, spend), guards)
+    providers = AiProviders(
+        clients, runner, LiveSessions(minutes, spend), guards, settings.ai.ai_model_providers
+    )
     base = settings.ai.openrouter_base_url
     openrouter_url = OPENROUTER_API if base is None else str(base)
     return PlatformAi(

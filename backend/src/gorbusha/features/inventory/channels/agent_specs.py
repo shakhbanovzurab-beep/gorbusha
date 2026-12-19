@@ -161,6 +161,7 @@ class Changed(BaseModel):
 
     done: int = Field(description="Goods changed.")
     refused: list[str] = Field(description="Codes of the goods that refused, in order.")
+    changed: bool = Field(default=True, description="True when at least one good actually changed.")
 
 
 def _write(
@@ -171,6 +172,7 @@ def _write(
         name=name, toolset=TOOLSET, description=description, input=models[0], output=models[1],
         effect=ToolEffect.WRITE, reversibility=reversibility, invalidates=("inventory",),
         result_budget=800, timeout=timedelta(seconds=30), previews=previews,
+        changed_field="changed",
     )  # fmt: skip
 
 
@@ -197,8 +199,9 @@ EDIT: Final = _write(
     "inventory.edit",
     "Change the category, retail price or units on hand of up to 100 of the store's goods, a "
     "bought good by product_id and a manual item by id, as inventory.products lists them; an "
-    "empty category returns a good to uncategorized. Repeat calls in batches until every good "
-    "is changed; there is no call limit.",
+    "empty category returns a good to uncategorized. Changing a value to what it already is "
+    "changes nothing. Repeat calls in batches until every good is changed; there is no call "
+    "limit.",
     (EditGoods, Changed), Reversibility.REVERSIBLE,
 )  # fmt: skip
 ADD: Final = _write(

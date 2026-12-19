@@ -120,6 +120,7 @@ async def test_building_a_three_level_taxonomy_files_1306_goods_in_one_action(
     assert (result.output.goods_total, result.output.goods_assigned) == (1_306, 1_306)
     assert result.output.unmatched_count == 0
     assert result.output.verified is True
+    assert result.output.changed is True
     assert result.output.categories_created == 14
     assert elapsed < 180
 
@@ -146,6 +147,9 @@ async def test_building_a_three_level_taxonomy_files_1306_goods_in_one_action(
     assert replayed.output is not None
     assert replayed.output.verified is True
     assert len(await category_service(db).list(store)) == 14
+    again = await taxonomy.execute(planned, call, "taxonomy:1306:again")
+    assert again.output is not None
+    assert (again.output.verified, again.output.changed) == (True, False)
 
 
 async def test_taxonomy_refines_unmatched_goods_incrementally(db: DatabaseAccess) -> None:

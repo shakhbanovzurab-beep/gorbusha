@@ -124,6 +124,48 @@ async def test_leo_prices_counts_adds_marks_up_and_removes_the_store_s_goods(
     assert [item.sku for item in after.items] == ["A-1"]
 
 
+async def test_repeating_current_values_and_unknown_targets_change_nothing(
+    db: DatabaseAccess,
+) -> None:
+    store, user, product = await seed(db)
+    tools, call = Tools(db), context(user, store)
+    edit = tools.write("inventory.edit")
+    missing_product, missing_row = uuid.uuid4(), uuid.uuid4()
+
+    noop = await edit.plan(
+        EditGoods(changes=[GoodChange(product_id=product, category="", stock=1)]), call
+    )
+    assert isinstance(noop, PlannedEffect)
+    unchanged = await edit.execute(noop, call, "noop:1")
+    assert unchanged.output is not None
+    assert (unchanged.output.done, unchanged.output.changed) == (0, False)
+
+    markup = tools.write("inventory.markup")
+    same = await markup.plan(SetMarkup(kind="percent", value=Decimal("0")), call)
+    assert isinstance(same, PlannedEffect)
+    unchanged_markup = await markup.execute(same, call, "noop:2")
+    assert unchanged_markup.output is not None
+    assert (unchanged_markup.output.done, unchanged_markup.output.changed) == (0, False)
+
+    refused = await edit.plan(
+        EditGoods(
+            changes=[
+                GoodChange(product_id=missing_product, category="Phones"),
+                GoodChange(id=missing_row, stock=3),
+                GoodChange(product_id=product, category="Phones"),
+            ]
+        ),
+        call,
+    )
+    assert isinstance(refused, ToolError)
+    assert refused.code is ToolErrorCode.NOT_FOUND
+    assert refused.params["fields"] == "changes"
+    missing = str(refused.params["missing"])
+    assert f"changes[0] product_id={missing_product}" in missing
+    assert f"changes[1] id={missing_row}" in missing
+    assert "changes[2]" not in missing
+
+
 async def test_a_supplier_has_no_store_goods(db: DatabaseAccess) -> None:
     supplier, user = await account(db, "supplier")
     refused = (

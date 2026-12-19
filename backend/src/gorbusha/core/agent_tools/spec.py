@@ -90,6 +90,11 @@ class ToolSpec[I: BaseModel, O: BaseModel]:
     provenance: Provenance | None = None
     # Аргумент, который показывает строка шага («Поиск встреч: бюджет»); None — без детали.
     step_detail: str | None = None
+    # Поле результата записи, ложное когда данные не изменились; None — успешная запись
+    # считается прогрессом.
+    changed_field: str | None = None
+    # Поле результата, истинное когда вызов подтверждает выполнение задачи; None — никогда.
+    complete_field: str | None = None
     # Формулировки ключей превью записи на 16 языках: по ним агент рисует карточку.
     previews: tuple[PreviewWording, ...] = ()
     # Предлагается ли инструмент внешним агентам по MCP; запись в слова человека о себе — нет.
@@ -110,7 +115,10 @@ class ToolSpec[I: BaseModel, O: BaseModel]:
 
 def _problems(spec: ToolSpec[Any, Any]) -> list[str]:
     """What is wrong with a spec, in Russian for the engineer."""
-    problems = [*_naming_problems(spec), *_effect_problems(spec), *_card_problems(spec)]
+    problems = [
+        *_naming_problems(spec), *_effect_problems(spec), *_card_problems(spec),
+        *_progress_problems(spec),
+    ]  # fmt: skip
     if not 0 < spec.result_budget <= MAX_RESULT_BUDGET:
         problems.append(f"бюджет результата — от 1 до {MAX_RESULT_BUDGET} токенов")
     if not timedelta(0) < spec.timeout <= LONGEST_TIMEOUT:
@@ -149,6 +157,18 @@ def _effect_problems(spec: ToolSpec[Any, Any]) -> list[str]:
         problems.append("инструмент оператора не отдаётся по MCP")
     if spec.operator and spec.reversibility is Reversibility.REVERSIBLE:
         problems.append("запись оператора не обратима сама: каждая ждёт карточки (LO-D6)")
+    return problems
+
+
+def _progress_problems(spec: ToolSpec[Any, Any]) -> list[str]:
+    problems: list[str] = []
+    if spec.changed_field is not None:
+        if spec.effect is not ToolEffect.WRITE:
+            problems.append("changed_field есть только у записи")
+        if spec.changed_field not in spec.output.model_fields:
+            problems.append("changed_field — имя поля модели результата")
+    if spec.complete_field is not None and spec.complete_field not in spec.output.model_fields:
+        problems.append("complete_field — имя поля модели результата")
     return problems
 
 

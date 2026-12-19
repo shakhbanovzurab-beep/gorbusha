@@ -26,7 +26,7 @@ from gorbusha.core.agent_tools.arguments import parse_arguments
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode, ToolResult
-from gorbusha.core.agent_tools.spec import ToolEffect
+from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.ai.requests import ChatMessage, ToolCall
 from gorbusha.features.agent.application.action_proposal import ActionProposer
 from gorbusha.features.agent.application.clarifications import Clarifications
@@ -154,6 +154,7 @@ class ToolRound:
             plan=None
             if self._work.progress.plan is None
             else self._work.progress.plan.fingerprint(),
+            completed_by=self._work.progress.completed_by,
         )
         return round_messages(answer.text, calls, final)
 
@@ -203,9 +204,7 @@ class ToolRound:
             result = await self._execute(offered, arguments, context)
             offer.called(offered)
             if result.error is None:
-                self._note_progress(
-                    spec.name, arguments, fingerprint, is_read=spec.effect is ToolEffect.READ
-                )
+                self._note_progress(spec, arguments, result, fingerprint)
             read = await self._reader.read(offer, offered, result, context)
             outcome = OK if result.error is None else result.error.code.value
             span.set_attribute("tool.outcome", outcome)
@@ -233,10 +232,14 @@ class ToolRound:
         return CallAnswer(call.call_id, spec.name, read.text, read.result_id)
 
     def _note_progress(
-        self, name: str, arguments: BaseModel, fingerprint: str, *, is_read: bool
+        self,
+        spec: ToolSpec[Any, Any],
+        arguments: BaseModel,
+        result: ToolResult[Any],
+        fingerprint: str,
     ) -> None:
-        """Count a new read, a changed plan or another real step; repeats make no progress."""
-        if name == PLAN:
+        """Count a new read, a changed plan or a state-changing write; repeats make no progress."""
+        if spec.name == PLAN:
             try:
                 plan = TaskPlan.from_dict(arguments.model_dump(mode="json"))
             except ValueError:
@@ -244,10 +247,10 @@ class ToolRound:
             if self._work.progress.update_plan(plan):
                 log.info("Leo: план задачи обновлён", stages=len(plan.stages))
             return
-        if is_read:
-            self._work.progress.note_read(fingerprint)
+        if spec.effect is ToolEffect.WRITE:
+            self._work.progress.note_write(spec, result)
         else:
-            self._work.progress.note_progress()
+            self._work.progress.note_read(fingerprint)
 
     async def _execute(
         self, offered: OfferedTool, arguments: BaseModel, context: ToolContext

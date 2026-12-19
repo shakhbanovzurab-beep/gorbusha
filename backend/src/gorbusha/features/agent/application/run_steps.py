@@ -179,6 +179,9 @@ class RunSteps:
         work.offer = offer
         limit = payload.route.output_limit if payload.route is not None else None
         request = shaped(request, limit, think_longer=payload.think_longer)
+        route = self._run.route
+        pins = () if route is None else self._parts.model_providers.get(route.primary.model, ())
+        request = replace(request, provider_order=tuple(pins))
         for provenance, text in labels:
             work.read_wrapped(Label.of(provenance), unwrapped(text))
         self._run.times.sizes[Segment.TOOLS] = offer.tokens()
@@ -216,6 +219,7 @@ class RunSteps:
                 stalled_rounds=work.progress.stalled_rounds,
                 progress_events=work.progress.progress_count,
                 explored_reads=len(work.progress.explored_reads),
+                completed_by=work.progress.completed_by,
                 tools_offered=bool(tools),
             )
         scope, platform = payer_of(payload.scope())

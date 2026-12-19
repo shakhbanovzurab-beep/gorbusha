@@ -22,6 +22,7 @@ class TaxonomyApplied:
     categories_reused: int
     goods_assigned: int
     verified: bool
+    changed: bool
 
 
 async def apply_taxonomy(
@@ -33,11 +34,12 @@ async def apply_taxonomy(
 ) -> TaxonomyApplied:
     """Create the path tree, file the frozen goods and verify every row in the session."""
     created, reused = await _ensure_categories(session, org_id, paths, now)
-    assigned = await _assign_goods(session, org_id, entries, now)
+    assigned, changed_goods = await _assign_goods(session, org_id, entries, now)
     verified = assigned == len(entries) and all(
         entry.get("row") or entry.get("product_id") for entry in entries
     )
-    return TaxonomyApplied(created, reused, assigned, verified)
+    changed = created > 0 or changed_goods > 0
+    return TaxonomyApplied(created, reused, assigned, verified, changed)
 
 
 async def _ensure_categories(
@@ -99,13 +101,14 @@ async def _assign_goods(
     org_id: UUID,
     entries: Sequence[Mapping[str, object]],
     now: datetime,
-) -> int:
+) -> tuple[int, int]:
     products = list(
         await session.scalars(select(StoreProduct).where(StoreProduct.org_id == org_id))
     )
     by_id = {row.id: row for row in products}
     by_product = {row.product_id: row for row in products if row.product_id is not None}
     assigned = 0
+    changed = 0
     for entry in entries:
         raw_row, raw_product = entry.get("row"), entry.get("product_id")
         category = str(entry.get("category") or "")
@@ -118,10 +121,13 @@ async def _assign_goods(
             session.add(product)
             by_product[product_id] = product
             by_id[product.id] = product
+            changed += 1
         if product is None:
             continue
-        product.category = category
-        product.updated_at = now
+        if product.category != category:
+            product.category = category
+            product.updated_at = now
+            changed += 1
         assigned += 1
     await session.flush()
-    return assigned
+    return assigned, changed

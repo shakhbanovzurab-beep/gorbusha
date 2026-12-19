@@ -94,6 +94,7 @@ COPIED = (
     "AGENT_UTILITY_MODEL",
     "AGENT_UTILITY_FALLBACK_MODEL",
     "AI_MODEL_CONTEXT_TOKENS",
+    "AI_MODEL_PROVIDERS",
     # Оплата регистрационного взноса магазина (billing шаг 8).
     "BILLING_TBANK_TERMINAL_KEY",
     "BILLING_TBANK_PASSWORD",

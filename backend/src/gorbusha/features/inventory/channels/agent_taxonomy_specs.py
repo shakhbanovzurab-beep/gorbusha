@@ -85,6 +85,10 @@ class TaxonomyBuilt(BaseModel):
     verified: bool = Field(
         description="True when every visible good is filed into a three-level leaf category."
     )
+    changed: bool = Field(
+        default=True,
+        description="True when this call created categories or changed a good's category.",
+    )
 
 
 TAXONOMY: Final = ToolSpec(
@@ -100,7 +104,9 @@ TAXONOMY: Final = ToolSpec(
         "parent, and the three names in a path differ. Existing filed goods stay filed: if "
         "verified=false, use unmatched_text (only unfiled goods) to add rules/overrides in "
         "another call. Up to 200 rules and 500 overrides. Use this instead of many "
-        "edit_category/edit calls; on an error, fix the named category or path."
+        "edit_category/edit calls; on an error, fix the named category or path. When "
+        "verified=true the taxonomy task is complete: answer the person now and do not keep "
+        "editing categories or goods."
     ),
     input=BuildTaxonomy,
     output=TaxonomyBuilt,
@@ -110,4 +116,6 @@ TAXONOMY: Final = ToolSpec(
     result_budget=4_000,
     timeout=timedelta(seconds=60),
     previews=(TAXONOMY_WORDING,),
+    changed_field="changed",
+    complete_field="verified",
 )

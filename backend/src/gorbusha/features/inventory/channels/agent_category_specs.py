@@ -104,6 +104,9 @@ class CategoryChanged(BaseModel):
     action: str = Field(description="The action that ran.")
     name: str = Field(description="Resulting or target category; empty for uncategorized.")
     goods: int = Field(description="How many goods changed.")
+    changed: bool = Field(
+        default=True, description="True when the category operation actually changed data."
+    )
 
 
 class DeleteCategory(Strict):
@@ -136,6 +139,9 @@ class CategoryDeleted(BulkResult):
 
     name: str = Field(description="The deleted category; empty for a bulk operation.")
     goods: int = Field(description="How many goods moved to uncategorized in total.")
+    changed: bool = Field(
+        default=True, description="True when at least one category was actually deleted."
+    )
 
 
 CATEGORIES: Final = ToolSpec(
@@ -174,6 +180,7 @@ CATEGORY: Final = ToolSpec(
     result_budget=500,
     timeout=timedelta(seconds=60),
     previews=(CATEGORY_WORDING,),
+    changed_field="changed",
 )
 DELETE_CATEGORY: Final = ToolSpec(
     name="inventory.delete_category",
@@ -191,4 +198,5 @@ DELETE_CATEGORY: Final = ToolSpec(
     result_budget=2_000,
     timeout=timedelta(seconds=60),
     previews=(DELETE_WORDING, DELETE_CATEGORIES_WORDING),
+    changed_field="changed",
 )

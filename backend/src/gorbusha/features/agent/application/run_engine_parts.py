@@ -67,3 +67,5 @@ class EngineParts:
     context_tokens: int = 32_000
     # Окна конкретных моделей: маршрут берёт окно основной модели, если оно задано.
     model_context_tokens: Mapping[str, int] = field(default_factory=dict)
+    # Закреплённые эндпоинты OpenRouter по моделям (AI_MODEL_PROVIDERS).
+    model_providers: Mapping[str, tuple[str, ...]] = field(default_factory=dict)

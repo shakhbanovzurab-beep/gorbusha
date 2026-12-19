@@ -158,6 +158,9 @@ class AiSettings(SettingsSection):
     openrouter_api_key: SecretStr | None = None
     # Пусто — адрес провайдера из адаптера: хосты провайдеров названы только в core/ai.
     openrouter_base_url: HttpUrl | None = None
+    # Закрепление маршрута OpenRouter по моделям: модель -> эндпоинты-провайдеры по порядку
+    # без скрытых запасных; пусто — маршрут OpenRouter по умолчанию.
+    ai_model_providers: Mapping[str, tuple[NonEmptyText, ...]] = Field(default_factory=dict)
     # Ключ управления OpenRouter: только для отчёта о балансе; без него баланс неизвестен.
     openrouter_management_key: SecretStr | None = None
     # Потоковая расшифровка живой встречи моделями OpenAI Realtime.

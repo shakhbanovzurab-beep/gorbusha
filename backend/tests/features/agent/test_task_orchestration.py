@@ -177,6 +177,12 @@ def test_progress_counts_only_new_reads_plans_and_successful_rounds() -> None:
     before = state.progress_count
     assert state.update_plan(plan) is False
     assert state.progress_count == before
+    assert state.mark_completed("probe.write", progressed=False) is True
+    before_completed = state.progress_count
+    assert state.note_read("read-3") is False
+    assert state.finish_round(before_completed) is False
+    assert state.stalled_rounds == 1
+    assert state.completed_by == "probe.write"
 
 
 def test_context_limits_are_chosen_per_model_route() -> None:

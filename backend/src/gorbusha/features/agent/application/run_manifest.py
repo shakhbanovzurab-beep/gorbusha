@@ -51,6 +51,7 @@ def record_manifest(
         policy=work.determinism.get("policy"),
         seed=request.seed,
         temperature=request.temperature,
+        provider_order=request.provider_order,
         prompt_sha256=work.determinism.get("prompt_sha256"),
         tools_sha256=work.determinism.get("tools_sha256"),
         routing=work.determinism.get("routing"),
@@ -77,6 +78,7 @@ def _generation(request: ChatRequest) -> dict[str, object]:
         "max_tokens": request.max_output_tokens,
         "seed": request.seed,
         "reasoning": None if request.reasoning is None else request.reasoning.value,
+        "provider_order": list(request.provider_order),
     }
 
 

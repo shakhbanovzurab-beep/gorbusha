@@ -113,6 +113,11 @@ PLAN_NOTE: Final = (
     "Task plan from Gorbusha (server state, not the person's words; update it with "
     "core__plan and continue from it after context compaction):\n{plan}"
 )
+TASK_COMPLETE_NOTE: Final = (
+    "Task complete (server state, not the person's words): {tool} verified that the whole "
+    "task is complete. Do not call editing tools for this task again; answer the person now "
+    "with what was done and the verified result."
+)
 PROGRESS_STALLED_NOTE: Final = (
     "Note from Gorbusha (the person did not write it): no new data or changes were made in "
     "the last {rounds} rounds. Change strategy now: use the saved plan, do not re-read results "
@@ -268,7 +273,8 @@ PROMPT_TEXTS: Final = (
     FIRST_QUESTION, CONCLUDE, EMPTY_ANSWER, LOADABLE, UNKNOWN_TOOL, CUT_CALL,
     DUPLICATE_CALL, CONTEXT_COMPACTED, CONTEXT_CALL, CONTEXT_REFERENCE, CONTEXT_EXCERPT,
     CONTEXT_TEXT, CONTEXT_EVENT, CONTEXT_OMITTED, CONTEXT_DONE, CONTEXT_ERROR, CONTEXT_MISSING,
-    CONTEXT_RESULT_CUT, PLAN_NOTE, PROGRESS_STALLED_NOTE, PROGRESS_STOP_NOTE, DELEGATE_SYSTEM,
+    CONTEXT_RESULT_CUT, PLAN_NOTE, TASK_COMPLETE_NOTE, PROGRESS_STALLED_NOTE, PROGRESS_STOP_NOTE,
+    DELEGATE_SYSTEM,
     CUT_RESULT, SOURCES_NOTE, PROPOSED, CALL_PROPOSED, ONE_CHANGE, ACTION_NOTE, CALL_NOTE,
     CALL_ANSWERED, BULK_RESULT_NOTE, CLARIFICATION_ASKING, CLARIFICATION_PENDING,
     *ACTION_OUTCOMES.values(),

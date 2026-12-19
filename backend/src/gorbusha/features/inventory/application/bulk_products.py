@@ -93,7 +93,8 @@ async def apply_bulk_edit(
         row = _bulk_row(target, context)
         if row is None:
             continue
-        _apply_bulk(row, edit, context)
+        if not _apply_bulk(row, edit, context):
+            continue
         row.updated_at = now
         updated += 1
     await session.flush()
@@ -169,7 +170,8 @@ def _bulk_row(target: BulkTarget, context: _BulkContext) -> StoreProduct | None:
     return row
 
 
-def _apply_bulk(row: StoreProduct, edit: BulkEdit, context: _BulkContext) -> None:
+def _apply_bulk(row: StoreProduct, edit: BulkEdit, context: _BulkContext) -> bool:
+    before = (row.category, row.stock_adjustment, row.retail_price)
     if edit.category is not None:
         row.category = edit.category.strip()[:120]
     if edit.stock is not None:
@@ -189,6 +191,7 @@ def _apply_bulk(row: StoreProduct, edit: BulkEdit, context: _BulkContext) -> Non
             row.retail_price = price_with_markup(
                 base, StoreMarkup(MarkupKind.PERCENT, edit.markup_percent)
             )
+    return (row.category, row.stock_adjustment, row.retail_price) != before
 
 
 def _adjustment_for(row: StoreProduct, stock: int, context: _BulkContext) -> int:

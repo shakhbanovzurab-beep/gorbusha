@@ -34,13 +34,12 @@ from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.channels.agent_category_tools import category_tools
 from gorbusha.features.inventory.channels.agent_changes import (
-    MANUAL,
-    edit_entry,
+    MissingTargetsError,
+    edit_plan,
     good_model,
     manual_draft,
     removal_plan,
     removal_targets,
-    target_of,
     targets_for,
 )
 from gorbusha.features.inventory.channels.agent_scope import store_org
@@ -60,7 +59,7 @@ from gorbusha.features.inventory.channels.agent_specs import (
 )
 from gorbusha.features.inventory.channels.agent_taxonomy_tools import taxonomy_tool
 from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING, REMOVE_ALL_WORDING
-from gorbusha.features.inventory.domain.products import AssortmentItem, ProductPatch
+from gorbusha.features.inventory.domain.products import ProductPatch
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -142,6 +141,8 @@ class _Inventory:
             return ToolError(ToolErrorCode.FORBIDDEN)
         try:
             action, entries, lines = await self._frozen(org, arguments)
+        except MissingTargetsError as error:
+            return error.tool_error()
         except LookupError:
             return ToolError(ToolErrorCode.NOT_FOUND, {"fields": "changes"})
         except ValueError:
@@ -157,7 +158,12 @@ class _Inventory:
         if isinstance(arguments, SetMarkup):
             now = await self._markups.get(org)
             line = f"{now.kind} {now.value} → {arguments.kind} {arguments.value}"
-            entry: dict[str, JsonValue] = {"kind": arguments.kind, "value": str(arguments.value)}
+            changed = now.kind != arguments.kind or now.value != arguments.value
+            entry: dict[str, JsonValue] = {
+                "kind": arguments.kind,
+                "value": str(arguments.value),
+                "changed": changed,
+            }
             return "markup", [entry], [line]
         if isinstance(arguments, AddGoods):
             items = [item.model_dump(mode="json") for item in arguments.items]
@@ -177,21 +183,7 @@ class _Inventory:
             return "remove", entries, lines
         if not isinstance(arguments, EditGoods):
             raise ValueError
-        return ("edit", *self._edits(goods, arguments))
-
-    @staticmethod
-    def _edits(
-        goods: tuple[AssortmentItem, ...], arguments: EditGoods
-    ) -> tuple[list[JsonValue], list[JsonValue]]:
-        bought = {item.product_id: item for item in goods if item.product_id is not None}
-        manual = {item.id: item for item in goods if item.source == MANUAL and item.id is not None}
-        entries: list[JsonValue] = []
-        lines: list[JsonValue] = []
-        for change in arguments.changes:
-            entry, line = edit_entry(target_of(change, bought, manual), change)
-            entries.append(entry)
-            lines.append(line)
-        return entries, lines
+        return ("edit", *edit_plan(goods, arguments.changes))
 
     @staticmethod
     async def preview(planned: PlannedEffect, context: ToolContext) -> Preview:
@@ -222,15 +214,20 @@ class _Inventory:
             async def effect() -> Changed:
                 if action == "remove":
                     done = await self._products.bulk_delete(org, removal_targets(raw_entries))
-                    return Changed(done=done, refused=[])
+                    return Changed(done=done, refused=[], changed=done > 0)
                 refused: list[str] = []
+                done = 0
                 for entry in entries:
+                    if not bool(entry.get("changed", True)):
+                        continue
                     try:
                         await self._apply(org, action, entry)
                     except AppError as error:
                         log.info("Правка моих товаров отклонена", code=error.code)
                         refused.append(error.code)
-                return Changed(done=len(entries) - len(refused), refused=refused)
+                    else:
+                        done += 1
+                return Changed(done=done, refused=refused, changed=done > 0)
 
             count = len(raw_entries) if action == "remove" else len(entries)
             outcome = await self._items.once(

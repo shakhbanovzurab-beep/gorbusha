@@ -189,6 +189,7 @@ class WorkState(BaseModel):
     explored_reads: list[str] = Field(default_factory=list)
     progress_count: int = 0
     stalled_rounds: int = 0
+    completed_by: str | None = None
     last_row_at: datetime | None = None
     buffer_text: str = ""
 
@@ -246,6 +247,7 @@ def state_of(work: RunWork, *, buffer_text: str) -> WorkState:
         explored_reads=sorted(work.progress.explored_reads),
         progress_count=work.progress.progress_count,
         stalled_rounds=work.progress.stalled_rounds,
+        completed_by=work.progress.completed_by,
         last_row_at=work.last_row_at,
         buffer_text=buffer_text,
     )
@@ -280,6 +282,7 @@ def apply_state(
         explored_reads=set(state.explored_reads),
         progress_count=state.progress_count,
         stalled_rounds=state.stalled_rounds,
+        completed_by=state.completed_by,
     )
     work.last_row_at = state.last_row_at
     if pending is None:

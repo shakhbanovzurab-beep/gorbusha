@@ -1,21 +1,45 @@
 """The turn's durable plan and progress accounting, kept outside the model's context.
 
-Every new kind of work the model actually performs — a fresh read fingerprint, a successful
-write, or a changed plan — moves `progress_count` and clears the stall counter. A round that
-only repeats work already seen, fails tools, or calls the same reads again after compaction
-leaves `progress_count` unchanged and raises `stalled_rounds`; the round note and progress
-monitor use it to force a strategy change or stop the unproductive loop.
+Every new kind of work the model actually performs — a fresh read fingerprint, a write that
+changed data, a changed plan or the server's verified completion — moves `progress_count`
+and clears the stall counter. A round that only repeats work already seen, fails tools, makes
+no-op writes, or calls anything after the server verified the task complete leaves
+`progress_count` unchanged and raises `stalled_rounds`; the round note and progress monitor
+use it to force a strategy change or stop the unproductive loop.
 """
 
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Any, Final
 
+import structlog
+from pydantic import BaseModel
+
+from gorbusha.core.agent_tools.results import ToolResult
+from gorbusha.core.agent_tools.spec import ToolSpec
 from gorbusha.features.agent.domain.task_plan import TaskPlan
+
+log = structlog.stdlib.get_logger(__name__)
 
 # С какого числа раундов без прогресса модель получает предупреждение, и когда инструменты
 # забираются для честного финального ответа. Это не лимит задачи, а детектор зацикливания.
 STALL_WARN: Final = 6
 STALL_STOP: Final = 12
+
+
+def output_changed(spec: ToolSpec[Any, Any], output: BaseModel | None) -> bool:
+    """Whether a successful write actually changed data; no marker means it counts."""
+    if output is None:
+        return False
+    if spec.changed_field is None:
+        return True
+    return bool(getattr(output, spec.changed_field, False))
+
+
+def output_completed(spec: ToolSpec[Any, Any], output: BaseModel | None) -> bool:
+    """Whether a successful write reports the server-verified end of the task."""
+    if output is None or spec.complete_field is None:
+        return False
+    return bool(getattr(output, spec.complete_field, False))
 
 
 @dataclass
@@ -26,6 +50,7 @@ class ProgressState:
     explored_reads: set[str] = field(default_factory=set)
     progress_count: int = 0
     stalled_rounds: int = 0
+    completed_by: str | None = None
 
     def note_progress(self) -> None:
         """A real step was made: count it and reset the stall counter."""
@@ -34,6 +59,8 @@ class ProgressState:
 
     def note_read(self, fingerprint: str) -> bool:
         """A successful read happened; True when it asked for data never seen in this turn."""
+        if self.completed_by is not None:
+            return False
         if fingerprint in self.explored_reads:
             return False
         self.explored_reads.add(fingerprint)
@@ -42,10 +69,32 @@ class ProgressState:
 
     def update_plan(self, plan: TaskPlan) -> bool:
         """Store a changed plan; True when it differs from the previous one."""
-        if plan == self.plan:
+        if self.completed_by is not None or plan == self.plan:
             return False
         self.plan = plan
         self.note_progress()
+        return True
+
+    def note_write(self, spec: ToolSpec[Any, Any], result: ToolResult[Any] | None) -> None:
+        """Count a write only when it changed data and the task is not already complete."""
+        if self.completed_by is not None:
+            return
+        output = None if result is None or result.error is not None else result.output
+        changed = output_changed(spec, output)
+        if changed:
+            self.note_progress()
+        elif output is not None:
+            log.info("Leo: запись не изменила данные", tool=spec.name)
+        if output_completed(spec, output) and self.mark_completed(spec.name, progressed=changed):
+            log.info("Leo: задача выполнена", tool=spec.name)
+
+    def mark_completed(self, tool: str, *, progressed: bool) -> bool:
+        """Mark the task verified complete; True when this call first marked it."""
+        if self.completed_by is not None:
+            return False
+        self.completed_by = tool
+        if not progressed:
+            self.note_progress()
         return True
 
     def finish_round(self, progress_before: int) -> bool:

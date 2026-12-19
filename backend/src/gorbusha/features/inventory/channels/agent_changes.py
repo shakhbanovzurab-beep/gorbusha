@@ -1,15 +1,32 @@
 """How a change of the store's goods is frozen for its card (ADR 0098 package 4)."""
 
+from collections.abc import Sequence
 from decimal import Decimal
 from uuid import UUID
 
 from pydantic import JsonValue
 
+from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode
 from gorbusha.features.inventory.application.bulk_products import BulkTarget
 from gorbusha.features.inventory.channels.agent_specs import Good, GoodChange, RemoveGoods
 from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft
 
 MANUAL = "manual"
+
+
+class MissingTargetsError(LookupError):
+    """Targets of `inventory.edit` that are not visible goods in the store."""
+
+    def __init__(self, missing: tuple[str, ...]) -> None:
+        super().__init__()
+        self.missing = missing
+
+    def tool_error(self) -> ToolError:
+        """The typed refusal naming the missing ids, capped for the model's context."""
+        shown = "; ".join(self.missing[:10])
+        if len(self.missing) > 10:
+            shown += f"; and {len(self.missing) - 10} more"
+        return ToolError(ToolErrorCode.NOT_FOUND, {"fields": "changes", "missing": shown})
 
 
 def good_model(item: AssortmentItem) -> Good:
@@ -69,19 +86,56 @@ def edit_entry(item: AssortmentItem, change: GoodChange) -> tuple[JsonValue, Jso
         "category": item.category,
     }
     parts = []
+    changes: list[bool] = []
     if change.retail_price is not None:
         entry["retail_price"] = str(change.retail_price)
+        changes.append(item.retail_price != change.retail_price)
         parts.append(f"retail {item.retail_price} → {change.retail_price}")
     if change.stock is not None:
         entry["adjustment"] = adjustment(item, change.stock)
+        changes.append(item.stock != change.stock)
         parts.append(f"stock {item.stock} → {change.stock}")
     if change.category is not None:
         clean = change.category.strip()
         if len(clean) > 120:
             raise ValueError
         entry["new_category"] = clean
+        changes.append(item.category.strip() != clean)
         parts.append(f"category {item.category or 'none'} → {clean or 'none'}")
+    entry["changed"] = any(changes)
     return entry, f"{item.name}: " + "; ".join(parts)
+
+
+def target_label(index: int, change: GoodChange) -> str:
+    """How a missing change names its place in the input and the target it asked for."""
+    if change.product_id is not None:
+        return f"changes[{index}] product_id={change.product_id}"
+    if change.id is not None:
+        return f"changes[{index}] id={change.id}"
+    return f"changes[{index}] has no product_id or id"
+
+
+def edit_plan(
+    goods: Sequence[AssortmentItem], changes: Sequence[GoodChange]
+) -> tuple[list[JsonValue], list[JsonValue]]:
+    """Freeze edit changes, naming every missing target instead of failing blindly."""
+    bought = {item.product_id: item for item in goods if item.product_id is not None}
+    manual = {item.id: item for item in goods if item.source == MANUAL and item.id is not None}
+    entries: list[JsonValue] = []
+    lines: list[JsonValue] = []
+    missing: list[str] = []
+    for index, change in enumerate(changes):
+        try:
+            item = target_of(change, bought, manual)
+        except LookupError:
+            missing.append(target_label(index, change))
+            continue
+        entry, line = edit_entry(item, change)
+        entries.append(entry)
+        lines.append(line)
+    if missing:
+        raise MissingTargetsError(tuple(missing))
+    return entries, lines
 
 
 def remove_entry(item: AssortmentItem) -> dict[str, JsonValue]:

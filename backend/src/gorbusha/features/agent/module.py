@@ -159,8 +159,8 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             RunProgressStore(transactions), ports=ports,
             context_tokens=services.settings.ai_guards.ai_max_context_tokens,
             model_context_tokens=services.settings.ai_guards.ai_model_context_tokens,
-        ), services.tasks,
-    )  # fmt: skip
+            model_providers=services.settings.ai.ai_model_providers,
+        ), services.tasks)  # fmt: skip
     starter = TurnStarter(
         TurnParts(transactions, ports, services.effects, services.rate_limiter, services.tasks,
                   run_log, leases, fleet, threads, frames,

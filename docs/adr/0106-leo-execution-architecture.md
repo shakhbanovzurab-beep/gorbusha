@@ -67,6 +67,19 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
 7. **Compaction references survive tight budgets.** The progress note refuses to render an
    empty omitted-only summary while entries remain; fitting folds more old rounds or shrinks
    so at least the newest progress entries with `result_ref`s remain readable.
+8. **Deterministic provider routing and write-aware progress.** `AI_MODEL_PROVIDERS` maps a
+   `provider/model` name to ordered OpenRouter endpoint slugs; chat requests for that model
+   send `provider.order` with `allow_fallbacks: false`, so OpenRouter cannot silently switch
+   an upstream between rounds while keeping the same model name. Unmapped models keep
+   OpenRouter's default routing; a pinned endpoint fails visibly instead of moving to another
+   provider. The run manifest records the provider order beside the generation terms.
+   `ToolSpec.changed_field` makes a write count as progress only when its result reports
+   changed data: no-op edits, repeated writes, failed retries and work after verified
+   completion leave `stalled_rounds` rising. `ToolSpec.complete_field`
+   (`inventory.build_taxonomy`'s `verified=true`) marks the task complete in durable progress
+   and injects a server note telling Leo to answer instead of continuing edits; later tool
+   rounds still accumulate stalls and end with tools withheld at 12. `inventory.edit` names
+   the missing `product_id`/`id` and change index in its `not_found` error.
 
 ## Consequences
 
@@ -85,8 +98,13 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
   change.
 - Staging must set `AI_MODEL_CONTEXT_TOKENS` for the deployed Leo model (for example
   `{"deepseek/deepseek-v4.1-flash-1214":128000}`) to verify the wider-window path; with `{}`
-  the old 32 000-token cap still applies.
+  the old 32 000-token cap still applies. It must also set `AI_MODEL_PROVIDERS` (for example
+  `{"deepseek/deepseek-v4.1-flash-1214":["deepseek"]}`) so OpenRouter keeps one upstream per
+  model across rounds; without it OpenRouter's default routing can return different upstream
+  implementations of the same model.
 - Tests cover: plan persistence across segment hand-offs, stall warnings and forced stop,
-  progress accounting, isolated subagent request/response, dynamic route limits and input caps,
-  compact goods view, three-level 1 306-goods taxonomy under 180 s with DB verification and
-  idempotent replay, partial unmatched reporting and overrides, and routing budget retention.
+  progress accounting (including no-op writes and post-completion manual edits), isolated
+  subagent request/response, dynamic route limits and input caps, compact goods view,
+  three-level 1 306-goods taxonomy under 180 s with DB verification and idempotent replay,
+  partial unmatched reporting and overrides, provider-pinned request bodies, informative
+  missing-target edit errors, and routing budget retention.

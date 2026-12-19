@@ -1,6 +1,7 @@
 """The provider port over the run's slot and the scripted providers, for the AI tests."""
 
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
@@ -198,7 +199,11 @@ def guards(valkey: Redis, registry: CollectorRegistry) -> Resilience:
 
 
 def ai_bench(
-    transactions: Transactions, *, enabled: bool = True, doubles: Doubles = NO_DOUBLES
+    transactions: Transactions,
+    *,
+    enabled: bool = True,
+    doubles: Doubles = NO_DOUBLES,
+    model_providers: Mapping[str, tuple[str, ...]] | None = None,
 ) -> AiBench:
     """The port over the given database; without a key when `enabled` is False."""
     registry = CollectorRegistry()
@@ -239,7 +244,7 @@ def ai_bench(
         InputCaps(context_tokens=32_000, images=6, image_bytes=8 * MEGABYTE),
         StreamCap(valkey, cap=2, deadline=COUNTING_DEADLINE),
     )
-    providers = AiProviders(clients, runner, sessions, limits)
+    providers = AiProviders(clients, runner, sessions, limits, model_providers)
     return AiBench(providers, scripted, minutes, clock, settlement, sender, writer, registry, spans)
 
 

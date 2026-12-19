@@ -10,6 +10,7 @@ from gorbusha.features.agent.infrastructure.prompts import (
     PLAN_NOTE,
     PROGRESS_STALLED_NOTE,
     PROGRESS_STOP_NOTE,
+    TASK_COMPLETE_NOTE,
 )
 
 
@@ -21,6 +22,8 @@ def model_tools_and_note(
     notes: list[str] = []
     if progress.plan is not None:
         notes.append(PLAN_NOTE.format(plan=progress.plan.summary()))
+    if progress.completed_by is not None:
+        notes.append(TASK_COMPLETE_NOTE.format(tool=progress.completed_by))
     if STALL_WARN <= progress.stalled_rounds < STALL_STOP:
         notes.append(PROGRESS_STALLED_NOTE.format(rounds=progress.stalled_rounds))
     if progress.stalled_rounds >= STALL_STOP:

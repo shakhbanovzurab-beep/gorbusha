@@ -16,7 +16,7 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
-POLICY_VERSION: Final = "controlled-determinism@1"
+POLICY_VERSION: Final = "controlled-determinism@2"
 WORKFLOW_VERSION: Final = "leo-turn-workflow@2"
 TOOLS_VERSION: Final = "tool-registry@1"
 DEFAULT_MAX_TOKENS: Final = 4_096
@@ -51,7 +51,8 @@ EXCLUDED_RANDOMNESS: Final = (
     "per-run wrapper boundary (security entropy; it labels untrusted text and never changes "
     "the model's instructions)",
     "wall-clock minute in the volatile context segment",
-    "provider-side sampling after temperature and seed",
+    "provider-side sampling after temperature and seed when AI_MODEL_PROVIDERS leaves the "
+    "OpenRouter endpoint unpinned",
 )
 
 

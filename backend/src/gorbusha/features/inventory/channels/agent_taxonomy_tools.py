@@ -175,6 +175,7 @@ class _Taxonomy:
                         unmatched_count=unmatched_count,
                         unmatched_text=unmatched_text,
                         verified=applied.verified and unmatched_count == 0,
+                        changed=applied.changed,
                     )
 
                 outcome = await self._items.once(

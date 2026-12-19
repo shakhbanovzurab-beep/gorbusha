@@ -160,6 +160,7 @@ def _plan_create(
             "action": "create",
             "name": existing.name,
             "goods": 0,
+            "changed": False,
         }
         parent = next((item for item in found_categories if item.id == existing.parent_id), None)
         if parent is not None:
@@ -169,7 +170,7 @@ def _plan_create(
     if isinstance(target, ToolError):
         return target
     parent_name, parent = target
-    payload = {"action": "create", "name": clean, "goods": 0}
+    payload = {"action": "create", "name": clean, "goods": 0, "changed": True}
     if parent is not None:
         payload["parent"] = parent_name
         payload["parent_id"] = str(parent.id)
@@ -197,6 +198,7 @@ def _plan_rename(
             "name": source.name,
             "new_name": clean,
             "goods": source.products,
+            "changed": clean != source.name,
         },
         org_id=org,
     )
@@ -221,6 +223,7 @@ def _plan_reparent(
         "action": "reparent",
         "name": source.name,
         "parent": parent_name or ROOT_PARENT,
+        "changed": parent_id != source.parent_id,
     }
     if parent is not None:
         payload["parent_id"] = str(parent.id)

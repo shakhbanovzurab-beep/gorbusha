@@ -5,6 +5,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import pytest
 import pytest_asyncio
@@ -145,3 +146,155 @@ async def test_a_real_turn_files_1306_goods_in_three_calls_and_under_180_seconds
     assert all(item.category in leaves for item in all_items)
     page = await products(turn_bench.db).list(store, AssortmentFilters(limit=200))
     assert page.totals.count == 1_306
+
+
+def all_text(request: ChatRequest) -> str:
+    return "\n".join(text_of(message) for message in request.messages)
+
+
+def tool_values(request: ChatRequest) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    for message in request.messages:
+        if message.role is not Role.TOOL:
+            continue
+        try:
+            value = json.loads(text_of(message))
+        except ValueError:
+            continue
+        if isinstance(value, dict):
+            found.append(value)
+    return found
+
+
+async def new_store_thread(turn_bench: TurnBench) -> tuple[uuid.UUID, str]:
+    tools = turn_bench.tools
+    assert isinstance(tools, InventoryTurnTools)
+    assert tools.store is not None
+    assert tools.user is not None
+    response = await turn_bench.http.post(
+        "/v1/agent/threads",
+        json={"scope": {"kind": "workspace", "workspace_id": str(tools.store)}},
+        headers=bearer(tools.user) | {"Idempotency-Key": uuid.uuid4().hex},
+    )
+    assert response.status_code == 201, response.text
+    return tools.user, str(response.json()["id"])
+
+
+async def test_a_noop_edit_does_not_reset_the_stall_counter(turn_bench: TurnBench) -> None:
+    user, thread = await new_store_thread(turn_bench)
+    state = {"calls": 0}
+
+    def stubborn(request: ChatRequest) -> list[ChatDelta]:
+        state["calls"] += 1
+        if state["calls"] <= 6:
+            return calling(("inventory__products", "{}"))
+        if state["calls"] == 7:
+            goods = next(
+                value["goods"]
+                for value in tool_values(request)
+                if isinstance(value.get("goods"), list) and value["goods"]
+            )
+            good = goods[0]
+            change: dict[str, object] = {
+                "category": good["category"],
+                "stock": good["stock"],
+            }
+            if good["product_id"] is not None:
+                change["product_id"] = good["product_id"]
+            else:
+                change["id"] = good["id"]
+            return calling(("inventory__edit", json.dumps({"changes": [change]})))
+        return saying("The edit changed nothing, so I stopped.")
+
+    turn_bench.model.scripts = [stubborn]
+    events = stream_of(
+        await turn_bench.ask(user, thread, "Измени товары.", surface={"path": "/store/my-products"})
+    )
+    final = all_text(turn_bench.model.calls[-1])
+
+    assert events[-1][0] == "run.completed"
+    assert events[-1][2]["outcome"] == "answered"
+    assert len(turn_bench.model.calls) == 8
+    assert '"changed":false' in final
+    assert '"done":0' in final
+    assert "no new data or changes were made" in final
+
+
+async def test_verified_taxonomy_completes_the_task_and_tells_leo_to_answer(
+    turn_bench: TurnBench,
+) -> None:
+    user, thread = await new_store_thread(turn_bench)
+
+    def truthful(request: ChatRequest) -> list[ChatDelta]:
+        tools = [message for message in request.messages if message.role is Role.TOOL]
+        if not tools:
+            return calling(("inventory__products", '{"view": "compact"}'))
+        last = text_of(tools[-1])
+        if '"compact"' in last:
+            rules = [{"path": rule.path, "keywords": rule.keywords} for rule in rules_of()]
+            return calling(("inventory__build_taxonomy", json.dumps({"rules": rules})))
+        return saying("Все товары разложены по категориям.")
+
+    turn_bench.model.scripts = [truthful]
+    events = stream_of(
+        await turn_bench.ask(
+            user, thread, "Разложи товары.", surface={"path": "/store/my-products"}
+        )
+    )
+    assert events[-1][0] == "run.completed"
+    assert events[-1][2]["outcome"] == "answered"
+    assert len(turn_bench.model.calls) == 3
+    after = all_text(turn_bench.model.calls[2])
+    assert "Task complete (server state, not the person's words):" in after
+    assert "inventory.build_taxonomy" in after
+
+
+async def test_manual_edits_after_verified_are_not_progress_and_stop_the_loop(
+    turn_bench: TurnBench,
+) -> None:
+    tools = turn_bench.tools
+    assert isinstance(tools, InventoryTurnTools)
+    assert tools.store is not None
+    user, thread = await new_store_thread(turn_bench)
+    state = {"calls": 0, "edits": 0}
+
+    def stubborn(request: ChatRequest) -> list[ChatDelta]:
+        state["calls"] += 1
+        if state["calls"] == 1:
+            return calling(("inventory__products", "{}"))
+        if state["calls"] == 2:
+            rules = [{"path": rule.path, "keywords": rule.keywords} for rule in rules_of()]
+            return calling(("inventory__build_taxonomy", json.dumps({"rules": rules})))
+        if not request.tools:
+            return saying("The taxonomy task is complete.")
+        goods = next(
+            value["goods"]
+            for value in tool_values(request)
+            if isinstance(value.get("goods"), list) and value["goods"]
+        )
+        good = next((item for item in goods if item["id"] is not None), goods[0])
+        target = (
+            {"id": good["id"]} if good["id"] is not None else {"product_id": good["product_id"]}
+        )
+        state["edits"] += 1
+        args = {"changes": [target | {"category": f"After {state['edits']}"}]}
+        return calling(("inventory__edit", json.dumps(args)))
+
+    turn_bench.model.scripts = [stubborn]
+    events = stream_of(
+        await turn_bench.ask(
+            user, thread, "Разложи товары.", surface={"path": "/store/my-products"}
+        )
+    )
+    texts = [all_text(call) for call in turn_bench.model.calls]
+    all_items = await products(turn_bench.db).assortment(tools.store)
+
+    assert events[-1][0] == "run.completed"
+    assert events[-1][2]["outcome"] == "answered"
+    assert len(turn_bench.model.calls) == 15
+    assert state["edits"] == 12
+    assert all("Task complete (server state" in text for text in texts[2:])
+    assert any("no new data or changes were made" in text for text in texts)
+    assert "tools are withheld because the turn made no progress" in texts[-1]
+    assert turn_bench.model.calls[-1].tools == ()
+    assert any(item.category.startswith("After ") for item in all_items)

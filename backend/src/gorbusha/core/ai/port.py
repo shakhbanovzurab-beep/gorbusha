@@ -10,7 +10,7 @@ slot for its whole length and is metered one row per minute (F6-C5). Spend ceili
 with F6 step 6.
 """
 
-from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import AbstractAsyncContextManager, aclosing, asynccontextmanager
 from dataclasses import dataclass, replace
 from decimal import Decimal
@@ -70,12 +70,28 @@ class AiProviders:
     """Calls models for slices and records what each call cost; built once per process."""
 
     def __init__(
-        self, clients: AiClients, runner: RouteRunner, sessions: LiveSessions, guards: UserGuards
+        self,
+        clients: AiClients,
+        runner: RouteRunner,
+        sessions: LiveSessions,
+        guards: UserGuards,
+        model_providers: Mapping[str, tuple[str, ...]] | None = None,
     ) -> None:
         self._clients = clients
         self._runner = runner
         self._sessions = sessions
         self._guards = guards
+        self._model_providers = dict(model_providers or {})
+
+    def _pinned(self, request: ChatRequest, route: ModelRoute, model: ModelRef) -> ChatRequest:
+        """The request with the model's configured OpenRouter endpoints, never hidden ones."""
+        prepared = reasoned(request, route, model)
+        order = self._model_providers.get(model.model)
+        if order:
+            return replace(prepared, provider_order=tuple(order))
+        if model != route.primary and prepared.provider_order:
+            return replace(prepared, provider_order=())
+        return prepared
 
     async def chat(
         self, context: CallContext, route: ModelRoute, request: ChatRequest
@@ -83,7 +99,8 @@ class AiProviders:
         """A model's answer to a conversation."""
         self._guards.caps.check_chat(request, [model.model for model in route.models])
         operation = Operation(
-            "chat", self._openrouter("chat"), lambda c, m: c.chat(m, reasoned(request, route, m)),
+            "chat", self._openrouter("chat"),
+            lambda c, m: c.chat(m, self._pinned(request, route, m)),
             chat_estimate(request),
         )  # fmt: skip
         return await self._routed(context, route, operation)
@@ -93,7 +110,8 @@ class AiProviders:
     ) -> AsyncGenerator[ChatDelta]:
         """A model's answer as it is written; the cost is recorded when the usage arrives."""
         operation = StreamOperation(
-            self._openrouter("chat"), lambda c, m: c.stream_chat(m, reasoned(request, route, m)),
+            self._openrouter("chat"),
+            lambda c, m: c.stream_chat(m, self._pinned(request, route, m)),
             chat_estimate(request),
         )  # fmt: skip
         self._guards.caps.check_chat(request, [model.model for model in route.models])

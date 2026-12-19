@@ -139,33 +139,38 @@ class _Categories:
     async def _apply(self, org: UUID, planned: PlannedEffect) -> CategoryChanged:
         data = planned.data
         action, name = str(data["action"]), str(data["name"])
+        changed = bool(data.get("changed", True))
         if action == "create":
             parent = data.get("parent_id")
             facts = await self._categories.create(
                 org, name, None if parent is None else UUID(str(parent))
             )
-            return CategoryChanged(action=action, name=facts.name, goods=0)
+            return CategoryChanged(action=action, name=facts.name, goods=0, changed=changed)
         if action == "reparent":
             parent = data.get("parent_id")
             facts = await self._categories.move(
                 org, name, None if parent is None else UUID(str(parent))
             )
-            return CategoryChanged(action=action, name=facts.name, goods=0)
+            return CategoryChanged(action=action, name=facts.name, goods=0, changed=changed)
         if action == "rename":
             facts = await self._categories.rename(org, name, str(data["new_name"]))
-            return CategoryChanged(action=action, name=facts.name, goods=facts.products)
+            return CategoryChanged(
+                action=action, name=facts.name, goods=facts.products, changed=changed
+            )
         if action == "move":
             destination = str(data.get("destination") or "")
             updated = await self._products.bulk_update(
                 org, targets(data), BulkEdit(category=destination)
             )
-            return CategoryChanged(action=action, name=destination, goods=updated)
+            return CategoryChanged(
+                action=action, name=destination, goods=updated, changed=updated > 0
+            )
         if action == "markup":
             edit = BulkEdit(markup_percent=Decimal(str(data["markup_percent"])))
         else:
             edit = BulkEdit(stock=int(str(data["stock"])))
         updated = await self._products.bulk_update(org, targets(data), edit)
-        return CategoryChanged(action=action, name=name, goods=updated)
+        return CategoryChanged(action=action, name=name, goods=updated, changed=updated > 0)
 
     async def plan_delete(
         self, arguments: DeleteCategory, context: ToolContext
@@ -213,6 +218,9 @@ class _Categories:
                             for item in outcomes
                         ]
                         succeeded = sum(1 for item in outcomes if item.code is None)
+                        removed = any(
+                            item.code is None and item.covered_by is None for item in outcomes
+                        )
                         return CategoryDeleted(
                             name="",
                             goods=sum(item.goods for item in outcomes if item.code is None),
@@ -220,6 +228,7 @@ class _Categories:
                             succeeded=succeeded,
                             failed=len(outcomes) - succeeded,
                             items=items,
+                            changed=removed,
                         )
                     moved = await self._categories.delete(org, name)
                     return CategoryDeleted(
@@ -231,6 +240,7 @@ class _Categories:
                         items=[
                             BulkItemResult(key=name, status="succeeded", detail={"goods": moved})
                         ],
+                        changed=True,
                     )
 
                 outcome = await self._items.once(

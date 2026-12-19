@@ -95,6 +95,32 @@ async def test_the_route_s_reasoning_goes_to_its_primary_model_only(
     ]  # fmt: skip
 
 
+async def test_a_configured_provider_pin_routes_one_model_and_clears_on_another(
+    db: DatabaseAccess, valkey: Redis
+) -> None:
+    for model in (PRIMARY, FALLBACK):
+        await set_prices(db.transactions, model, input_token="0.000001", output_token="0.000002")
+    bench = ai_bench(
+        db.transactions, doubles=Doubles(valkey=valkey),
+        model_providers={PRIMARY.model: ("deepseek",)},
+    )  # fmt: skip
+    for answer in (BUSY, BUSY, chat_answer("Hello.", usage(10, 2, cost=0.0001))):
+        bench.openrouter.answer("chat/completions", answer)
+    request = ChatRequest(
+        messages=QUESTION.messages, max_output_tokens=20, provider_order=("stale",)
+    )
+
+    result = await bench.providers.chat(context("turn:pin"), ROUTE, request)
+
+    assert result.text == "Hello."
+    bodies = bench.openrouter.bodies("chat/completions")
+    assert [body.get("provider") for body in bodies] == [
+        {"order": ["deepseek"], "allow_fallbacks": False},
+        {"order": ["deepseek"], "allow_fallbacks": False},
+        None,
+    ]
+
+
 async def test_reasoning_can_be_disabled_explicitly(db: DatabaseAccess, valkey: Redis) -> None:
     bench = await routed(db, valkey)
     bench.openrouter.answer("chat/completions", chat_answer("Hi.", usage(4, 1, cost=0.0)))

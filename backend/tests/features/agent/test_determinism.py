@@ -125,6 +125,23 @@ def test_the_wire_body_carries_no_temperature_when_the_request_has_none() -> Non
     assert "seed" not in body
 
 
+def test_the_wire_body_pins_provider_order_without_hidden_fallbacks() -> None:
+    request = ChatRequest(
+        messages=(ChatMessage(Role.USER, (TextPart("hello"),)),),
+        max_output_tokens=10,
+        provider_order=("deepseek", "inferact-vllm/openrouter"),
+        zero_retention=True,
+    )
+    body = chat_body("probe/leo", request, stream=False)
+
+    assert body["provider"] == {
+        "order": ["deepseek", "inferact-vllm/openrouter"],
+        "allow_fallbacks": False,
+        "zdr": True,
+        "data_collection": "deny",
+    }
+
+
 # Дайджест текста политики за каждой её версией: правка текста без новой версии не проходит, и
 # отчёт детерминизма всегда называет тот текст, по которому шёл ход.
 POLICY_DIGESTS = {

@@ -112,6 +112,9 @@ class ChatRequest:
     response_schema: ResponseSchema | None = None
     # Только эндпоинты с нулевым хранением: данные аккаунта не остаются у провайдера.
     zero_retention: bool = False
+    # Закрепление маршрута OpenRouter: эндпоинты-провайдеры в этом порядке без скрытых
+    # запасных; пусто — выбор OpenRouter по умолчанию.
+    provider_order: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.messages:
@@ -125,6 +128,9 @@ class ChatRequest:
             raise ValueError(message)
         if self.seed is not None and not 0 <= self.seed <= 2**31 - 1:
             message = "seed — от 0 до 2^31-1"
+            raise ValueError(message)
+        if any(not slug.strip() for slug in self.provider_order):
+            message = "закрепление провайдера — непустые слаги"
             raise ValueError(message)
 
 

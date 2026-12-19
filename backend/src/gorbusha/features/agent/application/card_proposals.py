@@ -189,7 +189,7 @@ class CardProposals:
         if carried.record.id not in self._work.done:
             self._work.done.append(carried.record.id)
         if carried.succeeded:
-            self._work.progress.note_progress()
+            self._work.progress.note_write(prepared.tool.spec, carried.result)
         await self._close_prepared(prepared.tool, prepared.opened, carried)
         return CallAnswer(prepared.call.call_id, prepared.tool.spec.name, read_back(carried))
 

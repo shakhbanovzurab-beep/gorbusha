@@ -80,10 +80,14 @@ category names must be unique across the whole store and have one parent (the th
 path must differ), the plan freezes every matched good and unmatched explicitly, execution
 creates/reuses categories and assigns all matched goods idempotently by effect key, and the
 result reports created/reused counts, cumulative assigned/total, unmatched `SKU<TAB>name` lines
-of still-unfiled goods and `verified`. Goods already in a valid three-level leaf stay filed, so
-a caller refines unmatched goods with later rules or overrides; invalid paths or existing-parent
-conflicts return an English `problem` naming the category and path to fix. `inventory.edit` accepts a category per good
-(empty clears it) and batches up to 100 goods; `inventory.add` files a manual item into a
+of still-unfiled goods, `verified` and `changed` (false when a repeat changed nothing). Goods
+already in a valid three-level leaf stay filed, so a caller refines unmatched goods with later
+rules or overrides; invalid paths or existing-parent conflicts return an English `problem`
+naming the category and path to fix. `verified=true` marks the taxonomy task complete in Leo's
+progress state and stops the turn from counting further edits as progress. `inventory.edit`
+accepts a category per good (empty clears it) and batches up to 100 goods, reports `changed=false`
+and `done=0` for values already in effect, and names missing change indices and
+`product_id`/`id` values in `not_found` errors; `inventory.add` files a manual item into a
 category; `inventory.remove` deletes up to 50 goods named by row id or every good in
 «Мои товары» at once with `all: true` — one planned action and one card, deleting manual
 items and hiding bought ones while their orders stay. Category reads and writes run only for a

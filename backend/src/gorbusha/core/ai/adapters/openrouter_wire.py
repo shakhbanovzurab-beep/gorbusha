@@ -105,6 +105,10 @@ def chat_body(model: str, request: ChatRequest, *, stream: bool) -> Json:
 def _with_answer_terms(body: Json, request: ChatRequest) -> Json:
     """The answer's schema and the providers allowed to give it (OpenRouter's `provider`)."""
     provider: Json = {}
+    if request.provider_order:
+        # Закреплённый маршрут: только названные эндпоинты в порядке, без скрытой подмены.
+        provider["order"] = list(request.provider_order)
+        provider["allow_fallbacks"] = False
     schema = request.response_schema
     if schema is not None:
         body["response_format"] = {
