@@ -21,7 +21,7 @@ from datetime import timedelta
 from typing import Final
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -110,8 +110,14 @@ class EffectLedger:
         effect_key: EffectKey,
         outcome_type: type[R],
         effect: Callable[[], Awaitable[R]],
+        *,
+        store: Callable[[R], dict[str, JsonValue]] | None = None,
     ) -> Replayable[R]:
-        """Apply the effect unless the key was applied; return the outcome either way."""
+        """Apply the effect unless the key was applied; return the outcome either way.
+
+        `store` bounds the JSON kept in the ledger when the full outcome is larger than its
+        8 KB reference (a bulk report); the first call still returns the full outcome.
+        """
         scope, key = effect_key.scope, effect_key.key
         transaction = transaction_info(session)
         if transaction.read_only:
@@ -133,7 +139,7 @@ class EffectLedger:
         ).returning(EffectKeyRecord.key)
         for _ in range(CLAIM_ATTEMPTS):
             if (await session.execute(claim)).scalar_one_or_none() is not None:
-                outcome = await self._apply(session, effect_key, effect)
+                outcome = await self._apply(session, effect_key, effect, store)
                 return Replayable(outcome, replayed=False)
             stored = await self._stored(session, effect_key, outcome_type)
             if stored is not None:
@@ -148,16 +154,21 @@ class EffectLedger:
         return await self._stored(session, effect_key, outcome_type)
 
     async def _apply[R: BaseModel](
-        self, session: AsyncSession, effect_key: EffectKey, effect: Callable[[], Awaitable[R]]
+        self,
+        session: AsyncSession,
+        effect_key: EffectKey,
+        effect: Callable[[], Awaitable[R]],
+        store: Callable[[R], dict[str, JsonValue]] | None,
     ) -> R:
         outcome = await effect()
+        stored = outcome.model_dump(mode="json") if store is None else store(outcome)
         await session.execute(
             update(EffectKeyRecord)
             .where(
                 EffectKeyRecord.scope == effect_key.scope.name,
                 EffectKeyRecord.key == effect_key.key,
             )
-            .values(outcome=outcome.model_dump(mode="json"))
+            .values(outcome=stored)
         )
         return outcome
 

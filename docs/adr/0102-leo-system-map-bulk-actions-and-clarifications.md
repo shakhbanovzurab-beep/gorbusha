@@ -40,7 +40,10 @@ supplier catalogue's product categories.
    `inventory.remove` keeps up to 50 selected row ids and adds `all: true`: its plan freezes
    every good currently in «Мои товары», shows one card with the count (no 50-item batches or
    repeated cards), deletes manual items and hides bought goods in one bulk transaction while
-   their order history stays.
+   their order history stays. The effect-key ledger stays a small reference (at most 8 KB): for
+   a `BulkResult` it keeps the counts and as many results as fit, failures first, while the
+   action item keeps the whole per-object report; a replay still returns a valid result and a
+   69- or 200-category batch no longer trips the ledger's size constraint.
 3. **Clarification is a first-class pause of the same run.** `core.ask_user` takes a short
    question and 2–5 concrete options. A valid call stores an `agent_clarifications` row
    (personal RLS, one-hour expiry) and pauses the run: the stream emits

@@ -13,15 +13,23 @@ from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Final
 
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.agent_tools.bulk import BulkResult, stored_bulk
 from gorbusha.core.agent_tools.events import ActionItemExecuted
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger, EffectScope
 
 # Дольше любого повтора элемента: заявка живёт час, поручение — до своего срока и допуска.
 ACTION_ITEMS: Final = EffectScope("agent.action_items", keep=timedelta(days=30))
+
+
+def _stored_outcome[O: BaseModel](outcome: O) -> dict[str, JsonValue]:
+    """The outcome the ledger keeps: a bulk report is bounded to its 8 KB reference."""
+    if isinstance(outcome, BulkResult):
+        return stored_bulk(outcome)
+    return outcome.model_dump(mode="json")
 
 
 class ActionItems:
@@ -49,5 +57,7 @@ class ActionItems:
             await self._outbox.add(session, event)
             return outcome
 
-        applied = await self._effects.once(session, EffectKey(ACTION_ITEMS, key), output, audited)
+        applied = await self._effects.once(
+            session, EffectKey(ACTION_ITEMS, key), output, audited, store=_stored_outcome
+        )
         return applied.outcome

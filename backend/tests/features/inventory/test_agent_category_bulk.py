@@ -22,7 +22,9 @@ from gorbusha.features.inventory.channels.agent_category_specs import DeleteCate
 from gorbusha.features.inventory.domain.products import ManualDraft
 from tests.features.inventory.test_agent_tools import Tools, context
 from tests.features.inventory.test_products import category_service, products, seed
+from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
+from tests.harness.run_slot import RunSlot
 
 
 async def test_bulk_delete_plans_one_card_and_returns_one_result_per_category(
@@ -101,6 +103,44 @@ async def test_bulk_delete_reports_a_partial_failure_per_category(db: DatabaseAc
     note = action_note(record)
     assert "2 requested, 1 succeeded, 1 failed" in note
     assert "Beta (not_found)" in note
+
+
+async def test_a_large_bulk_delete_keeps_the_ledger_outcome_within_its_bound(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    store, user, _ = await seed(db)
+    categories = category_service(db)
+    names = [
+        f"{index:02d} " + "very long category name for the bulk deletion test " + "x" * 30
+        for index in range(70)
+    ]
+    for name in names:
+        await categories.create(store, name)
+    tools, call = Tools(db), context(user, store)
+    delete = tools.write("inventory.delete_category")
+    planned = await delete.plan(DeleteCategory(names=names), call)
+    assert isinstance(planned, PlannedEffect)
+
+    result = await delete.execute(planned, call, "bulk:large")
+    [stored] = await fetch_rows(
+        run_slot.claimed.connection,
+        "SELECT pg_column_size(outcome) AS size FROM effect_keys"
+        " WHERE scope = 'agent.action_items' AND key = 'bulk:large'",
+    )
+    replayed = await delete.execute(planned, call, "bulk:large")
+
+    assert result.output is not None
+    assert (result.output.requested, result.output.succeeded, result.output.failed) == (70, 70, 0)
+    assert len(result.output.items) == 70
+    assert stored["size"] <= 8192
+    assert replayed.output is not None
+    assert (replayed.output.requested, replayed.output.succeeded, replayed.output.failed) == (
+        70,
+        70,
+        0,
+    )
+    assert len(replayed.output.items) < 70
+    assert await categories.list(store) == ()
 
 
 async def test_bulk_delete_validates_the_batch_and_keeps_the_single_form(
