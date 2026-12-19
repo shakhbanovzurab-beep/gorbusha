@@ -25,10 +25,11 @@ commands keep working.
   «Samsung» and so on. The family classifier reads the name and brand, normalizes known
   lines and leaves the rest to a small AI batch; its cache keeps the catalogue fast.
 - Telegram's native «Меню» button opens the command list: `/start` (onboarding or menu),
-  `/catalog`, `/search`, `/favorites`, `/cart`, `/orders`, `/profile` and `/contact` open
-  their sections directly while the showcase is enabled. When it is closed the same button
-  lists the staff commands of the account kind instead. Opening or closing the showcase
-  updates the button and commands through `api_access` without blocking the settings save.
+  `/catalog`, `/search`, `/favorites`, `/cart`, `/orders`, `/profile`, `/contact` and
+  `/download` (the brand workbook «Скачать прайс») open their sections directly while the
+  showcase is enabled. When it is closed the same button lists the staff commands of the
+  account kind instead. Opening or closing the showcase updates the button and commands
+  through `api_access` without blocking the settings save.
 - A store's «Каталог» mirrors the live **platform category tree** of `/store/my-products`
   (including created empty categories): a parent category opens only its subcategories
   (marked `▸`) and never shows products; a leaf category shows its products, with «← Назад»

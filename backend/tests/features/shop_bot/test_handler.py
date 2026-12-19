@@ -135,15 +135,16 @@ async def test_the_native_menu_lists_showcase_commands_and_runs_them(
 
     commands = await sc.handler.menu_commands(sc.account)
     assert commands is not None
-    assert [item.command for item in commands] == [
-        "start",
-        "catalog",
-        "search",
-        "favorites",
-        "cart",
-        "orders",
-        "profile",
-        "contact",
+    assert [(item.command, item.description) for item in commands] == [
+        ("start", "Открыть меню"),
+        ("catalog", "Каталог товаров"),
+        ("search", "Поиск товаров"),
+        ("favorites", "Избранное"),
+        ("cart", "Корзина"),
+        ("orders", "Мои заказы"),
+        ("profile", "Мои данные"),
+        ("contact", "Связаться с продавцом"),
+        ("download", "Скачать прайс"),
     ]
     await submit(sc, Step(558, buyer, next_id, text="/cart"))
     assert "Корзина пуста" in sc.sender.sent[-1][1]
@@ -151,6 +152,8 @@ async def test_the_native_menu_lists_showcase_commands_and_runs_them(
     assert "Категории" in sc.sender.sent[-1][1]
     await submit(sc, Step(558, buyer, next_id + 2, text="/profile"))
     assert "Мои данные" in sc.sender.sent[-1][1]
+    await submit(sc, Step(558, buyer, next_id + 3, text="/download"))
+    assert sc.sender.documents[-1][1] == "gorbusha-catalog.xlsx"
     await sc.settings.write(sc.account, SettingsPatch(enabled=False))
     assert await sc.handler.menu_commands(sc.account) is None
 

@@ -13,6 +13,7 @@ SHOP_COMMANDS: Final[tuple[BotCommand, ...]] = (
     BotCommand("orders", "Мои заказы"),
     BotCommand("profile", "Мои данные"),
     BotCommand("contact", "Связаться с продавцом"),
+    BotCommand("download", "Скачать прайс"),
 )
 
 

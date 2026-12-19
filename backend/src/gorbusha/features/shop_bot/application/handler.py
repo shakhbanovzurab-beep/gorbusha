@@ -108,6 +108,7 @@ class ShopHandler:
             "/orders": self._show_orders,
             "/profile": self._profile.show,
             "/contact": self._contact,
+            "/download": self._excel.download,
         }
         action = actions.get(command)
         if action is not None:
