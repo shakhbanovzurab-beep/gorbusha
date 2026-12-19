@@ -27,6 +27,7 @@ class EventKind(StrEnum):
     STEP_COMPLETED = "step.completed"
     STEP_FAILED = "step.failed"
     TEXT_DELTA = "text.delta"
+    TEXT_REPLACE = "text.replace"
     SOURCES = "sources"
     ARTIFACT = "artifact"
     CLIENT_ACTION = "client.action"

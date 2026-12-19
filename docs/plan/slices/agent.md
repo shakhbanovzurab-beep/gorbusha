@@ -190,6 +190,7 @@ Snake_case, ADR 0008 errors with codes the cabinet words, `{items, next_cursor}`
 | `run.started` | `run_id, thread_id, message_id` (the question), `reply_id` (the answer's id) |
 | `step.started`, `step.completed`, `step.failed` | `id, seq, activity` (a tool's name or `think`, `write_answer`), `detail?`, `duration_ms?`, `code?` |
 | `text.delta` | `text` |
+| `text.replace` | the whole answer text so far; a tool round's preamble is dropped from the answer |
 | `sources` | `sources: LeoSource[]`, cumulative, numbered by position (AG-D1) |
 | `artifact` | `kind, ref, alt` and the kind's fields (`chat_digest`: `workspace_id, chat_id`, AG-R1; `chart` and `image` with step 16) |
 | `client.action` | `navigate {to}` — one of the cabinet's pages; since 2026-10-28 (the model had invented `/app/tasks`) the server refuses any other path with the list of pages, and the cabinet's test keeps that list equal to its router |

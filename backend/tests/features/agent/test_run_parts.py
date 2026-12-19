@@ -166,6 +166,25 @@ async def test_text_is_written_in_windows_and_a_silent_model_stalls() -> None:
     assert (stalled.text, silent) == ("d", ["d"])
 
 
+async def test_a_tool_round_drops_its_preamble_from_the_answer() -> None:
+    written: list[str] = []
+
+    async def write(text: str) -> None:
+        written.append(text)
+
+    buffer = AnswerBuffer(write, time.monotonic())
+    buffer.begin_round()
+    buffer.take(ChatDelta("Preamble. "), 0.0)
+    await buffer.flush(1.0)
+    dropped = buffer.discard_round()
+    buffer.begin_round()
+    buffer.take(ChatDelta("Answer."), 1.0)
+    await buffer.flush(2.0)
+
+    assert (dropped, buffer.round_text, buffer.text) == (True, "Answer.", "Answer.")
+    assert written == ["Preamble. ", "Answer."]
+
+
 async def test_a_failing_stream_raises_its_error_after_its_text() -> None:
     async def failing() -> AsyncIterator[ChatDelta]:
         yield ChatDelta("partial")

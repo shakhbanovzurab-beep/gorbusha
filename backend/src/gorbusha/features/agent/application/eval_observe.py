@@ -34,7 +34,7 @@ def observed_turn(
         runs=runs,
         events=tuple(event.kind.value for event in events),
         outcome=outcome_of(events),
-        answer="".join(text_in(e.data, "text") for e in of_kind(events, EventKind.TEXT_DELTA)),
+        answer=answer_of(events),
         sources=sources_of(events),
         navigations=tuple(
             target for event in of_kind(events, EventKind.CLIENT_ACTION) if (target := to_of(event))
@@ -63,6 +63,17 @@ def card_of(event: StreamEvent) -> Card:
 def of_kind(events: Sequence[StreamEvent], kind: EventKind) -> list[StreamEvent]:
     """The events of one kind, in order."""
     return [event for event in events if event.kind is kind]
+
+
+def answer_of(events: Sequence[StreamEvent]) -> str:
+    """The answer's text as the cabinet shows it: deltas, with replacements resetting it."""
+    text = ""
+    for event in events:
+        if event.kind is EventKind.TEXT_DELTA:
+            text += text_in(event.data, "text")
+        elif event.kind is EventKind.TEXT_REPLACE:
+            text = text_in(event.data, "text")
+    return text
 
 
 def sources_of(events: Sequence[StreamEvent]) -> int:

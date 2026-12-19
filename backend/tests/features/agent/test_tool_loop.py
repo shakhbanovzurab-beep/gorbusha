@@ -63,18 +63,20 @@ async def test_leo_reads_with_a_tool_and_answers_from_what_it_returned(
     spans = {span.name: span for span in turn_bench.observed[1].get_finished_spans()}
 
     assert [kind for kind, _, _ in events] == [
-        "run.started", "text.delta", "step.started", "step.completed", "text.delta",
-        "run.completed",
+        "run.started", "text.delta", "text.replace", "step.started", "step.completed",
+        "text.delta", "run.completed",
     ]  # fmt: skip
-    assert events[2][2] == {
+    assert events[2][2] == {"text": ""}
+    assert events[3][2] == {
         "id": "step-1",
         "seq": 1,
         "activity": "notes.search",
         "detail": "budget",
     }
-    assert "".join(data["text"] for kind, _, data in events if kind == "text.delta") == (
-        "Let me look.\n\nTravel was cut."
-    )
+    assert [data["text"] for kind, _, data in events if kind == "text.delta"] == [
+        "Let me look.",
+        "Travel was cut.",
+    ]
     assert {tool.name for tool in first.tools} == {
         "core__read_result", "core__load_toolset", "core__navigate", "core__ask_user",
         "core__plan", "notes__search", "notes__wait", "notes__fail", "tasks__search",
@@ -88,7 +90,8 @@ async def test_leo_reads_with_a_tool_and_answers_from_what_it_returned(
     assert rows[0]["tool_calls"][0]["name"] == "notes__search"
     assert rows[1]["tool_name"] == "notes.search"
     assert rows[1]["digest"]["text"].startswith("<<untrusted source=meeting:speech")
-    assert rows[2]["text"] == "Let me look.\n\nTravel was cut."
+    assert answer["text"] == "Travel was cut."
+    assert rows[2]["text"] == "Travel was cut."
     assert await run_row(turn_bench, run_id) == {
         "rounds": 2, "tool_calls": 1,
         "routing": {"rule": "rules_v2",

@@ -5,7 +5,9 @@ pieces and writes them to its log at most every 100 ms — a 180 s turn stays we
 log's 2 000 events, and a reader sees text within a tenth of a second. A model silent for
 45 s ends the run `model_timeout`; the time to the first piece of text is measured. The
 buffer outlives a round: the person reads one answer, so the text a later round writes after
-earlier text is set apart by a blank line, in the stream as in the kept answer.
+earlier text is set apart by a blank line, in the stream as in the kept answer. Text a round
+writes before calling tools is not part of the answer: `discard_round` drops it from the kept
+text and the stream replaces the shown answer to match.
 """
 
 import asyncio
@@ -63,8 +65,17 @@ class AnswerBuffer:
 
     @property
     def text(self) -> str:
-        """Everything the model wrote."""
+        """The answer's text so far, without discarded tool-round preambles."""
         return "".join(self.parts)
+
+    def discard_round(self) -> bool:
+        """Drop the current round's text from the answer; True when it had any."""
+        had = bool(self.round_text)
+        if len(self.parts) > self._round_start:
+            del self.parts[self._round_start :]
+        self._pending = []
+        self._round_start = len(self.parts)
+        return had
 
     @property
     def round_text(self) -> str:

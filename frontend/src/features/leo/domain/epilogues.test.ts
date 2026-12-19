@@ -30,6 +30,7 @@ const at = <E extends NumberedEvent>(event: Omit<E, "seq">) => ({ ...event, seq:
 const log: NumberedEvent[] = [
   at({ kind: "run.started", data: { run_id: "r", thread_id: "t", message_id: "q", reply_id: "a" } }),
   at({ kind: "text.delta", data: { text: "I prepared the task. " } }),
+  at({ kind: "text.replace", data: { text: "" } }),
   at({ kind: "action.proposed", data: { action: card("proposed") } }),
   at({ kind: "run.paused", data: { action_id: "a1" } }),
   at({ kind: "action.updated", data: { action: card("succeeded"), invalidates: ["tasks"] } }),
@@ -46,26 +47,26 @@ describe("a run with a card", () => {
 
   it("pauses the answer on its card, then goes on after the decision", () => {
     const blank: LeoMessage = { id: "a", role: "assistant", content: "", status: "streaming", steps: [] };
-    const paused = log.slice(1, 4).reduce(applyRunEvent, blank);
-    expect([paused.status, paused.proposals?.map((p) => p.status)]).toEqual(["done", ["proposed"]]);
+    const paused = log.slice(1, 5).reduce(applyRunEvent, blank);
+    expect([paused.status, paused.content, paused.proposals?.map((p) => p.status)]).toEqual(["done", "", ["proposed"]]);
 
-    const decided = applyRunEvent(paused, log[4]);
+    const decided = applyRunEvent(paused, log[5]);
     expect([decided.status, decided.proposals?.map((p) => p.status)]).toEqual(["streaming", ["succeeded"]]);
   });
 
   it("rebuilds the whole answer from the first event and stands in for its history row", () => {
     const epilogue = log.reduce(appliedEpilogue, startedEpilogue("r"));
     expect(epilogue.threadId).toBe("t");
-    expect(epilogue.reply?.content).toBe("I prepared the task. Done.");
+    expect(epilogue.reply?.content).toBe("Done.");
     expect(epilogue.reply?.proposals).toEqual([card("succeeded")]);
     expect(epilogue.reply?.status).toBe("done");
 
     const history: LeoMessage[] = [
       { id: "q", role: "user", content: "Make a task", status: "done" },
-      { id: "a", role: "assistant", content: "I prepared the task. ", status: "done", proposals: [card("proposed")] },
+      { id: "a", role: "assistant", content: "", status: "done", proposals: [card("proposed")] },
     ];
     const shown = withEpilogues(history, [epilogue]);
-    expect(shown.map((m) => m.content)).toEqual(["Make a task", "I prepared the task. Done."]);
+    expect(shown.map((m) => m.content)).toEqual(["Make a task", "Done."]);
   });
 
   it("keeps the history as it is until the run names its answer", () => {

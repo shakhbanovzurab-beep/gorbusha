@@ -995,6 +995,7 @@ The full contract — turn body, refusals, page shapes — is in the [agent plan
 | `run.started` | `run_id, thread_id, message_id` | — |
 | `step.started` / `step.completed` / `step.failed` | `id, seq, activity, tool?, toolset?, detail?, duration_ms?, error?` | `step` / `step_start`, `step_end` |
 | `text.delta` | `text` | `token` / `text` |
+| `text.replace` | the whole answer text so far; a tool round's preamble is dropped and the shown answer is replaced to match | — |
 | `sources` | the cumulative `LeoSource[]` (kind, id, title, space, locator, quote, highlight), numbered by position; the answer cites `[n]` (ADR 0068 AG-D1) | the new UI's mock `sources` |
 | `artifact` | `kind, ref, alt` and the kind's fields: `chat_digest` (`workspace_id, chat_id`; agent plan AG-R1); `chart` and `image` with the admin's analytics, `file` with its first producer (ADR 0068 AG-D10) | `image` (no base64 in the stream) |
 | `client.action` | `{navigate: {to}}` (`set_theme` dropped, ADR 0068 AG-D10) | `action{navigate,set_theme}` |

@@ -30,7 +30,8 @@ D1 classifies `/v1/ai/agent/*` and `/v1/ws/voice` as `web`: the Swift kit's Leo 
 3. **Event vocabulary:**
    - `run.started`;
    - `step.started` / `step.completed` / `step.failed`, the ledger semantics kept from the draft;
-   - `text.delta`;
+   - `text.delta`, `text.replace` (the whole answer text so far; a tool round's preamble
+     is dropped from the answer and the stream replaces the shown text);
    - `artifact`, a reference, never base64;
    - `client.action`;
    - `action.proposed`, `action.updated` (with `invalidates`);

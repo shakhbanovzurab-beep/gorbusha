@@ -29,6 +29,11 @@ describe("the stream of a turn", () => {
       data: { text: "a" },
       seq: 4,
     });
+    expect(runEventOf({ event: "text.replace", id: "5", data: '{"text":""}' })).toEqual({
+      kind: "text.replace",
+      data: { text: "" },
+      seq: 5,
+    });
   });
 
   it("builds a reply from its steps, text, sources and end", () => {
@@ -55,6 +60,18 @@ describe("the stream of a turn", () => {
     expect(built.content).toBe("Cut [1].");
     expect(built.sources?.[0].space).toBe("Personal");
     expect([built.status, built.failure]).toEqual(["error", { code: "turn_deadline" }]);
+  });
+
+  it("drops a tool round's preamble when the stream replaces the answer", () => {
+    const events: RunEvent[] = [
+      { kind: "text.delta", data: { text: "I'll start by reading." } },
+      { kind: "text.replace", data: { text: "" } },
+      { kind: "text.delta", data: { text: "Готово." } },
+    ];
+
+    const built = events.reduce((message, event) => applyRunEvent(message, event), reply);
+
+    expect(built.content).toBe("Готово.");
   });
 
   it("closes a stopped reply with its running steps stopped", () => {

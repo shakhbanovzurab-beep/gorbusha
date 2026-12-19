@@ -10,6 +10,7 @@ from gorbusha.features.agent.application.model_round import stream_round, with_b
 from gorbusha.features.agent.application.model_stream import EmptyAnswerError, stream_answer
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_steps_types import RunState
+from gorbusha.features.agent.domain.stream import EventKind
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 
 
@@ -41,14 +42,17 @@ class ModelCaller:
         route: ModelRoute,
         request: ChatRequest,
     ) -> ModelAnswer:
-        """One call to the model, its text written as it comes."""
+        """One model call, its text streamed; a tool round's preamble is dropped."""
         self._run.buffer.begin_round()
         began = self._monotonic()
         deltas = self._parts.ai.stream_chat(context, route, request)
         try:
-            return await stream_answer(deltas, self._run.buffer, self._parts.pace)
+            answer = await stream_answer(deltas, self._run.buffer, self._parts.pace)
         finally:
             self._run.times.model += timedelta(seconds=self._monotonic() - began)
+        if answer.tool_calls and self._run.buffer.discard_round():
+            await self._run.emitter.emit(EventKind.TEXT_REPLACE, {"text": self._run.buffer.text})
+        return answer
 
     async def answer_round(
         self,

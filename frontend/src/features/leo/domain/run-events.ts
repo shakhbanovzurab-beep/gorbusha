@@ -1,8 +1,9 @@
+import type { SseEvent } from "@/lib/sse";
+
 import type { LeoArtifact } from "./artifacts";
 import { finishMessage } from "./messages";
 import type { LeoProposal } from "./proposals";
 import type { LeoSource } from "./sources";
-import type { SseEvent } from "@/lib/sse";
 import type { LeoMessage, LeoStep } from "./types";
 
 /*
@@ -18,6 +19,7 @@ export type RunEvent =
   | { kind: "step.completed"; data: { id: string; duration_ms: number } }
   | { kind: "step.failed"; data: { id: string; duration_ms: number; code: string } }
   | { kind: "text.delta"; data: { text: string } }
+  | { kind: "text.replace"; data: { text: string } }
   | { kind: "sources"; data: { sources: LeoSource[] } }
   | { kind: "artifact"; data: LeoArtifact }
   | {
@@ -43,6 +45,7 @@ const KINDS = new Set<string>([
   "step.completed",
   "step.failed",
   "text.delta",
+  "text.replace",
   "sources",
   "artifact",
   "client.action",
@@ -110,6 +113,8 @@ export function applyRunEvent(answer: LeoMessage, event: RunEvent): LeoMessage {
       };
     case "text.delta":
       return { ...message, content: message.content + event.data.text };
+    case "text.replace":
+      return { ...message, content: event.data.text };
     case "sources":
       return { ...message, sources: event.data.sources };
     case "artifact":

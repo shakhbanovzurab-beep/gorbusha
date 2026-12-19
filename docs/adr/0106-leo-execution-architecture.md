@@ -75,11 +75,13 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
    provider. The run manifest records the provider order beside the generation terms. The
    policy and per-turn language line require every word written to the person, including any
    text before or between tool calls, to be in the answer language and call tools without
-   narration; step labels for category writes name the action (create, rename, reparent, move,
-   markup, stock, delete) with count-aware wording. `ToolSpec.changed_field` makes a write
-   count as progress only when its result reports changed data: no-op edits, repeated writes,
-   failed retries and work after verified completion leave `stalled_rounds` rising.
-   `ToolSpec.complete_field`
+   narration; text a round writes before calling tools is dropped from the kept answer and
+   the stream replaces the shown answer with `text.replace`, so a model's progress preamble
+   never reaches the person. Step labels for category writes name the action (create, rename,
+   reparent, move, markup, stock, delete) with count-aware wording. `ToolSpec.changed_field`
+   makes a write count as progress only when its result reports changed data: no-op edits,
+   repeated writes, failed retries and work after verified completion leave `stalled_rounds`
+   rising. `ToolSpec.complete_field`
    (`inventory.build_taxonomy`'s `verified=true`) marks the task complete in durable progress
    and injects a server note telling Leo to answer instead of continuing edits; later tool
    rounds still accumulate stalls and end with tools withheld at 12. `inventory.edit` names
