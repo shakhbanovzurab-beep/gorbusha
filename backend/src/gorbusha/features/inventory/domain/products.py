@@ -185,11 +185,20 @@ def build_assortment(
     )
 
 
+def visible_in_assortment(
+    *, manual: bool, hidden_at: datetime | None, delivered_at: datetime | None
+) -> bool:
+    """Whether a product row shows in the store's assortment."""
+    if manual:
+        return hidden_at is None
+    return delivered_at is not None and (hidden_at is None or hidden_at < delivered_at)
+
+
 def _hidden_purchase(setting: Setting | None, lines: list[Purchase]) -> bool:
-    return (
-        setting is not None
-        and setting.hidden_at is not None
-        and setting.hidden_at >= lines[-1].delivered_at
+    return not visible_in_assortment(
+        manual=False,
+        hidden_at=None if setting is None else setting.hidden_at,
+        delivered_at=lines[-1].delivered_at,
     )
 
 

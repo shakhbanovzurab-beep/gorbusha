@@ -1,15 +1,19 @@
 """The store's categories: stored, imported and used as a filter (2026-12-08)."""
 
 from decimal import Decimal
+from uuid import UUID
 
 import pytest
+import sqlalchemy as sa
 
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.bulk_products import BulkEdit
-from gorbusha.features.inventory.application.categories import StoreCategories
+from gorbusha.features.inventory.application.products import PurchaseSettings
 from gorbusha.features.inventory.domain.products import ManualDraft
-from tests.features.inventory.test_products import products, seed
+from gorbusha.features.orders.infrastructure.records import Order
+from tests.features.inventory.test_products import category_service, products, seed
 from tests.harness.database_access import DatabaseAccess
 
 
@@ -17,7 +21,7 @@ async def test_categories_merge_stored_and_imported_names_and_filter_products(
     db: DatabaseAccess,
 ) -> None:
     store, _, _ = await seed(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     service = products(db)
 
     created = await categories.create(store, "  Смартфоны  ")
@@ -49,7 +53,7 @@ async def test_renaming_a_category_moves_its_products_and_keeps_the_new_name(
     db: DatabaseAccess,
 ) -> None:
     store, _, _ = await seed(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     service = products(db)
     await categories.create(store, "Смартфоны")
     await categories.create(store, "Аксессуары")
@@ -79,7 +83,7 @@ async def test_deleting_a_category_returns_its_products_to_uncategorized(
     db: DatabaseAccess,
 ) -> None:
     store, _, _ = await seed(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     service = products(db)
     await categories.create(store, "Смартфоны")
     await service.create_manual(
@@ -145,3 +149,82 @@ async def test_bulk_edit_of_a_category_reuses_bulk_rules_and_can_uncategorize(
     assert moved == 2
     assert (by_sku["M-1"].category, by_sku["M-2"].category) == ("", "")
     assert by_sku[other.sku].category == "Аксессуары"
+
+
+async def hide_delivered_order(db: DatabaseAccess, store: UUID) -> None:
+    async with db.transactions.begin(TenancyScope(org_id=store)) as session:
+        order = await session.scalar(sa.select(Order))
+        assert order is not None
+        order.store_deleted_at = sa.func.now()
+
+
+async def test_category_counts_ignore_settings_of_products_outside_the_assortment(
+    db: DatabaseAccess,
+) -> None:
+    store, _, product = await seed(db)
+    service = products(db)
+    categories = category_service(db)
+    await categories.create(store, "Смартфоны")
+    await service.set_purchase_settings(
+        store,
+        product,
+        PurchaseSettings(retail_price=Decimal("1500"), stock_adjustment=0, category="Смартфоны"),
+    )
+    await service.create_manual(
+        store, ManualDraft(sku="M-1", name="Case", category="Аксессуары", stock=1)
+    )
+    await hide_delivered_order(db, store)
+
+    found = {item.name: item for item in await categories.list(store)}
+
+    assert (found["Смартфоны"].products, found["Смартфоны"].total_products) == (0, 0)
+    assert (found["Аксессуары"].products, found["Аксессуары"].total_products) == (1, 1)
+
+
+async def test_a_category_of_an_invisible_product_is_not_materialized(
+    db: DatabaseAccess,
+) -> None:
+    store, _, product = await seed(db)
+    service = products(db)
+    await service.set_purchase_settings(
+        store,
+        product,
+        PurchaseSettings(retail_price=Decimal("1500"), stock_adjustment=0, category="Призрак"),
+    )
+    await hide_delivered_order(db, store)
+
+    assert await category_service(db).list(store) == ()
+
+
+async def test_category_bulk_edit_targets_only_the_visible_assortment(
+    db: DatabaseAccess,
+) -> None:
+    store, _, product = await seed(db)
+    service = products(db)
+    categories = category_service(db)
+    await categories.create(store, "Смартфоны")
+    await service.set_purchase_settings(
+        store,
+        product,
+        PurchaseSettings(retail_price=Decimal("1300"), stock_adjustment=0, category="Смартфоны"),
+    )
+    await service.create_manual(
+        store,
+        ManualDraft(
+            sku="M-1",
+            name="Phone",
+            category="Смартфоны",
+            purchase_price=Decimal("1000"),
+            stock=1,
+        ),
+    )
+    await hide_delivered_order(db, store)
+
+    updated = await service.bulk_update_category(
+        store, "Смартфоны", BulkEdit(markup_percent=Decimal("20"))
+    )
+    page = await service.list(store, AssortmentFilters(limit=200))
+    manual = next(item for item in page.items if item.sku == "M-1")
+
+    assert updated == 1
+    assert manual.retail_price == Decimal("1200")

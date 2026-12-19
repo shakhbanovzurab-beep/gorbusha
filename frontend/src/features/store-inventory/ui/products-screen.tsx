@@ -54,22 +54,21 @@ export function ProductsScreen() {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  useRefreshOnFocus(() => void products.refetch());
-
   const items = products.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = products.data?.pages[0]?.totals ?? EMPTY_TOTALS;
   const totalCount = products.data?.pages[0]?.totalCount ?? 0;
   const categoryItems = categories.data ?? [];
   const categoryNames = categoryItems.map((item) => item.name);
-  const refreshCategories = () => {
+  const refreshInventory = () => {
     void categories.refetch();
     void products.refetch();
   };
-  useDomainRefresh("inventory", refreshCategories);
-  const bulk = useProductBulk({ items, refresh: () => void products.refetch() });
+  useRefreshOnFocus(refreshInventory);
+  useDomainRefresh("inventory", refreshInventory);
+  const bulk = useProductBulk({ items, refresh: refreshInventory });
 
   const actions = useProductActions({
-    refresh: () => void products.refetch(),
+    refresh: refreshInventory,
     onDone: () => setSelected(null),
   });
 
@@ -148,7 +147,7 @@ export function ProductsScreen() {
           setImporting(true);
         }}
       />
-      <PriceImportDialog open={importing} onOpenChange={setImporting} onImported={() => void products.refetch()} />
+      <PriceImportDialog open={importing} onOpenChange={setImporting} onImported={refreshInventory} />
       <ProductsBulkDialog
         key={bulk.editing ? "open" : "closed"}
         open={bulk.editing}
@@ -160,7 +159,7 @@ export function ProductsScreen() {
         open={managingCategories}
         onOpenChange={setManagingCategories}
         categories={categoryItems}
-        onChanged={refreshCategories}
+        onChanged={refreshInventory}
         onRenamed={(oldName, newName) => {
           if (category.toLocaleLowerCase() === oldName.toLocaleLowerCase()) setCategory(newName);
         }}
@@ -187,7 +186,7 @@ export function ProductsScreen() {
           action={productAction}
           categories={categoryItems}
           onClose={() => setProductAction(null)}
-          onApplied={refreshCategories}
+          onApplied={refreshInventory}
         />
       ) : null}
     </div>

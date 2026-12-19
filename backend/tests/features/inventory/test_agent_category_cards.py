@@ -4,7 +4,6 @@ from decimal import Decimal
 
 from gorbusha.core.agent_tools.previews import render_preview
 from gorbusha.core.agent_tools.results import PlannedEffect
-from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.channels.agent_category_specs import CategoryArgs, DeleteCategory
 from gorbusha.features.inventory.channels.agent_category_words import (
     CATEGORY_WORDING,
@@ -12,7 +11,7 @@ from gorbusha.features.inventory.channels.agent_category_words import (
 )
 from gorbusha.features.inventory.domain.products import ManualDraft
 from tests.features.inventory.test_agent_tools import Tools, context
-from tests.features.inventory.test_products import products, seed
+from tests.features.inventory.test_products import category_service, products, seed
 from tests.harness.database_access import DatabaseAccess
 
 
@@ -30,7 +29,7 @@ async def test_category_action_previews_render_in_the_person_s_language(
             stock=2,
         ),
     )
-    await StoreCategories(db.transactions).create(store, "Аксессуары")
+    await category_service(db).create(store, "Аксессуары")
     tools, call = Tools(db), context(user, store)
     edit = tools.write("inventory.edit_category")
     cases = [

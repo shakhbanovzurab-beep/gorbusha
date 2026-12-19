@@ -9,10 +9,9 @@ import pytest
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.bulk_products import BulkEdit
-from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.domain.products import ManualDraft
-from tests.features.inventory.test_products import products, seed
+from tests.features.inventory.test_products import category_service, products, seed
 from tests.harness.database_access import DatabaseAccess
 
 
@@ -31,7 +30,7 @@ async def draft(service: StoreProducts, store: UUID, sku: str, category: str) ->
 
 async def test_products_filter_and_counts_include_subcategories(db: DatabaseAccess) -> None:
     store, _, _ = await seed(db)
-    categories, service = StoreCategories(db.transactions), products(db)
+    categories, service = category_service(db), products(db)
     phones = await categories.create(store, "Смартфоны")
     apple = await categories.create(store, "Apple", phones.id)
     await categories.create(store, "iPhone", apple.id)
@@ -58,7 +57,7 @@ async def test_products_filter_and_counts_include_subcategories(db: DatabaseAcce
 
 async def test_moving_a_category_refuses_cycles_and_returns_to_the_top(db: DatabaseAccess) -> None:
     store, _, _ = await seed(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     first = await categories.create(store, "Техника")
     second = await categories.create(store, "Смартфоны", first.id)
     third = await categories.create(store, "iPhone", second.id)
@@ -85,7 +84,7 @@ async def test_moving_a_category_refuses_cycles_and_returns_to_the_top(db: Datab
 
 async def test_rename_keeps_children_and_delete_removes_the_subtree(db: DatabaseAccess) -> None:
     store, _, _ = await seed(db)
-    categories, service = StoreCategories(db.transactions), products(db)
+    categories, service = category_service(db), products(db)
     phones = await categories.create(store, "Смартфоны")
     apple = await categories.create(store, "Apple", phones.id)
     await categories.create(store, "iPhone", apple.id)
@@ -122,7 +121,7 @@ async def test_rename_keeps_children_and_delete_removes_the_subtree(db: Database
 
 async def test_bulk_category_edits_apply_to_the_whole_subtree(db: DatabaseAccess) -> None:
     store, _, _ = await seed(db)
-    categories, service = StoreCategories(db.transactions), products(db)
+    categories, service = category_service(db), products(db)
     phones = await categories.create(store, "Смартфоны")
     await categories.create(store, "Apple", phones.id)
     await service.create_manual(

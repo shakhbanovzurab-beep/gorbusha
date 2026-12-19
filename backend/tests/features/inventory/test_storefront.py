@@ -2,11 +2,10 @@
 
 from decimal import Decimal
 
-from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.products import PurchaseSettings
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
 from gorbusha.features.inventory.domain.products import ManualDraft
-from tests.features.inventory.test_products import products, seed
+from tests.features.inventory.test_products import category_service, products, seed
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -17,7 +16,7 @@ async def test_the_storefront_uses_platform_categories_and_hides_supplier_names(
     del run_slot
     store, _, product = await seed(db)
     service = products(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     reader = StoreAssortmentReader(service, categories)
     await service.set_purchase_settings(
         store,
@@ -78,7 +77,7 @@ async def test_the_storefront_sorts_by_price_with_cursor_pages(
     del run_slot
     store, _, _ = await seed(db)
     service = products(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     reader = StoreAssortmentReader(service, categories)
     await categories.create(store, "Смартфоны")
     for sku, name, price in (
@@ -118,7 +117,7 @@ async def test_the_storefront_category_includes_its_subcategories(
     del run_slot
     store, _, product = await seed(db)
     service = products(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     reader = StoreAssortmentReader(service, categories)
     parent = await categories.create(store, "Техника")
     child = await categories.create(store, "Смартфоны", parent.id)

@@ -12,6 +12,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
+from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
@@ -32,7 +33,7 @@ def markups(db: DatabaseAccess) -> StoreMarkups:
     return StoreMarkups(db.transactions)
 
 
-def products(db: DatabaseAccess) -> StoreProducts:
+def ports() -> PortDirectory:
     directory = PortDirectory()
     directory.install(
         [
@@ -40,7 +41,15 @@ def products(db: DatabaseAccess) -> StoreProducts:
             STORE_SALES.bind(STORE_SALES_READER),
         ]
     )
-    return StoreProducts(db.transactions, directory)
+    return directory
+
+
+def products(db: DatabaseAccess) -> StoreProducts:
+    return StoreProducts(db.transactions, ports())
+
+
+def category_service(db: DatabaseAccess) -> StoreCategories:
+    return StoreCategories(db.transactions, ports())
 
 
 async def test_the_bought_product_carries_stock_cost_and_the_latest_purchase(

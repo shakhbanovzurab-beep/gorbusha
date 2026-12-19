@@ -57,7 +57,7 @@ class Tools:
         )
         parts = (
             products(db),
-            StoreCategories(db.transactions),
+            StoreCategories(db.transactions, ports),
             StoreMarkups(db.transactions),
             action_items(),
         )

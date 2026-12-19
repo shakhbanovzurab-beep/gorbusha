@@ -8,7 +8,6 @@ from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErro
 from gorbusha.core.agent_tools.spec import Reversibility
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
-from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.channels.agent_category_specs import (
     CATEGORY,
     DELETE_CATEGORY,
@@ -28,7 +27,7 @@ from gorbusha.features.inventory.domain.products import ManualDraft
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from tests.features.catalog.catalog_seats import account
 from tests.features.inventory.test_agent_tools import Tools, context
-from tests.features.inventory.test_products import products, seed
+from tests.features.inventory.test_products import category_service, products, seed
 from tests.harness.database_access import DatabaseAccess
 
 
@@ -127,16 +126,14 @@ async def test_leo_lists_and_manages_categories_with_bulk_goods_actions(
     assert by_sku["M-1"].retail_price == Decimal("1200")
     assert by_sku["M-2"].retail_price == Decimal("240")
     assert (by_sku["M-1"].stock, by_sku["M-2"].stock) == (5, 5)
-    assert "Планшеты" not in {
-        item.name for item in await StoreCategories(db.transactions).list(store)
-    }
+    assert "Планшеты" not in {item.name for item in await category_service(db).list(store)}
 
 
 async def test_category_writes_validate_names_conflicts_and_the_store_account(
     db: DatabaseAccess,
 ) -> None:
     store, user, _ = await seed(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     await categories.create(store, "Телефоны")
     await categories.create(store, "Аксессуары")
     tools, call = Tools(db), context(user, store)

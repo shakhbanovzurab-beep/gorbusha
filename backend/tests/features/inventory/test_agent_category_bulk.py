@@ -15,14 +15,13 @@ from gorbusha.features.agent.domain.action_items import ActionItem, ItemState
 from gorbusha.features.agent.domain.actions import ActionEvent, ActionStatus
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
-from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.channels.agent_category_bulk_words import (
     DELETE_CATEGORIES_WORDING,
 )
 from gorbusha.features.inventory.channels.agent_category_specs import DeleteCategory
 from gorbusha.features.inventory.domain.products import ManualDraft
 from tests.features.inventory.test_agent_tools import Tools, context
-from tests.features.inventory.test_products import products, seed
+from tests.features.inventory.test_products import category_service, products, seed
 from tests.harness.database_access import DatabaseAccess
 
 
@@ -30,7 +29,7 @@ async def test_bulk_delete_plans_one_card_and_returns_one_result_per_category(
     db: DatabaseAccess,
 ) -> None:
     store, user, _ = await seed(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     parent = await categories.create(store, "Parent")
     await categories.create(store, "Child", parent.id)
     await categories.create(store, "Empty")
@@ -72,7 +71,7 @@ async def test_bulk_delete_plans_one_card_and_returns_one_result_per_category(
 
 async def test_bulk_delete_reports_a_partial_failure_per_category(db: DatabaseAccess) -> None:
     store, user, _ = await seed(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     await categories.create(store, "Alpha")
     await categories.create(store, "Beta")
     tools, call = Tools(db), context(user, store)

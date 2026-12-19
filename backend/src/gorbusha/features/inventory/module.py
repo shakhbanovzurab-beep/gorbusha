@@ -40,7 +40,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         (services.objects, ImportJobs(services.valkey)),
         services.tasks,
     )
-    categories = StoreCategories(services.transactions)
+    categories = StoreCategories(services.transactions, services.ports)
     markups = StoreMarkups(services.transactions)
     yield FeatureParts(
         http_routers=(

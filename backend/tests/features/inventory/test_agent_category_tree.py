@@ -4,7 +4,6 @@ from decimal import Decimal
 
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
-from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.channels.agent_category_specs import (
     CategoryArgs,
     DeleteCategory,
@@ -12,7 +11,7 @@ from gorbusha.features.inventory.channels.agent_category_specs import (
 )
 from gorbusha.features.inventory.domain.products import ManualDraft
 from tests.features.inventory.test_agent_tools import Tools, context
-from tests.features.inventory.test_products import products, seed
+from tests.features.inventory.test_products import category_service, products, seed
 from tests.harness.database_access import DatabaseAccess
 
 
@@ -20,7 +19,7 @@ async def test_leo_nests_lists_reparents_filters_and_deletes_a_subtree(
     db: DatabaseAccess,
 ) -> None:
     store, user, _ = await seed(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     root = await categories.create(store, "Смартфоны")
     other = await categories.create(store, "Аксессуары")
     tools, call = Tools(db), context(user, store)
@@ -108,7 +107,7 @@ async def test_leo_nests_lists_reparents_filters_and_deletes_a_subtree(
 
 async def test_nested_category_actions_reject_bad_parents(db: DatabaseAccess) -> None:
     store, user, _ = await seed(db)
-    categories = StoreCategories(db.transactions)
+    categories = category_service(db)
     await categories.create(store, "Техника")
     await categories.create(store, "Смартфоны")
     tools, call = Tools(db), context(user, store)

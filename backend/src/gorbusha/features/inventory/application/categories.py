@@ -13,6 +13,12 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.inventory.application.category_products import (
+    category_counts,
+    load_category_products,
+    visible_products,
+)
 from gorbusha.features.inventory.application.category_tree import (
     CategoryNode,
     key_of,
@@ -22,6 +28,7 @@ from gorbusha.features.inventory.application.category_tree import (
     would_cycle,
 )
 from gorbusha.features.inventory.infrastructure.records import StoreProduct, StoreProductCategory
+from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
 
 MAX_NAME = 120
 
@@ -58,8 +65,9 @@ def _nodes(
 class StoreCategories:
     """Reads the categories used by products and the stored empty ones; edits the tree."""
 
-    def __init__(self, transactions: Transactions) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
+        self._ports = ports
 
     async def list(self, org_id: UUID) -> tuple[CategoryFacts, ...]:
         """Every category of the store with its direct and subtree product counts."""
@@ -137,23 +145,22 @@ class StoreCategories:
         key = _clean_name(name).casefold()
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            rows, _ = await self._load(session, org_id, now, materialize=True)
+            rows, counts = await self._load(session, org_id, now, materialize=True)
             row = _find(rows, key)
             if row is None:
                 raise AppError("store_category_not_found", HTTPStatus.NOT_FOUND)
             nodes = _nodes(rows, {})
             removed = subtree_ids(nodes, row.id)
             keys = tuple(sorted({key_of(item.name) for item in rows if item.id in removed}))
-            result = await session.execute(
+            moved = sum(counts.get(item, 0) for item in keys)
+            await session.execute(
                 update(StoreProduct)
                 .where(
                     StoreProduct.org_id == org_id,
                     func.lower(func.trim(StoreProduct.category)).in_(keys),
                 )
                 .values(category="", updated_at=now)
-                .returning(StoreProduct.id)
             )
-            moved = len(result.all())
             await session.execute(
                 delete(StoreProductCategory).where(
                     StoreProductCategory.org_id == org_id,
@@ -188,22 +195,9 @@ class StoreCategories:
                 .order_by(StoreProductCategory.name, StoreProductCategory.id)
             )
         )
-        raw = (
-            await session.execute(
-                select(StoreProduct.category, func.count())
-                .where(StoreProduct.org_id == org_id, StoreProduct.category != "")
-                .group_by(StoreProduct.category)
-            )
-        ).all()
-        counts: dict[str, int] = {}
-        display: dict[str, str] = {}
-        for value, count in raw:
-            name = str(value).strip()
-            if not name:
-                continue
-            key = key_of(name)
-            counts[key] = counts.get(key, 0) + int(count)
-            display.setdefault(key, name)
+        products = await load_category_products(session, org_id)
+        purchases = await self._ports.get(STORE_PURCHASES).delivered_lines(session, org_id)
+        counts, display = category_counts(visible_products(products, purchases))
         if materialize:
             known = {key_of(row.name) for row in rows}
             added = []

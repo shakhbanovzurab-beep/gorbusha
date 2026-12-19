@@ -6,7 +6,7 @@ from decimal import Decimal
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -26,6 +26,10 @@ from gorbusha.features.inventory.application.bulk_products import (
     BulkTarget,
     apply_bulk_edit,
     remove_targets,
+)
+from gorbusha.features.inventory.application.category_products import (
+    load_category_products,
+    visible_products,
 )
 from gorbusha.features.inventory.application.category_rows import category_scope
 from gorbusha.features.inventory.application.markup import read_markup
@@ -217,25 +221,18 @@ class StoreProducts:
         if not key:
             return 0
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            scope = tuple(sorted(await category_scope(session, org_id, category)))
-            ids = tuple(
-                await session.scalars(
-                    select(StoreProduct.id).where(
-                        StoreProduct.org_id == org_id,
-                        func.lower(func.trim(StoreProduct.category)).in_(scope),
-                    )
-                )
+            scope = await category_scope(session, org_id, category)
+            purchases = await self._purchases(session, org_id)
+            sold = await self._sold(session, org_id)
+            visible = visible_products(await load_category_products(session, org_id), purchases)
+            targets = tuple(
+                BulkTarget(id=row.row_id)
+                for row in visible
+                if row.category.strip().casefold() in scope
             )
-            if not ids:
+            if not targets:
                 return 0
-            lines = (await self._purchases(session, org_id), await self._sold(session, org_id))
-            return await apply_bulk_edit(
-                session,
-                org_id,
-                tuple(BulkTarget(id=row_id) for row_id in ids),
-                edit,
-                lines,
-            )
+            return await apply_bulk_edit(session, org_id, targets, edit, (purchases, sold))
 
     async def bulk_delete(self, org_id: UUID, targets: tuple[BulkTarget, ...]) -> int:
         """Delete manual items and hide bought products from the assortment."""
