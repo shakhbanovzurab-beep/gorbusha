@@ -8,6 +8,7 @@ from gorbusha.features.catalog.domain.price_intake.models import (
     CanonicalRow,
     QuarantineEntry,
 )
+from gorbusha.features.catalog.domain.price_intake.sheet_plan import SheetPlan
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData
 
 
@@ -30,9 +31,9 @@ class SupplierContext:
 
 @dataclass(frozen=True, slots=True)
 class MappingOutcome:
-    """A column plan and where it came from: llm, cache or the deterministic fallback."""
+    """A sheet plan and where it came from: llm, cache or the deterministic fallback."""
 
-    plan: ColumnPlan | None
+    plan: SheetPlan | None
     source: str = "heuristic"
 
 
@@ -53,7 +54,7 @@ class WorkbookReader(Protocol):
 
 
 class SheetMapper(Protocol):
-    """Returns a column plan for a table sheet, using a cache or a model."""
+    """Analyzes any sheet into a layout plan, using a cache or a model."""
 
     async def plan_for(
         self, sheet: RawSheet, heuristic: ColumnPlan | None, context: SupplierContext
@@ -61,7 +62,7 @@ class SheetMapper(Protocol):
 
 
 class TextExtractor(Protocol):
-    """Reads lines with a model: a free-text sheet, or rows the code could not read."""
+    """Reads lines with a model: a text-layout sheet, or rows the code could not read."""
 
     async def extract(self, sheet: RawSheet, context: SupplierContext) -> TextOutcome: ...
 

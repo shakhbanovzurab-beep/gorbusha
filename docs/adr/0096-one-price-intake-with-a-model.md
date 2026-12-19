@@ -2,7 +2,8 @@
 
 - **Status:** accepted by the owner on 2026-12-12 ("upgrade the parser to an industrial level and
   make it smart with an LLM, so that whatever file is imported is parsed correctly; add its spend
-  to «Расходы» as its own line").
+  to «Расходы» as its own line"); amended by [ADR 0105](0105-price-intake-analyzes-every-sheet.md)
+  (the model analyzes every sheet, code executes the plan and stays as fallback)..
 - **Context documents:** [ARCHITECTURE.md](../design/ARCHITECTURE.md) §6, §11, §18.2;
   [ADR 0034](0034-platform-services-in-core.md) (models only through `core.ai`);
   [ADR 0092](0092-admin-ai-models.md) (Admin > AI models).

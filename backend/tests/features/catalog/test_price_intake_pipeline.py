@@ -23,6 +23,7 @@ from gorbusha.features.catalog.domain.price_intake.columns import ColumnPlan, he
 from gorbusha.features.catalog.domain.price_intake.fingerprint import structure_fingerprint
 from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
 from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow
+from gorbusha.features.catalog.domain.price_intake.sheet_plan import SheetPlan
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData
 from gorbusha.features.catalog.infrastructure.price_intake.cache import IntakeCache
 from gorbusha.features.catalog.infrastructure.price_intake.files import PriceFileReader
@@ -42,7 +43,8 @@ class FakeMapper:
         self, sheet: RawSheet, heuristic: ColumnPlan | None, context: SupplierContext
     ) -> MappingOutcome:
         self.calls += 1
-        return MappingOutcome(heuristic, "heuristic")
+        plan = None if heuristic is None else SheetPlan.from_column_plan(heuristic)
+        return MappingOutcome(plan, "heuristic")
 
 
 class FakeExtractor:
@@ -199,7 +201,8 @@ async def test_column_mapping_is_cached_by_structure() -> None:
     first = await mapper.plan_for(sheet, heuristic, context)
     second = await mapper.plan_for(sheet, heuristic, context)
     assert (first.source, second.source, client.calls) == ("llm", "cache", 1)
-    assert first.plan == heuristic
+    assert first.plan is not None
+    assert first.plan.to_column_plan() == heuristic
 
 
 async def test_the_model_plan_wins_where_it_reads_more_rows() -> None:

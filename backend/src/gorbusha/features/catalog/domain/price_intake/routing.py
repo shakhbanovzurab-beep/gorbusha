@@ -30,7 +30,7 @@ def classify_sheet(sheet: RawSheet) -> SheetKind:
         if total:
             date_offers = sum(1 for row in rows if _date_offer(row))
             inline_offers = sum(1 for row in rows if _inline_offer(row))
-            multi_column = sum(1 for row in rows if len(sheet.values(row)) >= 2)
+            multi_column = sum(1 for row in rows if len(set(sheet.values(row))) >= 2)
             kind = _kind_of(rows, date_offers, inline_offers, multi_column, total)
     return kind
 
@@ -42,7 +42,7 @@ def _kind_of(
     multi_column: int,
     total: int,
 ) -> SheetKind:
-    if date_offers >= 2 and date_offers >= total * BLOCK_SHARE:
+    if date_offers >= 1 and date_offers >= total * BLOCK_SHARE:
         return SheetKind.BLOCKS
     if inline_offers >= total * TEXT_SHARE and date_offers < total * BLOCK_SHARE:
         return SheetKind.TEXT

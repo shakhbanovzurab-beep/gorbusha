@@ -44,8 +44,9 @@ class ExtractedOffer(BaseModel):
     ram_gb: int | None = Field(default=None, ge=1, le=1024)
     color: str | None = Field(default=None, max_length=120)
     category: str | None = Field(default=None, max_length=120)
+    supplier: str | None = Field(default=None, max_length=120)
 
-    @field_validator("brand", "color", "sku", "category", mode="before")
+    @field_validator("brand", "color", "sku", "category", "supplier", mode="before")
     @classmethod
     def _blank_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():

@@ -1,42 +1,44 @@
 # Universal price intake
 
 The pipeline behind `features/catalog/domain/price_intake/`: it reads arbitrary supplier
-`.xls`/`.xlsx` workbooks, routes each sheet by its actual shape, and produces one validated
-`CanonicalRow` per offer. The model is used only where deterministic code is not enough; a
-fingerprint cache removes it from repeated uploads of the same structure.
+`.xls`/`.xlsx` workbooks and other price-list formats, analyses every sheet with the model
+against the canonical product/offer schema, and produces one validated `CanonicalRow` per
+offer. The deterministic parsers are the fallback and the executor of the model's plan; a
+fingerprint cache removes repeated model calls for the same sheet structure.
 
 ## Flow
 
 ```text
 file bytes
-  -> CalamineWorkbookReader   normalized cells, merged ranges expanded, invisible spaces removed
-  -> classify_sheet           sample of the first 30 filled rows
-       table   -> LlmSheetMapper (JSON Schema) + fingerprint cache -> parse_table
-       blocks  -> parse_blocks (parent heading, offer lines)         (no model)
-       text    -> LlmTextExtractor (batches, JSON Schema)            fallback: parse_text_sheet
+  -> PriceFileReader          normalized cells, merged ranges expanded, invisible spaces removed
+  -> model sheet analysis     every sheet: layout (table / blocks / text) + canonical field map
+                              cached by fingerprint; invalid/unavailable plan falls back to code
+  -> executor
+       table   -> parse_table          columns + price meanings from the plan
+       blocks  -> parse_planned_blocks offer-row columns, heading rows above
+       text    -> model line extraction, or parse_text_sheet without a model
   -> CanonicalRow / QuarantineEntry
   -> FileResult with counters
 ```
 
-The deterministic parsers are the base layer. The model fills the gaps:
-
-- a table's header names may be unknown to the built-in Russian/English alias list;
-- free-text lines may need brand, region or availability interpretation.
-
-A deterministic mapping always wins where it exists. The model's plan is merged into it and
-validated against the sheet before use. When the model is unavailable, every sheet still
-parses through code; failed lines go to quarantine with a reason code.
+The model sees the first rows of **every** sheet and maps them to the target database
+schema: product name, brand, category, storage, color; offer prices by meaning and currency,
+SKU/barcode, stock, availability, delivery date, region/country and supplier. Fields whose
+meaning is not unambiguous are returned as null and omitted; the schema is never forced to
+a fixed file template. The plan is validated against the sheet and applied by code; rows the
+plan or the code cannot read go back to the model as line batches with their context. When
+the model is unavailable, routing and parsing run deterministically and failed rows stay in
+quarantine with a reason code.
 
 ## Canonical row
 
 `CanonicalRow` (Pydantic v2) has `brand`, `model`, `ram_gb`, `storage_gb`, `color`, `sku`,
-`price`, `currency`, `price_type` (`retail` / `wholesale` / `purchase` / `preorder`),
-`region` (ISO 3166-1 alpha-2), `stock_qty`, `availability` (`in_stock` / `preorder`),
-`delivery_date`, `raw_name` and `raw_payload`. It is the row shape intended for the
-PostgreSQL catalogue tables; `raw_payload` keeps the source cells and row number.
-A non-numeric stock cell such as `>5` keeps the meaning without inventing a number:
-`stock_qty` stays empty and `availability` is `in_stock`; the original cell remains in
-`raw_payload`.
+`price`, `currency`, `price_type` (`retail` / `wholesale` / `purchase` / `preorder` /
+`base`), `region` (ISO 3166-1 alpha-2), `stock_qty`, `availability` (`in_stock` /
+`preorder`), `delivery_date`, `category`, `supplier`, `raw_name` and `raw_payload`. It is
+the row shape intended for the PostgreSQL catalogue and store tables; `raw_payload` keeps
+the source cells and row number. A non-numeric stock cell such as `>5` keeps the meaning
+without inventing a number: `stock_qty` stays empty and `availability` is `in_stock`.
 
 A file never fails because of one row. Each bad row becomes a `QuarantineEntry` with its
 sheet, row number, code and original cells. The codes are `name_missing`, `price_missing`,
@@ -47,48 +49,23 @@ sheet, row number, code and original cells. The codes are `name_missing`, `price
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPENROUTER_API_KEY` | — | provider key; without it the pipeline runs deterministically |
 | `PRICE_PARSER_LLM_ENABLED` | `true` | disable all model calls |
-| `PRICE_PARSER_MODELS` | DeepSeek Flash, GLM Flash, MiniMax Flash | comma-separated model chain |
-| `PRICE_PARSER_BASE_URL` | `https://openrouter.ai/api/v1` | any OpenAI-compatible endpoint |
-| `PRICE_PARSER_CACHE_DIR` | `.cache/price_parser` | fingerprint cache directory |
-| `PRICE_PARSER_BATCH_SIZE` | `30` | free-text lines per model call |
-| `PRICE_PARSER_TIMEOUT_SECONDS` | `60` | one HTTP call |
-| `PRICE_PARSER_MAX_RETRIES` | `2` | retries on 429/5xx |
-| `PRICE_PARSER_MAX_OUTPUT_TOKENS` | `4096` | answer budget |
-| `PRICE_PARSER_REASONING_ENABLED` | `false` | DeepSeek reasoning eats the answer budget |
+| `PRICE_PARSER_MODELS` | GLM 5.3 Flash, DeepSeek V4 Flash | fallback models when the `price_import` role has no model |
+| `PRICE_PARSER_BATCH_SIZE` | `40` | lines per extraction call |
+| `PRICE_PARSER_CONCURRENCY` | `4` | extraction calls at once |
+| `PRICE_PARSER_MAX_MODEL_ROWS` | `4000` | model line budget per file |
+| `PRICE_PARSER_TIMEOUT_SECONDS` | `90` | one model call |
+| `PRICE_PARSER_MAX_OUTPUT_TOKENS` | `16384` | answer budget |
 
-Provider replacement is a settings change: `OpenRouterClient` speaks the OpenAI-compatible
-chat-completions protocol with `response_format: json_schema`. A provider that rejects JSON
-Schema is retried once with `json_object`; a model that fails entirely falls through to the
-next model in the chain.
+The model is the operator's `price_import` role from Admin > AI models; calls go through
+`CoreServices.ai` on zero-retention endpoints and are billed as «Импорт прайсов».
 
 ## Cache
 
 `structure_fingerprint` hashes the sheet width, column type distribution and header-like
-rows, never the changing price cells. A column mapping is stored under
-`<cache>/mappings/<sha256>.json`; the next upload from the same supplier with new prices
-reuses it without a model call. Free-text batches are cached under `text/` by their content,
-so a repeated download costs nothing. Cache writes are atomic (`Path.replace`).
-
-## Use
-
-```python
-from pathlib import Path
-from gorbusha.features.catalog.infrastructure.price_intake.build import build_price_intake
-
-pipeline = build_price_intake()
-try:
-    result = await pipeline.parse_file(Path("prices/supplier.xlsx"))
-    print(result.summary())
-    for row in result.rows:
-        ...
-finally:
-    await pipeline.aclose()
-```
-
-`FileResult.summary()` returns `parsed`, `quarantined`, `kinds`, `quarantine_codes`,
-`llm_sheets` and `cache_hits`.
+rows, never the changing price cells. A sheet plan is stored in the platform cache for 90
+days; line extraction batches are cached by their content and prompt version. The next
+upload with the same structure and the same lines costs no new model calls.
 
 ## Tests
 
@@ -97,8 +74,6 @@ cd backend
 uv run pytest tests/features/catalog/test_price_intake_*.py -q
 ```
 
-The suites cover primitive parsers, routing, all four real examples in `../prices`, the
-fingerprint cache, the structured-output fallbacks and the deterministic fallback when the
-model is down. Expected counts for the current examples: 543 offers in `Price - List`,
-1 149 pre-orders, 5 084 catalogue rows (two price types per source row) and 116 stock lines;
-7 source rows in the `.xls` workbook have no price and are quarantined.
+The suites cover primitive parsers, routing, the model plan for every layout, all example
+workbooks in `../prices`, the fingerprint cache, structured-output fallbacks and the
+deterministic fallback when the model is down.

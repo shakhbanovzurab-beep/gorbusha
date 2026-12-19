@@ -50,6 +50,7 @@ def rows_of(
         availability=availability,
         delivery_date=item.delivery_date,
         category=item.category,
+        supplier=item.supplier,
         raw_payload={
             "source_sheet": sheet,
             "source_row": item.row,

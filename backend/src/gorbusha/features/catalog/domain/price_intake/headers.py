@@ -91,7 +91,7 @@ class ColumnPlan(BaseModel):
 
     header_row: int = Field(ge=0, le=500)
     columns: dict[str, int] = Field(default_factory=dict)
-    price_columns: tuple[PriceColumn, ...] = Field(min_length=1)
+    price_columns: tuple[PriceColumn, ...] = Field(default_factory=tuple)
     sheet_brand: str | None = Field(default=None, max_length=120)
     sheet_category: str | None = Field(default=None, max_length=120)
     default_currency: str = Field(default="RUB", pattern=r"^[A-Z]{3}$")

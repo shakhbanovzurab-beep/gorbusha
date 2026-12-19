@@ -248,6 +248,12 @@ def looks_like_sku(text: str) -> bool:
     return bool(re.fullmatch(r"[A-Z0-9][A-Z0-9/() .-]{3,59}", cleaned))
 
 
+def looks_like_barcode(text: str) -> bool:
+    """A long numeric barcode (EAN/UPC or supplier code), not a model or price token."""
+    cleaned = clean_text(text)
+    return cleaned.isdigit() and 8 <= len(cleaned) <= 14
+
+
 def _gigabytes(value: str, unit: str | None) -> int | None:
     amount = int(value)
     if unit and unit.upper().startswith(("T", "Т")):

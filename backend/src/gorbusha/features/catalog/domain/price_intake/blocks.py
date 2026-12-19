@@ -14,7 +14,10 @@ from gorbusha.features.catalog.domain.price_intake.models import (
     CanonicalRow,
     QuarantineEntry,
 )
-from gorbusha.features.catalog.domain.price_intake.products import looks_like_sku
+from gorbusha.features.catalog.domain.price_intake.products import (
+    looks_like_barcode,
+    looks_like_sku,
+)
 from gorbusha.features.catalog.domain.price_intake.regions import (
     RegionHint,
     detect_region,
@@ -200,7 +203,7 @@ def _sku_before(
 ) -> str | None:
     limit = min(index for index in (date_index, region_index, len(values)) if index is not None)
     for index, text in values:
-        if index < limit and looks_like_sku(text):
+        if index < limit and (looks_like_sku(text) or looks_like_barcode(text)):
             return text
     return None
 

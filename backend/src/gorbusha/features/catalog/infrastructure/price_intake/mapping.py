@@ -1,10 +1,4 @@
-"""Column mapping by the model, cached per sheet structure, checked against the data.
-
-The deterministic header reading is fast but cannot know what a bare price column means or
-which of two code columns is the article. The model sees the sheet's first rows once per
-structure and answers a column plan; the plan that reads more of the sheet's rows wins, and
-on a tie the model's, whose price meanings are kept where the header said nothing.
-"""
+"""Universal sheet analysis by the model, cached per sheet structure, checked against data."""
 
 import hashlib
 from typing import Any, Final
@@ -18,13 +12,14 @@ from gorbusha.features.catalog.application.price_intake.contracts import (
 )
 from gorbusha.features.catalog.domain.price_intake.amounts import currency_in
 from gorbusha.features.catalog.domain.price_intake.columns import parse_table
-from gorbusha.features.catalog.domain.price_intake.enums import PriceType
+from gorbusha.features.catalog.domain.price_intake.enums import PriceType, SheetKind
 from gorbusha.features.catalog.domain.price_intake.fingerprint import structure_fingerprint
 from gorbusha.features.catalog.domain.price_intake.headers import (
     KNOWN_FIELDS,
     ColumnPlan,
     PriceColumn,
 )
+from gorbusha.features.catalog.domain.price_intake.sheet_plan import SheetPlan
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet
 from gorbusha.features.catalog.infrastructure.price_intake.cache import IntakeCache
 from gorbusha.features.catalog.infrastructure.price_intake.llm import (
@@ -44,7 +39,7 @@ MAX_TOKENS: Final = 2048
 
 
 class LlmSheetMapper(SheetMapper):
-    """Maps a table sheet once per structure; later uploads of the same shape hit the cache."""
+    """Maps every sheet once per structure; later uploads of the same shape hit the cache."""
 
     def __init__(self, client: StructuredLlmClient, cache: IntakeCache) -> None:
         self._client = client
@@ -53,7 +48,7 @@ class LlmSheetMapper(SheetMapper):
     async def plan_for(
         self, sheet: RawSheet, heuristic: ColumnPlan | None, context: SupplierContext
     ) -> MappingOutcome:
-        """The better of the cached or fresh model plan and the deterministic one."""
+        """Analyze any sheet: return a cached or fresh model plan, or the code's fallback."""
         key = _cache_key(sheet)
         cached = await self._cache.read("mappings", key)
         if cached is not None:
@@ -62,20 +57,26 @@ class LlmSheetMapper(SheetMapper):
                 return MappingOutcome(_better(sheet, heuristic, plan, context), "cache")
         try:
             answer = await self._client.complete_json(
-                schema_name="price_column_mapping",
+                schema_name="price_sheet_analysis",
                 schema=mapping_schema(),
                 system=SYSTEM,
                 user=mapping_prompt(sheet, context.filename),
                 max_tokens=MAX_TOKENS,
             )
         except StructuredLlmError as error:
-            log.warning("Модель не разметила колонки прайса", sheet=sheet.name, code=error.code)
-            return MappingOutcome(heuristic, "heuristic")
+            log.warning("Модель не разметила лист прайса", sheet=sheet.name, code=error.code)
+            return MappingOutcome(_heuristic_plan(heuristic), "heuristic")
         plan = _plan_of(_payload(answer), sheet)
         if plan is None:
-            return MappingOutcome(heuristic, "heuristic")
+            if heuristic is not None:
+                return MappingOutcome(_heuristic_plan(heuristic), "heuristic")
+            return MappingOutcome(SheetPlan(layout=SheetKind.TEXT), "heuristic")
         await self._cache.write("mappings", key, {"plan": plan.model_dump(mode="json")})
         return MappingOutcome(_better(sheet, heuristic, plan, context), "llm")
+
+
+def _heuristic_plan(plan: ColumnPlan | None) -> SheetPlan | None:
+    return None if plan is None else SheetPlan.from_column_plan(plan)
 
 
 def _cache_key(sheet: RawSheet) -> str:
@@ -89,7 +90,10 @@ def _payload(answer: dict[str, Any]) -> dict[str, Any]:
         {
             field: value
             for field, value in raw_columns.items()
-            if field in KNOWN_FIELDS and isinstance(value, int) and value >= 0
+            if field in KNOWN_FIELDS
+            and isinstance(value, int)
+            and not isinstance(value, bool)
+            and value >= 0
         }
         if isinstance(raw_columns, dict)
         else {}
@@ -104,9 +108,11 @@ def _payload(answer: dict[str, Any]) -> dict[str, Any]:
         if isinstance(item, dict)
     ]
     return {
+        "layout": answer.get("layout") or "table",
         "header_row": answer.get("header_row"),
         "columns": columns,
         "price_columns": prices,
+        "name_from_above": bool(answer.get("name_from_above")),
         "sheet_brand": _short(answer.get("sheet_brand")),
         "sheet_category": _short(answer.get("sheet_category")),
         "default_currency": _currency(answer.get("default_currency")) or "RUB",
@@ -124,33 +130,38 @@ def _short(value: object) -> str | None:
     return value.strip()[:120] or None if isinstance(value, str) else None
 
 
-def _plan_of(payload: object, sheet: RawSheet) -> ColumnPlan | None:
+def _plan_of(payload: object, sheet: RawSheet) -> SheetPlan | None:
     if not isinstance(payload, dict):
         return None
     try:
-        plan = ColumnPlan.model_validate(payload)
+        plan = SheetPlan.model_validate(payload)
     except ValueError:
         return None
-    if plan.name_column is None or not plan.is_valid_for(sheet.width):
+    if not plan.is_valid_for(sheet.width):
         return None
-    if plan.header_row >= len(sheet.rows):
+    if plan.layout is SheetKind.TABLE and (
+        plan.header_row is None or plan.header_row >= len(sheet.rows)
+    ):
         return None
     return plan
 
 
 def _better(
-    sheet: RawSheet, heuristic: ColumnPlan | None, model: ColumnPlan, context: SupplierContext
-) -> ColumnPlan:
-    if heuristic is None:
+    sheet: RawSheet, heuristic: ColumnPlan | None, model: SheetPlan, context: SupplierContext
+) -> SheetPlan:
+    if model.layout is not SheetKind.TABLE or heuristic is None:
+        return model
+    table = model.to_column_plan()
+    if table is None:
         return model
     sample = RawSheet(
-        sheet.name, sheet.rows[: max(model.header_row, heuristic.header_row) + SCORED_ROWS]
+        sheet.name, sheet.rows[: max(table.header_row, heuristic.header_row) + SCORED_ROWS]
     )
-    model_score = _score(sample, model, context.default_year)
+    model_score = _score(sample, table, context.default_year)
     heuristic_score = _score(sample, heuristic, context.default_year)
     if heuristic_score > model_score:
-        return heuristic
-    return _with_header_meanings(model, heuristic)
+        return SheetPlan.from_column_plan(heuristic)
+    return _with_header_meanings(model, table, heuristic)
 
 
 def _score(sheet: RawSheet, plan: ColumnPlan, year: int) -> int:
@@ -158,14 +169,14 @@ def _score(sheet: RawSheet, plan: ColumnPlan, year: int) -> int:
     return len({row.raw_payload.get("source_row") for row in outcome.rows})
 
 
-def _with_header_meanings(model: ColumnPlan, heuristic: ColumnPlan) -> ColumnPlan:
+def _with_header_meanings(model: SheetPlan, table: ColumnPlan, heuristic: ColumnPlan) -> SheetPlan:
     """The model's plan, with the price meaning a header spelled out where the model guessed."""
     stated = {
         column.column: column
         for column in heuristic.price_columns
         if column.price_type is not PriceType.BASE
     }
-    prices = tuple(_stated(column, stated.get(column.column)) for column in model.price_columns)
+    prices = tuple(_stated(column, stated.get(column.column)) for column in table.price_columns)
     return model.model_copy(update={"price_columns": prices})
 
 
