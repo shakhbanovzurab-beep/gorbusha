@@ -3,7 +3,8 @@
 Every answer gets twice the configured limit and a turn asked to think longer four times,
 never over the model's own output limit. Thinking longer also asks for the highest effort,
 adds the note that asks for a planned and checked answer, and doubles the rounds before Leo is
-asked to conclude and before the round without tools; an ordinary turn keeps its request.
+asked to conclude and before the round without tools; an ordinary turn explicitly turns
+reasoning off instead of leaving the provider's default.
 """
 
 from hypothesis import given
@@ -53,7 +54,7 @@ def test_thinking_longer_asks_for_the_highest_effort_and_a_checked_answer() -> N
     deep = shaped(REQUEST, 100_000, think_longer=True)
 
     assert (ordinary.max_output_tokens, ordinary.reasoning, ordinary.messages) == (
-        8_192, None, REQUEST.messages,
+        8_192, ReasoningEffort.NONE, REQUEST.messages,
     )  # fmt: skip
     assert (deep.max_output_tokens, deep.reasoning) == (16_384, ReasoningEffort.HIGH)
     assert deep.messages == (*REQUEST.messages, text_message(Role.USER, THINK_LONGER_NOTE))

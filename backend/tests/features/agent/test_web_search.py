@@ -17,7 +17,7 @@ from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
 from gorbusha.core.agent_tools.spec import CostClass, ToolEffect
 from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
-from gorbusha.core.ai.requests import ChatRequest, Role
+from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role
 from gorbusha.core.ai.results import ChatResult, Citation, Usage
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application.run_context import text_of
@@ -109,6 +109,7 @@ async def test_the_pages_found_become_numbered_web_sources_of_the_answer() -> No
     )  # fmt: skip
     assert sent.effect_key.startswith(f"agent.web_search:{call.run_id}:")
     assert request.web_search_results == PAGES
+    assert request.reasoning is ReasoningEffort.NONE
     assert [m.role for m in request.messages] == [Role.SYSTEM, Role.USER]
     assert [text_of(m) for m in request.messages] == [WEB_SEARCH, "launch date"]
 

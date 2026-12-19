@@ -26,7 +26,7 @@ from gorbusha.core.agent_tools.sources import SOURCE_ID_MAX, TITLE_MAX, SourceKi
 from gorbusha.core.agent_tools.spec import CostClass, ToolEffect, ToolSpec
 from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute
 from gorbusha.core.ai.errors import AiCallError, AiFailure
-from gorbusha.core.ai.requests import ChatRequest, Role
+from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role
 from gorbusha.core.ai.results import ChatResult, Citation
 from gorbusha.features.agent.application.run_context import text_message
 from gorbusha.features.agent.domain.preferences import Switch
@@ -173,6 +173,7 @@ def web_tools(
             ),
             max_output_tokens=ANSWER_TOKENS,
             web_search_results=PAGES,
+            reasoning=ReasoningEffort.NONE,
         )
         try:
             answer = await ai.chat(call, chosen, request)

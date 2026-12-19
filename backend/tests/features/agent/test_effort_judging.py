@@ -58,7 +58,9 @@ async def test_a_question_judged_deep_reasons_at_medium_and_the_rest_keep_the_ru
     judge.answer = None
     await turn_bench.ask(person, thread, "Hi!")
 
-    assert [call.reasoning for call in turn_bench.model.calls] == [ReasoningEffort.MEDIUM, None]
+    assert [call.reasoning for call in turn_bench.model.calls] == [
+        ReasoningEffort.MEDIUM, ReasoningEffort.NONE,
+    ]  # fmt: skip
     first, second = judge.asked
     assert (first.question, first.previous, first.files, first.turn) == (
         "Plan my quarter against the budget.", "", 0, 0,
@@ -79,6 +81,8 @@ async def test_think_longer_is_never_asked_and_a_slow_judge_is_not_waited_for(
     await turn_bench.ask(person, thread, "Thanks.")
     waited = time.monotonic() - started
 
-    assert [call.reasoning for call in turn_bench.model.calls] == [ReasoningEffort.HIGH, None]
+    assert [call.reasoning for call in turn_bench.model.calls] == [
+        ReasoningEffort.HIGH, ReasoningEffort.NONE,
+    ]  # fmt: skip
     assert [request.question for request in judge.asked] == ["Thanks."]
     assert waited < EFFORT_WAIT.total_seconds() + 1.5

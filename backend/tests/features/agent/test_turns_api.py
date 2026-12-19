@@ -140,7 +140,9 @@ async def test_a_turn_asked_to_think_longer_reasons_at_the_highest_effort(
     await turn_bench.ask(person, thread, "Plan my week.", think_longer=True)
     await turn_bench.ask(person, thread, "Thanks!")
 
-    assert [call.reasoning for call in turn_bench.model.calls] == [ReasoningEffort.HIGH, None]
+    assert [call.reasoning for call in turn_bench.model.calls] == [
+        ReasoningEffort.HIGH, ReasoningEffort.NONE,
+    ]  # fmt: skip
 
 
 async def test_a_workspace_thread_carries_its_account_into_the_turn(turn_bench: TurnBench) -> None:

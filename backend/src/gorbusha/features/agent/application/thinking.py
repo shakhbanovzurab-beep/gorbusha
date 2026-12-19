@@ -38,11 +38,12 @@ def answer_tokens(base: int, limit: int | None, *, think_longer: bool) -> int:
 
 
 def shaped(request: ChatRequest, limit: int | None, *, think_longer: bool) -> ChatRequest:
-    """The turn's request with its answer's room and, to think longer, the highest effort and
-    the note that asks for a deliberate, checked answer."""
+    """The turn's request with its answer's room, reasoning only when asked to think longer
+    (ordinary turns explicitly disable the provider's default reasoning), and the note."""
     tokens = answer_tokens(request.max_output_tokens, limit, think_longer=think_longer)
     if not think_longer:
-        return replace(request, max_output_tokens=tokens)
+        reasoning = ReasoningEffort.NONE if request.reasoning is None else request.reasoning
+        return replace(request, max_output_tokens=tokens, reasoning=reasoning)
     note = text_message(Role.USER, THINK_LONGER_NOTE)
     return replace(
         request,

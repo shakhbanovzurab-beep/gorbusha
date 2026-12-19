@@ -13,7 +13,7 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.limits import InputCaps
-from gorbusha.core.ai.requests import ChatRequest, Role
+from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role
 from gorbusha.core.ai.results import ChatDelta, ChatResult, Usage
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.application import steps_checkpoint
@@ -154,6 +154,7 @@ async def test_a_subagent_runs_in_an_isolated_context_and_returns_structured_dat
     assert len(chat.calls) == 1
     _call, used_route, request = chat.calls[0]
     assert used_route == route
+    assert request.reasoning is ReasoningEffort.NONE
     assert len(request.messages) == 2
     user_text = text_of(request.messages[1])
     assert "Label the list" in user_text

@@ -63,7 +63,7 @@ async def test_an_empty_answer_retries_with_its_tools_to_continue_the_task(
     answer = await turn_bench.ask(person, thread, "Look it up.")
 
     first, again, after = turn_bench.model.calls
-    assert first.reasoning is None
+    assert first.reasoning is ReasoningEffort.NONE
     assert (again.reasoning, again.tools) == (ReasoningEffort.NONE, first.tools)
     assert last_words(again) == EMPTY_ANSWER
     assert after.reasoning is ReasoningEffort.NONE

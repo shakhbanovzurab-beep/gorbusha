@@ -14,7 +14,7 @@ from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import CostClass, ToolEffect, ToolSpec
 from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute
 from gorbusha.core.ai.errors import AiCallError, AiFailure
-from gorbusha.core.ai.requests import ChatRequest, Role
+from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role
 from gorbusha.core.ai.results import ChatResult
 from gorbusha.features.agent.application.run_context import text_message
 from gorbusha.features.agent.domain import core_tools as tool_names
@@ -142,6 +142,7 @@ def delegate_tools(
             ),
             max_output_tokens=ANSWER_TOKENS,
             temperature=0.0,
+            reasoning=ReasoningEffort.NONE,
         )
         try:
             result = await ai.chat(call, chosen, request)
