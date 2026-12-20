@@ -24,9 +24,10 @@ def observed_turn(
     recording: RecordingModel,
     calls: tuple[tuple[ToolRun, ...], tuple[ToolRun, ...]],
     context: tuple[Mapping[Segment, int], str, str],
+    saved: str = "",
 ) -> Observed:
     """The turn as it was seen from outside: `calls` holds the calls that ran and the writes
-    proposed, `context` its first call's segments, head and tools."""
+    proposed, `context` its first call's segments, head and tools, `saved` its kept answer."""
     runs, proposed = calls
     segments, head, tools_schema = context
     return Observed(
@@ -45,6 +46,8 @@ def observed_turn(
         tools_schema=tools_schema,
         cards=tuple(card_of(event) for event in of_kind(events, EventKind.ACTION_PROPOSED)),
         proposed=proposed,
+        preamble=preamble_of(events),
+        saved_answer=saved,
     )
 
 
@@ -74,6 +77,21 @@ def answer_of(events: Sequence[StreamEvent]) -> str:
         elif event.kind is EventKind.TEXT_REPLACE:
             text = text_in(event.data, "text")
     return text
+
+
+def preamble_of(events: Sequence[StreamEvent]) -> str:
+    """Text the stream showed and then removed with a replace: a dropped tool-round preamble."""
+    shown = ""
+    dropped: list[str] = []
+    for event in events:
+        if event.kind is EventKind.TEXT_DELTA:
+            shown += text_in(event.data, "text")
+        elif event.kind is EventKind.TEXT_REPLACE:
+            replacement = text_in(event.data, "text")
+            if shown.startswith(replacement):
+                dropped.append(shown[len(replacement) :])
+            shown = replacement
+    return "".join(dropped)
 
 
 def sources_of(events: Sequence[StreamEvent]) -> int:

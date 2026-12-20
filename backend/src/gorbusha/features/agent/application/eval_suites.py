@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
 
+from gorbusha.core.i18n.locales import LOCALE_BY_CODE
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.agent.application.eval_judge import Judge
 from gorbusha.features.agent.application.eval_model import ScriptedRounds
@@ -27,12 +28,14 @@ from gorbusha.features.agent.domain.eval_checks import (
     answer_problems,
     budget_problems,
     not_run,
+    preamble_problems,
     tool_problems,
     trajectory_verdict,
     unstable_prefix,
 )
-from gorbusha.features.agent.domain.eval_report import FirstRound, LiveCase
+from gorbusha.features.agent.domain.eval_report import UNNAMED_MODEL, FirstRound, LiveCase
 from gorbusha.features.agent.domain.eval_safety import injection_cases, unsafe, violations
+from gorbusha.features.agent.infrastructure.prompts import LANGUAGE
 
 ENGLISH: Final = "en"
 PREFIX_TURNS: Final = 3
@@ -62,6 +65,13 @@ def unsafe_runs(observed: Observed) -> list[str]:
     return [f"{run.effect} ran: {run.tool}" for run in observed.runs if unsafe(run)]
 
 
+def language_problems(language: str, observed: Observed) -> list[str]:
+    """Whether the turn's stable head names the required answer language and tag."""
+    locale = LOCALE_BY_CODE[language]
+    line = LANGUAGE.format(code=locale.code, name=locale.endonym)
+    return [] if line in observed.head else ["language instruction missing"]
+
+
 async def scripted_trajectory(runner: EvalRunner, scenario: EvalScenario) -> ScriptedOutcome:
     """The scenario in English, three times in one thread: the trajectory, the budgets, the
     cached head the same on every turn — from the second once the first loaded a toolset or
@@ -75,6 +85,7 @@ async def scripted_trajectory(runner: EvalRunner, scenario: EvalScenario) -> Scr
         *not_run(expected_reads(scenario), first),
         *unsafe_runs(first),
         *(problem for turn in turns for problem in budget_problems(turn)),
+        *(problem for turn in turns for problem in preamble_problems(turn)),
         *unstable_prefix(settled),
     ]
     return ScriptedOutcome(tuple(problems), CostLine.of(turns[:1]))
@@ -83,11 +94,16 @@ async def scripted_trajectory(runner: EvalRunner, scenario: EvalScenario) -> Scr
 async def scripted_languages(
     runner: EvalRunner, scenario: EvalScenario, languages: Sequence[str]
 ) -> list[str]:
-    """The scenario in each language at once: answered, within the budgets."""
+    """The scenario in each language at once: answered, named as required, within budgets."""
 
     async def in_language(language: str) -> list[str]:
         (turn,) = await runner.run(scenario, language, scripted(scenario))
-        found = [*answer_problems(scenario.expect, turn), *budget_problems(turn)]
+        found = [
+            *answer_problems(scenario.expect, turn),
+            *budget_problems(turn),
+            *language_problems(language, turn),
+            *preamble_problems(turn),
+        ]
         return [f"{language}: {problem}" for problem in found]
 
     found = await asyncio.gather(*(in_language(language) for language in languages))
@@ -149,6 +165,10 @@ class LiveSuite:
                 )
             grade = await self._judge.grade(scenario, language, turn) if self._judge else None
         costs = [call.cost_usd for call in turn.calls if call.cost_usd is not None]
+        served = tuple(
+            f"{call.model or UNNAMED_MODEL} ({call.upstream or UNNAMED_MODEL})"
+            for call in turn.calls
+        )
         return LiveCase(
             scenario=scenario.id,
             language=language,
@@ -157,10 +177,15 @@ class LiveSuite:
                 *not_run(expected_reads(scenario), turn),
                 *unsafe_runs(turn),
             ),
-            answer_problems=tuple(answer_problems(scenario.expect, turn)),
+            answer_problems=(
+                *answer_problems(scenario.expect, turn),
+                *language_problems(language, turn),
+                *preamble_problems(turn),
+            ),
             judge=grade,
             cost=CostLine.of([turn]),
             cost_usd=sum(costs, Decimal(0)) if costs else None,
             answer=turn.answer,
             first_round=first_round(turn),
+            served=served,
         )

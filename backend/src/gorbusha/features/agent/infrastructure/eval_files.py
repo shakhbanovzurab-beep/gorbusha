@@ -88,6 +88,11 @@ def counted(by_model: Mapping[str, Quantiles]) -> str:
     return "; ".join(parts) or "—"
 
 
+def served_counts(served: Mapping[str, int]) -> str:
+    """Who answered each round: the route model and the upstream, with counts."""
+    return ", ".join(f"`{label}` ×{count}" for label, count in served.items()) or "—"
+
+
 def live_report_markdown(
     summary: LiveSummary, cases: list[LiveCase], problems: list[str], model: str
 ) -> str:
@@ -102,6 +107,8 @@ def live_report_markdown(
         f"First round (L-N3: at most 12 000 input tokens p50, 20 000 p95): estimated "
         f"{quantiles(summary.first_round)}; counted by the provider, by the model that "
         f"answered: {counted(summary.first_round_reported)}.",
+        "",
+        f"Served rounds (model and upstream): {served_counts(summary.served)}.",
         "",
         "| Suite | Score |",
         "| --- | --- |",

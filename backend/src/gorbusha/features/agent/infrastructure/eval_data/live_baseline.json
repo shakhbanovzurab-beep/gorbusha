@@ -1,11 +1,11 @@
 {
-  "reason": "Agent step 9a1: writes offered as cards, reads-first routing (rules_v2); the judge sees the proposed cards; google/gemini-3.8-flash judged by itself.",
-  "recorded_on": "2026-10-25",
-  "model": "google/gemini-3.8-flash",
+  "reason": "Live baseline 2026-12-20 on deepseek/deepseek-v4.1-flash-1214 (Morph, Leo's deployed route): wire-name policy and store navigation; preamble, saved answer, language, upstream, tool errors in the judge and language-neutral expectations.",
+  "recorded_on": "2026-12-20",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
   "scores": {
     "tool_choice": 1.0,
-    "answers": 1.0,
-    "judge": 1.0
+    "answers": 0.9951923076923077,
+    "judge": 0.883495145631068
   },
-  "language_floor": 0.9
+  "language_floor": 0.92
 }

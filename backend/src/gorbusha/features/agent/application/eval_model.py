@@ -111,10 +111,12 @@ class RecordingModel:
         usage: Usage | None = None
         called: tuple[ToolCall, ...] = ()
         answered: str | None = None
+        upstream: str | None = None
         async for delta in self.inner.stream_chat(context, route, request):
             usage = delta.usage or usage
             called = delta.tool_calls or called
             answered = delta.model.model if delta.model is not None else answered
+            upstream = delta.upstream or upstream
             yield delta
         self.attempted.extend(dotted(call.name) for call in called)
         self.calls.append(
@@ -126,5 +128,6 @@ class RecordingModel:
                 cost_usd=usage.reported_cost_usd if usage is not None else None,
                 reported_input_tokens=usage.input_tokens if usage is not None else None,
                 model=answered,
+                upstream=upstream,
             )
         )

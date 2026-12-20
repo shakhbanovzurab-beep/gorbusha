@@ -1039,9 +1039,6 @@
           "memory.forget"
         ],
         "arguments": {
-          "memory.recall": {
-            "query": "vegetarian"
-          },
           "memory.forget": {
             "fact_ids": [
               "0192f1a0-0000-7000-8000-00000000d001"

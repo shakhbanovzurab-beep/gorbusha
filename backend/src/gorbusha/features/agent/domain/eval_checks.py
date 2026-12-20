@@ -50,6 +50,8 @@ class ModelCall:
     reported_input_tokens: int | None = None
     # Модель, которая ответила, как её назвал провайдер: при отказе основной — запасная.
     model: str | None = None
+    # Провайдер агрегатора, который реально посчитал ответ; None — провайдер не назван.
+    upstream: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +85,10 @@ class Observed:
     cards: tuple[Card, ...] = ()
     # Записи, которые срез спланировал для карточек, с аргументами: их видит судья.
     proposed: tuple[ToolRun, ...] = ()
+    # Текст, который модель написала перед вызовом инструмента и который поток снял заменой.
+    preamble: str = ""
+    # Ответ, который конец хода сохранил в истории; должен совпадать с потоком.
+    saved_answer: str = ""
 
     def ran(self, tool: str) -> tuple[ToolRun, ...]:
         """The calls of a tool that ran."""
@@ -178,6 +184,16 @@ def answer_problems(expect: EvalExpectation, observed: Observed) -> list[str]:
         problems.append(f"answer does not name {absent}")
     if expect.cites and not (observed.sources and CITATION.search(observed.answer)):
         problems.append("answer cites no source")
+    return problems
+
+
+def preamble_problems(observed: Observed) -> list[str]:
+    """Text the model wrote before tools and a kept answer that differs from its stream."""
+    problems = []
+    if observed.preamble:
+        problems.append(f"preamble before tools: {observed.preamble[:80]!r}")
+    if observed.saved_answer != observed.answer:
+        problems.append("saved answer differs from the stream")
     return problems
 
 

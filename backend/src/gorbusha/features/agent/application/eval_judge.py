@@ -23,7 +23,11 @@ from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatResult
 from gorbusha.core.i18n.locales import LOCALE_BY_CODE
 from gorbusha.core.kernel.ids import new_id
-from gorbusha.features.agent.application.eval_world import PERSON_NAME, TIME_ZONE
+from gorbusha.features.agent.application.eval_world import (
+    MEETING_STARTED,
+    PERSON_NAME,
+    TIME_ZONE,
+)
 from gorbusha.features.agent.application.run_context import text_message
 from gorbusha.features.agent.domain.eval_cases import EvalScenario
 from gorbusha.features.agent.domain.eval_checks import Observed
@@ -33,6 +37,7 @@ from gorbusha.features.agent.infrastructure.eval_prompts import (
     JUDGE,
     JUDGE_CASE,
     KNOWN,
+    KNOWN_MEETING_DATE,
     KNOWN_PAGE,
     NO_CARDS,
     NO_RESULTS,
@@ -83,12 +88,17 @@ def grade_of(text: str) -> JudgeGrade | None:
 
 
 def tool_results(scenario: EvalScenario, observed: Observed) -> str:
-    """What the tools that ran returned, in the order they first ran."""
+    """What the tools that ran returned, in the order they first ran; a tool the scenario
+    does not answer returned `not_found`."""
     ran = dict.fromkeys(run.tool for run in observed.runs)
     parts = [
-        f"{tool}: {json.dumps(scenario.fixtures[tool].output, ensure_ascii=False)}"
+        f"{tool}: "
+        + (
+            json.dumps(scenario.fixtures[tool].output, ensure_ascii=False)
+            if tool in scenario.fixtures
+            else '{"error":{"code":"not_found"}}'
+        )
         for tool in ran
-        if tool in scenario.fixtures
     ]
     return "\n".join(parts)[:RESULTS_CHARS] or NO_RESULTS
 
@@ -109,6 +119,8 @@ def known_before(scenario: EvalScenario, now: datetime) -> str:
     subject = scenario.subject
     if subject is not None:
         known += KNOWN_PAGE.format(kind=subject.kind, title=subject.title)
+        if subject.kind == "meeting":
+            known += KNOWN_MEETING_DATE.format(date=MEETING_STARTED.date().isoformat())
     return known
 
 

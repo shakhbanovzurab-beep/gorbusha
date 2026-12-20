@@ -145,6 +145,7 @@ async def evaluate(platform: Platform, command: AgentEvalCommand) -> int:
             erasers=services.ports.all(ACCOUNT_DATA_HANDLERS), specs=specs,
             tool_calls_at_once=max(pool - 1, 1),
             studio=StudioWords(command.platform_layer, command.about),
+            model_providers=services.settings.ai.ai_model_providers,
         ),
         route,
         TEMPERATURE if command.temperature is None else command.temperature,

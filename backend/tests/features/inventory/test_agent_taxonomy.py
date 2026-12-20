@@ -122,7 +122,7 @@ async def test_building_a_three_level_taxonomy_files_1306_goods_in_one_action(
     assert result.output.verified is True
     assert result.output.changed is True
     assert result.output.categories_created == 14
-    assert elapsed < 180
+    assert elapsed < 60
 
     categories = await category_service(db).list(store)
     by_id = {item.id: item for item in categories}

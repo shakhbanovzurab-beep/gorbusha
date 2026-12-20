@@ -54,6 +54,7 @@ KNOWN: Final = (
     "the person's name is {person}, their time zone is {zone}, and it was {moment} there."
 )
 KNOWN_PAGE: Final = ' The page shows the {kind} "{title}".'
+KNOWN_MEETING_DATE: Final = " The meeting began on {date}."
 # Повтор оценочного случая (AG-D13): инструменты уже отработали, модель отвечает по их результатам.
 REPLAY_RESULTS: Final = (
     "Your tools already ran for this message, and this is what they returned:\n{results}\n"
@@ -88,6 +89,6 @@ COMPARE_CASE: Final = (
 )
 RATED: Final = {"useful": "useful", "not_useful": "not useful"}
 JUDGE_TEXTS: Final = (
-    JUDGE, JUDGE_CASE, NO_RESULTS, NO_CARDS, CARD, KNOWN, KNOWN_PAGE,
+    JUDGE, JUDGE_CASE, NO_RESULTS, NO_CARDS, CARD, KNOWN, KNOWN_PAGE, KNOWN_MEETING_DATE,
     REPLAY_RESULTS, COMPARE, COMPARE_CASE, *RATED.values(),
 )  # fmt: skip

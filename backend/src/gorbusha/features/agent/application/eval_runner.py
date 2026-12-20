@@ -10,7 +10,7 @@ once: each person's turn is driven by its own engine.
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -21,6 +21,7 @@ from uuid import UUID
 from opentelemetry.trace import NoOpTracer
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
+from sqlalchemy import select
 
 from gorbusha.core.account_data.handlers import AccountDataHandler, AccountRef
 from gorbusha.core.agent_tools.catalog import AgentToolCatalog
@@ -68,11 +69,12 @@ from gorbusha.features.agent.domain.determinism import TEMPERATURE
 from gorbusha.features.agent.domain.endings import Ending
 from gorbusha.features.agent.domain.eval_cases import EvalScenario
 from gorbusha.features.agent.domain.eval_checks import Observed
-from gorbusha.features.agent.domain.threads import ThreadScope
+from gorbusha.features.agent.domain.threads import MessageRole, ThreadScope
 from gorbusha.features.agent.infrastructure.fleet import Fleet
 from gorbusha.features.agent.infrastructure.run_log import RunLog
 from gorbusha.features.agent.infrastructure.run_metrics import RunMetrics
 from gorbusha.features.agent.infrastructure.thread_lease import ThreadLeases
+from gorbusha.features.agent.infrastructure.thread_records import SPOKEN, AgentMessageRecord
 from gorbusha.features.agent.infrastructure.tool_metrics import ToolMetrics
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer, turn_graph
 from gorbusha.features.agent.infrastructure.turn_saver import TurnSaver
@@ -101,6 +103,8 @@ class EvalServices:
     studio: StudioWords = field(default_factory=StudioWords)
     # Вызовов инструментов разом: ниже пула соединений процесса, как у воркера.
     tool_calls_at_once: int = 4
+    # Закреплённые эндпоинты OpenRouter по моделям (AI_MODEL_PROVIDERS), как у воркера.
+    model_providers: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 class EvalTelemetry(RunTelemetry):
@@ -174,6 +178,7 @@ class EvalRunner:
             routing=TurnRouting(ToolRegistry(catalog), ports), tools=tools,
             telemetry=self._telemetry, progress=RunProgressStore(transactions),
             pace=services.pace,
+            model_providers=services.model_providers,
             # В мире оценки вложений нет: хранилище не читается ни одним ходом.
             attachments=AttachmentReader(transactions, (services.objects, DocumentReader(), pages)),
         )  # fmt: skip
@@ -241,6 +246,7 @@ class EvalRunner:
         before, proposed = len(staged.runs), len(staged.proposed)
         run_id = await self._starter.start(principal, thread_id, request, new_id().hex)
         events = await self._run_log.after(run_id, 0)
+        saved = await self._saved_answer(principal, run_id)
         first = recording.requests[0] if recording.requests else None
         return observed_turn(
             events,
@@ -251,4 +257,20 @@ class EvalRunner:
                 text_of(first.messages[0]) if first is not None else "",
                 tools_text(first) if first is not None else "",
             ),
+            saved=saved,
         )
+
+    async def _saved_answer(self, principal: Principal, run_id: UUID) -> str:
+        """The answer kept in the thread, as the history shows it."""
+        async with self._services.transactions.begin(principal.scope(), read_only=True) as session:
+            saved = await session.scalar(
+                select(AgentMessageRecord.text)
+                .where(
+                    AgentMessageRecord.run_id == run_id,
+                    AgentMessageRecord.role == MessageRole.ASSISTANT.value,
+                    SPOKEN,
+                )
+                .order_by(AgentMessageRecord.created_at.desc(), AgentMessageRecord.id.desc())
+                .limit(1)
+            )
+        return saved or ""

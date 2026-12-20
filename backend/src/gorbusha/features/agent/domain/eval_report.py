@@ -87,6 +87,8 @@ class LiveCase:
     answer: str
     # None — ход отказан до первого вызова модели.
     first_round: FirstRound | None = None
+    # Кто реально ответил в каждом раунде: модель и провайдер агрегатора, как их назвал ответ.
+    served: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +104,8 @@ class LiveSummary:
     first_round: Quantiles | None = None
     # По ответившей модели: у моделей разные токенизаторы, и запасная отвечает при отказе.
     first_round_reported: Mapping[str, Quantiles] = field(default_factory=dict)
+    # Сколько раундов ответила каждая пара модель/провайдер.
+    served: Mapping[str, int] = field(default_factory=dict)
 
 
 def share(passed: int, total: int) -> float:
@@ -131,9 +135,14 @@ def summarize(cases: Sequence[LiveCase]) -> LiveSummary:
     )
     spent = sum((case.cost_usd for case in cases if case.cost_usd is not None), Decimal(0))
     estimated, reported = first_rounds(cases)
+    served: dict[str, int] = defaultdict(int)
+    for case in cases:
+        for label in case.served:
+            served[label] += 1
     return LiveSummary(
         len(cases), scores, languages, cost, spent,
         first_round=estimated, first_round_reported=reported,
+        served=dict(sorted(served.items())),
     )  # fmt: skip
 
 
