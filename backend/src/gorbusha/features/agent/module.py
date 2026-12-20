@@ -13,6 +13,7 @@ call them. The Action Gateway and the cabinet's other routes join in the later s
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 
 from fastapi import APIRouter
 from opentelemetry.trace import Tracer
@@ -137,6 +138,44 @@ def context_builder(services: CoreServices, ports: PortDirectory) -> ContextBuil
     return ContextBuilder(ports, memory=memory)
 
 
+@dataclass(frozen=True, slots=True)
+class EngineWiring:
+    """The parts a run engine is wired over."""
+
+    run_log: RunLog
+    leases: ThreadLeases
+    fleet: Fleet
+    registry: RunRegistry
+    context: ContextBuilder
+    routing: TurnRouting
+    tools: ToolParts
+    frames: TurnSaver
+    metrics: RunMetrics
+    tracer: Tracer
+    pages: ResultPages
+
+
+def run_engine(services: CoreServices, wiring: EngineWiring) -> RunEngine:
+    """The worker's run engine over the slice's services and wiring."""
+    settings = services.settings.features.get(AgentSettings)
+    return RunEngine(
+        EngineParts(
+            services.transactions, services.ai, settings.standard_route(),
+            wiring.run_log, wiring.leases, wiring.fleet, wiring.registry, services.outbox,
+            turn_graph(wiring.frames), wiring.frames, wiring.context, wiring.routing,
+            wiring.tools, RunTelemetry(wiring.metrics, wiring.tracer),
+            AttachmentReader(
+                services.transactions, (services.objects, DocumentReader(), wiring.pages)
+            ),
+            RunProgressStore(services.transactions), ports=services.ports,
+            context_tokens=services.settings.ai_guards.ai_max_context_tokens,
+            model_context_tokens=services.settings.ai_guards.ai_model_context_tokens,
+            model_providers=services.settings.ai.ai_model_providers,
+        ),
+        services.tasks,
+    )  # fmt: skip
+
+
 @asynccontextmanager
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Settings > Leo, threads, turns and runs, departures and the person's data handler."""
@@ -152,17 +191,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     metrics, context = RunMetrics(services.registry), context_builder(services, ports)
     tools, pages, cards, clarifications = tool_parts(services, tracer)
     routing, frames = TurnRouting(ToolRegistry(services.agent_tools), ports), TurnSaver(valkey)
-    engine = RunEngine(
-        EngineParts(
-            transactions, services.ai, settings.standard_route(), run_log, leases, fleet,
-            registry, services.outbox, turn_graph(frames), frames, context,
-            routing, tools, RunTelemetry(metrics, tracer),
-            AttachmentReader(transactions, (services.objects, DocumentReader(), pages)),
-            RunProgressStore(transactions), ports=ports,
-            context_tokens=services.settings.ai_guards.ai_max_context_tokens,
-            model_context_tokens=services.settings.ai_guards.ai_model_context_tokens,
-            model_providers=services.settings.ai.ai_model_providers,
-        ), services.tasks)  # fmt: skip
+    wiring = EngineWiring(
+        run_log, leases, fleet, registry, context, routing, tools, frames, metrics, tracer, pages
+    )
+    engine = run_engine(services, wiring)
     starter = TurnStarter(
         TurnParts(transactions, ports, services.effects, services.rate_limiter, services.tasks,
                   run_log, leases, fleet, threads, frames,

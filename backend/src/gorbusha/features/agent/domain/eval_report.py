@@ -116,17 +116,10 @@ def share(passed: int, total: int) -> float:
 def summarize(cases: Sequence[LiveCase]) -> LiveSummary:
     """The suites over every case."""
     judged = [case.judge for case in cases if case.judge is not None]
-    by_language: dict[str, list[LiveCase]] = defaultdict(list)
-    for case in cases:
-        by_language[case.language].append(case)
     scores = {
         "tool_choice": share(sum(not case.tool_problems for case in cases), len(cases)),
         "answers": share(sum(not case.answer_problems for case in cases), len(cases)),
         "judge": share(sum(grade.passed for grade in judged), len(judged)),
-    }
-    languages = {
-        language: share(sum(not case.tool_problems for case in group), len(group))
-        for language, group in sorted(by_language.items())
     }
     cost = CostLine(
         sum(case.cost.model_calls for case in cases),
@@ -135,15 +128,31 @@ def summarize(cases: Sequence[LiveCase]) -> LiveSummary:
     )
     spent = sum((case.cost_usd for case in cases if case.cost_usd is not None), Decimal(0))
     estimated, reported = first_rounds(cases)
+    return LiveSummary(
+        len(cases), scores, by_language(cases), cost, spent,
+        first_round=estimated, first_round_reported=reported,
+        served=served_rounds(cases),
+    )  # fmt: skip
+
+
+def by_language(cases: Sequence[LiveCase]) -> dict[str, float]:
+    """Tool-choice share for each language."""
+    grouped: dict[str, list[LiveCase]] = defaultdict(list)
+    for case in cases:
+        grouped[case.language].append(case)
+    return {
+        language: share(sum(not case.tool_problems for case in group), len(group))
+        for language, group in sorted(grouped.items())
+    }
+
+
+def served_rounds(cases: Sequence[LiveCase]) -> dict[str, int]:
+    """How many rounds each model and upstream pair served."""
     served: dict[str, int] = defaultdict(int)
     for case in cases:
         for label in case.served:
             served[label] += 1
-    return LiveSummary(
-        len(cases), scores, languages, cost, spent,
-        first_round=estimated, first_round_reported=reported,
-        served=dict(sorted(served.items())),
-    )  # fmt: skip
+    return dict(sorted(served.items()))
 
 
 def first_rounds(
