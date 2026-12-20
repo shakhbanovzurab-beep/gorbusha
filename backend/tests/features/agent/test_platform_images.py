@@ -30,7 +30,7 @@ from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.tool_artifacts import artifact_of
 from gorbusha.features.agent.channels.http.callers import operator_mount
 from gorbusha.features.agent.channels.http.images import build_images_router
-from gorbusha.features.agent.channels.http.threads import ARTIFACTS, ImageArtifactOut
+from gorbusha.features.agent.channels.http.thread_shapes import ARTIFACTS, ImageArtifactOut
 from gorbusha.features.agent.domain.operator import OPERATOR_ID, operator_scope
 from gorbusha.features.agent.domain.threads import ScopeKind, ThreadScope
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord

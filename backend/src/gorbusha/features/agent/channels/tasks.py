@@ -23,6 +23,7 @@ from gorbusha.features.agent.application.action_invariants import ActionInvarian
 from gorbusha.features.agent.application.action_sweeps import ActionSweeps
 from gorbusha.features.agent.application.after_turn import COMPACT_THREAD, TITLE_THREAD, ThreadTask
 from gorbusha.features.agent.application.case_care import CasePurge
+from gorbusha.features.agent.application.clarification_sweeps import ClarificationSweeps
 from gorbusha.features.agent.application.clarifications import (
     RESUME_CLARIFICATION,
     ClarificationPayload,
@@ -53,6 +54,7 @@ def tick(name: str, deadline: timedelta) -> TaskDeclaration[ScopedTaskPayload]:
 PURGE_DEPARTED: Final = tick("agent.purge_departed", timedelta(minutes=5))
 SWEEP_LOST_RUNS: Final = tick("agent.sweep_lost_runs", timedelta(seconds=50))
 SWEEP_ACTIONS: Final = tick("agent.sweep_actions", timedelta(seconds=50))
+SWEEP_CLARIFICATIONS: Final = tick("agent.sweep_clarifications", timedelta(seconds=50))
 CHECK_ACTIONS: Final = tick("agent.check_actions", timedelta(minutes=5))
 PURGE_CASES: Final = tick("agent.purge_cases", timedelta(minutes=5))
 # Объекты картинок удалённых тредов оператора уходят из бакета (step 16b2).
@@ -62,6 +64,7 @@ PERIODIC_JOBS: Final = (
     PeriodicJob(PURGE_DEPARTED, every=timedelta(hours=1)),
     PeriodicJob(SWEEP_LOST_RUNS, every=timedelta(minutes=1)),
     PeriodicJob(SWEEP_ACTIONS, every=timedelta(minutes=1)),
+    PeriodicJob(SWEEP_CLARIFICATIONS, every=timedelta(minutes=1)),
     PeriodicJob(CHECK_ACTIONS, every=timedelta(hours=1)),
     PeriodicJob(PURGE_CASES, every=timedelta(days=1)),
     PeriodicJob(RELEASE_IMAGES, every=timedelta(minutes=15)),
@@ -81,6 +84,7 @@ class Handlers:
     # Чистки: случаи оценки и объекты картинок оператора.
     purges: tuple[CasePurge, PlatformImages]
     titles: TitleBackfill
+    clarifications: ClarificationSweeps
 
 
 def task_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
@@ -121,14 +125,12 @@ def agent_queue_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
 
 def upkeep_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
     """The work around turns: titles and compaction, the sweeps, the check and the purges."""
-    departures, lost_runs, care = handlers.departures, handlers.lost_runs, handlers.care
+    return (*_sweep_handlers(handlers), *_thread_handlers(handlers))
+
+
+def _sweep_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
+    departures, lost_runs = handlers.departures, handlers.lost_runs
     _, sweeps, invariants = handlers.actions
-
-    async def title_thread(payload: ThreadTask) -> None:
-        await care.title(payload)
-
-    async def compact_thread(payload: ThreadTask) -> None:
-        await care.compact(payload)
 
     async def purge_departed(payload: ScopedTaskPayload) -> None:
         await departures.purge()
@@ -139,6 +141,10 @@ def upkeep_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
     async def sweep_actions(payload: ScopedTaskPayload) -> None:
         await sweeps.sweep()
 
+    async def sweep_clarifications(payload: ScopedTaskPayload) -> None:
+        del payload
+        await handlers.clarifications.sweep()
+
     async def check_actions(payload: ScopedTaskPayload) -> None:
         await invariants.check()
 
@@ -148,17 +154,31 @@ def upkeep_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
     async def release_images(payload: ScopedTaskPayload) -> None:
         await handlers.purges[1].release()
 
+    return (
+        TaskHandler(PURGE_DEPARTED, purge_departed),
+        TaskHandler(SWEEP_LOST_RUNS, sweep_lost_runs),
+        TaskHandler(SWEEP_ACTIONS, sweep_actions),
+        TaskHandler(SWEEP_CLARIFICATIONS, sweep_clarifications),
+        TaskHandler(CHECK_ACTIONS, check_actions),
+        TaskHandler(PURGE_CASES, purge_cases),
+        TaskHandler(RELEASE_IMAGES, release_images),
+    )
+
+
+def _thread_handlers(handlers: Handlers) -> tuple[TaskHandler[Any], ...]:
+    care = handlers.care
+
+    async def title_thread(payload: ThreadTask) -> None:
+        await care.title(payload)
+
+    async def compact_thread(payload: ThreadTask) -> None:
+        await care.compact(payload)
+
     async def backfill_titles(payload: ScopedTaskPayload) -> None:
         del payload
         await handlers.titles.sweep()
 
     return (
-        TaskHandler(PURGE_DEPARTED, purge_departed),
-        TaskHandler(SWEEP_LOST_RUNS, sweep_lost_runs),
-        TaskHandler(SWEEP_ACTIONS, sweep_actions),
-        TaskHandler(CHECK_ACTIONS, check_actions),
-        TaskHandler(PURGE_CASES, purge_cases),
-        TaskHandler(RELEASE_IMAGES, release_images),
         TaskHandler(TITLE_THREAD, title_thread),
         TaskHandler(COMPACT_THREAD, compact_thread),
         TaskHandler(BACKFILL_TITLES, backfill_titles),

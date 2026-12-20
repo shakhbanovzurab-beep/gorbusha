@@ -26,10 +26,14 @@ from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
 from gorbusha.core.pagination.page import Page, PageRequest, page_of
 from gorbusha.features.agent.application.action_cards import ActionCards
+from gorbusha.features.agent.application.clarifications import card_of
 from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.domain.attachments import attached_of
 from gorbusha.features.agent.domain.feedback import Rating
 from gorbusha.features.agent.domain.threads import AnswerStatus, HistoryRole
+from gorbusha.features.agent.infrastructure.clarification_records import (
+    AgentClarificationRecord,
+)
 from gorbusha.features.agent.infrastructure.person_records import AgentFeedbackRecord
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
 from gorbusha.features.agent.infrastructure.thread_records import SPOKEN, AgentMessageRecord
@@ -44,7 +48,7 @@ NEWEST: Final = Keyset((MESSAGE.created_at.expression, MESSAGE.id.expression), d
 SHOWN: Final = load_only(
     MESSAGE.id, MESSAGE.created_at, MESSAGE.role, MESSAGE.text, MESSAGE.status,
     MESSAGE.duration_ms, MESSAGE.steps, MESSAGE.sources, MESSAGE.action_ids, MESSAGE.artifacts,
-    MESSAGE.attachments, MESSAGE.digest,
+    MESSAGE.attachments, MESSAGE.digest, MESSAGE.run_id,
 )  # fmt: skip
 
 
@@ -124,6 +128,7 @@ class MessageView:
     feedback: Rating | None = None
     attachments: tuple[dict[str, Any], ...] = ()
     failure: str | None = None
+    clarification: dict[str, JsonValue] | None = None
 
 
 def view_of(record: AgentMessageRecord) -> MessageView:
@@ -194,16 +199,53 @@ class History:
             rows = list(await session.scalars(NEWEST.page(statement, after, request.limit)))
             cards = await self._cards_of(session, principal, rows[: request.limit])
             ratings = await ratings_of(session, principal.user_id, rows[: request.limit])
+            clarifications = await self._clarifications_of(
+                session, principal.user_id, rows[: request.limit]
+            )
         page = page_of(rows, request, CODEC, view_of, position_of)
         items = [
             replace(
                 view,
                 actions=tuple(cards[i] for i in row.action_ids if i in cards),
                 feedback=ratings.get(row.id),
+                clarification=(
+                    clarifications.get(row.run_id)
+                    if row.role == HistoryRole.ASSISTANT.value and row.run_id is not None
+                    else None
+                ),
             )
             for view, row in zip(page.items, rows, strict=False)
         ]
         return Page(items=items, next_cursor=page.next_cursor)
+
+    async def _clarifications_of(
+        self, session: AsyncSession, user_id: UUID, rows: list[AgentMessageRecord]
+    ) -> dict[UUID, dict[str, JsonValue]]:
+        """The latest clarifying question of each answer's run, as its card reads."""
+        run_ids = {
+            row.run_id
+            for row in rows
+            if row.role == HistoryRole.ASSISTANT.value and row.run_id is not None
+        }
+        if not run_ids:
+            return {}
+        records = list(
+            await session.scalars(
+                select(AgentClarificationRecord)
+                .where(
+                    AgentClarificationRecord.run_id.in_(run_ids),
+                    AgentClarificationRecord.user_id == user_id,
+                )
+                .order_by(
+                    AgentClarificationRecord.created_at.desc(),
+                    AgentClarificationRecord.id.desc(),
+                )
+            )
+        )
+        found: dict[UUID, dict[str, JsonValue]] = {}
+        for record in records:
+            found.setdefault(record.run_id, card_of(record))
+        return found
 
     async def _cards_of(
         self, session: AsyncSession, principal: Principal, rows: list[AgentMessageRecord]

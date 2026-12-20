@@ -7,40 +7,18 @@ Errors use the platform's envelope: `clarification_not_found` (404), `clarificat
 (409) and `clarification_answer_invalid` (422).
 """
 
-from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
-from pydantic import Field
 
 from gorbusha.features.agent.application.clarifications import Clarifications, card_of
 from gorbusha.features.agent.channels.http.callers import Mount
-from gorbusha.features.agent.channels.http.shapes import Out, Strict
-from gorbusha.features.agent.domain.clarifications import ANSWER_MAX
+from gorbusha.features.agent.channels.http.clarification_shapes import (
+    ClarificationAnswerBody,
+    ClarificationOut,
+)
 from gorbusha.features.identity.contracts import Principal
-
-
-class ClarificationOut(Out):
-    """A clarifying question and its answer."""
-
-    id: UUID
-    run_id: UUID
-    thread_id: UUID
-    question: str
-    options: list[str]
-    allow_free_text: bool
-    status: Literal["proposed", "answered", "expired", "superseded"]
-    answer: str | None
-    created_at: datetime
-    expires_at: datetime
-    answered_at: datetime | None
-
-
-class ClarificationAnswerBody(Strict):
-    """The person's answer to the question."""
-
-    answer: str = Field(min_length=1, max_length=ANSWER_MAX)
 
 
 def build_clarifications_router(clarifications: Clarifications, mount: Mount) -> APIRouter:

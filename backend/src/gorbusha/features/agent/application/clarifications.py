@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
-from typing import Final, Protocol
+from typing import Final, Protocol, cast
 from uuid import UUID
 
 import structlog
@@ -144,6 +144,18 @@ class Clarifications:
             expires_at=now + CLARIFICATION_EXPIRY, created_at=now, updated_at=now,
         )  # fmt: skip
         async with self._transactions.begin(payload.scope()) as session:
+            existing = await session.scalar(
+                select(CLARIFICATION)
+                .where(
+                    CLARIFICATION.run_id == payload.run_id,
+                    CLARIFICATION.user_id == user_id,
+                    CLARIFICATION.call_id == request.call_id,
+                )
+                .order_by(CLARIFICATION.created_at.desc(), CLARIFICATION.id.desc())
+                .limit(1)
+            )
+            if existing is not None:
+                return existing
             session.add(record)
         return record
 
@@ -176,10 +188,25 @@ class Clarifications:
             )
             if run_status != RunStatus.PAUSED.value:
                 raise not_pending()
-            record.status = ClarificationStatus.ANSWERED.value
-            record.answer = clean
-            record.answered_at = now
-            record.updated_at = now
+            updated = await session.scalar(
+                update(CLARIFICATION)
+                .where(
+                    CLARIFICATION.id == clarification_id,
+                    CLARIFICATION.user_id == principal.user_id,
+                    CLARIFICATION.status == ClarificationStatus.PROPOSED.value,
+                    CLARIFICATION.expires_at > now,
+                )
+                .values(
+                    status=ClarificationStatus.ANSWERED.value,
+                    answer=clean,
+                    answered_at=now,
+                    updated_at=now,
+                )
+                .returning(CLARIFICATION)
+            )
+            if updated is None:
+                raise not_pending()
+            record = cast(AgentClarificationRecord, updated)
         await self._send(principal.user_id, record)
         return record
 

@@ -55868,6 +55868,17 @@
             ],
             "title": "Failure",
             "description": "Why the answer failed; null when it did not."
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClarificationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The clarifying question this answer asked, when it asked one."
           }
         },
         "type": "object",
@@ -55884,7 +55895,8 @@
           "artifacts",
           "feedback",
           "attachments",
-          "failure"
+          "failure",
+          "clarification"
         ],
         "title": "MessageOut",
         "description": "A row of the history: a question, an answer (with how it ended, the steps it took, its\nsources and its cards) or a server's note (with the card it tells about)."

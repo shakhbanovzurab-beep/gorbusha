@@ -28,6 +28,7 @@ from gorbusha.features.agent.application.action_decisions import ActionDecisions
 from gorbusha.features.agent.application.action_inbox import ActionInbox
 from gorbusha.features.agent.application.after_turn import AfterTurn
 from gorbusha.features.agent.application.case_care import CasePurge
+from gorbusha.features.agent.application.clarification_sweeps import ClarificationSweeps
 from gorbusha.features.agent.application.clarifications import Clarifications
 from gorbusha.features.agent.application.departures import Departures
 from gorbusha.features.agent.application.feedback import Feedback
@@ -42,6 +43,7 @@ from gorbusha.features.agent.application.preferences import AgentPreferences
 from gorbusha.features.agent.application.proposal_port import PortProposals
 from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.application.run_attachments import AttachmentReader
+from gorbusha.features.agent.application.run_close import RunCloser
 from gorbusha.features.agent.application.run_context import ContextBuilder
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
@@ -175,9 +177,11 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     feedback = Feedback((transactions, ports, threads), FeedbackMetrics(services.registry))
     voice = voice_turns(services, (threads, routing, tools, cards, decisions, context.memory))
     images = platform_images(services, settings)
+    closer = RunCloser((transactions, services.outbox), (run_log, frames))
+    clarification_sweeps = ClarificationSweeps(transactions, (services.tasks, closer))
     upkeep = Handlers(
         departures, lost_runs, engine, care, actions, (CasePurge(transactions), images),
-        TitleBackfill(transactions, services.tasks),
+        TitleBackfill(transactions, services.tasks), clarification_sweeps,
     )  # fmt: skip
     proposals = PortProposals(transactions, (services.agent_tools, cards, threads))
     history, inbox = History(transactions, threads, cards), ActionInbox(transactions, cards)
