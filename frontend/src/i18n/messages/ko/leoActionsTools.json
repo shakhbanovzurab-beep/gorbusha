@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "프로필 정보 확인 중",
+    "get_plan": "플랜과 한도 확인 중",
+    "get_usage": "토큰 사용량 확인 중"
+  },
+  "analytics": {
+    "guide": "분석 가이드 읽는 중",
+    "summary": "분석 요약 검토 중",
+    "breakdown": "기간별 지표 분석 중",
+    "query": "쿼리로 지표 계산 중",
+    "chart": "데이터로 차트 만드는 중",
+    "dashboard": "대시보드 위젯 설정 중"
+  },
+  "boards": {
+    "list": "보드 검토 중",
+    "create": "보드 만드는 중",
+    "update": "보드 이름 또는 아이콘 수정 중",
+    "delete": "보드 삭제 중",
+    "add_column": "보드에 열 추가 중",
+    "update_column": "보드 열 설정 중",
+    "delete_column": "보드에서 열 제거 중",
+    "set_incoming": "수신 작업용 보드 선택 중"
+  },
+  "calendar": {
+    "events": "캘린더 일정 검토 중",
+    "create": "캘린더 일정 만드는 중",
+    "update": "캘린더 일정 수정 중",
+    "delete": "캘린더 일정 취소 중"
+  },
+  "catalog": {
+    "search_products": "카탈로그 검색 중",
+    "product": "제품 카드 여는 중",
+    "compare": "공급사 제안 비교 중",
+    "match": "품목을 카탈로그 제품과 매칭 중",
+    "suppliers": "공급사와 가격표 검토 중",
+    "settings": "마크업 규칙과 자동화 수정 중",
+    "schema": "카탈로그 스키마 읽는 중",
+    "query": "카탈로그 데이터 조회 중",
+    "change_rows": "쿼리로 카탈로그 행 수정 중",
+    "edit_products": "공급사 제품 편집 중",
+    "sql": "SQL 편집기에서 작업 중"
+  },
+  "core": {
+    "plan": "작업 계획 중",
+    "delegate": "하위 작업을 도우미에게 위임 중",
+    "ask_user": "확인 질문하는 중",
+    "load_toolset": "필요한 도구 불러오는 중",
+    "navigate": "페이지 여는 중",
+    "read_result": "저장된 결과 읽는 중"
+  },
+  "files": {
+    "search": "파일 검색 중",
+    "read": "파일 여는 중",
+    "write": "파일에 텍스트 쓰는 중",
+    "rename": "파일 이름 변경 중",
+    "move": "파일을 폴더로 이동 중",
+    "delete": "파일 삭제 중",
+    "folders": "폴더 검토 중",
+    "set_leo_use": "파일에 대한 Leo 접근 권한 설정 중"
+  },
+  "images": {
+    "draw": "운영자를 위해 이미지 그리는 중"
+  },
+  "inventory": {
+    "products": "스토어 제품 검토 중",
+    "categories": "카테고리 트리 검토 중",
+    "edit": "제품 정보 수정 중",
+    "add": "제품 직접 추가 중",
+    "remove": "목록에서 제품 제거 중",
+    "markup": "스토어 마크업 설정 중",
+    "edit_category": "카테고리 수정 중",
+    "delete_category": "{count, plural, other {카테고리를 삭제하고 있어요}}",
+    "build_taxonomy": "카테고리 트리 만들고 제품 분류 중"
+  },
+  "mail": {
+    "search": "메일함 검색 중",
+    "read": "이메일 여는 중",
+    "send": "이메일 보내는 중",
+    "folders": "메일 폴더 검토 중",
+    "move": "이메일을 폴더로 이동 중",
+    "flag": "이메일 플래그 지정 중",
+    "delete": "이메일 삭제 중"
+  },
+  "marketplace": {
+    "offers": "마켓플레이스 공급사 제안 검토 중",
+    "orders": "마켓플레이스 전체 주문 검토 중",
+    "trade": "기간별 마켓플레이스 거래액 계산 중"
+  },
+  "meetings": {
+    "list_live": "진행 중인 통화 확인 중",
+    "start_call": "화상 통화 시작 중",
+    "end_call": "화상 통화 종료 중"
+  },
+  "memory": {
+    "recall": "사용자에 대해 아는 내용 떠올리는 중",
+    "forget": "사용자에 대한 사실 잊는 중"
+  },
+  "messages": {
+    "conversations": "대화 검토 중",
+    "history": "대화 읽는 중",
+    "send": "대화에 메시지 보내는 중",
+    "write_to": "상대방에게 메시지 보내는 중",
+    "edit": "내 메시지 수정 중",
+    "delete": "메시지 삭제 중"
+  },
+  "admin": {
+    "block_account": "계정 차단 중",
+    "block_person": "사용자 차단 중",
+    "unblock_account": "계정 차단 해제 중",
+    "unblock_person": "사용자 차단 해제 중",
+    "create_promo": "프로모션 코드 만드는 중",
+    "switch_promo": "프로모션 코드 활성화 또는 비활성화 중",
+    "sanction": "신고에 따른 제재 적용 중",
+    "settle_complaint": "신고 처리 중",
+    "reply_ticket": "지원 티켓에 답변 중"
+  },
+  "moderation": {
+    "complaints": "신고 검토 중",
+    "complaint": "신고 읽는 중"
+  },
+  "oversight": {
+    "people": "플랫폼에서 사용자 찾는 중",
+    "conversations": "회사 대화 검토 중",
+    "conversation": "회사 대화 읽는 중",
+    "leo_threads": "사용자 Leo 스레드 검토 중",
+    "leo_thread": "사용자 Leo 스레드 읽는 중"
+  },
+  "platform": {
+    "accounts": "계정 통계 검토 중",
+    "answer_ratings": "Leo 답변 평가 검토 중",
+    "openrouter_balance": "OpenRouter 잔액 확인 중",
+    "plans": "플랜과 구독자 검토 중",
+    "promo_codes": "프로모션 코드 검토 중",
+    "spend_daily": "일별 AI 지출 검토 중",
+    "spend_forecast": "AI 지출 예측 확인 중",
+    "spend_summary": "AI 지출 요약 검토 중"
+  },
+  "support_desk": {
+    "tickets": "지원 대기열 검토 중",
+    "ticket": "지원 티켓 읽는 중"
+  },
+  "notes": {
+    "search": "회의와 노트 검색 중",
+    "get": "회의 요약 여는 중",
+    "list_findings": "회의 결과 검토 중",
+    "read_transcript": "회의 기록 읽는 중",
+    "regenerate_notes": "회의 노트 다시 생성 중",
+    "move_to_folder": "회의를 폴더로 이동 중",
+    "set_share_link": "회의 공개 링크 설정 중",
+    "revoke_share_link": "회의 공개 링크 비활성화 중"
+  },
+  "orders": {
+    "list": "주문 검토 중",
+    "detail": "주문 여는 중",
+    "draft": "주문 초안에 제품 추가 중",
+    "send": "초안을 공급사에 보내는 중",
+    "status": "주문 상태 업데이트 중",
+    "plan_purchase": "최적 구매 계획 중",
+    "purchase": "구매 진행 중",
+    "store_history": "스토어 주문 이력 검토 중"
+  },
+  "sales": {
+    "report": "판매 보고서 검토 중"
+  },
+  "stores": {
+    "list": "스토어 검토 중"
+  },
+  "studio": {
+    "read_context": "Studio 컨텍스트 읽는 중",
+    "update_context": "Studio 컨텍스트 업데이트 중"
+  },
+  "support": {
+    "list_tickets": "지원 티켓 검토 중"
+  },
+  "tasks": {
+    "search": "작업 검색 중",
+    "create": "작업 만드는 중",
+    "update": "작업 수정 중",
+    "move": "보드에서 작업 이동 중",
+    "complete": "작업 완료 처리 중",
+    "delete": "작업 삭제 중",
+    "list_board": "작업 보드 여는 중"
+  },
+  "web": {
+    "search": "웹 검색 중"
+  },
+  "whiteboards": {
+    "list": "화이트보드 검토 중",
+    "read": "화이트보드 여는 중",
+    "draw": "화이트보드에 다이어그램 그리는 중",
+    "edit_element": "다이어그램 라벨 수정 중",
+    "delete_element": "다이어그램 요소 제거 중",
+    "rename": "화이트보드 이름 변경 중",
+    "delete": "화이트보드 삭제 중"
+  }
+}

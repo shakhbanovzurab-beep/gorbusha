@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "Đang xem thông tin hồ sơ của bạn",
+    "get_plan": "Đang kiểm tra gói và giới hạn của bạn",
+    "get_usage": "Đang kiểm tra mức sử dụng token"
+  },
+  "analytics": {
+    "guide": "Đang đọc hướng dẫn phân tích",
+    "summary": "Đang xem tóm tắt phân tích của bạn",
+    "breakdown": "Đang phân tách các chỉ số theo kỳ",
+    "query": "Đang tính toán chỉ số bằng truy vấn",
+    "chart": "Đang dựng biểu đồ từ dữ liệu",
+    "dashboard": "Đang cấu hình tiện ích bảng điều khiển"
+  },
+  "boards": {
+    "list": "Đang xem các bảng của bạn",
+    "create": "Đang tạo bảng",
+    "update": "Đang cập nhật tên hoặc biểu tượng của bảng",
+    "delete": "Đang xóa bảng",
+    "add_column": "Đang thêm cột vào bảng",
+    "update_column": "Đang cấu hình cột của bảng",
+    "delete_column": "Đang xóa cột khỏi bảng",
+    "set_incoming": "Đang chọn bảng cho công việc đến"
+  },
+  "calendar": {
+    "events": "Đang xem sự kiện lịch",
+    "create": "Đang tạo sự kiện lịch",
+    "update": "Đang cập nhật sự kiện lịch",
+    "delete": "Đang hủy sự kiện lịch"
+  },
+  "catalog": {
+    "search_products": "Đang tìm kiếm trong danh mục",
+    "product": "Đang mở thẻ sản phẩm",
+    "compare": "Đang so sánh báo giá nhà cung cấp",
+    "match": "Đang khớp dòng hàng với sản phẩm trong danh mục",
+    "suppliers": "Đang xem nhà cung cấp và bảng giá",
+    "settings": "Đang cập nhật quy tắc markup và tự động hóa",
+    "schema": "Đang đọc lược đồ danh mục",
+    "query": "Đang truy vấn dữ liệu danh mục",
+    "change_rows": "Đang cập nhật dòng danh mục bằng truy vấn",
+    "edit_products": "Đang chỉnh sửa sản phẩm của nhà cung cấp",
+    "sql": "Đang làm việc trong trình soạn SQL"
+  },
+  "core": {
+    "plan": "Đang lập kế hoạch công việc",
+    "delegate": "Đang giao công việc con cho trợ lý",
+    "ask_user": "Đang hỏi bạn một câu để làm rõ",
+    "load_toolset": "Đang tải bộ công cụ cần thiết",
+    "navigate": "Đang mở trang",
+    "read_result": "Đang đọc kết quả đã lưu"
+  },
+  "files": {
+    "search": "Đang tìm kiếm tệp của bạn",
+    "read": "Đang mở tệp của bạn",
+    "write": "Đang ghi văn bản vào tệp",
+    "rename": "Đang đổi tên tệp của bạn",
+    "move": "Đang chuyển tệp vào thư mục",
+    "delete": "Đang xóa tệp của bạn",
+    "folders": "Đang xem các thư mục của bạn",
+    "set_leo_use": "Đang thiết lập quyền truy cập của Leo vào tệp"
+  },
+  "images": {
+    "draw": "Đang vẽ hình ảnh cho người vận hành"
+  },
+  "inventory": {
+    "products": "Đang xem sản phẩm của cửa hàng bạn",
+    "categories": "Đang xem cây danh mục",
+    "edit": "Đang cập nhật chi tiết sản phẩm",
+    "add": "Đang thêm sản phẩm thủ công",
+    "remove": "Đang xóa sản phẩm khỏi danh sách",
+    "markup": "Đang cấu hình markup của cửa hàng",
+    "edit_category": "Đang cập nhật danh mục",
+    "delete_category": "{count, plural, other {Đang xóa danh mục}}",
+    "build_taxonomy": "Đang dựng cây danh mục và phân loại sản phẩm"
+  },
+  "mail": {
+    "search": "Đang tìm kiếm trong hộp thư của bạn",
+    "read": "Đang mở email",
+    "send": "Đang gửi email",
+    "folders": "Đang xem các thư mục thư",
+    "move": "Đang chuyển email vào thư mục",
+    "flag": "Đang gắn cờ email",
+    "delete": "Đang xóa email"
+  },
+  "marketplace": {
+    "offers": "Đang xem báo giá nhà cung cấp trên sàn",
+    "orders": "Đang xem tất cả đơn hàng trên sàn",
+    "trade": "Đang tính doanh số sàn theo kỳ"
+  },
+  "meetings": {
+    "list_live": "Đang kiểm tra cuộc gọi đang diễn ra",
+    "start_call": "Đang bắt đầu cuộc gọi video",
+    "end_call": "Đang kết thúc cuộc gọi video"
+  },
+  "memory": {
+    "recall": "Đang nhớ lại những gì tôi biết về bạn",
+    "forget": "Đang quên các thông tin về bạn"
+  },
+  "messages": {
+    "conversations": "Đang xem các cuộc trò chuyện",
+    "history": "Đang đọc cuộc trò chuyện",
+    "send": "Đang gửi tin nhắn vào cuộc trò chuyện",
+    "write_to": "Đang nhắn tin cho đối tác",
+    "edit": "Đang chỉnh sửa tin nhắn của tôi",
+    "delete": "Đang xóa tin nhắn"
+  },
+  "admin": {
+    "block_account": "Đang khóa tài khoản",
+    "block_person": "Đang khóa người dùng",
+    "unblock_account": "Đang mở khóa tài khoản",
+    "unblock_person": "Đang mở khóa người dùng",
+    "create_promo": "Đang tạo mã khuyến mãi",
+    "switch_promo": "Đang bật hoặc tắt mã khuyến mãi",
+    "sanction": "Đang áp dụng biện pháp xử lý từ khiếu nại",
+    "settle_complaint": "Đang giải quyết khiếu nại",
+    "reply_ticket": "Đang trả lời phiếu hỗ trợ"
+  },
+  "moderation": {
+    "complaints": "Đang xem các khiếu nại",
+    "complaint": "Đang đọc khiếu nại"
+  },
+  "oversight": {
+    "people": "Đang tìm người dùng trên nền tảng",
+    "conversations": "Đang xem các cuộc trò chuyện của công ty",
+    "conversation": "Đang đọc cuộc trò chuyện của công ty",
+    "leo_threads": "Đang xem các luồng Leo của người dùng",
+    "leo_thread": "Đang đọc luồng Leo của người dùng"
+  },
+  "platform": {
+    "accounts": "Đang xem thống kê tài khoản",
+    "answer_ratings": "Đang xem đánh giá câu trả lời của Leo",
+    "openrouter_balance": "Đang kiểm tra số dư OpenRouter",
+    "plans": "Đang xem gói và người đăng ký",
+    "promo_codes": "Đang xem mã khuyến mãi",
+    "spend_daily": "Đang xem chi tiêu AI hằng ngày",
+    "spend_forecast": "Đang kiểm tra dự báo chi tiêu AI",
+    "spend_summary": "Đang xem tóm tắt chi tiêu AI"
+  },
+  "support_desk": {
+    "tickets": "Đang xem hàng đợi hỗ trợ",
+    "ticket": "Đang đọc phiếu hỗ trợ"
+  },
+  "notes": {
+    "search": "Đang tìm kiếm cuộc họp và ghi chú",
+    "get": "Đang mở tóm tắt cuộc họp",
+    "list_findings": "Đang xem các phát hiện của cuộc họp",
+    "read_transcript": "Đang đọc bản ghi cuộc họp",
+    "regenerate_notes": "Đang tạo lại ghi chú cuộc họp",
+    "move_to_folder": "Đang chuyển cuộc họp vào thư mục",
+    "set_share_link": "Đang cấu hình liên kết công khai của cuộc họp",
+    "revoke_share_link": "Đang tắt liên kết công khai của cuộc họp"
+  },
+  "orders": {
+    "list": "Đang xem đơn hàng",
+    "detail": "Đang mở đơn hàng",
+    "draft": "Đang thêm sản phẩm vào bản nháp đơn hàng",
+    "send": "Đang gửi bản nháp cho nhà cung cấp",
+    "status": "Đang cập nhật trạng thái đơn hàng",
+    "plan_purchase": "Đang lập kế hoạch mua hàng tối ưu",
+    "purchase": "Đang đặt hàng",
+    "store_history": "Đang xem lịch sử đơn hàng của cửa hàng"
+  },
+  "sales": {
+    "report": "Đang xem báo cáo bán hàng"
+  },
+  "stores": {
+    "list": "Đang xem các cửa hàng"
+  },
+  "studio": {
+    "read_context": "Đang đọc ngữ cảnh Studio của bạn",
+    "update_context": "Đang cập nhật ngữ cảnh Studio của bạn"
+  },
+  "support": {
+    "list_tickets": "Đang xem các phiếu hỗ trợ của bạn"
+  },
+  "tasks": {
+    "search": "Đang tìm kiếm công việc của bạn",
+    "create": "Đang tạo công việc",
+    "update": "Đang cập nhật công việc",
+    "move": "Đang di chuyển công việc trên bảng",
+    "complete": "Đang đánh dấu công việc hoàn thành",
+    "delete": "Đang xóa công việc",
+    "list_board": "Đang mở bảng công việc"
+  },
+  "web": {
+    "search": "Đang tìm kiếm trên web"
+  },
+  "whiteboards": {
+    "list": "Đang xem bảng trắng",
+    "read": "Đang mở bảng trắng",
+    "draw": "Đang vẽ sơ đồ trên bảng trắng",
+    "edit_element": "Đang chỉnh sửa nhãn sơ đồ",
+    "delete_element": "Đang xóa phần tử sơ đồ",
+    "rename": "Đang đổi tên bảng trắng",
+    "delete": "Đang xóa bảng trắng"
+  }
+}

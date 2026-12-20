@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "Viendo los detalles de tu perfil",
+    "get_plan": "Comprobando tu plan y límites",
+    "get_usage": "Comprobando el uso de tokens"
+  },
+  "analytics": {
+    "guide": "Leyendo la guía de analíticas",
+    "summary": "Revisando tu resumen de analíticas",
+    "breakdown": "Desglosando las métricas del periodo",
+    "query": "Calculando métricas con una consulta",
+    "chart": "Creando un gráfico con los datos",
+    "dashboard": "Configurando los widgets del panel"
+  },
+  "boards": {
+    "list": "Revisando tus tableros",
+    "create": "Creando un tablero",
+    "update": "Actualizando el nombre o el icono de un tablero",
+    "delete": "Eliminando un tablero",
+    "add_column": "Agregando una columna a un tablero",
+    "update_column": "Configurando una columna del tablero",
+    "delete_column": "Quitando una columna de un tablero",
+    "set_incoming": "Eligiendo un tablero para las tareas entrantes"
+  },
+  "calendar": {
+    "events": "Revisando los eventos del calendario",
+    "create": "Creando un evento en el calendario",
+    "update": "Actualizando un evento del calendario",
+    "delete": "Cancelando un evento del calendario"
+  },
+  "catalog": {
+    "search_products": "Buscando en el catálogo",
+    "product": "Abriendo una ficha de producto",
+    "compare": "Comparando ofertas de proveedores",
+    "match": "Vinculando una línea con un producto del catálogo",
+    "suppliers": "Revisando proveedores y listas de precios",
+    "settings": "Actualizando las reglas de margen y la automatización",
+    "schema": "Leyendo el esquema del catálogo",
+    "query": "Consultando los datos del catálogo",
+    "change_rows": "Actualizando filas del catálogo con una consulta",
+    "edit_products": "Editando productos de proveedores",
+    "sql": "Trabajando en el editor SQL"
+  },
+  "core": {
+    "plan": "Planificando el trabajo",
+    "delegate": "Delegando una subtarea a un ayudante",
+    "ask_user": "Haciéndote una pregunta para aclarar",
+    "load_toolset": "Cargando el conjunto de herramientas necesario",
+    "navigate": "Abriendo la página",
+    "read_result": "Leyendo el resultado guardado"
+  },
+  "files": {
+    "search": "Buscando en tus archivos",
+    "read": "Abriendo tu archivo",
+    "write": "Escribiendo texto en un archivo",
+    "rename": "Cambiando el nombre de tu archivo",
+    "move": "Moviendo un archivo a una carpeta",
+    "delete": "Eliminando tu archivo",
+    "folders": "Revisando tus carpetas",
+    "set_leo_use": "Configurando el acceso de Leo a un archivo"
+  },
+  "images": {
+    "draw": "Dibujando una imagen para el operador"
+  },
+  "inventory": {
+    "products": "Revisando los productos de tu tienda",
+    "categories": "Revisando el árbol de categorías",
+    "edit": "Actualizando los detalles del producto",
+    "add": "Agregando productos manualmente",
+    "remove": "Quitando productos de la lista",
+    "markup": "Configurando el margen de la tienda",
+    "edit_category": "Actualizando una categoría",
+    "delete_category": "{count, plural, one {Eliminando una categoría} many {Eliminando categorías} other {Eliminando categorías}}",
+    "build_taxonomy": "Creando el árbol de categorías y clasificando productos"
+  },
+  "mail": {
+    "search": "Buscando en tu buzón",
+    "read": "Abriendo un correo",
+    "send": "Enviando un correo",
+    "folders": "Revisando las carpetas de correo",
+    "move": "Moviendo un correo a una carpeta",
+    "flag": "Marcando un correo",
+    "delete": "Eliminando un correo"
+  },
+  "marketplace": {
+    "offers": "Revisando ofertas de proveedores en el marketplace",
+    "orders": "Revisando todos los pedidos del marketplace",
+    "trade": "Calculando la facturación del marketplace del periodo"
+  },
+  "meetings": {
+    "list_live": "Comprobando las llamadas activas",
+    "start_call": "Iniciando una videollamada",
+    "end_call": "Finalizando una videollamada"
+  },
+  "memory": {
+    "recall": "Recordando lo que sé sobre ti",
+    "forget": "Olvidando datos sobre ti"
+  },
+  "messages": {
+    "conversations": "Revisando conversaciones",
+    "history": "Leyendo la conversación",
+    "send": "Enviando un mensaje a la conversación",
+    "write_to": "Escribiendo a un interlocutor",
+    "edit": "Editando mi mensaje",
+    "delete": "Eliminando un mensaje"
+  },
+  "admin": {
+    "block_account": "Bloqueando la cuenta",
+    "block_person": "Bloqueando a la persona",
+    "unblock_account": "Desbloqueando la cuenta",
+    "unblock_person": "Desbloqueando a la persona",
+    "create_promo": "Creando un código promocional",
+    "switch_promo": "Activando o desactivando un código promocional",
+    "sanction": "Aplicando una sanción por la reclamación",
+    "settle_complaint": "Resolviendo la reclamación",
+    "reply_ticket": "Respondiendo a un ticket de soporte"
+  },
+  "moderation": {
+    "complaints": "Revisando reclamaciones",
+    "complaint": "Leyendo la reclamación"
+  },
+  "oversight": {
+    "people": "Buscando a una persona en la plataforma",
+    "conversations": "Revisando conversaciones de empresas",
+    "conversation": "Leyendo una conversación de empresa",
+    "leo_threads": "Revisando los hilos de Leo de las personas",
+    "leo_thread": "Leyendo el hilo de Leo de una persona"
+  },
+  "platform": {
+    "accounts": "Revisando las estadísticas de cuentas",
+    "answer_ratings": "Revisando las valoraciones de respuestas de Leo",
+    "openrouter_balance": "Comprobando el saldo de OpenRouter",
+    "plans": "Revisando planes y suscriptores",
+    "promo_codes": "Revisando códigos promocionales",
+    "spend_daily": "Revisando el gasto diario en AI",
+    "spend_forecast": "Comprobando la previsión de gasto en AI",
+    "spend_summary": "Revisando el resumen de gasto en AI"
+  },
+  "support_desk": {
+    "tickets": "Revisando la cola de soporte",
+    "ticket": "Leyendo un ticket de soporte"
+  },
+  "notes": {
+    "search": "Buscando reuniones y notas",
+    "get": "Abriendo el resumen de la reunión",
+    "list_findings": "Revisando los hallazgos de la reunión",
+    "read_transcript": "Leyendo la transcripción de la reunión",
+    "regenerate_notes": "Regenerando las notas de la reunión",
+    "move_to_folder": "Moviendo una reunión a una carpeta",
+    "set_share_link": "Configurando el enlace público de la reunión",
+    "revoke_share_link": "Desactivando el enlace público de la reunión"
+  },
+  "orders": {
+    "list": "Revisando pedidos",
+    "detail": "Abriendo el pedido",
+    "draft": "Agregando productos al borrador del pedido",
+    "send": "Enviando el borrador a los proveedores",
+    "status": "Actualizando el estado del pedido",
+    "plan_purchase": "Planificando la mejor compra",
+    "purchase": "Realizando la compra",
+    "store_history": "Revisando el historial de pedidos de la tienda"
+  },
+  "sales": {
+    "report": "Revisando el informe de ventas"
+  },
+  "stores": {
+    "list": "Revisando tiendas"
+  },
+  "studio": {
+    "read_context": "Leyendo tu contexto de Studio",
+    "update_context": "Actualizando tu contexto de Studio"
+  },
+  "support": {
+    "list_tickets": "Revisando tus tickets de soporte"
+  },
+  "tasks": {
+    "search": "Buscando en tus tareas",
+    "create": "Creando tareas",
+    "update": "Actualizando una tarea",
+    "move": "Moviendo una tarea en el tablero",
+    "complete": "Marcando una tarea como hecha",
+    "delete": "Eliminando tareas",
+    "list_board": "Abriendo un tablero de tareas"
+  },
+  "web": {
+    "search": "Buscando en la web"
+  },
+  "whiteboards": {
+    "list": "Revisando pizarras",
+    "read": "Abriendo una pizarra",
+    "draw": "Dibujando un diagrama en la pizarra",
+    "edit_element": "Editando la etiqueta de un diagrama",
+    "delete_element": "Quitando un elemento del diagrama",
+    "rename": "Cambiando el nombre de la pizarra",
+    "delete": "Eliminando la pizarra"
+  }
+}

@@ -27,6 +27,7 @@ export const NAMESPACES = [
   "layoutControls",
   "leo",
   "leoActions",
+  "leoActionsTools",
   "leoRoleSuggestions",
   "leoVoice",
   "leoCards",

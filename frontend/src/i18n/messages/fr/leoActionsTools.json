@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "Je consulte les détails de votre profil",
+    "get_plan": "Je vérifie votre forfait et vos limites",
+    "get_usage": "Je vérifie l’utilisation des jetons"
+  },
+  "analytics": {
+    "guide": "Je lis le guide des analyses",
+    "summary": "Je consulte votre synthèse analytique",
+    "breakdown": "Je décompose les indicateurs de la période",
+    "query": "Je calcule les indicateurs avec une requête",
+    "chart": "Je construis un graphique à partir des données",
+    "dashboard": "Je configure les widgets du tableau de bord"
+  },
+  "boards": {
+    "list": "Je consulte vos tableaux",
+    "create": "Je crée un tableau",
+    "update": "Je mets à jour le nom ou l’icône d’un tableau",
+    "delete": "Je supprime un tableau",
+    "add_column": "J’ajoute une colonne à un tableau",
+    "update_column": "Je configure une colonne de tableau",
+    "delete_column": "Je retire une colonne d’un tableau",
+    "set_incoming": "Je choisis un tableau pour les tâches entrantes"
+  },
+  "calendar": {
+    "events": "Je consulte les événements du calendrier",
+    "create": "Je crée un événement au calendrier",
+    "update": "Je mets à jour un événement au calendrier",
+    "delete": "J’annule un événement au calendrier"
+  },
+  "catalog": {
+    "search_products": "Je cherche dans le catalogue",
+    "product": "J’ouvre une fiche produit",
+    "compare": "Je compare les propositions des fournisseurs",
+    "match": "Je rapproche une ligne d’un produit du catalogue",
+    "suppliers": "Je consulte les fournisseurs et les listes de prix",
+    "settings": "Je mets à jour les règles de marge et l’automatisation",
+    "schema": "Je lis le schéma du catalogue",
+    "query": "J’interroge les données du catalogue",
+    "change_rows": "Je mets à jour des lignes du catalogue avec une requête",
+    "edit_products": "Je modifie les produits fournisseurs",
+    "sql": "Je travaille dans l’éditeur SQL"
+  },
+  "core": {
+    "plan": "Je planifie le travail",
+    "delegate": "Je délègue une sous-tâche à un assistant",
+    "ask_user": "Je vous pose une question de clarification",
+    "load_toolset": "Je charge les outils nécessaires",
+    "navigate": "J’ouvre la page",
+    "read_result": "Je lis le résultat enregistré"
+  },
+  "files": {
+    "search": "Je cherche dans vos fichiers",
+    "read": "J’ouvre votre fichier",
+    "write": "J’écris du texte dans un fichier",
+    "rename": "Je renomme votre fichier",
+    "move": "Je déplace un fichier vers un dossier",
+    "delete": "Je supprime votre fichier",
+    "folders": "Je consulte vos dossiers",
+    "set_leo_use": "Je configure l’accès de Leo à un fichier"
+  },
+  "images": {
+    "draw": "Je dessine une image pour l’opérateur"
+  },
+  "inventory": {
+    "products": "Je consulte les produits de votre boutique",
+    "categories": "Je consulte l’arborescence des catégories",
+    "edit": "Je mets à jour les détails du produit",
+    "add": "J’ajoute des produits manuellement",
+    "remove": "Je retire des produits de la liste",
+    "markup": "Je configure la marge de la boutique",
+    "edit_category": "Je mets à jour une catégorie",
+    "delete_category": "{count, plural, one {Je supprime une catégorie} many {Je supprime des catégories} other {Je supprime des catégories}}",
+    "build_taxonomy": "Je construis l’arborescence des catégories et je classe les produits"
+  },
+  "mail": {
+    "search": "Je cherche dans votre boîte mail",
+    "read": "J’ouvre un e-mail",
+    "send": "J’envoie un e-mail",
+    "folders": "Je consulte les dossiers de messagerie",
+    "move": "Je déplace un e-mail vers un dossier",
+    "flag": "Je marque un e-mail",
+    "delete": "Je supprime un e-mail"
+  },
+  "marketplace": {
+    "offers": "Je consulte les propositions des fournisseurs sur la marketplace",
+    "orders": "Je consulte toutes les commandes de la marketplace",
+    "trade": "Je calcule le chiffre d’affaires de la marketplace pour la période"
+  },
+  "meetings": {
+    "list_live": "Je vérifie les appels en cours",
+    "start_call": "Je démarre un appel vidéo",
+    "end_call": "Je termine un appel vidéo"
+  },
+  "memory": {
+    "recall": "Je me remémore ce que je sais de vous",
+    "forget": "J’oublie des informations sur vous"
+  },
+  "messages": {
+    "conversations": "Je consulte les conversations",
+    "history": "Je lis la conversation",
+    "send": "J’envoie un message dans la conversation",
+    "write_to": "J’écris à un interlocuteur",
+    "edit": "Je modifie mon message",
+    "delete": "Je supprime un message"
+  },
+  "admin": {
+    "block_account": "Je bloque le compte",
+    "block_person": "Je bloque la personne",
+    "unblock_account": "Je débloque le compte",
+    "unblock_person": "Je débloque la personne",
+    "create_promo": "Je crée un code promo",
+    "switch_promo": "J’active ou désactive un code promo",
+    "sanction": "J’applique une sanction suite à la plainte",
+    "settle_complaint": "Je résous la plainte",
+    "reply_ticket": "Je réponds à un ticket de l’Assistance"
+  },
+  "moderation": {
+    "complaints": "Je consulte les plaintes",
+    "complaint": "Je lis la plainte"
+  },
+  "oversight": {
+    "people": "Je recherche une personne sur la plateforme",
+    "conversations": "Je consulte les conversations d’entreprise",
+    "conversation": "Je lis une conversation d’entreprise",
+    "leo_threads": "Je consulte les fils Leo des utilisateurs",
+    "leo_thread": "Je lis le fil Leo d’une personne"
+  },
+  "platform": {
+    "accounts": "Je consulte les statistiques des comptes",
+    "answer_ratings": "Je consulte les notes des réponses de Leo",
+    "openrouter_balance": "Je vérifie le solde OpenRouter",
+    "plans": "Je consulte les forfaits et les abonnés",
+    "promo_codes": "Je consulte les codes promo",
+    "spend_daily": "Je consulte les dépenses AI quotidiennes",
+    "spend_forecast": "Je vérifie la prévision des dépenses AI",
+    "spend_summary": "Je consulte la synthèse des dépenses AI"
+  },
+  "support_desk": {
+    "tickets": "Je consulte la file de l’Assistance",
+    "ticket": "Je lis un ticket de l’Assistance"
+  },
+  "notes": {
+    "search": "Je cherche dans les réunions et les notes",
+    "get": "J’ouvre le résumé de réunion",
+    "list_findings": "Je consulte les conclusions de la réunion",
+    "read_transcript": "Je lis la transcription de la réunion",
+    "regenerate_notes": "Je régénère les notes de réunion",
+    "move_to_folder": "Je déplace une réunion vers un dossier",
+    "set_share_link": "Je configure le lien public de la réunion",
+    "revoke_share_link": "Je désactive le lien public de la réunion"
+  },
+  "orders": {
+    "list": "Je consulte les commandes",
+    "detail": "J’ouvre la commande",
+    "draft": "J’ajoute des produits au brouillon de commande",
+    "send": "J’envoie le brouillon aux fournisseurs",
+    "status": "Je mets à jour le statut de la commande",
+    "plan_purchase": "Je planifie le meilleur achat",
+    "purchase": "Je passe l’achat",
+    "store_history": "Je consulte l’historique des commandes de la boutique"
+  },
+  "sales": {
+    "report": "Je consulte le rapport des ventes"
+  },
+  "stores": {
+    "list": "Je consulte les boutiques"
+  },
+  "studio": {
+    "read_context": "Je lis votre contexte Studio",
+    "update_context": "Je mets à jour votre contexte Studio"
+  },
+  "support": {
+    "list_tickets": "Je consulte vos tickets de l’Assistance"
+  },
+  "tasks": {
+    "search": "Je cherche dans vos tâches",
+    "create": "Je crée des tâches",
+    "update": "Je mets à jour une tâche",
+    "move": "Je déplace une tâche sur le tableau",
+    "complete": "Je marque une tâche comme terminée",
+    "delete": "Je supprime des tâches",
+    "list_board": "J’ouvre un tableau de tâches"
+  },
+  "web": {
+    "search": "Je cherche sur le web"
+  },
+  "whiteboards": {
+    "list": "Je consulte les tableaux blancs",
+    "read": "J’ouvre un tableau blanc",
+    "draw": "Je dessine un schéma sur le tableau blanc",
+    "edit_element": "Je modifie le libellé d’un schéma",
+    "delete_element": "Je retire un élément du schéma",
+    "rename": "Je renomme le tableau blanc",
+    "delete": "Je supprime le tableau blanc"
+  }
+}

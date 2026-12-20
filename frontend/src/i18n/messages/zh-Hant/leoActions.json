@@ -47,46 +47,7 @@
   "recall_memory": "正在回想過去的對話",
   "save_memory": "正在儲存至記憶",
   "generic": "正在處理",
-  "notes": {
-    "search": "正在搜尋你的會議",
-    "get": "正在閱讀會議",
-    "read_transcript": "正在閱讀會議逐字稿",
-    "list_findings": "正在閱讀會議筆記"
-  },
-  "tasks": {
-    "search": "正在搜尋你的任務",
-    "list_board": "正在閱讀看板"
-  },
-  "files": {
-    "search": "正在搜尋你的檔案",
-    "read": "正在閱讀檔案"
-  },
-  "account": {
-    "get_profile": "正在查看你的個人資料",
-    "get_plan": "正在查看你的方案",
-    "get_usage": "正在查看你的用量"
-  },
-  "core": {
-    "read_result": "正在閱讀結果的其餘部分",
-    "load_toolset": "正在載入更多工具",
-    "navigate": "正在開啟頁面"
-  },
-  "web": {
-    "search": "正在搜尋網路"
-  },
-  "memory": {
-    "recall": "正在查看我記得的關於你的事"
-  },
   "inventory": {
-    "products": "正在查看您的商品",
-    "edit": "正在更新您的商品",
-    "add": "正在新增商品",
-    "remove": "正在移除商品",
-    "markup": "正在更新您的加成",
-    "categories": "正在查看您的分類",
-    "edit_category": "正在更新您的分類",
-    "delete_category": "{count, plural, other {正在刪除分類}}",
-    "build_taxonomy": "正在建立分類並歸類商品",
     "create_category": "{count, plural, other {正在建立分類}}",
     "rename_category": "{count, plural, other {正在重新命名分類}}",
     "reparent_category": "{count, plural, other {正在移動分類}}",

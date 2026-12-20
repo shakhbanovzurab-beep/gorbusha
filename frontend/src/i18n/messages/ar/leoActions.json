@@ -47,46 +47,7 @@
   "recall_memory": "أتذكر المحادثات السابقة",
   "save_memory": "أحفظ في الذاكرة",
   "generic": "أعمل على ذلك",
-  "notes": {
-    "search": "أبحث في اجتماعاتك",
-    "get": "أقرأ اجتماعًا",
-    "read_transcript": "أقرأ نص اجتماع",
-    "list_findings": "أقرأ ملاحظات اجتماع"
-  },
-  "tasks": {
-    "search": "أبحث في مهامك",
-    "list_board": "أقرأ لوحة"
-  },
-  "files": {
-    "search": "أبحث في ملفاتك",
-    "read": "أقرأ ملفًا"
-  },
-  "account": {
-    "get_profile": "أراجع ملفك الشخصي",
-    "get_plan": "أراجع خطتك",
-    "get_usage": "أراجع استخدامك"
-  },
-  "core": {
-    "read_result": "أقرأ بقية نتيجة",
-    "load_toolset": "أحمّل أدوات أخرى",
-    "navigate": "أفتح صفحة"
-  },
-  "web": {
-    "search": "أبحث في الويب"
-  },
-  "memory": {
-    "recall": "أراجع ما أتذكره عنك"
-  },
   "inventory": {
-    "products": "أراجع منتجاتك",
-    "edit": "أحدّث منتجاتك",
-    "add": "أضيف منتجات",
-    "remove": "أزيل منتجات",
-    "markup": "أحدّث هامش الربح",
-    "categories": "أراجع فئاتك",
-    "edit_category": "أحدّث فئاتك",
-    "delete_category": "{count, plural, zero {أحذف الفئات} one {أحذف فئة} two {أحذف فئتين} few {أحذف فئات} many {أحذف الفئات} other {أحذف الفئات}}",
-    "build_taxonomy": "أنشئ الفئات وأوزّع المنتجات",
     "create_category": "{count, plural, zero {أنشئ فئات} one {أنشئ فئة} two {أنشئ فئتين} few {أنشئ فئات} many {أنشئ الفئات} other {أنشئ الفئات}}",
     "rename_category": "{count, plural, zero {أعيد تسمية فئات} one {أعيد تسمية فئة} two {أعيد تسمية فئتين} few {أعيد تسمية فئات} many {أعيد تسمية الفئات} other {أعيد تسمية الفئات}}",
     "reparent_category": "{count, plural, zero {أنقل فئات} one {أنقل فئة} two {أنقل فئتين} few {أنقل فئات} many {أنقل الفئات} other {أنقل الفئات}}",

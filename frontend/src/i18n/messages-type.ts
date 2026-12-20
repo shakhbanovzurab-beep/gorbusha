@@ -20,6 +20,7 @@ import type kanbanPanel from "./messages/en/kanbanPanel.json";
 import type layoutControls from "./messages/en/layoutControls.json";
 import type leo from "./messages/en/leo.json";
 import type leoActions from "./messages/en/leoActions.json";
+import type leoActionsTools from "./messages/en/leoActionsTools.json";
 import type leoCards from "./messages/en/leoCards.json";
 import type leoRoleSuggestions from "./messages/en/leoRoleSuggestions.json";
 import type leoVoice from "./messages/en/leoVoice.json";
@@ -83,6 +84,7 @@ export type Messages = {
   layoutControls: typeof layoutControls;
   leo: typeof leo;
   leoActions: typeof leoActions;
+  leoActionsTools: typeof leoActionsTools;
   leoRoleSuggestions: typeof leoRoleSuggestions;
   leoVoice: typeof leoVoice;
   leoCards: typeof leoCards;

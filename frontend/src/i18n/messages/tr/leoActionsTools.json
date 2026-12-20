@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "Profil bilgilerinize bakıyorum",
+    "get_plan": "Planınızı ve sınırlarınızı kontrol ediyorum",
+    "get_usage": "Token kullanımını kontrol ediyorum"
+  },
+  "analytics": {
+    "guide": "Analitik rehberini okuyorum",
+    "summary": "Analitik özetinizi inceliyorum",
+    "breakdown": "Dönem metriklerini ayrıntılı inceliyorum",
+    "query": "Sorguyla metrikleri hesaplıyorum",
+    "chart": "Verilerden grafik oluşturuyorum",
+    "dashboard": "Panel bileşenlerini yapılandırıyorum"
+  },
+  "boards": {
+    "list": "Panolarınızı inceliyorum",
+    "create": "Pano oluşturuyorum",
+    "update": "Panonun adını veya simgesini güncelliyorum",
+    "delete": "Pano siliyorum",
+    "add_column": "Panoya sütun ekliyorum",
+    "update_column": "Pano sütununu yapılandırıyorum",
+    "delete_column": "Panodan sütun kaldırıyorum",
+    "set_incoming": "Gelen görevler için pano seçiyorum"
+  },
+  "calendar": {
+    "events": "Takvim etkinliklerini inceliyorum",
+    "create": "Takvim etkinliği oluşturuyorum",
+    "update": "Takvim etkinliğini güncelliyorum",
+    "delete": "Takvim etkinliğini iptal ediyorum"
+  },
+  "catalog": {
+    "search_products": "Katalogda arıyorum",
+    "product": "Ürün kartını açıyorum",
+    "compare": "Tedarikçi tekliflerini karşılaştırıyorum",
+    "match": "Satırı katalog ürünüyle eşleştiriyorum",
+    "suppliers": "Tedarikçileri ve fiyat listelerini inceliyorum",
+    "settings": "Kâr marjı kurallarını ve otomasyonu güncelliyorum",
+    "schema": "Katalog şemasını okuyorum",
+    "query": "Katalog verilerini sorguluyorum",
+    "change_rows": "Sorguyla katalog satırlarını güncelliyorum",
+    "edit_products": "Tedarikçi ürünlerini düzenliyorum",
+    "sql": "SQL düzenleyicide çalışıyorum"
+  },
+  "core": {
+    "plan": "İşi planlıyorum",
+    "delegate": "Alt görevi bir yardımcıya devrediyorum",
+    "ask_user": "Size netleştirici bir soru soruyorum",
+    "load_toolset": "Gerekli araç setini yüklüyorum",
+    "navigate": "Sayfayı açıyorum",
+    "read_result": "Kaydedilen sonucu okuyorum"
+  },
+  "files": {
+    "search": "Dosyalarınızda arıyorum",
+    "read": "Dosyanızı açıyorum",
+    "write": "Dosyaya metin yazıyorum",
+    "rename": "Dosyanızı yeniden adlandırıyorum",
+    "move": "Dosyayı bir klasöre taşıyorum",
+    "delete": "Dosyanızı siliyorum",
+    "folders": "Klasörlerinizi inceliyorum",
+    "set_leo_use": "Dosyaya Leo erişimini ayarlıyorum"
+  },
+  "images": {
+    "draw": "Operatör için görsel çiziyorum"
+  },
+  "inventory": {
+    "products": "Mağazanızın ürünlerini inceliyorum",
+    "categories": "Kategori ağacını inceliyorum",
+    "edit": "Ürün ayrıntılarını güncelliyorum",
+    "add": "Ürünleri elle ekliyorum",
+    "remove": "Ürünleri listeden kaldırıyorum",
+    "markup": "Mağaza kâr marjını yapılandırıyorum",
+    "edit_category": "Kategoriyi güncelliyorum",
+    "delete_category": "{count, plural, one {Kategoriyi siliyorum} other {Kategorileri siliyorum}}",
+    "build_taxonomy": "Kategori ağacını oluşturup ürünleri sınıflandırıyorum"
+  },
+  "mail": {
+    "search": "Posta kutunuzda arıyorum",
+    "read": "E-postayı açıyorum",
+    "send": "E-posta gönderiyorum",
+    "folders": "Posta klasörlerini inceliyorum",
+    "move": "E-postayı bir klasöre taşıyorum",
+    "flag": "E-postayı işaretliyorum",
+    "delete": "E-postayı siliyorum"
+  },
+  "marketplace": {
+    "offers": "Pazaryerindeki tedarikçi tekliflerini inceliyorum",
+    "orders": "Tüm pazaryeri siparişlerini inceliyorum",
+    "trade": "Dönem için pazaryeri cirosunu hesaplıyorum"
+  },
+  "meetings": {
+    "list_live": "Etkin aramaları kontrol ediyorum",
+    "start_call": "Görüntülü arama başlatıyorum",
+    "end_call": "Görüntülü aramayı sonlandırıyorum"
+  },
+  "memory": {
+    "recall": "Sizinle ilgili bildiklerimi hatırlıyorum",
+    "forget": "Sizinle ilgili bilgileri unutuyorum"
+  },
+  "messages": {
+    "conversations": "Sohbetleri inceliyorum",
+    "history": "Sohbeti okuyorum",
+    "send": "Sohbete mesaj gönderiyorum",
+    "write_to": "Bir muhataba mesaj yazıyorum",
+    "edit": "Mesajımı düzenliyorum",
+    "delete": "Mesajı siliyorum"
+  },
+  "admin": {
+    "block_account": "Hesabı engelliyorum",
+    "block_person": "Kişiyi engelliyorum",
+    "unblock_account": "Hesabın engelini kaldırıyorum",
+    "unblock_person": "Kişinin engelini kaldırıyorum",
+    "create_promo": "Promosyon kodu oluşturuyorum",
+    "switch_promo": "Promosyon kodunu etkinleştiriyor veya devre dışı bırakıyorum",
+    "sanction": "Şikâyete dayanarak yaptırım uyguluyorum",
+    "settle_complaint": "Şikâyeti çözüme kavuşturuyorum",
+    "reply_ticket": "Destek talebine yanıt veriyorum"
+  },
+  "moderation": {
+    "complaints": "Şikâyetleri inceliyorum",
+    "complaint": "Şikâyeti okuyorum"
+  },
+  "oversight": {
+    "people": "Platformda bir kişiyi buluyorum",
+    "conversations": "Şirket sohbetlerini inceliyorum",
+    "conversation": "Şirket sohbetini okuyorum",
+    "leo_threads": "Kişilerin Leo sohbetlerini inceliyorum",
+    "leo_thread": "Bir kişinin Leo sohbetini okuyorum"
+  },
+  "platform": {
+    "accounts": "Hesap istatistiklerini inceliyorum",
+    "answer_ratings": "Leo yanıt puanlarını inceliyorum",
+    "openrouter_balance": "OpenRouter bakiyesini kontrol ediyorum",
+    "plans": "Planları ve aboneleri inceliyorum",
+    "promo_codes": "Promosyon kodlarını inceliyorum",
+    "spend_daily": "Günlük AI harcamasını inceliyorum",
+    "spend_forecast": "AI harcama tahminini kontrol ediyorum",
+    "spend_summary": "AI harcama özetini inceliyorum"
+  },
+  "support_desk": {
+    "tickets": "Destek kuyruğunu inceliyorum",
+    "ticket": "Destek talebini okuyorum"
+  },
+  "notes": {
+    "search": "Toplantı ve notlarda arıyorum",
+    "get": "Toplantı özetini açıyorum",
+    "list_findings": "Toplantı bulgularını inceliyorum",
+    "read_transcript": "Toplantı transkriptini okuyorum",
+    "regenerate_notes": "Toplantı notlarını yeniden oluşturuyorum",
+    "move_to_folder": "Toplantıyı bir klasöre taşıyorum",
+    "set_share_link": "Toplantının herkese açık bağlantısını yapılandırıyorum",
+    "revoke_share_link": "Toplantının herkese açık bağlantısını devre dışı bırakıyorum"
+  },
+  "orders": {
+    "list": "Siparişleri inceliyorum",
+    "detail": "Siparişi açıyorum",
+    "draft": "Sipariş taslağına ürün ekliyorum",
+    "send": "Taslağı tedarikçilere gönderiyorum",
+    "status": "Sipariş durumunu güncelliyorum",
+    "plan_purchase": "En iyi satın alımı planlıyorum",
+    "purchase": "Satın alımı gerçekleştiriyorum",
+    "store_history": "Mağazanın sipariş geçmişini inceliyorum"
+  },
+  "sales": {
+    "report": "Satış raporunu inceliyorum"
+  },
+  "stores": {
+    "list": "Mağazaları inceliyorum"
+  },
+  "studio": {
+    "read_context": "Studio bağlamınızı okuyorum",
+    "update_context": "Studio bağlamınızı güncelliyorum"
+  },
+  "support": {
+    "list_tickets": "Destek taleplerinizi inceliyorum"
+  },
+  "tasks": {
+    "search": "Görevlerinizde arıyorum",
+    "create": "Görev oluşturuyorum",
+    "update": "Bir görevi güncelliyorum",
+    "move": "Bir görevi panoda taşıyorum",
+    "complete": "Bir görevi tamamlandı olarak işaretliyorum",
+    "delete": "Görevleri siliyorum",
+    "list_board": "Görev panosunu açıyorum"
+  },
+  "web": {
+    "search": "Web’de arıyorum"
+  },
+  "whiteboards": {
+    "list": "Beyaz panoları inceliyorum",
+    "read": "Beyaz panoyu açıyorum",
+    "draw": "Beyaz panoya diyagram çiziyorum",
+    "edit_element": "Diyagram etiketini düzenliyorum",
+    "delete_element": "Diyagram öğesini kaldırıyorum",
+    "rename": "Beyaz panoyu yeniden adlandırıyorum",
+    "delete": "Beyaz panoyu siliyorum"
+  }
+}

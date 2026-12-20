@@ -47,46 +47,7 @@
   "recall_memory": "Ik haal eerdere chats op",
   "save_memory": "Ik bewaar dit in mijn geheugen",
   "generic": "Ik ben ermee bezig",
-  "notes": {
-    "search": "Ik doorzoek je vergaderingen",
-    "get": "Ik lees een vergadering",
-    "read_transcript": "Ik lees een transcriptie",
-    "list_findings": "Ik lees de notities van een vergadering"
-  },
-  "tasks": {
-    "search": "Ik doorzoek je taken",
-    "list_board": "Ik lees een bord"
-  },
-  "files": {
-    "search": "Ik doorzoek je bestanden",
-    "read": "Ik lees een bestand"
-  },
-  "account": {
-    "get_profile": "Ik bekijk je profiel",
-    "get_plan": "Ik bekijk je abonnement",
-    "get_usage": "Ik bekijk je gebruik"
-  },
-  "core": {
-    "read_result": "Ik lees de rest van een resultaat",
-    "load_toolset": "Ik laad meer tools",
-    "navigate": "Ik open een pagina"
-  },
-  "web": {
-    "search": "Ik zoek op internet"
-  },
-  "memory": {
-    "recall": "Ik kijk wat ik over je onthoud"
-  },
   "inventory": {
-    "products": "Je producten worden bekeken",
-    "edit": "Je producten worden bijgewerkt",
-    "add": "Producten worden toegevoegd",
-    "remove": "Producten worden verwijderd",
-    "markup": "Je opslag wordt bijgewerkt",
-    "categories": "Je categorieën worden bekeken",
-    "edit_category": "Je categorieën worden bijgewerkt",
-    "delete_category": "{count, plural, one {Categorie wordt verwijderd} other {Categorieën worden verwijderd}}",
-    "build_taxonomy": "Categorieën maken en producten indelen",
     "create_category": "{count, plural, one {Categorie wordt aangemaakt} other {Categorieën worden aangemaakt}}",
     "rename_category": "{count, plural, one {Naam van categorie wordt gewijzigd} other {Namen van categorieën worden gewijzigd}}",
     "reparent_category": "{count, plural, one {Categorie wordt verplaatst} other {Categorieën worden verplaatst}}",

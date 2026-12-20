@@ -47,46 +47,7 @@
   "recall_memory": "Relembrando conversas anteriores",
   "save_memory": "Salvando na memória",
   "generic": "Trabalhando nisso",
-  "notes": {
-    "search": "Pesquisando suas reuniões",
-    "get": "Lendo uma reunião",
-    "read_transcript": "Lendo a transcrição de uma reunião",
-    "list_findings": "Lendo as notas de uma reunião"
-  },
-  "tasks": {
-    "search": "Pesquisando suas tarefas",
-    "list_board": "Lendo um quadro"
-  },
-  "files": {
-    "search": "Pesquisando seus arquivos",
-    "read": "Lendo um arquivo"
-  },
-  "account": {
-    "get_profile": "Verificando seu perfil",
-    "get_plan": "Verificando seu plano",
-    "get_usage": "Verificando seu uso"
-  },
-  "core": {
-    "read_result": "Lendo o restante de um resultado",
-    "load_toolset": "Carregando mais ferramentas",
-    "navigate": "Abrindo uma página"
-  },
-  "web": {
-    "search": "Pesquisando na web"
-  },
-  "memory": {
-    "recall": "Verificando o que lembro sobre você"
-  },
   "inventory": {
-    "products": "Revisando seus produtos",
-    "edit": "Atualizando seus produtos",
-    "add": "Adicionando produtos",
-    "remove": "Removendo produtos",
-    "markup": "Atualizando sua margem",
-    "categories": "Revisando suas categorias",
-    "edit_category": "Atualizando suas categorias",
-    "delete_category": "{count, plural, one {Excluindo uma categoria} many {Excluindo categorias} other {Excluindo categorias}}",
-    "build_taxonomy": "Criando categorias e distribuindo produtos",
     "create_category": "{count, plural, one {Criando uma categoria} many {Criando categorias} other {Criando categorias}}",
     "rename_category": "{count, plural, one {Renomeando uma categoria} many {Renomeando categorias} other {Renomeando categorias}}",
     "reparent_category": "{count, plural, one {Movendo uma categoria} many {Movendo categorias} other {Movendo categorias}}",

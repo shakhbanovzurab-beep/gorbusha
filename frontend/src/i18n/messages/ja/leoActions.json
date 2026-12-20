@@ -47,46 +47,7 @@
   "recall_memory": "過去の会話を思い出しています",
   "save_memory": "メモリに保存しています",
   "generic": "対応しています",
-  "notes": {
-    "search": "会議を検索しています",
-    "get": "会議を読んでいます",
-    "read_transcript": "会議の文字起こしを読んでいます",
-    "list_findings": "会議ノートを読んでいます"
-  },
-  "tasks": {
-    "search": "タスクを検索しています",
-    "list_board": "ボードを読んでいます"
-  },
-  "files": {
-    "search": "ファイルを検索しています",
-    "read": "ファイルを読んでいます"
-  },
-  "account": {
-    "get_profile": "プロフィールを確認しています",
-    "get_plan": "プランを確認しています",
-    "get_usage": "使用量を確認しています"
-  },
-  "core": {
-    "read_result": "結果の続きを読んでいます",
-    "load_toolset": "ほかのツールを読み込んでいます",
-    "navigate": "ページを開いています"
-  },
-  "web": {
-    "search": "ウェブを検索しています"
-  },
-  "memory": {
-    "recall": "覚えていることを確認しています"
-  },
   "inventory": {
-    "products": "商品を確認しています",
-    "edit": "商品を更新しています",
-    "add": "商品を追加しています",
-    "remove": "商品を削除しています",
-    "markup": "マークアップを更新しています",
-    "categories": "カテゴリを確認しています",
-    "edit_category": "カテゴリを更新しています",
-    "delete_category": "{count, plural, other {カテゴリを削除しています}}",
-    "build_taxonomy": "カテゴリを作成して商品を分類しています",
     "create_category": "{count, plural, other {カテゴリを作成しています}}",
     "rename_category": "{count, plural, other {カテゴリ名を変更しています}}",
     "reparent_category": "{count, plural, other {カテゴリを移動しています}}",

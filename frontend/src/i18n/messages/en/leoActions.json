@@ -47,46 +47,7 @@
   "recall_memory": "Recalling past conversations",
   "save_memory": "Saving to memory",
   "generic": "Working on it",
-  "notes": {
-    "search": "Searching your meetings",
-    "get": "Reading a meeting",
-    "read_transcript": "Reading a meeting transcript",
-    "list_findings": "Reading a meeting’s notes"
-  },
-  "tasks": {
-    "search": "Searching your tasks",
-    "list_board": "Reading a board"
-  },
-  "files": {
-    "search": "Searching your files",
-    "read": "Reading a file"
-  },
-  "account": {
-    "get_profile": "Checking your profile",
-    "get_plan": "Checking your plan",
-    "get_usage": "Checking your usage"
-  },
-  "core": {
-    "read_result": "Reading the rest of a result",
-    "load_toolset": "Getting more tools",
-    "navigate": "Opening a page"
-  },
-  "web": {
-    "search": "Searching the web"
-  },
-  "memory": {
-    "recall": "Checking what I remember about you"
-  },
   "inventory": {
-    "products": "Reviewing your products",
-    "edit": "Updating your products",
-    "add": "Adding products",
-    "remove": "Removing products",
-    "markup": "Updating your markup",
-    "categories": "Reviewing your categories",
-    "edit_category": "Updating your categories",
-    "delete_category": "{count, plural, one {Deleting a category} other {Deleting categories}}",
-    "build_taxonomy": "Creating categories and filing products",
     "create_category": "{count, plural, one {Creating a category} other {Creating categories}}",
     "rename_category": "{count, plural, one {Renaming a category} other {Renaming categories}}",
     "reparent_category": "{count, plural, one {Moving a category} other {Moving categories}}",

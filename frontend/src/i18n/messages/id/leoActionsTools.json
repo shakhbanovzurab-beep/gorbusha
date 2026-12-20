@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "Melihat detail profil Anda",
+    "get_plan": "Memeriksa paket dan batas Anda",
+    "get_usage": "Memeriksa penggunaan token"
+  },
+  "analytics": {
+    "guide": "Membaca panduan analitik",
+    "summary": "Meninjau ringkasan analitik Anda",
+    "breakdown": "Menguraikan metrik untuk periode ini",
+    "query": "Menghitung metrik dengan kueri",
+    "chart": "Membuat grafik dari data",
+    "dashboard": "Mengonfigurasi widget dasbor"
+  },
+  "boards": {
+    "list": "Meninjau papan Anda",
+    "create": "Membuat papan",
+    "update": "Memperbarui nama atau ikon papan",
+    "delete": "Menghapus papan",
+    "add_column": "Menambahkan kolom ke papan",
+    "update_column": "Mengonfigurasi kolom papan",
+    "delete_column": "Menghapus kolom dari papan",
+    "set_incoming": "Memilih papan untuk tugas masuk"
+  },
+  "calendar": {
+    "events": "Meninjau acara kalender",
+    "create": "Membuat acara kalender",
+    "update": "Memperbarui acara kalender",
+    "delete": "Membatalkan acara kalender"
+  },
+  "catalog": {
+    "search_products": "Mencari di katalog",
+    "product": "Membuka kartu produk",
+    "compare": "Membandingkan penawaran pemasok",
+    "match": "Mencocokkan baris dengan produk katalog",
+    "suppliers": "Meninjau pemasok dan daftar harga",
+    "settings": "Memperbarui aturan markup dan otomatisasi",
+    "schema": "Membaca skema katalog",
+    "query": "Mengueri data katalog",
+    "change_rows": "Memperbarui baris katalog dengan kueri",
+    "edit_products": "Mengedit produk pemasok",
+    "sql": "Bekerja di editor SQL"
+  },
+  "core": {
+    "plan": "Merencanakan pekerjaan",
+    "delegate": "Mendelegasikan subtugas ke pembantu",
+    "ask_user": "Mengajukan pertanyaan klarifikasi kepada Anda",
+    "load_toolset": "Memuat toolset yang diperlukan",
+    "navigate": "Membuka halaman",
+    "read_result": "Membaca hasil yang disimpan"
+  },
+  "files": {
+    "search": "Mencari file Anda",
+    "read": "Membuka file Anda",
+    "write": "Menulis teks ke file",
+    "rename": "Mengganti nama file Anda",
+    "move": "Memindahkan file ke folder",
+    "delete": "Menghapus file Anda",
+    "folders": "Meninjau folder Anda",
+    "set_leo_use": "Mengatur akses Leo ke file"
+  },
+  "images": {
+    "draw": "Menggambar gambar untuk operator"
+  },
+  "inventory": {
+    "products": "Meninjau produk toko Anda",
+    "categories": "Meninjau pohon kategori",
+    "edit": "Memperbarui detail produk",
+    "add": "Menambahkan produk secara manual",
+    "remove": "Menghapus produk dari daftar",
+    "markup": "Mengonfigurasi markup toko",
+    "edit_category": "Memperbarui kategori",
+    "delete_category": "{count, plural, other {Menghapus kategori}}",
+    "build_taxonomy": "Membangun pohon kategori dan mengarsipkan produk"
+  },
+  "mail": {
+    "search": "Mencari di kotak surat Anda",
+    "read": "Membuka email",
+    "send": "Mengirim email",
+    "folders": "Meninjau folder surat",
+    "move": "Memindahkan email ke folder",
+    "flag": "Menandai email",
+    "delete": "Menghapus email"
+  },
+  "marketplace": {
+    "offers": "Meninjau penawaran pemasok di marketplace",
+    "orders": "Meninjau semua pesanan marketplace",
+    "trade": "Menghitung omzet marketplace untuk periode ini"
+  },
+  "meetings": {
+    "list_live": "Memeriksa panggilan aktif",
+    "start_call": "Memulai panggilan video",
+    "end_call": "Mengakhiri panggilan video"
+  },
+  "memory": {
+    "recall": "Mengingat apa yang saya ketahui tentang Anda",
+    "forget": "Melupakan fakta tentang Anda"
+  },
+  "messages": {
+    "conversations": "Meninjau percakapan",
+    "history": "Membaca percakapan",
+    "send": "Mengirim pesan ke percakapan",
+    "write_to": "Mengirim pesan ke rekan",
+    "edit": "Mengedit pesan saya",
+    "delete": "Menghapus pesan"
+  },
+  "admin": {
+    "block_account": "Memblokir akun",
+    "block_person": "Memblokir orang",
+    "unblock_account": "Membuka blokir akun",
+    "unblock_person": "Membuka blokir orang",
+    "create_promo": "Membuat kode promo",
+    "switch_promo": "Mengaktifkan atau menonaktifkan kode promo",
+    "sanction": "Menerapkan sanksi dari pengaduan",
+    "settle_complaint": "Menyelesaikan pengaduan",
+    "reply_ticket": "Membalas tiket dukungan"
+  },
+  "moderation": {
+    "complaints": "Meninjau pengaduan",
+    "complaint": "Membaca pengaduan"
+  },
+  "oversight": {
+    "people": "Menemukan orang di platform",
+    "conversations": "Meninjau percakapan perusahaan",
+    "conversation": "Membaca percakapan perusahaan",
+    "leo_threads": "Meninjau utas Leo orang",
+    "leo_thread": "Membaca utas Leo seseorang"
+  },
+  "platform": {
+    "accounts": "Meninjau statistik akun",
+    "answer_ratings": "Meninjau penilaian jawaban Leo",
+    "openrouter_balance": "Memeriksa saldo OpenRouter",
+    "plans": "Meninjau paket dan pelanggan",
+    "promo_codes": "Meninjau kode promo",
+    "spend_daily": "Meninjau pengeluaran AI harian",
+    "spend_forecast": "Memeriksa perkiraan pengeluaran AI",
+    "spend_summary": "Meninjau ringkasan pengeluaran AI"
+  },
+  "support_desk": {
+    "tickets": "Meninjau antrean dukungan",
+    "ticket": "Membaca tiket dukungan"
+  },
+  "notes": {
+    "search": "Mencari rapat dan catatan",
+    "get": "Membuka ringkasan rapat",
+    "list_findings": "Meninjau temuan rapat",
+    "read_transcript": "Membaca transkrip rapat",
+    "regenerate_notes": "Membuat ulang catatan rapat",
+    "move_to_folder": "Memindahkan rapat ke folder",
+    "set_share_link": "Mengonfigurasi tautan publik rapat",
+    "revoke_share_link": "Menonaktifkan tautan publik rapat"
+  },
+  "orders": {
+    "list": "Meninjau pesanan",
+    "detail": "Membuka pesanan",
+    "draft": "Menambahkan produk ke draf pesanan",
+    "send": "Mengirim draf ke pemasok",
+    "status": "Memperbarui status pesanan",
+    "plan_purchase": "Merencanakan pembelian terbaik",
+    "purchase": "Melakukan pembelian",
+    "store_history": "Meninjau riwayat pesanan toko"
+  },
+  "sales": {
+    "report": "Meninjau laporan penjualan"
+  },
+  "stores": {
+    "list": "Meninjau toko"
+  },
+  "studio": {
+    "read_context": "Membaca konteks Studio Anda",
+    "update_context": "Memperbarui konteks Studio Anda"
+  },
+  "support": {
+    "list_tickets": "Meninjau tiket dukungan Anda"
+  },
+  "tasks": {
+    "search": "Mencari tugas Anda",
+    "create": "Membuat tugas",
+    "update": "Memperbarui tugas",
+    "move": "Memindahkan tugas di papan",
+    "complete": "Menandai tugas selesai",
+    "delete": "Menghapus tugas",
+    "list_board": "Membuka papan tugas"
+  },
+  "web": {
+    "search": "Mencari di web"
+  },
+  "whiteboards": {
+    "list": "Meninjau papan tulis",
+    "read": "Membuka papan tulis",
+    "draw": "Menggambar diagram di papan tulis",
+    "edit_element": "Mengedit label diagram",
+    "delete_element": "Menghapus elemen diagram",
+    "rename": "Mengganti nama papan tulis",
+    "delete": "Menghapus papan tulis"
+  }
+}

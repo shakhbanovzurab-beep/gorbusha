@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "正在查看你的個人資料",
+    "get_plan": "正在查看你的方案與限制",
+    "get_usage": "正在查看 Token 用量"
+  },
+  "analytics": {
+    "guide": "正在閱讀分析指南",
+    "summary": "正在查看你的分析摘要",
+    "breakdown": "正在細分該期間的指標",
+    "query": "正在用查詢計算指標",
+    "chart": "正在根據資料建立圖表",
+    "dashboard": "正在設定儀表板小工具"
+  },
+  "boards": {
+    "list": "正在查看你的看板",
+    "create": "正在建立看板",
+    "update": "正在更新看板的名稱或圖示",
+    "delete": "正在刪除看板",
+    "add_column": "正在為看板新增欄位",
+    "update_column": "正在設定看板欄位",
+    "delete_column": "正在從看板移除欄位",
+    "set_incoming": "正在為新進任務選擇看板"
+  },
+  "calendar": {
+    "events": "正在查看行事曆活動",
+    "create": "正在建立行事曆活動",
+    "update": "正在更新行事曆活動",
+    "delete": "正在取消行事曆活動"
+  },
+  "catalog": {
+    "search_products": "正在搜尋目錄",
+    "product": "正在開啟產品卡片",
+    "compare": "正在比較供應商報價",
+    "match": "正在將品項對應到目錄產品",
+    "suppliers": "正在查看供應商與價目表",
+    "settings": "正在更新加價規則與自動化",
+    "schema": "正在閱讀目錄結構",
+    "query": "正在查詢目錄資料",
+    "change_rows": "正在用查詢更新目錄列",
+    "edit_products": "正在編輯供應商產品",
+    "sql": "正在 SQL 編輯器中作業"
+  },
+  "core": {
+    "plan": "正在規劃工作",
+    "delegate": "正在將子任務交給助手",
+    "ask_user": "正在向你提出釐清問題",
+    "load_toolset": "正在載入所需工具組",
+    "navigate": "正在開啟頁面",
+    "read_result": "正在閱讀已儲存的結果"
+  },
+  "files": {
+    "search": "正在搜尋你的檔案",
+    "read": "正在開啟你的檔案",
+    "write": "正在將文字寫入檔案",
+    "rename": "正在重新命名你的檔案",
+    "move": "正在將檔案移至資料夾",
+    "delete": "正在刪除你的檔案",
+    "folders": "正在查看你的資料夾",
+    "set_leo_use": "正在設定 Leo 對檔案的存取權"
+  },
+  "images": {
+    "draw": "正在為操作員繪製圖片"
+  },
+  "inventory": {
+    "products": "正在查看你商店的產品",
+    "categories": "正在查看分類樹",
+    "edit": "正在更新產品詳細資料",
+    "add": "正在手動新增產品",
+    "remove": "正在從清單移除產品",
+    "markup": "正在設定商店加價",
+    "edit_category": "正在更新分類",
+    "delete_category": "{count, plural, other {正在刪除分類}}",
+    "build_taxonomy": "正在建立分類樹並歸類產品"
+  },
+  "mail": {
+    "search": "正在搜尋你的信箱",
+    "read": "正在開啟電子郵件",
+    "send": "正在寄送電子郵件",
+    "folders": "正在查看郵件資料夾",
+    "move": "正在將電子郵件移至資料夾",
+    "flag": "正在標記電子郵件",
+    "delete": "正在刪除電子郵件"
+  },
+  "marketplace": {
+    "offers": "正在查看市集上的供應商報價",
+    "orders": "正在查看所有市集訂單",
+    "trade": "正在計算該期間的市集營業額"
+  },
+  "meetings": {
+    "list_live": "正在查看進行中的通話",
+    "start_call": "正在開始視訊通話",
+    "end_call": "正在結束視訊通話"
+  },
+  "memory": {
+    "recall": "正在回想我對你的了解",
+    "forget": "正在忘記關於你的事實"
+  },
+  "messages": {
+    "conversations": "正在查看對話",
+    "history": "正在閱讀對話",
+    "send": "正在傳送訊息到對話",
+    "write_to": "正在傳訊息給對方",
+    "edit": "正在編輯我的訊息",
+    "delete": "正在刪除訊息"
+  },
+  "admin": {
+    "block_account": "正在封鎖帳號",
+    "block_person": "正在封鎖該人員",
+    "unblock_account": "正在解除封鎖帳號",
+    "unblock_person": "正在解除封鎖該人員",
+    "create_promo": "正在建立促銷代碼",
+    "switch_promo": "正在啟用或停用促銷代碼",
+    "sanction": "正在依申訴套用處分",
+    "settle_complaint": "正在處理申訴",
+    "reply_ticket": "正在回覆客服工單"
+  },
+  "moderation": {
+    "complaints": "正在查看申訴",
+    "complaint": "正在閱讀申訴"
+  },
+  "oversight": {
+    "people": "正在平台上尋找人員",
+    "conversations": "正在查看公司對話",
+    "conversation": "正在閱讀公司對話",
+    "leo_threads": "正在查看人員的 Leo 對話串",
+    "leo_thread": "正在閱讀人員的 Leo 對話串"
+  },
+  "platform": {
+    "accounts": "正在查看帳號統計",
+    "answer_ratings": "正在查看 Leo 回答評分",
+    "openrouter_balance": "正在查看 OpenRouter 餘額",
+    "plans": "正在查看方案與訂閱者",
+    "promo_codes": "正在查看促銷代碼",
+    "spend_daily": "正在查看每日 AI 支出",
+    "spend_forecast": "正在查看 AI 支出預測",
+    "spend_summary": "正在查看 AI 支出摘要"
+  },
+  "support_desk": {
+    "tickets": "正在查看客服佇列",
+    "ticket": "正在閱讀客服工單"
+  },
+  "notes": {
+    "search": "正在搜尋會議與筆記",
+    "get": "正在開啟會議摘要",
+    "list_findings": "正在查看會議發現",
+    "read_transcript": "正在閱讀會議逐字稿",
+    "regenerate_notes": "正在重新產生會議筆記",
+    "move_to_folder": "正在將會議移至資料夾",
+    "set_share_link": "正在設定會議的公開連結",
+    "revoke_share_link": "正在停用會議的公開連結"
+  },
+  "orders": {
+    "list": "正在查看訂單",
+    "detail": "正在開啟訂單",
+    "draft": "正在將產品加入訂單草稿",
+    "send": "正在將草稿傳送給供應商",
+    "status": "正在更新訂單狀態",
+    "plan_purchase": "正在規劃最佳採購",
+    "purchase": "正在下單採購",
+    "store_history": "正在查看商店的訂單紀錄"
+  },
+  "sales": {
+    "report": "正在查看銷售報告"
+  },
+  "stores": {
+    "list": "正在查看商店"
+  },
+  "studio": {
+    "read_context": "正在閱讀你的 Studio 內容",
+    "update_context": "正在更新你的 Studio 內容"
+  },
+  "support": {
+    "list_tickets": "正在查看你的客服工單"
+  },
+  "tasks": {
+    "search": "正在搜尋你的任務",
+    "create": "正在建立任務",
+    "update": "正在更新任務",
+    "move": "正在看板上移動任務",
+    "complete": "正在將任務標記為完成",
+    "delete": "正在刪除任務",
+    "list_board": "正在開啟任務看板"
+  },
+  "web": {
+    "search": "正在搜尋網路"
+  },
+  "whiteboards": {
+    "list": "正在查看白板",
+    "read": "正在開啟白板",
+    "draw": "正在白板上繪製圖表",
+    "edit_element": "正在編輯圖表標籤",
+    "delete_element": "正在移除圖表元素",
+    "rename": "正在重新命名白板",
+    "delete": "正在刪除白板"
+  }
+}

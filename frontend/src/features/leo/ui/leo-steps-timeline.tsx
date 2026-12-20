@@ -16,29 +16,37 @@ import type { LeoMessage, LeoStep } from "../domain/types";
 import { LeoStepSources } from "./leo-step-sources";
 
 type ActionsT = ReturnType<typeof useTranslations<"leoActions">>;
-type ActionKey = Parameters<ActionsT>[0];
+type ToolsT = ReturnType<typeof useTranslations<"leoActionsTools">>;
 
-function translateAction(tActions: ActionsT, key: string, count?: number): string {
-  const translate = tActions as unknown as (key: string, values?: { count: number }) => string;
+function translateAction(translator: ActionsT | ToolsT, key: string, count?: number): string {
+  const translate = translator as unknown as (key: string, values?: { count: number }) => string;
   return count === undefined ? translate(key) : translate(key, { count });
 }
 
 /** Слова шага: точное название инструмента или действия, иначе значимый этап по набору. */
-function activityLabel(tActions: ActionsT, action: string, detail: string | undefined, count: number): string {
+function activityLabel(
+  actions: ActionsT,
+  tools: ToolsT,
+  action: string,
+  detail: string | undefined,
+  count: number,
+): string {
   const words = stepWords(action, detail, count);
-  if (tActions.has(words.key as ActionKey)) return translateAction(tActions, words.key, words.count);
-  return translateAction(tActions, stageKey(action));
+  if (tools.has(words.key as Parameters<ToolsT>[0])) return translateAction(tools, words.key, words.count);
+  if (actions.has(words.key as Parameters<ActionsT>[0])) return translateAction(actions, words.key, words.count);
+  return translateAction(actions, stageKey(action));
 }
 
 /** Лента хода: шаги по порядку, найденные источники и итог; узлы соединены тонкой линией. */
 export function LeoStepsTimeline({ message, steps }: { readonly message: LeoMessage; readonly steps: LeoStep[] }) {
   const t = useTranslations("leo");
   const tActions = useTranslations("leoActions");
+  const tTools = useTranslations("leoActionsTools");
   const isRunning = message.status === "streaming";
   const sources = message.sources ?? [];
   const groups = useMemo(
-    () => groupLabeledSteps(steps, (action, detail, count) => activityLabel(tActions, action, detail, count)),
-    [steps, tActions],
+    () => groupLabeledSteps(steps, (action, detail, count) => activityLabel(tActions, tTools, action, detail, count)),
+    [steps, tActions, tTools],
   );
 
   return (

@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "Visualizzo i dettagli del tuo profilo",
+    "get_plan": "Controllo il tuo piano e i limiti",
+    "get_usage": "Controllo l’utilizzo dei token"
+  },
+  "analytics": {
+    "guide": "Leggo la guida alle analisi",
+    "summary": "Esamino il riepilogo delle tue analisi",
+    "breakdown": "Scompongo le metriche del periodo",
+    "query": "Calcolo le metriche con una query",
+    "chart": "Creo un grafico dai dati",
+    "dashboard": "Configuro i widget della dashboard"
+  },
+  "boards": {
+    "list": "Esamino le tue bacheche",
+    "create": "Creo una bacheca",
+    "update": "Aggiorno il nome o l’icona di una bacheca",
+    "delete": "Elimino una bacheca",
+    "add_column": "Aggiungo una colonna a una bacheca",
+    "update_column": "Configuro una colonna della bacheca",
+    "delete_column": "Rimuovo una colonna da una bacheca",
+    "set_incoming": "Scelgo una bacheca per le attività in arrivo"
+  },
+  "calendar": {
+    "events": "Esamino gli eventi del calendario",
+    "create": "Creo un evento nel calendario",
+    "update": "Aggiorno un evento del calendario",
+    "delete": "Annullo un evento del calendario"
+  },
+  "catalog": {
+    "search_products": "Cerco nel catalogo",
+    "product": "Apro una scheda prodotto",
+    "compare": "Confronto le offerte dei fornitori",
+    "match": "Abbino una riga a un prodotto del catalogo",
+    "suppliers": "Esamino fornitori e listini",
+    "settings": "Aggiorno le regole di ricarico e l’automazione",
+    "schema": "Leggo lo schema del catalogo",
+    "query": "Interrogo i dati del catalogo",
+    "change_rows": "Aggiorno le righe del catalogo con una query",
+    "edit_products": "Modifico i prodotti dei fornitori",
+    "sql": "Lavoro nell’editor SQL"
+  },
+  "core": {
+    "plan": "Pianifico il lavoro",
+    "delegate": "Delego un’attività secondaria a un assistente",
+    "ask_user": "Ti faccio una domanda di chiarimento",
+    "load_toolset": "Carico gli strumenti necessari",
+    "navigate": "Apro la pagina",
+    "read_result": "Leggo il risultato salvato"
+  },
+  "files": {
+    "search": "Cerco nei tuoi file",
+    "read": "Apro il tuo file",
+    "write": "Scrivo testo in un file",
+    "rename": "Rinomino il tuo file",
+    "move": "Sposto un file in una cartella",
+    "delete": "Elimino il tuo file",
+    "folders": "Esamino le tue cartelle",
+    "set_leo_use": "Imposto l’accesso di Leo a un file"
+  },
+  "images": {
+    "draw": "Disegno un’immagine per l’operatore"
+  },
+  "inventory": {
+    "products": "Esamino i prodotti del tuo negozio",
+    "categories": "Esamino l’albero delle categorie",
+    "edit": "Aggiorno i dettagli dei prodotti",
+    "add": "Aggiungo prodotti manualmente",
+    "remove": "Rimuovo prodotti dalla lista",
+    "markup": "Configuro il ricarico del negozio",
+    "edit_category": "Aggiorno una categoria",
+    "delete_category": "{count, plural, one {Elimino una categoria} many {Elimino categorie} other {Elimino categorie}}",
+    "build_taxonomy": "Costruisco l’albero delle categorie e classifico i prodotti"
+  },
+  "mail": {
+    "search": "Cerco nella tua casella di posta",
+    "read": "Apro un’email",
+    "send": "Invio un’email",
+    "folders": "Esamino le cartelle della posta",
+    "move": "Sposto un’email in una cartella",
+    "flag": "Contrassegno un’email",
+    "delete": "Elimino un’email"
+  },
+  "marketplace": {
+    "offers": "Esamino le offerte dei fornitori sul marketplace",
+    "orders": "Esamino tutti gli ordini del marketplace",
+    "trade": "Calcolo il fatturato del marketplace per il periodo"
+  },
+  "meetings": {
+    "list_live": "Controllo le chiamate attive",
+    "start_call": "Avvio una videochiamata",
+    "end_call": "Termino una videochiamata"
+  },
+  "memory": {
+    "recall": "Ricordo ciò che so di te",
+    "forget": "Dimentico fatti su di te"
+  },
+  "messages": {
+    "conversations": "Esamino le conversazioni",
+    "history": "Leggo la conversazione",
+    "send": "Invio un messaggio nella conversazione",
+    "write_to": "Scrivo a un interlocutore",
+    "edit": "Modifico il mio messaggio",
+    "delete": "Elimino un messaggio"
+  },
+  "admin": {
+    "block_account": "Blocco l’account",
+    "block_person": "Blocco la persona",
+    "unblock_account": "Sblocco l’account",
+    "unblock_person": "Sblocco la persona",
+    "create_promo": "Creo un codice promozionale",
+    "switch_promo": "Attivo o disattivo un codice promozionale",
+    "sanction": "Applico una sanzione dalla segnalazione",
+    "settle_complaint": "Risolvo la segnalazione",
+    "reply_ticket": "Rispondo a un ticket di assistenza"
+  },
+  "moderation": {
+    "complaints": "Esamino le segnalazioni",
+    "complaint": "Leggo la segnalazione"
+  },
+  "oversight": {
+    "people": "Trovo una persona sulla piattaforma",
+    "conversations": "Esamino le conversazioni aziendali",
+    "conversation": "Leggo una conversazione aziendale",
+    "leo_threads": "Esamino le conversazioni Leo delle persone",
+    "leo_thread": "Leggo la conversazione Leo di una persona"
+  },
+  "platform": {
+    "accounts": "Esamino le statistiche degli account",
+    "answer_ratings": "Esamino le valutazioni delle risposte di Leo",
+    "openrouter_balance": "Controllo il saldo OpenRouter",
+    "plans": "Esamino piani e abbonati",
+    "promo_codes": "Esamino i codici promozionali",
+    "spend_daily": "Esamino la spesa AI giornaliera",
+    "spend_forecast": "Controllo la previsione di spesa AI",
+    "spend_summary": "Esamino il riepilogo della spesa AI"
+  },
+  "support_desk": {
+    "tickets": "Esamino la coda di assistenza",
+    "ticket": "Leggo un ticket di assistenza"
+  },
+  "notes": {
+    "search": "Cerco tra riunioni e note",
+    "get": "Apro il riepilogo della riunione",
+    "list_findings": "Esamino i risultati della riunione",
+    "read_transcript": "Leggo la trascrizione della riunione",
+    "regenerate_notes": "Rigenero le note della riunione",
+    "move_to_folder": "Sposto una riunione in una cartella",
+    "set_share_link": "Configuro il link pubblico della riunione",
+    "revoke_share_link": "Disattivo il link pubblico della riunione"
+  },
+  "orders": {
+    "list": "Esamino gli ordini",
+    "detail": "Apro l’ordine",
+    "draft": "Aggiungo prodotti alla bozza dell’ordine",
+    "send": "Invio la bozza ai fornitori",
+    "status": "Aggiorno lo stato dell’ordine",
+    "plan_purchase": "Pianifico l’acquisto migliore",
+    "purchase": "Effettuo l’acquisto",
+    "store_history": "Esamino lo storico degli ordini del negozio"
+  },
+  "sales": {
+    "report": "Esamino il report delle vendite"
+  },
+  "stores": {
+    "list": "Esamino i negozi"
+  },
+  "studio": {
+    "read_context": "Leggo il tuo contesto Studio",
+    "update_context": "Aggiorno il tuo contesto Studio"
+  },
+  "support": {
+    "list_tickets": "Esamino i tuoi ticket di assistenza"
+  },
+  "tasks": {
+    "search": "Cerco nelle tue attività",
+    "create": "Creo attività",
+    "update": "Aggiorno un’attività",
+    "move": "Sposto un’attività sulla bacheca",
+    "complete": "Segno un’attività come completata",
+    "delete": "Elimino attività",
+    "list_board": "Apro una bacheca di attività"
+  },
+  "web": {
+    "search": "Cerco sul web"
+  },
+  "whiteboards": {
+    "list": "Esamino le lavagne",
+    "read": "Apro una bacheca",
+    "draw": "Disegno un diagramma sulla bacheca",
+    "edit_element": "Modifico l’etichetta di un diagramma",
+    "delete_element": "Rimuovo un elemento del diagramma",
+    "rename": "Rinomino la bacheca",
+    "delete": "Elimino la bacheca"
+  }
+}

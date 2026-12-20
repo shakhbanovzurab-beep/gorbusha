@@ -47,46 +47,7 @@
   "recall_memory": "지난 대화 떠올리는 중",
   "save_memory": "메모리에 저장 중",
   "generic": "작업 중",
-  "notes": {
-    "search": "회의 검색 중",
-    "get": "회의 읽는 중",
-    "read_transcript": "회의 스크립트 읽는 중",
-    "list_findings": "회의 노트 읽는 중"
-  },
-  "tasks": {
-    "search": "작업 검색 중",
-    "list_board": "보드 읽는 중"
-  },
-  "files": {
-    "search": "파일 검색 중",
-    "read": "파일 읽는 중"
-  },
-  "account": {
-    "get_profile": "프로필 확인 중",
-    "get_plan": "플랜 확인 중",
-    "get_usage": "사용량 확인 중"
-  },
-  "core": {
-    "read_result": "결과의 나머지 읽는 중",
-    "load_toolset": "도구 더 불러오는 중",
-    "navigate": "페이지 여는 중"
-  },
-  "web": {
-    "search": "웹 검색 중"
-  },
-  "memory": {
-    "recall": "기억하고 있는 내용 확인 중"
-  },
   "inventory": {
-    "products": "상품을 확인하고 있어요",
-    "edit": "상품을 수정하고 있어요",
-    "add": "상품을 추가하고 있어요",
-    "remove": "상품을 삭제하고 있어요",
-    "markup": "마크업을 수정하고 있어요",
-    "categories": "카테고리를 확인하고 있어요",
-    "edit_category": "카테고리를 수정하고 있어요",
-    "delete_category": "{count, plural, other {카테고리를 삭제하고 있어요}}",
-    "build_taxonomy": "카테고리를 만들고 상품을 분류하고 있어요",
     "create_category": "{count, plural, other {카테고리를 만들고 있어요}}",
     "rename_category": "{count, plural, other {카테고리 이름을 바꾸고 있어요}}",
     "reparent_category": "{count, plural, other {카테고리를 이동하고 있어요}}",

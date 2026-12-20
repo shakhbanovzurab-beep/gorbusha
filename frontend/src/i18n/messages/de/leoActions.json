@@ -47,46 +47,7 @@
   "recall_memory": "Erinnert sich an frühere Gespräche",
   "save_memory": "Speichert im Gedächtnis",
   "generic": "Arbeitet daran",
-  "notes": {
-    "search": "Durchsucht deine Meetings",
-    "get": "Liest ein Meeting",
-    "read_transcript": "Liest ein Meeting-Transkript",
-    "list_findings": "Liest die Notizen eines Meetings"
-  },
-  "tasks": {
-    "search": "Durchsucht deine Aufgaben",
-    "list_board": "Liest ein Board"
-  },
-  "files": {
-    "search": "Durchsucht deine Dateien",
-    "read": "Liest eine Datei"
-  },
-  "account": {
-    "get_profile": "Prüft dein Profil",
-    "get_plan": "Prüft deinen Tarif",
-    "get_usage": "Prüft deine Nutzung"
-  },
-  "core": {
-    "read_result": "Liest den Rest eines Ergebnisses",
-    "load_toolset": "Lädt weitere Tools",
-    "navigate": "Öffnet eine Seite"
-  },
-  "web": {
-    "search": "Durchsucht das Web"
-  },
-  "memory": {
-    "recall": "Prüft, was Leo über dich weiß"
-  },
   "inventory": {
-    "products": "Deine Produkte werden geprüft",
-    "edit": "Deine Produkte werden geändert",
-    "add": "Produkte werden hinzugefügt",
-    "remove": "Produkte werden entfernt",
-    "markup": "Dein Aufschlag wird geändert",
-    "categories": "Deine Kategorien werden geprüft",
-    "edit_category": "Deine Kategorien werden geändert",
-    "delete_category": "{count, plural, one {Kategorie wird gelöscht} other {Kategorien werden gelöscht}}",
-    "build_taxonomy": "Kategorien erstellen und Waren zuordnen",
     "create_category": "{count, plural, one {Kategorie wird erstellt} other {Kategorien werden erstellt}}",
     "rename_category": "{count, plural, one {Kategorie wird umbenannt} other {Kategorien werden umbenannt}}",
     "reparent_category": "{count, plural, one {Kategorie wird verschoben} other {Kategorien werden verschoben}}",

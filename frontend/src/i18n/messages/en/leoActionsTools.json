@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "Viewing your profile details",
+    "get_plan": "Checking your plan and limits",
+    "get_usage": "Checking token usage"
+  },
+  "analytics": {
+    "guide": "Reading the analytics guide",
+    "summary": "Reviewing your analytics summary",
+    "breakdown": "Breaking down metrics for the period",
+    "query": "Computing metrics with a query",
+    "chart": "Building a chart from the data",
+    "dashboard": "Configuring dashboard widgets"
+  },
+  "boards": {
+    "list": "Reviewing your boards",
+    "create": "Creating a board",
+    "update": "Updating a board’s name or icon",
+    "delete": "Deleting a board",
+    "add_column": "Adding a column to a board",
+    "update_column": "Configuring a board column",
+    "delete_column": "Removing a column from a board",
+    "set_incoming": "Choosing a board for incoming tasks"
+  },
+  "calendar": {
+    "events": "Reviewing calendar events",
+    "create": "Creating a calendar event",
+    "update": "Updating a calendar event",
+    "delete": "Cancelling a calendar event"
+  },
+  "catalog": {
+    "search_products": "Searching the catalogue",
+    "product": "Opening a product card",
+    "compare": "Comparing supplier offers",
+    "match": "Matching a line to a catalogue product",
+    "suppliers": "Reviewing suppliers and price lists",
+    "settings": "Updating markup rules and automation",
+    "schema": "Reading the catalogue schema",
+    "query": "Querying catalogue data",
+    "change_rows": "Updating catalogue rows with a query",
+    "edit_products": "Editing supplier products",
+    "sql": "Working in the SQL editor"
+  },
+  "core": {
+    "plan": "Planning the work",
+    "delegate": "Delegating a subtask to a helper",
+    "ask_user": "Asking you a clarifying question",
+    "load_toolset": "Loading the needed toolset",
+    "navigate": "Opening the page",
+    "read_result": "Reading the saved result"
+  },
+  "files": {
+    "search": "Searching your files",
+    "read": "Opening your file",
+    "write": "Writing text to a file",
+    "rename": "Renaming your file",
+    "move": "Moving a file to a folder",
+    "delete": "Deleting your file",
+    "folders": "Reviewing your folders",
+    "set_leo_use": "Setting Leo access to a file"
+  },
+  "images": {
+    "draw": "Drawing an image for the operator"
+  },
+  "inventory": {
+    "products": "Reviewing your store’s products",
+    "categories": "Reviewing the category tree",
+    "edit": "Updating product details",
+    "add": "Adding products manually",
+    "remove": "Removing products from the list",
+    "markup": "Configuring the store markup",
+    "edit_category": "Updating a category",
+    "delete_category": "{count, plural, one {Deleting a category} other {Deleting categories}}",
+    "build_taxonomy": "Building the category tree and filing products"
+  },
+  "mail": {
+    "search": "Searching your mailbox",
+    "read": "Opening an email",
+    "send": "Sending an email",
+    "folders": "Reviewing mail folders",
+    "move": "Moving an email to a folder",
+    "flag": "Flagging an email",
+    "delete": "Deleting an email"
+  },
+  "marketplace": {
+    "offers": "Reviewing supplier offers on the marketplace",
+    "orders": "Reviewing all marketplace orders",
+    "trade": "Calculating marketplace turnover for the period"
+  },
+  "meetings": {
+    "list_live": "Checking active calls",
+    "start_call": "Starting a video call",
+    "end_call": "Ending a video call"
+  },
+  "memory": {
+    "recall": "Recalling what I know about you",
+    "forget": "Forgetting facts about you"
+  },
+  "messages": {
+    "conversations": "Reviewing conversations",
+    "history": "Reading the conversation",
+    "send": "Sending a message to the conversation",
+    "write_to": "Messaging a counterpart",
+    "edit": "Editing my message",
+    "delete": "Deleting a message"
+  },
+  "admin": {
+    "block_account": "Blocking the account",
+    "block_person": "Blocking the person",
+    "unblock_account": "Unblocking the account",
+    "unblock_person": "Unblocking the person",
+    "create_promo": "Creating a promo code",
+    "switch_promo": "Enabling or disabling a promo code",
+    "sanction": "Applying a sanction from the complaint",
+    "settle_complaint": "Resolving the complaint",
+    "reply_ticket": "Replying to a support ticket"
+  },
+  "moderation": {
+    "complaints": "Reviewing complaints",
+    "complaint": "Reading the complaint"
+  },
+  "oversight": {
+    "people": "Finding a person on the platform",
+    "conversations": "Reviewing company conversations",
+    "conversation": "Reading a company conversation",
+    "leo_threads": "Reviewing people’s Leo threads",
+    "leo_thread": "Reading a person’s Leo thread"
+  },
+  "platform": {
+    "accounts": "Reviewing account statistics",
+    "answer_ratings": "Reviewing Leo answer ratings",
+    "openrouter_balance": "Checking the OpenRouter balance",
+    "plans": "Reviewing plans and subscribers",
+    "promo_codes": "Reviewing promo codes",
+    "spend_daily": "Reviewing daily AI spend",
+    "spend_forecast": "Checking the AI spend forecast",
+    "spend_summary": "Reviewing the AI spend summary"
+  },
+  "support_desk": {
+    "tickets": "Reviewing the support queue",
+    "ticket": "Reading a support ticket"
+  },
+  "notes": {
+    "search": "Searching meetings and notes",
+    "get": "Opening the meeting summary",
+    "list_findings": "Reviewing the meeting findings",
+    "read_transcript": "Reading the meeting transcript",
+    "regenerate_notes": "Regenerating the meeting notes",
+    "move_to_folder": "Moving a meeting to a folder",
+    "set_share_link": "Configuring the meeting’s public link",
+    "revoke_share_link": "Disabling the meeting’s public link"
+  },
+  "orders": {
+    "list": "Reviewing orders",
+    "detail": "Opening the order",
+    "draft": "Adding products to the order draft",
+    "send": "Sending the draft to suppliers",
+    "status": "Updating the order status",
+    "plan_purchase": "Planning the best purchase",
+    "purchase": "Placing the purchase",
+    "store_history": "Reviewing the store’s order history"
+  },
+  "sales": {
+    "report": "Reviewing the sales report"
+  },
+  "stores": {
+    "list": "Reviewing stores"
+  },
+  "studio": {
+    "read_context": "Reading your Studio context",
+    "update_context": "Updating your Studio context"
+  },
+  "support": {
+    "list_tickets": "Reviewing your support tickets"
+  },
+  "tasks": {
+    "search": "Searching your tasks",
+    "create": "Creating tasks",
+    "update": "Updating a task",
+    "move": "Moving a task on the board",
+    "complete": "Marking a task done",
+    "delete": "Deleting tasks",
+    "list_board": "Opening a task board"
+  },
+  "web": {
+    "search": "Searching the web"
+  },
+  "whiteboards": {
+    "list": "Reviewing whiteboards",
+    "read": "Opening a whiteboard",
+    "draw": "Drawing a diagram on the whiteboard",
+    "edit_element": "Editing a diagram label",
+    "delete_element": "Removing a diagram element",
+    "rename": "Renaming the whiteboard",
+    "delete": "Deleting the whiteboard"
+  }
+}

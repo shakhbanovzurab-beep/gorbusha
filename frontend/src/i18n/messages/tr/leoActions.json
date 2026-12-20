@@ -47,46 +47,7 @@
   "recall_memory": "Önceki sohbetleri hatırlıyorum",
   "save_memory": "Belleğe kaydediyorum",
   "generic": "Üzerinde çalışıyorum",
-  "notes": {
-    "search": "Toplantılarınızda arıyorum",
-    "get": "Bir toplantıyı okuyorum",
-    "read_transcript": "Bir toplantı transkriptini okuyorum",
-    "list_findings": "Bir toplantının notlarını okuyorum"
-  },
-  "tasks": {
-    "search": "Görevlerinizde arıyorum",
-    "list_board": "Bir panoyu okuyorum"
-  },
-  "files": {
-    "search": "Dosyalarınızda arıyorum",
-    "read": "Bir dosyayı okuyorum"
-  },
-  "account": {
-    "get_profile": "Profilinizi kontrol ediyorum",
-    "get_plan": "Planınızı kontrol ediyorum",
-    "get_usage": "Kullanımınızı kontrol ediyorum"
-  },
-  "core": {
-    "read_result": "Bir sonucun devamını okuyorum",
-    "load_toolset": "Başka araçlar yüklüyorum",
-    "navigate": "Bir sayfa açıyorum"
-  },
-  "web": {
-    "search": "İnternette arıyorum"
-  },
-  "memory": {
-    "recall": "Hakkınızda hatırladıklarımı kontrol ediyorum"
-  },
   "inventory": {
-    "products": "Ürünleriniz inceleniyor",
-    "edit": "Ürünleriniz güncelleniyor",
-    "add": "Ürün ekleniyor",
-    "remove": "Ürün kaldırılıyor",
-    "markup": "Kâr marjınız güncelleniyor",
-    "categories": "Kategorileriniz inceleniyor",
-    "edit_category": "Kategorileriniz güncelleniyor",
-    "delete_category": "{count, plural, one {Kategoriyi siliyorum} other {Kategorileri siliyorum}}",
-    "build_taxonomy": "Kategorileri oluşturup ürünleri yerleştiriyorum",
     "create_category": "{count, plural, one {Kategori oluşturuyorum} other {Kategoriler oluşturuyorum}}",
     "rename_category": "{count, plural, one {Kategoriyi yeniden adlandırıyorum} other {Kategorileri yeniden adlandırıyorum}}",
     "reparent_category": "{count, plural, one {Kategoriyi taşıyorum} other {Kategorileri taşıyorum}}",

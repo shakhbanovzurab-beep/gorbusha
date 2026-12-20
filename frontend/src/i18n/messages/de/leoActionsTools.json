@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "Sieht sich deine Profildetails an",
+    "get_plan": "Prüft deinen Plan und deine Limits",
+    "get_usage": "Prüft den Token-Verbrauch"
+  },
+  "analytics": {
+    "guide": "Liest den Analytics-Leitfaden",
+    "summary": "Prüft deine Analytics-Zusammenfassung",
+    "breakdown": "Schlüsselt die Kennzahlen für den Zeitraum auf",
+    "query": "Berechnet Kennzahlen mit einer Abfrage",
+    "chart": "Erstellt ein Diagramm aus den Daten",
+    "dashboard": "Konfiguriert Dashboard-Widgets"
+  },
+  "boards": {
+    "list": "Prüft deine Boards",
+    "create": "Erstellt ein Board",
+    "update": "Aktualisiert Name oder Symbol eines Boards",
+    "delete": "Löscht ein Board",
+    "add_column": "Fügt einem Board eine Spalte hinzu",
+    "update_column": "Konfiguriert eine Board-Spalte",
+    "delete_column": "Entfernt eine Spalte aus einem Board",
+    "set_incoming": "Wählt ein Board für eingehende Aufgaben"
+  },
+  "calendar": {
+    "events": "Prüft Kalendertermine",
+    "create": "Erstellt einen Kalendertermin",
+    "update": "Aktualisiert einen Kalendertermin",
+    "delete": "Sagt einen Kalendertermin ab"
+  },
+  "catalog": {
+    "search_products": "Durchsucht den Katalog",
+    "product": "Öffnet eine Produktkarte",
+    "compare": "Vergleicht Lieferantenangebote",
+    "match": "Ordnet eine Position einem Katalogprodukt zu",
+    "suppliers": "Prüft Lieferanten und Preislisten",
+    "settings": "Aktualisiert Aufschlagsregeln und Automatisierung",
+    "schema": "Liest das Katalogschema",
+    "query": "Fragt Katalogdaten ab",
+    "change_rows": "Aktualisiert Katalogzeilen mit einer Abfrage",
+    "edit_products": "Bearbeitet Lieferantenprodukte",
+    "sql": "Arbeitet im SQL-Editor"
+  },
+  "core": {
+    "plan": "Plant die Arbeit",
+    "delegate": "Delegiert eine Unteraufgabe an einen Helfer",
+    "ask_user": "Stellt dir eine klärende Frage",
+    "load_toolset": "Lädt das benötigte Toolset",
+    "navigate": "Öffnet die Seite",
+    "read_result": "Liest das gespeicherte Ergebnis"
+  },
+  "files": {
+    "search": "Durchsucht deine Dateien",
+    "read": "Öffnet deine Datei",
+    "write": "Schreibt Text in eine Datei",
+    "rename": "Benennt deine Datei um",
+    "move": "Verschiebt eine Datei in einen Ordner",
+    "delete": "Löscht deine Datei",
+    "folders": "Prüft deine Ordner",
+    "set_leo_use": "Legt den Leo-Zugriff auf eine Datei fest"
+  },
+  "images": {
+    "draw": "Zeichnet ein Bild für den Operator"
+  },
+  "inventory": {
+    "products": "Prüft die Produkte deines Shops",
+    "categories": "Prüft den Kategoriebaum",
+    "edit": "Aktualisiert Produktdetails",
+    "add": "Fügt Produkte manuell hinzu",
+    "remove": "Entfernt Produkte aus der Liste",
+    "markup": "Konfiguriert den Shop-Aufschlag",
+    "edit_category": "Aktualisiert eine Kategorie",
+    "delete_category": "{count, plural, one {Kategorie wird gelöscht} other {Kategorien werden gelöscht}}",
+    "build_taxonomy": "Erstellt den Kategoriebaum und ordnet Produkte ein"
+  },
+  "mail": {
+    "search": "Durchsucht dein Postfach",
+    "read": "Öffnet eine E-Mail",
+    "send": "Sendet eine E-Mail",
+    "folders": "Prüft E-Mail-Ordner",
+    "move": "Verschiebt eine E-Mail in einen Ordner",
+    "flag": "Markiert eine E-Mail",
+    "delete": "Löscht eine E-Mail"
+  },
+  "marketplace": {
+    "offers": "Prüft Lieferantenangebote auf dem Marktplatz",
+    "orders": "Prüft alle Marktplatzbestellungen",
+    "trade": "Berechnet den Marktplatzumsatz für den Zeitraum"
+  },
+  "meetings": {
+    "list_live": "Prüft aktive Anrufe",
+    "start_call": "Startet einen Videoanruf",
+    "end_call": "Beendet einen Videoanruf"
+  },
+  "memory": {
+    "recall": "Ruft ab, was ich über dich weiß",
+    "forget": "Vergisst Fakten über dich"
+  },
+  "messages": {
+    "conversations": "Prüft Konversationen",
+    "history": "Liest die Konversation",
+    "send": "Sendet eine Nachricht an die Konversation",
+    "write_to": "Schreibt einem Gegenüber",
+    "edit": "Bearbeitet meine Nachricht",
+    "delete": "Löscht eine Nachricht"
+  },
+  "admin": {
+    "block_account": "Sperrt das Konto",
+    "block_person": "Sperrt die Person",
+    "unblock_account": "Entsperrt das Konto",
+    "unblock_person": "Entsperrt die Person",
+    "create_promo": "Erstellt einen Promo-Code",
+    "switch_promo": "Aktiviert oder deaktiviert einen Promo-Code",
+    "sanction": "Verhängt eine Sanktion aus der Beschwerde",
+    "settle_complaint": "Löst die Beschwerde",
+    "reply_ticket": "Beantwortet ein Support-Ticket"
+  },
+  "moderation": {
+    "complaints": "Prüft Beschwerden",
+    "complaint": "Liest die Beschwerde"
+  },
+  "oversight": {
+    "people": "Findet eine Person auf der Plattform",
+    "conversations": "Prüft Unternehmenskonversationen",
+    "conversation": "Liest eine Unternehmenskonversation",
+    "leo_threads": "Prüft die Leo-Threads von Personen",
+    "leo_thread": "Liest den Leo-Thread einer Person"
+  },
+  "platform": {
+    "accounts": "Prüft Kontostatistiken",
+    "answer_ratings": "Prüft Leo-Antwortbewertungen",
+    "openrouter_balance": "Prüft das OpenRouter-Guthaben",
+    "plans": "Prüft Pläne und Abonnenten",
+    "promo_codes": "Prüft Promo-Codes",
+    "spend_daily": "Prüft die täglichen AI-Ausgaben",
+    "spend_forecast": "Prüft die AI-Ausgabenprognose",
+    "spend_summary": "Prüft die AI-Ausgabenübersicht"
+  },
+  "support_desk": {
+    "tickets": "Prüft die Support-Warteschlange",
+    "ticket": "Liest ein Support-Ticket"
+  },
+  "notes": {
+    "search": "Durchsucht Meetings und Notizen",
+    "get": "Öffnet die Meeting-Zusammenfassung",
+    "list_findings": "Prüft die Meeting-Ergebnisse",
+    "read_transcript": "Liest das Meeting-Protokoll",
+    "regenerate_notes": "Erstellt die Meeting-Notizen neu",
+    "move_to_folder": "Verschiebt ein Meeting in einen Ordner",
+    "set_share_link": "Konfiguriert den öffentlichen Link des Meetings",
+    "revoke_share_link": "Deaktiviert den öffentlichen Link des Meetings"
+  },
+  "orders": {
+    "list": "Prüft Bestellungen",
+    "detail": "Öffnet die Bestellung",
+    "draft": "Fügt Produkte zum Bestellentwurf hinzu",
+    "send": "Sendet den Entwurf an Lieferanten",
+    "status": "Aktualisiert den Bestellstatus",
+    "plan_purchase": "Plant den besten Einkauf",
+    "purchase": "Tätigt den Einkauf",
+    "store_history": "Prüft die Bestellhistorie des Shops"
+  },
+  "sales": {
+    "report": "Prüft den Verkaufsbericht"
+  },
+  "stores": {
+    "list": "Prüft Shops"
+  },
+  "studio": {
+    "read_context": "Liest deinen Studio-Kontext",
+    "update_context": "Aktualisiert deinen Studio-Kontext"
+  },
+  "support": {
+    "list_tickets": "Prüft deine Support-Tickets"
+  },
+  "tasks": {
+    "search": "Durchsucht deine Aufgaben",
+    "create": "Erstellt Aufgaben",
+    "update": "Aktualisiert eine Aufgabe",
+    "move": "Verschiebt eine Aufgabe auf dem Board",
+    "complete": "Markiert eine Aufgabe als erledigt",
+    "delete": "Löscht Aufgaben",
+    "list_board": "Öffnet ein Aufgabenboard"
+  },
+  "web": {
+    "search": "Durchsucht das Web"
+  },
+  "whiteboards": {
+    "list": "Prüft Whiteboards",
+    "read": "Öffnet ein Whiteboard",
+    "draw": "Zeichnet ein Diagramm auf dem Whiteboard",
+    "edit_element": "Bearbeitet eine Diagrammbeschriftung",
+    "delete_element": "Entfernt ein Diagrammelement",
+    "rename": "Benennt das Whiteboard um",
+    "delete": "Löscht das Whiteboard"
+  }
+}

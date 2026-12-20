@@ -47,46 +47,7 @@
   "recall_memory": "Ripercorro le chat precedenti",
   "save_memory": "Salvo in memoria",
   "generic": "Ci sto lavorando",
-  "notes": {
-    "search": "Cerco nelle tue riunioni",
-    "get": "Leggo una riunione",
-    "read_transcript": "Leggo la trascrizione di una riunione",
-    "list_findings": "Leggo le note di una riunione"
-  },
-  "tasks": {
-    "search": "Cerco nelle tue attività",
-    "list_board": "Leggo una bacheca"
-  },
-  "files": {
-    "search": "Cerco nei tuoi file",
-    "read": "Leggo un file"
-  },
-  "account": {
-    "get_profile": "Controllo il tuo profilo",
-    "get_plan": "Controllo il tuo piano",
-    "get_usage": "Controllo il tuo utilizzo"
-  },
-  "core": {
-    "read_result": "Leggo il resto di un risultato",
-    "load_toolset": "Carico altri strumenti",
-    "navigate": "Apro una pagina"
-  },
-  "web": {
-    "search": "Cerco sul web"
-  },
-  "memory": {
-    "recall": "Controllo cosa ricordo di te"
-  },
   "inventory": {
-    "products": "Controllo i tuoi prodotti",
-    "edit": "Aggiorno i tuoi prodotti",
-    "add": "Aggiungo prodotti",
-    "remove": "Rimuovo prodotti",
-    "markup": "Aggiorno il tuo ricarico",
-    "categories": "Controllo le tue categorie",
-    "edit_category": "Aggiorno le tue categorie",
-    "delete_category": "{count, plural, one {Elimino una categoria} many {Elimino categorie} other {Elimino categorie}}",
-    "build_taxonomy": "Creo categorie e assegno i prodotti",
     "create_category": "{count, plural, one {Creo una categoria} many {Creo categorie} other {Creo categorie}}",
     "rename_category": "{count, plural, one {Rinomino una categoria} many {Rinomino categorie} other {Rinomino categorie}}",
     "reparent_category": "{count, plural, one {Sposto una categoria} many {Sposto categorie} other {Sposto categorie}}",

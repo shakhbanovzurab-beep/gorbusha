@@ -1,0 +1,197 @@
+{
+  "account": {
+    "get_profile": "Je profielgegevens bekijken",
+    "get_plan": "Je abonnement en limieten controleren",
+    "get_usage": "Tokengebruik controleren"
+  },
+  "analytics": {
+    "guide": "De analysegids lezen",
+    "summary": "Je analyseoverzicht bekijken",
+    "breakdown": "De statistieken voor de periode uitsplitsen",
+    "query": "Statistieken berekenen met een query",
+    "chart": "Een grafiek maken van de gegevens",
+    "dashboard": "Dashboardwidgets configureren"
+  },
+  "boards": {
+    "list": "Je borden bekijken",
+    "create": "Een bord maken",
+    "update": "De naam of het pictogram van een bord bijwerken",
+    "delete": "Een bord verwijderen",
+    "add_column": "Een kolom aan een bord toevoegen",
+    "update_column": "Een bordkolom configureren",
+    "delete_column": "Een kolom van een bord verwijderen",
+    "set_incoming": "Een bord kiezen voor inkomende taken"
+  },
+  "calendar": {
+    "events": "Agenda-afspraken bekijken",
+    "create": "Een agenda-afspraak maken",
+    "update": "Een agenda-afspraak bijwerken",
+    "delete": "Een agenda-afspraak annuleren"
+  },
+  "catalog": {
+    "search_products": "De catalogus doorzoeken",
+    "product": "Een productkaart openen",
+    "compare": "Leveranciersaanbiedingen vergelijken",
+    "match": "Een regel koppelen aan een catalogusproduct",
+    "suppliers": "Leveranciers en prijslijsten bekijken",
+    "settings": "Opslagregels en automatisering bijwerken",
+    "schema": "Het catalogusschema lezen",
+    "query": "Catalogusgegevens opvragen",
+    "change_rows": "Catalogusrijen bijwerken met een query",
+    "edit_products": "Leveranciersproducten bewerken",
+    "sql": "Werken in de SQL-editor"
+  },
+  "core": {
+    "plan": "Het werk plannen",
+    "delegate": "Een deeltaak delegeren aan een helper",
+    "ask_user": "Je een verduidelijkende vraag stellen",
+    "load_toolset": "De benodigde toolset laden",
+    "navigate": "De pagina openen",
+    "read_result": "Het opgeslagen resultaat lezen"
+  },
+  "files": {
+    "search": "Je bestanden doorzoeken",
+    "read": "Je bestand openen",
+    "write": "Tekst naar een bestand schrijven",
+    "rename": "Naam van je bestand wijzigen",
+    "move": "Een bestand naar een map verplaatsen",
+    "delete": "Je bestand verwijderen",
+    "folders": "Je mappen bekijken",
+    "set_leo_use": "Leo-toegang tot een bestand instellen"
+  },
+  "images": {
+    "draw": "Een afbeelding voor de operator tekenen"
+  },
+  "inventory": {
+    "products": "De producten van je winkel bekijken",
+    "categories": "De categorieboom bekijken",
+    "edit": "Productgegevens bijwerken",
+    "add": "Producten handmatig toevoegen",
+    "remove": "Producten van de lijst verwijderen",
+    "markup": "De winkelopslag configureren",
+    "edit_category": "Een categorie bijwerken",
+    "delete_category": "{count, plural, one {Categorie wordt verwijderd} other {Categorieën worden verwijderd}}",
+    "build_taxonomy": "De categorieboom opbouwen en producten indelen"
+  },
+  "mail": {
+    "search": "Je mailbox doorzoeken",
+    "read": "Een e-mail openen",
+    "send": "Een e-mail versturen",
+    "folders": "E-mailmappen bekijken",
+    "move": "Een e-mail naar een map verplaatsen",
+    "flag": "Een e-mail markeren",
+    "delete": "Een e-mail verwijderen"
+  },
+  "marketplace": {
+    "offers": "Leveranciersaanbiedingen op de marktplaats bekijken",
+    "orders": "Alle marktplaatsorders bekijken",
+    "trade": "De marktplaatsomzet voor de periode berekenen"
+  },
+  "meetings": {
+    "list_live": "Actieve gesprekken controleren",
+    "start_call": "Een videogesprek starten",
+    "end_call": "Een videogesprek beëindigen"
+  },
+  "memory": {
+    "recall": "Ophalen wat ik over je weet",
+    "forget": "Feiten over je vergeten"
+  },
+  "messages": {
+    "conversations": "Gesprekken bekijken",
+    "history": "Het gesprek lezen",
+    "send": "Een bericht naar het gesprek sturen",
+    "write_to": "Een tegenpartij berichten",
+    "edit": "Mijn bericht bewerken",
+    "delete": "Een bericht verwijderen"
+  },
+  "admin": {
+    "block_account": "Het account blokkeren",
+    "block_person": "De persoon blokkeren",
+    "unblock_account": "Het account deblokkeren",
+    "unblock_person": "De persoon deblokkeren",
+    "create_promo": "Een promocode maken",
+    "switch_promo": "Een promocode in- of uitschakelen",
+    "sanction": "Een sanctie op basis van de klacht toepassen",
+    "settle_complaint": "De klacht afhandelen",
+    "reply_ticket": "Een supportticket beantwoorden"
+  },
+  "moderation": {
+    "complaints": "Klachten bekijken",
+    "complaint": "De klacht lezen"
+  },
+  "oversight": {
+    "people": "Een persoon op het platform vinden",
+    "conversations": "Gesprekken van bedrijven bekijken",
+    "conversation": "Een gesprek van een bedrijf lezen",
+    "leo_threads": "Leo-gesprekken van mensen bekijken",
+    "leo_thread": "Leo-gesprek van een persoon lezen"
+  },
+  "platform": {
+    "accounts": "Accountstatistieken bekijken",
+    "answer_ratings": "Beoordelingen van Leo-antwoorden bekijken",
+    "openrouter_balance": "Het OpenRouter-saldo controleren",
+    "plans": "Abonnementen en abonnees bekijken",
+    "promo_codes": "Promocodes bekijken",
+    "spend_daily": "Dagelijkse AI-uitgaven bekijken",
+    "spend_forecast": "De AI-uitgavenprognose controleren",
+    "spend_summary": "Het AI-uitgavenoverzicht bekijken"
+  },
+  "support_desk": {
+    "tickets": "De supportwachtrij bekijken",
+    "ticket": "Een supportticket lezen"
+  },
+  "notes": {
+    "search": "Vergaderingen en notities doorzoeken",
+    "get": "De vergaderingssamenvatting openen",
+    "list_findings": "De bevindingen van de vergadering bekijken",
+    "read_transcript": "Het vergaderingsverslag lezen",
+    "regenerate_notes": "De vergaderingsnotities opnieuw genereren",
+    "move_to_folder": "Een vergadering naar een map verplaatsen",
+    "set_share_link": "De openbare link van de vergadering configureren",
+    "revoke_share_link": "De openbare link van de vergadering uitschakelen"
+  },
+  "orders": {
+    "list": "Orders bekijken",
+    "detail": "De order openen",
+    "draft": "Producten aan het orderconcept toevoegen",
+    "send": "Het concept naar leveranciers sturen",
+    "status": "De orderstatus bijwerken",
+    "plan_purchase": "De beste aankoop plannen",
+    "purchase": "De aankoop plaatsen",
+    "store_history": "De orderhistorie van de winkel bekijken"
+  },
+  "sales": {
+    "report": "Het verkooprapport bekijken"
+  },
+  "stores": {
+    "list": "Winkels bekijken"
+  },
+  "studio": {
+    "read_context": "Je Studio-context lezen",
+    "update_context": "Je Studio-context bijwerken"
+  },
+  "support": {
+    "list_tickets": "Je supporttickets bekijken"
+  },
+  "tasks": {
+    "search": "Je taken doorzoeken",
+    "create": "Taken maken",
+    "update": "Een taak bijwerken",
+    "move": "Een taak op het bord verplaatsen",
+    "complete": "Een taak als voltooid markeren",
+    "delete": "Taken verwijderen",
+    "list_board": "Een takenbord openen"
+  },
+  "web": {
+    "search": "Het web doorzoeken"
+  },
+  "whiteboards": {
+    "list": "Whiteboards bekijken",
+    "read": "Een whiteboard openen",
+    "draw": "Een diagram op het whiteboard tekenen",
+    "edit_element": "Een diagramlabel bewerken",
+    "delete_element": "Een diagramelement verwijderen",
+    "rename": "Naam van het whiteboard wijzigen",
+    "delete": "Het whiteboard verwijderen"
+  }
+}

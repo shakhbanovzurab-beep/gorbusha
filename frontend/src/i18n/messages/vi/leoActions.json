@@ -47,46 +47,7 @@
   "recall_memory": "Đang nhớ lại các cuộc trò chuyện trước",
   "save_memory": "Đang lưu vào bộ nhớ",
   "generic": "Đang xử lý",
-  "notes": {
-    "search": "Đang tìm trong các cuộc họp",
-    "get": "Đang đọc cuộc họp",
-    "read_transcript": "Đang đọc bản chép lời cuộc họp",
-    "list_findings": "Đang đọc ghi chú cuộc họp"
-  },
-  "tasks": {
-    "search": "Đang tìm công việc",
-    "list_board": "Đang đọc bảng"
-  },
-  "files": {
-    "search": "Đang tìm tệp",
-    "read": "Đang đọc tệp"
-  },
-  "account": {
-    "get_profile": "Đang xem hồ sơ của bạn",
-    "get_plan": "Đang xem gói của bạn",
-    "get_usage": "Đang xem mức sử dụng"
-  },
-  "core": {
-    "read_result": "Đang đọc phần còn lại của kết quả",
-    "load_toolset": "Đang tải thêm công cụ",
-    "navigate": "Đang mở trang"
-  },
-  "web": {
-    "search": "Đang tìm kiếm trên web"
-  },
-  "memory": {
-    "recall": "Đang xem những gì tôi ghi nhớ về bạn"
-  },
   "inventory": {
-    "products": "Đang xem sản phẩm của bạn",
-    "edit": "Đang cập nhật sản phẩm của bạn",
-    "add": "Đang thêm sản phẩm",
-    "remove": "Đang xóa sản phẩm",
-    "markup": "Đang cập nhật mức lợi nhuận",
-    "categories": "Đang xem danh mục của bạn",
-    "edit_category": "Đang cập nhật danh mục của bạn",
-    "delete_category": "{count, plural, other {Đang xóa danh mục}}",
-    "build_taxonomy": "Đang tạo danh mục và phân loại hàng hóa",
     "create_category": "{count, plural, other {Đang tạo danh mục}}",
     "rename_category": "{count, plural, other {Đang đổi tên danh mục}}",
     "reparent_category": "{count, plural, other {Đang di chuyển danh mục}}",
