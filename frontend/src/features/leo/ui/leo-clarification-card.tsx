@@ -41,6 +41,20 @@ export function LeoClarificationCard({
   return <OpenClarification clarification={clarification} onAnswer={onAnswer} />;
 }
 
+async function sendAnswer(
+  onAnswer: ((clarification: LeoClarification, answer: string) => Promise<void>) | undefined,
+  clarification: LeoClarification,
+  answer: string,
+): Promise<boolean> {
+  if (!onAnswer) return false;
+  try {
+    await onAnswer(clarification, answer);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function OpenClarification({
   clarification,
   onAnswer,
@@ -60,14 +74,10 @@ function OpenClarification({
     if (!answer || busy || sent || !onAnswer) return;
     setBusy(true);
     setFailed(false);
-    try {
-      await onAnswer(clarification, answer);
-      setSent(true);
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
+    const ok = await sendAnswer(onAnswer, clarification, answer);
+    if (ok) setSent(true);
+    else setFailed(true);
+    setBusy(false);
   };
   return (
     <div className="rounded-2xl border bg-card px-4 py-3 text-sm">
@@ -101,7 +111,7 @@ function OpenClarification({
               setSelected(null);
             }}
             onKeyDown={(event) => {
-              if (event.key === "Enter") {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                 event.preventDefault();
                 void submit();
               }

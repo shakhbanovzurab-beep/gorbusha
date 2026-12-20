@@ -38,38 +38,80 @@ export function AssistantMessage({
   onProposal,
 }: AssistantMessageWithProposalProps) {
   const isStreaming = message.status === "streaming";
-  const hasAnswer = message.content.length > 0;
-  const artifacts = message.artifacts ?? [];
-  const proposals = message.proposals ?? [];
-  const clarification = message.clarification;
-  const showClarification = clarification !== undefined && !isStreaming;
-  const showActions = !isStreaming && (hasAnswer || isLast);
-
   return (
     <div className="flex flex-col gap-3">
       <LeoSteps message={message} />
       {message.status === "error" ? <LeoReplyError failure={message.failure} /> : null}
-      {hasAnswer || showActions || artifacts.length > 0 || proposals.length > 0 || showClarification ? (
-        <div className="flex flex-col gap-1">
-          {hasAnswer ? <AnswerCard text={message.content} sources={message.sources} isStreaming={isStreaming} /> : null}
-          {showClarification ? (
-            <LeoClarificationCard clarification={clarification} onAnswer={onClarificationAnswer} />
-          ) : null}
-          {artifacts.length > 0 ? <LeoArtifacts artifacts={artifacts} onProposal={onProposal} /> : null}
-          {proposals.map((proposal) => (
-            <LeoProposalCard key={proposal.id} proposal={proposal} />
-          ))}
-          {showActions ? (
-            <AnswerActions
-              message={message}
-              isLast={isLast}
-              canRegenerate={canRegenerate}
-              onRegenerate={onRegenerate}
-            />
-          ) : null}
-        </div>
+      <MessageBody
+        message={message}
+        isLast={isLast}
+        isStreaming={isStreaming}
+        canRegenerate={canRegenerate}
+        onRegenerate={onRegenerate}
+        onClarificationAnswer={onClarificationAnswer}
+        onProposal={onProposal}
+      />
+    </div>
+  );
+}
+
+interface MessageBodyProps extends AssistantMessageWithProposalProps {
+  readonly isStreaming: boolean;
+}
+
+function MessageBody({
+  message,
+  isLast,
+  isStreaming,
+  canRegenerate,
+  onRegenerate,
+  onClarificationAnswer,
+  onProposal,
+}: MessageBodyProps) {
+  const hasAnswer = message.content.length > 0;
+  const showClarification = message.clarification !== undefined && !isStreaming;
+  const showActions = !isStreaming && (hasAnswer || isLast);
+  const hasExtras = showClarification || (message.artifacts?.length ?? 0) > 0 || (message.proposals?.length ?? 0) > 0;
+  if (!hasAnswer && !showActions && !hasExtras) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      {hasAnswer ? <AnswerCard text={message.content} sources={message.sources} isStreaming={isStreaming} /> : null}
+      <MessageExtras
+        message={message}
+        showClarification={showClarification}
+        onClarificationAnswer={onClarificationAnswer}
+        onProposal={onProposal}
+      />
+      {showActions ? (
+        <AnswerActions message={message} isLast={isLast} canRegenerate={canRegenerate} onRegenerate={onRegenerate} />
       ) : null}
     </div>
+  );
+}
+
+function MessageExtras({
+  message,
+  showClarification,
+  onClarificationAnswer,
+  onProposal,
+}: {
+  readonly message: LeoMessage;
+  readonly showClarification: boolean;
+  readonly onClarificationAnswer?: (clarification: LeoClarification, answer: string) => Promise<void>;
+  readonly onProposal: (proposal: LeoProposal) => void;
+}) {
+  const artifacts = message.artifacts ?? [];
+  const proposals = message.proposals ?? [];
+  return (
+    <>
+      {showClarification && message.clarification ? (
+        <LeoClarificationCard clarification={message.clarification} onAnswer={onClarificationAnswer} />
+      ) : null}
+      {artifacts.length > 0 ? <LeoArtifacts artifacts={artifacts} onProposal={onProposal} /> : null}
+      {proposals.map((proposal) => (
+        <LeoProposalCard key={proposal.id} proposal={proposal} />
+      ))}
+    </>
   );
 }
 
