@@ -112,6 +112,7 @@ class EarlierWork:
     taint: Taint = Taint.NONE
     taint_sources: tuple[str, ...] = ()
     refused_calls: frozenset[str] = frozenset()
+    progress: dict[str, JsonValue] | None = None
 
 
 @dataclass

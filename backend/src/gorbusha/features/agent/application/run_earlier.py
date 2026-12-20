@@ -83,12 +83,14 @@ def answer_so_far(reply: AgentMessageRecord | None) -> EarlierWork:
     """The answer the run wrote before its card, with its steps and sources."""
     if reply is None:
         return EarlierWork()
+    raw_progress = (reply.digest or {}).get("progress")
     return EarlierWork(
         text=reply.text,
         cards=tuple(reply.action_ids),
         artifacts=tuple(reply.artifacts),
         steps=tuple(step_of(each) for each in reply.steps),
         sources=tuple(source_of(each) for each in reply.sources),
+        progress=raw_progress if isinstance(raw_progress, dict) else None,
     )
 
 

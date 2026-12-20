@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.features.agent.application.run_progress_snapshot import progress_snapshot
 from gorbusha.features.agent.application.run_sources import kept
 from gorbusha.features.agent.application.run_telemetry import TurnTimes, micro_usd
 from gorbusha.features.agent.application.run_work import RunWork
@@ -102,6 +103,11 @@ async def record_end(
                     if ending.status is RunStatus.FAILED and ending.code
                     else None
                 )
+                digest: dict[str, Any] | None = failure
+                if ending.status is RunStatus.PAUSED:
+                    saved = progress_snapshot(work.progress)
+                    if saved is not None:
+                        digest = {**(failure or {}), "progress": saved}
                 session.add(
                     AgentMessageRecord(
                         id=payload.reply_id, created_at=now, thread_id=thread.id,
@@ -110,7 +116,7 @@ async def record_end(
                         text=text, steps=work.ordered_steps(),
                         sources=kept(work, payload.language), tokens=estimate_tokens(text),
                         duration_ms=millis(now - times.began), action_ids=list(work.cards),
-                        artifacts=list(work.artifacts), digest=failure,
+                        artifacts=list(work.artifacts), digest=digest,
                     )
                 )  # fmt: skip
             thread.last_activity_at = now
@@ -191,6 +197,11 @@ def telemetry(
     times, work = done
     usage = answer.usage if answer is not None else None
     first = times.first_word(answer)
+    prior = work.determinism.get("served")
+    served = [
+        *(prior if isinstance(prior, list) else []),
+        *({"model": each.model, "upstream": each.upstream} for each in work.answers),
+    ]
     return {
         "status": ending.status.value,
         "outcome_code": ending.code,
@@ -203,9 +214,9 @@ def telemetry(
         "determinism": {
             **work.determinism,
             "tool_sequence": list(work.tool_sequence),
-            "rounds": len(work.answers),
+            "rounds": work.round_number,
             # Кто реально ответил в каждом раунде: модель маршрута и её провайдер у агрегатора.
-            "served": [{"model": each.model, "upstream": each.upstream} for each in work.answers],
+            "served": served,
             "answer_sha256": text_digest(answer.text if answer is not None else ""),
             "outcome": ending.code or ending.status.value,
         },

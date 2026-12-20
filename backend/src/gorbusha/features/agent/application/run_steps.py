@@ -132,7 +132,7 @@ class RunSteps:
             request = await self._recalled_request(prepared, sizes, labels)
         if raised is not None:
             request = replace(request, reasoning=raised)
-        self._begin(with_images(request, images), offer, labels)
+        self._attach(with_images(request, images), offer, labels, (), manifest=True)
         await self._canonical_text()
 
     async def _canonical_text(self) -> None:
@@ -166,15 +166,6 @@ class RunSteps:
     async def resume_clarification(self, clarification_id: UUID) -> None:
         """After the person's answer: put it in the ask_user row and continue the task."""
         await resume_after_clarification(self, clarification_id)
-
-    def _begin(
-        self,
-        request: ChatRequest,
-        offer: TurnOffer,
-        labels: list[tuple[Provenance, str]],
-        earlier: tuple[ChatMessage, ...] = (),
-    ) -> None:
-        self._attach(request, offer, labels, earlier, manifest=True)
 
     def _attach(
         self,
