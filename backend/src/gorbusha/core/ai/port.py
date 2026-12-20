@@ -89,7 +89,9 @@ class AiProviders:
         order = self._model_providers.get(model.model)
         if order:
             return replace(prepared, provider_order=tuple(order))
-        if model != route.primary and prepared.provider_order:
+        if prepared.provider_order:
+            # Закрепление относится только к той модели, для которой оно задано; запасная или
+            # стандартная модель не должна наследовать чужие endpoints.
             return replace(prepared, provider_order=())
         return prepared
 
