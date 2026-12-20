@@ -213,6 +213,38 @@ tests:
         alertname: RoleMissing
         exp_alerts: []
 
+  # Loki пропал на 20 минут; остальные службы наблюдаемости отвечают всё время.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="loki",instance="loki:3100"}'
+        values: "_x20 1x20"
+      - series: 'up{job="tempo",instance="tempo:3200"}'
+        values: "1x40"
+      - series: 'up{job="collector",instance="collector:8888"}'
+        values: "1x40"
+      - series: 'up{job="grafana",instance="grafana:3000"}'
+        values: "1x40"
+      - series: 'up{job="alertmanager",instance="alertmanager:9093"}'
+        values: "1x40"
+      - series: 'up{job="blackbox",instance="blackbox:9115"}'
+        values: "1x40"
+      - series: 'up{job="node",instance="node-exporter:9100"}'
+        values: "1x40"
+      - series: 'up{job="nginx",instance="nginx-exporter:9113"}'
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ObservabilityTargetMissing
+        exp_alerts:
+          - exp_labels: {severity: ticket, job: loki}
+            exp_annotations:
+              summary: "Мониторинг не видит службу «loki»"
+              description: "Служба наблюдаемости «loki» пропала из списка опрашиваемых: она не запущена или её адрес не находится. Журналы, трейсы или оповещения могут не работать."
+              runbook: docs/runbooks/alerts.md#observability-target-missing
+      - eval_time: 35m
+        alertname: ObservabilityTargetMissing
+        exp_alerts: []
+
   - interval: 1m
     input_series:
       - series: 'probe_success{probe="edge_health",instance="https://edge"}'

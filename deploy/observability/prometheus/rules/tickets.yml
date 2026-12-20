@@ -336,6 +336,20 @@ groups:
           description: 'Ни одного процесса этой службы нет уже 10 минут — её часть работы сервиса не выполняется.'
           runbook: docs/runbooks/alerts.md#role-missing
 
+      # Служба наблюдаемости пропала целиком: DNS не даёт цели, поэтому и up == 0 нет.
+      - alert: ObservabilityTargetMissing
+        expr: |
+          absent(up{job="loki"}) or absent(up{job="tempo"}) or absent(up{job="collector"})
+          or absent(up{job="grafana"}) or absent(up{job="alertmanager"})
+          or absent(up{job="blackbox"}) or absent(up{job="node"}) or absent(up{job="nginx"})
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Мониторинг не видит службу «{{ $labels.job }}»'
+          description: 'Служба наблюдаемости «{{ $labels.job }}» пропала из списка опрашиваемых: она не запущена или её адрес не находится. Журналы, трейсы или оповещения могут не работать.'
+          runbook: docs/runbooks/alerts.md#observability-target-missing
+
   - name: tickets-probes
     rules:
       - alert: EdgeHealthFailing
