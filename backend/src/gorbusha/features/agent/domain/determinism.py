@@ -40,7 +40,9 @@ RETRY_POLICY: Final[Mapping[str, object]] = {
     "decision": "late, unsure or failed answers keep the rule",
     "tool": "typed refusals are answers; unexpected failures are not retried by the run",
     "action": "once per action item key",
-    "task": "no queue retry; a lost worker's run is swept as process_lost",
+    "task": (
+        "no queue retry; a lost worker's run continues from its progress, or fails process_lost"
+    ),
 }
 API_VERSIONS: Final[Mapping[str, str]] = {
     "chat": "openrouter.chat-completions.v1",

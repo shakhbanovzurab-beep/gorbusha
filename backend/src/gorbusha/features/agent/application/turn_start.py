@@ -190,6 +190,7 @@ class TurnStarter:
             TURN_KEYS, account_key(principal.user_id, client_key), fingerprint_of(asked)
         )
         parts = self._parts
+        await self._within_rate(principal)
         async with parts.transactions.begin(principal.scope(), read_only=True) as session:
             earlier = await parts.effects.recorded(session, effect, TurnMade)
             if earlier is not None:
@@ -210,7 +211,6 @@ class TurnStarter:
                 (parts.ports, parts.transactions), principal, preferences.leo_model,
                 pictures=bool(request.attachments), legacy=parts.legacy_route,
             )  # fmt: skip
-        await self._within_rate(principal)
         page, again = request.page, request.again
         language = OPERATOR_LANGUAGE if operator else answer_language(preferences, request.locale)
         leo = tuple(s.value for s in Switch if preferences.switched_on(s))

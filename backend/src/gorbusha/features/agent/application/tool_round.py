@@ -1,7 +1,7 @@
 """One round of tool calls: checked and run at once within their limits (Leo §8.3).
 
-The model's calls of a round run in parallel, at most eight; the rest are refused, and so is
-the last call of an answer the token limit cut. Reads and untainted egress calls run at once
+The model's calls of a round all run, except the last call of an answer the token limit cut
+and any call the offer or its schema refuses. Reads and untainted egress calls run at once
 through the bulkhead below the process's database pool. A write, and a call that sends data
 out once the run is tainted, goes to `WriteRound`: proposals wait for a card one at a time in
 the model's order, while reversible changes Leo may make itself run in parallel where their

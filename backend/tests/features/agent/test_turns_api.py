@@ -3,8 +3,13 @@ to think longer reasons at its model's highest effort."""
 
 import asyncio
 import uuid
+from datetime import timedelta
+
+import pytest
 
 from gorbusha.core.ai.requests import ReasoningEffort
+from gorbusha.core.kv.rate_limits import RateLimit
+from gorbusha.features.agent.application import turn_start
 from gorbusha.features.agent.domain.runs import ENDED_LOG
 from gorbusha.features.agent.infrastructure.run_keys import log_key
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
@@ -166,3 +171,22 @@ async def test_a_workspace_thread_carries_its_account_into_the_turn(turn_bench: 
     await turn_bench.ask(person, thread, "What is in this account?")
 
     assert turn_bench.queue.sent[-1].org_id == org
+
+
+async def test_the_rate_limit_comes_before_the_model_route(
+    turn_bench: TurnBench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    person = uuid.uuid4()
+    thread = await turn_bench.thread(person)
+    turn_bench.starter._limit = RateLimit("agent.turn_bench.low", 1, timedelta(minutes=1), 1)
+    first = stream_of(await turn_bench.ask(person, thread))
+
+    async def boom(*args: object, **kwargs: object) -> None:
+        del args, kwargs
+        raise AssertionError("model route read after the rate limit")
+
+    monkeypatch.setattr(turn_start, "leo_route", boom)
+    second = await turn_bench.ask(person, thread, "Again")
+
+    assert first[-1][0] == "run.completed"
+    assert (second.status_code, second.json()["error"]["code"]) == (429, "rate_limited")

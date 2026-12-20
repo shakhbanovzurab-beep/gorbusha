@@ -3,11 +3,13 @@
 The API admits a turn, commits its question and its run, writes `run.started` as the log's
 first event and sends this task; an agent worker drives the run from there. A regenerated or
 edited turn answers the thread's last question again; the page and its subject come along.
-The task is never retried by the queue: a run whose worker was lost is swept as
-`process_lost`, and the person's "Retry" asks again. Its deadline outlives the turn's own
-180 s, so the run always ends itself. The payload carries what the admission decided —
-consent, the answer's language and length, the token route, the switches left on — so the
-worker reads only the conversation.
+The task is never retried by the queue: the sweep continues a lost worker's run from its
+durable progress, or fails it `process_lost` when it has none, and the person's "Retry"
+asks again. Its deadline outlives a segment's own budget and the container stop grace, so
+the run hands over or ends itself. The payload carries what the admission decided — consent,
+the answer's
+language and length, the token route, the switches left on — so the worker reads only the
+conversation.
 """
 
 import asyncio

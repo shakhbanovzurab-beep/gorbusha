@@ -152,6 +152,23 @@ async def test_building_a_three_level_taxonomy_files_1306_goods_in_one_action(
     assert (again.output.verified, again.output.changed) == (True, False)
 
 
+async def test_compact_products_ignores_the_cursor_and_limit(db: DatabaseAccess) -> None:
+    store, user, _ = await seed(db)
+    await seed_goods(db, store)
+    tools, call = Tools(db), context(user, store)
+
+    compact = await tools.read("inventory.products").run(
+        ListGoods(view="compact", cursor="not-a-cursor", limit=1), call
+    )
+
+    assert compact.error is None
+    assert compact.output is not None
+    assert compact.output.total == 1_306
+    assert compact.output.next_cursor is None
+    assert compact.output.compact is not None
+    assert len(compact.output.compact.splitlines()) == 1_306
+
+
 async def test_taxonomy_refines_unmatched_goods_incrementally(db: DatabaseAccess) -> None:
     store, user, _ = await seed(db)
     now = datetime.now(UTC)

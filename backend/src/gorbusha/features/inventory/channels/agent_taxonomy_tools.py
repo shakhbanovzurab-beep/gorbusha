@@ -38,12 +38,42 @@ from gorbusha.features.inventory.channels.agent_taxonomy_specs import (
 )
 from gorbusha.features.inventory.channels.agent_taxonomy_words import TAXONOMY_WORDING
 
-_PATH_SHAPE_ERROR: Final = {
-    "fields": "rules",
-    "problem": (
-        "every path needs exactly three non-empty names up to 120 characters (top, middle, leaf)"
-    ),
-}
+_PATH_SHAPE: Final = (
+    "every path needs exactly three non-empty names up to 120 characters (top, middle, leaf)"
+)
+_KEYWORDS_PROBLEM: Final = "each rule needs 1-50 non-empty keywords up to 120 characters"
+_ISSUES_PREFIX: Final = (
+    "Fix all listed category paths before calling again. Every path must have the same "
+    "single top-level name (for example 'Electronics'); the product's brand goes as the "
+    "second name; the third name is a unique product family different from the brand and "
+    "the first name. Problems: "
+)
+_MORE_PROBLEMS: Final = "and {more} more path problems"
+_REPEATED_PROBLEM: Final = (
+    "category name '{name}' is repeated in path '{shown}'; the three names in a path must "
+    "be different — rename the leaf (e.g. add 'phones' or use 'Other')"
+)
+_SHARED_PARENT_PROBLEM: Final = (
+    "category name '{name}' is used under '{previous}' and would also be under '{current}' "
+    "(path '{shown}'); a category name must have one parent — use one shared top category "
+    "and brands as middle names (e.g. Electronics > Apple > iPhone)"
+)
+_EXISTING_PARENT_PROBLEM: Final = (
+    "category '{name}' already exists under '{actual}', so it cannot be under '{expected}' "
+    "in path '{shown}'; reuse its existing parent or choose a unique name (brands belong "
+    "under one shared top category)"
+)
+# Тексты отказов таксономии — тоже English model-facing; тест регистрирует их здесь.
+TAXONOMY_TEXTS: Final = (
+    _PATH_SHAPE,
+    _KEYWORDS_PROBLEM,
+    _ISSUES_PREFIX,
+    _MORE_PROBLEMS,
+    _REPEATED_PROBLEM,
+    _SHARED_PARENT_PROBLEM,
+    _EXISTING_PARENT_PROBLEM,
+)
+_PATH_SHAPE_ERROR: Final = {"fields": "rules", "problem": _PATH_SHAPE}
 
 
 class _Taxonomy:
@@ -101,10 +131,7 @@ class _Taxonomy:
         except ValueError:
             return ToolError(
                 ToolErrorCode.INVALID_ARGUMENTS,
-                {
-                    "fields": "rules",
-                    "problem": "each rule needs 1-50 non-empty keywords up to 120 characters",
-                },
+                {"fields": "rules", "problem": _KEYWORDS_PROBLEM},
             )
         data: dict[str, JsonValue] = {
             "paths": [list(path) for path in matched.paths],
@@ -193,28 +220,18 @@ def _issues_problem(issues: Sequence[PathIssue | ExistingIssue]) -> str:
     ]
     more = len(issues) - len(lines)
     if more > 0:
-        lines.append(f"and {more} more path problems")
-    return (
-        "Fix all listed category paths before calling again. Every path must have the same "
-        "single top-level name (for example 'Electronics'); the product's brand goes as the "
-        "second name; the third name is a unique product family different from the brand and "
-        "the first name. Problems: " + "; ".join(lines)
-    )
+        lines.append(_MORE_PROBLEMS.format(more=more))
+    return f"{_ISSUES_PREFIX}{'; '.join(lines)}"
 
 
 def _path_problem(issue: PathIssue) -> str:
     shown = " > ".join(issue.path)
     if issue.kind == "repeated":
-        return (
-            f"category name '{issue.name}' is repeated in path '{shown}'; the three names in a "
-            "path must be different — rename the leaf (e.g. add 'phones' or use 'Other')"
-        )
+        return _REPEATED_PROBLEM.format(name=issue.name, shown=shown)
     current = " > ".join(issue.parent) or "top level"
     previous = " > ".join(issue.other_parent) or "top level"
-    return (
-        f"category name '{issue.name}' is used under '{previous}' and would also be under "
-        f"'{current}' (path '{shown}'); a category name must have one parent — use one shared "
-        "top category and brands as middle names (e.g. Electronics > Apple > iPhone)"
+    return _SHARED_PARENT_PROBLEM.format(
+        name=issue.name, previous=previous, current=current, shown=shown
     )
 
 
@@ -222,10 +239,8 @@ def _existing_problem(issue: ExistingIssue) -> str:
     shown = " > ".join(issue.path)
     actual = issue.parent or "top level"
     expected = issue.expected or "top level"
-    return (
-        f"category '{issue.name}' already exists under '{actual}', so it cannot be under "
-        f"'{expected}' in path '{shown}'; reuse its existing parent or choose a unique name "
-        "(brands belong under one shared top category)"
+    return _EXISTING_PARENT_PROBLEM.format(
+        name=issue.name, actual=actual, expected=expected, shown=shown
     )
 
 

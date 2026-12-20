@@ -88,20 +88,6 @@ class _Inventory:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         raw_category = arguments.category
         uncategorized = raw_category is not None and not raw_category.strip()
-        filters = AssortmentFilters(
-            query=arguments.query,
-            stock=arguments.stock,
-            category="" if uncategorized else (raw_category or ""),
-            uncategorized=uncategorized,
-            limit=arguments.limit,
-            cursor=arguments.cursor,
-        )
-        try:
-            page = await self._products.list(org, filters)
-        except AppError as error:
-            if error.code == "store_product_cursor_invalid":
-                return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="cursor")
-            raise
         markup = await self._markups.get(org)
         if arguments.view == "compact":
             items = filter_items(
@@ -124,6 +110,20 @@ class _Inventory:
                     markup_value=markup.value,
                 )
             )
+        filters = AssortmentFilters(
+            query=arguments.query,
+            stock=arguments.stock,
+            category="" if uncategorized else (raw_category or ""),
+            uncategorized=uncategorized,
+            limit=arguments.limit,
+            cursor=arguments.cursor,
+        )
+        try:
+            page = await self._products.list(org, filters)
+        except AppError as error:
+            if error.code == "store_product_cursor_invalid":
+                return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="cursor")
+            raise
         return ToolResult(
             Goods(
                 goods=[good_model(item) for item in page.items],
