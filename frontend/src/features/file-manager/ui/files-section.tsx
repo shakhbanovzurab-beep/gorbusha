@@ -88,9 +88,9 @@ export function FilesSection({
   return (
     <FileDropZone folderId={folderId}>
       <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[auto_1fr] sm:items-center sm:gap-4">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {leading}
-          <h2 className="flex min-w-0 items-center gap-1 font-medium text-lg">{heading}</h2>
+          <h2 className="flex min-w-0 flex-wrap items-center gap-1 font-medium text-base sm:text-lg">{heading}</h2>
           <span className="text-muted-foreground text-sm tabular-nums">{format.number(total)}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-self-end">

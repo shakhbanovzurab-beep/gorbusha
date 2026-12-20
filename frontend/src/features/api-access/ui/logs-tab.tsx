@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 import type { ApiAccount, ApiLogsFilter } from "../domain/contract";
 import { moment, statusTone } from "../domain/format";
@@ -13,6 +14,7 @@ import { useApiKeys, useApiLogs } from "../model/use-api-access";
 
 /** Журнал внешних запросов: кто, что и когда вызвал, с кодом ответа и id для поддержки. */
 export function LogsTab({ account }: { account: ApiAccount }) {
+  const mobile = useIsMobile();
   const [filter, setFilter] = useState<ApiLogsFilter>({ keyId: null, status: "all", search: "" });
   const [search, setSearch] = useState("");
   const keys = useApiKeys(account);
@@ -21,7 +23,7 @@ export function LogsTab({ account }: { account: ApiAccount }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-40 flex-1">
+        <div className="relative min-w-0 flex-1 basis-full sm:min-w-40">
           <Search className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
@@ -35,7 +37,7 @@ export function LogsTab({ account }: { account: ApiAccount }) {
           value={filter.status}
           onValueChange={(value) => setFilter({ ...filter, status: value as ApiLogsFilter["status"] })}
         >
-          <SelectTrigger className="w-36" aria-label="Статус">
+          <SelectTrigger className="w-full sm:w-36" aria-label="Статус">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -48,7 +50,7 @@ export function LogsTab({ account }: { account: ApiAccount }) {
           value={filter.keyId ?? "all"}
           onValueChange={(value) => setFilter({ ...filter, keyId: value === "all" ? null : value })}
         >
-          <SelectTrigger className="w-44" aria-label="Ключ">
+          <SelectTrigger className="w-full sm:w-44" aria-label="Ключ">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -84,7 +86,29 @@ export function LogsTab({ account }: { account: ApiAccount }) {
           По этим условиям запросов нет.
         </p>
       ) : null}
-      {logs.data && logs.data.items.length > 0 ? (
+      {logs.data && logs.data.items.length > 0 && mobile ? (
+        <ul className="flex flex-col gap-2">
+          {logs.data.items.map((log) => (
+            <li key={log.id} className="rounded-lg border bg-card p-3 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0 break-all font-mono text-xs">
+                  <span className="text-muted-foreground">{log.method}</span> {log.path}
+                </span>
+                <span className={`shrink-0 rounded px-1.5 py-0.5 font-medium text-xs ${statusTone(log.status)}`}>
+                  {log.status}
+                </span>
+              </div>
+              {log.errorCode ? <p className="mt-1 text-destructive text-xs">{log.errorCode}</p> : null}
+              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground text-xs">
+                <span className="whitespace-nowrap">{moment(log.at)}</span>
+                <span>· {log.durationMs} мс</span>
+                <span className="min-w-0 break-all">· {log.keyName}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {logs.data && logs.data.items.length > 0 && !mobile ? (
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[42rem] text-sm">
             <thead className="bg-muted/40 text-muted-foreground text-xs">

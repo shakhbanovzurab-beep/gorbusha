@@ -52,7 +52,7 @@ export function NoteTranscript({ lines, moment, search, onRenameSpeaker }: NoteT
                     <span dir="auto">{line.speaker}</span>
                     <Pencil
                       aria-hidden="true"
-                      className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-visible/name:opacity-100"
+                      className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-visible/name:opacity-100 pointer-coarse:opacity-100"
                     />
                   </button>
                 ) : (

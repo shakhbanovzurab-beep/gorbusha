@@ -32,7 +32,7 @@ export function DeviceMenu({ media, className }: { media: LocalMedia; className?
           <Settings2 aria-hidden="true" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72">
+      <PopoverContent className="w-72 max-w-[calc(100vw-2rem)]">
         <FieldGroup>
           {lists.map(([kind, devices]) => (
             <Field key={kind}>

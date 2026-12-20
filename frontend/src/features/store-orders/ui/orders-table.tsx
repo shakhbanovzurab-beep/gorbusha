@@ -6,11 +6,13 @@ import { RowContextMenu } from "@/components/row-context-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { itemsLabel, money, shortDate, unitsLabel } from "@/features/store-portal/domain/format";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { selectionState } from "@/hooks/use-row-selection";
 
 import { type StoreOrder, storeOrderSupplierLabel, storeOrderTotal, storeOrderUnits } from "../domain/order";
 import { StoreOrderStatusBadge, StorePaymentBadge } from "./order-badges";
 import { deliveryLabel } from "./order-format";
+import { OrdersCards } from "./orders-cards";
 
 const timingLabel = (order: StoreOrder) => {
   if (order.expectedAt) return `ожидается ${shortDate(order.expectedAt)}`;
@@ -34,8 +36,21 @@ export function OrdersTable({
   onToggle: (order: StoreOrder, checked: boolean) => void;
   onToggleAll: (checked: boolean) => void;
 }) {
+  const mobile = useIsMobile();
   const allSelected = orders.length > 0 && orders.every((order) => selected.has(order.id));
   const someSelected = orders.some((order) => selected.has(order.id));
+  if (mobile) {
+    return (
+      <OrdersCards
+        orders={orders}
+        selected={selected}
+        onOpen={onOpen}
+        onDelete={onDelete}
+        onToggle={onToggle}
+        onToggleAll={onToggleAll}
+      />
+    );
+  }
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
       <Table className="min-w-[1020px]">

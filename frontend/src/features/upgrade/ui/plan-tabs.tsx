@@ -32,11 +32,11 @@ export function PlanTabs({ plans, currentPlanId }: { plans: Plan[]; currentPlanI
   return (
     <Tabs defaultValue={current ?? groups[0]?.audience} className="gap-6">
       {groups.length > 1 ? (
-        <TabsList className="mx-auto">
+        <TabsList className="mx-auto h-auto max-w-full flex-wrap">
           {groups.map(({ audience, plans: inTab }) => {
             const range = audience === "team" ? seatRange(inTab) : null;
             return (
-              <TabsTrigger key={audience} value={audience} className="px-4">
+              <TabsTrigger key={audience} value={audience} className="min-h-8 flex-none px-2.5 sm:px-4">
                 {t(`audiences.${audience}`)}
                 {range ? (
                   <span className="font-normal text-muted-foreground">

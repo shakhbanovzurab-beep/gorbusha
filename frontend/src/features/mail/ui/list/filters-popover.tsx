@@ -44,7 +44,7 @@ export function FiltersPopover() {
           <SlidersHorizontal />
         </InputGroupButton>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80">
+      <PopoverContent align="end" className="w-[min(20rem,calc(100vw-2rem))]">
         <form action={apply} className="flex flex-col gap-3">
           <FieldGroup className="gap-3">
             {(["sender", "recipient", "subject"] as const).map((name) => (

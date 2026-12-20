@@ -39,7 +39,7 @@ export function ProductsFilters({
   const country = filters.countries.length === 1 ? filters.countries[0] : "all";
 
   return (
-    <div className="flex w-80 flex-col gap-4 p-4">
+    <div className="flex max-h-[min(70vh,calc(100dvh-6rem))] w-[min(20rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto overscroll-contain p-4">
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs">Поставщик</Label>
         <Select

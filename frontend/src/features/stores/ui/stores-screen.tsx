@@ -34,8 +34,8 @@ export function StoresScreen() {
   return (
     <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
       <h1 className="sr-only">Магазины</h1>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-56 flex-1">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative w-full sm:min-w-56 sm:flex-1">
           <Search
             className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -50,7 +50,7 @@ export function StoresScreen() {
           />
         </div>
 
-        <div className="flex h-8 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/50 p-0.5 dark:border-input">
+        <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5 sm:flex sm:flex-wrap dark:border-input">
           {STATUS_OPTIONS.map((option) => (
             <button
               key={option.key}
@@ -58,7 +58,7 @@ export function StoresScreen() {
               aria-pressed={status === option.key}
               onClick={() => setStatus(option.key)}
               className={cn(
-                "flex h-full shrink-0 items-center rounded-md px-3 text-sm transition-colors",
+                "flex h-8 min-w-0 items-center justify-center rounded-md px-2.5 text-sm transition-colors sm:shrink-0 sm:px-3",
                 status === option.key
                   ? "bg-background font-medium text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",

@@ -41,7 +41,7 @@ export function ContactRow({ contact }: { contact: MailContact }) {
       <Button
         variant="ghost"
         size="icon-sm"
-        className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+        className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
         onClick={write}
         aria-label={t("write", { name: shown })}
         title={t("write", { name: shown })}

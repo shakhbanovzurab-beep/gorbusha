@@ -31,19 +31,19 @@ export function MeetingsNav({
   const notes = useTranslations("notes");
   const format = useFormatter();
   return (
-    <nav aria-label={t("filters")} className="-mx-1 overflow-x-auto px-1 lg:mx-0 lg:overflow-visible lg:px-0">
-      <ul className="flex gap-1 lg:flex-col">
+    <nav aria-label={t("filters")} className="min-w-0">
+      <ul className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:flex lg:flex-col">
         {ITEMS.map(({ view: item, icon: Icon }) => {
           const active = item === view;
           const count = counts?.[item];
           return (
-            <li key={item} className="shrink-0">
+            <li key={item} className="min-w-0">
               <Link
                 href={viewHref(item, basePath)}
                 scroll={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                  "flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring lg:py-1.5",
                   active
                     ? "bg-muted font-medium text-foreground"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",

@@ -66,7 +66,7 @@ function GridFileCard({ file, folderName }: { file: FileItem; folderName: string
               variant="secondary"
               size="icon-sm"
               className={cn(
-                "absolute end-2 top-2 opacity-0 focus-visible:opacity-100 group-hover/file:opacity-100",
+                "absolute end-2 top-2 focus-visible:opacity-100 sm:opacity-0 sm:group-hover/file:opacity-100",
                 file.starred && "opacity-100",
               )}
               aria-label={t(file.starred ? "file.unstar" : "file.star", { name: file.name })}

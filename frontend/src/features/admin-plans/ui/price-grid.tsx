@@ -34,8 +34,8 @@ export function PriceGrid({ values, errors, hint, disabled, onChange }: PriceGri
   return (
     <FieldSet>
       <FieldLegend>Цена</FieldLegend>
-      <div className="grid grid-cols-[auto_repeat(3,minmax(0,1fr))] items-center gap-2">
-        <span aria-hidden="true" />
+      <div className="grid grid-cols-3 items-center gap-2 sm:grid-cols-[auto_repeat(3,minmax(0,1fr))]">
+        <span className="hidden sm:block" aria-hidden="true" />
         {CURRENCIES.map((c) => (
           <span key={c} className="text-muted-foreground text-xs">
             {CURRENCY_NAME[c]}
@@ -43,7 +43,7 @@ export function PriceGrid({ values, errors, hint, disabled, onChange }: PriceGri
         ))}
         {PERIODS.map(({ key, label }) => (
           <Fragment key={key}>
-            <span className="pe-2 text-sm">{label}</span>
+            <span className="col-span-3 pe-2 text-sm sm:col-span-1">{label}</span>
             {CURRENCIES.map((c) => {
               const id = planInputId(`${key}.${c}`);
               const error = errors[`${key}.${c}`];

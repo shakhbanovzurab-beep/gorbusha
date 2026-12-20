@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "use-intl";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { usePollingResource } from "@/hooks/use-polling-resource";
 
 import { type Connector, connectorProblemOf, isConnectorCategory } from "../../domain/connectors-contract";
@@ -81,6 +82,7 @@ function ConnectorRow({ connector }: { connector: Connector }) {
 /** The apps Leo and the rest of Gorbusha can use, connected once through the provider's consent or a given secret. */
 export function ConnectorsSection() {
   const t = useTranslations("settingsConnectors");
+  const mobile = useIsMobile();
   const state = usePollingResource(connectorsResource);
 
   return (
@@ -92,20 +94,36 @@ export function ConnectorsSection() {
             <NoConnectors />
           ) : (
             <ConnectorActionsProvider>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-start">{t("columns.connector")}</TableHead>
-                    <TableHead className="w-36 text-start">{t("columns.type")}</TableHead>
-                    <TableHead className="w-44 text-start">{t("columns.status")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              {mobile ? (
+                <ul className="flex flex-col divide-y rounded-xl border">
                   {items.map((connector) => (
-                    <ConnectorRow key={connector.id} connector={connector} />
+                    <li key={connector.id} className="flex flex-col gap-2 p-3">
+                      <ConnectorName connector={connector} />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-muted-foreground text-xs">
+                          {isConnectorCategory(connector.category) ? t(`categories.${connector.category}`) : null}
+                        </span>
+                        <ConnectorStatus connector={connector} />
+                      </div>
+                    </li>
                   ))}
-                </TableBody>
-              </Table>
+                </ul>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-start">{t("columns.connector")}</TableHead>
+                      <TableHead className="w-36 text-start">{t("columns.type")}</TableHead>
+                      <TableHead className="w-44 text-start">{t("columns.status")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((connector) => (
+                      <ConnectorRow key={connector.id} connector={connector} />
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </ConnectorActionsProvider>
           )
         }

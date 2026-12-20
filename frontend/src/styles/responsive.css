@@ -1,0 +1,36 @@
+@layer base {
+  /* На телефоне элементы управления не ждут двойного тапа и не дают случайную подсветку. */
+  button,
+  a,
+  [role="button"],
+  [role="tab"],
+  label,
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Высокие диалоги прокручиваются внутри себя, а не уходят за край экрана. */
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"] {
+    max-height: calc(100dvh - 2rem);
+    overscroll-behavior: contain;
+  }
+
+  [data-slot="dialog-content"]:not(.overflow-hidden),
+  [data-slot="alert-dialog-content"] {
+    overflow-y: auto;
+  }
+
+  [data-slot="sheet-content"],
+  [data-slot="drawer-content"] {
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 640px) {
+  /* На узком экране предупреждение не прижимается к самому краю. */
+  [data-slot="alert-dialog-content"] {
+    max-width: calc(100vw - 2rem);
+  }
+}

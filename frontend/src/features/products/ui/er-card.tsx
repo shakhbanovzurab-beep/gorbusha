@@ -15,7 +15,7 @@ export function ErTableCard({ table }: { table: SchemaTable }) {
   return (
     <article
       data-er-table={table.name}
-      className="relative z-10 w-[20rem] overflow-hidden rounded-xl border bg-card shadow-sm"
+      className="relative z-10 w-full overflow-hidden rounded-xl border bg-card shadow-sm xl:w-[20rem]"
     >
       <header className="border-b bg-muted/50 px-3 py-2">
         <h3 className="font-mono font-semibold text-sm">{table.name}</h3>
@@ -46,7 +46,7 @@ export function ErViewCard() {
   return (
     <article
       data-er-table={SQL_VIEW.name}
-      className="relative z-10 w-[20rem] overflow-hidden rounded-xl border-2 border-dashed bg-card shadow-sm"
+      className="relative z-10 w-full overflow-hidden rounded-xl border-2 border-dashed bg-card shadow-sm xl:w-[20rem]"
     >
       <header className="border-b border-dashed bg-muted/30 px-3 py-2">
         <div className="flex items-center justify-between gap-2">

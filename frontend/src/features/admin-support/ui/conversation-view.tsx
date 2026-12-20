@@ -94,7 +94,11 @@ function Thread({ conversation }: { conversation: ConversationDetail }) {
       </aside>
 
       <Sheet open={profileOpen} onOpenChange={setProfileOpen}>
-        <SheetContent side="right" showCloseButton={false} className="gap-0 overflow-y-auto xl:hidden">
+        <SheetContent
+          side="right"
+          showCloseButton={false}
+          className="w-full gap-0 overflow-y-auto sm:max-w-md xl:hidden"
+        >
           <SheetHeader className="flex-row items-center justify-between border-b">
             <div>
               <SheetTitle>Профиль пользователя</SheetTitle>

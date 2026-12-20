@@ -5,11 +5,13 @@ import { RowContextMenu } from "@/components/row-context-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { itemsLabel, moment, money } from "@/features/store-portal/domain/format";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { selectionState } from "@/hooks/use-row-selection";
 
 import { SALE_STATUS_LABELS, SALE_STATUS_STYLE, type StoreSale, saleTotal } from "../domain/sale";
 import { loadSaleInvoice } from "../model/sales";
 import { ChannelBadge } from "./channel-badge";
+import { SalesCards } from "./sales-cards";
 
 /** Продажи магазина: одна строка на заказ покупателя, открывается в боковой панели. */
 export function SalesTable({
@@ -27,8 +29,21 @@ export function SalesTable({
   onToggle: (sale: StoreSale, checked: boolean) => void;
   onToggleAll: (checked: boolean) => void;
 }) {
+  const mobile = useIsMobile();
   const allSelected = sales.length > 0 && sales.every((sale) => selected.has(sale.id));
   const someSelected = sales.some((sale) => selected.has(sale.id));
+  if (mobile) {
+    return (
+      <SalesCards
+        sales={sales}
+        selected={selected}
+        onOpen={onOpen}
+        onDelete={onDelete}
+        onToggle={onToggle}
+        onToggleAll={onToggleAll}
+      />
+    );
+  }
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
       <Table className="min-w-[860px]">

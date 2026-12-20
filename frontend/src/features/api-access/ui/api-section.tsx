@@ -44,26 +44,26 @@ export function ApiSettingsSection({ account }: { account: ApiAccount }) {
       <ApiOverview account={account} />
 
       <Tabs value={active} onValueChange={(value) => setTab(value as ApiTab)}>
-        <TabsList variant="line" className="w-full justify-start overflow-x-auto">
-          <TabsTrigger value="keys">
+        <TabsList variant="line" className="h-auto w-full flex-wrap justify-start gap-x-1 border-b">
+          <TabsTrigger value="keys" className="min-h-8 flex-none px-2.5 sm:px-3">
             <KeyRound data-icon="inline-start" />
             Ключи
           </TabsTrigger>
-          <TabsTrigger value="webhooks">
+          <TabsTrigger value="webhooks" className="min-h-8 flex-none px-2.5 sm:px-3">
             <Webhook data-icon="inline-start" />
             Вебхуки
           </TabsTrigger>
           {account === "store" ? (
-            <TabsTrigger value="telegram">
+            <TabsTrigger value="telegram" className="min-h-8 flex-none px-2.5 sm:px-3">
               <Send data-icon="inline-start" />
               Telegram
             </TabsTrigger>
           ) : null}
-          <TabsTrigger value="logs">
+          <TabsTrigger value="logs" className="min-h-8 flex-none px-2.5 sm:px-3">
             <ScrollText data-icon="inline-start" />
             Журнал
           </TabsTrigger>
-          <TabsTrigger value="docs">
+          <TabsTrigger value="docs" className="min-h-8 flex-none px-2.5 sm:px-3">
             <BookOpen data-icon="inline-start" />
             Документация
           </TabsTrigger>

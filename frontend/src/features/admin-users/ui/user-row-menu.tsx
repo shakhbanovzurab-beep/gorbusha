@@ -2,10 +2,13 @@
 
 import type { ReactNode } from "react";
 
-import { LockKeyhole, LockKeyholeOpen, Pencil, Trash2 } from "lucide-react";
+import { LockKeyhole, LockKeyholeOpen, MoreVertical, Pencil, Trash2 } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
 
 import type { AccountAction, AdminUser } from "../domain/contract";
 
@@ -50,5 +53,40 @@ export function UserRowMenu({ user, onEdit, onAct, onDelete, children }: UserRow
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
+  );
+}
+
+/** То же меню, но кнопкой: на телефоне и планшете правого клика по строке нет. */
+export function UserRowActionsMenu({ user, onEdit, onAct, onDelete }: Omit<UserRowMenuProps, "children">) {
+  const action = blockAction(user);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="shrink-0"
+          aria-label={`Действия с пользователем ${user.full_name || user.display_name || user.email}`}
+        >
+          <MoreVertical />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem onSelect={() => onEdit(user)}>
+          <Pencil />
+          Редактировать
+        </DropdownMenuItem>
+        <DropdownMenuItem disabled={action === null} onSelect={() => (action ? onAct(user, action) : undefined)}>
+          {action === "unblock" ? <LockKeyholeOpen /> : <LockKeyhole />}
+          {action === "unblock" ? "Разблокировать" : "Заблокировать"}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" disabled={GONE.has(user.state)} onSelect={() => onDelete(user)}>
+          <Trash2 />
+          Удалить
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

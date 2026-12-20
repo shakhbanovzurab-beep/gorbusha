@@ -1,6 +1,8 @@
 "use client";
 
-import { AtSign, PenLine } from "lucide-react";
+import { useEffect } from "react";
+
+import { AtSign, PenLine, X } from "lucide-react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -23,8 +25,9 @@ import { SidebarLabels } from "./sidebar/sidebar-labels";
 
 export function MailSidebar() {
   const t = useTranslations("mail");
+  const shell = useTranslations("shell");
   const format = useFormatter();
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const mailbox = useMailbox();
   const counts = useCounts();
   const folders = useFolders();
@@ -33,16 +36,37 @@ export function MailSidebar() {
   // Панель стоит там, где начинается чтение: справа в языках справа налево.
   const side = useDirection() === "rtl" ? "right" : "left";
 
+  // На телефоне и планшете выбор папки или метки закрывает выдвижное меню.
+  useEffect(() => {
+    if (isMobile && place) setOpenMobile(false);
+  }, [isMobile, place, setOpenMobile]);
+
   const compose = () => {
+    setOpenMobile(false);
     openDraft(emptyDraft()).catch(() => toast.error(t("toasts.actionFailed")));
   };
 
   return (
     <Sidebar side={side} collapsible="icon" className="absolute inset-y-0 h-full **:data-[sidebar=sidebar]:bg-muted/40">
       <SidebarHeader className="gap-3 py-3 pb-1">
-        <div className="flex min-w-0 items-center gap-2 px-1 group-data-[state=collapsed]:hidden" dir="ltr">
+        <div className="flex min-w-0 items-center gap-2 px-1 group-data-[state=collapsed]:hidden">
           <AtSign className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="truncate font-medium text-sm">{mailbox.data?.address ?? "…"}</span>
+          <span className="min-w-0 flex-1 truncate font-medium text-sm" dir="ltr">
+            {mailbox.data?.address ?? "…"}
+          </span>
+          {isMobile ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0"
+              aria-label={shell("sidebar.close")}
+              title={shell("sidebar.close")}
+              onClick={() => setOpenMobile(false)}
+            >
+              <X />
+            </Button>
+          ) : null}
         </div>
         <Button
           size={state === "collapsed" ? "icon-sm" : "lg"}

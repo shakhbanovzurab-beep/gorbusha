@@ -90,7 +90,11 @@ function LinkField({ editor, onDone }: { editor: Editor; onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="w-72 rounded-lg bg-popover p-1 shadow-md ring-1 ring-foreground/10">
+    <form
+      onSubmit={submit}
+      noValidate
+      className="w-72 max-w-[calc(100vw-2rem)] rounded-lg bg-popover p-1 shadow-md ring-1 ring-foreground/10"
+    >
       <InputGroup>
         <InputGroupInput
           ref={inputRef}

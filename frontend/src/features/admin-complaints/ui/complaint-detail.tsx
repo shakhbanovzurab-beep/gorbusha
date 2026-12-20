@@ -1,7 +1,8 @@
 "use client";
 
-import { ExternalLink, FileText, Flag, UserRound } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText, Flag, UserRound } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/lib/navigation";
 
@@ -37,12 +38,14 @@ export function ComplaintDetailView({
   error,
   onOpenComplaint,
   onChanged,
+  onBack,
 }: {
   detail: ComplaintDetail | undefined;
   loading: boolean;
   error: boolean;
   onOpenComplaint: (id: string) => void;
   onChanged: (next: ComplaintDetail) => void;
+  onBack: () => void;
 }) {
   if (loading || !detail) {
     return error ? (
@@ -58,11 +61,21 @@ export function ComplaintDetailView({
   const item = detail.complaint;
   return (
     <div className="flex min-h-0 flex-col overflow-y-auto">
-      <header className="flex flex-col gap-3 border-b p-5">
+      <header className="flex flex-col gap-3 border-b p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Flag className="size-5 text-muted-foreground" />
-            <h2 className="font-semibold text-xl">{item.reference}</h2>
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="-ms-2 shrink-0 md:hidden"
+              aria-label="К списку жалоб"
+              onClick={onBack}
+            >
+              <ArrowLeft />
+            </Button>
+            <Flag className="size-5 shrink-0 text-muted-foreground" />
+            <h2 className="break-all font-semibold text-lg sm:text-xl">{item.reference}</h2>
             <ComplaintStatusBadge status={item.status} />
           </div>
           <span className="text-muted-foreground text-sm">{moment(item.created_at)}</span>
@@ -72,7 +85,7 @@ export function ComplaintDetailView({
         </p>
       </header>
 
-      <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <section className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
             <div className="flex min-w-0 gap-2">

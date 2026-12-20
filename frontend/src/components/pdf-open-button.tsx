@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ContextMenuItem } from "@/components/ui/context-menu-items";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu-items";
 import { openPdfInNewTab } from "@/lib/open-pdf";
 
 function openPdf(load: () => Promise<Blob>, errorMessage: string): void {
@@ -60,5 +61,22 @@ export function PdfOpenMenuItem({
       <FileText />
       {label}
     </ContextMenuItem>
+  );
+}
+
+export function PdfOpenDropdownMenuItem({
+  load,
+  label,
+  errorMessage,
+}: {
+  load: () => Promise<Blob>;
+  label: string;
+  errorMessage: string;
+}) {
+  return (
+    <DropdownMenuItem onSelect={() => openPdf(load, errorMessage)}>
+      <FileText />
+      {label}
+    </DropdownMenuItem>
   );
 }

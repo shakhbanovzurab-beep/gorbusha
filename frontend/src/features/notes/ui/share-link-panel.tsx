@@ -92,7 +92,7 @@ export function ShareLinkPanel({ noteId }: { readonly noteId: string }) {
           {t("button")}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 gap-0 p-0">
+      <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0">
         {body}
       </PopoverContent>
     </Popover>

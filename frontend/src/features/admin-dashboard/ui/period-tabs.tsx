@@ -13,14 +13,14 @@ export function PeriodTabs({
   onChange: (period: DashboardPeriod) => void;
 }) {
   return (
-    <div className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5">
+    <div className="grid w-full grid-cols-2 gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5 sm:inline-flex sm:h-8 sm:w-auto sm:items-center">
       {DASHBOARD_PERIODS.map((period) => (
         <button
           key={period.key}
           type="button"
           onClick={() => onChange(period.key)}
           className={cn(
-            "h-full rounded-md px-3 text-sm transition-colors",
+            "h-8 rounded-md px-2.5 text-sm transition-colors sm:h-full sm:px-3",
             value === period.key
               ? "bg-background font-medium text-foreground shadow-xs"
               : "text-muted-foreground hover:text-foreground",

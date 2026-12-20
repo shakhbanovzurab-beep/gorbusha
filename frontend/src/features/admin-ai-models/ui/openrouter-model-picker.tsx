@@ -61,7 +61,10 @@ export function OpenRouterModelPicker({
           <ChevronsUpDown aria-hidden="true" className="opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-80 p-0">
+      <PopoverContent
+        align="start"
+        className="w-(--radix-popover-trigger-width) min-w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] p-0"
+      >
         <Command>
           <CommandInput placeholder="Поиск по названию или id" />
           <CommandList>

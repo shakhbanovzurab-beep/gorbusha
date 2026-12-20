@@ -94,9 +94,11 @@ export function SettingsDialog() {
       <DialogContent className="flex h-[min(44rem,88dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl md:flex-row">
         <nav
           aria-label={t("dialog.sectionsLabel")}
-          className="flex shrink-0 gap-1 overflow-x-auto border-b bg-muted/40 p-2 md:w-52 md:flex-col md:border-e md:border-b-0 md:p-3"
+          className="flex shrink-0 flex-col gap-0.5 border-b bg-muted/40 p-2 pe-10 md:w-52 md:border-e md:border-b-0 md:p-3 md:pe-3"
         >
-          <DialogTitle className="hidden px-2 pt-1 pb-3 font-medium text-lg md:block">{t("dialog.title")}</DialogTitle>
+          <DialogTitle className="sr-only px-2 pt-1 pb-3 font-medium text-lg md:not-sr-only md:block">
+            {t("dialog.title")}
+          </DialogTitle>
           {sections.map((item) => (
             <button
               key={item.id}
@@ -104,23 +106,23 @@ export function SettingsDialog() {
               aria-current={item.id === current.id ? "page" : undefined}
               onClick={() => open(item.id)}
               className={cn(
-                "flex shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                "flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                 item.id === current.id
                   ? "bg-background font-medium text-foreground shadow-xs"
                   : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
               )}
             >
               {item.icon ? <item.icon className="size-4 shrink-0" aria-hidden="true" /> : <LeoOrb />}
-              {t(`sections.${item.id}`)}
+              <span className="min-w-0 truncate">{t(`sections.${item.id}`)}</span>
             </button>
           ))}
         </nav>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="border-b px-6 py-4 pe-12">
-            <h2 className="font-medium text-lg">{t(`sections.${current.id}`)}</h2>
+          <div className="border-b px-4 py-3 pe-12 sm:px-6 sm:py-4">
+            <h2 className="font-medium text-base sm:text-lg">{t(`sections.${current.id}`)}</h2>
             <DialogDescription className="sr-only">{t("dialog.autosave")}</DialogDescription>
           </div>
-          <div data-settings-scroll className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <div data-settings-scroll className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
             <SectionBody key={current.id} section={current.id} />
           </div>
         </div>

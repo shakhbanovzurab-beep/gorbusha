@@ -34,7 +34,7 @@ function KeyRow({
 }) {
   const shown = item.scopes.slice(0, 3);
   return (
-    <li className="flex items-start gap-3 py-3">
+    <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:gap-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-medium text-sm">{item.name}</span>
@@ -64,7 +64,7 @@ function KeyRow({
           {` · ${item.requestCount.toLocaleString("ru-RU")} запросов`}
         </span>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
         {item.status === "active" ? (
           <>
             <Button
@@ -101,11 +101,11 @@ export function KeysTab({ account }: { account: ApiAccount }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <p className="text-muted-foreground text-sm">
           Ключ даёт внешнему сервису доступ только к выбранным правам. Секрет показывается один раз.
         </p>
-        <Button type="button" size="sm" className="shrink-0" onClick={() => setCreating(true)}>
+        <Button type="button" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => setCreating(true)}>
           <Plus data-icon="inline-start" />
           Создать ключ
         </Button>

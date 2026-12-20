@@ -71,7 +71,7 @@ function PersonalAssignee({
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0">
+      <PopoverContent align="start" className="w-72 max-w-[calc(100vw-2rem)] p-0">
         <Command>
           <CommandInput value={typed} onValueChange={setTyped} placeholder={t("assignee.placeholder")} />
           <CommandList>

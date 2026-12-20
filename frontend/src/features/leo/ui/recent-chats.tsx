@@ -28,7 +28,7 @@ export function RecentChats({ threads }: { readonly threads: LeoThreads }) {
       </Tooltip>
       <PopoverContent
         align="start"
-        className="flex max-h-96 w-72 flex-col gap-1 overflow-y-auto p-1"
+        className="flex max-h-96 w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-y-auto p-1"
         onEscapeKeyDown={(event) => {
           // Escape в поле названия отменяет только правку, меню остаётся открытым.
           if (event.target instanceof HTMLInputElement) event.preventDefault();

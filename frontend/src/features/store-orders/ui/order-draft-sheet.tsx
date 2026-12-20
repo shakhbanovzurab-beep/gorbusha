@@ -118,10 +118,7 @@ export function OrderDraftSheet({
 
   return (
     <Sheet open={order !== null} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="flex w-full flex-col gap-0 overflow-hidden p-0"
-        style={{ width: "min(92vw, 56rem)", maxWidth: "none" }}
-      >
+      <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 data-[side=right]:w-full data-[side=right]:sm:w-[min(92vw,56rem)] data-[side=right]:sm:max-w-none">
         <SheetHeader className="gap-2 border-b p-5 pe-12">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">

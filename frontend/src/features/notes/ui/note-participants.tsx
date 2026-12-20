@@ -48,7 +48,7 @@ export function NoteParticipants({ note }: { readonly note: MeetingPage }) {
             <span className="sr-only">{t("participants.count", { count: note.participantCount })}</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-80">
+        <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)]">
           <PopoverHeader>
             <PopoverTitle>{notes("fields.participants")}</PopoverTitle>
             <PopoverDescription>{t("participants.inMeeting", { count: note.participantCount })}</PopoverDescription>

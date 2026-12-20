@@ -6,9 +6,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { integer, money } from "@/features/store-portal/domain/format";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { selectionState } from "@/hooks/use-row-selection";
 
 import { PRODUCT_SOURCE_LABELS, type ProductRowAction, productKey, type StoreProduct } from "../domain/product";
+import { ProductsCards } from "./products-cards";
 
 const stockClass = (stock: number) => {
   if (stock < 0) return "font-medium text-destructive tabular-nums";
@@ -36,8 +38,23 @@ export function ProductsTable({
   onToggle: (product: StoreProduct, checked: boolean) => void;
   onToggleAll: (checked: boolean) => void;
 }) {
+  const mobile = useIsMobile();
   const allSelected = products.length > 0 && products.every((product) => selected.has(productKey(product)));
   const someSelected = products.some((product) => selected.has(productKey(product)));
+  if (mobile) {
+    return (
+      <ProductsCards
+        products={products}
+        selected={selected}
+        categories={categories}
+        onOpen={onOpen}
+        onDelete={onDelete}
+        onAction={onAction}
+        onToggle={onToggle}
+        onToggleAll={onToggleAll}
+      />
+    );
+  }
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
       <Table className="min-w-[940px]">

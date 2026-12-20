@@ -6,11 +6,13 @@ import { PdfOpenMenuItem } from "@/components/pdf-open-button";
 import { RowContextMenu } from "@/components/row-context-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { selectionState } from "@/hooks/use-row-selection";
 
 import { type Order, orderTotal, orderUnits } from "../domain/orders";
 import { loadOrderInvoice } from "../model/orders";
 import { OrderStatusBadge, PaymentBadge } from "./order-badges";
+import { OrdersCards } from "./orders-cards";
 import { createdShort, deliveryLabel, integer, itemsLabel, money } from "./orders-format";
 
 /** The incoming order queue: one row per shop order, opened in the side panel. */
@@ -29,8 +31,21 @@ export function OrdersTable({
   onToggle: (order: Order, checked: boolean) => void;
   onToggleAll: (checked: boolean) => void;
 }) {
+  const mobile = useIsMobile();
   const allSelected = orders.length > 0 && orders.every((order) => selected.has(order.id));
   const someSelected = orders.some((order) => selected.has(order.id));
+  if (mobile) {
+    return (
+      <OrdersCards
+        orders={orders}
+        selected={selected}
+        onOpen={onOpen}
+        onDelete={onDelete}
+        onToggle={onToggle}
+        onToggleAll={onToggleAll}
+      />
+    );
+  }
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
       <Table className="min-w-[1020px]">

@@ -47,6 +47,7 @@ export function ComplaintsScreen() {
           onTarget={setTarget}
           onQuery={setTyped}
           onSelect={setSelected}
+          className={selected !== null ? "max-md:hidden" : undefined}
         />
         <div className={`min-h-0 min-w-0 bg-muted/20 ${selected === null ? "max-md:hidden" : ""}`}>
           {selected === null ? (
@@ -68,6 +69,7 @@ export function ComplaintsScreen() {
               error={detail.isError}
               onOpenComplaint={setSelected}
               onChanged={changed}
+              onBack={() => setSelected(null)}
             />
           )}
         </div>

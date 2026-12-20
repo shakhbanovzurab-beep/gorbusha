@@ -24,16 +24,16 @@ export function LeoSection({ settings }: { settings: LeoSettings }) {
             type="single"
             variant="outline"
             size="sm"
-            spacing={0}
             value={settings.response_length}
             aria-label={t("length.title")}
+            className="max-w-full flex-wrap"
             onValueChange={(value) => {
               const length = RESPONSE_LENGTHS.find((l) => l === value);
               if (length) save({ response_length: length });
             }}
           >
             {RESPONSE_LENGTHS.map((length) => (
-              <ToggleGroupItem key={length} value={length} className="px-3">
+              <ToggleGroupItem key={length} value={length} className="px-2.5 sm:px-3">
                 {t(`length.options.${length}`)}
               </ToggleGroupItem>
             ))}

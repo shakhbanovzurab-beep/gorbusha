@@ -37,7 +37,7 @@ function QuoteButton({ message }: { message: ChatMessageRef }) {
           <bdi>{message.author_name}</bdi>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="flex w-80 flex-col gap-2 text-sm">
+      <PopoverContent align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 text-sm">
         <span className="text-muted-foreground text-xs">
           <bdi>{message.author_name}</bdi> · {format.dateTime(new Date(message.sent_at), "shortDateTime")}
         </span>

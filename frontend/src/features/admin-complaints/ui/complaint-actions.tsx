@@ -82,9 +82,9 @@ export function ComplaintActions({
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-2 rounded-lg border p-3">
         <h3 className="font-medium text-sm">Решение</h3>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <NativeSelect
-            className="w-48"
+            className="w-full sm:w-48"
             value={status}
             onChange={(event) => setStatus(event.target.value as ComplaintStatus)}
           >
@@ -94,7 +94,7 @@ export function ComplaintActions({
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <Button type="button" disabled={saving} onClick={saveStatus}>
+          <Button type="button" className="w-full sm:w-auto" disabled={saving} onClick={saveStatus}>
             Сменить статус
           </Button>
         </div>

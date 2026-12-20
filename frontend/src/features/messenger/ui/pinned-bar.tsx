@@ -88,7 +88,7 @@ export function PinnedBar({
             <List />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-80 p-1">
+        <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-1">
           <p className="px-2 py-1.5 font-medium text-muted-foreground text-xs">
             Закреплённые сообщения · {messages.length}
           </p>

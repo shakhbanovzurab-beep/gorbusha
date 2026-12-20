@@ -81,7 +81,7 @@ export function WhiteboardTools({
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-end gap-1.5 sm:gap-2">
       <span className="text-muted-foreground text-xs">{save}</span>
       <Button variant="outline" size="sm" disabled={busy} onClick={png}>
         <ImageIcon data-icon="inline-start" />

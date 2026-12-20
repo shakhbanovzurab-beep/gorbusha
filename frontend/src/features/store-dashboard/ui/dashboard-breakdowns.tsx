@@ -134,7 +134,7 @@ export function StoreDashboardBreakdowns({ report, widgets }: { report: Dashboar
   if (!shown.some(Boolean)) return null;
 
   return (
-    <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))]">
+    <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr))]">
       {widgets.products ? (
         <Card className="gap-3 p-5 shadow-xs">
           <h2 className="font-medium text-sm">Топ-10 продаваемых товаров</h2>

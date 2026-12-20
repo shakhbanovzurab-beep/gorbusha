@@ -20,7 +20,7 @@ export function CannedReplies({ firstName, onInsert }: { firstName: string; onIn
           <span className="max-sm:hidden">Шаблоны</span>
         </InputGroupButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" className="w-72">
+      <DropdownMenuContent align="start" side="top" className="w-72 max-w-[calc(100vw-2rem)]">
         <DropdownMenuLabel>Сохранённые ответы</DropdownMenuLabel>
         {state.status === "loading" ? <Skeleton className="m-1 h-16" /> : null}
         {state.status === "error" ? (

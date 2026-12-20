@@ -35,12 +35,10 @@ export function NoteMindMap({ root, title }: { readonly root: MindMapNode; reado
 
   return (
     <figure className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-xl border bg-muted/30">
+      <div className="rounded-xl border bg-muted/30">
         <svg
           viewBox={`${-MIND_MAP_PADDING} ${-MIND_MAP_PADDING} ${viewWidth} ${viewHeight}`}
-          width={viewWidth}
-          height={viewHeight}
-          className="mx-auto block max-w-none"
+          className="mx-auto block h-auto w-full max-w-full"
           role="img"
           aria-labelledby="mind-map-title"
         >

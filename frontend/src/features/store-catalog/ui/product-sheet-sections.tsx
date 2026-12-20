@@ -1,9 +1,6 @@
 import { MessageSquare } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { CatalogOffer } from "@/features/prices/domain/catalog";
 import { CATEGORY_LABELS, money, placeLabel, shortDate, stockLabel } from "@/features/products/ui/format";
 import { integer } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
@@ -83,90 +80,6 @@ export function ProductIdentity({ row }: { row: StoreProductRow }) {
         ))}
       </dl>
     </section>
-  );
-}
-
-/** All offers of the product, cheapest first; the row the sheet was opened from stays marked. */
-export function ProductOffersTable({
-  details,
-  markup,
-  selectedId,
-}: {
-  details: ProductDetails;
-  markup: StoreMarkup;
-  selectedId: string;
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-medium text-sm">Все предложения</h3>
-        <span className="text-muted-foreground text-xs">отсортированы по цене</span>
-      </div>
-      <Table className="min-w-[760px]">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="px-3 text-start">Поставщик</TableHead>
-            <TableHead className="px-3 text-start">Страна</TableHead>
-            <TableHead className="px-3 text-start">Артикул</TableHead>
-            <TableHead className="px-3 text-end">Закупка</TableHead>
-            <TableHead className="px-3 text-end">Продажа</TableHead>
-            <TableHead className="px-3 text-end">Остаток</TableHead>
-            <TableHead className="px-3 text-start">Обновлено</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {details.offers.map((offer) => (
-            <OfferRow
-              key={offer.id}
-              offer={offer}
-              sale={priceWithMarkup(offer.price, markup)}
-              selected={offer.id === selectedId}
-              cheapest={offer.price === details.minPrice}
-            />
-          ))}
-        </TableBody>
-      </Table>
-    </section>
-  );
-}
-
-function OfferRow({
-  offer,
-  sale,
-  selected,
-  cheapest,
-}: {
-  offer: CatalogOffer;
-  sale: number;
-  selected: boolean;
-  cheapest: boolean;
-}) {
-  return (
-    <TableRow className={selected ? "bg-emerald-500/5" : undefined}>
-      <TableCell className="px-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="max-w-56 truncate font-medium" title={offer.supplierName}>
-            {offer.supplierName}
-          </span>
-          {selected ? (
-            <Badge variant="secondary" className="font-normal">
-              Выбрано
-            </Badge>
-          ) : null}
-          {cheapest && !selected ? (
-            <Badge variant="outline" className="font-normal">
-              Минимум
-            </Badge>
-          ) : null}
-        </div>
-      </TableCell>
-      <TableCell className="px-3">{placeLabel(offer)}</TableCell>
-      <TableCell className="px-3 font-mono text-muted-foreground text-xs">{offer.sku ?? "—"}</TableCell>
-      <TableCell className="px-3 text-end font-medium tabular-nums">{money(offer.price)}</TableCell>
-      <TableCell className="px-3 text-end font-medium tabular-nums">{money(sale)}</TableCell>
-      <TableCell className="px-3 text-end text-muted-foreground">{stockLabel(offer.stock)}</TableCell>
-      <TableCell className="whitespace-nowrap px-3 text-muted-foreground">{shortDate(offer.uploadedAt)}</TableCell>
-    </TableRow>
   );
 }
 

@@ -14,6 +14,7 @@
 /* Motion that tw-animate-css does not have */
 @import "../styles/motion.css";
 @import "../styles/mail-editor.css";
+@import "../styles/responsive.css";
 
 @custom-variant dark (&:is(.dark *));
 

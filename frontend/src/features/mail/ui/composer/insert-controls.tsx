@@ -41,7 +41,7 @@ export function InsertControls({ editor }: { editor: Editor }) {
             <Link2 />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-80 p-1">
+        <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-1">
           <form onSubmit={link} noValidate>
             <InputGroup>
               <InputGroupInput

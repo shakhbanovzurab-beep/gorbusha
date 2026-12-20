@@ -22,19 +22,17 @@ export function PlatformPromptsTabs() {
   } = usePlatformPrompts();
 
   return (
-    <Tabs defaultValue="system" className="flex flex-col gap-4">
-      <div className="overflow-x-auto">
-        <TabsList variant="line" className="w-full min-w-max justify-start border-b">
-          {TABS.map((tab) => (
-            <TabsTrigger key={tab.id} value={tab.id} className="flex-none px-3">
-              {tab.label}
-              {tab.id === "versions" ? (
-                <span className="text-muted-foreground text-xs tabular-nums">{published?.number ?? 0}</span>
-              ) : null}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
+    <Tabs defaultValue="system" className="flex min-w-0 flex-col gap-4">
+      <TabsList variant="line" className="h-auto w-full flex-wrap justify-start gap-x-1 border-b">
+        {TABS.map((tab) => (
+          <TabsTrigger key={tab.id} value={tab.id} className="min-h-8 flex-none px-2.5 sm:px-3">
+            {tab.label}
+            {tab.id === "versions" ? (
+              <span className="text-muted-foreground text-xs tabular-nums">{published?.number ?? 0}</span>
+            ) : null}
+          </TabsTrigger>
+        ))}
+      </TabsList>
       {TABS.map(({ id, panel: Panel }) => (
         <TabsContent key={id} value={id}>
           {/* Новая ревизия (публикация, откат) пересоздаёт панель, чтобы поля со своим текстом начались заново. */}

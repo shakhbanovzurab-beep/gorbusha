@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 import type { LiveKitNode } from "../domain/contract";
 import { formatInteger, formatPercent, NO_DATA } from "../domain/format";
@@ -29,6 +30,7 @@ function LoadMeter({ value, label }: { value: number | null; label: string }) {
 }
 
 export function NodesCard({ nodes }: { nodes: LiveKitNode[] }) {
+  const mobile = useIsMobile();
   return (
     <Card>
       <CardHeader>
@@ -40,6 +42,35 @@ export function NodesCard({ nodes }: { nodes: LiveKitNode[] }) {
           <p className="py-6 text-center text-muted-foreground text-sm">
             Нет данных: Prometheus не ответил или ещё не опрашивает LiveKit.
           </p>
+        ) : mobile ? (
+          <ul className="flex flex-col gap-2">
+            {nodes.map((node) => (
+              <li key={node.id} className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 break-all font-mono text-xs">{node.id}</span>
+                  <NodeStateBadge state={node.state} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-muted-foreground">ЦП</span>
+                    <LoadMeter value={node.cpu_percent} label={`Загрузка ЦП узла ${node.id}`} />
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-muted-foreground">Память</span>
+                    <LoadMeter value={node.memory_percent} label={`Память узла ${node.id}`} />
+                  </div>
+                </div>
+                <div className="flex gap-4 border-t pt-2 text-xs">
+                  <span>
+                    Комнаты: <b className="tabular-nums">{formatInteger(node.rooms)}</b>
+                  </span>
+                  <span>
+                    Участники: <b className="tabular-nums">{formatInteger(node.participants)}</b>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : (
           <Table>
             <TableHeader>

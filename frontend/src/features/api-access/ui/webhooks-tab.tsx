@@ -46,7 +46,7 @@ function WebhookRow({
 
   return (
     <li className="flex flex-col gap-2 py-3">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <Button
           type="button"
           variant="ghost"
@@ -73,7 +73,7 @@ function WebhookRow({
             {endpoint.failureCount > 0 ? ` · ошибок: ${endpoint.failureCount}` : ""}
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
           <Switch
             checked={endpoint.enabled}
             aria-label={endpoint.enabled ? "Приостановить вебхук" : "Включить вебхук"}
@@ -95,7 +95,7 @@ function WebhookRow({
         </div>
       </div>
       {expanded ? (
-        <div className="ps-9">
+        <div className="ps-0 sm:ps-9">
           <WebhookDeliveries account={account} endpointId={endpoint.id} />
         </div>
       ) : null}
@@ -114,11 +114,11 @@ export function WebhooksTab({ account }: { account: ApiAccount }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <p className="text-muted-foreground text-sm">
           Платформа сама сообщает об изменениях: JSON, подпись и до трёх повторов при ошибке.
         </p>
-        <Button type="button" size="sm" className="shrink-0" onClick={() => setAdding(true)}>
+        <Button type="button" size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => setAdding(true)}>
           <Plus data-icon="inline-start" />
           Добавить
         </Button>

@@ -91,7 +91,7 @@ function CompareBody({ initialLeft, initialRight }: { initialLeft: Side; initial
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {picker(`${ids}-left`, "Было", left, setLeft)}
         {picker(`${ids}-right`, "Стало", right, setRight)}
       </div>
@@ -101,7 +101,7 @@ function CompareBody({ initialLeft, initialRight }: { initialLeft: Side; initial
           Только изменения
         </FieldLabel>
       </Field>
-      <div className="max-h-[60vh] overflow-auto rounded-lg border">
+      <div className="max-h-[50dvh] overflow-auto overscroll-contain rounded-lg border sm:max-h-[60vh]">
         <SideDiff left={left} right={right} changesOnly={changesOnly} />
       </div>
     </>

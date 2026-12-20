@@ -35,8 +35,8 @@ export function OrdersToolbar({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-56 flex-1">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative w-full sm:min-w-56 sm:flex-1">
           <Search
             className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -51,7 +51,7 @@ export function OrdersToolbar({
           />
         </div>
 
-        <div className="flex h-8 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-muted/50 p-0.5 dark:border-input">
+        <div className="flex flex-wrap gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5 dark:border-input">
           {ORDER_FILTERS.map((option) => (
             <button
               key={option.key}
@@ -59,8 +59,8 @@ export function OrdersToolbar({
               onClick={() => onFilterChange(option.key)}
               className={
                 filter === option.key
-                  ? "flex h-full shrink-0 items-center gap-1.5 rounded-md bg-background px-3 font-medium text-sm shadow-xs"
-                  : "flex h-full shrink-0 items-center gap-1.5 rounded-md px-3 text-muted-foreground text-sm hover:text-foreground"
+                  ? "flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-background px-2.5 font-medium text-sm shadow-xs sm:px-3"
+                  : "flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-muted-foreground text-sm hover:text-foreground sm:px-3"
               }
             >
               {option.label}
@@ -70,7 +70,7 @@ export function OrdersToolbar({
         </div>
 
         <Select value={store ?? "all"} onValueChange={(value) => onStoreChange(value === "all" ? null : value)}>
-          <SelectTrigger className="w-44" aria-label="Магазин">
+          <SelectTrigger className="w-full sm:w-44" aria-label="Магазин">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -89,6 +89,7 @@ export function OrdersToolbar({
           <Button
             type="button"
             variant="ghost"
+            className="w-full sm:w-auto"
             onClick={() => {
               onQueryChange("");
               onFilterChange("all");

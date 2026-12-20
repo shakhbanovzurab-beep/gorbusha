@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { Flag, Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ export function ComplaintList({
   onTarget,
   onQuery,
   onSelect,
+  className,
 }: {
   page: ComplaintPage | undefined;
   loading: boolean;
@@ -36,9 +38,10 @@ export function ComplaintList({
   onTarget: (value: TargetFilter) => void;
   onQuery: (value: string) => void;
   onSelect: (id: string) => void;
+  className?: string;
 }) {
   return (
-    <section className="flex min-h-0 flex-col border-r">
+    <section className={cn("flex min-h-0 flex-col border-r", className)}>
       <header className="flex flex-col gap-3 border-b p-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-semibold">Жалобы</h2>

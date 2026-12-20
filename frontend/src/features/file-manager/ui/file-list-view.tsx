@@ -50,7 +50,7 @@ function FileRow({ file, folderName }: { file: FileItem; folderName: string | nu
             <span ref={handleRef} data-drag-handle className="cursor-grab active:cursor-grabbing">
               <FileIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </span>
-            <span className="max-w-72 truncate font-medium" dir="auto">
+            <span className="min-w-0 max-w-[min(18rem,50vw)] truncate font-medium" dir="auto">
               {file.name}
             </span>
             <FileBadges file={file} folderName={folderName} className="hidden items-center gap-1.5 lg:flex" />
@@ -113,7 +113,9 @@ function FolderRow({ folder, view }: { folder: FileFolder; view: FileManagerView
                 className={cn("size-5 shrink-0", isDropTarget ? "text-primary" : "text-muted-foreground")}
                 aria-hidden="true"
               />
-              <span className="max-w-72 truncate font-medium hover:underline">{folder.name}</span>
+              <span className="min-w-0 max-w-[min(18rem,50vw)] truncate font-medium hover:underline">
+                {folder.name}
+              </span>
             </Link>
             <span className="hidden text-muted-foreground text-xs sm:inline">
               {t("folders.fileCount", { count: stats.count })}

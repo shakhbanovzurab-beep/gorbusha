@@ -102,7 +102,7 @@ export function ProductSheet({
 
   return (
     <Sheet open={product !== null} onOpenChange={onOpenChange}>
-      <SheetContent>
+      <SheetContent className="w-full gap-0 p-0 sm:max-w-lg">
         <form onSubmit={save} className="flex h-full flex-col">
           <SheetHeader>
             <SheetTitle>{product.name}</SheetTitle>
@@ -150,7 +150,7 @@ export function ProductSheet({
             />
           </div>
 
-          <SheetFooter className="flex-row justify-between gap-2 border-t">
+          <SheetFooter className="flex-row flex-wrap justify-between gap-2 border-t">
             <Button
               type="button"
               variant="ghost"

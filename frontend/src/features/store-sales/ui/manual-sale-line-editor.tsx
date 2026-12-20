@@ -84,8 +84,8 @@ export function ManualSaleLineEditor({
           />
         </div>
       </div>
-      <div className="flex items-end justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex min-w-32 flex-1 flex-col gap-1.5 max-sm:basis-full">
           <Label htmlFor="manual-sale-cost">Закупка</Label>
           <Input
             id="manual-sale-cost"
@@ -93,10 +93,10 @@ export function ManualSaleLineEditor({
             min={0}
             value={line.cost}
             onChange={(event) => onChange({ ...line, cost: Math.max(0, Number(event.target.value) || 0) })}
-            className="w-32"
+            className="w-full sm:w-32"
           />
         </div>
-        <Button type="button" variant="outline" onClick={onAdd}>
+        <Button type="button" variant="outline" className="max-sm:w-full" onClick={onAdd}>
           <Plus />
           Добавить позицию
         </Button>

@@ -14,8 +14,9 @@ import type { StoreMarkup } from "../domain/markup";
 import { priceWithMarkup } from "../domain/markup";
 import { productDetailsOf } from "../model/product-details";
 import { availableForOrder, type StoreProductRow } from "../model/products";
+import { ProductOffersTable } from "./product-offers-list";
 import { rowToOrderItem } from "./product-order";
-import { ProductIdentity, ProductOffersTable, ProductSummary, ProductSuppliers } from "./product-sheet-sections";
+import { ProductIdentity, ProductSummary, ProductSuppliers } from "./product-sheet-sections";
 
 /** One product in a side sheet: every supplier's offer, the full identity and adding it to a purchase order. */
 export function ProductSheet({

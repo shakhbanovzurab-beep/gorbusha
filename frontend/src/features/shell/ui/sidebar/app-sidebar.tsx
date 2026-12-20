@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import { useTranslations } from "use-intl";
 
 import { useDirection } from "@/components/ui/direction";
+import { useSidebar } from "@/components/ui/sidebar";
 import { Sidebar } from "@/components/ui/sidebar-panel";
 import { SidebarContent, SidebarFooter, SidebarHeader } from "@/components/ui/sidebar-sections";
 import { AdminMenu } from "@/features/admin-sign-in/ui/admin-menu";
@@ -96,10 +97,17 @@ export function AppSidebar({ panel, ...props }: React.ComponentProps<typeof Side
   const { counts, ready } = useNavigationCounts(panel);
   useNotificationSound(counts, panel, ready);
   const synced = useSidebarPreferences();
+  const { setOpenMobile } = useSidebar();
+  const pathname = usePathname();
   const variant = synced ? synced.variant : props.variant;
   const collapsible = synced ? synced.collapsible : props.collapsible;
   // The sidebar sits where reading starts: on the right in a right-to-left language.
   const side = useDirection() === "rtl" ? "right" : "left";
+
+  // На телефоне и планшете меню закрывается само после перехода на выбранный экран.
+  useEffect(() => {
+    if (pathname) setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
 
   let content = (
     <SidebarParts

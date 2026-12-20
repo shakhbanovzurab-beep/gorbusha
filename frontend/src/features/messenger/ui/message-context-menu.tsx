@@ -28,7 +28,7 @@ export function MessageContextMenu({
 
   return (
     <ContextMenuContent className="w-64 p-1.5">
-      <div className="flex items-center gap-0.5 border-b p-1 pb-1.5">
+      <div className="flex flex-wrap items-center gap-0.5 border-b p-1 pb-1.5">
         {QUICK.map((emoji) => (
           <button
             key={emoji}

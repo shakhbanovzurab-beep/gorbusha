@@ -66,7 +66,7 @@ export function EnhancedTab({ active, open, onOpenChange, children }: EnhancedTa
       </PopoverAnchor>
       <PopoverContent
         align="start"
-        className="w-72 p-0"
+        className="w-72 max-w-[calc(100vw-2rem)] p-0"
         aria-label={templateWords("menu.label")}
         onInteractOutside={keepOpenOnTab}
         onCloseAutoFocus={(event) => {

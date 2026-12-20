@@ -81,13 +81,13 @@ export function MemorySummaryDialog({ open, onClose }: { open: boolean; onClose:
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="flex h-[min(46rem,90dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
-        <div className="flex items-center gap-3 border-b px-6 py-4 pe-12">
+        <div className="flex flex-wrap items-center gap-3 border-b px-4 py-4 pe-12 sm:px-6">
           <DialogTitle>{t("summary.title")}</DialogTitle>
           {summary?.updated_at ? <UpdatedAgo at={summary.updated_at} /> : null}
           {summary ? <SummaryMenu summary={summary} /> : null}
           <DialogDescription className="sr-only">{t("summary.dialogDescription")}</DialogDescription>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           <SectionState state={state} onRetry={() => void summaryResource.refresh()}>
             {(data) => <MemorySummaryBody summary={data} onSuggest={setDraft} />}
           </SectionState>

@@ -25,7 +25,7 @@ export function NotesToolbar(folderProps: NotesToolbarProps) {
   const { view, activeFolderId } = folderProps;
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
       <FolderPills {...folderProps} />
       <div className="flex shrink-0 items-center gap-2">
         <ToggleGroup

@@ -81,11 +81,11 @@ export function MemoryFactsDialog({ open, onClose }: { open: boolean; onClose: (
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="flex h-[min(46rem,90dvh)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-        <div className="flex flex-col gap-1 border-b px-6 py-4 pe-12">
+        <div className="flex flex-col gap-1 border-b px-4 py-4 pe-12 sm:px-6">
           <DialogTitle>{t("dialog.title")}</DialogTitle>
           <DialogDescription>{t("dialog.description")}</DialogDescription>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           {state.status === "loading" ? <Skeleton className="h-64 rounded-xl" /> : null}
           {state.status === "error" ? (
             <LoadError title={t("failed.load")} message={state.message} onRetry={() => void factsResource.refresh()} />
@@ -93,7 +93,7 @@ export function MemoryFactsDialog({ open, onClose }: { open: boolean; onClose: (
           {state.status === "ready" ? <FactsBody page={state.data} words={words} /> : null}
         </div>
         {total > 0 || forgotten ? (
-          <div className="flex items-center justify-between gap-3 border-t px-6 py-3">
+          <div className="flex items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
             {/* Отмена — здесь, а не в тосте: модальное окно делает тосты недоступными. */}
             <span role="status" className="min-w-0 truncate text-muted-foreground text-sm tabular-nums">
               {forgotten ? t("forgotten") : t("dialog.count", { count: total })}

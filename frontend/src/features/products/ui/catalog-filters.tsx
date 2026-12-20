@@ -37,7 +37,7 @@ export function CatalogFiltersPanel({ filters, onChange, onReset }: CatalogFilte
   const selectedCategories = new Set(filters.categories);
 
   return (
-    <div className="flex max-h-[70vh] w-80 flex-col gap-4 overflow-y-auto p-4">
+    <div className="flex max-h-[min(70vh,calc(100dvh-6rem))] w-[min(20rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto overscroll-contain p-4">
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs">Прайс</Label>
         <Select
@@ -64,13 +64,14 @@ export function CatalogFiltersPanel({ filters, onChange, onReset }: CatalogFilte
         <Label className="text-xs">Категория</Label>
         <div className="grid grid-cols-2 gap-1">
           {CATEGORIES.map((category) => (
-            <label key={category} className="flex items-center gap-2 text-sm">
+            <span key={category} className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={selectedCategories.has(category)}
                 onCheckedChange={() => onChange({ ...filters, categories: toggle(filters.categories, category) })}
+                aria-label={CATEGORY_LABELS[category]}
               />
               {CATEGORY_LABELS[category]}
-            </label>
+            </span>
           ))}
         </div>
       </div>

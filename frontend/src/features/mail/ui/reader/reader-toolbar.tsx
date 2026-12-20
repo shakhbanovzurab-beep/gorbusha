@@ -29,7 +29,7 @@ export function ReaderToolbar({ message }: { message: MailDetail }) {
   const inSpamOrTrash = message.folder_role === "spam" || message.folder_role === "trash";
 
   return (
-    <div className="flex items-center gap-1 border-b px-2 py-1.5">
+    <div className="flex flex-wrap items-center gap-1 border-b px-2 py-1.5">
       <Button
         variant="ghost"
         size="icon-sm"

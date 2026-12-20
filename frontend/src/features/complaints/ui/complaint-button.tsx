@@ -2,11 +2,18 @@
 
 import { useRef, useState } from "react";
 
-import { FileText, Flag, Paperclip, X } from "lucide-react";
+import { Flag, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,14 +21,8 @@ import { apiErrorDescription } from "@/lib/api/error-description";
 
 import { COMPLAINT_REASONS, type ComplaintReason } from "../domain/reason";
 import { submitComplaint } from "../model/submit-complaint";
-
-const MAX_FILES = 5;
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
-
-const human = (bytes: number) =>
-  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} МБ` : `${Math.max(1, Math.ceil(bytes / 1024))} КБ`;
-const totalOf = (files: File[]) => files.reduce((sum, file) => sum + file.size, 0);
+import { human, MAX_FILE_BYTES, MAX_FILES, MAX_TOTAL_BYTES, totalOf } from "./complaint-files";
+import { ComplaintFilesList } from "./complaint-files-list";
 
 /** The «Пожаловаться» button and its form for one supplier or store. */
 export function ComplaintButton({
@@ -48,7 +49,12 @@ export function ComplaintButton({
   const add = (list: FileList | null) => {
     const next = [...files];
     for (const file of Array.from(list ?? [])) {
-      if (next.some((item) => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) continue;
+      if (
+        next.some(
+          (item) => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified,
+        )
+      )
+        continue;
       if (next.length >= MAX_FILES) {
         toast.error(`Можно приложить не больше ${MAX_FILES} файлов.`);
         break;
@@ -130,7 +136,7 @@ export function ComplaintButton({
               />
             </div>
             <div className="flex flex-col gap-2 rounded-lg border border-dashed p-3">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <Label>Доказательства</Label>
                   <p className="text-muted-foreground text-xs">
@@ -150,31 +156,11 @@ export function ComplaintButton({
                   onChange={(event) => add(event.target.files)}
                 />
               </div>
-              {files.length > 0 ? (
-                <ul className="flex flex-col gap-1.5">
-                  {files.map((file) => (
-                    <li key={`${file.name}-${file.size}-${file.lastModified}`} className="flex items-center gap-2 rounded-md bg-muted/60 px-2.5 py-1.5 text-sm">
-                      <FileText className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 flex-1 truncate" dir="auto">{file.name}</span>
-                      <span className="shrink-0 text-muted-foreground text-xs tabular-nums">{human(file.size)}</span>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Убрать ${file.name}`}
-                        onClick={() => setFiles((current) => current.filter((item) => item !== file))}
-                      >
-                        <X />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {files.length > 0 ? (
-                <p className="text-muted-foreground text-xs tabular-nums">
-                  {files.length} из {MAX_FILES} · {human(total)}
-                </p>
-              ) : null}
+              <ComplaintFilesList
+                files={files}
+                total={total}
+                onRemove={(file) => setFiles((current) => current.filter((item) => item !== file))}
+              />
             </div>
           </div>
           <DialogFooter>

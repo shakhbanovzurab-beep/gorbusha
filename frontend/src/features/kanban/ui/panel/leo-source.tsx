@@ -34,7 +34,7 @@ export function LeoSource({ source }: { source: TaskSource }) {
           {t("leo.filled")}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="flex w-80 flex-col gap-3 text-sm">
+      <PopoverContent align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 text-sm">
         {meeting ? (
           <p>
             {t("leo.from", {

@@ -46,7 +46,7 @@ export function SelectionBar() {
         {t("selection.selected", { count: String(selected.size) })}
       </span>
 
-      <div className="ms-auto flex items-center gap-2">
+      <div className="ms-auto flex flex-wrap items-center gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" disabled={selectedFiles.length === 0}>

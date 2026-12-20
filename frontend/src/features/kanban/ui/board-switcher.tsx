@@ -74,7 +74,7 @@ export function BoardSwitcher({
           <ChevronsUpDown className="text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-72">
+      <DropdownMenuContent align="start" className="w-72 max-w-[calc(100vw-2rem)]">
         <DropdownMenuLabel className="text-muted-foreground text-xs">{t("switcher.boards")}</DropdownMenuLabel>
         <DropdownMenuGroup>
           <BoardItems boards={appBoards} current={current} />

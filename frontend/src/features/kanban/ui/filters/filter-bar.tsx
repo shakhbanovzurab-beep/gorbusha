@@ -41,7 +41,7 @@ export function FilterBar() {
       aria-label={t("label")}
       // Поля вокруг — чтобы рамка фокуса чипов не обрезалась прокруткой; затухающий край говорит, что дальше ещё
       // фильтры, а колесо мыши листает строку вбок.
-      className="scroll-fade-x scrollbar-none -m-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto p-1"
+      className="scroll-fade-x scrollbar-none -m-1 flex min-w-0 flex-1 flex-wrap items-center gap-2 p-1 lg:flex-nowrap lg:overflow-x-auto"
       onWheel={(event) => {
         const row = event.currentTarget;
         if (event.deltaX === 0 && row.scrollWidth > row.clientWidth) row.scrollLeft += event.deltaY;

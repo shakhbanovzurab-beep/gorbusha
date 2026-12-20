@@ -39,17 +39,19 @@ export function SpendCard({ spend }: { spend: UserCard["spend"] }) {
   );
 }
 
-/** Карточка с таблицей журнала; без строк — только строка о том, что их нет. */
+/** Карточка с журналом: таблица на широком экране, карточки на узком. */
 function ActivityCard({
   title,
   description,
   columns,
   rows,
+  mobile,
 }: {
   title: string;
   description: string;
   columns: readonly string[];
   rows: ReactNode[];
+  mobile: ReactNode;
 }) {
   return (
     <Card>
@@ -58,22 +60,38 @@ function ActivityCard({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       {rows.length ? (
-        <CardContent className="px-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {columns.map((column) => (
-                  <TableHead key={column} className="first:ps-6 last:pe-6">
-                    {column}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>{rows}</TableBody>
-          </Table>
-        </CardContent>
+        <>
+          <CardContent className="flex flex-col gap-2 md:hidden">{mobile}</CardContent>
+          <CardContent className="hidden px-0 md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {columns.map((column) => (
+                    <TableHead key={column} className="first:ps-6 last:pe-6">
+                      {column}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>{rows}</TableBody>
+            </Table>
+          </CardContent>
+        </>
       ) : null}
     </Card>
+  );
+}
+
+function MobileFacts({ items }: { items: { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+      {items.map((item) => (
+        <div key={item.label} className="flex min-w-0 flex-col gap-0.5">
+          <dt className="text-muted-foreground">{item.label}</dt>
+          <dd className="min-w-0 break-words tabular-nums">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -85,6 +103,20 @@ export function SessionsCard({ sessions }: { sessions: UserCard["sessions"] }) {
       title="Сессии"
       description={sessions.length ? "Открытые сейчас, последние сверху." : "Открытых сессий нет."}
       columns={["Устройство", "Адрес", "Открыта", "Последнее использование"]}
+      mobile={sessions.map((session) => (
+        <div key={session.id} className="rounded-lg border p-3">
+          <p className="mb-2 truncate font-medium text-sm" title={session.device_label ?? undefined}>
+            {deviceName(session.device_label) ?? clientLabel(session.client_kind)}
+          </p>
+          <MobileFacts
+            items={[
+              { label: "Адрес", value: <span className="font-mono">{session.ip ?? "—"}</span> },
+              { label: "Открыта", value: formatDateTime(session.created_at, shown) },
+              { label: "Последнее использование", value: formatDateTime(session.last_used_at, shown) },
+            ]}
+          />
+        </div>
+      ))}
       rows={sessions.map((session) => (
         <TableRow key={session.id}>
           <TableCell className="max-w-64 truncate ps-6" title={session.device_label ?? undefined}>
@@ -107,6 +139,18 @@ export function SignInsCard({ signIns }: { signIns: UserCard["sign_ins"] }) {
       title="Последние входы"
       description={signIns.length ? "Попытки входа, последние сверху." : "Попыток входа не было."}
       columns={["Когда", "Итог", "Откуда", "Адрес"]}
+      mobile={signIns.map((attempt) => (
+        <div key={`${attempt.created_at}-${attempt.outcome}`} className="rounded-lg border p-3">
+          <p className="mb-2 font-medium text-sm tabular-nums">{formatDateTime(attempt.created_at, shown)}</p>
+          <MobileFacts
+            items={[
+              { label: "Итог", value: outcomeLabel(attempt.outcome) },
+              { label: "Откуда", value: clientLabel(attempt.client_kind) },
+              { label: "Адрес", value: <span className="font-mono">{attempt.ip ?? "—"}</span> },
+            ]}
+          />
+        </div>
+      ))}
       rows={signIns.map((attempt) => (
         <TableRow key={`${attempt.created_at}-${attempt.outcome}`}>
           <TableCell className="ps-6 tabular-nums">{formatDateTime(attempt.created_at, shown)}</TableCell>

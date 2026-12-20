@@ -56,7 +56,7 @@ export function ProductsToolbar({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
-        <div className="relative min-w-0 grow basis-full md:basis-56 xl:basis-0">
+        <div className="relative min-w-0 grow basis-full md:basis-64 xl:basis-0">
           <Search
             className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"

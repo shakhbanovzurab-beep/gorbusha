@@ -43,8 +43,8 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
           <Smile className="size-5" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="w-[22rem] overflow-hidden p-0">
-        <div className="flex items-center gap-0.5 overflow-x-auto border-b p-1.5">
+      <PopoverContent side="top" align="end" className="w-[min(22rem,calc(100vw-1rem))] overflow-hidden p-0">
+        <div className="flex flex-wrap items-center gap-0.5 border-b p-1.5">
           {EMOJI_GROUPS.map((group) => (
             <button
               key={group.key}

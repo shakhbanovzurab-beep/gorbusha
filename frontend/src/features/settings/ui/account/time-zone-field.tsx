@@ -49,7 +49,7 @@ export function TimeZoneField({ id, me }: { id: string; me: Me }) {
           <ChevronsUpDown className="opacity-50" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0" aria-label={t("profile.timeZone")}>
+      <PopoverContent align="end" className="w-[min(20rem,calc(100vw-2rem))] p-0" aria-label={t("profile.timeZone")}>
         <TimeZoneList fixed={fixed} onChoose={choose} />
       </PopoverContent>
     </Popover>
