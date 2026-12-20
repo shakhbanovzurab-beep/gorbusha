@@ -184,5 +184,15 @@
       "end": "Ende",
       "days": "Tage"
     }
+  },
+  "clarification": {
+    "label": "Rückfrage",
+    "answer": "Deine Antwort",
+    "placeholder": "Antwort eingeben",
+    "submit": "Antwort senden",
+    "sending": "Wird gesendet…",
+    "answered": "Beantwortet",
+    "expired": "Diese Frage ist abgelaufen.",
+    "failed": "Deine Antwort konnte nicht gesendet werden. Versuche es noch einmal."
   }
 }

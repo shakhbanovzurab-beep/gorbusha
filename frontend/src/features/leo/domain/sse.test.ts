@@ -74,6 +74,36 @@ describe("the stream of a turn", () => {
     expect(built.content).toBe("Готово.");
   });
 
+  it("keeps a clarifying question on the paused answer", () => {
+    const clarification = {
+      id: "c1",
+      run_id: "r",
+      thread_id: "t",
+      question: "Which categories?",
+      options: ["My products", "Catalogue"],
+      allow_free_text: true,
+      status: "proposed" as const,
+      answer: null,
+      created_at: "2026-12-20T10:00:00Z",
+      expires_at: "2026-12-20T11:00:00Z",
+      answered_at: null,
+    };
+    const events: RunEvent[] = [
+      { kind: "clarification.requested", data: { clarification } },
+      { kind: "run.paused", data: { clarification_id: "c1" } },
+    ];
+
+    const built = events.reduce((message, event) => applyRunEvent(message, event), reply);
+
+    expect(built.clarification).toEqual(clarification);
+    expect(built.status).toBe("done");
+    expect(runEventOf({ event: "clarification.requested", id: "2", data: "{}" })).toEqual({
+      kind: "clarification.requested",
+      data: {},
+      seq: 2,
+    });
+  });
+
   it("closes a stopped reply with its running steps stopped", () => {
     const running = applyRunEvent(reply, { kind: "step.started", data: { id: "s", activity: "tasks.search" } });
     const stopped = applyRunEvent(running, {

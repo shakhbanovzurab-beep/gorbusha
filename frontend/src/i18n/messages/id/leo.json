@@ -184,5 +184,15 @@
       "end": "selesai",
       "days": "hari"
     }
+  },
+  "clarification": {
+    "label": "Pertanyaan klarifikasi",
+    "answer": "Jawaban Anda",
+    "placeholder": "Ketik jawaban Anda",
+    "submit": "Kirim jawaban",
+    "sending": "Mengirim…",
+    "answered": "Dijawab",
+    "expired": "Pertanyaan ini telah kedaluwarsa.",
+    "failed": "Tidak dapat mengirim jawaban Anda. Coba lagi."
   }
 }

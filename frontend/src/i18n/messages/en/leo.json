@@ -184,5 +184,15 @@
       "end": "end",
       "days": "days"
     }
+  },
+  "clarification": {
+    "label": "Clarifying question",
+    "answer": "Your answer",
+    "placeholder": "Type your answer",
+    "submit": "Send answer",
+    "sending": "Sending…",
+    "answered": "Answered",
+    "expired": "This question has expired.",
+    "failed": "Couldn’t send your answer. Try again."
   }
 }

@@ -184,5 +184,15 @@
       "end": "종료",
       "days": "일"
     }
+  },
+  "clarification": {
+    "label": "확인 질문",
+    "answer": "답변",
+    "placeholder": "답변을 입력하세요",
+    "submit": "답변 보내기",
+    "sending": "보내는 중…",
+    "answered": "답변 완료",
+    "expired": "이 질문은 만료되었습니다.",
+    "failed": "답변을 보내지 못했습니다. 다시 시도하세요."
   }
 }

@@ -184,5 +184,15 @@
       "end": "kết thúc",
       "days": "ngày"
     }
+  },
+  "clarification": {
+    "label": "Câu hỏi làm rõ",
+    "answer": "Câu trả lời của bạn",
+    "placeholder": "Nhập câu trả lời",
+    "submit": "Gửi câu trả lời",
+    "sending": "Đang gửi…",
+    "answered": "Đã trả lời",
+    "expired": "Câu hỏi này đã hết hạn.",
+    "failed": "Không thể gửi câu trả lời. Hãy thử lại."
   }
 }

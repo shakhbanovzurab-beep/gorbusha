@@ -184,5 +184,15 @@
       "end": "終了",
       "days": "日"
     }
+  },
+  "clarification": {
+    "label": "確認の質問",
+    "answer": "回答",
+    "placeholder": "回答を入力してください",
+    "submit": "回答を送信",
+    "sending": "送信中…",
+    "answered": "回答済み",
+    "expired": "この質問は期限切れです。",
+    "failed": "回答を送信できませんでした。もう一度お試しください。"
   }
 }

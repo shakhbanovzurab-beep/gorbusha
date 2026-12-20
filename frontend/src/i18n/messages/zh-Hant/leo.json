@@ -184,5 +184,15 @@
       "end": "結束",
       "days": "天"
     }
+  },
+  "clarification": {
+    "label": "釐清問題",
+    "answer": "你的回答",
+    "placeholder": "輸入你的回答",
+    "submit": "傳送回答",
+    "sending": "傳送中…",
+    "answered": "已回答",
+    "expired": "這個問題已過期。",
+    "failed": "無法傳送你的回答。請再試一次。"
   }
 }

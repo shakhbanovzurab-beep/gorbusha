@@ -20,6 +20,7 @@ import { chooseThread, messagesKey, scopeOf, threadsKey, useAgentThread } from "
 import { refusal, runTurn, stopTurn } from "./agent-turn-runner";
 import { addTurn, dropTurns, failedReply, liveTurns, subscribeTurns, updateTurn, withMeasured } from "./agent-turns";
 import { uploadedAttachments } from "./agent-uploads";
+import { answerClarification as answerClarificationAction } from "./clarification-actions";
 import { liveEpilogues, subscribeEpilogues } from "./epilogues";
 import type { LeoChat } from "./leo-chat";
 import { useAgentThreads } from "./use-agent-threads";
@@ -184,6 +185,8 @@ export function useAgentChat({ page, context }: { page: string; context: LeoCont
     regenerate: () => again("regenerate"),
     editLast: (content: string) => again("edit", content),
     addProposal,
+    answerClarification: (clarification, answer) =>
+      answerClarificationAction(channel.routes, queryClient, clarification, answer),
     reset,
     earlier: thread.earlier,
     attachments: channel.attachments,

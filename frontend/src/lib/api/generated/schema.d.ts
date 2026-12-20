@@ -15094,6 +15094,8 @@ export interface components {
              * @description Why the answer failed; null when it did not.
              */
             failure: string | null;
+            /** @description The clarifying question this answer asked, when it asked one. */
+            clarification: components["schemas"]["ClarificationOut"] | null;
         };
         /** MessagePageOut */
         MessagePageOut: {

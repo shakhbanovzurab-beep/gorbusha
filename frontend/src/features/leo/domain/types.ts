@@ -1,4 +1,5 @@
 import type { LeoArtifact } from "./artifacts";
+import type { LeoClarification } from "./clarification";
 import type { LeoProposal } from "./proposals";
 import type { LeoSource } from "./sources";
 
@@ -36,6 +37,8 @@ export interface LeoMessage {
   sources?: LeoSource[];
   /** Действия, которые Leo предложил в этом ответе; их состояние дальше ведёт хранилище предложений. */
   proposals?: LeoProposal[];
+  /** Уточняющий вопрос, который Leo задал в этом ответе, и его ответ. */
+  clarification?: LeoClarification;
   /** Результаты, которые читаются отдельно по ссылке: дайджест чата (CF-D11). */
   artifacts?: LeoArtifact[];
   /** Почему ответа нет: код отказа до хода или сбоя хода (`token_limit`, `turn_deadline` …). */

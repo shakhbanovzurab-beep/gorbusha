@@ -21,17 +21,19 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type Reading = { seq: number; pausedOn: string | null };
 type Outcome = "ended" | "waiting" | "gone";
 
-async function readOnce(runId: string, actionId: string, reading: Reading, routes: AgentRoutes): Promise<Outcome> {
+async function readOnce(runId: string, pauseId: string, reading: Reading, routes: AgentRoutes): Promise<Outcome> {
   try {
     const stream = await routes.resume(runId, reading.seq, new AbortController().signal);
     const ended = await readRun(stream, (event) => {
       reading.seq = event.seq;
-      if (event.kind === "run.paused") reading.pausedOn = event.data.action_id;
+      if (event.kind === "run.paused") {
+        reading.pausedOn = event.data.action_id ?? event.data.clarification_id ?? null;
+      }
       queueEpilogueEvent(runId, event);
       onCardEvent(event);
       return isTerminal(event);
     });
-    if (ended || (reading.pausedOn !== null && reading.pausedOn !== actionId)) return "ended";
+    if (ended || (reading.pausedOn !== null && reading.pausedOn !== pauseId)) return "ended";
     return "waiting";
   } catch (error) {
     // Журнал прогона истёк или прогона нет: ждать нечего, история покажет, чем всё кончилось.
@@ -44,7 +46,7 @@ async function readOnce(runId: string, actionId: string, reading: Reading, route
  * Вести поток прогона одобренной карточки до конца эпилога; повторный вызов для того же прогона не нужен. Прогон
  * оператора читается его маршрутами.
  */
-export async function followRun(runId: string, actionId: string, routes: AgentRoutes = agentApi): Promise<void> {
+export async function followRun(runId: string, pauseId: string, routes: AgentRoutes = agentApi): Promise<void> {
   if (following.has(runId)) return;
   following.add(runId);
   startEpilogue(runId);
@@ -52,7 +54,7 @@ export async function followRun(runId: string, actionId: string, routes: AgentRo
   try {
     for (const pause of [0, ...PAUSES_MS]) {
       if (pause > 0) await sleep(pause);
-      if ((await readOnce(runId, actionId, reading, routes)) !== "waiting") return;
+      if ((await readOnce(runId, pauseId, reading, routes)) !== "waiting") return;
     }
   } finally {
     following.delete(runId);

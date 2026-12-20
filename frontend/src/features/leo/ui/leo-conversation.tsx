@@ -37,6 +37,7 @@ export function LeoConversation({
       onRegenerate={chat.regenerate}
       onEditLast={chat.editLast}
       onProposal={chat.addProposal}
+      onClarificationAnswer={chat.answerClarification}
     />
   );
 }

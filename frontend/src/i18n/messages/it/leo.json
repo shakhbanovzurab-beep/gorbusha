@@ -184,5 +184,15 @@
       "end": "fine",
       "days": "giorni"
     }
+  },
+  "clarification": {
+    "label": "Domanda di chiarimento",
+    "answer": "La tua risposta",
+    "placeholder": "Scrivi la tua risposta",
+    "submit": "Invia risposta",
+    "sending": "Invio…",
+    "answered": "Risposta inviata",
+    "expired": "Questa domanda è scaduta.",
+    "failed": "Impossibile inviare la risposta. Riprova."
   }
 }

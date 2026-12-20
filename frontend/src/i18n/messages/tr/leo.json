@@ -184,5 +184,15 @@
       "end": "bitiş",
       "days": "gün"
     }
+  },
+  "clarification": {
+    "label": "Netleştirme sorusu",
+    "answer": "Yanıtınız",
+    "placeholder": "Yanıtınızı yazın",
+    "submit": "Yanıtı gönder",
+    "sending": "Gönderiliyor…",
+    "answered": "Yanıtlandı",
+    "expired": "Bu sorunun süresi doldu.",
+    "failed": "Yanıtınız gönderilemedi. Tekrar deneyin."
   }
 }

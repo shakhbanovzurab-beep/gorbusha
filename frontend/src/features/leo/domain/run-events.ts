@@ -1,6 +1,7 @@
 import type { SseEvent } from "@/lib/sse";
 
 import type { LeoArtifact } from "./artifacts";
+import type { LeoClarification } from "./clarification";
 import { finishMessage } from "./messages";
 import type { LeoProposal } from "./proposals";
 import type { LeoSource } from "./sources";
@@ -33,7 +34,8 @@ export type RunEvent =
   | { kind: "action.proposed"; data: { action: LeoProposal } }
   /** `invalidates` — данные каких срезов изменило выполненное действие (`tasks`, `notes`, `files`). */
   | { kind: "action.updated"; data: { action: LeoProposal; invalidates?: string[] } }
-  | { kind: "run.paused"; data: { action_id: string } }
+  | { kind: "clarification.requested"; data: { clarification: LeoClarification } }
+  | { kind: "run.paused"; data: { action_id?: string; clarification_id?: string } }
   | { kind: "run.completed"; data: { message_id: string; outcome: "answered" | "stopped"; truncated: boolean } }
   | { kind: "run.failed"; data: { code: string } };
 
@@ -51,6 +53,7 @@ const KINDS = new Set<string>([
   "client.action",
   "action.proposed",
   "action.updated",
+  "clarification.requested",
   "run.paused",
   "run.completed",
   "run.failed",
@@ -122,6 +125,8 @@ export function applyRunEvent(answer: LeoMessage, event: RunEvent): LeoMessage {
     case "action.proposed":
     case "action.updated":
       return { ...message, proposals: upserted(message.proposals, event.data.action) };
+    case "clarification.requested":
+      return { ...message, clarification: event.data.clarification };
     case "run.paused":
       return finishMessage(message, "done");
     case "run.completed":

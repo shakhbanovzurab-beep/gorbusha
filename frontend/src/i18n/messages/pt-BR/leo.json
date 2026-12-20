@@ -184,5 +184,15 @@
       "end": "fim",
       "days": "dias"
     }
+  },
+  "clarification": {
+    "label": "Pergunta de esclarecimento",
+    "answer": "Sua resposta",
+    "placeholder": "Digite sua resposta",
+    "submit": "Enviar resposta",
+    "sending": "Enviando…",
+    "answered": "Respondida",
+    "expired": "Esta pergunta expirou.",
+    "failed": "Não foi possível enviar sua resposta. Tente novamente."
   }
 }

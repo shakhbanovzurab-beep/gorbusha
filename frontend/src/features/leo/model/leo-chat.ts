@@ -1,3 +1,4 @@
+import type { LeoClarification } from "../domain/clarification";
 import type { LeoProposal } from "../domain/proposals";
 import type { LeoMessage } from "../domain/types";
 import type { LeoThreads } from "./use-agent-threads";
@@ -18,6 +19,8 @@ export interface LeoChat {
   readonly regenerate: () => void;
   readonly editLast: (content: string) => void;
   readonly addProposal: (messageId: string, proposal: LeoProposal) => void;
+  /** Ответить на уточняющий вопрос Leo; тот же прогон продолжается после ответа. */
+  readonly answerClarification?: (clarification: LeoClarification, answer: string) => Promise<void>;
   readonly reset: () => void;
   /** Более ранние сообщения треда, если они есть на сервере. */
   readonly earlier?: { readonly available: boolean; readonly loading: boolean; readonly load: () => void };

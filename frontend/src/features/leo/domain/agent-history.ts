@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/generated/schema";
 
+import type { LeoClarification } from "./clarification";
 import type { LeoProposal } from "./proposals";
 import type { LeoSource } from "./sources";
 import type { LeoMessage, LeoMessageStatus, LeoStep } from "./types";
@@ -51,6 +52,7 @@ export function messageOf(row: AgentMessage, shown: ReadonlySet<string> = new Se
     steps: row.steps.map(stepOf),
     sources: sources.length > 0 ? sources : undefined,
     proposals: proposals.length > 0 ? proposals : undefined,
+    clarification: row.clarification ? (row.clarification as LeoClarification) : undefined,
     artifacts: row.artifacts.length > 0 ? row.artifacts : undefined,
     feedback: row.role === "assistant" ? row.feedback : undefined,
     attachments: row.attachments.length > 0 ? row.attachments : undefined,

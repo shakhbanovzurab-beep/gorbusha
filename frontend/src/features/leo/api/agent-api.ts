@@ -4,6 +4,7 @@ import { apiErrorOf } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
 
 import type { AgentMessage, AgentPage, AgentThread } from "../domain/agent-history";
+import type { LeoClarification } from "../domain/clarification";
 import type { LeoRating } from "../domain/types";
 
 /*
@@ -90,6 +91,21 @@ function conversationRoutes(base: RoutesBase) {
     cancel: async (runId: string): Promise<void> => {
       await dataOf(apiClient.POST(`${base}/runs/{run_id}/cancel`, { params: { path: { run_id: runId } } }));
     },
+
+    clarification: (clarificationId: string): Promise<LeoClarification> =>
+      dataOf(
+        apiClient.GET(`${base}/clarifications/{clarification_id}`, {
+          params: { path: { clarification_id: clarificationId } },
+        }),
+      ) as Promise<LeoClarification>,
+
+    answerClarification: (clarificationId: string, answer: string): Promise<LeoClarification> =>
+      dataOf(
+        apiClient.POST(`${base}/clarifications/{clarification_id}/answer`, {
+          params: { path: { clarification_id: clarificationId } },
+          body: { answer },
+        }),
+      ) as Promise<LeoClarification>,
   };
 }
 

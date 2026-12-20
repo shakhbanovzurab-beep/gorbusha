@@ -184,5 +184,15 @@
       "end": "einde",
       "days": "dagen"
     }
+  },
+  "clarification": {
+    "label": "Verduidelijkingsvraag",
+    "answer": "Je antwoord",
+    "placeholder": "Typ je antwoord",
+    "submit": "Antwoord verzenden",
+    "sending": "Verzenden…",
+    "answered": "Beantwoord",
+    "expired": "Deze vraag is verlopen.",
+    "failed": "Je antwoord kon niet worden verzonden. Probeer het opnieuw."
   }
 }

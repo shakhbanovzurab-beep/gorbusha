@@ -16,6 +16,7 @@ const row = (id: string, role: AgentMessage["role"], status: AgentMessage["statu
   feedback: null,
   attachments: [],
   failure: null,
+  clarification: null,
 });
 
 describe("a thread's history", () => {
@@ -89,6 +90,27 @@ describe("a thread's history", () => {
     ]);
     expect(conversation[1].artifacts).toEqual([artifact]);
     expect([conversation[0].feedback, conversation[1].feedback]).toEqual([undefined, null]);
+  });
+
+  it("keeps a clarifying question of an answer in the model's language-neutral shape", () => {
+    const clarification = {
+      id: "c1",
+      run_id: "r1",
+      thread_id: "t1",
+      question: "Which categories?",
+      options: ["My products", "Catalogue"],
+      allow_free_text: true,
+      status: "answered" as const,
+      answer: "My products",
+      created_at: "2026-12-20T10:00:00Z",
+      expires_at: "2026-12-20T11:00:00Z",
+      answered_at: "2026-12-20T10:01:00Z",
+    };
+    const answer = { ...row("a", "assistant", "done"), clarification };
+
+    const [message] = conversationOf([{ items: [answer], next_cursor: null }]);
+
+    expect(message.clarification).toEqual(clarification);
   });
 
   it("shows a question's files and leaves a question without them bare", () => {
