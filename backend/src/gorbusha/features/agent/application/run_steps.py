@@ -54,6 +54,7 @@ from gorbusha.features.agent.domain.budgets import Segment, estimate_tokens, rou
 from gorbusha.features.agent.domain.operator import payer_of
 from gorbusha.features.agent.domain.pauses import PauseKind, PauseRef
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
+from gorbusha.features.agent.domain.stream import EventKind
 from gorbusha.features.agent.domain.wrapper import Label, unwrapped
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 
@@ -100,12 +101,15 @@ class RunSteps:
                 restored.request, restored.offer, restored_labels, restored.messages,
                 manifest=False,
             )  # fmt: skip
+            await self._canonical_text()
             return
         if self._attempt.resumed_clarification_id is not None:
             await self.resume_clarification(self._attempt.resumed_clarification_id)
+            await self._canonical_text()
             return
         if self._attempt.resumed_action_id is not None:
             await self.resume(self._attempt.resumed_action_id)
+            await self._canonical_text()
             return
         images = await self._parts.attachments.read(payload, run.work, run.emitter)
         labels: list[tuple[Provenance, str]] = []
@@ -129,6 +133,12 @@ class RunSteps:
         if raised is not None:
             request = replace(request, reasoning=raised)
         self._begin(with_images(request, images), offer, labels)
+        await self._canonical_text()
+
+    async def _canonical_text(self) -> None:
+        """On a later segment, replace stale streamed text with the restored answer."""
+        if self._attempt.segment > 1:
+            await self._run.emitter.emit(EventKind.TEXT_REPLACE, {"text": self._run.buffer.text})
 
     async def _recalled_request(
         self,
