@@ -121,26 +121,6 @@ async def test_a_configured_provider_pin_routes_one_model_and_clears_on_another(
     ]
 
 
-async def test_a_stale_pin_is_cleared_for_an_unpinned_standard_model(
-    db: DatabaseAccess, valkey: Redis
-) -> None:
-    await set_prices(db.transactions, PRIMARY, input_token="0.000001", output_token="0.000002")
-    await set_prices(db.transactions, FALLBACK, input_token="0.000001", output_token="0.000002")
-    bench = ai_bench(
-        db.transactions, doubles=Doubles(valkey=valkey),
-        model_providers={PRIMARY.model: ("deepseek",)},
-    )  # fmt: skip
-    bench.openrouter.answer("chat/completions", chat_answer("Standard.", usage(10, 2, cost=0.0001)))
-    request = ChatRequest(
-        messages=QUESTION.messages, max_output_tokens=20, provider_order=("deepseek",)
-    )
-
-    result = await bench.providers.chat(context("turn:standard"), ModelRoute(FALLBACK), request)
-
-    assert result.text == "Standard."
-    assert bench.openrouter.bodies("chat/completions")[-1].get("provider") is None
-
-
 async def test_reasoning_can_be_disabled_explicitly(db: DatabaseAccess, valkey: Redis) -> None:
     bench = await routed(db, valkey)
     bench.openrouter.answer("chat/completions", chat_answer("Hi.", usage(4, 1, cost=0.0)))
