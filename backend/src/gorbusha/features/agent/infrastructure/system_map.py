@@ -16,7 +16,7 @@ HEADER: Final = (
     "the owning toolset comes before any general search:"
 )
 AMBIGUITY: Final = (
-    "For an ambiguous term ask first with core.ask_user and concrete options: product "
+    "For an ambiguous term ask first with core__ask_user and concrete options: product "
     "categories can mean the store's own in My products (inventory) or the supplier "
     "catalogue's product categories (catalog, catalog_sql). In My products the store's own "
     "goods and categories are handled only by inventory; do not load catalog or catalog_sql "

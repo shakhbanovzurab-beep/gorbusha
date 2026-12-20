@@ -1,70 +1,70 @@
 {
-  "reason": "System map, clarification flow, bulk actions and long-task policy; policy prompt version leo-policy@2026-12-16.3.",
-  "recorded_on": "2026-12-16",
+  "reason": "Wire tool names in the policy and system map; the language line alone carries the no-preamble rule; policy prompt version leo-policy@2026-12-20.1.",
+  "recorded_on": "2026-12-20",
   "scenarios": {
     "greeting": {
       "model_calls": 1,
-      "input_tokens": 7333,
+      "input_tokens": 7879,
       "output_tokens": 19
     },
     "meeting_decision": {
       "model_calls": 2,
-      "input_tokens": 14855,
+      "input_tokens": 15947,
       "output_tokens": 36
     },
     "overdue_tasks": {
       "model_calls": 2,
-      "input_tokens": 15066,
+      "input_tokens": 16159,
       "output_tokens": 43
     },
     "board_page": {
       "model_calls": 2,
-      "input_tokens": 15373,
+      "input_tokens": 15497,
       "output_tokens": 54
     },
     "meeting_page": {
       "model_calls": 2,
-      "input_tokens": 15355,
+      "input_tokens": 13541,
       "output_tokens": 74
     },
     "file_lookup": {
       "model_calls": 3,
-      "input_tokens": 22624,
+      "input_tokens": 24264,
       "output_tokens": 61
     },
     "plan_minutes": {
       "model_calls": 2,
-      "input_tokens": 14776,
+      "input_tokens": 15869,
       "output_tokens": 27
     },
     "nothing_found": {
       "model_calls": 2,
-      "input_tokens": 14749,
+      "input_tokens": 15841,
       "output_tokens": 44
     },
     "task_proposal": {
       "model_calls": 2,
-      "input_tokens": 17025,
+      "input_tokens": 18119,
       "output_tokens": 36
     },
     "multi_source": {
       "model_calls": 2,
-      "input_tokens": 15250,
+      "input_tokens": 16344,
       "output_tokens": 79
     },
     "memory_recall": {
       "model_calls": 2,
-      "input_tokens": 14846,
+      "input_tokens": 15939,
       "output_tokens": 29
     },
     "memory_forget": {
       "model_calls": 3,
-      "input_tokens": 22472,
+      "input_tokens": 24112,
       "output_tokens": 48
     },
     "studio_context": {
       "model_calls": 3,
-      "input_tokens": 23086,
+      "input_tokens": 24725,
       "output_tokens": 63
     }
   }
