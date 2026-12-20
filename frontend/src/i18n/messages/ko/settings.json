@@ -16,7 +16,8 @@
     "connectors": "커넥터",
     "hotkeys": "단축키",
     "team": "팀",
-    "tools": "도구"
+    "tools": "도구",
+    "notifications": "알림"
   },
   "loadFailed": "이 섹션을 불러오지 못했어요",
   "manage": "관리",

@@ -16,7 +16,8 @@
     "connectors": "Conectores",
     "hotkeys": "Atalhos",
     "team": "Equipe",
-    "tools": "Ferramentas"
+    "tools": "Ferramentas",
+    "notifications": "Notificações"
   },
   "loadFailed": "Não foi possível carregar esta seção",
   "manage": "Gerenciar",

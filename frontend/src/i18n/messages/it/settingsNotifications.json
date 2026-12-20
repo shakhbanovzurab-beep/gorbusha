@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "Notifiche push",
+    "description": "Ricevi avvisi su nuovi messaggi, ordini e risposte dell’assistenza anche quando il pannello è chiuso.",
+    "open": "Apri"
+  },
+  "states": {
+    "unsupported": {
+      "title": "Le notifiche push non sono supportate",
+      "description": "Questo browser non può ricevere notifiche push. Su iPhone e iPad installa prima Gorbusha nella schermata Home."
+    },
+    "unconfigured": {
+      "title": "Le notifiche push non sono disponibili",
+      "description": "Questo server non è ancora configurato per le notifiche push. Chiedi all’amministratore della piattaforma di aggiungere le chiavi VAPID."
+    },
+    "denied": {
+      "title": "Le notifiche sono bloccate",
+      "description": "Consenti le notifiche per questo sito nelle impostazioni del browser e riprova."
+    },
+    "available": {
+      "title": "Attiva le notifiche",
+      "description": "Chiediamo il permesso solo dopo aver premuto il pulsante.",
+      "action": "Attiva le notifiche"
+    },
+    "subscribed": {
+      "title": "Le notifiche sono attive",
+      "description": "Questo dispositivo riceve le notifiche push del tuo account.",
+      "badge": "Attive su questo dispositivo",
+      "test": "Invia test",
+      "disable": "Disattiva"
+    }
+  },
+  "status": {
+    "enabled": "Notifiche push attivate su questo dispositivo",
+    "disabled": "Notifiche push disattivate su questo dispositivo",
+    "testSent": "Notifica di test in coda",
+    "testNone": "Nessun dispositivo attivo per il test",
+    "testFailed": "Impossibile inviare la notifica di test"
+  },
+  "errors": {
+    "title": "Impossibile modificare le notifiche push",
+    "unsupported": "Questo browser non supporta le notifiche push.",
+    "denied": "Il permesso per le notifiche è stato bloccato. Consenti le notifiche nelle impostazioni del browser e riprova.",
+    "unavailable": "Il servizio push non è disponibile in questo momento. Riprova più tardi.",
+    "failed": "Impossibile modificare le notifiche push. Controlla la connessione e riprova."
+  },
+  "types": {
+    "title": "Tipi di notifica",
+    "description": "Scegli di cosa vuoi ricevere avvisi.",
+    "messages": {
+      "title": "Messaggi",
+      "description": "Nuovi messaggi da fornitori e negozi."
+    },
+    "orders": {
+      "title": "Ordini",
+      "description": "Cambi di stato degli ordini."
+    },
+    "support": {
+      "title": "Assistenza",
+      "description": "Risposte alle tue richieste di assistenza."
+    },
+    "announcements": {
+      "title": "Annunci",
+      "description": "Novità della piattaforma e avvisi di manutenzione."
+    }
+  },
+  "devices": {
+    "title": "Dispositivi",
+    "description": "Browser e dispositivi che ricevono notifiche push.",
+    "unknown": "Browser",
+    "thisDevice": "Questo dispositivo",
+    "connected": "Collegato {time}",
+    "lastNotified": "Ultima notifica {time}",
+    "remove": "Rimuovi",
+    "removed": "Dispositivo rimosso",
+    "emptyTitle": "Nessun dispositivo per ora",
+    "emptyDescription": "Attiva le notifiche su questo dispositivo per vederlo qui."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "安裝 Gorbusha",
+    "description": "將控制台留在主畫面或桌面，並在獨立視窗中開啟。",
+    "action": "安裝",
+    "later": "稍後",
+    "iosTitle": "在 iPhone 或 iPad 上安裝",
+    "iosDescription": "開啟「分享」，選擇「加入主畫面」並確認。控制台會像應用程式一樣開啟。"
+  },
+  "update": {
+    "ready": "新版的 Gorbusha 已準備就緒。",
+    "action": "更新"
+  }
+}

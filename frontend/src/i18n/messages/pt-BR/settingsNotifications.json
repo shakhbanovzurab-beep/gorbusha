@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "Notificações push",
+    "description": "Receba avisos de novas mensagens, pedidos e respostas do suporte mesmo quando o painel estiver fechado.",
+    "open": "Abrir"
+  },
+  "states": {
+    "unsupported": {
+      "title": "As notificações push não são compatíveis",
+      "description": "Este navegador não pode receber notificações push. No iPhone e no iPad, instale o Gorbusha na Tela de Início primeiro."
+    },
+    "unconfigured": {
+      "title": "As notificações push não estão disponíveis",
+      "description": "Este servidor ainda não está configurado para notificações push. Peça ao administrador da plataforma para adicionar as chaves VAPID."
+    },
+    "denied": {
+      "title": "As notificações estão bloqueadas",
+      "description": "Permita notificações para este site nas configurações do navegador e tente novamente."
+    },
+    "available": {
+      "title": "Ativar notificações",
+      "description": "Só pedimos permissão depois que você pressiona o botão.",
+      "action": "Ativar notificações"
+    },
+    "subscribed": {
+      "title": "As notificações estão ativas",
+      "description": "Este dispositivo recebe notificações push da sua conta.",
+      "badge": "Ativas neste dispositivo",
+      "test": "Enviar teste",
+      "disable": "Desativar"
+    }
+  },
+  "status": {
+    "enabled": "Notificações push ativadas neste dispositivo",
+    "disabled": "Notificações push desativadas neste dispositivo",
+    "testSent": "Notificação de teste na fila",
+    "testNone": "Nenhum dispositivo ativo para um teste",
+    "testFailed": "Não foi possível enviar a notificação de teste"
+  },
+  "errors": {
+    "title": "Não foi possível alterar as notificações push",
+    "unsupported": "Este navegador não oferece suporte a notificações push.",
+    "denied": "A permissão para notificações foi bloqueada. Permita notificações nas configurações do navegador e tente novamente.",
+    "unavailable": "O serviço push está indisponível no momento. Tente novamente mais tarde.",
+    "failed": "Não foi possível alterar as notificações push. Verifique sua conexão e tente novamente."
+  },
+  "types": {
+    "title": "Tipos de notificação",
+    "description": "Escolha sobre o que você quer receber avisos.",
+    "messages": {
+      "title": "Mensagens",
+      "description": "Novas mensagens de fornecedores e lojas."
+    },
+    "orders": {
+      "title": "Pedidos",
+      "description": "Mudanças no status dos pedidos."
+    },
+    "support": {
+      "title": "Suporte",
+      "description": "Respostas às suas solicitações de suporte."
+    },
+    "announcements": {
+      "title": "Avisos",
+      "description": "Novidades da plataforma e avisos de manutenção."
+    }
+  },
+  "devices": {
+    "title": "Dispositivos",
+    "description": "Navegadores e dispositivos que recebem notificações push.",
+    "unknown": "Navegador",
+    "thisDevice": "Este dispositivo",
+    "connected": "Conectado {time}",
+    "lastNotified": "Última notificação {time}",
+    "remove": "Remover",
+    "removed": "Dispositivo removido",
+    "emptyTitle": "Ainda não há dispositivos",
+    "emptyDescription": "Ative as notificações neste dispositivo para vê-lo aqui."
+  }
+}

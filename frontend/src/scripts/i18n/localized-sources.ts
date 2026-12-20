@@ -16,6 +16,8 @@ export const LOCALIZED_SOURCES = [
   "src/features/kanban/",
   "src/features/chats/",
   "src/features/settings/",
+  "src/features/notifications/",
+  "src/features/pwa/",
   "src/features/prices/",
   "src/features/notes/",
   "src/features/meetings/",

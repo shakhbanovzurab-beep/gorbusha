@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Install Gorbusha",
+    "description": "Keep the cabinet on your Home Screen or desktop and open it in its own window.",
+    "action": "Install",
+    "later": "Not now",
+    "iosTitle": "Install on your iPhone or iPad",
+    "iosDescription": "Open Share, choose Add to Home Screen, and confirm. The cabinet will open like an app."
+  },
+  "update": {
+    "ready": "A new version of Gorbusha is ready.",
+    "action": "Update"
+  }
+}

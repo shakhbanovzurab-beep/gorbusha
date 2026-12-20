@@ -16,7 +16,8 @@
     "connectors": "コネクタ",
     "hotkeys": "ショートカット",
     "team": "チーム",
-    "tools": "ツール"
+    "tools": "ツール",
+    "notifications": "通知"
   },
   "loadFailed": "このセクションを読み込めませんでした",
   "manage": "管理",

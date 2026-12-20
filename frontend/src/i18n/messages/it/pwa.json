@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Installa Gorbusha",
+    "description": "Tieni il pannello sulla schermata Home o sul desktop e aprilo in una finestra dedicata.",
+    "action": "Installa",
+    "later": "Non ora",
+    "iosTitle": "Installa su iPhone o iPad",
+    "iosDescription": "Apri Condividi, scegli Aggiungi alla schermata Home e conferma. Il pannello si aprirà come un’app."
+  },
+  "update": {
+    "ready": "È pronta una nuova versione di Gorbusha.",
+    "action": "Aggiorna"
+  }
+}

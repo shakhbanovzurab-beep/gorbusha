@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Instalar Gorbusha",
+    "description": "Mantén el panel en tu pantalla de inicio o escritorio y ábrelo en su propia ventana.",
+    "action": "Instalar",
+    "later": "Ahora no",
+    "iosTitle": "Instalar en iPhone o iPad",
+    "iosDescription": "Abre Compartir, elige Agregar a pantalla de inicio y confirma. El panel se abrirá como una aplicación."
+  },
+  "update": {
+    "ready": "Ya está lista una nueva versión de Gorbusha.",
+    "action": "Actualizar"
+  }
+}

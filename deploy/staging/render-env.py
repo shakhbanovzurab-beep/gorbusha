@@ -9,14 +9,15 @@ The owner's file keeps some draft-era names (`SMTP_USER`, `SMTP_TLS_MODE`, the `
 mailbox); this script maps them to the settings of `.env.example`, builds the database
 addresses with `sslmode=verify-full`, and generates the secrets that only staging uses
 (Valkey, the cache, Qdrant, unsubscribe links, the admin sign-in address, Grafana's admin
-password, LiveKit's Redis). It writes LiveKit's files and the backend's call settings
-(`livekit_files.py`, meetings A15). It also writes the observability stack's files (F5 step
+password, LiveKit's Redis, the VAPID key pair for push). It writes LiveKit's files and the
+backend's call settings (`livekit_files.py`, meetings A15). It also writes the observability stack's files (F5 step
 10): Alertmanager's bot, chat and heartbeat address, Grafana's password, the probe targets
 and the stack's `.env`. Generated secrets are kept in `secrets/generated.env` and reused on
 every later run, so rendering again never rotates them. No value is ever printed. Every
 written file is mode 600, owned by `deploy`, except those a container's own user reads.
 """
 
+import base64
 import hashlib
 import os
 import pwd
@@ -62,6 +63,8 @@ GENERATED = (
     "ADMIN_LOGIN_SEGMENT",
     "GRAFANA_ADMIN_PASSWORD",
     "LIVEKIT_REDIS_PASSWORD",
+    "NOTIFICATIONS_VAPID_PUBLIC_KEY",
+    "NOTIFICATIONS_VAPID_PRIVATE_KEY",
 )
 # Пользователи процессов стека наблюдаемости в их образах: Alertmanager и Prometheus — nobody.
 NOBODY = (65534, 65534)
@@ -107,6 +110,11 @@ COPIED = (
     "TIMEWEB_MAIL_DOMAIN",
     "BILLING_REGISTRATION_AMOUNT_MINOR",
     "BILLING_REGISTRATION_PLAN_SLUG",
+    # Push-уведомления: если владелец задал свои ключи в .env, они важнее сгенерированных.
+    "NOTIFICATIONS_PUSH_ENABLED",
+    "NOTIFICATIONS_VAPID_PUBLIC_KEY",
+    "NOTIFICATIONS_VAPID_PRIVATE_KEY",
+    "NOTIFICATIONS_VAPID_SUBJECT",
 )
 # Части бакета: в источнике — HOME_EU_S3_*, у бэкенда — S3_* (ADR 0094).
 S3_PARTS = ("ENDPOINT_URL", "REGION", "BUCKET", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY")
@@ -149,17 +157,78 @@ def write_private(path: Path, text: str, owner: tuple[int, int], mode: int = 0o6
     temporary.replace(path)
 
 
+P256_P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
+P256_A = P256_P - 3
+P256_G = (
+    0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296,
+    0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5,
+)
+
+
+def _point_add(first, second):
+    if first is None:
+        return second
+    if second is None:
+        return first
+    x1, y1 = first
+    x2, y2 = second
+    if x1 == x2 and (y1 + y2) % P256_P == 0:
+        return None
+    if first == second:
+        slope = (3 * x1 * x1 + P256_A) * pow(2 * y1, P256_P - 2, P256_P) % P256_P
+    else:
+        slope = (y2 - y1) * pow(x2 - x1, P256_P - 2, P256_P) % P256_P
+    x3 = (slope * slope - x1 - x2) % P256_P
+    return x3, (slope * (x1 - x3) - y1) % P256_P
+
+
+def vapid_public_key(private: str) -> str:
+    """The uncompressed P-256 public point for a base64url private scalar."""
+    raw = private + "=" * (-len(private) % 4)
+    scalar = int.from_bytes(base64.urlsafe_b64decode(raw), "big")
+    if not 1 <= scalar < P256_P:
+        raise ValueError("NOTIFICATIONS_VAPID_PRIVATE_KEY вне диапазона P-256")
+    point = None
+    addend = P256_G
+    while scalar:
+        if scalar & 1:
+            point = _point_add(point, addend)
+        addend = _point_add(addend, addend)
+        scalar >>= 1
+    if point is None:
+        raise ValueError("NOTIFICATIONS_VAPID_PRIVATE_KEY не задаёт точку P-256")
+    x, y = point
+    return _b64url(b"\x04" + x.to_bytes(32, "big") + y.to_bytes(32, "big"))
+
+
+def vapid_keypair() -> tuple[str, str]:
+    """A P-256 VAPID pair in the raw base64url form pywebpush and the browser accept."""
+    private = _b64url((secrets.randbelow(P256_P - 1) + 1).to_bytes(32, "big"))
+    return private, vapid_public_key(private)
+
+
+def _b64url(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
 def generated_secrets(path: Path) -> dict[str, str]:
     """Secrets made once for staging and reused on every later run."""
     known = read_env(path) if path.exists() else {}
     alphabet = string.ascii_lowercase + string.digits
     for key in GENERATED:
-        if key in known:
+        if key in known or key.startswith("NOTIFICATIONS_VAPID_"):
             continue
         if key == "ADMIN_LOGIN_SEGMENT":
             known[key] = "staff-" + "".join(secrets.choice(alphabet) for _ in range(12))
         else:
             known[key] = secrets.token_urlsafe(48)
+    private = known.get("NOTIFICATIONS_VAPID_PRIVATE_KEY")
+    if private and "NOTIFICATIONS_VAPID_PUBLIC_KEY" not in known:
+        known["NOTIFICATIONS_VAPID_PUBLIC_KEY"] = vapid_public_key(private)
+    elif not private or "NOTIFICATIONS_VAPID_PUBLIC_KEY" not in known:
+        known["NOTIFICATIONS_VAPID_PRIVATE_KEY"], known["NOTIFICATIONS_VAPID_PUBLIC_KEY"] = (
+            vapid_keypair()
+        )
     return known
 
 
@@ -216,6 +285,9 @@ def backend_env(source: dict[str, str], generated: dict[str, str]) -> dict[str, 
         "IDENTITY_COOKIE_SECURE": "true",
         "EMAIL_SENDER_NAME": "Gorbusha",
         "EMAIL_LINK_SECRET": generated["EMAIL_LINK_SECRET"],
+        "NOTIFICATIONS_VAPID_PUBLIC_KEY": generated["NOTIFICATIONS_VAPID_PUBLIC_KEY"],
+        "NOTIFICATIONS_VAPID_PRIVATE_KEY": generated["NOTIFICATIONS_VAPID_PRIVATE_KEY"],
+        "NOTIFICATIONS_VAPID_SUBJECT": "mailto:support@gorbusha.tech",
         "VALKEY_URL": f"redis://gorbusha:{quote(generated['VALKEY_PASSWORD'], safe='')}"
         f"@{VALKEY_ADDRESS}:6379/0",
         "REDIS_CACHE_URL": "redis://gorbusha:"

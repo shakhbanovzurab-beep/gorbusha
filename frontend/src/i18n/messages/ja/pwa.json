@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Gorbusha をインストール",
+    "description": "キャビネットをホーム画面またはデスクトップに置き、専用のウィンドウで開けます。",
+    "action": "インストール",
+    "later": "あとで",
+    "iosTitle": "iPhone または iPad にインストール",
+    "iosDescription": "共有を開き、「ホーム画面に追加」を選んで確認します。キャビネットはアプリのように開きます。"
+  },
+  "update": {
+    "ready": "Gorbusha の新しいバージョンが準備できました。",
+    "action": "更新"
+  }
+}

@@ -35,7 +35,7 @@ docker buildx build -f frontend/Dockerfile --secret id=cabinet_env,src=cabinet.e
 
 What it serves:
 
-- `/app/*`, `/store/*`, `/admin/*`, `/oauth/callback`, `/unauthorized` — the cabinet: hashed assets cached for a year, `index.html` with `no-cache`;
+- `/app/*`, `/store/*`, `/admin/*`, `/oauth/callback`, `/unauthorized` — the cabinet: hashed assets cached for a year, `index.html` with `no-cache`, `/app/sw.js` with `Service-Worker-Allowed: /` and no-cache for the PWA service worker ([PWA and push](../pwa.md));
 - `/v1/ws/*` — the WS gateway (least_conn, handshake 5 s); `/v1/*` and `/email/*` — the API (connect 2 s, answer 30 s, one retry for idempotent methods, bodies up to 32 MB);
 - `/` — a redirect to `/app/login` until the public site exists (F4-D5); every other path — 404;
 - HTTP — only ACME challenges from `/var/www/acme` (certbot, F4-D7) and a 308 to HTTPS;
@@ -90,6 +90,7 @@ Production notes (2026-12-11):
 
 - **Source of settings.** The owner's production file is `/root/gorbusha/.env.production` (mode 600, never in git): the database and bucket (`HOME_EU_*`), keys generated for production only (Fernet, token signing, directory HMAC, LiveKit), the admin's login hash, the AI providers, Turnstile and the T-Bank terminal. Render with `python3 $R/render-env.py /root/gorbusha/.env.production /srv/gorbusha`.
 - **Mail.** Without `SMTP_USER` the render writes `EMAIL_DELIVERY_ENABLED=false`: mail is written to the database and closed without SMTP, and the gate does not ask for mailboxes. Adding `SMTP_*` and rendering again turns it on.
+- **Push.** `render-env.py` creates a VAPID key pair once in `secrets/generated.env` and writes it to `.env.staging`; keys in the owner’s `.env` (`NOTIFICATIONS_VAPID_*`) win. The backend gate refuses to start with push enabled and missing keys ([PWA and push](../pwa.md)).
 - **Observability image.** Docker 29 cannot mount image volumes of a long `ghcr.io/…@sha256:…` name ("file name too long"); `release.sh` runs the stack from the same image under a short local tag `gobs:<id>`.
 - **Host.** 72.56.118.225 (`NODE_IP` of LiveKit); a 4 GB swap file; the database at 192.168.0.6 over the private network.
 

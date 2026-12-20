@@ -16,7 +16,8 @@
     "connectors": "Connectors",
     "hotkeys": "Hotkeys",
     "team": "Team",
-    "tools": "Tools"
+    "tools": "Tools",
+    "notifications": "Notifications"
   },
   "loadFailed": "Couldn’t load this section",
   "manage": "Manage",

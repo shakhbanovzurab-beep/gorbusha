@@ -16,7 +16,8 @@
     "connectors": "कनेक्टर",
     "hotkeys": "शॉर्टकट",
     "team": "टीम",
-    "tools": "टूल"
+    "tools": "टूल",
+    "notifications": "सूचनाएँ"
   },
   "loadFailed": "यह सेक्शन लोड नहीं किया जा सका।",
   "manage": "मैनेज करें",

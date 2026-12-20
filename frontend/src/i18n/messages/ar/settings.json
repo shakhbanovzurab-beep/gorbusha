@@ -16,7 +16,8 @@
     "connectors": "الموصلات",
     "hotkeys": "الاختصارات",
     "team": "الفريق",
-    "tools": "الأدوات"
+    "tools": "الأدوات",
+    "notifications": "الإشعارات"
   },
   "loadFailed": "تعذر تحميل هذا القسم",
   "manage": "إدارة",

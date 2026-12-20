@@ -191,6 +191,7 @@ class OperatorTickets:
                             account_id=row.account_id,
                             number=row.number,
                             author=Author.SUPPORT.value,
+                            opened_by=row.opened_by,
                         ),
                     )
                 row.updated_at = now

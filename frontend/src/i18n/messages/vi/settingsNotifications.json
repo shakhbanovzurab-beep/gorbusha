@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "Thông báo push",
+    "description": "Nhận thông báo về tin nhắn mới, đơn hàng và phản hồi hỗ trợ ngay cả khi bảng điều khiển đóng.",
+    "open": "Mở"
+  },
+  "states": {
+    "unsupported": {
+      "title": "Không hỗ trợ thông báo push",
+      "description": "Trình duyệt này không thể nhận thông báo push. Trên iPhone và iPad, hãy cài Gorbusha vào Màn hình chính trước."
+    },
+    "unconfigured": {
+      "title": "Thông báo push không khả dụng",
+      "description": "Máy chủ này chưa được cấu hình cho thông báo push. Hãy nhờ quản trị viên nền tảng thêm khóa VAPID."
+    },
+    "denied": {
+      "title": "Thông báo bị chặn",
+      "description": "Cho phép thông báo cho trang này trong cài đặt trình duyệt rồi thử lại."
+    },
+    "available": {
+      "title": "Bật thông báo",
+      "description": "Chúng tôi chỉ xin quyền sau khi bạn nhấn nút.",
+      "action": "Bật thông báo"
+    },
+    "subscribed": {
+      "title": "Thông báo đang bật",
+      "description": "Thiết bị này nhận thông báo push cho tài khoản của bạn.",
+      "badge": "Đã bật trên thiết bị này",
+      "test": "Gửi thử",
+      "disable": "Tắt"
+    }
+  },
+  "status": {
+    "enabled": "Đã bật thông báo push trên thiết bị này",
+    "disabled": "Đã tắt thông báo push trên thiết bị này",
+    "testSent": "Đã xếp hàng thông báo thử",
+    "testNone": "Không có thiết bị hoạt động để gửi thử",
+    "testFailed": "Không thể gửi thông báo thử"
+  },
+  "errors": {
+    "title": "Không thể thay đổi thông báo push",
+    "unsupported": "Trình duyệt này không hỗ trợ thông báo push.",
+    "denied": "Quyền thông báo đã bị chặn. Hãy cho phép thông báo trong cài đặt trình duyệt rồi thử lại.",
+    "unavailable": "Dịch vụ push hiện không khả dụng. Hãy thử lại sau.",
+    "failed": "Không thể thay đổi thông báo push. Hãy kiểm tra kết nối rồi thử lại."
+  },
+  "types": {
+    "title": "Loại thông báo",
+    "description": "Chọn nội dung bạn muốn nhận thông báo.",
+    "messages": {
+      "title": "Tin nhắn",
+      "description": "Tin nhắn mới từ nhà cung cấp và cửa hàng."
+    },
+    "orders": {
+      "title": "Đơn hàng",
+      "description": "Thay đổi trạng thái đơn hàng."
+    },
+    "support": {
+      "title": "Hỗ trợ",
+      "description": "Phản hồi cho yêu cầu hỗ trợ của bạn."
+    },
+    "announcements": {
+      "title": "Thông báo chung",
+      "description": "Tin tức nền tảng và thông báo bảo trì."
+    }
+  },
+  "devices": {
+    "title": "Thiết bị",
+    "description": "Trình duyệt và thiết bị nhận thông báo push.",
+    "unknown": "Trình duyệt",
+    "thisDevice": "Thiết bị này",
+    "connected": "Đã kết nối {time}",
+    "lastNotified": "Thông báo gần nhất {time}",
+    "remove": "Gỡ",
+    "removed": "Đã gỡ thiết bị",
+    "emptyTitle": "Chưa có thiết bị",
+    "emptyDescription": "Bật thông báo trên thiết bị này để thấy nó tại đây."
+  }
+}

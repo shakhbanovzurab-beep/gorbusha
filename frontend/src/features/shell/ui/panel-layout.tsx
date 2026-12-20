@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 
 import { cn } from "cn";
 
@@ -8,6 +8,7 @@ import { PLATFORM_CONTEXT } from "@/features/leo/domain/context";
 import { AgentLeo } from "@/features/leo/ui/agent-leo";
 import { readSidebarPreferences } from "@/features/preferences/domain/sidebar-preferences";
 import { LayoutControls } from "@/features/preferences/ui/layout-controls";
+import { AppRuntime } from "@/features/pwa/ui/app-runtime";
 import { SettingsDialog } from "@/features/settings/ui/settings-dialog";
 import { readClientCookie } from "@/lib/cookie.client";
 import type { Panel } from "@/lib/panel";
@@ -17,6 +18,10 @@ import { HeaderSidebarTrigger } from "./header/header-sidebar-trigger";
 import { HeaderToday } from "./header/header-today";
 import { AppSidebar } from "./sidebar/app-sidebar";
 import { UserPanelLeo } from "./user-panel-leo";
+
+const PwaInstallBanner = lazy(() =>
+  import("@/features/pwa/ui/pwa-install-banner").then((module) => ({ default: module.PwaInstallBanner })),
+);
 
 export function PanelLayout({ panel, children }: Readonly<{ panel: Panel; children: ReactNode }>) {
   const defaultOpen = readClientCookie("sidebar_state") !== "false";
@@ -66,12 +71,16 @@ export function PanelLayout({ panel, children }: Readonly<{ panel: Panel; childr
           </header>
           {/* Pages can set data-content-padding="false" to render full-bleed app layouts. */}
           <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden p-4 has-data-[content-padding=false]:p-0 md:p-6 md:has-data-[content-padding=false]:p-0">
+            <Suspense fallback={null}>
+              <PwaInstallBanner />
+            </Suspense>
             {children}
           </div>
         </SidebarInset>
         {/* Leo в админке работает на платформе для её оператора (AG-D5); в магазине — как в личном кабинете. */}
         {panel === "dashboard" || panel === "store" ? <UserPanelLeo /> : <AgentLeo context={PLATFORM_CONTEXT} />}
         <SettingsDialog />
+        <AppRuntime />
       </SidebarProvider>
     </PanelProvider>
   );

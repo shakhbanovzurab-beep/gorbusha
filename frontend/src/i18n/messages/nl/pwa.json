@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Gorbusha installeren",
+    "description": "Houd het kabinet op je startscherm of bureaublad en open het in een eigen venster.",
+    "action": "Installeren",
+    "later": "Niet nu",
+    "iosTitle": "Installeren op iPhone of iPad",
+    "iosDescription": "Open Delen, kies Zet op beginscherm en bevestig. Het kabinet opent als een app."
+  },
+  "update": {
+    "ready": "Er is een nieuwe versie van Gorbusha beschikbaar.",
+    "action": "Bijwerken"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "プッシュ通知",
+    "description": "キャビネットを閉じていても、新しいメッセージ、注文、サポートの返信を通知で受け取れます。",
+    "open": "開く"
+  },
+  "states": {
+    "unsupported": {
+      "title": "プッシュ通知はサポートされていません",
+      "description": "このブラウザはプッシュ通知を受け取れません。iPhone と iPad では、先に Gorbusha をホーム画面にインストールしてください。"
+    },
+    "unconfigured": {
+      "title": "プッシュ通知は利用できません",
+      "description": "このサーバーはまだプッシュ通知に設定されていません。プラットフォームの管理者に VAPID キーの追加を依頼してください。"
+    },
+    "denied": {
+      "title": "通知がブロックされています",
+      "description": "ブラウザの設定でこのサイトの通知を許可してから、もう一度お試しください。"
+    },
+    "available": {
+      "title": "通知を有効にする",
+      "description": "ボタンを押した後にだけ許可を求めます。",
+      "action": "通知を有効にする"
+    },
+    "subscribed": {
+      "title": "通知はオンです",
+      "description": "この端末はアカウントのプッシュ通知を受け取ります。",
+      "badge": "この端末で有効",
+      "test": "テストを送信",
+      "disable": "オフにする"
+    }
+  },
+  "status": {
+    "enabled": "この端末でプッシュ通知を有効にしました",
+    "disabled": "この端末でプッシュ通知を無効にしました",
+    "testSent": "テスト通知をキューに追加しました",
+    "testNone": "テストを送る有効な端末がありません",
+    "testFailed": "テスト通知を送信できませんでした"
+  },
+  "errors": {
+    "title": "プッシュ通知を変更できませんでした",
+    "unsupported": "このブラウザはプッシュ通知をサポートしていません。",
+    "denied": "通知の許可がブロックされました。ブラウザの設定で通知を許可してから、もう一度お試しください。",
+    "unavailable": "プッシュサービスは現在利用できません。後でもう一度お試しください。",
+    "failed": "プッシュ通知を変更できませんでした。接続を確認してから、もう一度お試しください。"
+  },
+  "types": {
+    "title": "通知の種類",
+    "description": "受け取りたい通知を選んでください。",
+    "messages": {
+      "title": "メッセージ",
+      "description": "仕入先と店舗からの新しいメッセージ。"
+    },
+    "orders": {
+      "title": "注文",
+      "description": "注文ステータスの変更。"
+    },
+    "support": {
+      "title": "サポート",
+      "description": "サポートへの問い合わせへの返信。"
+    },
+    "announcements": {
+      "title": "お知らせ",
+      "description": "プラットフォームのニュースとメンテナンスのお知らせ。"
+    }
+  },
+  "devices": {
+    "title": "端末",
+    "description": "プッシュ通知を受け取るブラウザと端末。",
+    "unknown": "ブラウザ",
+    "thisDevice": "この端末",
+    "connected": "接続日時 {time}",
+    "lastNotified": "最後の通知 {time}",
+    "remove": "削除",
+    "removed": "端末を削除しました",
+    "emptyTitle": "端末はまだありません",
+    "emptyDescription": "この端末で通知を有効にすると、ここに表示されます。"
+  }
+}

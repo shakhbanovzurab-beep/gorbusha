@@ -16,7 +16,8 @@
     "connectors": "Koppelingen",
     "hotkeys": "Sneltoetsen",
     "team": "Team",
-    "tools": "Tools"
+    "tools": "Tools",
+    "notifications": "Meldingen"
   },
   "loadFailed": "Kan dit onderdeel niet laden",
   "manage": "Beheren",

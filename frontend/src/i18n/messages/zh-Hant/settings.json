@@ -16,7 +16,8 @@
     "connectors": "連接器",
     "hotkeys": "快速鍵",
     "team": "團隊",
-    "tools": "工具"
+    "tools": "工具",
+    "notifications": "通知"
   },
   "loadFailed": "無法載入這個區段",
   "manage": "管理",

@@ -9,6 +9,7 @@ import { createRouter } from "./app/router";
 import { reloadOnStaleChunk } from "./app/stale-chunk-reload";
 import { startTagManagerWhenIdle } from "./features/consent/model/consent-store";
 import { accessToken, renewSession, startSession } from "./features/identity/model/session";
+import { startPwa } from "./features/pwa/model/pwa-store";
 import { attachSession } from "./lib/api/app-client";
 
 // Моки API включаются только в `npm run dev` (F2-D1); в production-сборке этой ветки нет.
@@ -21,6 +22,7 @@ async function mockRoutes(): Promise<RouteObject[]> {
 async function start() {
   reloadOnStaleChunk();
   attachSession({ accessToken, renew: renewSession });
+  startPwa();
   const root = document.getElementById("root");
   if (!root) throw new Error("index.html has no #root");
   const extraRoutes = await mockRoutes();

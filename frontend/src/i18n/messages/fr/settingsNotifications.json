@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "Notifications push",
+    "description": "Recevez une alerte pour les nouveaux messages, les commandes et les réponses de l’assistance, même quand le cabinet est fermé.",
+    "open": "Ouvrir"
+  },
+  "states": {
+    "unsupported": {
+      "title": "Notifications push non prises en charge",
+      "description": "Ce navigateur ne peut pas recevoir de notifications push. Sur iPhone et iPad, installez d’abord Gorbusha sur l’écran d’accueil."
+    },
+    "unconfigured": {
+      "title": "Notifications push indisponibles",
+      "description": "Ce serveur n’est pas encore configuré pour les notifications push. Demandez à l’administrateur de la plateforme d’ajouter les clés VAPID."
+    },
+    "denied": {
+      "title": "Notifications bloquées",
+      "description": "Autorisez les notifications pour ce site dans les paramètres du navigateur, puis réessayez."
+    },
+    "available": {
+      "title": "Activer les notifications",
+      "description": "Nous demandons l’autorisation seulement après votre clic sur le bouton.",
+      "action": "Activer les notifications"
+    },
+    "subscribed": {
+      "title": "Notifications activées",
+      "description": "Cet appareil reçoit les notifications push de votre compte.",
+      "badge": "Activées sur cet appareil",
+      "test": "Envoyer un test",
+      "disable": "Désactiver"
+    }
+  },
+  "status": {
+    "enabled": "Notifications push activées sur cet appareil",
+    "disabled": "Notifications push désactivées sur cet appareil",
+    "testSent": "Notification de test mise en file d’attente",
+    "testNone": "Aucun appareil actif pour un test",
+    "testFailed": "Impossible d’envoyer la notification de test"
+  },
+  "errors": {
+    "title": "Impossible de modifier les notifications push",
+    "unsupported": "Ce navigateur ne prend pas en charge les notifications push.",
+    "denied": "L’autorisation des notifications a été bloquée. Autorisez les notifications dans les paramètres du navigateur, puis réessayez.",
+    "unavailable": "Le service push est indisponible actuellement. Réessayez plus tard.",
+    "failed": "Impossible de modifier les notifications push. Vérifiez votre connexion, puis réessayez."
+  },
+  "types": {
+    "title": "Types de notifications",
+    "description": "Choisissez ce dont vous voulez être informé.",
+    "messages": {
+      "title": "Messages",
+      "description": "Nouveaux messages des fournisseurs et des magasins."
+    },
+    "orders": {
+      "title": "Commandes",
+      "description": "Changements de statut des commandes."
+    },
+    "support": {
+      "title": "Assistance",
+      "description": "Réponses à vos demandes d’assistance."
+    },
+    "announcements": {
+      "title": "Annonces",
+      "description": "Actualités de la plateforme et avis de maintenance."
+    }
+  },
+  "devices": {
+    "title": "Appareils",
+    "description": "Navigateurs et appareils qui reçoivent les notifications push.",
+    "unknown": "Navigateur",
+    "thisDevice": "Cet appareil",
+    "connected": "Connecté {time}",
+    "lastNotified": "Dernière notification {time}",
+    "remove": "Retirer",
+    "removed": "Appareil retiré",
+    "emptyTitle": "Pas encore d’appareil",
+    "emptyDescription": "Activez les notifications sur cet appareil pour le voir ici."
+  }
+}

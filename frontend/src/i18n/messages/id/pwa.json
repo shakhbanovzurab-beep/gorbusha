@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Pasang Gorbusha",
+    "description": "Simpan kabinet di layar utama atau desktop dan buka di jendela sendiri.",
+    "action": "Pasang",
+    "later": "Nanti saja",
+    "iosTitle": "Pasang di iPhone atau iPad",
+    "iosDescription": "Buka Bagikan, pilih Tambahkan ke Layar Utama, lalu konfirmasi. Kabinet akan terbuka seperti aplikasi."
+  },
+  "update": {
+    "ready": "Versi baru Gorbusha sudah siap.",
+    "action": "Perbarui"
+  }
+}

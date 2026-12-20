@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Gorbusha installieren",
+    "description": "Behalte das Kabinett auf deinem Startbildschirm oder Desktop und öffne es in einem eigenen Fenster.",
+    "action": "Installieren",
+    "later": "Nicht jetzt",
+    "iosTitle": "Auf iPhone oder iPad installieren",
+    "iosDescription": "Öffne Teilen, wähle Zum Home-Bildschirm und bestätige. Das Kabinett öffnet sich wie eine App."
+  },
+  "update": {
+    "ready": "Eine neue Version von Gorbusha ist verfügbar.",
+    "action": "Aktualisieren"
+  }
+}

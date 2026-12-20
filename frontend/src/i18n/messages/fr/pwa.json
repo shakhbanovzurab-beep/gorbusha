@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Installer Gorbusha",
+    "description": "Gardez le cabinet sur votre écran d’accueil ou votre bureau et ouvrez-le dans sa propre fenêtre.",
+    "action": "Installer",
+    "later": "Pas maintenant",
+    "iosTitle": "Installer sur iPhone ou iPad",
+    "iosDescription": "Ouvrez Partager, choisissez Sur l’écran d’accueil et confirmez. Le cabinet s’ouvrira comme une application."
+  },
+  "update": {
+    "ready": "Une nouvelle version de Gorbusha est prête.",
+    "action": "Mettre à jour"
+  }
+}

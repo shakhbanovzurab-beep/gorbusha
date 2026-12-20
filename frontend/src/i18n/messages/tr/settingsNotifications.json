@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "Push bildirimleri",
+    "description": "Yeni mesajlar, siparişler ve destek yanıtları için panel kapalıyken bile bildirim al.",
+    "open": "Aç"
+  },
+  "states": {
+    "unsupported": {
+      "title": "Push bildirimleri desteklenmiyor",
+      "description": "Bu tarayıcı push bildirimlerini alamaz. iPhone ve iPad’de önce Gorbusha’yı ana ekrana yükle."
+    },
+    "unconfigured": {
+      "title": "Push bildirimleri kullanılamıyor",
+      "description": "Bu sunucu henüz push bildirimleri için yapılandırılmadı. Platform yöneticisinden VAPID anahtarlarını eklemesini iste."
+    },
+    "denied": {
+      "title": "Bildirimler engellendi",
+      "description": "Bu site için bildirimlere tarayıcı ayarlarından izin ver ve tekrar dene."
+    },
+    "available": {
+      "title": "Bildirimleri etkinleştir",
+      "description": "İzni yalnızca düğmeye bastıktan sonra isteriz.",
+      "action": "Bildirimleri etkinleştir"
+    },
+    "subscribed": {
+      "title": "Bildirimler açık",
+      "description": "Bu cihaz hesabın için push bildirimleri alır.",
+      "badge": "Bu cihazda etkin",
+      "test": "Test gönder",
+      "disable": "Kapat"
+    }
+  },
+  "status": {
+    "enabled": "Push bildirimleri bu cihazda etkinleştirildi",
+    "disabled": "Push bildirimleri bu cihazda kapatıldı",
+    "testSent": "Test bildirimi sıraya alındı",
+    "testNone": "Test için etkin cihaz yok",
+    "testFailed": "Test bildirimi gönderilemedi"
+  },
+  "errors": {
+    "title": "Push bildirimleri değiştirilemedi",
+    "unsupported": "Bu tarayıcı push bildirimlerini desteklemiyor.",
+    "denied": "Bildirim izni engellendi. Tarayıcı ayarlarından bildirimlere izin ver ve tekrar dene.",
+    "unavailable": "Push hizmeti şu anda kullanılamıyor. Daha sonra tekrar dene.",
+    "failed": "Push bildirimleri değiştirilemedi. Bağlantını kontrol et ve tekrar dene."
+  },
+  "types": {
+    "title": "Bildirim türleri",
+    "description": "Neler hakkında bildirim almak istediğini seç.",
+    "messages": {
+      "title": "Mesajlar",
+      "description": "Tedarikçilerden ve mağazalardan yeni mesajlar."
+    },
+    "orders": {
+      "title": "Siparişler",
+      "description": "Sipariş durumlarındaki değişiklikler."
+    },
+    "support": {
+      "title": "Destek",
+      "description": "Destek taleplerine yanıtlar."
+    },
+    "announcements": {
+      "title": "Duyurular",
+      "description": "Platform haberleri ve bakım bildirimleri."
+    }
+  },
+  "devices": {
+    "title": "Cihazlar",
+    "description": "Push bildirimleri alan tarayıcılar ve cihazlar.",
+    "unknown": "Tarayıcı",
+    "thisDevice": "Bu cihaz",
+    "connected": "{time} bağlandı",
+    "lastNotified": "Son bildirim {time}",
+    "remove": "Kaldır",
+    "removed": "Cihaz kaldırıldı",
+    "emptyTitle": "Henüz cihaz yok",
+    "emptyDescription": "Bu cihazda bildirimleri etkinleştir, burada görünsün."
+  }
+}

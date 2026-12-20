@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Cài đặt Gorbusha",
+    "description": "Giữ bảng điều khiển trên Màn hình chính hoặc màn hình máy tính và mở trong cửa sổ riêng.",
+    "action": "Cài đặt",
+    "later": "Để sau",
+    "iosTitle": "Cài đặt trên iPhone hoặc iPad",
+    "iosDescription": "Mở Chia sẻ, chọn Thêm vào Màn hình chính và xác nhận. Bảng điều khiển sẽ mở như một ứng dụng."
+  },
+  "update": {
+    "ready": "Đã có phiên bản Gorbusha mới.",
+    "action": "Cập nhật"
+  }
+}

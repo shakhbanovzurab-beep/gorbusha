@@ -16,7 +16,8 @@
     "connectors": "Connettori",
     "hotkeys": "Scorciatoie",
     "team": "Team",
-    "tools": "Strumenti"
+    "tools": "Strumenti",
+    "notifications": "Notifiche"
   },
   "loadFailed": "Impossibile caricare questa sezione",
   "manage": "Gestisci",

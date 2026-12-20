@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "Push notifications",
+    "description": "Get notified about new messages, orders and support replies even when the cabinet is closed.",
+    "open": "Open"
+  },
+  "states": {
+    "unsupported": {
+      "title": "Push notifications aren’t supported",
+      "description": "This browser can’t receive push notifications. On iPhone and iPad, install Gorbusha on your Home Screen first."
+    },
+    "unconfigured": {
+      "title": "Push notifications are unavailable",
+      "description": "This server isn’t configured for push notifications yet. Ask the platform administrator to add VAPID keys."
+    },
+    "denied": {
+      "title": "Notifications are blocked",
+      "description": "Allow notifications for this site in your browser settings, then try again."
+    },
+    "available": {
+      "title": "Enable notifications",
+      "description": "We ask for permission only after you press the button.",
+      "action": "Enable notifications"
+    },
+    "subscribed": {
+      "title": "Notifications are on",
+      "description": "This device receives push notifications for your account.",
+      "badge": "Enabled on this device",
+      "test": "Send test",
+      "disable": "Turn off"
+    }
+  },
+  "status": {
+    "enabled": "Push notifications enabled on this device",
+    "disabled": "Push notifications disabled on this device",
+    "testSent": "Test notification queued",
+    "testNone": "No active device to send a test to",
+    "testFailed": "Couldn’t send the test notification"
+  },
+  "errors": {
+    "title": "Couldn’t update push notifications",
+    "unsupported": "This browser doesn’t support push notifications.",
+    "denied": "Notification permission was blocked. Allow notifications in browser settings and try again.",
+    "unavailable": "Push service is unavailable right now. Try again later.",
+    "failed": "Couldn’t update push notifications. Check your connection and try again."
+  },
+  "types": {
+    "title": "Notification types",
+    "description": "Choose what you want to hear about.",
+    "messages": {
+      "title": "Messages",
+      "description": "New messages from suppliers and stores."
+    },
+    "orders": {
+      "title": "Orders",
+      "description": "Changes to order statuses."
+    },
+    "support": {
+      "title": "Support",
+      "description": "Replies to your support requests."
+    },
+    "announcements": {
+      "title": "Announcements",
+      "description": "Platform news and maintenance notices."
+    }
+  },
+  "devices": {
+    "title": "Devices",
+    "description": "Browsers and devices that receive push notifications.",
+    "unknown": "Browser",
+    "thisDevice": "This device",
+    "connected": "Connected {time}",
+    "lastNotified": "Last notified {time}",
+    "remove": "Remove",
+    "removed": "Device removed",
+    "emptyTitle": "No devices yet",
+    "emptyDescription": "Enable notifications on this device to see it here."
+  }
+}

@@ -16,7 +16,8 @@
     "connectors": "Connecteurs",
     "hotkeys": "Raccourcis clavier",
     "team": "Équipe",
-    "tools": "Outils"
+    "tools": "Outils",
+    "notifications": "Notifications"
   },
   "loadFailed": "Impossible de charger cette section",
   "manage": "Gérer",

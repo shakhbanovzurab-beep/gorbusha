@@ -11,6 +11,7 @@ import { i18nCatalogues } from "./tooling/i18n-catalogues";
 import { mermaidWithoutElk } from "./tooling/mermaid-without-elk";
 import { messageTypes } from "./tooling/message-types";
 import { mockWorker } from "./tooling/mock-worker";
+import { pwa } from "./tooling/pwa";
 import { fileURLToPath } from "node:url";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -42,6 +43,7 @@ export default defineConfig(({ mode }) => ({
     cabinetPaths(),
     mermaidWithoutElk(),
     boardFonts(),
+    pwa(),
   ],
   resolve: { alias: { "@": path("./src") } },
   server: {

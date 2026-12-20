@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "Push-Benachrichtigungen",
+    "description": "Erhalte Hinweise zu neuen Nachrichten, Bestellungen und Support-Antworten, auch wenn das Kabinett geschlossen ist.",
+    "open": "Öffnen"
+  },
+  "states": {
+    "unsupported": {
+      "title": "Push-Benachrichtigungen werden nicht unterstützt",
+      "description": "Dieser Browser kann keine Push-Benachrichtigungen empfangen. Installiere Gorbusha auf iPhone und iPad zuerst auf dem Home-Bildschirm."
+    },
+    "unconfigured": {
+      "title": "Push-Benachrichtigungen sind nicht verfügbar",
+      "description": "Dieser Server ist noch nicht für Push-Benachrichtigungen eingerichtet. Bitte die Plattformverwaltung, VAPID-Schlüssel hinzuzufügen."
+    },
+    "denied": {
+      "title": "Benachrichtigungen sind blockiert",
+      "description": "Erlaube Benachrichtigungen für diese Seite in den Browsereinstellungen und versuche es erneut."
+    },
+    "available": {
+      "title": "Benachrichtigungen aktivieren",
+      "description": "Wir fragen erst nach der Berechtigung, wenn du die Schaltfläche drückst.",
+      "action": "Benachrichtigungen aktivieren"
+    },
+    "subscribed": {
+      "title": "Benachrichtigungen sind aktiv",
+      "description": "Dieses Gerät empfängt Push-Benachrichtigungen für dein Konto.",
+      "badge": "Auf diesem Gerät aktiv",
+      "test": "Test senden",
+      "disable": "Ausschalten"
+    }
+  },
+  "status": {
+    "enabled": "Push-Benachrichtigungen auf diesem Gerät aktiviert",
+    "disabled": "Push-Benachrichtigungen auf diesem Gerät deaktiviert",
+    "testSent": "Testbenachrichtigung eingereiht",
+    "testNone": "Kein aktives Gerät für einen Test",
+    "testFailed": "Testbenachrichtigung konnte nicht gesendet werden"
+  },
+  "errors": {
+    "title": "Push-Benachrichtigungen konnten nicht geändert werden",
+    "unsupported": "Dieser Browser unterstützt keine Push-Benachrichtigungen.",
+    "denied": "Die Berechtigung für Benachrichtigungen wurde blockiert. Erlaube Benachrichtigungen in den Browsereinstellungen und versuche es erneut.",
+    "unavailable": "Der Push-Dienst ist gerade nicht erreichbar. Versuche es später erneut.",
+    "failed": "Push-Benachrichtigungen konnten nicht geändert werden. Prüfe deine Verbindung und versuche es erneut."
+  },
+  "types": {
+    "title": "Benachrichtigungsarten",
+    "description": "Wähle, worüber du benachrichtigt werden möchtest.",
+    "messages": {
+      "title": "Nachrichten",
+      "description": "Neue Nachrichten von Lieferanten und Geschäften."
+    },
+    "orders": {
+      "title": "Bestellungen",
+      "description": "Änderungen am Bestellstatus."
+    },
+    "support": {
+      "title": "Support",
+      "description": "Antworten auf deine Support-Anfragen."
+    },
+    "announcements": {
+      "title": "Ankündigungen",
+      "description": "Neuigkeiten der Plattform und Wartungshinweise."
+    }
+  },
+  "devices": {
+    "title": "Geräte",
+    "description": "Browser und Geräte, die Push-Benachrichtigungen empfangen.",
+    "unknown": "Browser",
+    "thisDevice": "Dieses Gerät",
+    "connected": "Verbunden {time}",
+    "lastNotified": "Zuletzt benachrichtigt {time}",
+    "remove": "Entfernen",
+    "removed": "Gerät entfernt",
+    "emptyTitle": "Noch keine Geräte",
+    "emptyDescription": "Aktiviere Benachrichtigungen auf diesem Gerät, um es hier zu sehen."
+  }
+}

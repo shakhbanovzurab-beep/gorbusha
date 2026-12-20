@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Gorbusha’yı yükle",
+    "description": "Paneli ana ekranında veya masaüstünde tut ve kendi penceresinde aç.",
+    "action": "Yükle",
+    "later": "Şimdi değil",
+    "iosTitle": "iPhone veya iPad’e yükle",
+    "iosDescription": "Paylaş’ı aç, Ana Ekrana Ekle’yi seç ve onayla. Panel bir uygulama gibi açılır."
+  },
+  "update": {
+    "ready": "Gorbusha’nın yeni sürümü hazır.",
+    "action": "Güncelle"
+  }
+}

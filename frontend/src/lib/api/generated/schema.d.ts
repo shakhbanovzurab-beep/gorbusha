@@ -3791,6 +3791,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notifications/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Settings
+         * @description Switches, registered devices and whether this server can send pushes.
+         */
+        get: operations["read_settings_v1_notifications_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Settings
+         * @description Change the switches; the answer is all of them as saved.
+         */
+        patch: operations["change_settings_v1_notifications_settings_patch"];
+        trace?: never;
+    };
+    "/v1/notifications/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Subscription
+         * @description Bind this browser's PushSubscription to the person.
+         */
+        post: operations["register_subscription_v1_notifications_subscriptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/subscriptions/{subscription_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Subscription
+         * @description Forget one registered device of the person.
+         */
+        delete: operations["remove_subscription_v1_notifications_subscriptions__subscription_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unregister Endpoint
+         * @description Forget the browser endpoint on sign-out; unknown endpoints are a no-op.
+         */
+        post: operations["unregister_endpoint_v1_notifications_unsubscribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Test
+         * @description Queue one test push for the person's active devices.
+         */
+        post: operations["send_test_v1_notifications_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/notifications/broadcast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Broadcast
+         * @description Queue one message for every active subscriber who allows the category.
+         */
+        post: operations["broadcast_v1_admin_notifications_broadcast_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/notifications/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Personal
+         * @description Queue one message for one person's active devices.
+         */
+        post: operations["personal_v1_admin_notifications_users__user_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/complaints": {
         parameters: {
             query?: never;
@@ -8618,6 +8762,22 @@ export interface components {
             minutes: number;
         };
         /**
+         * AdminMessageIn
+         * @description A message the operator sends to one person or to every subscriber.
+         */
+        AdminMessageIn: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Url */
+            url: string;
+            /** @default announcements */
+            category: components["schemas"]["NotificationCategory"];
+            /** Dedupe Key */
+            dedupe_key?: string | null;
+        };
+        /**
          * AdminOpenRouterModel
          * @description A model of OpenRouter's list, as the admin's picker shows it.
          */
@@ -8776,6 +8936,14 @@ export interface components {
         AdminPublish: {
             /** Comment */
             comment: string;
+        };
+        /**
+         * AdminQueueOut
+         * @description How many deliveries were queued.
+         */
+        AdminQueueOut: {
+            /** Queued */
+            queued: number;
         };
         /**
          * AdminRestore
@@ -15236,6 +15404,12 @@ export interface components {
          */
         NotesState: "none" | "processing" | "ready" | "failed";
         /**
+         * NotificationCategory
+         * @description A kind of push notification; the value is also a preference column.
+         * @enum {string}
+         */
+        NotificationCategory: "messages" | "orders" | "support" | "announcements";
+        /**
          * NumberValue
          * @description A field value: a number.
          */
@@ -16847,6 +17021,90 @@ export interface components {
             stock_adjustment: number;
             /** Category */
             category?: string | null;
+        };
+        /**
+         * PushKeysIn
+         * @description The browser-generated Web Push keys.
+         */
+        PushKeysIn: {
+            /** P256Dh */
+            p256dh: string;
+            /** Auth */
+            auth: string;
+        };
+        /**
+         * PushPreferencesOut
+         * @description The four notification switches; a person starts with every switch on.
+         */
+        PushPreferencesOut: {
+            /** Messages */
+            messages: boolean;
+            /** Orders */
+            orders: boolean;
+            /** Support */
+            support: boolean;
+            /** Announcements */
+            announcements: boolean;
+        };
+        /**
+         * PushPreferencesPatch
+         * @description The switches to change; omitted fields keep their value.
+         */
+        PushPreferencesPatch: {
+            /** Messages */
+            messages?: boolean | null;
+            /** Orders */
+            orders?: boolean | null;
+            /** Support */
+            support?: boolean | null;
+            /** Announcements */
+            announcements?: boolean | null;
+        };
+        /**
+         * PushSettingsOut
+         * @description Server availability, the public VAPID key, switches and registered devices.
+         */
+        PushSettingsOut: {
+            /** Push Enabled */
+            push_enabled: boolean;
+            /** Vapid Public Key */
+            vapid_public_key: string | null;
+            preferences: components["schemas"]["PushPreferencesOut"];
+            /** Subscriptions */
+            subscriptions: components["schemas"]["PushSubscriptionOut"][];
+        };
+        /**
+         * PushSubscriptionIn
+         * @description A PushSubscription as `toJSON()` produced it, with an optional device label.
+         */
+        PushSubscriptionIn: {
+            /** Endpoint */
+            endpoint: string;
+            keys: components["schemas"]["PushKeysIn"];
+            /** Device Name */
+            device_name?: string | null;
+        };
+        /**
+         * PushSubscriptionOut
+         * @description One registered device; the endpoint and keys stay on the server.
+         */
+        PushSubscriptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Device Name */
+            device_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Failure At */
+            last_failure_at: string | null;
         };
         /**
          * QuantityIn
@@ -20124,6 +20382,14 @@ export interface components {
             next_cursor?: null;
         };
         /**
+         * TestPushOut
+         * @description How many delivery rows the test button queued.
+         */
+        TestPushOut: {
+            /** Queued */
+            queued: number;
+        };
+        /**
          * TextValue
          * @description A field value: a text.
          */
@@ -20416,6 +20682,14 @@ export interface components {
         UnsubscribeAnswer: {
             /** Unsubscribed */
             unsubscribed: boolean;
+        };
+        /**
+         * UnsubscribeIn
+         * @description The browser endpoint to remove on sign-out.
+         */
+        UnsubscribeIn: {
+            /** Endpoint */
+            endpoint: string;
         };
         /**
          * UpdateConversationIn
@@ -29306,6 +29580,274 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupportCannedRepliesOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_settings_v1_notifications_settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSettingsOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_settings_v1_notifications_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushPreferencesPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushPreferencesOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    register_subscription_v1_notifications_subscriptions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_subscription_v1_notifications_subscriptions__subscription_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unregister_endpoint_v1_notifications_unsubscribe_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnsubscribeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_test_v1_notifications_test_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestPushOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    broadcast_v1_admin_notifications_broadcast_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminQueueOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    personal_v1_admin_notifications_users__user_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: {
+                gorbusha_admin?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminQueueOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

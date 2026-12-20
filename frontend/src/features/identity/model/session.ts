@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api/errors";
+import { runBeforeSignOut } from "@/lib/before-sign-out";
 import { readClientCookie } from "@/lib/cookie.client";
 
 import { endSession, readMe, refreshSession } from "../api/session-api";
@@ -111,6 +112,7 @@ export async function signedIn(token: string): Promise<Me> {
 
 /** Выйти на этом устройстве: сервер закрывает сессию, все вкладки забывают токен. */
 export async function signOut(): Promise<void> {
+  await runBeforeSignOut();
   try {
     await endSession(readClientCookie(CSRF_COOKIE));
   } finally {

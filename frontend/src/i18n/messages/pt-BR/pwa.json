@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Instalar o Gorbusha",
+    "description": "Mantenha o painel na tela inicial ou no computador e abra-o em uma janela própria.",
+    "action": "Instalar",
+    "later": "Agora não",
+    "iosTitle": "Instalar no iPhone ou iPad",
+    "iosDescription": "Abra Compartilhar, escolha Adicionar à Tela de Início e confirme. O painel abrirá como um app."
+  },
+  "update": {
+    "ready": "Uma nova versão do Gorbusha está pronta.",
+    "action": "Atualizar"
+  }
+}

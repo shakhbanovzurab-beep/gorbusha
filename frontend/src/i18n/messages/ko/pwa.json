@@ -1,0 +1,14 @@
+{
+  "install": {
+    "title": "Gorbusha 설치",
+    "description": "대시보드를 홈 화면이나 바탕 화면에 두고 별도 창에서 여세요.",
+    "action": "설치",
+    "later": "나중에",
+    "iosTitle": "iPhone 또는 iPad에 설치",
+    "iosDescription": "공유를 열고 홈 화면에 추가를 선택한 뒤 확인하세요. 대시보드가 앱처럼 열립니다."
+  },
+  "update": {
+    "ready": "새 Gorbusha 버전이 준비되었습니다.",
+    "action": "업데이트"
+  }
+}

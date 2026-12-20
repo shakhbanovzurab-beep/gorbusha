@@ -9,6 +9,10 @@ SAMPLE_LINK_SECRET = "sample-link-secret-at-least-32-characters"
 SAMPLE_SIGNING_KEY = "sample-signing-key-at-least-32-bytes-long"
 # bcrypt стоимости 4 от «sample admin password»: форма хэша, а не настоящий пароль.
 SAMPLE_ADMIN_PASSWORD_HASH = "$2b$04$PjpmDhkbnOxT8BsaEzFPUuxiyzztdBZIXBnoFC.wZbSoxprAlyyhi"
+SAMPLE_VAPID_PUBLIC_KEY = (
+    "BAdLouQyLdaNb_A2Ke0ok1XP8W-VyRHFo0pQR2d2YGIPSOXrrFGZ0bn5BFx_vEY4XXjengQmLl47OawixxSNNuk"
+)
+SAMPLE_VAPID_PRIVATE_KEY = "9CijT-7BIsEm7TDZZLKhJXN7WjHn3dN3qOfJfJpMnY4"
 DEVELOPMENT_IDENTITY = {
     "IDENTITY_TOKEN_KEYS": f"dev:{SAMPLE_SIGNING_KEY}",
     "IDENTITY_DIRECTORY_HMAC_KEY": "dev-sample-directory-key-at-least-32-bytes",
@@ -74,6 +78,8 @@ def production_environ(**overrides: str) -> dict[str, str]:
         SMTP_NOTIFICATIONS_PASSWORD=SAMPLE_SECRET,
         EMAIL_LINK_SECRET=SAMPLE_LINK_SECRET,
         FILES_DOWNLOAD_BASE_URL="https://gorbusha.example/dl",
+        NOTIFICATIONS_VAPID_PUBLIC_KEY=SAMPLE_VAPID_PUBLIC_KEY,
+        NOTIFICATIONS_VAPID_PRIVATE_KEY=SAMPLE_VAPID_PRIVATE_KEY,
         NOTES_MODEL="probe/notes",
         AGENT_STANDARD_MODEL="probe/leo",
         AGENT_UTILITY_MODEL="probe/leo-utility",

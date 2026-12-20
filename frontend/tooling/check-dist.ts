@@ -45,6 +45,7 @@ for (const file of files) {
     if (text.includes(marker)) problems.push(`${name}: contains mock code (${marker})`);
 }
 if (!existsSync(join(DIST, "csp-hashes.json"))) problems.push("csp-hashes.json is missing");
+if (!existsSync(join(DIST, "sw.js"))) problems.push("sw.js is missing");
 
 const html = readFileSync(join(DIST, "index.html"), "utf8");
 const initial = [...html.matchAll(/(?:src|href)="\/app\/(assets\/[^"]+\.js)"/g)].map((match) => match[1]);

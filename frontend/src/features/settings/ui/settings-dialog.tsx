@@ -1,11 +1,14 @@
 "use client";
 
+import { lazy, Suspense } from "react";
+
 import { cn } from "cn";
-import { Blocks, CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Wrench } from "lucide-react";
+import { Bell, Blocks, CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Wrench } from "lucide-react";
 import { ThinkingOrb } from "thinking-orbs";
 import { useTranslations } from "use-intl";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiSettingsSection } from "@/features/api-access/ui/api-section";
 import { useMe } from "@/features/identity/model/session-store";
@@ -24,6 +27,12 @@ import { PrivacySection } from "./privacy/privacy-section";
 import { SectionState } from "./section-state";
 import { ToolsSection } from "./tools-section";
 
+const NotificationsSection = lazy(() =>
+  import("@/features/notifications/ui/notifications-section").then((module) => ({
+    default: module.NotificationsSection,
+  })),
+);
+
 /** Leo is shown as its orb, like everywhere else in the app; the rest use plain icons. */
 const LeoOrb = () => (
   <span className="-m-0.5 flex size-5 shrink-0 [&_canvas]:size-5!" aria-hidden="true">
@@ -34,6 +43,7 @@ const LeoOrb = () => (
 /** The sections in the order the navigation lists them; their names come from the catalog. */
 const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
   { id: "account", icon: CircleUser },
+  { id: "notifications", icon: Bell },
   { id: "privacy", icon: Shield },
   { id: "billing", icon: CreditCard },
   { id: "connectors", icon: Blocks },
@@ -46,7 +56,7 @@ const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
 const HIDDEN_SECTIONS: Record<Panel, SettingsSection[]> = {
   dashboard: ["connectors", "billing"],
   store: ["connectors"],
-  admin: ["billing", "tools", "api"],
+  admin: ["billing", "tools", "api", "notifications"],
 };
 
 /**
@@ -56,6 +66,13 @@ const HIDDEN_SECTIONS: Record<Panel, SettingsSection[]> = {
 function SectionBody({ section }: { section: SettingsSection }) {
   const me = useMe();
   const panel = usePanel();
+  if (section === "notifications") {
+    return (
+      <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
+        <NotificationsSection />
+      </Suspense>
+    );
+  }
   if (section === "account" || section === "privacy") {
     if (me === null) return <Spinner className="mx-auto my-10" />;
     if (section === "account") return <AccountSection me={me} />;

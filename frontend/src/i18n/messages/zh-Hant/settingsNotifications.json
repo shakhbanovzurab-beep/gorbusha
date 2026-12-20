@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "推播通知",
+    "description": "即使控制台關閉，也能收到新訊息、訂單與支援回覆的通知。",
+    "open": "開啟"
+  },
+  "states": {
+    "unsupported": {
+      "title": "不支援推播通知",
+      "description": "此瀏覽器無法接收推播通知。在 iPhone 與 iPad 上，請先將 Gorbusha 安裝到主畫面。"
+    },
+    "unconfigured": {
+      "title": "推播通知無法使用",
+      "description": "此伺服器尚未設定推播通知。請平台管理員加入 VAPID 金鑰。"
+    },
+    "denied": {
+      "title": "通知已封鎖",
+      "description": "請在瀏覽器設定中允許此網站的通知，然後再試一次。"
+    },
+    "available": {
+      "title": "啟用通知",
+      "description": "按下按鈕後才會要求權限。",
+      "action": "啟用通知"
+    },
+    "subscribed": {
+      "title": "通知已開啟",
+      "description": "此裝置會接收您帳號的推播通知。",
+      "badge": "已在此裝置啟用",
+      "test": "傳送測試",
+      "disable": "關閉"
+    }
+  },
+  "status": {
+    "enabled": "已在此裝置啟用推播通知",
+    "disabled": "已在此裝置關閉推播通知",
+    "testSent": "測試通知已排入佇列",
+    "testNone": "沒有可傳送測試的作用中裝置",
+    "testFailed": "無法傳送測試通知"
+  },
+  "errors": {
+    "title": "無法變更推播通知",
+    "unsupported": "此瀏覽器不支援推播通知。",
+    "denied": "通知權限已封鎖。請在瀏覽器設定中允許通知，然後再試一次。",
+    "unavailable": "推播服務目前無法使用。請稍後再試。",
+    "failed": "無法變更推播通知。請檢查連線後再試一次。"
+  },
+  "types": {
+    "title": "通知類型",
+    "description": "選擇您想收到哪些通知。",
+    "messages": {
+      "title": "訊息",
+      "description": "供應商與商店的新訊息。"
+    },
+    "orders": {
+      "title": "訂單",
+      "description": "訂單狀態變更。"
+    },
+    "support": {
+      "title": "支援",
+      "description": "您的支援請求回覆。"
+    },
+    "announcements": {
+      "title": "公告",
+      "description": "平台動態與維護通知。"
+    }
+  },
+  "devices": {
+    "title": "裝置",
+    "description": "接收推播通知的瀏覽器與裝置。",
+    "unknown": "瀏覽器",
+    "thisDevice": "此裝置",
+    "connected": "已於 {time} 連結",
+    "lastNotified": "上次通知 {time}",
+    "remove": "移除",
+    "removed": "已移除裝置",
+    "emptyTitle": "尚無裝置",
+    "emptyDescription": "在此裝置啟用通知後就會顯示在這裡。"
+  }
+}

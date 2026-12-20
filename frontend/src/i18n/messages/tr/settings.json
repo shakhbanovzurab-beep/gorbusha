@@ -16,7 +16,8 @@
     "connectors": "Bağlayıcılar",
     "hotkeys": "Kısayollar",
     "team": "Ekip",
-    "tools": "Araçlar"
+    "tools": "Araçlar",
+    "notifications": "Bildirimler"
   },
   "loadFailed": "Bu bölüm yüklenemedi",
   "manage": "Yönet",

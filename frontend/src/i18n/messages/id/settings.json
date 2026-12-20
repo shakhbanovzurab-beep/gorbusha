@@ -16,7 +16,8 @@
     "connectors": "Konektor",
     "hotkeys": "Pintasan keyboard",
     "team": "Tim",
-    "tools": "Alat"
+    "tools": "Alat",
+    "notifications": "Notifikasi"
   },
   "loadFailed": "Tidak dapat memuat bagian ini",
   "manage": "Kelola",

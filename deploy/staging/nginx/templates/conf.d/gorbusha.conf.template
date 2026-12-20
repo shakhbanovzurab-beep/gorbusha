@@ -113,6 +113,15 @@ server {
         return 302 /app/login;
     }
 
+    # Service worker: область действия — весь кабинет, поэтому нужен Service-Worker-Allowed "/".
+    # Файл проверяется браузером при каждом визите и не должен застревать в HTTP-кеше.
+    location = /app/sw.js {
+        include /tmp/nginx/gorbusha/security-headers.conf;
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        add_header Service-Worker-Allowed "/" always;
+        try_files $uri =404;
+    }
+
     # Файлы сборки с хешем в имени не меняются никогда.
     location ^~ /app/assets/ {
         include /tmp/nginx/gorbusha/security-headers.conf;

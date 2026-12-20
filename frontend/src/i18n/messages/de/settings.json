@@ -16,7 +16,8 @@
     "connectors": "Konnektoren",
     "hotkeys": "Tastenkürzel",
     "team": "Team",
-    "tools": "Tools"
+    "tools": "Tools",
+    "notifications": "Benachrichtigungen"
   },
   "loadFailed": "Dieser Bereich konnte nicht geladen werden",
   "manage": "Verwalten",

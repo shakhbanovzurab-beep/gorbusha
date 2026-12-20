@@ -16,6 +16,7 @@ class SupportReplied(DomainEvent):
     account_id: UUID
     number: int
     author: EventCode
+    opened_by: UUID | None = None
 
 
 class SupportResolved(DomainEvent):

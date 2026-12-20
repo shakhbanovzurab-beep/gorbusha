@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "Pushmeldingen",
+    "description": "Ontvang meldingen over nieuwe berichten, bestellingen en antwoorden van ondersteuning, ook als het kabinet gesloten is.",
+    "open": "Openen"
+  },
+  "states": {
+    "unsupported": {
+      "title": "Pushmeldingen worden niet ondersteund",
+      "description": "Deze browser kan geen pushmeldingen ontvangen. Installeer Gorbusha op iPhone en iPad eerst op het beginscherm."
+    },
+    "unconfigured": {
+      "title": "Pushmeldingen zijn niet beschikbaar",
+      "description": "Deze server is nog niet ingesteld voor pushmeldingen. Vraag de platformbeheerder om VAPID-sleutels toe te voegen."
+    },
+    "denied": {
+      "title": "Meldingen zijn geblokkeerd",
+      "description": "Sta meldingen voor deze site toe in je browserinstellingen en probeer het opnieuw."
+    },
+    "available": {
+      "title": "Meldingen inschakelen",
+      "description": "We vragen pas om toestemming nadat je op de knop drukt.",
+      "action": "Meldingen inschakelen"
+    },
+    "subscribed": {
+      "title": "Meldingen staan aan",
+      "description": "Dit apparaat ontvangt pushmeldingen voor je account.",
+      "badge": "Ingeschakeld op dit apparaat",
+      "test": "Test verzenden",
+      "disable": "Uitschakelen"
+    }
+  },
+  "status": {
+    "enabled": "Pushmeldingen ingeschakeld op dit apparaat",
+    "disabled": "Pushmeldingen uitgeschakeld op dit apparaat",
+    "testSent": "Testmelding in de wachtrij",
+    "testNone": "Geen actief apparaat voor een test",
+    "testFailed": "Testmelding kon niet worden verzonden"
+  },
+  "errors": {
+    "title": "Pushmeldingen konden niet worden gewijzigd",
+    "unsupported": "Deze browser ondersteunt geen pushmeldingen.",
+    "denied": "De toestemming voor meldingen is geblokkeerd. Sta meldingen toe in de browserinstellingen en probeer het opnieuw.",
+    "unavailable": "De pushdienst is nu niet bereikbaar. Probeer het later opnieuw.",
+    "failed": "Pushmeldingen konden niet worden gewijzigd. Controleer je verbinding en probeer het opnieuw."
+  },
+  "types": {
+    "title": "Soorten meldingen",
+    "description": "Kies waarover je meldingen wilt ontvangen.",
+    "messages": {
+      "title": "Berichten",
+      "description": "Nieuwe berichten van leveranciers en winkels."
+    },
+    "orders": {
+      "title": "Bestellingen",
+      "description": "Wijzigingen in de status van bestellingen."
+    },
+    "support": {
+      "title": "Ondersteuning",
+      "description": "Antwoorden op je ondersteuningsverzoeken."
+    },
+    "announcements": {
+      "title": "Aankondigingen",
+      "description": "Nieuws van het platform en onderhoudsmeldingen."
+    }
+  },
+  "devices": {
+    "title": "Apparaten",
+    "description": "Browsers en apparaten die pushmeldingen ontvangen.",
+    "unknown": "Browser",
+    "thisDevice": "Dit apparaat",
+    "connected": "Verbonden {time}",
+    "lastNotified": "Laatst gemeld {time}",
+    "remove": "Verwijderen",
+    "removed": "Apparaat verwijderd",
+    "emptyTitle": "Nog geen apparaten",
+    "emptyDescription": "Schakel meldingen in op dit apparaat om het hier te zien."
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "Notifikasi push",
+    "description": "Dapatkan pemberitahuan tentang pesan baru, pesanan, dan balasan dukungan meskipun kabinet ditutup.",
+    "open": "Buka"
+  },
+  "states": {
+    "unsupported": {
+      "title": "Notifikasi push tidak didukung",
+      "description": "Browser ini tidak dapat menerima notifikasi push. Di iPhone dan iPad, pasang Gorbusha di Layar Utama terlebih dahulu."
+    },
+    "unconfigured": {
+      "title": "Notifikasi push tidak tersedia",
+      "description": "Server ini belum dikonfigurasi untuk notifikasi push. Minta administrator platform menambahkan kunci VAPID."
+    },
+    "denied": {
+      "title": "Notifikasi diblokir",
+      "description": "Izinkan notifikasi untuk situs ini di pengaturan browser, lalu coba lagi."
+    },
+    "available": {
+      "title": "Aktifkan notifikasi",
+      "description": "Kami meminta izin hanya setelah Anda menekan tombol.",
+      "action": "Aktifkan notifikasi"
+    },
+    "subscribed": {
+      "title": "Notifikasi aktif",
+      "description": "Perangkat ini menerima notifikasi push untuk akun Anda.",
+      "badge": "Aktif di perangkat ini",
+      "test": "Kirim uji",
+      "disable": "Matikan"
+    }
+  },
+  "status": {
+    "enabled": "Notifikasi push diaktifkan di perangkat ini",
+    "disabled": "Notifikasi push dimatikan di perangkat ini",
+    "testSent": "Notifikasi uji masuk antrean",
+    "testNone": "Tidak ada perangkat aktif untuk uji",
+    "testFailed": "Tidak dapat mengirim notifikasi uji"
+  },
+  "errors": {
+    "title": "Tidak dapat mengubah notifikasi push",
+    "unsupported": "Browser ini tidak mendukung notifikasi push.",
+    "denied": "Izin notifikasi diblokir. Izinkan notifikasi di pengaturan browser, lalu coba lagi.",
+    "unavailable": "Layanan push sedang tidak tersedia. Coba lagi nanti.",
+    "failed": "Tidak dapat mengubah notifikasi push. Periksa koneksi Anda lalu coba lagi."
+  },
+  "types": {
+    "title": "Jenis notifikasi",
+    "description": "Pilih topik yang ingin Anda dapatkan pemberitahuannya.",
+    "messages": {
+      "title": "Pesan",
+      "description": "Pesan baru dari pemasok dan toko."
+    },
+    "orders": {
+      "title": "Pesanan",
+      "description": "Perubahan status pesanan."
+    },
+    "support": {
+      "title": "Dukungan",
+      "description": "Balasan untuk permintaan dukungan Anda."
+    },
+    "announcements": {
+      "title": "Pengumuman",
+      "description": "Berita platform dan pemberitahuan pemeliharaan."
+    }
+  },
+  "devices": {
+    "title": "Perangkat",
+    "description": "Browser dan perangkat yang menerima notifikasi push.",
+    "unknown": "Browser",
+    "thisDevice": "Perangkat ini",
+    "connected": "Terhubung {time}",
+    "lastNotified": "Terakhir diberi tahu {time}",
+    "remove": "Hapus",
+    "removed": "Perangkat dihapus",
+    "emptyTitle": "Belum ada perangkat",
+    "emptyDescription": "Aktifkan notifikasi di perangkat ini untuk melihatnya di sini."
+  }
+}

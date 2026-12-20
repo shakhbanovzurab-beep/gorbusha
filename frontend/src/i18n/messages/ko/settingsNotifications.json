@@ -1,0 +1,79 @@
+{
+  "push": {
+    "title": "푸시 알림",
+    "description": "대시보드가 닫혀 있어도 새 메시지, 주문, 고객 지원 답변 알림을 받으세요.",
+    "open": "열기"
+  },
+  "states": {
+    "unsupported": {
+      "title": "푸시 알림을 지원하지 않음",
+      "description": "이 브라우저는 푸시 알림을 받을 수 없습니다. iPhone과 iPad에서는 먼저 Gorbusha를 홈 화면에 설치하세요."
+    },
+    "unconfigured": {
+      "title": "푸시 알림을 사용할 수 없음",
+      "description": "이 서버는 아직 푸시 알림용으로 설정되지 않았습니다. 플랫폼 관리자에게 VAPID 키 추가를 요청하세요."
+    },
+    "denied": {
+      "title": "알림이 차단됨",
+      "description": "브라우저 설정에서 이 사이트의 알림을 허용한 뒤 다시 시도하세요."
+    },
+    "available": {
+      "title": "알림 켜기",
+      "description": "버튼을 누른 뒤에만 권한을 요청합니다.",
+      "action": "알림 켜기"
+    },
+    "subscribed": {
+      "title": "알림이 켜져 있음",
+      "description": "이 기기에서 계정의 푸시 알림을 받습니다.",
+      "badge": "이 기기에서 켜짐",
+      "test": "테스트 보내기",
+      "disable": "끄기"
+    }
+  },
+  "status": {
+    "enabled": "이 기기에서 푸시 알림을 켰습니다",
+    "disabled": "이 기기에서 푸시 알림을 껐습니다",
+    "testSent": "테스트 알림을 대기열에 넣었습니다",
+    "testNone": "테스트를 보낼 활성 기기가 없습니다",
+    "testFailed": "테스트 알림을 보내지 못했습니다"
+  },
+  "errors": {
+    "title": "푸시 알림을 변경하지 못했습니다",
+    "unsupported": "이 브라우저는 푸시 알림을 지원하지 않습니다.",
+    "denied": "알림 권한이 차단되었습니다. 브라우저 설정에서 알림을 허용한 뒤 다시 시도하세요.",
+    "unavailable": "푸시 서비스를 지금 사용할 수 없습니다. 나중에 다시 시도하세요.",
+    "failed": "푸시 알림을 변경하지 못했습니다. 연결을 확인한 뒤 다시 시도하세요."
+  },
+  "types": {
+    "title": "알림 유형",
+    "description": "받고 싶은 알림을 선택하세요.",
+    "messages": {
+      "title": "메시지",
+      "description": "공급업체와 매장의 새 메시지."
+    },
+    "orders": {
+      "title": "주문",
+      "description": "주문 상태 변경."
+    },
+    "support": {
+      "title": "고객 지원",
+      "description": "고객 지원 요청에 대한 답변."
+    },
+    "announcements": {
+      "title": "공지",
+      "description": "플랫폼 소식과 점검 안내."
+    }
+  },
+  "devices": {
+    "title": "기기",
+    "description": "푸시 알림을 받는 브라우저와 기기.",
+    "unknown": "브라우저",
+    "thisDevice": "이 기기",
+    "connected": "{time}에 연결됨",
+    "lastNotified": "마지막 알림 {time}",
+    "remove": "제거",
+    "removed": "기기를 제거했습니다",
+    "emptyTitle": "아직 기기가 없습니다",
+    "emptyDescription": "이 기기에서 알림을 켜면 여기에 표시됩니다."
+  }
+}
