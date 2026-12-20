@@ -25,11 +25,14 @@ async def test_navigate_opens_a_products_tab_and_refuses_an_unsafe_query() -> No
     assert isinstance(navigate, ReadTool)
 
     opened = await navigate.run(NavigateInput(to="/app/products?tab=sources"), context(person))
+    store = await navigate.run(NavigateInput(to="/store/my-products"), context(person))
     refused = await navigate.run(
         NavigateInput(to="/app/products?next=https://evil.example"), context(person)
     )
 
     assert opened.output is not None
     assert opened.output.to == "/app/products?tab=sources"
+    assert store.output is not None
+    assert store.output.to == "/store/my-products"
     assert refused.error is not None
     assert refused.error.code is ToolErrorCode.INVALID_ARGUMENTS

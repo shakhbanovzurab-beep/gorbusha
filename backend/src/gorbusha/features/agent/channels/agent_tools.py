@@ -85,10 +85,13 @@ class NavigateInput(Strict):
     to: str = Field(
         max_length=PATH_MAX,
         description=(
-            "A page of the Gorbusha web app with its ids filled in, such as /app/kanban for "
-            "boards and every task, /app/notes for meetings' notes or /app/file-manager. "
-            "On /app/products add ?tab=sources for prices and suppliers, ?tab=catalog, "
-            "?tab=markup, ?tab=analytics, ?tab=automation or ?tab=sql."
+            "A page of the Gorbusha web app with its ids filled in, in the person's panel: /app/ "
+            "for suppliers and personal workspaces, /store/ for stores, such as /app/kanban or "
+            "/store/kanban for boards and every task, /app/notes or /store/notes for meetings' "
+            "notes, /app/file-manager or /store/file-manager for files, /store/my-products for "
+            "the store's own goods and categories. On /app/products add ?tab=sources for prices "
+            "and suppliers, ?tab=catalog, ?tab=markup, ?tab=analytics, ?tab=automation or "
+            "?tab=sql."
         ),
     )
 
