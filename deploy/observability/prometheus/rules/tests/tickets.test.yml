@@ -222,8 +222,6 @@ tests:
         values: "1x40"
       - series: 'up{job="collector",instance="collector:8888"}'
         values: "1x40"
-      - series: 'up{job="grafana",instance="grafana:3000"}'
-        values: "1x40"
       - series: 'up{job="alertmanager",instance="alertmanager:9093"}'
         values: "1x40"
       - series: 'up{job="blackbox",instance="blackbox:9115"}'

@@ -340,8 +340,8 @@ groups:
       - alert: ObservabilityTargetMissing
         expr: |
           absent(up{job="loki"}) or absent(up{job="tempo"}) or absent(up{job="collector"})
-          or absent(up{job="grafana"}) or absent(up{job="alertmanager"})
-          or absent(up{job="blackbox"}) or absent(up{job="node"}) or absent(up{job="nginx"})
+          or absent(up{job="alertmanager"}) or absent(up{job="blackbox"})
+          or absent(up{job="node"}) or absent(up{job="nginx"})
         for: 10m
         labels:
           severity: ticket
