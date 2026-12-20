@@ -15,7 +15,7 @@ their heartbeats.
 
 import asyncio
 import secrets
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -72,7 +72,7 @@ class LogTail:
 
     async def follow(
         self, run_id: UUID, after: int, silence: Silence | None = None
-    ) -> AsyncIterator[StreamEvent]:
+    ) -> AsyncGenerator[StreamEvent]:
         """The run's events after number `after`, until its terminal event or a pause nothing
         follows yet; after each `silence.after` without one, `silence.ask` may end the stream
         with an event."""

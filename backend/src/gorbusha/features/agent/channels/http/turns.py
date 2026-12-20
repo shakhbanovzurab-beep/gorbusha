@@ -13,7 +13,10 @@ log is gone: an hour after its last write, ten minutes after the run's end); `PO
 /v1/agent/runs/{id}/cancel` asks the run to stop (202).
 """
 
-from collections.abc import AsyncIterable
+import asyncio
+from collections.abc import AsyncGenerator, AsyncIterable
+from contextlib import aclosing, suppress
+from datetime import timedelta
 from http import HTTPStatus
 from typing import Annotated, Self
 from uuid import UUID
@@ -34,6 +37,7 @@ from gorbusha.features.agent.application.turn_start import (
 from gorbusha.features.agent.channels.http.callers import Mount
 from gorbusha.features.agent.channels.http.shapes import Strict
 from gorbusha.features.agent.domain.attachments import MAX_ATTACHMENTS
+from gorbusha.features.agent.domain.runs import HEARTBEAT
 from gorbusha.features.agent.domain.stream import StreamEvent
 from gorbusha.features.agent.domain.threads import QUESTION_MAX, SURFACE_PATH_MAX, TurnKind
 from gorbusha.features.identity.contracts import Principal
@@ -127,6 +131,34 @@ def server_event(event: StreamEvent) -> ServerSentEvent:
     return ServerSentEvent(data=dict(event.data), event=event.kind.value, id=str(event.seq))
 
 
+async def with_heartbeat(
+    events: AsyncGenerator[StreamEvent], interval: timedelta | None = None
+) -> AsyncGenerator[ServerSentEvent]:
+    """The run's events with an SSE comment after each silent interval; none enters the log."""
+    period = HEARTBEAT if interval is None else interval
+    async with aclosing(events) as source:
+        pending: asyncio.Task[StreamEvent] | None = None
+        try:
+            while True:
+                if pending is None:
+                    pending = asyncio.create_task(source.__anext__())
+                done, _ = await asyncio.wait({pending}, timeout=period.total_seconds())
+                if not done:
+                    yield ServerSentEvent(comment="ping")
+                    continue
+                try:
+                    event = pending.result()
+                except StopAsyncIteration:
+                    return
+                pending = None
+                yield server_event(event)
+        finally:
+            if pending is not None and not pending.done():
+                pending.cancel()
+                with suppress(asyncio.CancelledError):
+                    await pending
+
+
 def build_turns_router(services: tuple[TurnStarter, RunStreams], mount: Mount) -> APIRouter:
     """The routes of turns and runs, for the mount's caller."""
     starter, streams = services
@@ -146,8 +178,8 @@ def build_turns_router(services: tuple[TurnStarter, RunStreams], mount: Mount) -
         principal: person, run: Annotated[UUID, Depends(admitted_run)]
     ) -> AsyncIterable[ServerSentEvent]:
         """Ask Leo; the answer streams as the run's events."""
-        async for event in streams.events(principal, run, 0):
-            yield server_event(event)
+        async for event in with_heartbeat(streams.events(principal, run, 0)):
+            yield event
 
     @router.get("/runs/{run_id}/events", response_class=EventSourceResponse)
     async def resume_run(
@@ -158,8 +190,8 @@ def build_turns_router(services: tuple[TurnStarter, RunStreams], mount: Mount) -
         ] = 0,
     ) -> AsyncIterable[ServerSentEvent]:
         """The run's events after the last one the client saw."""
-        async for event in streams.events(principal, run, last_event_id):
-            yield server_event(event)
+        async for event in with_heartbeat(streams.events(principal, run, last_event_id)):
+            yield event
 
     @router.post("/runs/{run_id}/cancel", status_code=HTTPStatus.ACCEPTED)
     async def cancel_run(principal: person, run_id: UUID) -> Response:

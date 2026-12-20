@@ -10,7 +10,7 @@ end that already happened. "Stop" is a request the run's worker reads within hal
 asking again, or after the end, changes nothing.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from http import HTTPStatus
@@ -98,7 +98,7 @@ class RunStreams:
         self._metrics.resumed("served")
         return run
 
-    def events(self, principal: Principal, run_id: UUID, after: int) -> AsyncIterator[StreamEvent]:
+    def events(self, principal: Principal, run_id: UUID, after: int) -> AsyncGenerator[StreamEvent]:
         """The run's events after number `after`, to its one terminal event."""
         silence = Silence(self._silence, lambda seq: self._ended(principal, run_id, seq))
         return self._tail.follow(run_id, after, silence)

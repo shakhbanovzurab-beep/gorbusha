@@ -275,7 +275,7 @@ class TurnStarter:
             await parts.run_log.append(terms.run_id, (started_event(terms),))
             await parts.tasks.send(RUN_TURN, terms)
         except (*REDIS_FAILURES, TaskQueueUnavailableError) as error:
-            await abandon_turn(parts.transactions, terms, self._clock())
+            await abandon_turn(parts.transactions, parts.run_log, terms, self._clock())
             await self._let_go(principal.user_id, terms)
             raise unavailable() from error
         return terms.run_id

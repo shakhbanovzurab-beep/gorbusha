@@ -14,6 +14,7 @@ from http import HTTPStatus
 from typing import Any, Protocol
 from uuid import UUID
 
+import structlog
 from pydantic import BaseModel
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.declaration import TaskDeclaration
@@ -30,7 +32,9 @@ from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.determinism import TEMPERATURE
+from gorbusha.features.agent.domain.endings import failed
 from gorbusha.features.agent.domain.runs import Channel, RunFailure, RunStatus
+from gorbusha.features.agent.domain.stream import StreamEvent
 from gorbusha.features.agent.domain.threads import (
     MessageRole,
     ThreadRuleError,
@@ -49,6 +53,8 @@ from gorbusha.features.agent.infrastructure.thread_records import (
 from gorbusha.features.agent.infrastructure.turn_saver import TurnSaver
 from gorbusha.features.files.contracts import UPLOADS, ClaimedObject, UploadPurpose
 from gorbusha.features.identity.contracts import Principal
+
+log = structlog.stdlib.get_logger(__name__)
 
 
 class TurnQueue(Protocol):
@@ -179,8 +185,10 @@ async def ask(
         )  # fmt: skip
 
 
-async def abandon_turn(transactions: Transactions, terms: TurnPayload, now: datetime) -> None:
-    """End a committed run that never reached a worker."""
+async def abandon_turn(
+    transactions: Transactions, logs: RunLog, terms: TurnPayload, now: datetime
+) -> None:
+    """End a committed run that never reached a worker and close its log best-effort."""
     async with transactions.begin(terms.scope()) as session:
         await session.execute(
             update(AgentRunRecord)
@@ -194,3 +202,10 @@ async def abandon_turn(transactions: Transactions, terms: TurnPayload, now: date
             )
         )
         await RunProgressStore(transactions).delete_in_session(session, terms.run_id)
+    kind, data = failed(RunFailure.FAILED).terminal(None)
+    try:
+        last = await logs.last(terms.run_id)
+        await logs.append(terms.run_id, (StreamEvent((last.seq if last else 0) + 1, kind, data),))
+    except REDIS_FAILURES as error:
+        # Поток клиента возьмёт конец из записи хода после 45 с тишины.
+        log.warning("Конец несозданного хода не попал в журнал", error_type=type(error).__name__)
