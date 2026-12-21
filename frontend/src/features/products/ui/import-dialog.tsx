@@ -21,15 +21,15 @@ export function ImportDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-4xl">
-        <DialogHeader>
-          <DialogTitle>Импорт прайсов</DialogTitle>
-          <DialogDescription>
-            <span className="block">Загрузите прайс в любом виде: Excel, CSV, PDF или документ.</span>
-            <span className="block">Платформа сама разберёт листы, найдёт товары и обновит каталог.</span>
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex justify-end">
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-3 overflow-hidden sm:max-w-4xl">
+        <div className="flex flex-wrap items-start justify-between gap-3 pe-7">
+          <DialogHeader>
+            <DialogTitle>Импорт прайсов</DialogTitle>
+            <DialogDescription>
+              <span className="block">Загрузите прайс в любом виде: Excel, CSV, PDF или документ.</span>
+              <span className="block">Платформа сама разберёт листы, найдёт товары и обновит каталог.</span>
+            </DialogDescription>
+          </DialogHeader>
           <Button type="button" size="sm" onClick={onUpload}>
             <Upload />
             Загрузить прайс
