@@ -5,6 +5,8 @@ import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import { listCatalog } from "./catalog-api";
 
 let catalogLoadId = 0;
+// Тихая сверка с сервером; правка строки делает начатую сверку устаревшей, чтобы та не вернула старое значение.
+let syncRun = 0;
 
 /** One load; the first answer replaces, later pages append, and a stale run is ignored. */
 async function loadRows(set: StoreApi<CatalogState>["setState"]): Promise<void> {
@@ -28,6 +30,8 @@ interface CatalogState {
   loaded: boolean;
   load: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Re-reads the catalogue in the background and swaps the rows at once, without a partial list in between. */
+  sync: () => Promise<void>;
   /** The saved row; `previousKey` finds it when a rename changed the product's key. */
   updateRow: (row: CatalogRow, previousKey?: string) => void;
 }
@@ -42,7 +46,13 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   refresh: async () => {
     await loadRows(set);
   },
+  sync: async () => {
+    const run = ++syncRun;
+    const rows = await listCatalog(100);
+    if (run === syncRun) set({ rows, loaded: true });
+  },
   updateRow: (row, previousKey) => {
+    syncRun += 1;
     set((state) => {
       const index = state.rows.findIndex(
         (item) => item.product.key === row.product.key || item.product.key === previousKey,

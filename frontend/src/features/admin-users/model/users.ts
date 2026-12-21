@@ -2,6 +2,7 @@ import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryCli
 import { toast } from "sonner";
 
 import { ApiError } from "@/lib/api/errors";
+import { liveDomains } from "@/lib/api/query-domains";
 
 import {
   actOnAccount,
@@ -31,6 +32,7 @@ export function useUserSearch(search: UserSearch | null, directory: boolean) {
     getNextPageParam: (page) => page.next_cursor,
     enabled: search !== null || directory,
     refetchOnWindowFocus: true,
+    meta: liveDomains("admin-users"),
   });
   const users: AdminUser[] = query.data?.pages.flatMap((page) => page.items) ?? [];
   return { ...query, users };
@@ -38,7 +40,12 @@ export function useUserSearch(search: UserSearch | null, directory: boolean) {
 
 /** Карточка аккаунта. Права и состояние читаются при каждом открытии: блокировка видна сразу. */
 export function useUserCard(id: string) {
-  return useQuery({ queryKey: cardKey(id), queryFn: () => readUser(id), refetchOnWindowFocus: true });
+  return useQuery({
+    queryKey: cardKey(id),
+    queryFn: () => readUser(id),
+    refetchOnWindowFocus: true,
+    meta: liveDomains("admin-users"),
+  });
 }
 
 /** The admin opens a supplier or a store login; the directory is re-read after it. */

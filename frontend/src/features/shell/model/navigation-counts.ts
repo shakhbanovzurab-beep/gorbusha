@@ -9,6 +9,7 @@ import { mailApi } from "@/features/mail/api/mail-api";
 import { listConversations } from "@/features/messenger/api/messaging-api";
 import { listOrders as listStoreOrders } from "@/features/store-orders/api/orders-api";
 import { listSales } from "@/features/store-sales/api/sales-api";
+import { liveDomains } from "@/lib/api/query-domains";
 import type { Panel } from "@/lib/panel";
 
 export type NavigationCounts = Record<string, number>;
@@ -61,6 +62,7 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
 
   const conversations = useQuery({
     queryKey: ["nav", "conversations", panel],
+    meta: liveDomains("messages"),
     queryFn: listConversations,
     enabled: !admin,
     refetchInterval: 15_000,
@@ -68,6 +70,7 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
   });
   const mail = useQuery({
     queryKey: ["nav", "mail", panel],
+    meta: liveDomains("mail"),
     queryFn: mailFolders,
     enabled: !admin,
     refetchInterval: 30_000,
@@ -75,6 +78,7 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
   });
   const orders = useQuery({
     queryKey: ["nav", "orders", panel],
+    meta: liveDomains("orders"),
     queryFn: ordersQueryFor(panel),
     enabled: !admin,
     refetchInterval: 15_000,
@@ -82,6 +86,7 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
   });
   const sales = useQuery({
     queryKey: ["nav", "sales", panel],
+    meta: liveDomains("sales"),
     queryFn: () => listSales({ period: 30, limit: 1 }),
     enabled: store,
     refetchInterval: 30_000,
@@ -89,6 +94,7 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
   });
   const support = useQuery({
     queryKey: ["nav", "support"],
+    meta: liveDomains("admin-support", "support"),
     queryFn: () => supportApi.list("open", false),
     enabled: admin,
     refetchInterval: 15_000,
@@ -96,6 +102,7 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
   });
   const complaints = useQuery({
     queryKey: ["nav", "complaints"],
+    meta: liveDomains("admin-complaints", "complaints"),
     queryFn: () => complaintsApi.list("new", "all", ""),
     enabled: admin,
     refetchInterval: 30_000,

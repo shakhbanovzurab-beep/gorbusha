@@ -18,7 +18,7 @@ import {
   transitionOrders,
 } from "../api/orders-api";
 import type { StoreOrder, StoreOrderStatus, StorePaymentStatus } from "../domain/order";
-import { draftOf, orderOf } from "./order-map";
+import { draftOf, keptDraftId, orderOf } from "./order-map";
 
 export interface AddOrderItemInput {
   productId: string;
@@ -60,6 +60,9 @@ const upsert = (orders: StoreOrder[], order: StoreOrder): StoreOrder[] => {
   return exists ? orders.map((item) => (item.id === order.id ? order : item)) : [order, ...orders];
 };
 
+// Перечитывание идёт и по таймеру, и после действий: ответ, обогнанный более новым, отбрасывается.
+let loadId = 0;
+
 export const useStoreOrdersStore = create<StoreOrdersState>((set, get) => ({
   orders: [],
   activeDraftId: null,
@@ -67,19 +70,20 @@ export const useStoreOrdersStore = create<StoreOrdersState>((set, get) => ({
   loaded: false,
 
   load: async () => {
+    const id = ++loadId;
     set({ loading: true });
     try {
       const [drafts, orders] = await Promise.all([listDrafts(), listOrders()]);
+      if (id !== loadId) return;
       const mapped = [...drafts.map(draftOf), ...orders.map(orderOf)];
-      const draft = mapped.find((order) => order.status === "draft");
-      set({
+      set((state) => ({
         orders: mapped,
-        activeDraftId: draft?.id ?? null,
+        activeDraftId: keptDraftId(mapped, state.activeDraftId),
         loaded: true,
         loading: false,
-      });
+      }));
     } catch (error) {
-      set({ loading: false, loaded: true });
+      if (id === loadId) set({ loading: false, loaded: true });
       throw error;
     }
   },

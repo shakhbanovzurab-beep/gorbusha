@@ -58,3 +58,10 @@ export function orderOf(order: OrderOut): StoreOrder {
     comment: order.comment,
   };
 }
+
+/** Выбранный черновик остаётся выбранным, пока он есть; иначе — первый черновик или ничего. */
+export function keptDraftId(orders: readonly StoreOrder[], current: string | null): string | null {
+  const drafts = orders.filter((order) => order.status === "draft");
+  if (current !== null && drafts.some((order) => order.id === current)) return current;
+  return drafts[0]?.id ?? null;
+}

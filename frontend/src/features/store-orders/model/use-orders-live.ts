@@ -2,30 +2,25 @@
 
 import { useEffect } from "react";
 
+import { receiveChanges } from "@/lib/data-changes";
+
 import { listenStoreOrderEvents } from "../api/orders-events";
-import { isStoreOrderStatus, isStorePaymentStatus } from "../domain/order";
-import { useStoreOrdersStore } from "./store";
+
+const ORDER_DOMAINS = ["orders", "analytics"] as const;
 
 /**
- * Держит живой поток статусов заказов магазина: изменение у поставщика сразу меняет строку в списке и карточке.
- * После разрыва перечитывает заказы, потому что кадры разрыва потеряны.
+ * Держит живой поток заказов магазина, пока открыт экран закупок: изменение у поставщика — повод перечитать заказы,
+ * счётчики и сводку на месте. После разрыва — тоже: кадры разрыва потеряны.
  */
 export function useStoreOrdersLive() {
-  const applyStatus = useStoreOrdersStore((state) => state.applyStatus);
-  const load = useStoreOrdersStore((state) => state.load);
   useEffect(
     () =>
       listenStoreOrderEvents(
         (frame) => {
-          if (frame.type !== "order.status_changed" || !frame.order_id) return;
-          if (!isStoreOrderStatus(frame.status)) return;
-          const payment = isStorePaymentStatus(frame.payment) ? frame.payment : undefined;
-          applyStatus(frame.order_id, frame.status, payment);
+          if (frame.type === "order.status_changed") receiveChanges(ORDER_DOMAINS);
         },
-        () => {
-          void load().catch(() => undefined);
-        },
+        () => receiveChanges(ORDER_DOMAINS),
       ),
-    [applyStatus, load],
+    [],
   );
 }

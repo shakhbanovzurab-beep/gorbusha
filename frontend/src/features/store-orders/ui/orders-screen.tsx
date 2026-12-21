@@ -5,8 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
-import { useLiveRefresh } from "@/hooks/use-live-refresh";
-import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
+import { LIVE_REFRESH_MS, useLiveData } from "@/hooks/use-live-data";
 import { useRouter } from "@/lib/navigation";
 
 import {
@@ -46,8 +45,7 @@ export function OrdersScreen() {
   useEffect(() => {
     void load().catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
   }, [load]);
-  useRefreshOnFocus(() => void load().catch(() => undefined));
-  useLiveRefresh(() => load().catch(() => undefined));
+  useLiveData(["orders"], load, { intervalMs: LIVE_REFRESH_MS });
   useStoreOrdersLive();
 
   const visible = useMemo(

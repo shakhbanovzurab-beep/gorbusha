@@ -7,10 +7,9 @@ import { toast } from "sonner";
 
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { useLiveRefresh } from "@/hooks/use-live-refresh";
-import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
+import { LIVE_REFRESH_MS, useLiveData } from "@/hooks/use-live-data";
 
-import { ORDER_STATUS_LABELS, type Order, type OrderStatus, type PaymentStatus } from "../domain/orders";
+import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/orders";
 import { matchesOrderFilter, matchesOrderQuery, type OrderFilter, sortOrderResults } from "../model/order-filters";
 import { loadOrders, moveOrder } from "../model/orders";
 import { useCommerceOrdersBulk } from "../model/use-orders-bulk";
@@ -59,17 +58,8 @@ export function OrdersScreen() {
       active = false;
     };
   }, []);
-  useRefreshOnFocus(() => void refresh());
-  useLiveRefresh(refresh);
-  useOrdersLive(
-    (id: string, status: OrderStatus, payment?: PaymentStatus) => {
-      latestRequest.current += 1;
-      setOrders((current) =>
-        current.map((order) => (order.id === id ? { ...order, status, payment: payment ?? order.payment } : order)),
-      );
-    },
-    () => void refresh(),
-  );
+  useLiveData(["orders"], refresh, { intervalMs: LIVE_REFRESH_MS });
+  useOrdersLive();
 
   const visible = useMemo(
     () =>

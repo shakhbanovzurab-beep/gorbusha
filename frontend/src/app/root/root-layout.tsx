@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { PREFERENCE_DEFAULTS } from "@/features/preferences/domain/registry";
 import { PreferencesStoreProvider } from "@/features/preferences/model/preferences-provider";
 import { useAppearance } from "@/features/preferences/model/use-appearance";
+import { useDataSync } from "@/hooks/use-data-sync";
 import { I18nProvider } from "@/i18n/i18n-provider";
 import { createQueryClient } from "@/lib/api/query-client";
 import { languageDirection } from "@/lib/language";
@@ -20,6 +21,12 @@ function ThemedToaster({ dir }: { dir: "ltr" | "rtl" }) {
   return <Toaster dir={dir} theme={theme} />;
 }
 
+// Живое обновление данных без перезагрузки: изменения из других вкладок, с сервера и от своих записей.
+function DataSync() {
+  useDataSync();
+  return null;
+}
+
 /** Провайдеры всех страниц: язык, серверное состояние, подсказки, настройки и тосты. */
 export function RootLayout() {
   const { locale } = useLoaderData<RootData>();
@@ -28,6 +35,7 @@ export function RootLayout() {
   return (
     <I18nProvider locale={locale}>
       <QueryClientProvider client={queryClient}>
+        <DataSync />
         <TooltipProvider>
           <PreferencesStoreProvider initialValues={PREFERENCE_DEFAULTS}>
             <Outlet />

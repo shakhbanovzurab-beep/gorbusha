@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
+import { liveDomains } from "@/lib/api/query-domains";
 
 import { CATEGORY_LABELS } from "../model/category-labels";
 import { pointLabel, type RevenuePeriod, type RevenueReport } from "./revenue";
@@ -38,6 +39,7 @@ export function useSupplierDashboard(period: RevenuePeriod) {
   return useQuery({
     queryKey: supplierDashboardKey(period),
     queryFn: async () => dashboardOf(await read(period), period),
+    meta: liveDomains("analytics", "orders", "catalog"),
   });
 }
 

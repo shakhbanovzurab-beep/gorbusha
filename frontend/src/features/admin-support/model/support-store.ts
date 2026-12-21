@@ -3,6 +3,7 @@
 import { create } from "zustand";
 
 import { createPollingResource, type PollingResource } from "@/lib/polling-resource";
+import { inDomain } from "@/lib/resource-domains";
 
 import { supportApi } from "../api/support-api";
 import type {
@@ -49,7 +50,7 @@ export function listResource(filter: StatusFilter, mine: boolean) {
   const key = `${filter}:${mine}`;
   let resource = listResources.get(key);
   if (!resource) {
-    resource = withInterval(createPollingResource(() => supportApi.list(filter, mine)));
+    resource = inDomain("admin-support", withInterval(createPollingResource(() => supportApi.list(filter, mine))));
     listResources.set(key, resource);
   }
   return resource;
@@ -58,7 +59,7 @@ export function listResource(filter: StatusFilter, mine: boolean) {
 export function detailResource(id: string) {
   let resource = detailResources.get(id);
   if (!resource) {
-    resource = withInterval(createPollingResource(() => supportApi.get(id)));
+    resource = inDomain("admin-support", withInterval(createPollingResource(() => supportApi.get(id))));
     detailResources.set(id, resource);
   }
   return resource;

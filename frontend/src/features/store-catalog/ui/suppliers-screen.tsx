@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { toast } from "sonner";
 
-import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
+import { useLiveData } from "@/hooks/use-live-data";
 
 import type { SupplierProfile } from "../domain/supplier";
 import { listMarket, listMarketSuppliers } from "../model/market-api";
@@ -18,7 +18,7 @@ async function loadDirectory(): Promise<{ directory: SupplierProfile[]; market: 
   return { directory, market };
 }
 
-/** The real supplier directory of the platform, loaded from the market and kept in sync on focus. */
+/** The real supplier directory of the platform, loaded from the market and kept live in place. */
 export function SuppliersScreen() {
   const [suppliers, setSuppliers] = useState<SupplierProfile[]>([]);
   const [rows, setRows] = useState<StoreProductRow[]>([]);
@@ -43,8 +43,8 @@ export function SuppliersScreen() {
     void load(false);
   }, [load]);
 
-  // Возвращение на вкладку подтягивает свежие прайсы и новых поставщиков.
-  useRefreshOnFocus(() => void load(true));
+  // Свежие прайсы и новые поставщики приходят на место старых без спиннера: справочник не мигает.
+  useLiveData(["catalog"], () => load(false));
 
   const sheetProducts = selected
     ? [

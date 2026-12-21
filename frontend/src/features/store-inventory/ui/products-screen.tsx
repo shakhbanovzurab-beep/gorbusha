@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
-import { useDomainRefresh } from "@/hooks/use-domain-refresh";
-import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
+import { useLiveData } from "@/hooks/use-live-data";
 import { useSearchParams } from "@/lib/navigation";
 
 import { type ProductRowAction, productKey, type StockFilter, type StoreProduct } from "../domain/product";
@@ -59,12 +58,8 @@ export function ProductsScreen() {
   const totalCount = products.data?.pages[0]?.totalCount ?? 0;
   const categoryItems = categories.data ?? [];
   const categoryNames = categoryItems.map((item) => item.name);
-  const refreshInventory = () => {
-    void categories.refetch();
-    void products.refetch();
-  };
-  useRefreshOnFocus(refreshInventory);
-  useDomainRefresh("inventory", refreshInventory);
+  const refreshInventory = () => Promise.all([categories.refetch(), products.refetch()]);
+  useLiveData(["inventory"], refreshInventory);
   const bulk = useProductBulk({ items, refresh: refreshInventory });
 
   const actions = useProductActions({

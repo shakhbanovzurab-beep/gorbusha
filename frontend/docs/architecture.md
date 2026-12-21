@@ -112,6 +112,30 @@ recordings. Only the
 listed slices are hidden this way; a built slice's failures show as they always do. A slice leaves the list in the
 change that brings its API.
 
+### Live data
+
+Screens stay current without a page reload. Data belongs to **domains** named as the server names them in Leo's
+`invalidates` (`orders`, `sales`, `catalog`, `inventory`, `analytics`, `messages`, `tasks`, `admin-users`…).
+
+- **A write announces its domains.** Both API clients pass every successful write through
+  `lib/api/changed-domains.ts` (write path → domains; searches through POST, exports and frequent service writes such
+  as draft autosave stay quiet) into `lib/data-changes.ts`. Changes of one burst fold into one batch (200 ms).
+- **Other tabs hear it.** The batch goes to the browser's other tabs over `BroadcastChannel`; a hidden tab keeps the
+  changes and applies them when it is shown again.
+- **The server's streams feed the same path.** The orders event stream calls `receiveChanges(["orders", "analytics"])`;
+  Leo's approved actions call `refreshDomains(card.invalidates)`.
+- **Consumers** (`lib/resource-domains.ts`): a polling resource joins a domain with `inDomain`; a TanStack query with
+  `meta: liveDomains(...)` (`lib/api/query-domains.ts`); a screen with its own state with
+  `useLiveData(domains, refresh, { intervalMs? })`, which also re-reads on tab return and, for live queues, on a timer.
+  A change from this tab's own write only marks queries stale and re-reads those the screen has not already re-read;
+  a change from elsewhere re-reads what is shown. Every re-read swaps the data in place, so filters, sorting,
+  pagination, scroll position and open dialogs stay as they are.
+
+Context menus open with the right mouse button and, on touch screens, with a 500 ms long press:
+`components/context-menu-trigger.tsx` wraps the shadcn trigger with `hooks/use-long-press-menu.ts`. Scrolling, a
+second finger, a short tap or an editable field never open it, and the lifted finger does not click the row. The
+architecture test rejects the bare shadcn `ContextMenuTrigger` outside that wrapper.
+
 ## Slice catalogue
 
 | Slice                    | Owns                                                                 | Owning backend slice |

@@ -4,11 +4,12 @@ import { create } from "zustand";
 
 import { usePollingResource } from "@/hooks/use-polling-resource";
 import { createPollingResource } from "@/lib/polling-resource";
+import { inDomain } from "@/lib/resource-domains";
 
 import { supportApi } from "../api/support-api";
 import type { Ticket, TicketDetail } from "../domain/contract";
 
-export const ticketsResource = createPollingResource(supportApi.list);
+export const ticketsResource = inDomain("support", createPollingResource(supportApi.list));
 
 export const useTickets = () => usePollingResource(ticketsResource);
 

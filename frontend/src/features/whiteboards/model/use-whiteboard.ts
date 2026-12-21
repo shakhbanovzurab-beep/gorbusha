@@ -4,12 +4,18 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 
+import { liveDomains } from "@/lib/api/query-domains";
+
 import { whiteboardsApi } from "../api/whiteboards-api";
 import type { Scene, Whiteboard } from "../domain/contract";
 import { WhiteboardSession } from "./session";
 
 export function useWhiteboards() {
-  return useQuery({ queryKey: ["whiteboards", "list"], queryFn: whiteboardsApi.list });
+  return useQuery({
+    queryKey: ["whiteboards", "list"],
+    queryFn: whiteboardsApi.list,
+    meta: liveDomains("whiteboards"),
+  });
 }
 
 export function useWhiteboard(id: string | null) {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { usePricesStore } from "@/features/prices/model/prices-store";
 import { UploadDialog } from "@/features/prices/ui/upload-dialog";
+import { useLiveData } from "@/hooks/use-live-data";
 
 import { useCatalogStore } from "../model/catalog-store";
 import { CatalogTab } from "./catalog-tab";
@@ -16,12 +17,16 @@ export function ProductsScreen() {
   const loadCatalog = useCatalogStore((state) => state.load);
   const refreshRows = useCatalogStore((state) => state.refresh);
   const updateRow = useCatalogStore((state) => state.updateRow);
+  const syncRows = useCatalogStore((state) => state.sync);
   const catalogRevision = usePricesStore((state) => state.catalogRevision);
 
   useEffect(() => {
     void load().catch(() => undefined);
     void loadCatalog().catch(() => undefined);
   }, [load, loadCatalog]);
+
+  // Каталог и прайсы, изменённые в другой вкладке или действием Leo, приходят на место без перезагрузки.
+  useLiveData(["catalog"], () => Promise.all([load(), syncRows()]));
 
   useEffect(() => {
     if (catalogRevision === 0) return;

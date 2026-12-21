@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useStoreOrdersStore } from "@/features/store-orders/model/store";
-import { useRefreshOnFocus } from "@/hooks/use-refresh-on-focus";
+import { useLiveData } from "@/hooks/use-live-data";
 import { useSearchParams } from "@/lib/navigation";
 
 import { NO_MARKUP } from "../domain/markup";
@@ -58,16 +58,16 @@ export function CatalogTab() {
 
   const refresh = useCallback(() => {
     const id = ++loadId.current;
-    void listMarket()
+    return listMarket()
       .then((fresh) => {
         if (id === loadId.current) setRows(fresh);
       })
       .catch(() => undefined);
   }, []);
   useEffect(() => {
-    refresh();
+    void refresh();
   }, [refresh]);
-  useRefreshOnFocus(refresh);
+  useLiveData(["catalog"], refresh);
 
   const marked = useMemo(() => withStoreMarkup(rows, markup), [rows, markup]);
   const suppliers = useMemo(() => supplierOptions(marked), [marked]);

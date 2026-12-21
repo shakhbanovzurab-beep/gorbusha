@@ -95,3 +95,35 @@ describe("bulk draft item updates", () => {
     expect(api.adjustDraftItemsQuantity).not.toHaveBeenCalled();
   });
 });
+
+describe("live reload of orders", () => {
+  const second = () => ({ ...draftOut([draftItem("i9", 1)]), id: "draft-2" });
+
+  it("keeps the chosen draft chosen while it still exists", async () => {
+    api.listDrafts.mockResolvedValue([draftOut([draftItem("i1", 1)]), second()]);
+    api.listOrders.mockResolvedValue([]);
+    useStoreOrdersStore.setState({ activeDraftId: "draft-2" });
+
+    await useStoreOrdersStore.getState().load();
+    expect(useStoreOrdersStore.getState().activeDraftId).toBe("draft-2");
+
+    api.listDrafts.mockResolvedValue([draftOut([draftItem("i1", 1)])]);
+    await useStoreOrdersStore.getState().load();
+    expect(useStoreOrdersStore.getState().activeDraftId).toBe("draft-1");
+  });
+
+  it("drops an answer overtaken by a newer reload", async () => {
+    let answerFirst: (value: unknown[]) => void = () => undefined;
+    api.listDrafts
+      .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce([second()]);
+    api.listOrders.mockResolvedValue([]);
+
+    const first = useStoreOrdersStore.getState().load();
+    await useStoreOrdersStore.getState().load();
+    answerFirst([draftOut([draftItem("i1", 1)])]);
+    await first;
+
+    expect(useStoreOrdersStore.getState().orders.map((order) => order.id)).toEqual(["draft-2"]);
+  });
+});

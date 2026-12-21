@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createPollingResource } from "./polling-resource";
-import { inDomain, onDomainChange, refreshDomains } from "./resource-domains";
+import { inDomain, onDomainChange, onDomainsChanged, refreshDomains } from "./resource-domains";
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -35,5 +35,26 @@ describe("resources by data domain", () => {
     refreshDomains(["inventory"]);
 
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves shown resources and screens to a local write but tells observers", async () => {
+    const load = vi.fn(async () => "products");
+    const shown = inDomain("inventory", createPollingResource(load));
+    const stopShown = shown.subscribe(() => undefined);
+    await settle();
+    const listener = vi.fn();
+    const observer = vi.fn();
+    const stopListener = onDomainChange("inventory", listener);
+    const stopObserver = onDomainsChanged(observer);
+
+    refreshDomains(["inventory", "inventory"], "local", 42);
+    await settle();
+
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith("local");
+    expect(observer).toHaveBeenCalledWith({ domains: ["inventory"], origin: "local", since: 42 });
+    stopShown();
+    stopListener();
+    stopObserver();
   });
 });

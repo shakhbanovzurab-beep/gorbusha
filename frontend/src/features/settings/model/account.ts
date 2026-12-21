@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
 import { apiErrorDescription } from "@/lib/api/error-description";
+import { liveDomains } from "@/lib/api/query-domains";
 
 import {
   changeAccountName,
@@ -27,6 +28,7 @@ export function useAccount(role: PortalScope | null) {
     queryKey: [...ACCOUNT_KEY, "view", role],
     queryFn: () => readAccount(role),
     enabled: role !== null,
+    meta: liveDomains("account"),
   });
 }
 

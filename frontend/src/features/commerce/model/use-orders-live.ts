@@ -1,32 +1,25 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+
+import { receiveChanges } from "@/lib/data-changes";
 
 import { listenSupplierOrderEvents } from "../api/orders-events";
-import { isOrderStatus, isPaymentStatus, type OrderStatus, type PaymentStatus } from "../domain/orders";
+
+const ORDER_DOMAINS = ["orders", "analytics"] as const;
 
 /**
- * Держит живой поток статусов входящих заказов поставщика: изменение у магазина сразу меняет строку и карточку.
- * После разрыва перечитывает заказы, потому что кадры разрыва потеряны.
+ * Держит живой поток заказов поставщика, пока открыт экран заказов: изменение у магазина — повод перечитать заказы,
+ * счётчики и сводку на месте. После разрыва — тоже: кадры разрыва потеряны.
  */
-export function useOrdersLive(
-  onStatusChanged: (id: string, status: OrderStatus, payment?: PaymentStatus) => void,
-  onReconnect: () => void,
-) {
-  const callbacks = useRef({ onStatusChanged, onReconnect });
-  useEffect(() => {
-    callbacks.current = { onStatusChanged, onReconnect };
-  }, [onStatusChanged, onReconnect]);
+export function useOrdersLive() {
   useEffect(
     () =>
       listenSupplierOrderEvents(
         (frame) => {
-          if (frame.type !== "order.status_changed" || !frame.order_id) return;
-          if (!isOrderStatus(frame.status)) return;
-          const payment = isPaymentStatus(frame.payment) ? frame.payment : undefined;
-          callbacks.current.onStatusChanged(frame.order_id, frame.status, payment);
+          if (frame.type === "order.status_changed") receiveChanges(ORDER_DOMAINS);
         },
-        () => callbacks.current.onReconnect(),
+        () => receiveChanges(ORDER_DOMAINS),
       ),
     [],
   );

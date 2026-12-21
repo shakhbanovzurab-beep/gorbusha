@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { useLiveRefresh } from "@/hooks/use-live-refresh";
+import { LIVE_REFRESH_MS, useLiveData } from "@/hooks/use-live-data";
 
 import {
   DEFAULT_SALE_FILTERS,
@@ -57,7 +57,7 @@ export function SalesScreen() {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  useLiveRefresh(() => sales.refetch());
+  useLiveData(["sales"], () => sales.refetch(), { intervalMs: LIVE_REFRESH_MS });
 
   const items = sales.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = sales.data?.pages[0]?.totals ?? EMPTY_TOTALS;

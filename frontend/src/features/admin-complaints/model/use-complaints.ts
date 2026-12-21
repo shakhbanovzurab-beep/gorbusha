@@ -2,6 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { liveDomains } from "@/lib/api/query-domains";
+
 import { complaintsApi } from "../api/complaints-api";
 import type {
   ComplaintDetail,
@@ -25,6 +27,7 @@ export function useComplaintsPage(status: ComplaintFilter, target: TargetFilter,
   return useQuery({
     queryKey: ["admin", "complaints", status, target, query],
     queryFn: () => complaintsApi.list(status, target, query),
+    meta: liveDomains("admin-complaints"),
   });
 }
 
@@ -33,5 +36,6 @@ export function useComplaint(id: string | null) {
     queryKey: ["admin", "complaint", id],
     queryFn: () => complaintsApi.get(id as string),
     enabled: id !== null,
+    meta: liveDomains("admin-complaints"),
   });
 }

@@ -4,6 +4,7 @@ import type { StoreOrderStatus } from "@/features/store-orders/domain/order";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
+import { liveDomains } from "@/lib/api/query-domains";
 
 export type StorePeriod = "1" | "7" | "30" | "365" | "all";
 
@@ -58,6 +59,7 @@ export function useStoreDashboard(period: StorePeriod) {
   return useQuery({
     queryKey: storeDashboardKey(period),
     queryFn: async () => reportOf(await read(period), period),
+    meta: liveDomains("analytics", "orders", "sales", "inventory"),
   });
 }
 

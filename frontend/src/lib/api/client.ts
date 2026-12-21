@@ -1,5 +1,8 @@
 import createClient, { type Client, type Middleware } from "openapi-fetch";
 
+import { announceChanges } from "@/lib/data-changes";
+
+import { changedDomains } from "./changed-domains";
 import { apiErrorOf } from "./errors";
 import type { paths } from "./generated/schema";
 import { interfaceLanguage } from "./interface-language";
@@ -15,13 +18,21 @@ const interfaceLanguageHeader: Middleware = {
   },
 };
 
+// Успешная запись сообщает, какие домены данных она изменила: другие экраны и вкладки перечитают их на месте.
+const dataChanges: Middleware = {
+  onResponse({ request, response }) {
+    if (response.ok) announceChanges(changedDomains(request.method, new URL(request.url).pathname));
+    return undefined;
+  },
+};
+
 /**
  * Клиент на том же origin, что и кабинет; `baseUrl` нужен только тестам. Промежуточные обработчики слайсов
  * (S01 — CSRF и обновление сессии) подключаются через `client.use(...)` в точке сборки приложения.
  */
 export function createApiClient(baseUrl = ""): ApiClient {
   const client = createClient<paths>({ baseUrl, credentials: "same-origin" });
-  client.use(interfaceLanguageHeader);
+  client.use(interfaceLanguageHeader, dataChanges);
   return client;
 }
 

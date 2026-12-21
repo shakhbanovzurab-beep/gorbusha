@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { apiErrorDescription } from "@/lib/api/error-description";
+import { liveDomains } from "@/lib/api/query-domains";
 import { copyText } from "@/lib/copy-text";
 
 import { type CategoryRow, calendarApi } from "../api/calendar-api";
@@ -43,8 +44,13 @@ export function useCalendarEvents() {
     queryKey: [...listKey, range.from.toISOString(), range.to.toISOString()],
     queryFn: () => calendarApi.list(range.from, range.to),
     placeholderData: keepPreviousData,
+    meta: liveDomains("calendar"),
   });
-  const categoriesQuery = useQuery({ queryKey: categoriesKey, queryFn: calendarApi.categories });
+  const categoriesQuery = useQuery({
+    queryKey: categoriesKey,
+    queryFn: calendarApi.categories,
+    meta: liveDomains("calendar"),
+  });
   const events = (query.data ?? []).map((row) => eventOf(row));
   const categories: CategoryRow[] = categoriesQuery.data ?? [];
   const [nameRequest, setNameRequest] = useState<EventNameRequest | null>(null);
