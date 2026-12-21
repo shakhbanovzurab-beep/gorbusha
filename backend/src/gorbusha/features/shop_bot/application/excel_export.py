@@ -14,6 +14,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from gorbusha.features.shop_bot.application.brands import brand_of
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.domain.countries import country_label
 
 HEADERS: Final = (
     "Выбрать (✓/✕)",
@@ -24,10 +25,11 @@ HEADERS: Final = (
     "Модель",
     "Память",
     "Цвет",
+    "Страна",
     "Цена, ₽",
     "Остаток",
 )
-COLUMN_WIDTHS: Final = (15, 13, 18, 48, 18, 24, 12, 16, 14, 12)
+COLUMN_WIDTHS: Final = (15, 13, 18, 48, 18, 24, 12, 16, 22, 14, 12)
 MAX_SHEET = 31
 INVALID_SHEET = re.compile(r"[\[\]:*?/\\]")
 
@@ -90,6 +92,7 @@ def _fill_sheet(sheet: Worksheet, brand: str, products: Sequence[ShopProduct]) -
                 product.model,
                 product.storage,
                 product.color,
+                _countries(product),
                 float(product.price),
                 product.stock,
             ]
@@ -97,3 +100,9 @@ def _fill_sheet(sheet: Worksheet, brand: str, products: Sequence[ShopProduct]) -
         row = sheet.max_row
         mark.add(f"A{row}")
         quantity.add(f"B{row}")
+
+
+def _countries(product: ShopProduct) -> str:
+    """Every country the product is offered from, each as a flag and its Russian name."""
+    codes = product.countries or ((product.country,) if product.country.strip() else ())
+    return ", ".join(country_label(code) for code in codes)

@@ -1,6 +1,7 @@
 """Exporting the Telegram catalogue to Excel and importing a filled workbook."""
 
 import io
+from dataclasses import replace
 from decimal import Decimal
 from typing import cast
 
@@ -100,6 +101,30 @@ def test_export_splits_products_by_brand_and_import_reads_selected_rows() -> Non
     assert {row.sheet for row in rows} == {"Apple", "Samsung", "Другое"}
 
 
+def test_export_gives_every_known_brand_its_sheet_and_shows_countries_with_flags() -> None:
+    products = (
+        _product("p1", "Пылесос Dyson V15 Detect", "B-1", "", "50000"),
+        _product("p2", "JBL Flip 6 Black", "B-2", "", "9000"),
+        _product("p3", "Sony WH-1000XM5", "B-3", "", "30000"),
+        replace(
+            _product("p4", "iPhone 17 Pro 256Gb", "B-4", "Apple", "120000"),
+            countries=("AE", "HK"),
+        ),
+        replace(_product("p5", "Galaxy S26", "B-5", "Samsung", "80000"), country="ОАЭ"),
+    )
+
+    book = load_workbook(io.BytesIO(build_export_workbook(products)))
+    country = HEADERS.index("Страна") + 1
+
+    assert set(book.sheetnames) == {"Apple", "Dyson", "JBL", "Samsung", "Sony"}
+    apple, row = _find_row(book, "B-4")
+    assert apple.cell(row, country).value == "🇦🇪 ОАЭ, 🇭🇰 Гонконг"
+    samsung, row = _find_row(book, "B-5")
+    assert samsung.cell(row, country).value == "🇦🇪 ОАЭ"
+    dyson, row = _find_row(book, "B-1")
+    assert dyson.cell(row, country).value in (None, "")
+
+
 def _skus_by_sheet(book: WorkbookType, name: str) -> set[str]:
     sheet = book[name]
     return {str(sheet.cell(row, 3).value) for row in range(2, sheet.max_row + 1)}
@@ -146,11 +171,11 @@ async def test_import_adds_valid_items_and_reports_all_invalid_rows(
     book = load_workbook(io.BytesIO(content))
     _mark(book, "A-1", "✓", 2)
     sheet, row = _find_row(book, "A-1")
-    sheet.cell(row, 9).value = 900
+    sheet.cell(row, HEADERS.index("Цена, ₽") + 1).value = 900
     _mark(book, "A-2", "x", 4)
     _mark(book, "A-3", "✓", "abc")
     other = book["Другое"]
-    other.append(["", "", "NOPE", "Исчезнувший товар", "Другое", "", "", "", 100, 1])
+    other.append(["", "", "NOPE", "Исчезнувший товар", "Другое", "", "", "", "", 100, 1])
     marked_row = other.max_row
     other.cell(marked_row, 1).value = "✓"
     other.cell(marked_row, 2).value = 1

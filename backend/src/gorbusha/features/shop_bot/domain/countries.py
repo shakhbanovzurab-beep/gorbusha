@@ -100,3 +100,8 @@ def country_name(value: str) -> str:
     text = value.strip()
     code = country_code(text)
     return COUNTRY_NAMES.get(code, text if text else code)
+
+
+def country_label(value: str) -> str:
+    """A flag and the Russian name, as the showcase shows a country (UAE as 🇦🇪 and its name)."""
+    return f"{country_flag(country_code(value))} {country_name(value)}".strip()

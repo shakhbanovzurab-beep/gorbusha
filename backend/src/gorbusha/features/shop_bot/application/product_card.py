@@ -4,7 +4,11 @@ from html import escape
 
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.contracts.bot import BotButton
-from gorbusha.features.shop_bot.domain.countries import country_code, country_flag, country_name
+from gorbusha.features.shop_bot.domain.countries import (
+    country_code,
+    country_flag,
+    country_label,
+)
 from gorbusha.features.shop_bot.domain.shop import money
 
 
@@ -56,7 +60,7 @@ def _country_lines(product: ShopProduct, selected_country: str | None) -> list[s
 
 
 def _country_text(value: str) -> str:
-    return f"{country_flag(country_code(value))} {escape(country_name(value))}".strip()
+    return escape(country_label(value))
 
 
 def card_rows(  # noqa: PLR0913 — the card display switches
