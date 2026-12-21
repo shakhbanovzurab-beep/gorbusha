@@ -43,13 +43,13 @@ export function SaleHeader({ sale }: { sale: StoreSale }) {
       action={
         <div className="flex items-center gap-2">
           <PdfOpenButton
-            load={() => loadSaleInvoice(sale.id)}
+            load={(request) => loadSaleInvoice(sale.id, request)}
             label="Накладная PDF"
             errorMessage="Не удалось открыть накладную"
             className="h-10 rounded-xl border-foreground/15 bg-transparent px-4 hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"
           />
           <PdfCopyLinkButton
-            load={() => loadSaleInvoice(sale.id)}
+            load={(request) => loadSaleInvoice(sale.id, request)}
             label="Скопировать ссылку на накладную"
             errorMessage="Не удалось скопировать ссылку"
             className="size-10 rounded-xl border-foreground/15 bg-transparent hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"

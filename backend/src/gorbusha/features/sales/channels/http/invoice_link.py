@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from gorbusha.core.db.transactions import Transactions
@@ -17,10 +17,16 @@ from gorbusha.features.sales.channels.http.access import SalesAccess, SalesDepen
 
 
 class InvoiceLinkOut(BaseModel):
-    """A link anyone may open until `expires_at`."""
+    """A link anyone may open until `expires_at`, and its clck.ru short form if asked and given."""
 
     url: str
     expires_at: datetime
+    short_url: str | None = None
+
+
+ShortQuery = Annotated[
+    bool, Query(description="Also return a clck.ru short form of the link, for sharing.")
+]
 
 
 def add_invoice_link_route(
@@ -30,7 +36,10 @@ def add_invoice_link_route(
 
     @router.post("/{sale_id}/invoice/link", status_code=201)
     async def sale_invoice_link(
-        sale_id: UUID, access: Annotated[SalesAccess, Depends(dependency)]
+        sale_id: UUID,
+        access: Annotated[SalesAccess, Depends(dependency)],
+        *,
+        short: ShortQuery = False,
     ) -> InvoiceLinkOut:
         """Publish the sale invoice PDF behind a link that lives three days."""
         document = await sale_invoice_document(transactions, ports, access.account_id, sale_id)
@@ -43,6 +52,9 @@ def add_invoice_link_route(
                 subject_id=sale_id,
                 filename=f"Накладная {document.number}.pdf",
                 pdf=data,
-            )
+            ),
+            shorten=short,
         )
-        return InvoiceLinkOut(url=published.url, expires_at=published.expires_at)
+        return InvoiceLinkOut(
+            url=published.url, expires_at=published.expires_at, short_url=published.short_url
+        )

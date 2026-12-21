@@ -13016,7 +13016,7 @@ export interface components {
         };
         /**
          * InvoiceLinkOut
-         * @description A link anyone may open until `expires_at`.
+         * @description A link anyone may open until `expires_at`, and its clck.ru short form if asked and given.
          */
         InvoiceLinkOut: {
             /** Url */
@@ -13026,6 +13026,8 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Short Url */
+            short_url?: string | null;
         };
         /**
          * JiraAvailableOut
@@ -26079,7 +26081,10 @@ export interface operations {
     };
     order_invoice_link_v1_orders__order_id__invoice_link_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Also return a clck.ru short form of the link, for sharing. */
+                short?: boolean;
+            };
             header?: {
                 "X-Portal-Role"?: string | null;
                 authorization?: string | null;
@@ -26858,7 +26863,10 @@ export interface operations {
     };
     sale_invoice_link_v1_sales__sale_id__invoice_link_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Also return a clck.ru short form of the link, for sharing. */
+                short?: boolean;
+            };
             header?: {
                 "X-Portal-Role"?: string | null;
                 authorization?: string | null;

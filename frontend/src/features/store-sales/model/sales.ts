@@ -1,4 +1,4 @@
-import type { SharedDocumentLink } from "@/lib/open-pdf";
+import type { DocumentLinkRequest, SharedDocumentLink } from "@/lib/open-pdf";
 
 import {
   bulkDeleteSales,
@@ -45,8 +45,8 @@ export async function removeSale(saleId: string): Promise<void> {
   await deleteSale(saleId);
 }
 
-export function loadSaleInvoice(saleId: string): Promise<SharedDocumentLink> {
-  return saleInvoiceLink(saleId);
+export function loadSaleInvoice(saleId: string, request: DocumentLinkRequest): Promise<SharedDocumentLink> {
+  return saleInvoiceLink(saleId, request);
 }
 
 export async function removeSales(ids: string[]): Promise<number> {

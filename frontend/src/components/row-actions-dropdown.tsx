@@ -6,10 +6,10 @@ import { PdfCopyLinkDropdownMenuItem, PdfOpenDropdownMenuItem } from "@/componen
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
-import type { SharedDocumentLink } from "@/lib/open-pdf";
+import type { DocumentLinkRequest, SharedDocumentLink } from "@/lib/open-pdf";
 
 type PdfAction = {
-  load: () => Promise<SharedDocumentLink>;
+  load: (request: DocumentLinkRequest) => Promise<SharedDocumentLink>;
   label: string;
   /** Подпись пункта, который копирует ссылку на документ, чтобы ею поделиться. */
   copyLabel: string;

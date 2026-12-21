@@ -23,6 +23,11 @@
    rows. The rows are `Treatment.EXPIRES` in the account-data registry.
 6. The cabinet opens the link in a new tab and offers «Скопировать ссылку на накладную» next to
    it. The old `GET …/invoice` routes stay for compatibility.
+7. Copying asks for a short link (owner's request, 2026-12-21): `?short=true` makes the publish
+   also shorten the link through clck.ru (`core/short_links.py`, shared with file shares),
+   concurrently with the bucket upload, and return it as `short_url`. Opening does not ask, so it
+   never waits for clck.ru. When clck.ru fails or takes over 3 seconds, `short_url` is `null` and
+   the cabinet copies the full link.
 
 ## Consequences
 
@@ -30,3 +35,6 @@
   three days, as with any document sent by link. A new click makes a new link; links cannot be
   revoked early.
 - One more table, one migration, one public route and a periodic task.
+- A copied link passes through Yandex's clck.ru: Yandex learns the full link with its token and
+  could open the invoice; the short link keeps redirecting after three days, to the
+  "unavailable" page.

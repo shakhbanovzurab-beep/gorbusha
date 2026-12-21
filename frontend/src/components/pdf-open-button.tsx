@@ -9,12 +9,12 @@ import { Button } from "@/components/ui/button";
 import { ContextMenuItem } from "@/components/ui/context-menu-items";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu-items";
 import { copyTextWhenReady } from "@/lib/copy-text";
-import { openLinkInNewTab, type SharedDocumentLink } from "@/lib/open-pdf";
+import { type DocumentLinkRequest, linkToShare, openLinkInNewTab, type SharedDocumentLink } from "@/lib/open-pdf";
 
-type LoadLink = () => Promise<SharedDocumentLink>;
+type LoadLink = (request: DocumentLinkRequest) => Promise<SharedDocumentLink>;
 
 function openPdf(load: LoadLink, errorMessage: string): void {
-  void openLinkInNewTab(load).catch((error: unknown) => {
+  void openLinkInNewTab(() => load({ short: false })).catch((error: unknown) => {
     toast.error(
       error instanceof Error && error.message === "popup_blocked" ? "Разрешите всплывающие окна" : errorMessage,
     );
@@ -24,7 +24,7 @@ function openPdf(load: LoadLink, errorMessage: string): void {
 const COPIED_MS = 2000;
 
 function copyPdfLink(load: LoadLink, errorMessage: string): Promise<boolean> {
-  return copyTextWhenReady(load().then((link) => link.url))
+  return copyTextWhenReady(linkToShare(load))
     .then(() => {
       toast.success("Ссылка скопирована", { description: "Она открывает накладную 3 дня." });
       return true;

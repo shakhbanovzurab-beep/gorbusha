@@ -57,6 +57,18 @@ def invoice(org: uuid.UUID, user: uuid.UUID) -> SharedInvoice:
     )
 
 
+class RecordingShortener:
+    """Answers a fixed short link, or none, and remembers what it was asked."""
+
+    def __init__(self, answer: str | None = "https://clck.ru/3Abc") -> None:
+        self.answer = answer
+        self.asked: list[str] = []
+
+    async def shorten(self, url: str) -> str | None:
+        self.asked.append(url)
+        return self.answer
+
+
 def token_of(url: str) -> str:
     return urlsplit(url).path.rsplit("/", 1)[-1]
 
@@ -65,7 +77,7 @@ async def test_a_link_opens_its_snapshot_for_three_days_and_is_swept_after(
     db: DatabaseAccess, workers: DatabaseAccess, run_slot: RunSlot, bucket: SlotBucket
 ) -> None:
     objects = slot_storage(bucket).objects
-    links = InvoiceLinkStore(db.transactions, objects, BASE)
+    links = InvoiceLinkStore(db.transactions, objects, BASE, RecordingShortener())
     before = datetime.now(UTC)
 
     published = await links.publish(invoice(uuid.uuid4(), uuid.uuid4()))
@@ -82,7 +94,10 @@ async def test_a_link_opens_its_snapshot_for_three_days_and_is_swept_after(
     key = str(await fetch_value(connection, "SELECT object_key FROM invoice_links"))
     await connection.execute(EXPIRE)
     assert await links.open(token_of(published.url)) is None
-    assert await InvoiceLinkStore(workers.transactions, objects, BASE).purge() == 1
+    assert (
+        await InvoiceLinkStore(workers.transactions, objects, BASE, RecordingShortener()).purge()
+        == 1
+    )
     assert await fetch_value(connection, "SELECT count(*) FROM invoice_links") == 0
     assert await objects.head(key) is None
 
@@ -91,7 +106,9 @@ async def test_the_public_route_answers_the_pdf_or_the_unavailable_page(
     db: DatabaseAccess, run_slot: RunSlot, bucket: SlotBucket, valkey: Redis
 ) -> None:
     del run_slot
-    links = InvoiceLinkStore(db.transactions, slot_storage(bucket).objects, BASE)
+    links = InvoiceLinkStore(
+        db.transactions, slot_storage(bucket).objects, BASE, RecordingShortener()
+    )
     limiter = RateLimiter(valkey, KeyValueMetrics(CollectorRegistry()))
     published = await links.publish(invoice(uuid.uuid4(), uuid.uuid4()))
     router = build_public_router(links, limiter, BASE)
@@ -106,6 +123,27 @@ async def test_the_public_route_answers_the_pdf_or_the_unavailable_page(
     assert found.content == PDF
     assert missing.status_code == 303
     assert missing.headers["location"] == f"{BASE}/app/invoice-unavailable"
+
+
+async def test_a_link_is_shortened_only_when_asked_and_falls_back_to_none(
+    db: DatabaseAccess, run_slot: RunSlot, bucket: SlotBucket
+) -> None:
+    del run_slot
+    objects = slot_storage(bucket).objects
+    shortener = RecordingShortener()
+    links = InvoiceLinkStore(db.transactions, objects, BASE, shortener)
+    org, user = uuid.uuid4(), uuid.uuid4()
+
+    plain = await links.publish(invoice(org, user))
+    shared = await links.publish(invoice(org, user), shorten=True)
+    shortener.answer = None
+    unavailable = await links.publish(invoice(org, user), shorten=True)
+
+    assert plain.short_url is None
+    assert shared.short_url == "https://clck.ru/3Abc"
+    assert unavailable.short_url is None
+    assert shortener.asked == [shared.url, unavailable.url]
+    assert await links.open(token_of(shared.url)) is not None
 
 
 def test_a_filename_is_never_empty_or_a_path() -> None:

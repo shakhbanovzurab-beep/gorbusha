@@ -4,7 +4,7 @@ Shareable links to order and sale invoice PDFs that live three days ([ADR 0111](
 
 ## Public surface
 
-- Port `invoices.links` (`contracts`): `publish(SharedInvoice) -> PublishedInvoice` stores the rendered PDF and returns `{url, expires_at}`. Orders and sales call it from `POST /v1/orders/{id}/invoice/link` and `POST /v1/sales/{id}/invoice/link`.
+- Port `invoices.links` (`contracts`): `publish(SharedInvoice) -> PublishedInvoice` stores the rendered PDF and returns `{url, expires_at, short_url}`. Orders and sales call it from `POST /v1/orders/{id}/invoice/link` and `POST /v1/sales/{id}/invoice/link`; with `?short=true` (the cabinet's «copy link») the link is also shortened through clck.ru while the PDF uploads, and `short_url` is `null` when clck.ru does not answer.
 - `GET /v1/invoices/{token}` — public: the PDF inline; an unknown or expired token is redirected to `/app/invoice-unavailable`. 30 requests per minute per address.
 
 ## Flow

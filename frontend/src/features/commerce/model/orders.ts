@@ -1,4 +1,4 @@
-import type { SharedDocumentLink } from "@/lib/open-pdf";
+import type { DocumentLinkRequest, SharedDocumentLink } from "@/lib/open-pdf";
 
 import {
   deleteOrder,
@@ -31,6 +31,6 @@ export async function moveOrders(ids: string[], status: OrderStatus): Promise<{ 
   return transitionOrders(ids, status);
 }
 
-export function loadOrderInvoice(orderId: string): Promise<SharedDocumentLink> {
-  return orderInvoiceLink(orderId);
+export function loadOrderInvoice(orderId: string, request: DocumentLinkRequest): Promise<SharedDocumentLink> {
+  return orderInvoiceLink(orderId, request);
 }

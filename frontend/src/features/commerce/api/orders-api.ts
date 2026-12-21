@@ -1,7 +1,7 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
-import type { SharedDocumentLink } from "@/lib/open-pdf";
+import type { DocumentLinkRequest, SharedDocumentLink } from "@/lib/open-pdf";
 
 import type { OrderStatus } from "../domain/orders";
 
@@ -26,11 +26,11 @@ export async function searchOrders(q: string): Promise<OrderOut[]> {
 }
 
 /** Ссылка на снимок накладной заказа, которую можно открыть и переслать 3 дня. */
-export async function orderInvoiceLink(orderId: string): Promise<SharedDocumentLink> {
+export async function orderInvoiceLink(orderId: string, request: DocumentLinkRequest): Promise<SharedDocumentLink> {
   return dataOf(
     apiClient.POST("/v1/orders/{order_id}/invoice/link", {
       headers: SUPPLIER,
-      params: { path: { order_id: orderId } },
+      params: { path: { order_id: orderId }, query: { short: request.short } },
     }),
   );
 }

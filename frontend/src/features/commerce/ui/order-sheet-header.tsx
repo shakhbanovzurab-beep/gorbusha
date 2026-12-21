@@ -32,13 +32,13 @@ export function OrderHeader({ order }: { order: Order }) {
       action={
         <div className="flex items-center gap-2">
           <PdfOpenButton
-            load={() => loadOrderInvoice(order.id)}
+            load={(request) => loadOrderInvoice(order.id, request)}
             label="Накладная PDF"
             errorMessage="Не удалось открыть накладную"
             className="h-10 rounded-xl border-foreground/15 bg-transparent px-4 hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"
           />
           <PdfCopyLinkButton
-            load={() => loadOrderInvoice(order.id)}
+            load={(request) => loadOrderInvoice(order.id, request)}
             label="Скопировать ссылку на накладную"
             errorMessage="Не удалось скопировать ссылку"
             className="size-10 rounded-xl border-foreground/15 bg-transparent hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"

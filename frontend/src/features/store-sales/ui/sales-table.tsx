@@ -75,12 +75,12 @@ export function SalesTable({
               actions={
                 <>
                   <PdfOpenMenuItem
-                    load={() => loadSaleInvoice(sale.id)}
+                    load={(request) => loadSaleInvoice(sale.id, request)}
                     label="Накладная PDF"
                     errorMessage="Не удалось открыть накладную"
                   />
                   <PdfCopyLinkMenuItem
-                    load={() => loadSaleInvoice(sale.id)}
+                    load={(request) => loadSaleInvoice(sale.id, request)}
                     label="Скопировать ссылку на накладную"
                     errorMessage="Не удалось скопировать ссылку"
                   />

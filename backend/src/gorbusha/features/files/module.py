@@ -19,6 +19,7 @@ from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.documents.extraction import DocumentReader
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.short_links import ClckShortener
 from gorbusha.features.files.application.account_data import ACCOUNT_DATA, FilesAccountData
 from gorbusha.features.files.application.downloads import Downloads
 from gorbusha.features.files.application.file_content import FileContent
@@ -75,7 +76,6 @@ from gorbusha.features.files.infrastructure.held_records import HeldObjectRecord
 from gorbusha.features.files.infrastructure.object_deleter import ObjectDeleter
 from gorbusha.features.files.infrastructure.quota_metrics import QuotaMetrics
 from gorbusha.features.files.infrastructure.share_records import FileShareRecord
-from gorbusha.features.files.infrastructure.short_links import ClckShortener
 from gorbusha.features.files.infrastructure.upload_records import (
     ObjectDeletionRecord,
     StorageUsageRecord,

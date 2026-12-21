@@ -85,7 +85,7 @@ export function OrdersCards({ orders, selected, onOpen, onDelete, onToggle, onTo
                 openLabel="Открыть"
                 onOpen={() => onOpen(order)}
                 pdf={{
-                  load: () => loadOrderInvoice(order.id),
+                  load: (request) => loadOrderInvoice(order.id, request),
                   label: "Накладная PDF",
                   copyLabel: "Скопировать ссылку на накладную",
                   errorMessage: "Не удалось открыть накладную",

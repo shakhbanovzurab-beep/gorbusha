@@ -25,17 +25,19 @@ class SharedInvoice:
 
 @dataclass(frozen=True, slots=True)
 class PublishedInvoice:
-    """The link anyone may open until it expires."""
+    """The link anyone may open until it expires, and its short form when one was asked for."""
 
     url: str
     expires_at: datetime
+    # Короткая ссылка clck.ru; None — не просили или сокращатель не ответил.
+    short_url: str | None = None
 
 
 class InvoiceLinks(Protocol):
     """Stores a snapshot of an invoice and answers its public link."""
 
-    async def publish(self, invoice: SharedInvoice) -> PublishedInvoice:
-        """Keep the PDF for three days behind a fresh unguessable link."""
+    async def publish(self, invoice: SharedInvoice, *, shorten: bool = False) -> PublishedInvoice:
+        """Keep the PDF for three days behind a fresh unguessable link, shortened on request."""
         ...
 
 

@@ -1,5 +1,6 @@
 """Publishing invoice snapshots behind three-day links, opening them and sweeping expired ones."""
 
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final
@@ -11,6 +12,7 @@ from sqlalchemy import delete, select, text
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.short_links import Shortener
 from gorbusha.core.storage.errors import ObjectNotFoundError
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.invoices.contracts import PublishedInvoice, SharedInvoice
@@ -43,15 +45,33 @@ class OpenedInvoice:
 class InvoiceLinkStore:
     """The `invoices.links` port and the public side of the links."""
 
-    def __init__(self, transactions: Transactions, objects: ObjectStorage, base: str) -> None:
+    def __init__(
+        self, transactions: Transactions, objects: ObjectStorage, base: str, shortener: Shortener
+    ) -> None:
         self._transactions = transactions
         self._objects = objects
         self._base = base.rstrip("/")
+        self._shortener = shortener
 
-    async def publish(self, invoice: SharedInvoice) -> PublishedInvoice:
-        """Store the PDF first, then its row: a failed row leaves no live link to a gap."""
+    async def publish(self, invoice: SharedInvoice, *, shorten: bool = False) -> PublishedInvoice:
+        """Store the snapshot behind a fresh token; shorten the link meanwhile when asked."""
         link_id = new_id()
         token = new_token()
+        url = f"{self._base}/v1/invoices/{token}"
+        # Сокращаем, пока PDF уходит в бакет: короткая ссылка не добавляет ожидания.
+        pending = asyncio.create_task(self._shortener.shorten(url)) if shorten else None
+        try:
+            expires_at = await self._store(invoice, link_id, token)
+        except BaseException:
+            if pending is not None:
+                pending.cancel()
+            raise
+        log.info("Ссылка на накладную выдана", link_id=str(link_id), subject=invoice.subject.value)
+        short_url = await pending if pending is not None else None
+        return PublishedInvoice(url=url, expires_at=expires_at, short_url=short_url)
+
+    async def _store(self, invoice: SharedInvoice, link_id: UUID, token: str) -> datetime:
+        """Store the PDF first, then its row: a failed row leaves no live link to a gap."""
         key = object_key(invoice.org_id, link_id)
         expires_at = datetime.now(UTC) + LINK_LIFETIME
         await self._objects.put(key, invoice.pdf, content_type=PDF)
@@ -75,8 +95,7 @@ class InvoiceLinkStore:
             # Без строки снимок недостижим: убираем его сразу, а не ждём чистки.
             await self._objects.delete(key)
             raise
-        log.info("Ссылка на накладную выдана", link_id=str(link_id), subject=invoice.subject.value)
-        return PublishedInvoice(url=f"{self._base}/v1/invoices/{token}", expires_at=expires_at)
+        return expires_at
 
     async def open(self, token: str) -> OpenedInvoice | None:
         """The live snapshot behind a token; None when the link is unknown or expired."""

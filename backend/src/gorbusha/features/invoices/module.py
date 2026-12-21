@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.short_links import ClckShortener
 from gorbusha.features.invoices.application.account_data import ACCOUNT_DATA
 from gorbusha.features.invoices.application.links import InvoiceLinkStore
 from gorbusha.features.invoices.channels.http.public import build_public_router
@@ -17,7 +18,7 @@ from gorbusha.features.invoices.infrastructure.records import INVOICE_MODELS
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """The link store behind the port, its public route and its sweep."""
     base = str(services.settings.email.public_base_url)
-    links = InvoiceLinkStore(services.transactions, services.objects, base)
+    links = InvoiceLinkStore(services.transactions, services.objects, base, ClckShortener())
     yield FeatureParts(
         http_routers=(build_public_router(links, services.rate_limiter, base),),
         task_handlers=task_handlers(links),
