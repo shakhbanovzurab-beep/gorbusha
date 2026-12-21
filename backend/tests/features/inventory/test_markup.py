@@ -70,7 +70,7 @@ async def test_an_individual_bulk_markup_beats_the_global_one_without_doubling(
     page = await service.list(store, AssortmentFilters())
     bought = next(item for item in page.items if item.product_id == product)
     handmade = next(item for item in page.items if item.sku == "M-1")
-    assert (bought.retail_price, handmade.retail_price) == (Decimal("1200"), Decimal("960"))
+    assert (bought.retail_price, handmade.retail_price) == (Decimal("1200"), Decimal("1000"))
 
     await service.bulk_update(
         store,
@@ -80,13 +80,13 @@ async def test_an_individual_bulk_markup_beats_the_global_one_without_doubling(
     page = await service.list(store, AssortmentFilters())
     bought = next(item for item in page.items if item.product_id == product)
     handmade = next(item for item in page.items if item.sku == "M-1")
-    assert (bought.retail_price, handmade.retail_price) == (Decimal("1100"), Decimal("880"))
+    assert (bought.retail_price, handmade.retail_price) == (Decimal("1100"), Decimal("900"))
 
     await markups(db).set(store, "percent", Decimal("30"))
     page = await service.list(store, AssortmentFilters())
     bought = next(item for item in page.items if item.product_id == product)
     handmade = next(item for item in page.items if item.sku == "M-1")
-    assert (bought.retail_price, handmade.retail_price) == (Decimal("1100"), Decimal("880"))
+    assert (bought.retail_price, handmade.retail_price) == (Decimal("1100"), Decimal("900"))
 
 
 async def test_clearing_an_individual_markup_returns_to_the_global_one(
@@ -109,6 +109,40 @@ async def test_clearing_an_individual_markup_returns_to_the_global_one(
     page = await service.list(store, AssortmentFilters())
 
     assert page.items[0].retail_price == Decimal("1200")
+
+
+async def test_a_percent_markup_rounds_up_to_fifty_roubles_for_global_and_individual(
+    db: DatabaseAccess,
+) -> None:
+    store, _, _ = await seed(db)
+    service = products(db)
+    first = await service.create_manual(
+        store,
+        ManualDraft(sku="M-1", name="Phone", purchase_price=Decimal("55900"), stock=1),
+    )
+    await service.create_manual(
+        store,
+        ManualDraft(sku="M-2", name="Tablet", purchase_price=Decimal("55500"), stock=1),
+    )
+
+    await markups(db).set(store, "percent", Decimal("3"))
+    page = await service.list(store, AssortmentFilters())
+    by_sku = {item.sku: item for item in page.items}
+    assert by_sku["M-1"].retail_price == Decimal("57600")
+    assert by_sku["M-2"].retail_price == Decimal("57200")
+
+    await markups(db).set(store, "percent", Decimal("0"))
+    await service.bulk_update(
+        store,
+        (BulkTarget(id=first.id),),
+        BulkEdit(markup_percent=Decimal("3")),
+    )
+    page = await service.list(store, AssortmentFilters())
+    by_sku = {item.sku: item for item in page.items}
+    assert (by_sku["M-1"].retail_price, by_sku["M-2"].retail_price) == (
+        Decimal("57600"),
+        Decimal("55500"),
+    )
 
 
 async def test_a_fixed_markup_adds_roubles_and_an_invalid_kind_is_refused(

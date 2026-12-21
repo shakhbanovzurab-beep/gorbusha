@@ -138,7 +138,7 @@ async def test_bulk_edit_of_a_category_reuses_bulk_rules_and_can_uncategorize(
     by_sku = {item.sku: item for item in page.items}
     assert updated == 2
     assert (by_sku["M-1"].retail_price, by_sku["M-1"].stock) == (Decimal("1200"), 5)
-    assert (by_sku["M-2"].retail_price, by_sku["M-2"].stock) == (Decimal("240"), 5)
+    assert (by_sku["M-2"].retail_price, by_sku["M-2"].stock) == (Decimal("250"), 5)
     assert (by_sku["M-3"].retail_price, by_sku["M-3"].stock) == (None, 3)
     assert {by_sku[first.sku].category, by_sku[second.sku].category} == {"Смартфоны"}
 

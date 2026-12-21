@@ -124,7 +124,7 @@ async def test_leo_lists_and_manages_categories_with_bulk_goods_actions(
     assert by_sku["M-1"].category == ""
     assert by_sku["M-2"].category == ""
     assert by_sku["M-1"].retail_price == Decimal("1200")
-    assert by_sku["M-2"].retail_price == Decimal("240")
+    assert by_sku["M-2"].retail_price == Decimal("250")
     assert (by_sku["M-1"].stock, by_sku["M-2"].stock) == (5, 5)
     assert "Планшеты" not in {item.name for item in await category_service(db).list(store)}
 

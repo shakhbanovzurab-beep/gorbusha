@@ -313,7 +313,9 @@ inconsistency: the meetings screen produces links to a route that does not exist
   replaces the list's offers atomically.
 - Markup precedence: per-product override → product rule → category rule → supplier rule → all rule; within a
   scope the highest priority wins.
-- Sale price = round(purchase × (1 + percent/100)) or purchase + fixed; never below zero.
+- Sale price = `ceil(purchase × (1 + percent/100) / 50) × 50` (percentage markup rounds up to the
+  nearest 50 roubles, ending in 00 or 50) or `round_half_up(purchase + fixed)`; never below zero.
+  A zero percentage markup leaves the whole-rouble price unchanged.
 - The supplier's catalogue is private. Only the derived listing (sale price, stock, SKU, category, supplier
   profile) is visible to stores.
 

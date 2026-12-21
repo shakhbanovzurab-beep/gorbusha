@@ -2,16 +2,18 @@
 
 The most specific rule wins: a product override, then a product rule, a category rule, a
 vendor rule and finally the all-products rule; within one scope the highest priority wins.
-A percent adds that share of the purchase price, a fixed rule adds rubles. The sale price
-is a whole non-negative rouble.
+A percent adds that share of the purchase price and rounds the sale price up to the nearest
+50 roubles (a price ending in 00 or 50); a fixed rule adds rubles and rounds half up to a
+whole rouble. The sale price is never negative.
 """
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from uuid import UUID
 
 WHOLE = Decimal("1")
+PRICE_STEP = Decimal("50")
 ZERO = Decimal("0")
 
 
@@ -103,12 +105,16 @@ def _best_rule(rules: tuple[MarkupRule, ...], scope: MarkupScope, target: str) -
 
 
 def price_with_markup(purchase: Decimal, markup: Markup) -> Decimal:
-    """The sale price in whole roubles, rounded half up and never negative."""
+    """The sale price: percent rounds up to 50 roubles, fixed is a whole non-negative rouble."""
     if markup.kind is MarkupKind.PERCENT:
         raw = purchase * (Decimal("1") + markup.value / Decimal("100"))
+        if markup.value > ZERO:
+            rounded = (raw / PRICE_STEP).to_integral_value(rounding=ROUND_CEILING) * PRICE_STEP
+        else:
+            rounded = raw.quantize(WHOLE, rounding=ROUND_HALF_UP)
     else:
-        raw = purchase + markup.value
-    return max(ZERO, raw.quantize(WHOLE, rounding=ROUND_HALF_UP))
+        rounded = (purchase + markup.value).quantize(WHOLE, rounding=ROUND_HALF_UP)
+    return max(ZERO, rounded)
 
 
 def markup_percent(purchase: Decimal, markup: Markup) -> Decimal:

@@ -11,7 +11,8 @@ Implemented in `domain/`:
 - `products.py` — `product_key(brand, name)`, `normalized_name`, `storage_of`;
 - `categories.py` — the classifier from the owner's price lists;
 - `places.py` — a country code or a supplier's category chip, flag/emoji keys;
-- `markup.py` — override, product, category, vendor and all rules; percent/fixed; whole-rouble sale price;
+- `markup.py` — override, product, category, vendor and all rules; percent/fixed; a percent
+  sale price rounds up to 50 roubles (00 or 50), a fixed sum rounds half up to a whole rouble;
 - `listings.py` — the cheapest in-stock offer, the listing's purchase, sale, stock and update time.
 
 Tables in `infrastructure/records.py`: `vendors`, `price_lists`, `price_list_imports`, `catalog_products`,

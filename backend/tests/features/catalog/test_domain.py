@@ -185,10 +185,22 @@ def test_the_sale_price_is_whole_and_never_negative() -> None:
     assert price_with_markup(Decimal("1000"), percent) == Decimal("1200")
     assert price_with_markup(
         Decimal("100"), Markup(MarkupKind.PERCENT, Decimal("20.5"))
-    ) == Decimal("121")
+    ) == Decimal("150")
     assert price_with_markup(Decimal("1000"), fixed) == Decimal("0")
     assert markup_percent(Decimal("1000"), fixed) == Decimal("-500")
     assert markup_percent(Decimal("0"), percent) == Decimal("0")
+
+
+def test_a_percent_markup_rounds_up_to_fifty_roubles() -> None:
+    three = Markup(MarkupKind.PERCENT, Decimal("3"))
+    fixed = Markup(MarkupKind.FIXED, Decimal("125"))
+    zero = Markup(MarkupKind.PERCENT, Decimal("0"))
+
+    assert price_with_markup(Decimal("55900"), three) == Decimal("57600")
+    assert price_with_markup(Decimal("55500"), three) == Decimal("57200")
+    assert price_with_markup(Decimal("10010"), three) == Decimal("10350")
+    assert price_with_markup(Decimal("1000"), fixed) == Decimal("1125")
+    assert price_with_markup(Decimal("999"), zero) == Decimal("999")
 
 
 def test_the_best_offer_is_the_cheapest_one_even_before_it_is_in_stock() -> None:

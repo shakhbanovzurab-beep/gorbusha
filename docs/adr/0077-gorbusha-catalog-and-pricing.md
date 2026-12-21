@@ -26,7 +26,8 @@ price boundary and the ownership of the data are missing.
    quantities). Imports are asynchronous, validated and atomic per list.
 4. **Markup precedence** is per-product override → product rule → category rule → vendor rule → all rule;
    highest priority within a scope. Sale price is `round(purchase × (1 + percent/100))` or `purchase + fixed`,
-   never below zero.
+   never below zero (amended by [ADR 0108](0108-percentage-markup-rounding.md): a percentage markup rounds
+   the final price up to the nearest 50 roubles).
 5. **A listing is the published projection**: the supplier's best offer for a product plus the markup, with
    sale price, stock, SKU, category and supplier profile. **Only listings are visible to stores.**
 6. **The store market never selects purchase price or markup.** The market row's `price` is the sale price.

@@ -29,10 +29,12 @@ false). The table is company-isolated; the unique keys are `(org_id, product_id)
 ## Markup
 
 `GET/PUT /v1/store/markup` stores one account-scoped markup (percent or fixed). It prices
-every good without an explicit retail price, including goods in «Мои товары». An explicit
-retail price — set on the product or by the bulk "Наценка, %" edit — replaces the global
-markup and is not marked up again. Clearing the explicit retail price returns the good to
-the global markup.
+every good without an explicit retail price, including goods in «Мои товары». A percentage
+markup rounds the final retail price up to the nearest 50 roubles (ending in 00 or 50); a
+fixed markup adds the sum and rounds half up to a whole rouble. An explicit retail price — set
+on the product or by the bulk "Наценка, %" edit — replaces the global markup and is not
+marked up again; the bulk percentage uses the same rounding up to 50 roubles. Clearing the
+explicit retail price returns the good to the global markup.
 
 ## Categories
 

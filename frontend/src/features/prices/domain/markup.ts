@@ -56,9 +56,16 @@ export function resolveMarkup(product: CatalogProduct, rules: MarkupRule[], over
   return NO_MARKUP;
 }
 
-/** The selling price for a purchase price and a markup, in whole rubles. */
+const PRICE_STEP = 50;
+
+/** Цена продажи в рублях: процентная наценка округляет вверх до 50 ₽, фикс — до целого рубля. */
 export function priceWithMarkup(purchase: number, markup: Markup): number {
   const raw = markup.kind === "percent" ? purchase * (1 + markup.value / 100) : purchase + markup.value;
+  if (markup.kind === "percent" && markup.value > 0) {
+    const steps = raw / PRICE_STEP;
+    const tolerance = Number.EPSILON * Math.max(1, Math.abs(steps)) * 4;
+    return Math.max(0, Math.ceil(steps - tolerance) * PRICE_STEP);
+  }
   return Math.max(0, Math.round(raw));
 }
 

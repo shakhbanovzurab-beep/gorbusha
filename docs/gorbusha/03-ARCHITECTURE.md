@@ -566,8 +566,11 @@ merge into one product; the cheapest offer is the best purchase; the listing use
 **Price history.** Offers are kept per price list version for 12 months in monthly partitions; older versions
 are archived to S3 and removed. The product sheet's history reads the last 12 months.
 
-**Sale price.** `round(purchase * (1 + percent/100))` or `purchase + fixed`, minimum 0, integer rubles.
-Precedence: override → product rule → category rule → vendor rule → all rule; highest priority within a scope.
+**Sale price.** A percentage markup rounds the final price up to the nearest 50 roubles
+(ending in 00 or 50): `ceil(purchase * (1 + percent/100) / 50) * 50`; a fixed rule is
+`round_half_up(purchase + fixed)`; minimum 0, integer rubles. Zero percent leaves the whole-rouble
+price unchanged. Precedence: override → product rule → category rule → vendor rule → all rule;
+highest priority within one scope.
 
 ### 7.3 Orders and sales
 

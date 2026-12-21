@@ -9,7 +9,7 @@ and starts from its own stock. Nothing here touches a framework or a driver.
 
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from uuid import UUID
 
@@ -17,6 +17,7 @@ PURCHASE = "purchase"
 MANUAL = "manual"
 ZERO = Decimal("0")
 WHOLE = Decimal("1")
+PRICE_STEP = Decimal("50")
 
 
 class MarkupKind(StrEnum):
@@ -35,12 +36,16 @@ class StoreMarkup:
 
 
 def price_with_markup(purchase: Decimal, markup: StoreMarkup) -> Decimal:
-    """The retail price in whole roubles, rounded half up and never negative."""
+    """The retail price: percent rounds up to 50 roubles, fixed is a whole non-negative rouble."""
     if markup.kind is MarkupKind.PERCENT:
         raw = purchase * (Decimal("1") + markup.value / Decimal("100"))
+        if markup.value > ZERO:
+            rounded = (raw / PRICE_STEP).to_integral_value(rounding=ROUND_CEILING) * PRICE_STEP
+        else:
+            rounded = raw.quantize(WHOLE, rounding=ROUND_HALF_UP)
     else:
-        raw = purchase + markup.value
-    return max(ZERO, raw.quantize(WHOLE, rounding=ROUND_HALF_UP))
+        rounded = (purchase + markup.value).quantize(WHOLE, rounding=ROUND_HALF_UP)
+    return max(ZERO, rounded)
 
 
 @dataclass(frozen=True, slots=True)

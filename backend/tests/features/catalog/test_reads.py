@@ -146,7 +146,7 @@ async def test_the_page_filters_sorts_and_counts(db: DatabaseAccess, run_slot: R
     assert (iphone.offers_count, iphone.purchase, iphone.sale) == (
         2,
         Decimal("950"),
-        Decimal("1045"),
+        Decimal("1050"),
     )
     assert (iphone.markup_kind, iphone.markup_value) == ("percent", Decimal("10"))
 
@@ -205,8 +205,8 @@ async def test_the_card_shows_every_offer_and_the_best_one(
     assert [offer.price for offer in detail.offers] == [Decimal("950"), Decimal("1000")]
     assert (detail.purchase, detail.sale, detail.margin) == (
         Decimal("950"),
-        Decimal("1045"),
-        Decimal("95"),
+        Decimal("1050"),
+        Decimal("100"),
     )
     assert (detail.markup_kind, detail.markup_value) == ("percent", Decimal("10"))
     assert {offer.price for offer in detail.history} == {Decimal("1000"), Decimal("950")}
@@ -231,7 +231,7 @@ async def test_analytics_counts_offers_suppliers_and_the_price_spread(
 
     assert (facts.products, facts.offers, facts.suppliers) == (3, 4, 2)
     assert facts.in_stock == 2
-    assert facts.average_margin_percent == Decimal("6.67")
+    assert facts.average_margin_percent == Decimal("7.68")
     assert facts.savings == Decimal("50")
     assert [(item.name, item.best, item.highest, item.spread) for item in facts.opportunities] == [
         ("iPhone 15", Decimal("950"), Decimal("1000"), Decimal("50"))

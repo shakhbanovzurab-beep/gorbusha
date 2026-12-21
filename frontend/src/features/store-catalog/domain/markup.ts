@@ -8,9 +8,16 @@ export interface StoreMarkup {
 
 export const NO_MARKUP: StoreMarkup = { kind: "percent", value: 0 };
 
-/** The retail price in whole roubles, rounded half up and never negative. */
+const PRICE_STEP = 50;
+
+/** Розничная цена в рублях: процентная наценка округляет вверх до 50 ₽, фикс — до целого рубля. */
 export function priceWithMarkup(price: number, markup: StoreMarkup): number {
   const raw = markup.kind === "percent" ? price * (1 + markup.value / 100) : price + markup.value;
+  if (markup.kind === "percent" && markup.value > 0) {
+    const steps = raw / PRICE_STEP;
+    const tolerance = Number.EPSILON * Math.max(1, Math.abs(steps)) * 4;
+    return Math.max(0, Math.ceil(steps - tolerance) * PRICE_STEP);
+  }
   return Math.max(0, Math.round(raw));
 }
 
