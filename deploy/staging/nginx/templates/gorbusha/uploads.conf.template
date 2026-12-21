@@ -1,0 +1,20 @@
+# Загрузка частей прайсов и других файлов через edge (FL-D1). API отвечает ссылкой
+# https://{домен}/ul{путь подписанной ссылки бакета}?{подпись}; edge передаёт бакету
+# остаток запроса байт в байт ($gorbusha_upload_path из nginx.conf: сырой $request_uri, без
+# декодирования и нормализации, иначе подпись не сойдётся). Тот же пул соединений и повторы,
+# что у скачиваний:
+#   GORBUSHA_DOWNLOAD_ORIGIN — scheme://host[:port] хранилища; из него
+#   entrypoint/15-gorbusha-download-host.envsh выводит Host, SNI и сервер upstream.
+location ^~ /ul/ {
+    if ($gorbusha_upload_path = "") {
+        return 404;
+    }
+    otel_trace $gorbusha_otel_trace;
+    proxy_pass https://gorbusha_downloads$gorbusha_upload_path;
+    # Host — тот, для которого подписана ссылка; SNI и сертификат — того же хранилища.
+    proxy_set_header Host ${GORBUSHA_DOWNLOAD_HOST};
+    proxy_ssl_name ${GORBUSHA_DOWNLOAD_SNI};
+    client_max_body_size 32m;
+    include /etc/nginx/gorbusha/upload-proxy.conf;
+    add_header X-Robots-Tag "${GORBUSHA_ROBOTS_TAG}" always;
+}

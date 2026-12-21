@@ -90,7 +90,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Uploads, the File Manager with Leo's use, downloads, hidden files, the quota and the
     account data."""
     transactions, ports = services.transactions, services.ports
-    base = services.settings.features.get(FilesSettings).files_download_base_url
+    files_settings = services.settings.features.get(FilesSettings)
+    base = files_settings.files_download_base_url
+    upload_base = _upload_base(files_settings)
     share_base = str(services.settings.email.public_base_url).rstrip("/")
     deleter = ObjectDeleter(transactions, services.objects)
     storage = FileStorage(services.objects, services.uploads)
@@ -132,7 +134,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     yield FeatureParts(
         http_routers=(
             build_shares_router(shares, ports, services.rate_limiter),
-            build_uploads_router(UploadService(transactions, storage, (ports, deleter)), ports),
+            build_uploads_router(
+                UploadService(transactions, storage, (ports, deleter), upload_base=upload_base),
+                ports,
+            ),
             build_files_router(
                 (manager, downloads, FileTransfers(transactions, (ports, leo))), ports
             ),
@@ -153,6 +158,17 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             HELD_OBJECTS.bind(held),
         ),
     )
+
+
+def _upload_base(settings: FilesSettings) -> str | None:
+    """The edge address for upload parts; an old download base at /dl implies /ul."""
+    if settings.files_upload_base_url is not None:
+        return str(settings.files_upload_base_url).rstrip("/")
+    if settings.files_download_base_url is not None:
+        download = str(settings.files_download_base_url).rstrip("/")
+        if download.endswith("/dl"):
+            return download[:-3] + "/ul"
+    return None
 
 
 FILES = FeatureModule(

@@ -20,8 +20,8 @@ export function PriceImportDialog({
         <DialogHeader>
           <DialogTitle>Импорт прайсов</DialogTitle>
           <DialogDescription>
-            Загрузите прайс в любом виде: Excel, CSV, PDF или документ. Платформа сама разберёт листы, найдёт товары и
-            обновит каталог.
+            <span className="block">Загрузите прайс в любом виде: Excel, CSV, PDF или документ.</span>
+            <span className="block">Платформа сама разберёт листы, найдёт товары и обновит каталог.</span>
           </DialogDescription>
         </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pe-1">

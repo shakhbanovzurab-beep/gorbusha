@@ -32,8 +32,7 @@ export function PriceListsTab({ open, onImported }: { open: boolean; onImported:
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted-foreground text-sm">Источник — ваш аккаунт магазина: отдельное поле не нужно.</p>
+      <div className="flex justify-end">
         <Button type="button" size="sm" onClick={() => uploadInput.current?.click()} disabled={state.busy}>
           <Upload />
           Загрузить прайс

@@ -5,7 +5,7 @@ needs more time asks for the upload again and gets fresh links for the parts not
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from uuid import UUID
 
@@ -17,6 +17,7 @@ from gorbusha.core.storage.port import (
 )
 from gorbusha.features.files.domain.purposes import UploadPurpose
 from gorbusha.features.files.domain.uploads import UploadState, part_sizes
+from gorbusha.features.files.infrastructure.download_links import edge_link
 from gorbusha.features.files.infrastructure.upload_records import UploadRecord
 
 
@@ -62,7 +63,11 @@ def view_of(record: UploadRecord, done: Sequence[int], links: Sequence[PartLink]
 
 
 async def links_for(
-    uploads: MultipartUploads, multipart: MultipartUpload, record: UploadRecord, done: Sequence[int]
+    uploads: MultipartUploads,
+    multipart: MultipartUpload,
+    record: UploadRecord,
+    done: Sequence[int],
+    upload_base: str | None = None,
 ) -> tuple[PartLink, ...]:
     """A signed link for each planned part not done yet."""
     finished = set(done)
@@ -71,5 +76,7 @@ async def links_for(
         if number in finished:
             continue
         request = await uploads.presign_part(multipart, number, content_length=size)
+        if upload_base is not None:
+            request = replace(request, url=edge_link(request.url, upload_base))
         links.append(PartLink(number, size, request))
     return tuple(links)

@@ -300,6 +300,7 @@ def backend_env(source: dict[str, str], generated: dict[str, str]) -> dict[str, 
         "ALERTING_ENABLED": "true",
         # Скачивания идут через edge, который ставит nosniff и песочницу (FL-D9, ADR 0055 п. 8).
         "FILES_DOWNLOAD_BASE_URL": f"https://{SERVER_NAME}/dl",
+        "FILES_UPLOAD_BASE_URL": f"https://{SERVER_NAME}/ul",
         # Модель заметок встреч до studio (notes шаг 6); владелец может задать свою в .env.
         "NOTES_MODEL": NOTES_MODEL,
         "NOTES_TRANSCRIBE_MODEL": TRANSCRIBE_MODEL,

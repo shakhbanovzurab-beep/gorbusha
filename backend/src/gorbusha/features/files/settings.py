@@ -16,10 +16,12 @@ from gorbusha.core.config.sections import SettingsSection
 
 
 class FilesSettings(SettingsSection):
-    """Where downloads are served from."""
+    """Where downloads and upload parts are served from."""
 
     # Адрес edge для скачивания: {база}/dl/{путь подписанной ссылки бакета}.
     files_download_base_url: HttpUrl | None = None
+    # Адрес edge для частей загрузки: {база}/ul/{путь подписанной ссылки бакета}.
+    files_upload_base_url: HttpUrl | None = None
 
 
 def downloads_through_edge(settings: Settings) -> Iterator[GateViolation]:

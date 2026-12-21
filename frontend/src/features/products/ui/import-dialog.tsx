@@ -25,12 +25,11 @@ export function ImportDialog({
         <DialogHeader>
           <DialogTitle>Импорт прайсов</DialogTitle>
           <DialogDescription>
-            Загрузите прайс в любом виде: Excel, CSV, PDF или документ. Платформа сама разберёт листы, найдёт товары и
-            обновит каталог.
+            <span className="block">Загрузите прайс в любом виде: Excel, CSV, PDF или документ.</span>
+            <span className="block">Платформа сама разберёт листы, найдёт товары и обновит каталог.</span>
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-muted-foreground text-sm">Источник — ваш аккаунт поставщика: отдельное поле не нужно.</p>
+        <div className="flex justify-end">
           <Button type="button" size="sm" onClick={onUpload}>
             <Upload />
             Загрузить прайс

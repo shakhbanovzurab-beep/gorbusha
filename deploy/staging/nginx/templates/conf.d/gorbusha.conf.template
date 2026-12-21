@@ -173,6 +173,9 @@ server {
     # Скачивание файлов из бакета (FL-D9). Шаблон с маской: без бакетов файла нет.
     include /tmp/nginx/gorbusha/downloads*.conf;
 
+    # Загрузка частей в бакет через пул соединений edge.
+    include /tmp/nginx/gorbusha/uploads*.conf;
+
     # Бакетный S3-эндпоинт за тем же TLS (single-host): include есть только при GORBUSHA_S3_PROXY.
     include /tmp/nginx/gorbusha/buckets*.conf;
 

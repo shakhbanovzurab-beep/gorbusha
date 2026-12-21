@@ -68,11 +68,13 @@ class UploadService:
         storage: FileStorage,
         services: tuple[PortDirectory, ObjectDeleter],
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        upload_base: str | None = None,
     ) -> None:
         self._transactions = transactions
         self._storage = storage
         self._ports, self._deleter = services
         self._clock = clock
+        self._upload_base = upload_base
 
     async def create(self, principal: Principal, raw: UploadRequest) -> UploadView:
         """Reserve, start the multipart upload and sign a link per part."""
@@ -98,7 +100,9 @@ class UploadService:
         except Exception:
             await self._storage.uploads.abort(multipart)
             raise
-        links = await links_for(self._storage.uploads, multipart, record, done=())
+        links = await links_for(
+            self._storage.uploads, multipart, record, done=(), upload_base=self._upload_base
+        )
         return view_of(record, (), links)
 
     async def status(self, principal: Principal, upload_id: UUID) -> UploadView:
@@ -110,7 +114,11 @@ class UploadService:
         multipart = MultipartUpload(record.object_key, record.multipart_id)
         # Хранилище может перечислить повторённую часть дважды: номер считается один раз.
         done = tuple(sorted({part.number for part in await uploads.list_parts(multipart)}))
-        return view_of(record, done, await links_for(uploads, multipart, record, done=done))
+        return view_of(
+            record,
+            done,
+            await links_for(uploads, multipart, record, done=done, upload_base=self._upload_base),
+        )
 
     async def complete(self, principal: Principal, upload_id: UUID) -> UploadView:
         """Assemble the parts and check the object; READY, or REJECTED over its size."""

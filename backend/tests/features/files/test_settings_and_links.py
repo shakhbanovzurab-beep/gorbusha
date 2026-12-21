@@ -6,6 +6,7 @@ from gorbusha.core.config.gate import UnsafeConfigurationError, enforce_producti
 from gorbusha.core.config.loading import load_settings
 from gorbusha.features.files.domain.names import NAME_MAX, copy_name
 from gorbusha.features.files.infrastructure.download_links import edge_link
+from gorbusha.features.files.module import _upload_base
 from gorbusha.features.files.settings import FilesSettings, downloads_through_edge
 from tests.core.config.sample_environ import local_environ, production_environ
 
@@ -33,6 +34,17 @@ def test_a_link_keeps_the_bucket_path_and_signature_under_the_edge() -> None:
         "?X-Amz-Signature=abc&response-content-type=text%2Fplain"
     )
     assert edge_link(SIGNED, None) == SIGNED
+
+
+def test_upload_parts_use_the_edge_when_it_serves_downloads() -> None:
+    settings = FilesSettings.model_validate(
+        {"files_download_base_url": "https://gorbusha.example/dl"}
+    )
+    assert _upload_base(settings) == "https://gorbusha.example/ul"
+    explicit = FilesSettings.model_validate(
+        {"files_upload_base_url": "https://gorbusha.example/parts"}
+    )
+    assert _upload_base(explicit) == "https://gorbusha.example/parts"
 
 
 def test_a_copy_takes_the_first_free_number_within_the_name_limit() -> None:
