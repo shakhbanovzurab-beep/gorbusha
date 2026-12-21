@@ -1,8 +1,8 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 
-import { FileText, Link2 } from "lucide-react";
+import { Check, FileText, Link2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -21,11 +21,35 @@ function openPdf(load: LoadLink, errorMessage: string): void {
   });
 }
 
-function copyPdfLink(load: LoadLink, errorMessage: string): void {
-  void copyTextWhenReady(load().then((link) => link.url))
-    .then(() => toast.success("Ссылка скопирована", { description: "Она открывает накладную 3 дня." }))
-    .catch(() => toast.error(errorMessage));
+const COPIED_MS = 2000;
+
+function copyPdfLink(load: LoadLink, errorMessage: string): Promise<boolean> {
+  return copyTextWhenReady(load().then((link) => link.url))
+    .then(() => {
+      toast.success("Ссылка скопирована", { description: "Она открывает накладную 3 дня." });
+      return true;
+    })
+    .catch(() => {
+      toast.error(errorMessage);
+      return false;
+    });
 }
+
+/** Галочка на 2 секунды после удачного копирования: видно, что нажатие сработало. */
+function useCopyLink(load: LoadLink, errorMessage: string) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), COPIED_MS);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const copy = () => {
+    void copyPdfLink(load, errorMessage).then(setCopied);
+  };
+  return { copied, copy };
+}
+
+const COPIED_LABEL = "Ссылка скопирована";
 
 type PdfActionProps = { load: LoadLink; label: string; errorMessage: string };
 
@@ -57,17 +81,22 @@ export function PdfOpenButton({
 
 /** Кнопка-значок рядом с «Накладная PDF»: кладёт в буфер ссылку, которой можно поделиться. */
 export function PdfCopyLinkButton({ load, label, errorMessage, className }: PdfActionProps & { className?: string }) {
+  const { copied, copy } = useCopyLink(load, errorMessage);
   return (
     <Button
       type="button"
       variant="outline"
       size="icon-sm"
       className={className}
-      aria-label={label}
-      title={label}
-      onClick={() => copyPdfLink(load, errorMessage)}
+      aria-label={copied ? COPIED_LABEL : label}
+      title={copied ? COPIED_LABEL : label}
+      onClick={copy}
     >
-      <Link2 aria-hidden="true" />
+      {copied ? (
+        <Check aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" />
+      ) : (
+        <Link2 aria-hidden="true" />
+      )}
     </Button>
   );
 }
@@ -82,10 +111,17 @@ export function PdfOpenMenuItem({ load, label, errorMessage }: PdfActionProps) {
 }
 
 export function PdfCopyLinkMenuItem({ load, label, errorMessage }: PdfActionProps) {
+  const { copied, copy } = useCopyLink(load, errorMessage);
   return (
-    <ContextMenuItem onSelect={() => copyPdfLink(load, errorMessage)}>
-      <Link2 />
-      {label}
+    <ContextMenuItem
+      onSelect={(event) => {
+        // Меню остаётся открытым, чтобы показать галочку.
+        event.preventDefault();
+        copy();
+      }}
+    >
+      {copied ? <Check className="text-emerald-600 dark:text-emerald-400" /> : <Link2 />}
+      {copied ? COPIED_LABEL : label}
     </ContextMenuItem>
   );
 }
@@ -100,10 +136,17 @@ export function PdfOpenDropdownMenuItem({ load, label, errorMessage }: PdfAction
 }
 
 export function PdfCopyLinkDropdownMenuItem({ load, label, errorMessage }: PdfActionProps) {
+  const { copied, copy } = useCopyLink(load, errorMessage);
   return (
-    <DropdownMenuItem onSelect={() => copyPdfLink(load, errorMessage)}>
-      <Link2 />
-      {label}
+    <DropdownMenuItem
+      onSelect={(event) => {
+        // Меню остаётся открытым, чтобы показать галочку.
+        event.preventDefault();
+        copy();
+      }}
+    >
+      {copied ? <Check className="text-emerald-600 dark:text-emerald-400" /> : <Link2 />}
+      {copied ? COPIED_LABEL : label}
     </DropdownMenuItem>
   );
 }
