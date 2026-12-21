@@ -1,14 +1,10 @@
 // Обработчики Web Push в service worker: фоновая нотификация, фокус при клике,
 // переподписка после смены push-подписки браузером.
+import { foregroundWindow, notificationOptions } from "./push-display.js";
 import { parsePushPayload, safeNotificationPath } from "./safe-links.js";
 
 const ICON = "/app/icon-192.png";
 const BADGE = "/app/badge-72.png";
-
-async function visibleClient() {
-  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  return windows.find((client) => client.visibilityState === "visible") || null;
-}
 
 async function notifyForeground(client, payload) {
   // Открытое приложение показывает тост и подтверждает получение; без подтверждения
@@ -34,15 +30,10 @@ async function notifyForeground(client, payload) {
 async function showPush(event) {
   const payload = parsePushPayload(event.data);
   if (!payload) return;
-  const focused = await visibleClient();
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const focused = foregroundWindow(windows, payload);
   if (focused && (await notifyForeground(focused, payload))) return;
-  await self.registration.showNotification(payload.title, {
-    body: payload.body,
-    icon: ICON,
-    badge: BADGE,
-    tag: payload.tag || undefined,
-    data: { url: payload.url, category: payload.category },
-  });
+  await self.registration.showNotification(payload.title, notificationOptions(payload, { icon: ICON, badge: BADGE }));
 }
 
 async function openNotification(event) {

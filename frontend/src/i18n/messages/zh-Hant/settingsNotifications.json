@@ -25,6 +25,7 @@
     "subscribed": {
       "title": "通知已開啟",
       "description": "此裝置會接收您帳號的推播通知。",
+      "testHint": "測試會在幾秒內以系統通知送達。若沒有收到，請在瀏覽器中允許此網站的通知，並檢查系統的勿擾模式。",
       "badge": "已在此裝置啟用",
       "test": "傳送測試",
       "disable": "關閉"
@@ -33,7 +34,7 @@
   "status": {
     "enabled": "已在此裝置啟用推播通知",
     "disabled": "已在此裝置關閉推播通知",
-    "testSent": "測試通知已排入佇列",
+    "testSent": "已送出測試，通知將在幾秒內出現",
     "testNone": "沒有可傳送測試的作用中裝置",
     "testFailed": "無法傳送測試通知"
   },
@@ -63,17 +64,5 @@
       "title": "公告",
       "description": "平台動態與維護通知。"
     }
-  },
-  "devices": {
-    "title": "裝置",
-    "description": "接收推播通知的瀏覽器與裝置。",
-    "unknown": "瀏覽器",
-    "thisDevice": "此裝置",
-    "connected": "已於 {time} 連結",
-    "lastNotified": "上次通知 {time}",
-    "remove": "移除",
-    "removed": "已移除裝置",
-    "emptyTitle": "尚無裝置",
-    "emptyDescription": "在此裝置啟用通知後就會顯示在這裡。"
   }
 }

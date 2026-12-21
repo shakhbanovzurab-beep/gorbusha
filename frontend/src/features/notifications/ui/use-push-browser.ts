@@ -9,7 +9,7 @@ import { apiErrorDescription } from "@/lib/api/error-description";
 
 import type { PushSettings, PushSubscriptionView } from "../domain/contract";
 import { type PushBrowserState, pushStateOf } from "../domain/push";
-import { removePushSubscription, sendTestPush } from "../model/notification-actions";
+import { sendTestPush } from "../model/notification-actions";
 import { notificationSettingsResource } from "../model/notification-settings";
 import {
   browserPermission,
@@ -53,7 +53,6 @@ export interface PushBrowserController {
   enable: () => void;
   disable: () => void;
   test: () => void;
-  remove: (id: string) => void;
 }
 
 /** Browser state and actions of the push section; permission is requested only inside enable(). */
@@ -161,27 +160,5 @@ export function usePushBrowser(settings: PushSettings): PushBrowserController {
       .finally(() => setBusy(null));
   };
 
-  const remove = (id: string) => {
-    setBusy(id);
-    setError(null);
-    const action =
-      id === currentId
-        ? disablePush().then(() => {
-            setSubscribed(false);
-            setCurrentId(null);
-          })
-        : removePushSubscription(id);
-    void action
-      .then(() => {
-        dropSubscription(id);
-        toast.success(t("devices.removed"));
-      })
-      .catch((cause: unknown) => {
-        setError(problemOf(cause));
-        toast.error(words("saveFailed"), { description: apiErrorDescription(cause) });
-      })
-      .finally(() => setBusy(null));
-  };
-
-  return { state, checking, busy, error, currentId, enable, disable, test, remove };
+  return { state, checking, busy, error, currentId, enable, disable, test };
 }

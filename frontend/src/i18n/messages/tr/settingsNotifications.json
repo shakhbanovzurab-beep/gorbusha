@@ -25,6 +25,7 @@
     "subscribed": {
       "title": "Bildirimler açık",
       "description": "Bu cihaz hesabın için push bildirimleri alır.",
+      "testHint": "Test birkaç saniye içinde sistem bildirimi olarak gelir. Gelmezse tarayıcıda bu site için bildirimlere izin verin ve sistemdeki Rahatsız Etmeyin modunu kontrol edin.",
       "badge": "Bu cihazda etkin",
       "test": "Test gönder",
       "disable": "Kapat"
@@ -33,7 +34,7 @@
   "status": {
     "enabled": "Push bildirimleri bu cihazda etkinleştirildi",
     "disabled": "Push bildirimleri bu cihazda kapatıldı",
-    "testSent": "Test bildirimi sıraya alındı",
+    "testSent": "Test gönderildi — bildirim birkaç saniye içinde görünecek",
     "testNone": "Test için etkin cihaz yok",
     "testFailed": "Test bildirimi gönderilemedi"
   },
@@ -63,17 +64,5 @@
       "title": "Duyurular",
       "description": "Platform haberleri ve bakım bildirimleri."
     }
-  },
-  "devices": {
-    "title": "Cihazlar",
-    "description": "Push bildirimleri alan tarayıcılar ve cihazlar.",
-    "unknown": "Tarayıcı",
-    "thisDevice": "Bu cihaz",
-    "connected": "{time} bağlandı",
-    "lastNotified": "Son bildirim {time}",
-    "remove": "Kaldır",
-    "removed": "Cihaz kaldırıldı",
-    "emptyTitle": "Henüz cihaz yok",
-    "emptyDescription": "Bu cihazda bildirimleri etkinleştir, burada görünsün."
   }
 }

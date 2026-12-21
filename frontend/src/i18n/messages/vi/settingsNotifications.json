@@ -25,6 +25,7 @@
     "subscribed": {
       "title": "Thông báo đang bật",
       "description": "Thiết bị này nhận thông báo push cho tài khoản của bạn.",
+      "testHint": "Bản thử sẽ đến dưới dạng thông báo hệ thống trong vài giây. Nếu không thấy, hãy cho phép thông báo cho trang này trong trình duyệt và kiểm tra chế độ Không làm phiền của hệ thống.",
       "badge": "Đã bật trên thiết bị này",
       "test": "Gửi thử",
       "disable": "Tắt"
@@ -33,7 +34,7 @@
   "status": {
     "enabled": "Đã bật thông báo push trên thiết bị này",
     "disabled": "Đã tắt thông báo push trên thiết bị này",
-    "testSent": "Đã xếp hàng thông báo thử",
+    "testSent": "Đã gửi bản thử — thông báo sẽ xuất hiện sau vài giây",
     "testNone": "Không có thiết bị hoạt động để gửi thử",
     "testFailed": "Không thể gửi thông báo thử"
   },
@@ -63,17 +64,5 @@
       "title": "Thông báo chung",
       "description": "Tin tức nền tảng và thông báo bảo trì."
     }
-  },
-  "devices": {
-    "title": "Thiết bị",
-    "description": "Trình duyệt và thiết bị nhận thông báo push.",
-    "unknown": "Trình duyệt",
-    "thisDevice": "Thiết bị này",
-    "connected": "Đã kết nối {time}",
-    "lastNotified": "Thông báo gần nhất {time}",
-    "remove": "Gỡ",
-    "removed": "Đã gỡ thiết bị",
-    "emptyTitle": "Chưa có thiết bị",
-    "emptyDescription": "Bật thông báo trên thiết bị này để thấy nó tại đây."
   }
 }

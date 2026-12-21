@@ -25,6 +25,7 @@
     "subscribed": {
       "title": "알림이 켜져 있음",
       "description": "이 기기에서 계정의 푸시 알림을 받습니다.",
+      "testHint": "테스트는 몇 초 안에 시스템 알림으로 도착합니다. 도착하지 않으면 브라우저에서 이 사이트의 알림을 허용하고 시스템의 방해 금지 모드를 확인하세요.",
       "badge": "이 기기에서 켜짐",
       "test": "테스트 보내기",
       "disable": "끄기"
@@ -33,7 +34,7 @@
   "status": {
     "enabled": "이 기기에서 푸시 알림을 켰습니다",
     "disabled": "이 기기에서 푸시 알림을 껐습니다",
-    "testSent": "테스트 알림을 대기열에 넣었습니다",
+    "testSent": "테스트를 보냈습니다. 몇 초 후 알림이 표시됩니다",
     "testNone": "테스트를 보낼 활성 기기가 없습니다",
     "testFailed": "테스트 알림을 보내지 못했습니다"
   },
@@ -63,17 +64,5 @@
       "title": "공지",
       "description": "플랫폼 소식과 점검 안내."
     }
-  },
-  "devices": {
-    "title": "기기",
-    "description": "푸시 알림을 받는 브라우저와 기기.",
-    "unknown": "브라우저",
-    "thisDevice": "이 기기",
-    "connected": "{time}에 연결됨",
-    "lastNotified": "마지막 알림 {time}",
-    "remove": "제거",
-    "removed": "기기를 제거했습니다",
-    "emptyTitle": "아직 기기가 없습니다",
-    "emptyDescription": "이 기기에서 알림을 켜면 여기에 표시됩니다."
   }
 }

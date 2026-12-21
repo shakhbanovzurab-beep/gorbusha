@@ -10,7 +10,6 @@ import { usePollingResource } from "@/hooks/use-polling-resource";
 import type { PushSettings } from "../domain/contract";
 import { notificationSettingsResource } from "../model/notification-settings";
 import { NotificationTypes } from "./notification-types";
-import { PushDevices } from "./push-devices";
 import { PushStatusCard } from "./push-status-card";
 import { usePushBrowser } from "./use-push-browser";
 
@@ -21,18 +20,11 @@ function NotificationsContent({ settings }: { settings: PushSettings }) {
       <PushStatusCard push={push} />
       <Separator />
       <NotificationTypes preferences={settings.preferences} />
-      <Separator />
-      <PushDevices
-        devices={settings.subscriptions}
-        currentId={push.currentId}
-        busyId={push.busy}
-        onRemove={push.remove}
-      />
     </div>
   );
 }
 
-/** Settings › Notifications: permission status, kinds of push and registered devices. */
+/** Settings › Notifications: this device's push status and the kinds of push. */
 export function NotificationsSection() {
   const t = useTranslations("settings");
   const state = usePollingResource(notificationSettingsResource);

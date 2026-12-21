@@ -3,12 +3,12 @@
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
 import { NotificationGroup, NotificationRow } from "./notification-row";
+import { PushSubscribedCard } from "./push-subscribed-card";
 import type { PushBrowserController } from "./use-push-browser";
 
 type NoticeState = "unsupported" | "unconfigured" | "denied";
@@ -51,24 +51,6 @@ function EnableRow({ push }: { push: PushBrowserController }) {
   );
 }
 
-function SubscribedRow({ push }: { push: PushBrowserController }) {
-  const t = useTranslations("settingsNotifications");
-  const busy = push.busy !== null;
-  return (
-    <NotificationRow title={t("states.subscribed.title")} description={t("states.subscribed.description")}>
-      <Badge variant="secondary">{t("states.subscribed.badge")}</Badge>
-      <Button size="sm" variant="outline" disabled={busy} onClick={push.test}>
-        {push.busy === "test" ? <Spinner data-icon="inline-start" /> : null}
-        {t("states.subscribed.test")}
-      </Button>
-      <Button size="sm" variant="ghost" disabled={busy} onClick={push.disable}>
-        {push.busy === "disable" ? <Spinner data-icon="inline-start" /> : null}
-        {t("states.subscribed.disable")}
-      </Button>
-    </NotificationRow>
-  );
-}
-
 function StatusContent({ push }: { push: PushBrowserController }) {
   if (push.checking) {
     return (
@@ -79,7 +61,7 @@ function StatusContent({ push }: { push: PushBrowserController }) {
     );
   }
   if (push.state === "available") return <EnableRow push={push} />;
-  if (push.state === "subscribed") return <SubscribedRow push={push} />;
+  if (push.state === "subscribed") return <PushSubscribedCard push={push} />;
   return <StateNotice state={push.state} />;
 }
 

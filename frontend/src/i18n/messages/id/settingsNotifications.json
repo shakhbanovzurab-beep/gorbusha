@@ -25,6 +25,7 @@
     "subscribed": {
       "title": "Notifikasi aktif",
       "description": "Perangkat ini menerima notifikasi push untuk akun Anda.",
+      "testHint": "Tes akan muncul sebagai notifikasi sistem dalam beberapa detik. Jika tidak muncul, izinkan notifikasi untuk situs ini di browser dan periksa mode Jangan Ganggu di sistem.",
       "badge": "Aktif di perangkat ini",
       "test": "Kirim uji",
       "disable": "Matikan"
@@ -33,7 +34,7 @@
   "status": {
     "enabled": "Notifikasi push diaktifkan di perangkat ini",
     "disabled": "Notifikasi push dimatikan di perangkat ini",
-    "testSent": "Notifikasi uji masuk antrean",
+    "testSent": "Tes terkirim — notifikasi akan muncul dalam beberapa detik",
     "testNone": "Tidak ada perangkat aktif untuk uji",
     "testFailed": "Tidak dapat mengirim notifikasi uji"
   },
@@ -63,17 +64,5 @@
       "title": "Pengumuman",
       "description": "Berita platform dan pemberitahuan pemeliharaan."
     }
-  },
-  "devices": {
-    "title": "Perangkat",
-    "description": "Browser dan perangkat yang menerima notifikasi push.",
-    "unknown": "Browser",
-    "thisDevice": "Perangkat ini",
-    "connected": "Terhubung {time}",
-    "lastNotified": "Terakhir diberi tahu {time}",
-    "remove": "Hapus",
-    "removed": "Perangkat dihapus",
-    "emptyTitle": "Belum ada perangkat",
-    "emptyDescription": "Aktifkan notifikasi di perangkat ini untuk melihatnya di sini."
   }
 }

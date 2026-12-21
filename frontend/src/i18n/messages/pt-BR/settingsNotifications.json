@@ -25,6 +25,7 @@
     "subscribed": {
       "title": "As notificações estão ativas",
       "description": "Este dispositivo recebe notificações push da sua conta.",
+      "testHint": "O teste chega como notificação do sistema em alguns segundos. Se não chegar, permita notificações deste site no navegador e verifique o modo Não perturbe do sistema.",
       "badge": "Ativas neste dispositivo",
       "test": "Enviar teste",
       "disable": "Desativar"
@@ -33,7 +34,7 @@
   "status": {
     "enabled": "Notificações push ativadas neste dispositivo",
     "disabled": "Notificações push desativadas neste dispositivo",
-    "testSent": "Notificação de teste na fila",
+    "testSent": "Teste enviado — a notificação aparecerá em alguns segundos",
     "testNone": "Nenhum dispositivo ativo para um teste",
     "testFailed": "Não foi possível enviar a notificação de teste"
   },
@@ -63,17 +64,5 @@
       "title": "Avisos",
       "description": "Novidades da plataforma e avisos de manutenção."
     }
-  },
-  "devices": {
-    "title": "Dispositivos",
-    "description": "Navegadores e dispositivos que recebem notificações push.",
-    "unknown": "Navegador",
-    "thisDevice": "Este dispositivo",
-    "connected": "Conectado {time}",
-    "lastNotified": "Última notificação {time}",
-    "remove": "Remover",
-    "removed": "Dispositivo removido",
-    "emptyTitle": "Ainda não há dispositivos",
-    "emptyDescription": "Ative as notificações neste dispositivo para vê-lo aqui."
   }
 }

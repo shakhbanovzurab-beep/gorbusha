@@ -16,13 +16,6 @@ export const notificationsApi = {
     dataOf(apiClient.PATCH("/v1/notifications/settings", { body })),
   registerSubscription: (body: PushSubscriptionIn): Promise<PushSubscriptionView> =>
     dataOf(apiClient.POST("/v1/notifications/subscriptions", { body })),
-  removeSubscription: async (subscriptionId: string): Promise<void> => {
-    await dataOf(
-      apiClient.DELETE("/v1/notifications/subscriptions/{subscription_id}", {
-        params: { path: { subscription_id: subscriptionId } },
-      }),
-    );
-  },
   unregisterEndpoint: async (body: UnsubscribeIn): Promise<void> => {
     await dataOf(apiClient.POST("/v1/notifications/unsubscribe", { body }));
   },

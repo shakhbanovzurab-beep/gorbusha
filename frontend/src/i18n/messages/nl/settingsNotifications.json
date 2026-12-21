@@ -25,6 +25,7 @@
     "subscribed": {
       "title": "Meldingen staan aan",
       "description": "Dit apparaat ontvangt pushmeldingen voor je account.",
+      "testHint": "De test komt binnen enkele seconden binnen als systeembericht. Zo niet, sta meldingen voor deze site toe in je browser en controleer Niet storen in je systeeminstellingen.",
       "badge": "Ingeschakeld op dit apparaat",
       "test": "Test verzenden",
       "disable": "Uitschakelen"
@@ -33,7 +34,7 @@
   "status": {
     "enabled": "Pushmeldingen ingeschakeld op dit apparaat",
     "disabled": "Pushmeldingen uitgeschakeld op dit apparaat",
-    "testSent": "Testmelding in de wachtrij",
+    "testSent": "Test verzonden — de melding verschijnt over een paar seconden",
     "testNone": "Geen actief apparaat voor een test",
     "testFailed": "Testmelding kon niet worden verzonden"
   },
@@ -63,17 +64,5 @@
       "title": "Aankondigingen",
       "description": "Nieuws van het platform en onderhoudsmeldingen."
     }
-  },
-  "devices": {
-    "title": "Apparaten",
-    "description": "Browsers en apparaten die pushmeldingen ontvangen.",
-    "unknown": "Browser",
-    "thisDevice": "Dit apparaat",
-    "connected": "Verbonden {time}",
-    "lastNotified": "Laatst gemeld {time}",
-    "remove": "Verwijderen",
-    "removed": "Apparaat verwijderd",
-    "emptyTitle": "Nog geen apparaten",
-    "emptyDescription": "Schakel meldingen in op dit apparaat om het hier te zien."
   }
 }

@@ -25,6 +25,7 @@
     "subscribed": {
       "title": "Benachrichtigungen sind aktiv",
       "description": "Dieses Gerät empfängt Push-Benachrichtigungen für dein Konto.",
+      "testHint": "Der Test kommt in wenigen Sekunden als Systembenachrichtigung. Falls nicht, erlaube Benachrichtigungen für diese Website im Browser und prüfe „Nicht stören“ in den Systemeinstellungen.",
       "badge": "Auf diesem Gerät aktiv",
       "test": "Test senden",
       "disable": "Ausschalten"
@@ -33,7 +34,7 @@
   "status": {
     "enabled": "Push-Benachrichtigungen auf diesem Gerät aktiviert",
     "disabled": "Push-Benachrichtigungen auf diesem Gerät deaktiviert",
-    "testSent": "Testbenachrichtigung eingereiht",
+    "testSent": "Test gesendet – die Benachrichtigung erscheint in wenigen Sekunden",
     "testNone": "Kein aktives Gerät für einen Test",
     "testFailed": "Testbenachrichtigung konnte nicht gesendet werden"
   },
@@ -63,17 +64,5 @@
       "title": "Ankündigungen",
       "description": "Neuigkeiten der Plattform und Wartungshinweise."
     }
-  },
-  "devices": {
-    "title": "Geräte",
-    "description": "Browser und Geräte, die Push-Benachrichtigungen empfangen.",
-    "unknown": "Browser",
-    "thisDevice": "Dieses Gerät",
-    "connected": "Verbunden {time}",
-    "lastNotified": "Zuletzt benachrichtigt {time}",
-    "remove": "Entfernen",
-    "removed": "Gerät entfernt",
-    "emptyTitle": "Noch keine Geräte",
-    "emptyDescription": "Aktiviere Benachrichtigungen auf diesem Gerät, um es hier zu sehen."
   }
 }

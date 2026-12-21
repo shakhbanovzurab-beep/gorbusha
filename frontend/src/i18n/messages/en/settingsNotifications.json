@@ -25,6 +25,7 @@
     "subscribed": {
       "title": "Notifications are on",
       "description": "This device receives push notifications for your account.",
+      "testHint": "The test arrives as a system notification within a few seconds. If it doesn’t, allow notifications for this site in your browser and check Do Not Disturb in your system settings.",
       "badge": "Enabled on this device",
       "test": "Send test",
       "disable": "Turn off"
@@ -33,7 +34,7 @@
   "status": {
     "enabled": "Push notifications enabled on this device",
     "disabled": "Push notifications disabled on this device",
-    "testSent": "Test notification queued",
+    "testSent": "Test sent — the notification will appear in a few seconds",
     "testNone": "No active device to send a test to",
     "testFailed": "Couldn’t send the test notification"
   },
@@ -63,17 +64,5 @@
       "title": "Announcements",
       "description": "Platform news and maintenance notices."
     }
-  },
-  "devices": {
-    "title": "Devices",
-    "description": "Browsers and devices that receive push notifications.",
-    "unknown": "Browser",
-    "thisDevice": "This device",
-    "connected": "Connected {time}",
-    "lastNotified": "Last notified {time}",
-    "remove": "Remove",
-    "removed": "Device removed",
-    "emptyTitle": "No devices yet",
-    "emptyDescription": "Enable notifications on this device to see it here."
   }
 }
