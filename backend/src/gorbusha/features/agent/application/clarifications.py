@@ -20,8 +20,6 @@ from gorbusha.core.tasks.errors import TaskQueueUnavailableError
 from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.agent.application.question_request import QuestionRequest
-from gorbusha.features.agent.application.turn_task import TurnPayload
-from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.clarifications import (
     ANSWER_MAX,
     CLARIFICATION_EXPIRY,
@@ -31,9 +29,7 @@ from gorbusha.features.agent.domain.clarifications import (
     QUESTION_MAX,
     ClarificationStatus,
 )
-from gorbusha.features.agent.domain.digests import compact
 from gorbusha.features.agent.domain.runs import RunStatus
-from gorbusha.features.agent.domain.threads import MessageRole
 from gorbusha.features.agent.infrastructure.clarification_records import AgentClarificationRecord
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
 from gorbusha.features.agent.infrastructure.thread_records import AgentMessageRecord
@@ -69,6 +65,11 @@ class ClarificationQueue(Protocol):
     ) -> str:
         """Queue the resume; its task id."""
         ...
+
+
+def unavailable() -> AppError:
+    """The answered run could not be handed to the agent queue; retry the same answer."""
+    return AppError("agent_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
 
 
 def not_found() -> AppError:
@@ -166,28 +167,48 @@ class Clarifications:
         clean = answer.strip()
         if not 1 <= len(clean) <= ANSWER_MAX:
             raise invalid_answer()
-        now = self._clock()
+        record, send_needed = await self._record_answer(
+            principal, clarification_id, clean, self._clock()
+        )
+        if send_needed:
+            await self._send(principal.user_id, record)
+        return record
+
+    async def _record_answer(
+        self,
+        principal: Principal,
+        clarification_id: UUID,
+        clean: str,
+        now: datetime,
+    ) -> tuple[AgentClarificationRecord, bool]:
+        """Store the answer once, or accept the same retry while the run is still paused."""
         async with self._transactions.begin(principal.scope()) as session:
             record = await session.scalar(
-                select(CLARIFICATION).where(
+                select(CLARIFICATION)
+                .where(
                     CLARIFICATION.id == clarification_id,
                     CLARIFICATION.user_id == principal.user_id,
                 )
+                .with_for_update()
             )
             if record is None:
                 raise not_found()
-            if record.status != ClarificationStatus.PROPOSED.value or record.expires_at <= now:
-                raise not_pending()
-            if not record.allow_free_text and clean not in record.options:
-                raise invalid_answer()
             run_status = await session.scalar(
                 select(AgentRunRecord.status).where(
                     AgentRunRecord.id == record.run_id,
                     AgentRunRecord.user_id == principal.user_id,
                 )
             )
-            if run_status != RunStatus.PAUSED.value:
+            if record.status == ClarificationStatus.ANSWERED.value:
+                if record.answer != clean or run_status is None:
+                    raise not_pending()
+                return record, run_status == RunStatus.PAUSED.value
+            if record.status != ClarificationStatus.PROPOSED.value:
                 raise not_pending()
+            if record.expires_at <= now or run_status != RunStatus.PAUSED.value:
+                raise not_pending()
+            if not record.allow_free_text and clean not in record.options:
+                raise invalid_answer()
             updated = await session.scalar(
                 update(CLARIFICATION)
                 .where(
@@ -206,9 +227,7 @@ class Clarifications:
             )
             if updated is None:
                 raise not_pending()
-            record = cast(AgentClarificationRecord, updated)
-        await self._send(principal.user_id, record)
-        return record
+            return cast(AgentClarificationRecord, updated), True
 
     async def _send(self, user_id: UUID, record: AgentClarificationRecord) -> None:
         if self._queue is None:
@@ -221,6 +240,7 @@ class Clarifications:
             await self._queue.send(RESUME_CLARIFICATION, payload)
         except (*REDIS_FAILURES, TaskQueueUnavailableError) as error:
             log.warning("Отвеченный вопрос Leo не передан воркеру", error_type=type(error).__name__)
+            raise unavailable() from error
 
     async def get(self, principal: Principal, clarification_id: UUID) -> AgentClarificationRecord:
         """One of the person's clarifications."""
@@ -234,34 +254,6 @@ class Clarifications:
         if record is None:
             raise not_found()
         return record
-
-
-async def fold_answer(
-    session: AsyncSession, payload: TurnPayload, clarification_id: UUID
-) -> AgentClarificationRecord:
-    """Put the person's answer where the ask_user call's waiting result stood."""
-    record = await session.scalar(
-        select(CLARIFICATION).where(
-            CLARIFICATION.id == clarification_id,
-            CLARIFICATION.user_id == payload.user_id,
-            CLARIFICATION.run_id == payload.run_id,
-        )
-    )
-    if record is None or record.status != ClarificationStatus.ANSWERED.value:
-        message = "ответ на уточняющий вопрос не найден"
-        raise ValueError(message)
-    text = compact({"answer": record.answer or ""})
-    await session.execute(
-        update(MESSAGE)
-        .where(
-            MESSAGE.run_id == payload.run_id,
-            MESSAGE.user_id == payload.user_id,
-            MESSAGE.role == MessageRole.TOOL.value,
-            MESSAGE.tool_call_id == record.call_id,
-        )
-        .values(digest={"text": text}, tokens=estimate_tokens(text))
-    )
-    return record
 
 
 async def pending_for_run(

@@ -161,7 +161,8 @@
     "store_history": "Esamino lo storico degli ordini del negozio"
   },
   "sales": {
-    "report": "Esamino il report delle vendite"
+    "report": "Esamino il report delle vendite",
+    "change_status": "Modificando lo stato della vendita"
   },
   "stores": {
     "list": "Esamino i negozi"

@@ -99,6 +99,7 @@ class InlineQueue:
 
     engine: RunEngine | None = None
     hold: bool = False
+    fail: bool = False
     sent: list[TurnPayload] = field(default_factory=list)
     continued: list[ContinuePayload] = field(default_factory=list)
     clarifications: list[ClarificationPayload] = field(default_factory=list)
@@ -112,6 +113,8 @@ class InlineQueue:
         payload: TurnPayload | ContinuePayload | ClarificationPayload,
     ) -> str:
         """Run the turn, continuation or answered question in the background."""
+        if self.fail:
+            raise TimeoutError("очередь недоступна")
         if isinstance(payload, ClarificationPayload):
             self.clarifications.append(payload)
             if not self.hold and self.engine is not None:

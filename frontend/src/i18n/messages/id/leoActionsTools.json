@@ -161,7 +161,8 @@
     "store_history": "Meninjau riwayat pesanan toko"
   },
   "sales": {
-    "report": "Meninjau laporan penjualan"
+    "report": "Meninjau laporan penjualan",
+    "change_status": "Mengubah status penjualan"
   },
   "stores": {
     "list": "Meninjau toko"

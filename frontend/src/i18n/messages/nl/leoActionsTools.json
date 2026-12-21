@@ -161,7 +161,8 @@
     "store_history": "De orderhistorie van de winkel bekijken"
   },
   "sales": {
-    "report": "Het verkooprapport bekijken"
+    "report": "Het verkooprapport bekijken",
+    "change_status": "De verkoopstatus wijzigen"
   },
   "stores": {
     "list": "Winkels bekijken"

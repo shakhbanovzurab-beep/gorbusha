@@ -3,8 +3,10 @@
 `GET /v1/agent/clarifications/{id}` returns the question, its options and status;
 `POST /v1/agent/clarifications/{id}/answer {answer}` records the answer once and resumes the
 paused run on the `agent` queue, so the model continues the original task with that answer.
-Errors use the platform's envelope: `clarification_not_found` (404), `clarification_not_pending`
-(409) and `clarification_answer_invalid` (422).
+Retrying the same answer is idempotent: while the run is paused it hands it over again; the
+sweep does the same in the background. Errors use the platform's envelope:
+`clarification_not_found` (404), `clarification_not_pending` (409),
+`clarification_answer_invalid` (422) and `agent_unavailable` (503, retry the answer).
 """
 
 from typing import Annotated

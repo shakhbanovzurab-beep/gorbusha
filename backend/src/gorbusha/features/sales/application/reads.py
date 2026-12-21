@@ -73,6 +73,7 @@ class SalesQuery:
     query: str | None = None
     limit: int = 100
     cursor: str | None = None
+    status: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +91,7 @@ class SalesReads:
 
     async def page(self, org_id: UUID, query: SalesQuery) -> SalePageFacts:
         """One keyset page and the totals of the same filters."""
-        conditions = _conditions(org_id, query.period, query.channel, query.query)
+        conditions = _conditions(org_id, query.period, query.channel, query.query, query.status)
         after = _cursor(query.cursor)
         async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
             statement = select(Sale).where(*conditions)
@@ -116,13 +117,47 @@ class SalesReads:
         facts = tuple(_sale(row, items.get(row.id, ())) for row in rows)
         return SalePageFacts(facts, next_cursor, totals)
 
+    async def selection(
+        self,
+        org_id: UUID,
+        *,
+        sale_ids: tuple[UUID, ...] | None = None,
+        status: str | None = None,
+        all_sales: bool = False,
+        limit: int = 501,
+    ) -> tuple[SaleFacts, ...]:
+        """Sales matching a frozen Leo selection, oldest first, for planning one write."""
+        conditions: list[Any] = [Sale.org_id == org_id]
+        if sale_ids is not None:
+            conditions.append(Sale.id.in_(list(sale_ids)))
+        elif status is not None:
+            conditions.append(Sale.status == status)
+        elif not all_sales:
+            return ()
+        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
+            rows = list(
+                await session.scalars(
+                    select(Sale).where(*conditions).order_by(Sale.occurred_at, Sale.id).limit(limit)
+                )
+            )
+            items = await _items(session, [row.id for row in rows])
+        return tuple(_sale(row, items.get(row.id, ())) for row in rows)
 
-def _conditions(org_id: UUID, period: int, channel: str | None, query: str | None) -> list[Any]:
+
+def _conditions(
+    org_id: UUID,
+    period: int,
+    channel: str | None,
+    query: str | None,
+    status: str | None = None,
+) -> list[Any]:
     conditions: list[Any] = [Sale.org_id == org_id]
     if period > 0:
         conditions.append(Sale.occurred_at >= datetime.now(UTC) - timedelta(days=period))
     if channel is not None:
         conditions.append(Sale.channel == channel)
+    if status is not None:
+        conditions.append(Sale.status == status)
     term = (query or "").strip()
     if term:
 

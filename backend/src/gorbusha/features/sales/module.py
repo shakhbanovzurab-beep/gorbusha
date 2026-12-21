@@ -5,11 +5,13 @@ from contextlib import asynccontextmanager
 from typing import Final
 
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.sales.application.ingest import SalesIngest
 from gorbusha.features.sales.application.manage import SalesManage
 from gorbusha.features.sales.application.open_sales import OpenSaleService
 from gorbusha.features.sales.application.reads import SalesReads
-from gorbusha.features.sales.channels.agent_tools import SALES_TOOLS, sales_tools
+from gorbusha.features.sales.channels.agent_specs import SALES_TOOLS
+from gorbusha.features.sales.channels.agent_tools import sales_tools
 from gorbusha.features.sales.channels.http.ingest import build_ingest_router
 from gorbusha.features.sales.channels.http.sales import build_sales_router
 from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS
@@ -37,7 +39,11 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             ),
             build_ingest_router(ingest, services.transactions, services.ports),
         ),
-        agent_tools=sales_tools(services.transactions),
+        agent_tools=sales_tools(
+            services.transactions,
+            manage,
+            ActionItems(services.effects, services.outbox),
+        ),
         provides=(
             OPEN_SALES.bind(OpenSaleService(services.transactions, services.outbox)),
             SALES_ANALYTICS.bind(SALES_ANALYTICS_READER),

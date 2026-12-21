@@ -161,7 +161,8 @@
     "store_history": "Je consulte l’historique des commandes de la boutique"
   },
   "sales": {
-    "report": "Je consulte le rapport des ventes"
+    "report": "Je consulte le rapport des ventes",
+    "change_status": "Je modifie le statut de la vente"
   },
   "stores": {
     "list": "Je consulte les boutiques"

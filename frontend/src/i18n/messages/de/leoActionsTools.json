@@ -161,7 +161,8 @@
     "store_history": "Prüft die Bestellhistorie des Shops"
   },
   "sales": {
-    "report": "Prüft den Verkaufsbericht"
+    "report": "Prüft den Verkaufsbericht",
+    "change_status": "Ändert den Verkaufsstatus"
   },
   "stores": {
     "list": "Prüft Shops"

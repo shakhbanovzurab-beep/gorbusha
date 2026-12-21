@@ -161,7 +161,8 @@
     "store_history": "Revisando el historial de pedidos de la tienda"
   },
   "sales": {
-    "report": "Revisando el informe de ventas"
+    "report": "Revisando el informe de ventas",
+    "change_status": "Cambiando el estado de la venta"
   },
   "stores": {
     "list": "Revisando tiendas"

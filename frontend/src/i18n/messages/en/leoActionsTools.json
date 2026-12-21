@@ -161,7 +161,8 @@
     "store_history": "Reviewing the store’s order history"
   },
   "sales": {
-    "report": "Reviewing the sales report"
+    "report": "Reviewing the sales report",
+    "change_status": "Changing the sale status"
   },
   "stores": {
     "list": "Reviewing stores"

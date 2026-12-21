@@ -161,7 +161,8 @@
     "store_history": "스토어 주문 이력 검토 중"
   },
   "sales": {
-    "report": "판매 보고서 검토 중"
+    "report": "판매 보고서 검토 중",
+    "change_status": "판매 상태를 변경 중"
   },
   "stores": {
     "list": "스토어 검토 중"

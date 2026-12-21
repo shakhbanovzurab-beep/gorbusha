@@ -161,7 +161,8 @@
     "store_history": "正在查看商店的訂單紀錄"
   },
   "sales": {
-    "report": "正在查看銷售報告"
+    "report": "正在查看銷售報告",
+    "change_status": "正在變更銷售狀態"
   },
   "stores": {
     "list": "正在查看商店"

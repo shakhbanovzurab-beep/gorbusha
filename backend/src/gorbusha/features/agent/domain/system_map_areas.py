@@ -38,10 +38,10 @@ SYSTEM_AREAS: Final[tuple[SystemArea, ...]] = (
     ),
     SystemArea(
         "Orders and sales",
-        "orders, purchases, sales, stores",
+        "orders, purchases, sales, stores; a store reads its sales and changes their status",
         ("/app/orders", "/store/orders", "/store/sales"),
         ("orders", "sales", "stores"),
-        ("orders__list",),
+        ("orders__list", "sales__report", "sales__change_status"),
     ),
     SystemArea(
         "Analytics",

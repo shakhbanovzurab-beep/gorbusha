@@ -161,7 +161,8 @@
     "store_history": "Mağazanın sipariş geçmişini inceliyorum"
   },
   "sales": {
-    "report": "Satış raporunu inceliyorum"
+    "report": "Satış raporunu inceliyorum",
+    "change_status": "Satış durumunu değiştiriyor"
   },
   "stores": {
     "list": "Mağazaları inceliyorum"

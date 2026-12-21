@@ -61,38 +61,54 @@ class SalesManage:
         status: SaleStatus,
         reason: str,
     ) -> int:
-        """Set the same status on every found selected sale."""
+        """Set the same status on every found selected sale; how many actually changed."""
+        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            changed, _ = await self.apply_status_many(session, org_id, sale_ids, status, reason)
+            return changed
+
+    async def apply_status_many(
+        self,
+        session: AsyncSession,
+        org_id: UUID,
+        sale_ids: tuple[UUID, ...],
+        status: SaleStatus,
+        reason: str,
+    ) -> tuple[int, int]:
+        """In the caller's transaction: set status on found sales; changed and unchanged counts."""
         note = _reason_of(status, reason)
         ids = tuple(dict.fromkeys(sale_ids))
         if not ids:
-            return 0
+            return 0, 0
         now = datetime.now(UTC)
-        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            sales = list(
-                await session.scalars(
-                    select(Sale)
-                    .where(Sale.id.in_(ids), Sale.org_id == org_id)
-                    .order_by(Sale.id)
-                    .with_for_update()
-                )
+        sales = list(
+            await session.scalars(
+                select(Sale)
+                .where(Sale.id.in_(ids), Sale.org_id == org_id)
+                .order_by(Sale.id)
+                .with_for_update()
             )
-            for sale in sales:
-                sale.status = status.value
-                sale.status_reason = note
-                sale.updated_at = now
-                await self._outbox.add(
-                    session,
-                    SaleRecorded(
-                        sale_id=sale.id,
-                        store_org_id=org_id,
-                        channel=sale.channel,
-                        status=sale.status,
-                        total=sale.total,
-                        occurred_at=sale.occurred_at,
-                    ),
-                )
-            await session.flush()
-            return len(sales)
+        )
+        changed = 0
+        for sale in sales:
+            if sale.status == status.value and sale.status_reason == note:
+                continue
+            sale.status = status.value
+            sale.status_reason = note
+            sale.updated_at = now
+            await self._outbox.add(
+                session,
+                SaleRecorded(
+                    sale_id=sale.id,
+                    store_org_id=org_id,
+                    channel=sale.channel,
+                    status=sale.status,
+                    total=sale.total,
+                    occurred_at=sale.occurred_at,
+                ),
+            )
+            changed += 1
+        await session.flush()
+        return changed, len(sales) - changed
 
     async def delete(self, org_id: UUID, sale_id: UUID) -> None:
         """Delete the sale and its lines; consumers rebuild the day it belonged to."""

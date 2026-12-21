@@ -6,7 +6,7 @@ from uuid import UUID
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.provenance import Provenance
-from gorbusha.features.agent.application.clarifications import fold_answer
+from gorbusha.features.agent.application.clarification_folding import fold_answer
 from gorbusha.features.agent.application.egress_answers import EgressAnswers, kept_call
 from gorbusha.features.agent.application.run_earlier import earlier_work
 from gorbusha.features.agent.application.run_progress_snapshot import restore_progress

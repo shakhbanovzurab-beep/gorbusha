@@ -161,7 +161,8 @@
     "store_history": "Đang xem lịch sử đơn hàng của cửa hàng"
   },
   "sales": {
-    "report": "Đang xem báo cáo bán hàng"
+    "report": "Đang xem báo cáo bán hàng",
+    "change_status": "Đang đổi trạng thái bán hàng"
   },
   "stores": {
     "list": "Đang xem các cửa hàng"

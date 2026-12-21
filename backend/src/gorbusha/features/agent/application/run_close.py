@@ -95,18 +95,31 @@ class RunCloser:
         await self.lose_paused(resume.user_id, resume.run_id, resume.thread_id)
 
     async def lose_paused(self, user_id: UUID | None, run_id: UUID, thread_id: UUID) -> None:
-        """Close a paused run whose resume cannot happen and forget its frame."""
+        """Close a run still paused whose resume cannot happen; never disturb a running one."""
         scope = TenancyScope(user_id)
+        won = False
+        forget = False
         async with self._transactions.begin(scope) as session:
-            thread = await session.scalar(
-                select(AgentThreadRecord).where(AgentThreadRecord.id == thread_id)
-            )
-            won = thread is not None and await self.close(
-                session, (run_id, thread), CloseReason.CHECKPOINT_LOST
-            )
+            status = await session.scalar(select(RUN.status).where(RUN.id == run_id))
+            if status == RunStatus.RUNNING.value:
+                return
+            if status is None:
+                forget = True
+            elif status == RunStatus.PAUSED.value:
+                thread = await session.scalar(
+                    select(AgentThreadRecord).where(AgentThreadRecord.id == thread_id)
+                )
+                won = thread is not None and await self.close(
+                    session, (run_id, thread), CloseReason.CHECKPOINT_LOST
+                )
+                if not won:
+                    now = await session.scalar(select(RUN.status).where(RUN.id == run_id))
+                    forget = now not in (RunStatus.PAUSED.value, RunStatus.RUNNING.value)
+            else:
+                forget = True
         if won:
             await self.ended(run_id, CloseReason.CHECKPOINT_LOST)
-        else:
+        elif forget:
             await self._frames.forget(run_id)
 
     async def ended(self, run_id: UUID, reason: CloseReason, note_id: UUID | None = None) -> None:
