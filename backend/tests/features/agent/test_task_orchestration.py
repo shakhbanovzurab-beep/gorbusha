@@ -10,6 +10,7 @@ import pytest
 
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.agent_tools.results import ToolResult
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.limits import InputCaps
@@ -22,7 +23,10 @@ from gorbusha.features.agent.application.run_context import (
     text_of,
 )
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
-from gorbusha.features.agent.application.run_progress_state import ProgressState
+from gorbusha.features.agent.application.run_progress_state import (
+    ProgressState,
+    read_progress_key,
+)
 from gorbusha.features.agent.application.steps_model_fit import context_limit
 from gorbusha.features.agent.channels.agent_delegate_tools import (
     DelegateChats,
@@ -35,6 +39,7 @@ from gorbusha.features.agent.infrastructure.prompts import (
     PROGRESS_STALLED_NOTE,
     PROGRESS_STOP_NOTE,
 )
+from gorbusha.features.analytics.channels.agent_query import QUERY, QueryOut
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 
@@ -184,6 +189,29 @@ def test_progress_counts_only_new_reads_plans_and_successful_rounds() -> None:
     assert state.finish_round(before_completed) is False
     assert state.stalled_rounds == 1
     assert state.completed_by == "probe.write"
+
+
+def test_a_read_error_and_a_repeated_result_do_not_reset_the_stall() -> None:
+    state = ProgressState()
+    data = ToolResult(
+        QueryOut(
+            columns=["n"], rows=[{"n": 0}], row_count=1, truncated=False,
+            duration_ms=1, error=None, chart_error=None,
+        ),
+        progress_key="result-1",
+    )  # fmt: skip
+    failed = ToolResult(
+        QueryOut(
+            columns=[], rows=[], row_count=0, truncated=False,
+            duration_ms=1, error="unknown_column", chart_error=None,
+        )
+    )  # fmt: skip
+
+    assert read_progress_key(QUERY, data, "call-1") == "result-1"
+    assert state.note_read("result-1") is True
+    assert state.note_read("result-1") is False
+    assert read_progress_key(QUERY, data, "call-2") == "result-1"
+    assert read_progress_key(QUERY, failed, "call-3") is None
 
 
 def test_context_limits_are_chosen_per_model_route() -> None:

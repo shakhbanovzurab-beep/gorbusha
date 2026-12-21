@@ -31,6 +31,10 @@ from gorbusha.core.ai.requests import ChatMessage, ToolCall
 from gorbusha.features.agent.application.action_proposal import ActionProposer
 from gorbusha.features.agent.application.clarifications import Clarifications
 from gorbusha.features.agent.application.result_pages import ResultPages
+from gorbusha.features.agent.application.run_progress_state import (
+    read_error,
+    read_progress_key,
+)
 from gorbusha.features.agent.application.run_sources import RunSources, listed
 from gorbusha.features.agent.application.run_work import CallAnswer, Round, RunWork, Step
 from gorbusha.features.agent.application.tool_answers import (
@@ -203,20 +207,25 @@ class ToolRound:
         with self._parts.tracer.start_as_current_span(name, attributes=attributes) as span:
             result = await self._execute(offered, arguments, context)
             offer.called(offered)
-            if result.error is None:
+            failure = (
+                result.error.code.value
+                if result.error is not None
+                else read_error(spec, result.output)
+            )
+            if failure is None:
                 self._note_progress(spec, arguments, result, fingerprint)
             read = await self._reader.read(offer, offered, result, context)
-            outcome = OK if result.error is None else result.error.code.value
+            outcome = OK if failure is None else failure
             span.set_attribute("tool.outcome", outcome)
             span.set_attribute("tool.result_tokens", estimate_tokens(read.text))
         seconds = self._clock() - began
         self._parts.metrics.called(spec.toolset, spec.effect.value, outcome, seconds)
-        status = StepStatus.DONE if result.error is None else StepStatus.FAILED
+        status = StepStatus.DONE if failure is None else StepStatus.FAILED
         step = Step(seq, spec.name, detail, status.value, int(seconds * 1000),
-                    None if result.error is None else outcome)  # fmt: skip
+                    None if failure is None else outcome)  # fmt: skip
         self._work.steps.append(step)
         closed = opened | {"duration_ms": step.duration_ms}
-        if result.error is None:
+        if failure is None:
             await self._emitter.emit(EventKind.STEP_COMPLETED, closed)
             await follow(self._parts.metrics, self._emitter, offer, spec.name, result.output)
             for artifact in result.artifacts:
@@ -250,7 +259,11 @@ class ToolRound:
         if spec.effect is ToolEffect.WRITE:
             self._work.progress.note_write(spec, result)
         else:
-            self._work.progress.note_read(fingerprint)
+            key = read_progress_key(spec, result, fingerprint)
+            if key is None:
+                log.info("Leo: чтение вернуло ошибку", tool=spec.name)
+                return
+            self._work.progress.note_read(key)
 
     async def _execute(
         self, offered: OfferedTool, arguments: BaseModel, context: ToolContext

@@ -89,6 +89,8 @@ class ToolResult[O: BaseModel]:
     sources: tuple[SourceRef, ...] = ()
     artifacts: tuple[ArtifactRef, ...] = ()
     provenance: Provenance | None = None
+    # Отпечаток данных результата для учёта прогресса; None — отпечаток вызова.
+    progress_key: str | None = None
 
     def __post_init__(self) -> None:
         if (self.output is None) == (self.error is None):

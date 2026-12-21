@@ -27,6 +27,7 @@ TRUNCATE: Final = re.compile(
     r"(?P<table>[a-z_][a-z0-9_$]*)\s*$",
     re.IGNORECASE,
 )
+ALLOWED_TABLE_FUNCTIONS: Final = frozenset({"generate_series"})
 FORBIDDEN_FUNCTIONS: Final = frozenset(
     {
         "set_config", "current_setting", "nextval", "setval", "lo_import", "lo_export",
@@ -66,10 +67,13 @@ def validated(sql: str, max_length: int, *, allow_writes: bool) -> str:
 
 
 def check_function_scan(plan: Any) -> None:  # noqa: ANN401 — EXPLAIN JSON
-    """Refuse table functions in a plan: they can expose another slice's SECURITY DEFINER helper."""
+    """Refuse table functions in a plan except safe series generators; they can expose
+    another slice's SECURITY DEFINER helper."""
     if isinstance(plan, dict):
         if plan.get("Node Type") == "Function Scan":
-            raise SqlRefusalError("function_not_allowed")
+            name = plan.get("Function Name")
+            if name not in ALLOWED_TABLE_FUNCTIONS:
+                raise SqlRefusalError("function_not_allowed")
         for value in plan.values():
             check_function_scan(value)
     elif isinstance(plan, list):

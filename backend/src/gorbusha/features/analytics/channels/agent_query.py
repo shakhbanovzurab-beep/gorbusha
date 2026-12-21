@@ -1,15 +1,16 @@
 """Leo's product-analytics tools: the handbook, one safe SQL query, and an optional chart.
 
 The model chooses the question and the chart, never the account: the SQL runs in the
-thread's account under row-level security. The handbook is part of the tool result, so the
-model reads the same schema, metric rules and verified examples a human analyst would.
+thread's account under row-level security and the runner allows only the tables of that
+account's side of the market. The handbook is part of the tool result, so the model reads
+the same schema, metric rules and verified examples a human analyst would.
 """
 
 import hashlib
-from collections.abc import Mapping, Sequence
+import json
+from collections.abc import Sequence
 from datetime import timedelta
-from importlib.resources import files
-from typing import Final, Literal, cast
+from typing import Final, cast
 
 from pydantic import BaseModel, Field, JsonValue
 
@@ -18,41 +19,25 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.sources import ArtifactRef
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
-from gorbusha.core.db.sql_query import SqlRunner
+from gorbusha.core.db.sql_query import SqlAnswer, SqlRunner
 from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.analytics.channels.agent_account import account_kind
 from gorbusha.features.analytics.channels.agent_charts import ChartArgs, chart, chart_problem
+from gorbusha.features.analytics.channels.agent_query_tables import (
+    ANALYTICS_TABLES,
+    STORE_TABLES,
+    SUPPLIER_TABLES,
+    GuideTopic,
+    handbook,
+)
 from gorbusha.features.analytics.channels.chart_defaults import completed, explained
+from gorbusha.features.workspaces.contracts import AccountKind
 
 TOOLSET: Final = "analytics"
 QUERY_BUDGET: Final = 6_000
-GUIDE_BUDGET: Final = 5_000
+GUIDE_BUDGET: Final = 6_000
 QUERY_ROWS: Final = 200
-ANALYTICS_TABLES: Final = frozenset(
-    {
-        "orders",
-        "order_items",
-        "order_events",
-        "order_drafts",
-        "order_draft_items",
-        "sales",
-        "sale_items",
-        "catalog_products",
-        "product_offers",
-        "vendors",
-        "price_lists",
-        "market_listings",
-        "analytics_account_daily",
-        "analytics_order_funnel",
-        "analytics_catalog_health",
-        "products",
-    }
-)
-GUIDE_FILES: Final[Mapping[str, str]] = {
-    "schema": "schema.md",
-    "metrics": "metrics.md",
-    "examples": "examples.sql",
-}
-GuideTopic = Literal["schema", "metrics", "examples"]
 
 
 class Strict(BaseModel):
@@ -66,8 +51,8 @@ class QueryArgs(Strict):
         min_length=1,
         max_length=4_000,
         description=(
-            "One read-only SELECT or WITH over the analytics schema. No comments, no "
-            "semicolons, no writes. Aggregate and limit the result."
+            "One read-only SELECT or WITH over the analytics schema of this account's side. "
+            "No comments, no semicolons, no writes. Aggregate and limit the result."
         ),
     )
     chart: ChartArgs | None = Field(
@@ -108,10 +93,11 @@ GUIDE: Final = ToolSpec(
     toolset=TOOLSET,
     description=(
         "Read the analytics handbook before writing SQL. topic=schema gives the exact tables, "
-        "columns, keys and join relationships; topic=metrics gives revenue, orders, "
-        "cancellations, refunds, margin and anomaly rules; topic=examples gives verified SQL. "
-        "The examples are separate blocks: send one block per query. Call it for every "
-        "analytics question you have not answered in this conversation."
+        "columns, keys and join relationships of this account's side of the market; "
+        "topic=metrics gives revenue, orders, cancellations, refunds, margin, price and "
+        "anomaly rules; topic=examples gives verified SQL. The examples are separate blocks: "
+        "send one block per query. Call it for every analytics question you have not answered "
+        "in this conversation."
     ),
     input=GuideArgs,
     output=GuideOut,
@@ -124,36 +110,23 @@ QUERY: Final = ToolSpec(
     toolset=TOOLSET,
     description=(
         "Answer a product-analytics question with one read-only SQL query over the account's "
-        "orders, sales, catalogue and daily projection. Read analytics.guide first; use the "
-        "exact table and column names it gives. Aggregate in SQL, return at most 200 rows, and "
-        "add a chart when it makes the answer clearer: line for time, bar for comparison, "
-        "stacked_bar for composition, scatter/bubble for relationships, pie or treemap for "
-        "parts of a whole, heatmap/correlation for matrices, box/violin for distributions, "
-        "histogram for frequency, waterfall for changes, funnel for stages, sankey for flows, "
-        "radar for profiles, candlestick for prices, gantt for schedules and contour for a "
-        "surface. Never guess a number: if the query returns no rows, say so."
+        "orders, sales, its own-side catalogue or market views and daily projection. Read "
+        "analytics.guide first; use the exact table and column names it gives. Aggregate in "
+        "SQL, return at most 200 rows, and add a chart when it makes the answer clearer: "
+        "line for time, bar for comparison, stacked_bar for composition, scatter/bubble for "
+        "relationships, pie or treemap for parts of a whole, heatmap/correlation for matrices, "
+        "box/violin for distributions, histogram for frequency, waterfall for changes, funnel "
+        "for stages, sankey for flows, radar for profiles, candlestick for prices, gantt for "
+        "schedules and contour for a surface. Never guess a number: if the query returns no "
+        "rows, say so."
     ),
     input=QueryArgs,
     output=QueryOut,
     effect=ToolEffect.READ,
     result_budget=QUERY_BUDGET,
     timeout=timedelta(seconds=10),
+    error_field="error",
 )
-
-
-def _handbook(topic: GuideTopic) -> str:
-    name = GUIDE_FILES[topic]
-    return files("gorbusha.features.analytics.knowledge").joinpath(name).read_text(encoding="utf-8")
-
-
-async def guide(arguments: GuideArgs, context: ToolContext) -> ToolResult[GuideOut]:
-    """The requested handbook part; a missing resource is an unavailable service."""
-    del context
-    try:
-        text = _handbook(arguments.topic)
-    except FileNotFoundError, ModuleNotFoundError:
-        return ToolResult.failed(ToolErrorCode.UNAVAILABLE)
-    return ToolResult(GuideOut(topic=arguments.topic, text=text))
 
 
 def _rows(columns: Sequence[str], values: Sequence[Sequence[object]]) -> list[dict[str, JsonValue]]:
@@ -163,14 +136,58 @@ def _rows(columns: Sequence[str], values: Sequence[Sequence[object]]) -> list[di
     ]
 
 
-def query_tool(transactions: Transactions) -> ReadTool[QueryArgs, QueryOut]:
-    """The bound SQL query of Leo's analytics toolset."""
-    runner = SqlRunner(transactions, allowed_tables=ANALYTICS_TABLES, max_rows=QUERY_ROWS)
+def _progress_key(answer: SqlAnswer) -> str:
+    """The data identity of a query result: the same values count as the same read."""
+    payload = json.dumps(
+        {"rows": answer.rows, "truncated": answer.truncated},
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    return hashlib.sha256(f"analytics.query:{payload}".encode()).hexdigest()
+
+
+def guide_tool(transactions: Transactions, ports: PortDirectory) -> ReadTool[GuideArgs, GuideOut]:
+    """The bound account-side handbook of Leo's analytics toolset."""
+
+    async def guidance(arguments: GuideArgs, context: ToolContext) -> ToolResult[GuideOut]:
+        org = context.scope.org_id
+        if org is None:
+            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        kind = await account_kind(transactions, ports, org)
+        if kind not in (AccountKind.STORE, AccountKind.SUPPLIER):
+            return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+        try:
+            text = handbook(arguments.topic, kind)
+        except FileNotFoundError, ModuleNotFoundError:
+            return ToolResult.failed(ToolErrorCode.UNAVAILABLE)
+        return ToolResult(GuideOut(topic=arguments.topic, text=text))
+
+    return ReadTool(GUIDE, guidance)
+
+
+def query_tool(transactions: Transactions, ports: PortDirectory) -> ReadTool[QueryArgs, QueryOut]:
+    """The bound SQL query of Leo's analytics toolset, scoped to the account's side."""
+    runners = {
+        AccountKind.STORE: SqlRunner(
+            transactions, allowed_tables=STORE_TABLES, max_rows=QUERY_ROWS
+        ),
+        AccountKind.SUPPLIER: SqlRunner(
+            transactions, allowed_tables=SUPPLIER_TABLES, max_rows=QUERY_ROWS
+        ),
+    }
 
     async def ask(arguments: QueryArgs, context: ToolContext) -> ToolResult[QueryOut]:
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
+        kind = await account_kind(transactions, ports, org)
+        if kind is None:
+            return ToolResult.failed(ToolErrorCode.NOT_FOUND)
+        runner = runners.get(kind)
+        if runner is None:
+            return ToolResult.failed(ToolErrorCode.NOT_FOUND)
         answer = await runner.run(org, arguments.sql)
         if answer.error is not None:
             return ToolResult(
@@ -221,6 +238,20 @@ def query_tool(transactions: Transactions) -> ReadTool[QueryArgs, QueryOut]:
                 chart_error=chart_error,
             ),
             artifacts=artifacts,
+            progress_key=_progress_key(answer),
         )
 
     return ReadTool(QUERY, ask)
+
+
+__all__ = [
+    "ANALYTICS_TABLES",
+    "GUIDE",
+    "QUERY",
+    "GuideArgs",
+    "GuideOut",
+    "QueryArgs",
+    "QueryOut",
+    "guide_tool",
+    "query_tool",
+]

@@ -1,6 +1,6 @@
 {
-  "reason": "Policy and system map name wire tools, store pages in navigation; policy leo-policy@2026-12-20.1.",
-  "recorded_on": "2026-12-20",
+  "reason": "Added store_price_chart: a store reads the analytics handbook, queries its own goods with a chart, and reports prices; policy leo-policy@2026-12-20.1.",
+  "recorded_on": "2026-12-21",
   "scenarios": {
     "greeting": {
       "model_calls": 1,
@@ -66,6 +66,11 @@
       "model_calls": 3,
       "input_tokens": 25111,
       "output_tokens": 63
+    },
+    "store_price_chart": {
+      "model_calls": 4,
+      "input_tokens": 43959,
+      "output_tokens": 186
     }
   }
 }

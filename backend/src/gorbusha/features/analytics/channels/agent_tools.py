@@ -8,7 +8,6 @@ thread, never from the model, so one account's numbers never reach another's con
 from datetime import timedelta
 from decimal import Decimal
 from typing import Final, Literal
-from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -19,15 +18,20 @@ from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
+from gorbusha.features.analytics.channels.agent_account import account_kind
 from gorbusha.features.analytics.channels.agent_breakdown import BREAKDOWN, breakdown_tool
 from gorbusha.features.analytics.channels.agent_data_chart import CHART, chart_tool
-from gorbusha.features.analytics.channels.agent_query import GUIDE, QUERY, guide, query_tool
+from gorbusha.features.analytics.channels.agent_query import (
+    GUIDE,
+    QUERY,
+    guide_tool,
+    query_tool,
+)
 from gorbusha.features.analytics.domain.windows import StorePeriod, SupplierPeriod
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.workspaces.contracts import AccountKind
 
 TOOLSET: Final = "analytics"
 BUDGET: Final = 3_000
@@ -133,13 +137,6 @@ DASHBOARD_TOOL: Final = ToolSpec(
 ANALYTICS_TOOLS: Final = (READ_SUMMARY, BREAKDOWN, GUIDE, QUERY, CHART, DASHBOARD_TOOL)
 
 
-async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
-    """The account's side of the market, or None when it is not an account."""
-    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-        facts = await ports.get(ACCOUNT_READER).account(session, org)
-    return None if facts is None else facts.kind
-
-
 async def _summary(  # noqa: PLR0913, PLR0917 — the tool's two sides
     arguments: AccountSummary,
     context: ToolContext,
@@ -151,7 +148,7 @@ async def _summary(  # noqa: PLR0913, PLR0917 — the tool's two sides
     org = context.scope.org_id
     if org is None:
         return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-    kind = await _kind(transactions, ports, org)
+    kind = await account_kind(transactions, ports, org)
     if kind is AccountKind.SUPPLIER:
         period = {
             "day": SupplierPeriod.DAY,
@@ -228,8 +225,8 @@ def analytics_tools(
     return (
         ReadTool(READ_SUMMARY, summary),
         breakdown_tool(transactions, ports, business),
-        ReadTool(GUIDE, guide),
-        query_tool(transactions),
+        guide_tool(transactions, ports),
+        query_tool(transactions, ports),
         chart_tool(),
         ReadTool(DASHBOARD_TOOL, dashboard),
     )

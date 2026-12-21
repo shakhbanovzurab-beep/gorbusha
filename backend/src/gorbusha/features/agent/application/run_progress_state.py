@@ -1,9 +1,9 @@
 """The turn's durable plan and progress accounting, kept outside the model's context.
 
-Every new kind of work the model actually performs — a fresh read fingerprint, a write that
-changed data, a changed plan or the server's verified completion — moves `progress_count`
-and clears the stall counter. A round that only repeats work already seen, fails tools, makes
-no-op writes, or calls anything after the server verified the task complete leaves
+Every new kind of work the model actually performs — a fresh read result fingerprint, a write
+that changed data, a changed plan or the server's verified completion — moves `progress_count`
+and clears the stall counter. A round that only repeats work already seen, returns an error,
+makes no-op writes, or calls anything after the server verified the task complete leaves
 `progress_count` unchanged and raises `stalled_rounds`; the round note and progress monitor
 use it to force a strategy change or stop the unproductive loop.
 """
@@ -24,6 +24,23 @@ log = structlog.stdlib.get_logger(__name__)
 # забираются для честного финального ответа. Это не лимит задачи, а детектор зацикливания.
 STALL_WARN: Final = 6
 STALL_STOP: Final = 12
+
+
+def read_error(spec: ToolSpec[Any, Any], output: BaseModel | None) -> str | None:
+    """The read's error text from its output model, or None when the output is data."""
+    if spec.error_field is None or output is None:
+        return None
+    value = getattr(output, spec.error_field, None)
+    return str(value) if value else None
+
+
+def read_progress_key(
+    spec: ToolSpec[Any, Any], result: ToolResult[Any], fingerprint: str
+) -> str | None:
+    """The identity of a read that brought data, or None when its output carries an error."""
+    if read_error(spec, result.output) is not None:
+        return None
+    return result.progress_key or fingerprint
 
 
 def output_changed(spec: ToolSpec[Any, Any], output: BaseModel | None) -> bool:
@@ -58,7 +75,7 @@ class ProgressState:
         self.stalled_rounds = 0
 
     def note_read(self, fingerprint: str) -> bool:
-        """A successful read happened; True when it asked for data never seen in this turn."""
+        """A successful read happened; True when it brought data never seen in this turn."""
         if self.completed_by is not None:
             return False
         if fingerprint in self.explored_reads:

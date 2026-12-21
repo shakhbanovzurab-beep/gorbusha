@@ -128,18 +128,37 @@ average_check = sales_revenue / nullif(paid_sales, 0)
 A store has both `purchases` (orders to suppliers) and `revenue` (paid sales). They are
 different flows; never add or subtract them to make one "revenue".
 
-## Catalogue and stock
+## Catalogue, assortment and stock
 
-- `products` — rows in `market_listings` (store view) or `catalog_products` (supplier view).
+- A supplier's catalogue is `catalog_products` with one `market_listings` row per product.
+  `market_listings` is the supplier's own current market row with its purchase price
+  (`purchase_price`) and its sale price to stores (`sale_price`); it is not a store table.
+  The `products` view is the supplier's convenience view over its own catalogue.
+- A store's own assortment is `store_products` (manual goods and settings for bought goods)
+  with the global markup rule in `store_markups`. A store's public supplier market is
+  `market_catalog` (one row per supplier listing with the supplier's sale price and stock)
+  and `market_offers` (one row per supplier offer). A store must never query
+  `market_listings`, `catalog_products`, `product_offers`, `products`, `vendors` or
+  `price_lists`: they return no rows for a store and the SQL tool refuses them.
+- `analytics_account_daily.catalog_products` for a store counts active `market_catalog`
+  listings across all suppliers (the public store market), not the store's own assortment.
+  For "my goods" count `store_products` with `manual = true AND hidden_at IS NULL` or use
+  `inventory.products`.
 - `in_stock` — `stock > 0`.
 - `out_of_stock` — `stock = 0`.
 - `no_stock` — `stock IS NULL` (unknown, not zero). Keep it separate from `out_of_stock`:
   `analytics_catalog_health` does, and the dashboards' `out_of_stock` is only zero.
 - `fresh_at` — the latest `price_lists.processed_at` of a `ready` list for a supplier.
   `import_age_hours = (now() - fresh_at) / 3600` when it is not null.
-- `market_listings.markup` is `(sale_price - purchase_price) / nullif(purchase_price, 0) * 100`.
-- `market_listings.margin` is `sale_price - purchase_price`; this is a unit margin, not the
-  period margin. Do not sum it across sales without multiplying by units sold.
+- Supplier side: `market_listings` has no `markup` or `margin` columns. When needed compute
+  `markup = (sale_price - purchase_price) / nullif(purchase_price, 0) * 100` and unit
+  `margin = sale_price - purchase_price`; the `products` view exposes both for suppliers.
+  A unit margin is not a period margin; do not sum it across sales without units sold.
+- Store side: `store_products.retail_price` is an explicit retail price; when it is NULL the
+  global `store_markups` rule applies to `purchase_price` (percent or fixed roubles). A NULL
+  `retail_price` is not zero. `inventory.products` returns the exact computed retail price
+  and final stock with the application's rounding; SQL analysis of raw `stock_adjustment`
+  must say it is a base/correction, not final stock after paid sales.
 - `reserved_stock` is held by sent orders; `available = stock - reserved_stock` where stock
   is not null. The projection does not keep `available`; compute it for a current-stock
   question and say it is current.
@@ -186,6 +205,9 @@ different flows; never add or subtract them to make one "revenue".
   table that repeats every row, makes the answer longer without adding a finding.
 - Give the chart a title that states the question, and label series in the answer's language.
   Keep numbers in the answer's locale; the cabinet formats them.
+- For a price or assortment question, return a category/date column and numeric columns
+  (purchase price, retail price, supplier sale price, margin, count) and pass `chart` in the
+  same `analytics.query` call; a single number is a table, not a chart.
 - Put the insight in the text, not only in the chart: say what grew, fell, led or changed,
   with the values and the comparison window. The chart illustrates; the text makes the claim.
 - A one-day period, a single order or fewer than two points is a number or a table, not a
@@ -195,8 +217,8 @@ different flows; never add or subtract them to make one "revenue".
 
 - `examples.sql` is a collection of separate query blocks, not one script. Send one block
   per `analytics.query` call; the SQL tool accepts exactly one `SELECT`/`WITH` statement.
-- Aggregate in SQL; return at most 100 rows for a chart and 1 000 rows overall. Use
-  `LIMIT` and `ORDER BY`.
+- Aggregate in SQL; return at most 100 rows for a chart and 200 rows per query (a longer
+  result is truncated). Use `LIMIT` and `ORDER BY`.
 - Use `analytics_account_daily` for daily trend questions; it already applies the rules
   above and is reconciled. Use raw tables for product, supplier, store, status or event
   drill-downs.

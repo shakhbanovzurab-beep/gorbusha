@@ -54,15 +54,6 @@ async def test_store_hides_an_order_from_sql_and_detail_while_supplier_keeps_it(
 
     assert [order.id for order in await views.list_orders(store_actor)] == [placed[1].id]
     assert len(await views.list_orders(supplier_actor)) == 2
-    query = query_tool(db.transactions)
-    store_sql = await query.run(QueryArgs(sql=SQL), tool_context(store, user))
-    supplier_sql = await query.run(QueryArgs(sql=SQL), tool_context(supplier))
-
-    assert store_sql.output is not None
-    assert store_sql.output.rows == [{"orders": 1, "lines": 1}]
-    assert supplier_sql.output is not None
-    assert supplier_sql.output.rows == [{"orders": 2, "lines": 2}]
-
     directory = PortDirectory()
     directory.install(
         [
@@ -71,6 +62,15 @@ async def test_store_hides_an_order_from_sql_and_detail_while_supplier_keeps_it(
             ACCOUNT_AVATAR_URLS.bind(NoAvatars()),
         ]
     )
+    query = query_tool(db.transactions, directory)
+    store_sql = await query.run(QueryArgs(sql=SQL), tool_context(store, user))
+    supplier_sql = await query.run(QueryArgs(sql=SQL), tool_context(supplier))
+
+    assert store_sql.output is not None
+    assert store_sql.output.rows == [{"orders": 1, "lines": 1}]
+    assert supplier_sql.output is not None
+    assert supplier_sql.output.rows == [{"orders": 2, "lines": 2}]
+
     detail = detail_tool(db.transactions, directory, EventOutbox(EventTypes(ORDERS_EVENTS)))
     shown = await detail.run(OrderDetailArgs(order_id=placed[1].id), tool_context(store, user))
     hidden = await detail.run(OrderDetailArgs(order_id=placed[0].id), tool_context(store, user))

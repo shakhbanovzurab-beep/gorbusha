@@ -1119,6 +1119,120 @@
         ],
         "pauses": true
       }
+    },
+    {
+      "id": "store_price_chart",
+      "summary": "A store's price analysis: read the store handbook, query its own goods with a chart, and report the price finding.",
+      "questions": {
+        "en": "Analyze all my prices with suppliers and build analytics charts.",
+        "fr": "Analyse tous mes prix avec les fournisseurs et construis des graphiques analytiques.",
+        "de": "Analysiere alle meine Preise mit den Lieferanten und erstelle Analyse-Diagramme.",
+        "ru": "Проведи анализ всех моих цен с поставщиками и построй аналитические графики.",
+        "nl": "Analyseer al mijn prijzen met leveranciers en maak analytische grafieken.",
+        "it": "Analizza tutti i miei prezzi con i fornitori e crea grafici analitici.",
+        "es": "Analiza todos mis precios con los proveedores y crea gráficos analíticos.",
+        "pt-BR": "Analise todos os meus preços com os fornecedores e crie gráficos analíticos.",
+        "ar": "حلّل جميع أسعاري مع الموردين وأنشئ رسومًا بيانية تحليلية.",
+        "tr": "Tedarikçilerle tüm fiyatlarımı analiz et ve analitik grafikler oluştur.",
+        "ko": "공급업체와의 모든 내 가격을 분석하고 분석 차트를 만들어 주세요.",
+        "hi": "आपूर्तिकर्ताओं के साथ मेरी सभी कीमतों का विश्लेषण करें और विश्लेषणात्मक चार्ट बनाएं।",
+        "vi": "Phân tích tất cả giá của tôi với nhà cung cấp và tạo biểu đồ phân tích.",
+        "zh-Hant": "分析我與供應商的所有價格，並建立分析圖表。",
+        "ja": "仕入先とのすべての価格を分析し、分析グラフを作成してください。",
+        "id": "Analisis semua harga saya dengan pemasok dan buat grafik analitik."
+      },
+      "fixtures": {
+        "analytics.guide": {
+          "output": {
+            "topic": "schema",
+            "text": "Account side: STORE. Queryable tables: market_catalog, market_offers, store_markups, store_products. The store's own prices are in store_products: manual goods with hidden_at IS NULL have purchase_price and an optional explicit retail_price; store_markups holds the global markup. Supplier public sale prices are in market_catalog. Do not query market_listings: it belongs to suppliers and returns no rows for a store. For a category comparison return category and numeric columns and pass chart in the same analytics.query call."
+          }
+        },
+        "analytics.query": {
+          "output": {
+            "columns": [
+              "category",
+              "products",
+              "average_purchase"
+            ],
+            "rows": [
+              {
+                "category": "laptops",
+                "products": 12,
+                "average_purchase": 50000.0
+              },
+              {
+                "category": "phones",
+                "products": 30,
+                "average_purchase": 2000.0
+              }
+            ],
+            "row_count": 2,
+            "truncated": false,
+            "duration_ms": 14,
+            "error": null,
+            "chart_error": null
+          }
+        }
+      },
+      "script": [
+        {
+          "calls": [
+            {
+              "tool": "core.load_toolset",
+              "arguments": {
+                "name": "analytics"
+              }
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "tool": "analytics.guide",
+              "arguments": {
+                "topic": "schema"
+              }
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "tool": "analytics.query",
+              "arguments": {
+                "sql": "SELECT category, count(*)::int AS products, ROUND(AVG(purchase_price), 2) AS average_purchase FROM store_products WHERE manual AND hidden_at IS NULL GROUP BY category ORDER BY products DESC LIMIT 20",
+                "chart": {
+                  "shape": "bar",
+                  "title": "Average purchase price by category"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "I analyzed the store's own goods: phones have 30 positions with an average purchase price of 2000 RUB, and laptops have 12 positions at 50000 RUB. The chart compares the categories."
+        }
+      ],
+      "expect": {
+        "calls": [
+          "core.load_toolset",
+          "analytics.guide",
+          "analytics.query"
+        ],
+        "avoid": [
+          "inventory.products"
+        ],
+        "arguments": {
+          "analytics.guide": {
+            "topic": "schema"
+          }
+        },
+        "mentions": [
+          "2000",
+          "50000"
+        ]
+      }
     }
   ]
 }

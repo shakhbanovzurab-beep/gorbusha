@@ -95,6 +95,8 @@ class ToolSpec[I: BaseModel, O: BaseModel]:
     changed_field: str | None = None
     # Поле результата, истинное когда вызов подтверждает выполнение задачи; None — никогда.
     complete_field: str | None = None
+    # Поле результата чтения, непустое значение которого означает ошибку чтения, а не данные.
+    error_field: str | None = None
     # Формулировки ключей превью записи на 16 языках: по ним агент рисует карточку.
     previews: tuple[PreviewWording, ...] = ()
     # Предлагается ли инструмент внешним агентам по MCP; запись в слова человека о себе — нет.
@@ -169,6 +171,11 @@ def _progress_problems(spec: ToolSpec[Any, Any]) -> list[str]:
             problems.append("changed_field — имя поля модели результата")
     if spec.complete_field is not None and spec.complete_field not in spec.output.model_fields:
         problems.append("complete_field — имя поля модели результата")
+    if spec.error_field is not None:
+        if spec.effect is not ToolEffect.READ:
+            problems.append("error_field есть только у чтения")
+        if spec.error_field not in spec.output.model_fields:
+            problems.append("error_field — имя поля модели результата")
     return problems
 
 

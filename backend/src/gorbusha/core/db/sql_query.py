@@ -31,6 +31,13 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 
 DEFAULT_MAX_ROWS: Final = 1000
 DEFAULT_MAX_LENGTH: Final = 4000
+# Безопасные коды ошибок базы: только вид ошибки, без текста запроса и значений.
+SQLSTATE_ERRORS: Final[dict[str, str]] = {
+    "42601": "syntax_error",
+    "42703": "unknown_column",
+    "42883": "unknown_function",
+    "57014": "query_timeout",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,8 +109,8 @@ class SqlRunner:
                 return _Prepared(statement, write=write)
             except SqlRefusalError as refusal:
                 return SqlAnswer([], [], str(refusal), _elapsed(started))
-            except Exception:  # noqa: BLE001 — a refused query never leaks the statement
-                return SqlAnswer([], [], "query_failed", _elapsed(started))
+            except Exception as error:  # noqa: BLE001 — a refused query never leaks the statement
+                return SqlAnswer([], [], _failure(error), _elapsed(started))
 
     async def _execute(self, org_id: UUID, prepared: _Prepared, started: float) -> SqlAnswer:
         async with self._transactions.begin(
@@ -132,9 +139,16 @@ class SqlRunner:
                 rows = [[_cell(value) for value in row] for row in values[: self._max_rows]]
             except SqlRefusalError as refusal:
                 return SqlAnswer([], [], str(refusal), _elapsed(started))
-            except Exception:  # noqa: BLE001 — a refused query never leaks the statement
-                return SqlAnswer([], [], "query_failed", _elapsed(started))
+            except Exception as error:  # noqa: BLE001 — a refused query never leaks the statement
+                return SqlAnswer([], [], _failure(error), _elapsed(started))
         return SqlAnswer(_labels(keys), rows, None, _elapsed(started), truncated)
+
+
+def _failure(error: BaseException) -> str:
+    """A safe code for a database error by its SQLSTATE, never the statement or its values."""
+    original = getattr(error, "orig", error)
+    state = getattr(original, "sqlstate", None)
+    return SQLSTATE_ERRORS.get(state, "query_failed") if isinstance(state, str) else "query_failed"
 
 
 def _labels(keys: list[str]) -> list[str]:
