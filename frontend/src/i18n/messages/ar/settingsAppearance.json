@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "أصغر",
   "larger": "أكبر",
-  "reducedMotion": {
-    "title": "تقليل الحركة",
-    "description": "قلّل الرسوم المتحركة أو اتبع إعدادات النظام",
-    "options": {
-      "system": "النظام",
-      "on": "تشغيل",
-      "off": "إيقاف"
-    }
-  },
   "theme": {
     "title": "السمة",
     "description": "فاتحة أو داكنة أو حسب النظام",

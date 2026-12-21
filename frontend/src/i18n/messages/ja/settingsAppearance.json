@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "小さく",
   "larger": "大きく",
-  "reducedMotion": {
-    "title": "視差効果を減らす",
-    "description": "アニメーションを減らすか、システム設定に従います",
-    "options": {
-      "system": "システム",
-      "on": "オン",
-      "off": "オフ"
-    }
-  },
   "theme": {
     "title": "テーマ",
     "description": "ライト、ダーク、またはシステムに合わせる",

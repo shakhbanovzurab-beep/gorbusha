@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "縮小",
   "larger": "放大",
-  "reducedMotion": {
-    "title": "減少動態效果",
-    "description": "減少動畫或遵循系統設定",
-    "options": {
-      "system": "系統",
-      "on": "開啟",
-      "off": "關閉"
-    }
-  },
   "theme": {
     "title": "主題",
     "description": "淺色、深色或跟隨系統",

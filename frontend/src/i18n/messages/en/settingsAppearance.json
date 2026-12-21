@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "Smaller",
   "larger": "Larger",
-  "reducedMotion": {
-    "title": "Reduce motion",
-    "description": "Reduce animations or follow your system settings",
-    "options": {
-      "system": "System",
-      "on": "On",
-      "off": "Off"
-    }
-  },
   "theme": {
     "title": "Theme",
     "description": "Light, dark or as your system",

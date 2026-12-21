@@ -51,16 +51,20 @@ const LeoOrb = () => (
   </span>
 );
 
-/** The sections in the order the navigation lists them; their names come from the catalog. */
+/**
+ * The sections in the order the navigation lists them, as Claude's settings do: the person (account, look,
+ * notifications), then privacy and money, then the assistant and what it reaches, the developer's API last.
+ * Their names come from the catalog.
+ */
 const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
   { id: "account", icon: CircleUser },
   { id: "appearance", icon: Paintbrush },
   { id: "notifications", icon: Bell },
   { id: "privacy", icon: Shield },
   { id: "billing", icon: CreditCard },
+  { id: "leo", icon: null },
   { id: "connectors", icon: Blocks },
   { id: "tools", icon: Wrench },
-  { id: "leo", icon: null },
   { id: "api", icon: KeyRound },
 ];
 

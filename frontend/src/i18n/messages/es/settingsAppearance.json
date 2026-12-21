@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "Más pequeño",
   "larger": "Más grande",
-  "reducedMotion": {
-    "title": "Reducir movimiento",
-    "description": "Reduce las animaciones o usa la configuración del sistema",
-    "options": {
-      "system": "Sistema",
-      "on": "Sí",
-      "off": "No"
-    }
-  },
   "theme": {
     "title": "Tema",
     "description": "Claro, oscuro o como el sistema",

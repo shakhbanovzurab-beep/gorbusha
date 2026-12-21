@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "Nhỏ hơn",
   "larger": "Lớn hơn",
-  "reducedMotion": {
-    "title": "Giảm chuyển động",
-    "description": "Giảm hiệu ứng động hoặc theo cài đặt hệ thống",
-    "options": {
-      "system": "Hệ thống",
-      "on": "Bật",
-      "off": "Tắt"
-    }
-  },
   "theme": {
     "title": "Chủ đề",
     "description": "Sáng, tối hoặc theo hệ thống",

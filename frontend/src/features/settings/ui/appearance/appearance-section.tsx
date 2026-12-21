@@ -7,12 +7,7 @@ import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  DIFF_MARKER_VALUES,
-  INTERFACE_FONT,
-  REDUCED_MOTION_VALUES,
-  type ThemeLookPatch,
-} from "@/features/preferences/domain/appearance";
+import { DIFF_MARKER_VALUES, INTERFACE_FONT, type ThemeLookPatch } from "@/features/preferences/domain/appearance";
 import { restoreAppearanceDefaults, updateAppearance } from "@/features/preferences/model/appearance-actions";
 import { preloadProtection } from "@/features/preferences/model/streamer-protection-loader";
 import { useAppearance } from "@/features/preferences/model/use-appearance";
@@ -56,14 +51,6 @@ export function AppearanceSection() {
       </SettingsGroup>
 
       <SettingsGroup>
-        <SettingsRow title={t("reducedMotion.title")} description={t("reducedMotion.description")}>
-          <SegmentedChoice
-            label={t("reducedMotion.title")}
-            value={appearance.reduced_motion}
-            options={REDUCED_MOTION_VALUES.map((value) => ({ value, label: t(`reducedMotion.options.${value}`) }))}
-            onChange={(reduced_motion) => save({ reduced_motion })}
-          />
-        </SettingsRow>
         <SettingsRow title={t("theme.title")} description={t("theme.description")}>
           <SegmentedChoice
             label={t("theme.title")}

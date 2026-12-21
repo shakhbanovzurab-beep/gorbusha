@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "Kleiner",
   "larger": "Größer",
-  "reducedMotion": {
-    "title": "Bewegung reduzieren",
-    "description": "Animationen reduzieren oder Systemeinstellungen verwenden",
-    "options": {
-      "system": "System",
-      "on": "An",
-      "off": "Aus"
-    }
-  },
   "theme": {
     "title": "Design",
     "description": "Hell, dunkel oder wie im System",

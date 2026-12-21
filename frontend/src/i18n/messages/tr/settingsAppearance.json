@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "Küçült",
   "larger": "Büyüt",
-  "reducedMotion": {
-    "title": "Hareketi azalt",
-    "description": "Animasyonları azaltın veya sistem ayarlarını kullanın",
-    "options": {
-      "system": "Sistem",
-      "on": "Açık",
-      "off": "Kapalı"
-    }
-  },
   "theme": {
     "title": "Tema",
     "description": "Açık, koyu veya sistemdeki gibi",

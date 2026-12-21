@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "छोटा",
   "larger": "बड़ा",
-  "reducedMotion": {
-    "title": "गति कम करें",
-    "description": "एनिमेशन कम करें या सिस्टम सेटिंग अपनाएँ",
-    "options": {
-      "system": "सिस्टम",
-      "on": "चालू",
-      "off": "बंद"
-    }
-  },
   "theme": {
     "title": "थीम",
     "description": "लाइट, डार्क या सिस्टम जैसी",

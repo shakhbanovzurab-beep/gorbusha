@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "Kleiner",
   "larger": "Groter",
-  "reducedMotion": {
-    "title": "Beweging beperken",
-    "description": "Beperk animaties of volg de systeeminstellingen",
-    "options": {
-      "system": "Systeem",
-      "on": "Aan",
-      "off": "Uit"
-    }
-  },
   "theme": {
     "title": "Thema",
     "description": "Licht, donker of zoals het systeem",

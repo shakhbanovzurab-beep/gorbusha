@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "Lebih kecil",
   "larger": "Lebih besar",
-  "reducedMotion": {
-    "title": "Kurangi gerakan",
-    "description": "Kurangi animasi atau ikuti pengaturan sistem",
-    "options": {
-      "system": "Sistem",
-      "on": "Aktif",
-      "off": "Nonaktif"
-    }
-  },
   "theme": {
     "title": "Tema",
     "description": "Terang, gelap, atau mengikuti sistem",

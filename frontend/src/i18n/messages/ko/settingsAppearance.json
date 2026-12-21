@@ -6,15 +6,6 @@
   "unit": "px",
   "smaller": "작게",
   "larger": "크게",
-  "reducedMotion": {
-    "title": "동작 줄이기",
-    "description": "애니메이션을 줄이거나 시스템 설정을 따릅니다",
-    "options": {
-      "system": "시스템",
-      "on": "켜기",
-      "off": "끄기"
-    }
-  },
   "theme": {
     "title": "테마",
     "description": "라이트, 다크 또는 시스템 설정",

@@ -7,10 +7,10 @@ const SETTINGS_SECTIONS = [
   "billing",
   "usage",
   "leo",
-  "api",
-  "mcp",
   "connectors",
+  "mcp",
   "tools",
   "hotkeys",
+  "api",
 ] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];

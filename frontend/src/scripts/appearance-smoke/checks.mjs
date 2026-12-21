@@ -74,13 +74,19 @@ export async function checkSettings({ page, base, server, expect, out }) {
   server.patches.length = 0;
   const larger = dialog.getByRole("button", { name: "Больше" }).first();
   // Три шага подряд, как человек щёлкает стрелкой: сохранение должно уйти одним запросом.
-  await larger.click();
-  await larger.click();
-  await larger.click();
+  // Щелчки в самой странице, по 50 мс: щелчок Playwright под нагрузкой бывает дольше паузы сохранения.
+  await larger.evaluate(async (button) => {
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
+    button.click();
+    await pause();
+    button.click();
+    await pause();
+    button.click();
+  });
   const size = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
   expect(size === `${(16 * 17) / 14}px` || size.startsWith("19.4"), `interface size 17 px is not applied (${size})`);
   await settle(page, 700);
-  expect(server.patches.length === 1, `three steps sent ${server.patches.length} requests`);
+  expect(server.patches.length === 1, `three steps sent ${JSON.stringify(server.patches)}`);
   expect(server.appearance.interface_font_size === 17, "the size is not saved");
 
   await dialog.getByRole("switch", { name: "Режим стримера" }).click();
@@ -89,12 +95,10 @@ export async function checkSettings({ page, base, server, expect, out }) {
   expect((await highlighted(page)).length === 0, "numbers stay masked after streamer mode is off");
   expect(server.appearance.streamer_mode === false, "streamer mode off is not saved at once");
 
-  await dialog.getByRole("radio", { name: "Вкл." }).click();
   await dialog.getByRole("radio", { name: "+/−" }).click();
   await dialog.getByRole("radio", { name: "Тёмная" }).click();
   await dialog.getByRole("switch", { name: "Раздельные режимы светлой и тёмной тем" }).click();
   await settle(page);
-  expect((await attr(page, "data-reduced-motion")) === "on", "reduced motion is not applied");
   expect((await attr(page, "data-diff-markers")) === "signs", "diff markers are not applied");
   expect(await page.evaluate(() => document.documentElement.classList.contains("dark")), "the dark theme is not on");
   expect(await dialog.getByText("Тёмная тема").isVisible(), "the dark theme's own settings are not shown");
@@ -106,7 +110,7 @@ export async function checkSettings({ page, base, server, expect, out }) {
     server.appearance.theme_mode === "light" && server.appearance.interface_font_size === 14,
     "defaults not saved",
   );
-  expect((await attr(page, "data-reduced-motion")) === "system", "defaults are not applied");
+  expect((await attr(page, "data-diff-markers")) === "color", "defaults are not applied");
   await page.setViewportSize({ width: 390, height: 844 });
   if (out) await page.screenshot({ path: join(out, "appearance-mobile.png") });
 }
