@@ -11,6 +11,7 @@ import {
   type ConsentChoice,
   containerIdFrom,
   decodeConsent,
+  effectiveConsent,
   encodeConsent,
 } from "../domain/consent";
 
@@ -36,9 +37,11 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Выбор человека; null — ещё не решал. */
-export function useConsent(): ConsentChoice | null {
-  return useSyncExternalStore(subscribe, storedConsent, () => null);
+const currentConsent = (): ConsentChoice => effectiveConsent(storedConsent());
+
+/** Действующий выбор: решение человека или выбор по умолчанию, пока он не решал. */
+export function useConsent(): ConsentChoice {
+  return useSyncExternalStore(subscribe, currentConsent, currentConsent);
 }
 
 /** Запоминает решение на полгода и сразу передаёт его GTM, если тот уже загружен. */
@@ -70,7 +73,7 @@ export function startTagManagerWhenIdle(): void {
   scheduled = true;
   const start = () => {
     host = browserTagHost();
-    startTagManager(host, containerId, storedConsent());
+    startTagManager(host, containerId, currentConsent());
   };
   // В Safari requestIdleCallback может не быть: тогда сразу после текущей задачи.
   if (typeof (window as Partial<Window>).requestIdleCallback === "function")

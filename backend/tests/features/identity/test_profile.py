@@ -88,7 +88,7 @@ async def test_the_profile_shows_and_changes_the_persons_fields(
 
     assert before["consents"] == {
         "personal_data": True, "cross_border": True, "marketing": False,
-        "improve_models": False, "share_location": False,
+        "improve_models": True, "share_location": True,
     }  # fmt: skip
     assert before["accounts"] == []
     assert (before["country"], before["avatar_url"]) == (None, None)
@@ -209,7 +209,7 @@ async def test_improving_the_models_is_read_by_leo_and_told_once_per_change(
         headers = await signed_in(bench, run_slot)
         user_id = UUID((await bench.http.get("/v1/me", headers=headers)).json()["id"])
         reads = []
-        for wanted in (True, True, False):
+        for wanted in (False, False, True):
             await bench.http.patch(
                 "/v1/me", headers=headers, json={"consents": {"improve_models": wanted}}
             )
@@ -221,12 +221,12 @@ async def test_improving_the_models_is_read_by_leo_and_told_once_per_change(
         " ORDER BY occurred_at",
     )
 
-    assert reads == [True, True, False]
+    assert reads == [False, False, True]
     assert [
         (row["payload"]["kind"], row["payload"]["granted"])
         for row in told
         if row["payload"]["user_id"] == str(user_id)
-    ] == [("improve_models", True), ("improve_models", False)]
+    ] == [("improve_models", False), ("improve_models", True)]
 
 
 async def consent_rows(run_slot: RunSlot) -> int:

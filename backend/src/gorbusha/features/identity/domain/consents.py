@@ -15,3 +15,8 @@ class ConsentKind(StrEnum):
     MARKETING = "marketing"
     IMPROVE_MODELS = "improve_models"
     SHARE_LOCATION = "share_location"
+
+
+# Решение владельца 2026-12-21 (ADR 0110): эти согласия действуют, пока человек сам их не выключит.
+# Остальные виды без записи в журнале не даны.
+GRANTED_UNTIL_REFUSED: Final = frozenset({ConsentKind.IMPROVE_MODELS, ConsentKind.SHARE_LOCATION})

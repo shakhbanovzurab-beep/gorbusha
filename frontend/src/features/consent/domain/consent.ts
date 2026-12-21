@@ -27,6 +27,14 @@ export function decodeConsent(value: string | null): ConsentChoice | null {
   return null;
 }
 
+// Решение владельца 2026-12-21 (ADR 0110): пока человек не выбрал, cookie аналитики и маркетинга включены.
+export const DEFAULT_CONSENT: ConsentChoice = "granted";
+
+/** Действующий выбор: решение человека, а без него — выбор по умолчанию. */
+export function effectiveConsent(choice: ConsentChoice | null): ConsentChoice {
+  return choice ?? DEFAULT_CONSENT;
+}
+
 export function consentSignals(choice: ConsentChoice): ConsentSignals {
   return { ad_storage: choice, analytics_storage: choice, ad_user_data: choice, ad_personalization: choice };
 }

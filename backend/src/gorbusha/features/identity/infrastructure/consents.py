@@ -14,7 +14,11 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.ids import new_id
-from gorbusha.features.identity.domain.consents import CONSENT_VERSION, ConsentKind
+from gorbusha.features.identity.domain.consents import (
+    CONSENT_VERSION,
+    GRANTED_UNTIL_REFUSED,
+    ConsentKind,
+)
 from gorbusha.features.identity.infrastructure.records import UserConsent
 
 
@@ -22,7 +26,7 @@ class ConsentJournal:
     """Read and record a person's consents."""
 
     async def current(self, session: AsyncSession, user_id: UUID) -> dict[ConsentKind, bool]:
-        """The latest value of each kind; a kind never recorded reads as not given."""
+        """The latest value of each kind; a kind never recorded reads as its default (ADR 0110)."""
         rows = await session.execute(
             select(UserConsent.kind, UserConsent.granted)
             .where(UserConsent.user_id == user_id)
@@ -30,7 +34,7 @@ class ConsentJournal:
             .order_by(UserConsent.kind, UserConsent.recorded_at.desc(), UserConsent.id.desc())
         )
         latest = {ConsentKind(kind): granted for kind, granted in rows.all()}
-        return {kind: latest.get(kind, False) for kind in ConsentKind}
+        return {kind: latest.get(kind, kind in GRANTED_UNTIL_REFUSED) for kind in ConsentKind}
 
     async def cross_border(self, session: AsyncSession, user_id: UUID) -> bool:
         """Whether the person currently consents to transfer to providers abroad."""
