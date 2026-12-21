@@ -3,10 +3,6 @@
     "title": "Arayüz yazı tipi boyutu",
     "description": "Tüm çalışma alanında temel metin boyutu"
   },
-  "codeFont": {
-    "title": "Kod yazı tipi boyutu",
-    "description": "Kod, JSON, günlük ve karşılaştırmaların temel boyutu"
-  },
   "unit": "px",
   "smaller": "Küçült",
   "larger": "Büyüt",

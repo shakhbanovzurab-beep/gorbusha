@@ -3,10 +3,6 @@
     "title": "Dimensione carattere dell’interfaccia",
     "description": "Dimensione base del testo in tutto lo spazio di lavoro"
   },
-  "codeFont": {
-    "title": "Dimensione carattere del codice",
-    "description": "Dimensione base di codice, JSON, log e confronti"
-  },
   "unit": "px",
   "smaller": "Più piccolo",
   "larger": "Più grande",

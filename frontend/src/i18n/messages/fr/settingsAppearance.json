@@ -3,10 +3,6 @@
     "title": "Taille de police de l’interface",
     "description": "Taille de base du texte dans tout l’espace de travail"
   },
-  "codeFont": {
-    "title": "Taille de police du code",
-    "description": "Taille de base du code, du JSON, des journaux et des comparaisons"
-  },
   "unit": "px",
   "smaller": "Plus petit",
   "larger": "Plus grand",

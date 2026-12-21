@@ -3,10 +3,6 @@
     "title": "Ukuran font antarmuka",
     "description": "Ukuran dasar teks di seluruh ruang kerja"
   },
-  "codeFont": {
-    "title": "Ukuran font kode",
-    "description": "Ukuran dasar kode, JSON, log, dan perbandingan"
-  },
   "unit": "px",
   "smaller": "Lebih kecil",
   "larger": "Lebih besar",

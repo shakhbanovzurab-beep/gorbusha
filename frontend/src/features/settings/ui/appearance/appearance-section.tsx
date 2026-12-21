@@ -8,7 +8,6 @@ import { useTranslations } from "use-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
-  CODE_FONT,
   DIFF_MARKER_VALUES,
   INTERFACE_FONT,
   REDUCED_MOTION_VALUES,
@@ -52,14 +51,6 @@ export function AppearanceSection() {
             value={appearance.interface_font_size}
             bounds={INTERFACE_FONT}
             onChange={(size) => save({ interface_font_size: size })}
-          />
-        </SettingsRow>
-        <SettingsRow title={t("codeFont.title")} description={t("codeFont.description")} htmlFor="appearance-code-font">
-          <FontSizeField
-            id="appearance-code-font"
-            value={appearance.code_font_size}
-            bounds={CODE_FONT}
-            onChange={(size) => save({ code_font_size: size })}
           />
         </SettingsRow>
       </SettingsGroup>
@@ -128,7 +119,7 @@ export function AppearanceSection() {
           <AlertDescription>{t("saveFailed")}</AlertDescription>
         </Alert>
       ) : null}
-      <div className="flex justify-end border-t pt-4">
+      <div className="flex justify-center border-t pt-4">
         <Button type="button" variant="outline" size="sm" onClick={() => void restoreAppearanceDefaults()}>
           <RotateCcw data-icon="inline-start" aria-hidden="true" />
           {t("restore")}

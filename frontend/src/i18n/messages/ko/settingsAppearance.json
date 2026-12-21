@@ -3,10 +3,6 @@
     "title": "인터페이스 글꼴 크기",
     "description": "워크스페이스 전체의 기본 텍스트 크기"
   },
-  "codeFont": {
-    "title": "코드 글꼴 크기",
-    "description": "코드, JSON, 로그, 비교의 기본 크기"
-  },
   "unit": "px",
   "smaller": "작게",
   "larger": "크게",

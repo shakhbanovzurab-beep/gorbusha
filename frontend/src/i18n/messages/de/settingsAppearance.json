@@ -3,10 +3,6 @@
     "title": "Schriftgröße der Oberfläche",
     "description": "Grundgröße des Textes im gesamten Workspace"
   },
-  "codeFont": {
-    "title": "Schriftgröße für Code",
-    "description": "Grundgröße von Code, JSON, Logs und Vergleichen"
-  },
   "unit": "px",
   "smaller": "Kleiner",
   "larger": "Größer",

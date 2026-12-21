@@ -3,10 +3,6 @@
     "title": "Cỡ chữ giao diện",
     "description": "Cỡ chữ cơ bản trong toàn bộ không gian làm việc"
   },
-  "codeFont": {
-    "title": "Cỡ chữ mã",
-    "description": "Cỡ cơ bản của mã, JSON, nhật ký và so sánh"
-  },
   "unit": "px",
   "smaller": "Nhỏ hơn",
   "larger": "Lớn hơn",

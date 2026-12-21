@@ -3,10 +3,6 @@
     "title": "Interface font size",
     "description": "Base text size across the workspace"
   },
-  "codeFont": {
-    "title": "Code font size",
-    "description": "Base size of code, JSON, logs and diffs"
-  },
   "unit": "px",
   "smaller": "Smaller",
   "larger": "Larger",

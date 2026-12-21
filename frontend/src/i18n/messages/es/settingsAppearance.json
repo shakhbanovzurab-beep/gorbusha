@@ -3,10 +3,6 @@
     "title": "Tamaño de fuente de la interfaz",
     "description": "Tamaño base del texto en todo el espacio de trabajo"
   },
-  "codeFont": {
-    "title": "Tamaño de fuente del código",
-    "description": "Tamaño base del código, JSON, registros y comparaciones"
-  },
   "unit": "px",
   "smaller": "Más pequeño",
   "larger": "Más grande",

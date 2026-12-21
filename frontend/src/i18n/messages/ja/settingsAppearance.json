@@ -3,10 +3,6 @@
     "title": "インターフェイスのフォントサイズ",
     "description": "ワークスペース全体の基本の文字サイズ"
   },
-  "codeFont": {
-    "title": "コードのフォントサイズ",
-    "description": "コード、JSON、ログ、差分の基本サイズ"
-  },
   "unit": "px",
   "smaller": "小さく",
   "larger": "大きく",

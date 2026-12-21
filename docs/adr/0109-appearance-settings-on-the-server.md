@@ -42,7 +42,10 @@ shown to others.
    do not render a page before the settings and the masking are ready. Without the Highlight API the working
    area is blurred whole.
 6. **Budget:** the initial JS budget grows from 220 to 224 KB gzip (measured 219.4 → 222.1 KB); the sync
-   engine and the masking load as separate chunks.
+   engine and the masking load as separate chunks. Confirmed by the owner on 2026-12-21.
+7. **Code font size is not shown** (owner's decision, 2026-12-21): the section offers the interface size only.
+   `code_font_size` stays in the contract and the table at its default 12, so the API and the clients that
+   send it keep working; "Restore defaults" returns a value saved earlier to 12.
 
 ## Consequences
 

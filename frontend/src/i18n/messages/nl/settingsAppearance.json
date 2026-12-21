@@ -3,10 +3,6 @@
     "title": "Lettergrootte van de interface",
     "description": "Basisgrootte van tekst in de hele werkruimte"
   },
-  "codeFont": {
-    "title": "Lettergrootte van code",
-    "description": "Basisgrootte van code, JSON, logs en vergelijkingen"
-  },
   "unit": "px",
   "smaller": "Kleiner",
   "larger": "Groter",

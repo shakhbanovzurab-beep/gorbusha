@@ -3,10 +3,6 @@
     "title": "介面字型大小",
     "description": "整個工作空間的基本文字大小"
   },
-  "codeFont": {
-    "title": "程式碼字型大小",
-    "description": "程式碼、JSON、記錄與比對的基本大小"
-  },
   "unit": "px",
   "smaller": "縮小",
   "larger": "放大",
