@@ -28,6 +28,9 @@ from gorbusha.features.meetings.application.account_data import MeetingsAccountD
 from gorbusha.features.memory.application.account_data import MemoryAccountData
 from gorbusha.features.messaging.application.account_data import MessagingAccountData
 from gorbusha.features.notes.application.account_data import NotesAccountData
+from gorbusha.features.notifications.application.account_data import (
+    NotificationsAccountData,
+)
 from gorbusha.features.orders.application.account_data import OrdersAccountData
 from gorbusha.features.studio.application.account_data import StudioAccountData
 from gorbusha.features.tasks.application.account_data import TasksAccountData
@@ -89,6 +92,7 @@ def runner_of(
             ACCOUNT_DATA_HANDLERS.bind(MailAccountData(db.transactions, objects)),
             ACCOUNT_DATA_HANDLERS.bind(CalendarAccountData(db.transactions)),
             ACCOUNT_DATA_HANDLERS.bind(WhiteboardsAccountData(db.transactions)),
+            ACCOUNT_DATA_HANDLERS.bind(NotificationsAccountData(db.transactions)),
         ]
     )
     return ExportRunner(db.transactions, ports, (objects, uploads), bench.email)
