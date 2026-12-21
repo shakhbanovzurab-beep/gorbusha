@@ -43,10 +43,12 @@ shown to others.
    area is blurred whole.
 6. **Budget:** the initial JS budget grows from 220 to 224 KB gzip (measured 219.4 → 222.1 KB); the sync
    engine and the masking load as separate chunks. Confirmed by the owner on 2026-12-21.
-7. **Code font size and reduced motion are not shown** (owner's decisions, 2026-12-21): the section offers
-   neither. `code_font_size` and `reduced_motion` stay in the contract and the table at their defaults — 12 px
-   and `system`, so motion follows the operating system — and the API and the clients that send them keep
-   working; "Restore defaults" returns a value saved earlier to its default.
+7. **Code font size, reduced motion and diff markers are not shown** (owner's decisions, 2026-12-21): the
+   section offers none of them. `code_font_size`, `reduced_motion` and `diff_markers` stay in the contract and
+   the table at their defaults — 12 px, `system` (motion follows the operating system) and `color` — and the
+   API and the clients that send them keep working; "Restore defaults" returns a value saved earlier to its
+   default. Diff markers were dropped because no screen of `/app` or `/store` shows a diff: Leo's cards carry
+   only field previews, and the one diff left is the admin comparison of platform prompts.
 
 ## Consequences
 

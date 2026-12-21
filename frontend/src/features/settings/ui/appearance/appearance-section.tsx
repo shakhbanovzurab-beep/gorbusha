@@ -7,7 +7,7 @@ import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { DIFF_MARKER_VALUES, INTERFACE_FONT, type ThemeLookPatch } from "@/features/preferences/domain/appearance";
+import { INTERFACE_FONT, type ThemeLookPatch } from "@/features/preferences/domain/appearance";
 import { restoreAppearanceDefaults, updateAppearance } from "@/features/preferences/model/appearance-actions";
 import { preloadProtection } from "@/features/preferences/model/streamer-protection-loader";
 import { useAppearance } from "@/features/preferences/model/use-appearance";
@@ -91,14 +91,6 @@ export function AppearanceSection() {
           title={t("streamer.title")}
           description={t("streamer.description")}
         />
-        <SettingsRow title={t("diffMarkers.title")} description={t("diffMarkers.description")}>
-          <SegmentedChoice
-            label={t("diffMarkers.title")}
-            value={appearance.diff_markers}
-            options={DIFF_MARKER_VALUES.map((value) => ({ value, label: t(`diffMarkers.options.${value}`) }))}
-            onChange={(diff_markers) => save({ diff_markers })}
-          />
-        </SettingsRow>
       </SettingsGroup>
 
       {saveFailed ? (

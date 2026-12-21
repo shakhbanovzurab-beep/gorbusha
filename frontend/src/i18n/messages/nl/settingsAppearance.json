@@ -57,14 +57,6 @@
     "badgeHint": "Weergave-instellingen openen",
     "hiddenValue": "Verborgen waarde"
   },
-  "diffMarkers": {
-    "title": "Wijzigingsmarkeringen",
-    "description": "Toon wijzigingen met kleur of met +/−-markeringen",
-    "options": {
-      "color": "Kleur",
-      "signs": "+/−"
-    }
-  },
   "restore": "Standaardinstellingen herstellen",
   "saveFailed": "De weergave-instellingen konden niet worden opgeslagen. De laatst opgeslagen worden getoond."
 }

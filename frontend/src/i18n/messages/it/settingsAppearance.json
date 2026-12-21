@@ -57,14 +57,6 @@
     "badgeHint": "Apri le impostazioni dell’aspetto",
     "hiddenValue": "Valore nascosto"
   },
-  "diffMarkers": {
-    "title": "Indicatori delle differenze",
-    "description": "Mostra le modifiche con il colore o con indicatori +/−",
-    "options": {
-      "color": "Colore",
-      "signs": "+/−"
-    }
-  },
   "restore": "Ripristina predefiniti",
   "saveFailed": "Impossibile salvare le impostazioni dell’aspetto. Vengono mostrate le ultime salvate."
 }

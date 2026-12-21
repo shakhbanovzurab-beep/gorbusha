@@ -57,14 +57,6 @@
     "badgeHint": "Darstellungseinstellungen öffnen",
     "hiddenValue": "Verborgener Wert"
   },
-  "diffMarkers": {
-    "title": "Änderungsmarkierungen",
-    "description": "Änderungen farbig oder mit +/−-Markierungen anzeigen",
-    "options": {
-      "color": "Farbe",
-      "signs": "+/−"
-    }
-  },
   "restore": "Standard wiederherstellen",
   "saveFailed": "Die Darstellungseinstellungen konnten nicht gespeichert werden. Die zuletzt gespeicherten werden angezeigt."
 }

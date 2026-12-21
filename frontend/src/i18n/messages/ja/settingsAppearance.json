@@ -57,14 +57,6 @@
     "badgeHint": "外観の設定を開く",
     "hiddenValue": "非表示の値"
   },
-  "diffMarkers": {
-    "title": "差分マーカー",
-    "description": "変更を色または +/− マーカーで表示します",
-    "options": {
-      "color": "色",
-      "signs": "+/−"
-    }
-  },
   "restore": "デフォルトに戻す",
   "saveFailed": "外観の設定を保存できませんでした。最後に保存された設定を表示しています。"
 }

@@ -57,14 +57,6 @@
     "badgeHint": "開啟外觀設定",
     "hiddenValue": "隱藏的值"
   },
-  "diffMarkers": {
-    "title": "差異標記",
-    "description": "以顏色或 +/− 標記顯示變更",
-    "options": {
-      "color": "顏色",
-      "signs": "+/−"
-    }
-  },
   "restore": "還原預設值",
   "saveFailed": "無法儲存外觀設定，目前顯示的是上次儲存的設定。"
 }

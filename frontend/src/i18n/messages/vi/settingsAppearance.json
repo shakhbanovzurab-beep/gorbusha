@@ -57,14 +57,6 @@
     "badgeHint": "Mở cài đặt giao diện",
     "hiddenValue": "Giá trị bị ẩn"
   },
-  "diffMarkers": {
-    "title": "Dấu khác biệt",
-    "description": "Hiển thị thay đổi bằng màu hoặc dấu +/−",
-    "options": {
-      "color": "Màu",
-      "signs": "+/−"
-    }
-  },
   "restore": "Khôi phục mặc định",
   "saveFailed": "Không lưu được cài đặt giao diện. Đang hiển thị cài đặt đã lưu gần nhất."
 }

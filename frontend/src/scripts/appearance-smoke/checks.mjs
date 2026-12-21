@@ -95,11 +95,9 @@ export async function checkSettings({ page, base, server, expect, out }) {
   expect((await highlighted(page)).length === 0, "numbers stay masked after streamer mode is off");
   expect(server.appearance.streamer_mode === false, "streamer mode off is not saved at once");
 
-  await dialog.getByRole("radio", { name: "+/−" }).click();
   await dialog.getByRole("radio", { name: "Тёмная" }).click();
   await dialog.getByRole("switch", { name: "Раздельные режимы светлой и тёмной тем" }).click();
   await settle(page);
-  expect((await attr(page, "data-diff-markers")) === "signs", "diff markers are not applied");
   expect(await page.evaluate(() => document.documentElement.classList.contains("dark")), "the dark theme is not on");
   expect(await dialog.getByText("Тёмная тема").isVisible(), "the dark theme's own settings are not shown");
   if (out) await page.screenshot({ path: join(out, "appearance-dark.png") });

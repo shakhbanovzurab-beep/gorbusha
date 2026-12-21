@@ -57,14 +57,6 @@
     "badgeHint": "Ouvrir les paramètres d’apparence",
     "hiddenValue": "Valeur masquée"
   },
-  "diffMarkers": {
-    "title": "Marqueurs de différences",
-    "description": "Afficher les modifications en couleur ou avec des marqueurs +/−",
-    "options": {
-      "color": "Couleur",
-      "signs": "+/−"
-    }
-  },
   "restore": "Rétablir les valeurs par défaut",
   "saveFailed": "Impossible d’enregistrer les paramètres d’apparence. Les derniers enregistrés sont affichés."
 }

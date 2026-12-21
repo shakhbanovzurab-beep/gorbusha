@@ -57,14 +57,6 @@
     "badgeHint": "Buka pengaturan tampilan",
     "hiddenValue": "Nilai tersembunyi"
   },
-  "diffMarkers": {
-    "title": "Penanda perbedaan",
-    "description": "Tampilkan perubahan dengan warna atau penanda +/−",
-    "options": {
-      "color": "Warna",
-      "signs": "+/−"
-    }
-  },
   "restore": "Pulihkan bawaan",
   "saveFailed": "Pengaturan tampilan tidak dapat disimpan. Yang terakhir disimpan ditampilkan."
 }

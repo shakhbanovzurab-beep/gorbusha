@@ -57,14 +57,6 @@
     "badgeHint": "Görünüm ayarlarını aç",
     "hiddenValue": "Gizli değer"
   },
-  "diffMarkers": {
-    "title": "Fark işaretleri",
-    "description": "Değişiklikleri renkle veya +/− işaretleriyle göster",
-    "options": {
-      "color": "Renk",
-      "signs": "+/−"
-    }
-  },
   "restore": "Varsayılanları geri yükle",
   "saveFailed": "Görünüm ayarları kaydedilemedi. En son kaydedilenler gösteriliyor."
 }

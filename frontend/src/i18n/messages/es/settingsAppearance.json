@@ -57,14 +57,6 @@
     "badgeHint": "Abrir la configuración de apariencia",
     "hiddenValue": "Valor oculto"
   },
-  "diffMarkers": {
-    "title": "Marcadores de diferencias",
-    "description": "Muestra los cambios con color o con marcadores +/−",
-    "options": {
-      "color": "Color",
-      "signs": "+/−"
-    }
-  },
   "restore": "Restablecer valores predeterminados",
   "saveFailed": "No se pudo guardar la configuración de apariencia. Se muestra la última guardada."
 }

@@ -57,14 +57,6 @@
     "badgeHint": "Open appearance settings",
     "hiddenValue": "Hidden value"
   },
-  "diffMarkers": {
-    "title": "Diff markers",
-    "description": "Show changes with colour or with +/− markers",
-    "options": {
-      "color": "Colour",
-      "signs": "+/−"
-    }
-  },
   "restore": "Restore defaults",
   "saveFailed": "Couldn’t save the appearance settings. The last saved ones are shown."
 }
