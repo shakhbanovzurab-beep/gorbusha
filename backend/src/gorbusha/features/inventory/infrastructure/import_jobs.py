@@ -30,6 +30,7 @@ class ImportJob:
     skipped: int = 0
     problems: tuple[RowProblem, ...] = ()
     error: str | None = None
+    removed: int = 0
 
 
 class ImportJobs:
@@ -57,6 +58,7 @@ class ImportJobs:
             skipped=int(data.get("skipped", 0)),
             problems=tuple(RowProblem(*item) for item in data.get("problems", [])),
             error=data.get("error"),
+            removed=int(data.get("removed", 0)),
         )
 
 
@@ -72,4 +74,5 @@ def _payload(job: ImportJob) -> dict[str, Any]:
         "skipped": job.skipped,
         "problems": [[item.sheet, item.row, item.code] for item in job.problems],
         "error": job.error,
+        "removed": job.removed,
     }

@@ -86,11 +86,12 @@ class ManualIn(BaseModel):
 
 
 class StoreImportIn(BaseModel):
-    """The uploaded price list the store wants turned into manual products."""
+    """The uploaded price list; `replace` removes manual goods the new list does not name."""
 
     model_config = ConfigDict(extra="forbid")
 
     upload_id: UUID
+    replace: bool = False
 
 
 class StoreImportProblemOut(BaseModel):
@@ -149,6 +150,7 @@ class StoreImportOut(BaseModel):
     status: Literal["processing", "done", "failed"]
     created: int
     updated: int
+    removed: int
     skipped: int
     problems: list[StoreImportProblemOut]
     error: str | None = None

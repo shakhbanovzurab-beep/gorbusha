@@ -3,21 +3,25 @@ import { uploadPriceList } from "@/features/prices/api/prices-api";
 import { importProducts, importStatus, type StoreImportOut } from "../api/products-api";
 import { importFailure, POLL_INTERVAL_MS, POLL_LIMIT_MS } from "../domain/import-job";
 
+export type ImportMode = "merge" | "replace";
+
 export interface ProductImportSummary {
   created: number;
   updated: number;
+  removed: number;
   skipped: number;
   problems: { sheet: string; row: number; code: string }[];
 }
 
-export async function importPriceList(file: File): Promise<ProductImportSummary> {
+export async function importPriceList(file: File, mode: ImportMode = "merge"): Promise<ProductImportSummary> {
   const uploadId = await uploadPriceList(file);
-  const started = await importProducts(uploadId);
+  const started = await importProducts(uploadId, mode === "replace");
   const result = await finished(started);
   if (result.status === "failed") throw new Error(importFailure(result.error));
   return {
     created: result.created,
     updated: result.updated,
+    removed: result.removed,
     skipped: result.skipped,
     problems: result.problems,
   };

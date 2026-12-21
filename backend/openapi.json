@@ -65517,6 +65517,11 @@
             "type": "string",
             "format": "uuid",
             "title": "Upload Id"
+          },
+          "replace": {
+            "type": "boolean",
+            "title": "Replace",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -65525,7 +65530,7 @@
           "upload_id"
         ],
         "title": "StoreImportIn",
-        "description": "The uploaded price list the store wants turned into manual products."
+        "description": "The uploaded price list; `replace` removes manual goods the new list does not name."
       },
       "StoreImportOut": {
         "properties": {
@@ -65550,6 +65555,10 @@
           "updated": {
             "type": "integer",
             "title": "Updated"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
           },
           "skipped": {
             "type": "integer",
@@ -65580,6 +65589,7 @@
           "status",
           "created",
           "updated",
+          "removed",
           "skipped",
           "problems"
         ],

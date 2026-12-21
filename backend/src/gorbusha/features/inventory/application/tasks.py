@@ -15,6 +15,7 @@ class ImportPriceListPayload(ScopedTaskPayload):
     job_id: UUID
     object_key: str
     filename: str
+    replace: bool = False
 
 
 IMPORT_PRICE_LIST: Final = TaskDeclaration(

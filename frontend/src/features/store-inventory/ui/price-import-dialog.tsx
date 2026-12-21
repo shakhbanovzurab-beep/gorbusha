@@ -17,27 +17,22 @@ import {
 import { isPriceFile } from "@/features/prices/domain/contracts";
 import { UploadDropzone } from "@/features/prices/ui/upload-dropzone";
 
-import { importPriceList, type ProductImportSummary } from "../model/price-import";
+import { type ImportMode, importPriceList } from "../model/price-import";
+import { ImportModePicker } from "./import-mode-picker";
+import { type ImportResult, ImportResults } from "./import-results";
 
 interface ImportFile {
   key: string;
   file: File;
 }
 
-interface ImportResult {
-  key: string;
-  name: string;
-  summary?: ProductImportSummary;
-  error?: string;
-}
-
 // Файлы импортируются строго по очереди: импорты одного магазина обновляют одни и те же
 // артикулы, и параллельный запуск дал бы гонку. Ошибка файла не останавливает остальные.
-function importOneByOne(files: ImportFile[]): Promise<ImportResult[]> {
+function importOneByOne(files: ImportFile[], mode: ImportMode): Promise<ImportResult[]> {
   return files.reduce<Promise<ImportResult[]>>(
     (previous, item) =>
       previous.then((done) =>
-        importPriceList(item.file).then(
+        importPriceList(item.file, mode).then(
           (summary) => [...done, { key: item.key, name: item.file.name, summary }],
           (error: unknown) => [
             ...done,
@@ -60,20 +55,37 @@ export function PriceImportDialog({
   onImported: () => void;
 }) {
   const [files, setFiles] = useState<ImportFile[]>([]);
+  const [mode, setMode] = useState<ImportMode>("merge");
   const [pending, setPending] = useState(false);
   const [results, setResults] = useState<ImportResult[]>([]);
+  const importLabel = mode === "replace" ? "Заменить" : "Импортировать";
 
   const close = () => {
     if (pending) return;
     setFiles([]);
     setResults([]);
+    setMode("merge");
     onOpenChange(false);
+  };
+
+  const selectMode = (next: ImportMode) => {
+    if (pending || next === mode) return;
+    setMode(next);
+    setFiles([]);
   };
 
   const addFiles = (incoming: File[]) => {
     const accepted = incoming.filter((file) => isPriceFile(file.name));
     if (accepted.length < incoming.length) {
       toast.error("Этот формат не поддерживается: загрузите Excel, CSV, PDF или документ");
+    }
+    if (accepted.length === 0) return;
+    if (mode === "replace") {
+      if (incoming.length > 1 || files.length > 0) {
+        toast.error("В режиме замены можно загрузить только один файл");
+      }
+      setFiles([{ key: crypto.randomUUID(), file: accepted[0] }]);
+      return;
     }
     setFiles((current) => [
       ...current,
@@ -86,16 +98,21 @@ export function PriceImportDialog({
   const run = async () => {
     if (files.length === 0) return;
     setPending(true);
-    const done = await importOneByOne(files).finally(() => setPending(false));
+    const done = await importOneByOne(files, mode).finally(() => setPending(false));
     setResults(done);
     setFiles([]);
     onImported();
     const imported = done.reduce((sum, item) => sum + (item.summary?.created ?? 0) + (item.summary?.updated ?? 0), 0);
+    const removed = done.reduce((sum, item) => sum + (item.summary?.removed ?? 0), 0);
     const failed = done.filter((item) => item.error).length;
     if (failed > 0) {
       toast.error("Часть файлов не импортирована", { description: `Ошибок: ${failed}` });
     } else {
-      toast.success("Импорт завершён", { description: `Товаров добавлено и обновлено: ${imported}` });
+      const description =
+        removed > 0
+          ? `Добавлено и обновлено: ${imported} · удалено: ${removed}`
+          : `Товаров добавлено и обновлено: ${imported}`;
+      toast.success("Импорт завершён", { description });
     }
   };
 
@@ -110,6 +127,7 @@ export function PriceImportDialog({
           </DialogDescription>
         </DialogHeader>
 
+        <ImportModePicker mode={mode} onChange={selectMode} disabled={pending} />
         <UploadDropzone onFiles={addFiles} />
 
         {files.length > 0 ? (
@@ -132,33 +150,21 @@ export function PriceImportDialog({
           </ul>
         ) : null}
 
-        {results.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {results.map((item) => (
-              <li key={item.key} className="rounded-lg border bg-muted/20 px-3 py-2 text-sm">
-                <p className="font-medium">{item.name}</p>
-                {item.summary ? (
-                  <p className="text-muted-foreground">
-                    Добавлено {item.summary.created} · обновлено {item.summary.updated} · пропущено{" "}
-                    {item.summary.skipped}
-                  </p>
-                ) : (
-                  <p className="text-destructive">{item.error}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <ImportResults results={results} />
 
         <DialogFooter className="sm:justify-between">
-          <p className="text-muted-foreground text-xs">Можно выбрать несколько файлов подряд.</p>
+          <p className="text-muted-foreground text-xs">
+            {mode === "replace"
+              ? "Заменится список ручных товаров, категории сохранятся."
+              : "Можно выбрать несколько файлов подряд."}
+          </p>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={close} disabled={pending}>
               {results.length > 0 ? "Готово" : "Отмена"}
             </Button>
             {results.length === 0 ? (
               <Button type="button" onClick={() => void run()} disabled={pending || files.length === 0}>
-                {pending ? "Импортируем…" : "Импортировать"}
+                {pending ? "Импортируем…" : importLabel}
               </Button>
             ) : null}
           </div>

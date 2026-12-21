@@ -96,11 +96,11 @@ export async function createManualProduct(body: {
   return dataOf(apiClient.POST("/v1/store/products", { headers: STORE, body }));
 }
 
-export async function importProducts(uploadId: string): Promise<StoreImportOut> {
+export async function importProducts(uploadId: string, replace = false): Promise<StoreImportOut> {
   return dataOf(
     apiClient.POST("/v1/store/products/import", {
       headers: STORE,
-      body: { upload_id: uploadId },
+      body: { upload_id: uploadId, replace },
     }),
   );
 }

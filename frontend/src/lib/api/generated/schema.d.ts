@@ -18873,7 +18873,7 @@ export interface components {
         };
         /**
          * StoreImportIn
-         * @description The uploaded price list the store wants turned into manual products.
+         * @description The uploaded price list; `replace` removes manual goods the new list does not name.
          */
         StoreImportIn: {
             /**
@@ -18881,6 +18881,11 @@ export interface components {
              * Format: uuid
              */
             upload_id: string;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
         };
         /**
          * StoreImportOut
@@ -18904,6 +18909,8 @@ export interface components {
             created: number;
             /** Updated */
             updated: number;
+            /** Removed */
+            removed: number;
             /** Skipped */
             skipped: number;
             /** Problems */

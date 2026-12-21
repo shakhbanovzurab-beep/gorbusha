@@ -61,7 +61,9 @@ def _import_routes(
         access: Annotated[StoreAccess, Depends(dependency)], body: StoreImportIn
     ) -> StoreImportOut:
         """Start reading the store's uploaded price list into manual products."""
-        job = await imports.start(access.account_id, access.user_id, body.upload_id)
+        job = await imports.start(
+            access.account_id, access.user_id, body.upload_id, replace=body.replace
+        )
         return import_out(job)
 
     @router.get("/imports/{job_id}")
@@ -79,6 +81,7 @@ def import_out(job: ImportJob) -> StoreImportOut:
         status=job.status,
         created=job.created,
         updated=job.updated,
+        removed=job.removed,
         skipped=job.skipped,
         problems=[
             StoreImportProblemOut(sheet=item.sheet, row=item.row, code=item.code)
