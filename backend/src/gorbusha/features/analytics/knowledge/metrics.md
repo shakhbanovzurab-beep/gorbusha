@@ -208,6 +208,9 @@ different flows; never add or subtract them to make one "revenue".
 - For a price or assortment question, return a category/date column and numeric columns
   (purchase price, retail price, supplier sale price, margin, count) and pass `chart` in the
   same `analytics.query` call; a single number is a table, not a chart.
+- The `analytics.query` result says `chart_drawn: true` when a chart artifact was produced;
+  say the chart is ready and describe what it shows. If `chart_error` is not null, say why
+  the chart was not drawn; never claim a chart is missing when `chart_drawn` is true.
 - Put the insight in the text, not only in the chart: say what grew, fell, led or changed,
   with the values and the comparison window. The chart illustrates; the text makes the claim.
 - A one-day period, a single order or fewer than two points is a number or a table, not a

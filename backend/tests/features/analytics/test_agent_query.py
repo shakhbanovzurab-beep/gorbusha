@@ -194,6 +194,7 @@ async def test_a_store_price_query_draws_its_chart_over_its_own_goods(
 
     assert answer.output is not None
     assert answer.output.error is None
+    assert answer.output.chart_drawn is True
     assert answer.output.chart_error is None
     assert len(answer.output.rows) == 2
     assert len(answer.artifacts) == 1
@@ -214,14 +215,19 @@ async def test_progress_identity_follows_result_data_and_sql_errors_are_safe(
         QueryArgs(sql="SELECT count(*)::int AS b FROM store_products WHERE sku = 'missing'"),
         tool_ctx,
     )
-    broken = await tool.run(QueryArgs(sql="SELECT no_such_column FROM store_products"), tool_ctx)
+    broken = await tool.run(
+        QueryArgs(sql="SELECT s.no_such_column FROM store_products s"), tool_ctx
+    )
 
     assert first.output is not None
     assert first.output.error is None
+    assert first.output.chart_drawn is False
     assert second.output is not None
     assert second.output.error is None
     assert first.progress_key is not None
     assert first.progress_key == second.progress_key
     assert broken.output is not None
     assert broken.output.error == "unknown_column"
+    assert broken.output.error_detail == "s.no_such_column"
+    assert broken.output.chart_drawn is False
     assert broken.progress_key is None

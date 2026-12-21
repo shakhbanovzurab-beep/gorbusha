@@ -1171,6 +1171,8 @@
             "truncated": false,
             "duration_ms": 14,
             "error": null,
+            "error_detail": null,
+            "chart_drawn": true,
             "chart_error": null
           }
         }

@@ -111,6 +111,9 @@ price and stock, never the vendor or purchase cost.
 - Compare `store_products` with `market_catalog` by normalized SKU:
   `lower(trim(m.sku)) = lower(trim(s.sku))`. The same product may have several supplier
   listings; group by supplier or take `min(sale_price)` as the best supplier offer.
+- When you aggregate `market_catalog` in a subquery, select every column you use outside
+  (for example `supplier_name` or `supplier_id`); a column absent from a subquery's SELECT
+  list does not exist for the outer query.
 - `store_products.purchase_price` is what the store recorded as its cost; compare it with
   `market_catalog.sale_price` (the supplier's current price to a store) only as a benchmark,
   not as a historical order price.

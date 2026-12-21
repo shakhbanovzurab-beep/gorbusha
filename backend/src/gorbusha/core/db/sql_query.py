@@ -36,7 +36,14 @@ SQLSTATE_ERRORS: Final[dict[str, str]] = {
     "42601": "syntax_error",
     "42703": "unknown_column",
     "42883": "unknown_function",
+    "42P01": "unknown_table",
     "57014": "query_timeout",
+}
+# Безопасное имя недостающего объекта из сообщения базы: только буквы, цифры, точка и подчёркивание.
+DETAIL_PATTERNS: Final[dict[str, re.Pattern[str]]] = {
+    "42703": re.compile(r"^column ([A-Za-z_][A-Za-z0-9_$.]{0,79}) does not exist$"),
+    "42P01": re.compile(r'^relation "?([A-Za-z_][A-Za-z0-9_$.]{0,79})"? does not exist$'),
+    "42883": re.compile(r"^function ([A-Za-z_][A-Za-z0-9_$.]{0,79})\("),
 }
 
 
@@ -49,6 +56,7 @@ class SqlAnswer:
     error: str | None
     duration_ms: int
     truncated: bool = False
+    error_detail: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,7 +118,8 @@ class SqlRunner:
             except SqlRefusalError as refusal:
                 return SqlAnswer([], [], str(refusal), _elapsed(started))
             except Exception as error:  # noqa: BLE001 — a refused query never leaks the statement
-                return SqlAnswer([], [], _failure(error), _elapsed(started))
+                code, detail = _failure(error)
+                return SqlAnswer([], [], code, _elapsed(started), error_detail=detail)
 
     async def _execute(self, org_id: UUID, prepared: _Prepared, started: float) -> SqlAnswer:
         async with self._transactions.begin(
@@ -140,15 +149,25 @@ class SqlRunner:
             except SqlRefusalError as refusal:
                 return SqlAnswer([], [], str(refusal), _elapsed(started))
             except Exception as error:  # noqa: BLE001 — a refused query never leaks the statement
-                return SqlAnswer([], [], _failure(error), _elapsed(started))
+                code, detail = _failure(error)
+                return SqlAnswer([], [], code, _elapsed(started), error_detail=detail)
         return SqlAnswer(_labels(keys), rows, None, _elapsed(started), truncated)
 
 
-def _failure(error: BaseException) -> str:
-    """A safe code for a database error by its SQLSTATE, never the statement or its values."""
+def _failure(error: BaseException) -> tuple[str, str | None]:
+    """A safe code and missing-object name by SQLSTATE, never the statement or its values."""
     original = getattr(error, "orig", error)
     state = getattr(original, "sqlstate", None)
-    return SQLSTATE_ERRORS.get(state, "query_failed") if isinstance(state, str) else "query_failed"
+    if not isinstance(state, str):
+        return "query_failed", None
+    code = SQLSTATE_ERRORS.get(state, "query_failed")
+    pattern = DETAIL_PATTERNS.get(state)
+    diag = getattr(original, "diag", None)
+    message = getattr(diag, "message_primary", None) if diag is not None else None
+    if pattern is None or not isinstance(message, str):
+        return code, None
+    match = pattern.match(message)
+    return code, None if match is None else match.group(1)
 
 
 def _labels(keys: list[str]) -> list[str]:

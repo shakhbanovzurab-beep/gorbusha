@@ -82,7 +82,14 @@ class QueryOut(BaseModel):
     row_count: int = Field(description="How many rows are in this answer.")
     truncated: bool = Field(description="Whether more rows exist behind the limit.")
     duration_ms: int = Field(description="How long the database took.")
-    error: str | None = Field(description="A refusal or query error, or null on success.")
+    error: str | None = Field(description="A refusal or query error code, or null on success.")
+    error_detail: str | None = Field(
+        default=None,
+        description="For a query error, the missing column, table or function name, or null.",
+    )
+    chart_drawn: bool = Field(
+        default=False, description="Whether a chart artifact was drawn for this result."
+    )
     chart_error: str | None = Field(
         description="Why the requested chart was not drawn, or null when it was."
     )
@@ -148,6 +155,41 @@ def _progress_key(answer: SqlAnswer) -> str:
     return hashlib.sha256(f"analytics.query:{payload}".encode()).hexdigest()
 
 
+def _query_chart(
+    arguments: QueryArgs,
+    context: ToolContext,
+    answer: SqlAnswer,
+    rows: list[dict[str, JsonValue]],
+) -> tuple[str | None, tuple[ArtifactRef, ...]]:
+    """The chart of a query's rows, or why it was not drawn."""
+    if arguments.chart is None:
+        return None, ()
+    requested = completed(arguments.chart, answer.columns, rows)
+    chart_error = explained(chart_problem(requested, answer.columns, rows), answer.columns)
+    if chart_error is not None:
+        return chart_error, ()
+    digest = hashlib.sha256(f"{arguments.sql}\n{requested.model_dump_json()}".encode()).hexdigest()[
+        :16
+    ]
+    artifacts = chart(
+        f"query:{context.run_id}:{digest}",
+        requested.title,
+        (
+            requested.shape,
+            requested.x,
+            [(series.key, series.label or series.key) for series in requested.series],
+        ),
+        rows,
+        stacked=requested.stacked,
+        donut=requested.donut,
+        orientation=requested.orientation,
+        bins=requested.bins,
+        size=requested.size,
+        fields=requested.fields,
+    )
+    return None, artifacts
+
+
 def guide_tool(transactions: Transactions, ports: PortDirectory) -> ReadTool[GuideArgs, GuideOut]:
     """The bound account-side handbook of Leo's analytics toolset."""
 
@@ -198,35 +240,13 @@ def query_tool(transactions: Transactions, ports: PortDirectory) -> ReadTool[Que
                     truncated=False,
                     duration_ms=answer.duration_ms,
                     error=answer.error,
+                    error_detail=answer.error_detail,
+                    chart_drawn=False,
                     chart_error=None,
                 )
             )
         rows = _rows(answer.columns, answer.rows)
-        chart_error = None
-        artifacts: tuple[ArtifactRef, ...] = ()
-        if arguments.chart is not None:
-            requested = completed(arguments.chart, answer.columns, rows)
-            chart_error = explained(chart_problem(requested, answer.columns, rows), answer.columns)
-            if chart_error is None:
-                digest = hashlib.sha256(
-                    f"{arguments.sql}\n{requested.model_dump_json()}".encode()
-                ).hexdigest()[:16]
-                artifacts = chart(
-                    f"query:{context.run_id}:{digest}",
-                    requested.title,
-                    (
-                        requested.shape,
-                        requested.x,
-                        [(series.key, series.label or series.key) for series in requested.series],
-                    ),
-                    rows,
-                    stacked=requested.stacked,
-                    donut=requested.donut,
-                    orientation=requested.orientation,
-                    bins=requested.bins,
-                    size=requested.size,
-                    fields=requested.fields,
-                )
+        chart_error, artifacts = _query_chart(arguments, context, answer, rows)
         return ToolResult(
             QueryOut(
                 columns=answer.columns,
@@ -235,6 +255,8 @@ def query_tool(transactions: Transactions, ports: PortDirectory) -> ReadTool[Que
                 truncated=answer.truncated,
                 duration_ms=answer.duration_ms,
                 error=None,
+                error_detail=None,
+                chart_drawn=bool(artifacts),
                 chart_error=chart_error,
             ),
             artifacts=artifacts,

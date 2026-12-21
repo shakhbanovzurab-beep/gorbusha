@@ -55,3 +55,32 @@ FROM market_offers
 GROUP BY supplier_id
 ORDER BY offers DESC
 LIMIT 20;
+
+WITH best AS (
+  SELECT lower(trim(sku)) AS sku_key,
+         min(sale_price) AS best_price,
+         count(DISTINCT supplier_id) AS suppliers
+  FROM market_catalog
+  WHERE sku IS NOT NULL
+  GROUP BY 1
+)
+SELECT s.category AS category,
+       count(*)::int AS goods,
+       count(b.sku_key)::int AS matched,
+       ROUND(AVG((s.purchase_price - b.best_price) / NULLIF(b.best_price, 0) * 100), 1) AS avg_overpay_pct
+FROM store_products s
+LEFT JOIN best b ON b.sku_key = lower(trim(s.sku))
+WHERE s.hidden_at IS NULL AND s.purchase_price IS NOT NULL
+GROUP BY s.category
+ORDER BY goods DESC
+LIMIT 20;
+
+SELECT m.supplier_name AS supplier,
+       COUNT(DISTINCT s.id)::int AS matched_goods,
+       ROUND(AVG((s.purchase_price - m.sale_price) / NULLIF(m.sale_price, 0) * 100), 1) AS avg_overpay_pct
+FROM store_products s
+JOIN market_catalog m ON lower(trim(m.sku)) = lower(trim(s.sku))
+WHERE s.hidden_at IS NULL AND s.purchase_price IS NOT NULL
+GROUP BY m.supplier_name
+ORDER BY matched_goods DESC
+LIMIT 20;
