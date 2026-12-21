@@ -21,15 +21,15 @@ HEADERS: Final = (
     "Количество",
     "Артикул",
     "Название",
+    "Страна",
     "Бренд",
     "Модель",
     "Память",
     "Цвет",
-    "Страна",
     "Цена, ₽",
     "Остаток",
 )
-COLUMN_WIDTHS: Final = (15, 13, 18, 48, 18, 24, 12, 16, 22, 14, 12)
+COLUMN_WIDTHS: Final = (15, 13, 18, 48, 22, 18, 24, 12, 16, 14, 12)
 MAX_SHEET = 31
 INVALID_SHEET = re.compile(r"[\[\]:*?/\\]")
 
@@ -88,11 +88,11 @@ def _fill_sheet(sheet: Worksheet, brand: str, products: Sequence[ShopProduct]) -
                 "",
                 product.sku,
                 product.name,
+                _countries(product),
                 brand,
                 product.model,
                 product.storage,
                 product.color,
-                _countries(product),
                 float(product.price),
                 product.stock,
             ]
