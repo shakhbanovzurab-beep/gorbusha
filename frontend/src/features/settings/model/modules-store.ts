@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import { toolsApi } from "../api/tools-api";
 import {
-  ALL_MODULES_ENABLED,
+  DEFAULT_MODULES,
   type ModuleKey,
   type ModulePanel,
   type ModuleToggles,
@@ -40,7 +40,7 @@ export function useModules(panel: ModulePanel): ModuleToggles {
   return useSyncExternalStore(
     subscribe,
     () => snapshot(panel),
-    () => ALL_MODULES_ENABLED,
+    () => DEFAULT_MODULES,
   );
 }
 

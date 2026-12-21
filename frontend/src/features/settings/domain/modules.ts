@@ -7,13 +7,14 @@ export type ModulePanel = "dashboard" | "store";
 
 export type ModuleToggles = Record<ModuleKey, boolean>;
 
-export const ALL_MODULES_ENABLED: ModuleToggles = {
-  meetings: true,
-  mail: true,
-  calendar: true,
-  kanban: true,
-  whiteboards: true,
-  files: true,
+/** Каждый инструмент выключен, пока аккаунт сам его не включит (решение владельца 2026-12-21, ADR 0083). */
+export const DEFAULT_MODULES: ModuleToggles = {
+  meetings: false,
+  mail: false,
+  calendar: false,
+  kanban: false,
+  whiteboards: false,
+  files: false,
 };
 
 /** The sidebar item that opens each module's page. */
@@ -26,29 +27,30 @@ export const MODULE_NAV_IDS: Record<ModuleKey, string> = {
   files: "file-manager",
 };
 
-const STORAGE_PREFIX = "gorbusha.modules.v1";
+// v2: копии v1 считали отсутствующий ключ включённым и до ответа сервера показали бы старые инструменты.
+const STORAGE_PREFIX = "gorbusha.modules.v2";
 
 /** A panel's own choice: the supplier cabinet and the shop keep separate toggles. */
 export const modulesStorageKey = (panel: ModulePanel): string => `${STORAGE_PREFIX}.${panel}`;
 
 export function normalizeModules(value: unknown): ModuleToggles {
-  if (typeof value !== "object" || value === null) return ALL_MODULES_ENABLED;
+  if (typeof value !== "object" || value === null) return DEFAULT_MODULES;
   return Object.fromEntries(
-    MODULES.map((key) => [key, (value as Record<string, unknown>)[key] !== false]),
+    MODULES.map((key) => [key, (value as Record<string, unknown>)[key] === true]),
   ) as ModuleToggles;
 }
 
 export function parseModules(raw: string | null): ModuleToggles {
-  if (raw === null) return ALL_MODULES_ENABLED;
+  if (raw === null) return DEFAULT_MODULES;
   try {
     return normalizeModules(JSON.parse(raw));
   } catch {
-    return ALL_MODULES_ENABLED;
+    return DEFAULT_MODULES;
   }
 }
 
 export function readModules(panel: ModulePanel): ModuleToggles {
-  if (typeof window === "undefined") return ALL_MODULES_ENABLED;
+  if (typeof window === "undefined") return DEFAULT_MODULES;
   return parseModules(window.localStorage.getItem(modulesStorageKey(panel)));
 }
 

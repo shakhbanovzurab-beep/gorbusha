@@ -14,7 +14,9 @@
    read or written through `GET/PUT /v1/account/tools`, resolved by `X-Portal-Role`. Every
    member and device of the account sees the same map; the supplier cabinet and the shop are
    separate accounts.
-3. A missing key is on. The browser keeps a copy for the first paint and offline use; the
+3. A missing key is off: every tool starts switched off until the account turns it on (owner,
+   2026-12-21; until then a missing key was on). An account that saved its map keeps it. The
+   browser keeps a copy for the first paint and offline use; the
    server's copy wins when it loads.
 4. A switched-off tool disappears from the sidebar and the search. Every route of the module —
    including detail pages, notes under meetings and the mail inbox — redirects to the panel's

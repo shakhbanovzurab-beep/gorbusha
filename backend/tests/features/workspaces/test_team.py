@@ -259,13 +259,13 @@ async def test_tool_modules_are_shared_by_the_account(
     team = services(db)
 
     initial = await team.tool_modules(principal(owner), "supplier")
-    saved = await team.set_tool_modules(principal(owner), "supplier", {"mail": False})
+    saved = await team.set_tool_modules(principal(owner), "supplier", {"mail": True})
     read = await team.tool_modules(principal(buyer), "supplier")
 
-    assert all(initial.values())
-    assert saved["mail"] is False
-    assert saved["calendar"] is True
-    assert read["mail"] is False
+    assert not any(initial.values())
+    assert saved["mail"] is True
+    assert saved["calendar"] is False
+    assert read["mail"] is True
 
 
 async def test_a_member_renames_the_account_for_every_screen(
