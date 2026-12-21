@@ -3,8 +3,9 @@
 A read lists every category with its parent and goods count plus uncategorized goods. A category
 edit creates, nests, renames, moves goods, sets markup or sets stock — the last three freeze
 every good currently in the category's subtree and change those exact targets, so the card and
-execution cannot diverge. A category delete is irreversible and waits for a card; it returns the
-category's subtree goods to uncategorized. Every change goes through the gateway's ledger.
+execution cannot diverge. A category delete is irreversible and waits for a card; it deletes
+the category with all its subcategories and returns all their goods to uncategorized. Every
+change goes through the gateway's ledger.
 """
 
 from datetime import UTC, datetime

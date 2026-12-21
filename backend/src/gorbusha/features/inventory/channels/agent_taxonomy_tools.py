@@ -22,6 +22,7 @@ from gorbusha.features.inventory.application.categories import CategoryFacts, St
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.taxonomy_apply import apply_taxonomy
 from gorbusha.features.inventory.application.taxonomy_plan import (
+    MAX_DEPTH,
     ExistingIssue,
     Path,
     PathIssue,
@@ -39,29 +40,29 @@ from gorbusha.features.inventory.channels.agent_taxonomy_specs import (
 from gorbusha.features.inventory.channels.agent_taxonomy_words import TAXONOMY_WORDING
 
 _PATH_SHAPE: Final = (
-    "every path needs exactly three non-empty names up to 120 characters (top, middle, leaf)"
+    f"every path needs 1 to {MAX_DEPTH} non-empty names up to 120 characters (top level to leaf)"
 )
 _KEYWORDS_PROBLEM: Final = "each rule needs 1-50 non-empty keywords up to 120 characters"
 _ISSUES_PREFIX: Final = (
-    "Fix all listed category paths before calling again. Every path must have the same "
-    "single top-level name (for example 'Electronics'); the product's brand goes as the "
-    "second name; the third name is a unique product family different from the brand and "
-    "the first name. Problems: "
+    "Fix all listed category paths before calling again. A path lists category names from "
+    "a top-level category to the leaf; any number of top-level categories is allowed, and "
+    "category names are unique across the whole store with exactly one parent. Problems: "
 )
 _MORE_PROBLEMS: Final = "and {more} more path problems"
 _REPEATED_PROBLEM: Final = (
-    "category name '{name}' is repeated in path '{shown}'; the three names in a path must "
-    "be different — rename the leaf (e.g. add 'phones' or use 'Other')"
+    "category name '{name}' is repeated in path '{shown}'; each name in a path must be "
+    "different — rename that level (for example use a distinct leaf name)"
 )
 _SHARED_PARENT_PROBLEM: Final = (
-    "category name '{name}' is used under '{previous}' and would also be under '{current}' "
-    "(path '{shown}'); a category name must have one parent — use one shared top category "
-    "and brands as middle names (e.g. Electronics > Apple > iPhone)"
+    "category name '{name}' appears under both '{previous}' and '{current}' "
+    "(path '{shown}'); category names are unique in the store and may have only one "
+    "parent — give the category a unique name under one of them (for example include "
+    "the brand in the name) or move the existing category first"
 )
 _EXISTING_PARENT_PROBLEM: Final = (
     "category '{name}' already exists under '{actual}', so it cannot be under '{expected}' "
-    "in path '{shown}'; reuse its existing parent or choose a unique name (brands belong "
-    "under one shared top category)"
+    "in path '{shown}'; reuse its existing parent, move it with inventory.edit_category "
+    "first, or choose a unique name"
 )
 # Тексты отказов таксономии — тоже English model-facing; тест регистрирует их здесь.
 TAXONOMY_TEXTS: Final = (
@@ -77,7 +78,7 @@ _PATH_SHAPE_ERROR: Final = {"fields": "rules", "problem": _PATH_SHAPE}
 
 
 class _Taxonomy:
-    """Builds a three-level tree and files goods by server-side rules."""
+    """Builds a category tree of any depth and files goods by server-side rules."""
 
     def __init__(
         self,
@@ -144,7 +145,7 @@ class _Taxonomy:
         targets = tuple(
             dict.fromkeys(
                 [
-                    *(f"category:{path[2]}" for path in matched.paths),
+                    *(f"category:{path[-1]}" for path in matched.paths),
                     "inventory:taxonomy",
                 ]
             )
@@ -255,17 +256,8 @@ def _existing_parents(categories: Sequence[CategoryFacts]) -> dict[str, str | No
 
 
 def _leaf_names(categories: Sequence[CategoryFacts]) -> frozenset[str]:
-    by_id = {item.id: item for item in categories}
-    leaves: set[str] = set()
-    for item in categories:
-        depth, parent, seen = 1, item.parent_id, {item.id}
-        while parent is not None and parent in by_id and parent not in seen:
-            seen.add(parent)
-            depth += 1
-            parent = by_id[parent].parent_id
-        if depth == 3 and parent is None:
-            leaves.add(item.name.strip().casefold())
-    return frozenset(leaves)
+    parents = {item.parent_id for item in categories if item.parent_id is not None}
+    return frozenset(item.name.strip().casefold() for item in categories if item.id not in parents)
 
 
 def taxonomy_tool(

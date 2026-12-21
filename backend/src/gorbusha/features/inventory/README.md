@@ -76,19 +76,22 @@ global classification while the default `full` view stays backward compatible. `
 (optionally under a parent), renames, reparents, moves goods (including to uncategorized), sets
 markup or stock for every good in a category and its subcategories — the bulk actions freeze the
 exact goods at planning; `inventory.delete_category` deletes one category with `name` or a batch
-with `names` (up to 200), returns all their goods to uncategorized, shows one card for the batch
-and returns a `BulkResult` with one outcome per category, including covered descendants and
-partial failures. `inventory.build_taxonomy` (ADR 0106) builds a three-level tree and files the
-whole assortment in one transactional reversible action: up to 200 ordered rules map any keyword
-in a good's SKU or name to a three-level `path`, up to 500 exact-SKU overrides take precedence,
-category names must be unique across the whole store and have one parent (the three names in a
-path must differ), the plan freezes every matched good and unmatched explicitly, execution
-creates/reuses categories and assigns all matched goods idempotently by effect key, and the
-result reports created/reused counts, cumulative assigned/total, unmatched `SKU<TAB>name` lines
-of still-unfiled goods, `verified` and `changed` (false when a repeat changed nothing). Goods
-already in a valid three-level leaf stay filed, so a caller refines unmatched goods with later
-rules or overrides; invalid paths or existing-parent conflicts return one English `problem`
-listing all path problems to fix at once, with the shared top-level/brand/leaf rule restated.
+with `names` (up to 200), also deletes every subcategory inside them, returns all their goods to
+uncategorized, shows one card whose title states that subcategories are deleted, and returns a
+`BulkResult` with one outcome per category, including covered descendants and partial failures.
+`inventory.build_taxonomy` (ADR 0106) builds a category tree of 1–10
+levels and files the whole assortment in one transactional reversible action: up to 200
+ordered rules map any keyword in a good's SKU or name to a `path` from any top-level
+category to the leaf, up to 500 exact-SKU overrides take precedence, category names must be
+unique across the whole store and have one parent (names in a path must differ), the plan
+freezes every matched good and unmatched explicitly, execution creates/reuses categories and
+assigns all matched goods idempotently by effect key, and the result reports created/reused
+counts, cumulative assigned/total, unmatched `SKU<TAB>name` lines of still-unfiled goods,
+`verified` and `changed` (false when a repeat changed nothing). Any number of top-level
+categories is allowed (for example brands at the top), existing categories are reused by
+matching path and parent, and goods already in any leaf category stay filed, so a caller
+refines unmatched goods with later rules or overrides; invalid paths or existing-parent
+conflicts return one English `problem` listing the unique path problems to fix at once.
 `verified=true` marks the taxonomy task complete in Leo's progress state and stops the turn
 from counting further edits as progress. `inventory.edit`
 accepts a category per good (empty clears it) and batches up to 100 goods, reports `changed=false`

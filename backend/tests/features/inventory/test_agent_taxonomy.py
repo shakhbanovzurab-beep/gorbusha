@@ -1,4 +1,4 @@
-"""Leo builds a three-level taxonomy and files 1306 goods by server-side rules."""
+"""Leo builds variable-depth taxonomies and files 1306 goods by server-side rules."""
 
 import time
 import uuid
@@ -239,6 +239,8 @@ async def test_taxonomy_explains_duplicate_category_names(db: DatabaseAccess) ->
     assert isinstance(shared, ToolError)
     assert shared.code is ToolErrorCode.INVALID_ARGUMENTS
     assert "one parent" in str(shared.params["problem"])
+    assert "unique name" in str(shared.params["problem"])
+    assert "shared top" not in str(shared.params["problem"])
 
     several = await taxonomy.plan(
         BuildTaxonomy(
@@ -254,7 +256,7 @@ async def test_taxonomy_explains_duplicate_category_names(db: DatabaseAccess) ->
     assert several.code is ToolErrorCode.INVALID_ARGUMENTS
     problem = str(several.params["problem"])
     assert problem.startswith("Fix all listed category paths")
-    assert "same single top-level name" in problem
+    assert "same single top-level name" not in problem
     assert "iPad" in problem
     assert "Phone" in problem
 

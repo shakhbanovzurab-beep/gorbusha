@@ -8,13 +8,14 @@ from gorbusha.features.inventory.domain.products import AssortmentItem
 MAX_NAME = 120
 MAX_KEYWORD = 120
 MAX_UNMATCHED_TEXT = 4_000
+MAX_DEPTH = 10
 
-type Path = tuple[str, str, str]
+type Path = tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class PathIssue:
-    """Why a set of paths cannot form one unique-name three-level tree."""
+    """Why a set of paths cannot form one unique-name tree with one parent per name."""
 
     kind: str
     name: str
@@ -62,38 +63,47 @@ class TaxonomyMatch:
 
 
 def clean_path(raw: Sequence[object]) -> Path | None:
-    """A path of exactly three non-empty trimmed names within the category limit."""
-    if len(raw) != 3:
+    """A path of 1..MAX_DEPTH non-empty trimmed names within the category limit."""
+    if not 1 <= len(raw) <= MAX_DEPTH:
         return None
     names = [str(part).strip() for part in raw]
     if any(not name or len(name) > MAX_NAME for name in names):
         return None
-    return names[0], names[1], names[2]
+    return tuple(names)
 
 
 def validate_paths(paths: Sequence[Path]) -> PathCheck:
     """The unique valid paths and all repeated/other-parent problems among them."""
     unique: list[Path] = []
+    seen_paths: set[tuple[str, ...]] = set()
     parents: dict[str, tuple[str, ...]] = {}
     issues: list[PathIssue] = []
+    seen_issues: set[tuple[object, ...]] = set()
     for path in paths:
         broken = False
+        folded = tuple(part.casefold() for part in path)
         for index, name in enumerate(path):
-            key = name.casefold()
-            if any(part.casefold() == key for part in path[:index]):
-                issues.append(PathIssue("repeated", name, path, path[:index]))
+            key = folded[index]
+            if key in folded[:index]:
+                signature: tuple[object, ...] = ("repeated", key, folded)
+                if signature not in seen_issues:
+                    seen_issues.add(signature)
+                    issues.append(PathIssue("repeated", name, path, path[:index]))
                 broken = True
                 break
             parent = path[:index]
             previous = parents.get(key)
-            if previous is not None and tuple(part.casefold() for part in previous) != tuple(
-                part.casefold() for part in parent
-            ):
-                issues.append(PathIssue("different_parent", name, path, parent, previous))
+            previous_folded = () if previous is None else tuple(p.casefold() for p in previous)
+            if previous is not None and previous_folded != folded[:index]:
+                signature = ("different_parent", key, previous_folded, folded[:index])
+                if signature not in seen_issues:
+                    seen_issues.add(signature)
+                    issues.append(PathIssue("different_parent", name, path, parent, previous))
                 broken = True
             elif previous is None:
                 parents[key] = parent
-        if not broken and path not in unique:
+        if not broken and folded not in seen_paths:
+            seen_paths.add(folded)
             unique.append(path)
     return PathCheck(tuple(unique), tuple(issues))
 
@@ -168,7 +178,7 @@ def match_rules(
             {
                 "row": None if item.id is None else str(item.id),
                 "product_id": None if item.product_id is None else str(item.product_id),
-                "category": chosen[2],
+                "category": chosen[-1],
             }
         )
     return TaxonomyMatch(

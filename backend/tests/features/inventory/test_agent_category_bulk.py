@@ -57,7 +57,7 @@ async def test_bulk_delete_plans_one_card_and_returns_one_result_per_category(
     assert preview.key == DELETE_CATEGORIES_WORDING.key
     assert preview.params == {"count": 3, "goods": 1, "names": "Parent\nChild\nEmpty"}
     rendered = render_preview(DELETE_CATEGORIES_WORDING, preview, "en")
-    assert rendered.title == "Delete 3 categories"
+    assert rendered.title == "Delete 3 categories and all their subcategories"
     assert rendered.body == "Parent\nChild\nEmpty"
 
     result = await delete.execute(planned, call, "bulk:1")

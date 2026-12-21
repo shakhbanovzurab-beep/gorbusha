@@ -19,12 +19,15 @@ SYSTEM_AREAS: Final[tuple[SystemArea, ...]] = (
     SystemArea(
         "My products",
         "store's own goods and categories; use inventory tools only, not the supplier catalog; "
-        "a taxonomy tree uses one shared top category, brands as middle level, product lines "
-        "as leaves, with globally unique category names",
+        "category trees may have any number of top-level categories (for example brands at "
+        "the top); follow the structure and depth the person asks for and reuse existing "
+        "categories instead of adding a wrapper category; category names are unique across "
+        "the store",
         ("/store/my-products",),
         ("inventory",),
         (
             "inventory__categories",
+            "inventory__edit_category",
             "inventory__delete_category",
             "inventory__build_taxonomy",
         ),

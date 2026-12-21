@@ -55,15 +55,17 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
 6. **Compact reads and a server-side taxonomy executor.** `inventory.products` keeps its
    paged `full` view and adds `view="compact"`, returning all filtered goods as one
    `SKU<TAB>name` list within the 24 000-token result budget. `inventory.build_taxonomy` is a
-   reversible Action Gateway write that accepts ordered three-level `path` + `keywords` rules
-   and exact-SKU overrides. Category names are unique across the whole store and have one
-   parent; invalid paths or existing-parent conflicts return one English `problem` listing all
-   path problems to fix at once, with the shared top-level/brand/leaf rule restated. Its plan
-   freezes every matched good and unmatched explicitly; its single transactional execution
-   creates/reuses the unique category tree, assigns all matched goods, verifies the applied
-   count, and returns cumulative assigned/total, misses and a `verified` flag. Goods already
-   filed in a valid three-level leaf stay filed, so unmatched goods are refined by later calls
-   with rules or overrides; the action is idempotent by effect key.
+   reversible Action Gateway write that accepts ordered `path` + `keywords` rules and
+   exact-SKU overrides. A path lists 1–10 category names from any top-level category to the
+   leaf, so the tree may have several roots (for example brands as top-level categories, with
+   product lines or models below them); category names stay unique across the whole store and
+   each name has one parent, and a name cannot repeat inside a path. Invalid paths or
+   existing-parent conflicts return one English `problem` listing the unique path problems to
+   fix at once. Its plan freezes every matched good and unmatched explicitly; its single
+   transactional execution creates/reuses the unique category tree, assigns all matched goods,
+   verifies the applied count, and returns cumulative assigned/total, misses and a `verified`
+   flag. Goods already filed in any leaf category stay filed, so unmatched goods are refined
+   by later calls with rules or overrides; the action is idempotent by effect key.
 7. **Compaction references survive tight budgets.** The progress note refuses to render an
    empty omitted-only summary while entries remain; fitting folds more old rounds or shrinks
    so at least the newest progress entries with `result_ref`s remain readable.
@@ -93,10 +95,10 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
   1 306-goods scenario is two tool rounds plus the final answer in the deterministic
   integration test, and the taxonomy action runs in one database transaction with replay
   safety.
-- The taxonomy action can express arbitrary three-level trees and explicit exceptions; it is
-  bounded by 200 rules and 500 overrides per call, returns unmatched goods explicitly, and
-  requires category names to have one parent in a store (the existing category model stores
-  products by category name).
+- The taxonomy action can express trees of 1–10 levels with multiple top-level categories
+  and explicit exceptions; it is bounded by 200 rules and 500 overrides per call, returns
+  unmatched goods explicitly, and requires category names to have one parent in a store
+  (the existing category model stores products by category name).
 - Existing tools and APIs remain backward compatible: `view` defaults to `full`, `compact`
   is additive, the new tool is additive, existing context limits and tool toolset size limits
   keep their defaults (except the maximum tools per toolset raised from 8 to 9 for
@@ -111,6 +113,8 @@ contracts, Action Gateway, checkpoints and tool routing had to stay compatible.
 - Tests cover: plan persistence across segment hand-offs, stall warnings and forced stop,
   progress accounting (including no-op writes and post-completion manual edits), isolated
   subagent request/response, dynamic route limits and input caps, compact goods view,
-  three-level 1 306-goods taxonomy under 180 s with DB verification and idempotent replay,
-  partial unmatched reporting and overrides, provider-pinned request bodies, informative
-  missing-target edit errors, and routing budget retention.
+  1306-goods 3-level taxonomy under 180 s with DB verification and idempotent replay,
+  brand-root 2- and 3-level trees reusing existing categories without a wrapper root,
+  reparent-then-delete flattening that keeps goods filed, partial unmatched reporting and
+  overrides, provider-pinned request bodies, informative missing-target edit errors, and
+  routing budget retention.

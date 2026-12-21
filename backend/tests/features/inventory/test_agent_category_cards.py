@@ -60,5 +60,5 @@ async def test_category_action_previews_render_in_the_person_s_language(
     assert preview.key == DELETE_WORDING.key
     assert preview.params == {"name": "Смартфоны", "goods": 1}
     assert render_preview(DELETE_WORDING, preview, "en").title == (
-        "Delete the category “Смартфоны”"
+        "Delete the category “Смартфоны” and all its subcategories"
     )

@@ -1,4 +1,4 @@
-"""Leo's server-side taxonomy builder: create a three-level tree and file every good by rules."""
+"""Leo's server-side taxonomy builder: create a category tree and file every good by rules."""
 
 from datetime import timedelta
 from typing import Final
@@ -6,6 +6,7 @@ from typing import Final
 from pydantic import BaseModel, Field
 
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
+from gorbusha.features.inventory.application.taxonomy_plan import MAX_DEPTH
 from gorbusha.features.inventory.channels.agent_taxonomy_words import TAXONOMY_WORDING
 
 TOOLSET: Final = "inventory"
@@ -21,11 +22,12 @@ class TaxonomyRule(Strict):
     """One ordered classification rule: any keyword in the SKU or name picks its leaf."""
 
     path: list[str] = Field(
-        min_length=3,
-        max_length=3,
+        min_length=1,
+        max_length=MAX_DEPTH,
         description=(
-            "Exactly three category names: top level, middle level, leaf. The three names "
-            "must differ and every category name must be unique across the whole tree."
+            "Category names from a top-level category to the leaf (1 to 10 names). Any "
+            "number of top-level categories is allowed; names in a path must differ and "
+            "every category name must have one parent across the whole store."
         ),
     )
     keywords: list[str] = Field(
@@ -43,17 +45,18 @@ class TaxonomyOverride(Strict):
 
     sku: str = Field(min_length=1, max_length=120, description="Exact SKU of the good.")
     path: list[str] = Field(
-        min_length=3,
-        max_length=3,
+        min_length=1,
+        max_length=MAX_DEPTH,
         description=(
-            "Exactly three category names: top level, middle level, leaf. The three names "
-            "must differ and every category name must be unique across the whole tree."
+            "Category names from a top-level category to the leaf (1 to 10 names). Any "
+            "number of top-level categories is allowed; names in a path must differ and "
+            "every category name must have one parent across the whole store."
         ),
     )
 
 
 class BuildTaxonomy(Strict):
-    """Build a three-level category tree and assign every visible good in one server action."""
+    """Build a category tree and assign every visible good in one server action."""
 
     rules: list[TaxonomyRule] = Field(
         min_length=1,
@@ -74,16 +77,14 @@ class TaxonomyBuilt(BaseModel):
     categories_reused: int = Field(description="Existing categories reused.")
     goods_total: int = Field(description="Visible goods in My products.")
     goods_assigned: int = Field(
-        description="Visible goods filed into a three-level leaf category after this call."
+        description="Visible goods filed into a leaf category after this call."
     )
-    unmatched_count: int = Field(
-        description="Visible goods still not filed into a three-level leaf category."
-    )
+    unmatched_count: int = Field(description="Visible goods still not filed into a leaf category.")
     unmatched_text: str = Field(
         description="SKU<TAB>name lines of still-unfiled goods (capped); empty when all filed."
     )
     verified: bool = Field(
-        description="True when every visible good is filed into a three-level leaf category."
+        description="True when every visible good is filed into a leaf category."
     )
     changed: bool = Field(
         default=True,
@@ -95,18 +96,18 @@ TAXONOMY: Final = ToolSpec(
     name="inventory.build_taxonomy",
     toolset=TOOLSET,
     description=(
-        "Build the store's category tree and file visible goods in one server-side action. "
-        "Read goods once with inventory.products(view='compact'); do not load supplier catalog "
-        "tools for My products. Pass ordered rules (keyword in SKU/name -> path) and optional "
-        "exact-SKU overrides. Use ONE shared top category, brands as middle level and product "
-        "lines as leaves (e.g. Electronics > Apple > iPhone and Electronics > Apple > "
-        "MacBook Air): category names are globally unique in the store, each name has one "
-        "parent, and the three names in a path differ. Existing filed goods stay filed: if "
-        "verified=false, use unmatched_text (only unfiled goods) to add rules/overrides in "
-        "another call. Up to 200 rules and 500 overrides. Use this instead of many "
-        "edit_category/edit calls; on an error, fix every listed category path problem before "
-        "calling again. When verified=true the taxonomy task is complete: answer the person "
-        "now and do not keep editing categories or goods."
+        "Build a store category tree and file visible goods in one server-side action. "
+        "Read inventory.categories and inventory.products(view='compact') first (not catalog "
+        "tools). Pass ordered rules (keyword in SKU/name -> path) and optional exact-SKU "
+        "overrides. A path lists 1 to 10 category names from any top-level category to the "
+        "leaf (e.g. Apple > iPhone > iPhone 17 Pro). Any number of top-level categories is "
+        "allowed; follow the requested depth and reuse existing categories — never add a "
+        "wrapper like Electronics unless asked. Category names are unique across the store, "
+        "each name has one parent, and names in a path differ. Goods in a leaf stay filed; "
+        "if verified=false, refine with more rules/overrides (up to 200 rules, 500 "
+        "overrides). Use inventory.edit_category for conflicting parents. On an error, fix "
+        "every listed path problem before retrying. When verified=true the task is complete: "
+        "answer the person and stop editing."
     ),
     input=BuildTaxonomy,
     output=TaxonomyBuilt,
