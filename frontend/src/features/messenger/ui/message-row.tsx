@@ -1,6 +1,7 @@
 import { cn } from "cn";
 
-import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
+import { ContextMenu } from "@/components/ui/context-menu";
 
 import type { Chat, MediaItem, Message } from "../domain/types";
 import { FailedActions } from "./failed-actions";
@@ -37,6 +38,7 @@ export function MessageRow({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: handlers exist only while selecting, and then the row has role="button". */}
         <div
           className={cn(
             "flex flex-col rounded-2xl transition-colors duration-500",

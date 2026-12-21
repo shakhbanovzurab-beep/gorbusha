@@ -6,6 +6,9 @@ import { resolve } from "node:path";
 const ROOT = resolve(import.meta.dirname, "../../..");
 const MAX_LINES = 200;
 const REEXPORT = /^\s*export\s+(type\s+)?(\*|\{[^}]*\})\s+from\s/m;
+// Контекстное меню открывается и долгим нажатием пальца, поэтому его триггер берётся из общей обёртки.
+const BARE_MENU_TRIGGER = /import\s*\{[^}]*\bContextMenuTrigger\b[^}]*\}\s*from\s*"@\/components\/ui\/context-menu"/;
+const MENU_TRIGGER = "src/components/context-menu-trigger.tsx";
 
 /**
  * Все нарушения структуры кабинета (docs/architecture.md) строками «файл: сообщение»: лимит 200 строк,
@@ -20,6 +23,8 @@ export function findArchitectureProblems(): string[] {
     if (file.path.endsWith(".css") || file.path.startsWith("tooling/")) continue;
     if (/\/index\.(ts|tsx)$/.test(file.path)) report("is an index module; import the defining module instead (F2-D4)");
     if (REEXPORT.test(file.text)) report("re-exports another module; import the defining module instead (F2-D4)");
+    if (file.path !== MENU_TRIGGER && BARE_MENU_TRIGGER.test(file.text))
+      report(`imports the bare ContextMenuTrigger; use ${MENU_TRIGGER} so a long press opens the menu on touch`);
     if (locate(file.path.replace(/^/, "")).kind === "scripts") continue;
     const from = locate(file.path);
     for (const specifier of file.imports)

@@ -5,9 +5,10 @@ import type { ReactNode } from "react";
 import { MoreVertical } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
 import { contextKit, dropdownKit } from "@/components/menu-kit";
 import { Button } from "@/components/ui/button";
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 import type { FileFolder, FileItem } from "../domain/contract";

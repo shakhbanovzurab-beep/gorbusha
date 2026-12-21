@@ -6,7 +6,8 @@ import { CircleCheck, Hash, Mail, MailOpen, MessageSquareText, Plus, RotateCcw, 
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut } from "@/components/ui/context-menu-items";
 import { copyText } from "@/lib/copy-text";
 

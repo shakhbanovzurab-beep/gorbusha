@@ -6,7 +6,8 @@ import { cn } from "cn";
 import { Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
 import { ContextMenuItem } from "@/components/ui/context-menu-items";
 import { SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar-menu";
 import { SidebarGroup, SidebarGroupAction, SidebarGroupLabel } from "@/components/ui/sidebar-sections";

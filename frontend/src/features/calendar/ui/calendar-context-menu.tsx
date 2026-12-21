@@ -4,7 +4,8 @@ import { type ReactNode, useState } from "react";
 
 import { parseISO } from "date-fns";
 
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
 
 import type { CalendarEvent, EventSlot } from "../domain/calendar-event";
 import type { CalendarActions } from "../model/use-calendar-events";

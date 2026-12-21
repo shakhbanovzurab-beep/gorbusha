@@ -6,7 +6,8 @@ import { Link2, NotebookPen, Text, Video } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
 import { ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut } from "@/components/ui/context-menu-items";
 import { noteDetailHref } from "@/features/notes/domain/notes-href";
 import { useNotesBase } from "@/features/notes/model/notes-base";

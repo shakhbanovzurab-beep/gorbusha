@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 
 import { LockKeyhole, LockKeyholeOpen, MoreVertical, Pencil, Trash2 } from "lucide-react";
 
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
 import { Button } from "@/components/ui/button";
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";

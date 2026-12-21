@@ -6,7 +6,8 @@ import { cn } from "cn";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
 import { ContextMenuItem } from "@/components/ui/context-menu-items";
 import { Link } from "@/lib/navigation";
 

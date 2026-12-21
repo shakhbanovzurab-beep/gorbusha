@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 
 import { Pencil, Trash2 } from "lucide-react";
 
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 
 /** Right-click menu for a table row: open the record, run its actions or delete it. */

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { cn } from "cn";
 import { Lock, Pin, Search, Trash2 } from "lucide-react";
 
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 import { Input } from "@/components/ui/input";
 import { matchesSearch, searchScore } from "@/lib/search/match";

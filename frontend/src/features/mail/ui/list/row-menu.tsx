@@ -6,7 +6,8 @@ import { Archive, Copy, FolderInput, Mail, MailOpen, ShieldAlert, Star, Tag, Tra
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
+import { ContextMenu, ContextMenuContent, ContextMenuGroup } from "@/components/ui/context-menu";
 import { ContextMenuCheckboxItem, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 import { ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger } from "@/components/ui/context-menu-sub";
 import { copyText } from "@/lib/copy-text";

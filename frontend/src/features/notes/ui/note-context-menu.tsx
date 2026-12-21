@@ -7,12 +7,8 @@ import { Download, ExternalLink, FolderInput, FolderPlus, Link2, NotebookText, T
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuRadioGroup,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@/components/context-menu-trigger";
+import { ContextMenu, ContextMenuContent, ContextMenuRadioGroup } from "@/components/ui/context-menu";
 import {
   ContextMenuItem,
   ContextMenuRadioItem,
