@@ -7,9 +7,10 @@ from collections.abc import Sequence
 from typing import Final
 
 from openpyxl import Workbook
-from openpyxl.styles import Font
+from openpyxl.styles import Border, Font, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.worksheet import Worksheet
 
 from gorbusha.features.shop_bot.application.brands import brand_of
@@ -31,6 +32,11 @@ HEADERS: Final = (
 )
 COLUMN_WIDTHS: Final = (15, 13, 18, 48, 22, 18, 24, 12, 16, 14, 12)
 MAX_SHEET = 31
+# «Все границы» в Excel: тонкая линия с каждой стороны каждой ячейки таблицы.
+THIN: Final = Side(style="thin")
+ALL_BORDERS: Final = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
+# «Форматировать как таблицу» → «Белый, стиль таблицы: светлый 1».
+TABLE_STYLE: Final = "TableStyleLight1"
 INVALID_SHEET = re.compile(r"[\[\]:*?/\\]")
 
 
@@ -44,12 +50,15 @@ def build_export_workbook(products: Sequence[ShopProduct]) -> bytes:
     if not grouped:
         sheet = workbook.create_sheet("Товары")
         _fill_sheet(sheet, "Товары", [])
+        _format_as_table(sheet, "Products1")
     else:
         used: set[str] = set()
-        for brand in sorted(grouped, key=str.casefold):
+        for number, brand in enumerate(sorted(grouped, key=str.casefold), start=1):
             title = _sheet_title(brand, used)
             sheet = workbook.create_sheet(title)
             _fill_sheet(sheet, brand, grouped[brand])
+            # Имя таблицы уникально в книге и латиницей: Excel не всегда принимает другие буквы.
+            _format_as_table(sheet, f"Products{number}")
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
@@ -106,3 +115,21 @@ def _countries(product: ShopProduct) -> str:
     """Every country the product is offered from, each as a flag and its Russian name."""
     codes = product.countries or ((product.country,) if product.country.strip() else ())
     return ", ".join(country_label(code) for code in codes)
+
+
+def _format_as_table(sheet: Worksheet, name: str) -> None:
+    """Every cell framed on all sides and the range formatted as an Excel table."""
+    # У таблицы Excel должна быть хотя бы одна строка данных: у пустого листа она пустая.
+    last_row = max(sheet.max_row, 2)
+    for row in sheet.iter_rows(min_row=1, max_row=last_row, max_col=len(HEADERS)):
+        for cell in row:
+            cell.border = ALL_BORDERS
+    table = Table(displayName=name, ref=f"A1:{get_column_letter(len(HEADERS))}{last_row}")
+    table.tableStyleInfo = TableStyleInfo(
+        name=TABLE_STYLE,
+        showFirstColumn=False,
+        showLastColumn=False,
+        showRowStripes=True,
+        showColumnStripes=False,
+    )
+    sheet.add_table(table)
