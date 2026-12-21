@@ -7,7 +7,6 @@ import { toast } from "sonner";
 
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { useOpenSettings } from "@/features/settings/model/dialog-store";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 import {
@@ -25,7 +24,6 @@ import { SalesBulkBar } from "./sales-bulk-bar";
 import { SalesBulkDialog } from "./sales-bulk-dialog";
 import { SalesResults, type SalesResultsStatus } from "./sales-results";
 import { SalesStats } from "./sales-stats";
-import { SalesTelegramBanner } from "./sales-telegram-banner";
 import { SalesToolbar } from "./sales-toolbar";
 
 const EMPTY_TOTALS: SaleTotals = {
@@ -47,7 +45,6 @@ export function SalesScreen() {
   const [selected, setSelected] = useState<StoreSale | null>(null);
   const [adding, setAdding] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<StoreSale | null>(null);
-  const openSettings = useOpenSettings();
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedQuery(filters.query), 250);
@@ -64,7 +61,6 @@ export function SalesScreen() {
 
   const items = sales.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = sales.data?.pages[0]?.totals ?? EMPTY_TOTALS;
-  const botUsername = items.find((sale) => sale.botUsername)?.botUsername;
   const bulk = useStoreSalesBulk(items, () => void sales.refetch());
 
   const updateStatus = (sale: StoreSale, status: SaleStatus, reason: string) =>
@@ -103,10 +99,6 @@ export function SalesScreen() {
       <h1 className="sr-only">Продажи</h1>
 
       <SalesStats totals={totals} />
-
-      {totals.telegramCount > 0 ? (
-        <SalesTelegramBanner totals={totals} botUsername={botUsername} onConfigure={() => openSettings("api")} />
-      ) : null}
 
       <div className="flex flex-col gap-3">
         <SalesToolbar filters={filters} onChange={setFilters} onAdd={() => setAdding(true)} />
