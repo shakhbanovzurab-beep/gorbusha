@@ -137,7 +137,9 @@ Screens stay current without a page reload. Data belongs to **domains** named as
 
 Context menus open with the right mouse button and, on touch screens, with a 500 ms long press:
 `components/context-menu-trigger.tsx` wraps the shadcn trigger with `hooks/use-long-press-menu.ts`. Scrolling, a
-second finger, a short tap or an editable field never open it, and the lifted finger does not click the row. The
+second finger, a short tap or an editable field never open it, and the lifted finger does not click the row. While
+the finger rests, `<html data-long-press>` turns off text selection and the system callout for the whole page
+(`styles/responsive.css`), so the press opens the menu instead of selecting text, in the browser and the PWA alike. The
 architecture test rejects the bare shadcn `ContextMenuTrigger` outside that wrapper.
 
 ## Slice catalogue

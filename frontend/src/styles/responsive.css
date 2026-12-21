@@ -34,3 +34,12 @@
     max-width: calc(100vw - 2rem);
   }
 }
+
+/* Пока палец держит элемент с контекстным меню, долгое нажатие открывает меню, а не выделяет текст и не зовёт
+   системную выноску (атрибут ставит hooks/use-long-press-menu.ts). Вне слоёв и с !important: перекрывает и утилиты. */
+html[data-long-press],
+html[data-long-press] * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
