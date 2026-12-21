@@ -197,7 +197,7 @@ The UI can keep building small files client-side; the server export is the sourc
 | Method | Path | Body / query | Response |
 |---|---|---|---|
 | GET | `/v1/orders` | `?status=&q=&supplier_id=&store_id=&since=&cursor=&limit=` | `{items: OrderCard[], next_cursor, totals}` |
-| GET | `/v1/orders/events` | — | SSE of `order.status_changed` frames `{order_id, status, payment}` for the active account |
+| GET | `/v1/orders/events` | — | SSE of `order.created` and `order.status_changed` frames `{order_id, status, payment}` for the active account |
 | GET | `/v1/orders/{id}` | — | `Order` |
 | GET | `/v1/orders/{id}/events` | — | `{items: OrderEvent[]}` |
 | POST | `/v1/orders/drafts` | `{comment?}` | `Draft` |

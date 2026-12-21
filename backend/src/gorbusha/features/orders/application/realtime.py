@@ -1,9 +1,9 @@
 """Orders' live channel: account topics on Valkey and the cabinet's event stream.
 
-A status change is published to the account topics of both sides after the transaction
-commits; an open cabinet listens through `GET /v1/orders/events`. The topic only speeds
-delivery up: the database is the source of truth, so a lost frame costs a refetch, never a
-status.
+A new order and a status change are published to the account topics of both sides after
+the transaction commits; an open cabinet listens through `GET /v1/orders/events`. The topic
+only speeds delivery up: the database is the source of truth, so a lost frame costs a
+refetch, never a status.
 """
 
 import asyncio
@@ -42,7 +42,7 @@ class OrderStatusChange:
 
 
 class OrderTopics:
-    """Publishes order status frames and streams one account's frames."""
+    """Publishes order frames (created, status changed) and streams one account's frames."""
 
     def __init__(self, valkey: Redis) -> None:
         self._valkey = valkey
@@ -54,13 +54,20 @@ class OrderTopics:
 
     async def statuses_changed(self, changes: Sequence[OrderStatusChange]) -> None:
         """Send every changed order to both of its sides; a failure only loses speed."""
+        await self._publish("order.status_changed", changes)
+
+    async def created(self, orders: Sequence[OrderStatusChange]) -> None:
+        """Announce new orders to both sides: the supplier sees an order the moment it is sent."""
+        await self._publish("order.created", orders)
+
+    async def _publish(self, kind: str, changes: Sequence[OrderStatusChange]) -> None:
         if not changes:
             return
         try:
             async with self._valkey.pipeline(transaction=False) as pipeline:
                 for change in changes:
                     frame = {
-                        "type": "order.status_changed",
+                        "type": kind,
                         "order_id": str(change.order_id),
                         "status": change.status,
                         "payment": change.payment,
@@ -70,7 +77,7 @@ class OrderTopics:
                         await pipeline.publish(account_topic(org_id), payload)
                 await pipeline.execute()
         except RedisError, TimeoutError, OSError:
-            log.warning("Кадр заказа не опубликован", orders=len(changes))
+            log.warning("Кадр заказа не опубликован", kind=kind, orders=len(changes))
 
     async def stream(self, org_id: UUID) -> AsyncGenerator[dict[str, Any] | None]:
         """The account's frames; None at each heartbeat, so the edge keeps the stream open."""

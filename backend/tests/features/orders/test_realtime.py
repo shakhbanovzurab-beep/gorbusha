@@ -1,4 +1,4 @@
-"""Status changes reach both sides' live streams (orders realtime)."""
+"""New orders and status changes reach both sides' live streams (orders realtime)."""
 
 import uuid
 from collections.abc import AsyncGenerator
@@ -6,13 +6,14 @@ from typing import Any
 
 from redis.asyncio import Redis
 
+from gorbusha.features.orders.application.drafts import AddLine
 from gorbusha.features.orders.application.realtime import (
     OrderStatusChange,
     OrderTopics,
     account_topic,
 )
 from tests.features.orders.test_orders import sent_order, store_context, supplier_context
-from tests.features.orders.test_send import services
+from tests.features.orders.test_send import seed, services
 from tests.harness.database_access import DatabaseAccess
 
 
@@ -121,3 +122,31 @@ async def test_an_unwatched_account_still_publishes_without_breaking(
         await pubsub.aclose()  # type: ignore[no-untyped-call]
     assert message is not None
     assert b'"status": "delivered"' in message["data"]
+
+
+async def test_a_sent_draft_announces_each_new_order_to_both_sides(
+    db: DatabaseAccess, valkey: Redis
+) -> None:
+    store, user, offers = await seed(db)
+    supplier, product = offers[0]
+    topics = OrderTopics(valkey)
+    drafts, sender, _ = services(db, topics)
+    draft = await drafts.create(store, user)
+    added = await drafts.add_items(store, draft.id, [AddLine(supplier, product, 1)])
+    store_stream = topics.stream(store)
+    supplier_stream = topics.stream(supplier)
+    assert await _frame(store_stream) == {"type": "hello"}
+    assert await _frame(supplier_stream) == {"type": "hello"}
+    try:
+        (order,) = await sender.send(store, user, added.id)
+        expected = {
+            "type": "order.created",
+            "order_id": str(order.id),
+            "status": "sent",
+            "payment": order.payment,
+        }
+        assert await _frame(store_stream) == expected
+        assert await _frame(supplier_stream) == expected
+    finally:
+        await store_stream.aclose()
+        await supplier_stream.aclose()

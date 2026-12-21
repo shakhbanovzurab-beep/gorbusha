@@ -33,7 +33,8 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
-from gorbusha.features.orders.application.send import DraftSender
+from gorbusha.features.orders.application.realtime import OrderTopics
+from gorbusha.features.orders.application.send_live import draft_sender
 from gorbusha.features.orders.channels.agent_purchase_plan import PurchasePlanning
 from gorbusha.features.orders.channels.agent_purchase_specs import (
     PLAN,
@@ -100,13 +101,13 @@ class _Purchasing:
         self,
         transactions: Transactions,
         ports: PortDirectory,
-        parts: tuple[EventOutbox, ActionItems],
+        parts: tuple[EventOutbox, ActionItems, OrderTopics | None],
     ) -> None:
-        outbox, self._items = parts
+        outbox, self._items, topics = parts
         self._transactions = transactions
         self._ports = ports
         self._drafts = Drafts(transactions, ports)
-        self._sender = DraftSender(transactions, ports, outbox)
+        self._sender = draft_sender(transactions, ports, outbox, topics)
         self._planning = PurchasePlanning(ports)
 
     async def store(self, context: ToolContext) -> tuple[UUID, UUID] | None:
@@ -261,10 +262,14 @@ class _Purchasing:
 
 
 def purchase_tools(
-    transactions: Transactions, ports: PortDirectory, outbox: EventOutbox, items: ActionItems
+    transactions: Transactions,
+    ports: PortDirectory,
+    outbox: EventOutbox,
+    items: ActionItems,
+    topics: OrderTopics | None = None,
 ) -> tuple[ReadTool[PlanPurchase, PurchasePlan], WriteTool[Purchase, Purchased]]:
     """The bound purchase plan and purchase of Leo's `orders` toolset."""
-    purchasing = _Purchasing(transactions, ports, (outbox, items))
+    purchasing = _Purchasing(transactions, ports, (outbox, items, topics))
     return (
         ReadTool(PLAN, purchasing.plan),
         WriteTool(PURCHASE, purchasing.propose, purchasing.preview, purchasing.execute),

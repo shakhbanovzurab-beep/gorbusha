@@ -7,17 +7,18 @@ import { receiveChanges } from "@/lib/data-changes";
 import { listenStoreOrderEvents } from "../api/orders-events";
 
 const ORDER_DOMAINS = ["orders", "analytics"] as const;
+const ORDER_FRAMES = new Set(["order.created", "order.status_changed"]);
 
 /**
- * Держит живой поток заказов магазина, пока открыт экран закупок: изменение у поставщика — повод перечитать заказы,
- * счётчики и сводку на месте. После разрыва — тоже: кадры разрыва потеряны.
+ * Держит живой поток заказов магазина, пока открыта панель: новый заказ и смена статуса у поставщика — повод сразу
+ * перечитать список заказов, счётчик в сайдбаре и сводку на месте. После разрыва — тоже: кадры разрыва потеряны.
  */
 export function useStoreOrdersLive() {
   useEffect(
     () =>
       listenStoreOrderEvents(
         (frame) => {
-          if (frame.type === "order.status_changed") receiveChanges(ORDER_DOMAINS);
+          if (ORDER_FRAMES.has(frame.type)) receiveChanges(ORDER_DOMAINS);
         },
         () => receiveChanges(ORDER_DOMAINS),
       ),

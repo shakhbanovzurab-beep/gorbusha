@@ -13,7 +13,6 @@ import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from "../domain/ord
 import { matchesOrderFilter, matchesOrderQuery, type OrderFilter, sortOrderResults } from "../model/order-filters";
 import { loadOrders, moveOrder } from "../model/orders";
 import { useCommerceOrdersBulk } from "../model/use-orders-bulk";
-import { useOrdersLive } from "../model/use-orders-live";
 import { OrderSheet } from "./order-sheet";
 import { OrdersBulkBar } from "./orders-bulk-bar";
 import { OrdersBulkDialog } from "./orders-bulk-dialog";
@@ -59,7 +58,6 @@ export function OrdersScreen() {
     };
   }, []);
   useLiveData(["orders"], refresh, { intervalMs: LIVE_REFRESH_MS });
-  useOrdersLive();
 
   const visible = useMemo(
     () =>

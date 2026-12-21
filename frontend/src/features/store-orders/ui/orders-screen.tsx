@@ -19,7 +19,6 @@ import {
 } from "../domain/order";
 import { useStoreOrdersStore } from "../model/store";
 import { useStoreOrdersBulk } from "../model/use-orders-bulk";
-import { useStoreOrdersLive } from "../model/use-orders-live";
 import { OrderDraftSheet } from "./order-draft-sheet";
 import { OrderSheet } from "./order-sheet";
 import { StoreOrdersBulkBar } from "./orders-bulk-bar";
@@ -46,7 +45,6 @@ export function OrdersScreen() {
     void load().catch((error: unknown) => toast.error("Не удалось загрузить заказы", { description: String(error) }));
   }, [load]);
   useLiveData(["orders"], load, { intervalMs: LIVE_REFRESH_MS });
-  useStoreOrdersLive();
 
   const visible = useMemo(
     () =>

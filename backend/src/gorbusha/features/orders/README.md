@@ -41,10 +41,12 @@ An import overwrites `stock` but not reservations.
 
 ## Realtime
 
-After a status change commits, the slice publishes `order.status_changed` (order id, status,
-payment) to the account topics of both the store and the supplier on Valkey. Either side
-reads its account stream through `GET /v1/orders/events` (SSE, heartbeat every 20 s) and
-patches the order inline. A lost frame costs a refetch, never a status; the database stays
+After an order is created (a draft sent from the cabinet, by Leo or through the open API)
+the slice publishes `order.created`, and after a status change `order.status_changed`
+(order id, status, payment), to the account topics of both the store and the supplier on
+Valkey. Either side reads its account stream through `GET /v1/orders/events` (SSE,
+heartbeat every 20 s) for as long as its panel is open, so a new order reaches the
+supplier's order list, sidebar counter and dashboard at once. A lost frame costs a refetch, never a status; the database stays
 the source of truth, and the store's and supplier's periodic refreshes remain the fallback.
 
 ## Routes

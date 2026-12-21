@@ -124,8 +124,10 @@ Screens stay current without a page reload. Data belongs to **domains** named as
   `lib/api/live-sync-loader.ts`), outside the initial bundle and its 224 KB budget.
 - **Other tabs hear it.** The batch goes to the browser's other tabs over `BroadcastChannel`; a hidden tab keeps the
   changes and applies them when it is shown again.
-- **The server's streams feed the same path.** The orders event stream calls `receiveChanges(["orders", "analytics"])`;
-  Leo's approved actions call `refreshDomains(card.invalidates)`.
+- **The server's streams feed the same path.** The orders event stream, open for as long as the supplier or store
+  panel is, turns `order.created` and `order.status_changed` into `receiveChanges(["orders", "analytics"])`, so a new
+  order reaches the supplier's list, sidebar counter and dashboard at once; Leo's approved actions call
+  `refreshDomains(card.invalidates)`.
 - **Consumers** (`lib/resource-domains.ts`): a polling resource joins a domain with `inDomain`; a TanStack query with
   `meta: liveDomains(...)` (`lib/api/query-domains.ts`); a screen with its own state with
   `useLiveData(domains, refresh, { intervalMs? })`, which also re-reads on tab return and, for live queues, on a timer.

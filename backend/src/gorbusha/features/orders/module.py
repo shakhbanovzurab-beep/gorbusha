@@ -19,7 +19,7 @@ from gorbusha.features.orders.application.expiry import ExpireReservations
 from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.realtime import OrderTopics
-from gorbusha.features.orders.application.send import DraftSender
+from gorbusha.features.orders.application.send_live import LiveDraftSender
 from gorbusha.features.orders.channels.agent_history import HISTORY, history_tool
 from gorbusha.features.orders.channels.agent_marketplace import (
     MARKETPLACE_ORDER_TOOLS,
@@ -58,7 +58,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_orders_router(views, services.transactions, services.ports, topics),
             build_drafts_router(
                 Drafts(services.transactions, services.ports),
-                DraftSender(services.transactions, services.ports, services.outbox),
+                LiveDraftSender(services.transactions, services.ports, services.outbox, topics),
                 services.transactions,
                 services.ports,
             ),
@@ -85,7 +85,7 @@ def _agent_tools(services: CoreServices, topics: OrderTopics) -> tuple[AgentTool
     parts = (services.transactions, services.ports, services.outbox, items)
     return (
         *order_tools(*parts, topics),
-        *purchase_tools(*parts),
+        *purchase_tools(*parts, topics),
         history_tool(services.transactions, services.ports),
         *marketplace_order_tools(services.transactions),
     )

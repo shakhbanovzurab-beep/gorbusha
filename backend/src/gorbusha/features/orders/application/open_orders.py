@@ -28,7 +28,8 @@ from gorbusha.features.orders.application.open_order_rows import (
 )
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.realtime import OrderTopics
-from gorbusha.features.orders.application.send import DraftSender, OrderOrigin
+from gorbusha.features.orders.application.send import OrderOrigin
+from gorbusha.features.orders.application.send_live import draft_sender
 from gorbusha.features.orders.contracts.open import (
     OpenOrder,
     OpenOrderChange,
@@ -246,7 +247,9 @@ class OpenOrderService:
             created.id,
             [AddLine(draft.supplier_id, line.product_id, line.quantity) for line in draft.lines],
         )
-        orders = await DraftSender(self._transactions, self._ports, self._outbox).send(
+        orders = await draft_sender(
+            self._transactions, self._ports, self._outbox, self._topics
+        ).send(
             org_id,
             draft.user_id,
             added.id,

@@ -30,6 +30,7 @@ from gorbusha.features.orders.application.drafts import AddLine, Drafts
 from gorbusha.features.orders.application.orders import OrdersView
 from gorbusha.features.orders.application.realtime import OrderTopics
 from gorbusha.features.orders.application.send import DraftSender
+from gorbusha.features.orders.application.send_live import draft_sender
 from gorbusha.features.orders.channels import agent_previews as words
 from gorbusha.features.orders.channels.agent_detail import DETAIL, detail_tool
 from gorbusha.features.orders.channels.agent_models import (
@@ -378,7 +379,7 @@ def order_tools(
     orders = _Orders(
         views=OrdersView(transactions, ports, outbox, topics),
         drafts=Drafts(transactions, ports),
-        sender=DraftSender(transactions, ports, outbox),
+        sender=draft_sender(transactions, ports, outbox, topics),
         transactions=transactions,
         ports=ports,
         items=items,
