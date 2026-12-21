@@ -4,7 +4,7 @@ from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
@@ -15,6 +15,14 @@ from gorbusha.features.inventory.channels.http.access import (
     StoreAccess,
     StoreDependency,
     require_store,
+)
+from gorbusha.features.inventory.channels.http.price_list_schemas import (
+    StorePriceListDetailOut,
+    StorePriceListList,
+    StorePriceListOut,
+    StorePriceListUploadIn,
+    price_list_out,
+    price_list_product_out,
 )
 from gorbusha.features.inventory.channels.http.product_schemas import (
     BulkDeleteIn,
@@ -48,6 +56,7 @@ def build_products_router(
     router = APIRouter(prefix="/v1/store/products", tags=["inventory"])
     dependency = require_store(transactions, ports)
     _import_routes(router, imports, dependency)
+    _price_list_routes(router, imports, dependency)
     _bulk_routes(router, products, dependency)
     _product_routes(router, products, dependency)
     return router
@@ -89,6 +98,57 @@ def import_out(job: ImportJob) -> StoreImportOut:
         ],
         error=job.error,
     )
+
+
+def _price_list_routes(
+    router: APIRouter, imports: StoreProductImports, dependency: StoreDependency
+) -> None:
+    @router.get("/price-lists")
+    async def list_price_lists(
+        access: Annotated[StoreAccess, Depends(dependency)],
+    ) -> StorePriceListList:
+        """The store's uploaded price lists, newest first."""
+        found = await imports.list_price_lists(access.account_id)
+        return StorePriceListList(items=[price_list_out(item) for item in found])
+
+    @router.get("/price-lists/{price_list_id}")
+    async def read_price_list(
+        access: Annotated[StoreAccess, Depends(dependency)], price_list_id: UUID
+    ) -> StorePriceListDetailOut:
+        """One stored price list with the products it links."""
+        detail = await imports.read_price_list(access.account_id, price_list_id)
+        return StorePriceListDetailOut(
+            price_list=price_list_out(detail.price_list),
+            products=[price_list_product_out(item) for item in detail.products],
+        )
+
+    @router.post("/price-lists", status_code=HTTPStatus.ACCEPTED)
+    async def create_price_list(
+        access: Annotated[StoreAccess, Depends(dependency)], body: StorePriceListUploadIn
+    ) -> StorePriceListOut:
+        """Store an uploaded price list and queue its import."""
+        facts = await imports.create_price_list(access.account_id, access.user_id, body.upload_id)
+        return price_list_out(facts)
+
+    @router.put("/price-lists/{price_list_id}/file", status_code=HTTPStatus.ACCEPTED)
+    async def replace_price_list(
+        access: Annotated[StoreAccess, Depends(dependency)],
+        price_list_id: UUID,
+        body: StorePriceListUploadIn,
+    ) -> StorePriceListOut:
+        """Replace the price list's file and queue the replacement import."""
+        facts = await imports.replace_price_list_file(
+            access.account_id, access.user_id, price_list_id, body.upload_id
+        )
+        return price_list_out(facts)
+
+    @router.delete("/price-lists/{price_list_id}", status_code=HTTPStatus.NO_CONTENT)
+    async def delete_price_list(
+        access: Annotated[StoreAccess, Depends(dependency)], price_list_id: UUID
+    ) -> Response:
+        """Remove the price list and the manual goods no other list links."""
+        await imports.delete_price_list(access.account_id, price_list_id)
+        return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
 def _bulk_routes(router: APIRouter, products: StoreProducts, dependency: StoreDependency) -> None:

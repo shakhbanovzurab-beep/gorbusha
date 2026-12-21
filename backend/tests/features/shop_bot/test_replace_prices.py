@@ -7,7 +7,7 @@ from redis.asyncio import Redis
 
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
-from gorbusha.features.inventory.application.imports import StoreProductImports
+from gorbusha.features.inventory.application.imports import ImportOptions, StoreProductImports
 from gorbusha.features.inventory.contracts.prices import STORE_PRICE_LISTENER
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
@@ -62,7 +62,7 @@ async def test_a_replace_import_reprices_an_open_request_and_its_sale(
         sc.account,
         "price.csv",
         "Наименование,Артикул,Закупка,Цена продажи,Остаток\nPhone,A-1,800,1150,5\n".encode(),
-        replace=True,
+        ImportOptions(replace=True),
     )
     changed = await sc.orders.get(sc.account, order.id)
     assert (changed.total, changed.items[0].price) == (Decimal("1150"), Decimal("1150"))

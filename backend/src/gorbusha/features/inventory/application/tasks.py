@@ -12,7 +12,8 @@ from gorbusha.core.tasks.queues import TaskQueue
 class ImportPriceListPayload(ScopedTaskPayload):
     """The upload to read into the store's products, and the job that reports it."""
 
-    job_id: UUID
+    job_id: UUID | None = None
+    price_list_id: UUID | None = None
     object_key: str
     filename: str
     replace: bool = False

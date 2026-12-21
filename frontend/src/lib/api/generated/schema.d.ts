@@ -2628,6 +2628,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/store/products/price-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Price Lists
+         * @description The store's uploaded price lists, newest first.
+         */
+        get: operations["list_price_lists_v1_store_products_price_lists_get"];
+        put?: never;
+        /**
+         * Create Price List
+         * @description Store an uploaded price list and queue its import.
+         */
+        post: operations["create_price_list_v1_store_products_price_lists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/products/price-lists/{price_list_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Price List
+         * @description One stored price list with the products it links.
+         */
+        get: operations["read_price_list_v1_store_products_price_lists__price_list_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Price List
+         * @description Remove the price list and the manual goods no other list links.
+         */
+        delete: operations["delete_price_list_v1_store_products_price_lists__price_list_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/store/products/price-lists/{price_list_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Price List
+         * @description Replace the price list's file and queue the replacement import.
+         */
+        put: operations["replace_price_list_v1_store_products_price_lists__price_list_id__file_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/store/products/bulk": {
         parameters: {
             query?: never;
@@ -18983,6 +19051,88 @@ export interface components {
          */
         StorePeriod: "1" | "7" | "30" | "90" | "365" | "all";
         /**
+         * StorePriceListDetailOut
+         * @description One price list with the products it currently links.
+         */
+        StorePriceListDetailOut: {
+            price_list: components["schemas"]["StorePriceListOut"];
+            /** Products */
+            products: components["schemas"]["StorePriceListProductOut"][];
+        };
+        /**
+         * StorePriceListList
+         * @description The store's price lists, newest first.
+         */
+        StorePriceListList: {
+            /** Items */
+            items: components["schemas"]["StorePriceListOut"][];
+        };
+        /**
+         * StorePriceListOut
+         * @description One uploaded store price list and how far its import has got.
+         */
+        StorePriceListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** File Name */
+            file_name: string;
+            /** File Size */
+            file_size: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "processing" | "ready" | "failed";
+            /** Items Count */
+            items_count: number;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Processed At */
+            processed_at?: string | null;
+        };
+        /**
+         * StorePriceListProductOut
+         * @description One manual product linked to a store price list.
+         */
+        StorePriceListProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Purchase Price */
+            purchase_price: string | null;
+            /** Retail Price */
+            retail_price: string | null;
+            /** Stock */
+            stock: number;
+        };
+        /**
+         * StorePriceListUploadIn
+         * @description The uploaded object to store as a price list or use as its replacement.
+         */
+        StorePriceListUploadIn: {
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+        };
+        /**
          * StoreProductCategoryBulkIn
          * @description A bulk edit of every product in one category.
          */
@@ -26640,6 +26790,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreImportOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_price_lists_v1_store_products_price_lists_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePriceListList"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_price_list_v1_store_products_price_lists_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePriceListUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePriceListOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_price_list_v1_store_products_price_lists__price_list_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePriceListDetailOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_price_list_v1_store_products_price_lists__price_list_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replace_price_list_v1_store_products_price_lists__price_list_id__file_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePriceListUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorePriceListOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

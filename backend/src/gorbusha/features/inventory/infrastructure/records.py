@@ -5,6 +5,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -22,9 +23,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from gorbusha.core.db.model_base import ModelBase
 
 
-def moment(*, default_now: bool = False) -> Mapped[datetime]:
+def moment(*, default_now: bool = False, nullable: bool = False) -> Mapped[datetime]:
     return mapped_column(
-        DateTime(timezone=True), server_default=func.now() if default_now else None
+        DateTime(timezone=True),
+        server_default=func.now() if default_now else None,
+        nullable=nullable,
     )
 
 
@@ -113,4 +116,56 @@ class StoreProductCategory(ModelBase):
     updated_at: Mapped[datetime] = moment(default_now=True)
 
 
-STORE_PRODUCT_MODELS = (StoreProduct, StoreMarkup, StoreProductCategory)
+class StorePriceList(ModelBase):
+    """One uploaded store price list and how far its import has got."""
+
+    __tablename__ = "store_price_lists"
+    __table_args__ = (
+        CheckConstraint("status IN ('processing', 'ready', 'failed')", name="status_known"),
+        CheckConstraint("file_size >= 0", name="file_size_not_negative"),
+        CheckConstraint("items_count >= 0", name="items_count_not_negative"),
+        CheckConstraint("length(file_name) BETWEEN 1 AND 500", name="file_name_length"),
+        CheckConstraint("length(file_key) BETWEEN 1 AND 1024", name="file_key_length"),
+        CheckConstraint(
+            "error_code IS NULL OR length(error_code) <= 120", name="error_code_length"
+        ),
+        Index("ix_store_price_lists_org_uploaded", "org_id", "uploaded_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    org_id: Mapped[UUID] = mapped_column(Uuid)
+    file_name: Mapped[str] = mapped_column(Text)
+    file_key: Mapped[str] = mapped_column(Text)
+    file_size: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    status: Mapped[str] = mapped_column(Text, server_default="processing")
+    items_count: Mapped[int] = mapped_column(Integer, server_default="0")
+    error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    uploaded_at: Mapped[datetime] = moment(default_now=True)
+    processed_at: Mapped[datetime | None] = moment(nullable=True)
+
+
+class StorePriceListProduct(ModelBase):
+    """A manual product the store's price list brought or updated."""
+
+    __tablename__ = "store_price_list_products"
+    __table_args__ = (
+        Index("ix_store_price_list_products_org_product", "org_id", "product_id"),
+        Index("ix_store_price_list_products_org_list", "org_id", "price_list_id"),
+    )
+
+    org_id: Mapped[UUID] = mapped_column(Uuid)
+    price_list_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("store_price_lists.id", ondelete="CASCADE"), primary_key=True
+    )
+    product_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("store_products.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+STORE_PRODUCT_MODELS = (
+    StoreProduct,
+    StoreMarkup,
+    StoreProductCategory,
+    StorePriceList,
+    StorePriceListProduct,
+)

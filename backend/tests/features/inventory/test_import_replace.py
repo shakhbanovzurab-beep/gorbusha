@@ -10,7 +10,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.categories import StoreCategories
-from gorbusha.features.inventory.application.imports import StoreProductImports
+from gorbusha.features.inventory.application.imports import ImportOptions, StoreProductImports
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.contracts.prices import STORE_PRICE_LISTENER, ProductPriceChange
 from gorbusha.features.inventory.domain.products import ProductPatch
@@ -98,7 +98,7 @@ async def test_a_replace_import_replaces_manual_goods_and_keeps_existing_categor
             "Phone new,B-2,1200,1800,7,Другое\n"
             "Tablet,D-4,2000,3000,2,аксессуары\n"
         ).encode(),
-        replace=True,
+        ImportOptions(replace=True),
     )
     page = await products.list(store, AssortmentFilters())
     by_sku = {item.sku: item for item in page.items}
@@ -131,7 +131,7 @@ async def test_a_replace_import_with_no_applicable_rows_keeps_the_assortment(
         store,
         "price.csv",
         "Наименование,Артикул,Цена\nBought,A-1,1000\n".encode(),
-        replace=True,
+        ImportOptions(replace=True),
     )
     page = await products.list(store, AssortmentFilters())
 
@@ -153,7 +153,7 @@ async def test_a_replace_import_announces_a_changed_retail_price(db: DatabaseAcc
         store,
         "price.csv",
         "Наименование,Артикул,Закупка,Цена продажи\nCase,B-2,1000,1800\n".encode(),
-        replace=True,
+        ImportOptions(replace=True),
     )
 
     assert [(org, changes) for org, changes in listener.seen] == [

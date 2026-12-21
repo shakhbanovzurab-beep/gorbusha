@@ -6,7 +6,6 @@ import type { StockFilter } from "../domain/product";
 
 export type ProductOut = components["schemas"]["StoreProductOut"];
 export type ProductListOut = components["schemas"]["StoreProductList"];
-export type StoreImportOut = components["schemas"]["StoreImportOut"];
 export type StoreProductCategoryOut = components["schemas"]["StoreProductCategoryOut"];
 export type StoreProductCategoryList = components["schemas"]["StoreProductCategoryList"];
 
@@ -94,24 +93,6 @@ export async function createManualProduct(body: {
   stock: number;
 }): Promise<ProductOut> {
   return dataOf(apiClient.POST("/v1/store/products", { headers: STORE, body }));
-}
-
-export async function importProducts(uploadId: string, replace = false): Promise<StoreImportOut> {
-  return dataOf(
-    apiClient.POST("/v1/store/products/import", {
-      headers: STORE,
-      body: { upload_id: uploadId, replace },
-    }),
-  );
-}
-
-export async function importStatus(jobId: string): Promise<StoreImportOut> {
-  return dataOf(
-    apiClient.GET("/v1/store/products/imports/{job_id}", {
-      headers: STORE,
-      params: { path: { job_id: jobId } },
-    }),
-  );
 }
 
 export interface BulkRefOut {

@@ -109,10 +109,15 @@ supplier never sees a store's assortment.
 ## Price-list import
 
 A store's price list is read by the catalogue's intake (`PRICE_LIST_READER`, ADR 0096) in a
-background task on the bulk queue (`inventory.import_price_list`): `POST /v1/store/products/import`
-answers a job, `GET /v1/store/products/imports/{job_id}` its state, kept a day in Valkey. Rows are
-upserted by SKU; a row without one gets a stable `AUTO-…` SKU from its name. With `replace: true`
-the import replaces the store's manual goods: goods the new list does not name are removed, matched
-goods keep their existing category, the category tree stays intact, and every changed price reaches
-the bound listener so open Telegram requests and their pending sales are repriced. A replace import
-that applies no rows removes nothing.
+background task on the bulk queue (`inventory.import_price_list`). Stored price lists live in
+`store_price_lists`: `GET /v1/store/products/price-lists` lists them newest first,
+`POST /v1/store/products/price-lists` stores an upload and queues its import, `PUT
+/v1/store/products/price-lists/{price_list_id}/file` replaces its file, `GET
+/v1/store/products/price-lists/{price_list_id}` opens its linked goods, and `DELETE
+/v1/store/products/price-lists/{price_list_id}` removes it. `store_price_list_products` links each
+list to the manual goods it brought or updated. Replacing or deleting a list removes only goods no
+other list links; matched goods keep their existing category, the category tree stays intact, and
+every changed price reaches the bound listener so open Telegram requests and their pending sales are
+repriced. A replace import that applies no rows removes nothing. Rows are upserted by SKU; a row
+without one gets a stable `AUTO-…` SKU from its name. The legacy `POST /v1/store/products/import`
+still answers a job at `GET /v1/store/products/imports/{job_id}`, kept a day in Valkey.
