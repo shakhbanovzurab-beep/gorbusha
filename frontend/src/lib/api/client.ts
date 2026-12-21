@@ -1,8 +1,6 @@
 import createClient, { type Client, type Middleware } from "openapi-fetch";
 
-import { announceChanges } from "@/lib/data-changes";
-
-import { changedDomains } from "./changed-domains";
+import { announceWrite } from "./announce-write";
 import { apiErrorOf } from "./errors";
 import type { paths } from "./generated/schema";
 import { interfaceLanguage } from "./interface-language";
@@ -21,7 +19,7 @@ const interfaceLanguageHeader: Middleware = {
 // Успешная запись сообщает, какие домены данных она изменила: другие экраны и вкладки перечитают их на месте.
 const dataChanges: Middleware = {
   onResponse({ request, response }) {
-    if (response.ok) announceChanges(changedDomains(request.method, new URL(request.url).pathname));
+    if (response.ok) announceWrite(request.method, new URL(request.url).pathname);
     return undefined;
   },
 };

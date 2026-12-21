@@ -120,6 +120,8 @@ Screens stay current without a page reload. Data belongs to **domains** named as
 - **A write announces its domains.** Both API clients pass every successful write through
   `lib/api/changed-domains.ts` (write path → domains; searches through POST, exports and frequent service writes such
   as draft autosave stay quiet) into `lib/data-changes.ts`. Changes of one burst fold into one batch (200 ms).
+  These modules load on the first write and after the first render (`lib/api/announce-write.ts`,
+  `lib/api/live-sync-loader.ts`), outside the initial bundle and its 224 KB budget.
 - **Other tabs hear it.** The batch goes to the browser's other tabs over `BroadcastChannel`; a hidden tab keeps the
   changes and applies them when it is shown again.
 - **The server's streams feed the same path.** The orders event stream calls `receiveChanges(["orders", "analytics"])`;
