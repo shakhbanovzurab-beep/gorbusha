@@ -48,5 +48,10 @@
       "ordered": "Genummerde lijst",
       "bullet": "Lijst met opsommingstekens"
     }
+  },
+  "phone": {
+    "country": "Landcode: {country}",
+    "countrySearch": "Zoek land of landcode",
+    "countryNoMatch": "Geen land gevonden"
   }
 }

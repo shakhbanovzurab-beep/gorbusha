@@ -48,5 +48,10 @@
       "ordered": "Nummerierte Liste",
       "bullet": "Aufzählung"
     }
+  },
+  "phone": {
+    "country": "Ländervorwahl: {country}",
+    "countrySearch": "Land oder Vorwahl suchen",
+    "countryNoMatch": "Kein solches Land"
   }
 }

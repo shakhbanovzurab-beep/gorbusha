@@ -48,5 +48,10 @@
       "ordered": "नंबर वाली सूची",
       "bullet": "बुलेट वाली सूची"
     }
+  },
+  "phone": {
+    "country": "देश कोड: {country}",
+    "countrySearch": "देश या कोड खोजें",
+    "countryNoMatch": "ऐसा कोई देश नहीं"
   }
 }

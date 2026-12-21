@@ -48,5 +48,10 @@
       "ordered": "Danh sách đánh số",
       "bullet": "Danh sách dấu đầu dòng"
     }
+  },
+  "phone": {
+    "country": "Mã quốc gia: {country}",
+    "countrySearch": "Tìm quốc gia hoặc mã",
+    "countryNoMatch": "Không có quốc gia phù hợp"
   }
 }

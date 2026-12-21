@@ -48,5 +48,10 @@
       "ordered": "Liste numérotée",
       "bullet": "Liste à puces"
     }
+  },
+  "phone": {
+    "country": "Indicatif du pays : {country}",
+    "countrySearch": "Rechercher un pays ou un indicatif",
+    "countryNoMatch": "Aucun pays correspondant"
   }
 }

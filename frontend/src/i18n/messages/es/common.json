@@ -48,5 +48,10 @@
       "ordered": "Lista numerada",
       "bullet": "Lista con viñetas"
     }
+  },
+  "phone": {
+    "country": "Prefijo del país: {country}",
+    "countrySearch": "Buscar país o prefijo",
+    "countryNoMatch": "No hay ningún país así"
   }
 }

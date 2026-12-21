@@ -48,5 +48,10 @@
       "ordered": "Elenco numerato",
       "bullet": "Elenco puntato"
     }
+  },
+  "phone": {
+    "country": "Prefisso del paese: {country}",
+    "countrySearch": "Cerca paese o prefisso",
+    "countryNoMatch": "Nessun paese corrispondente"
   }
 }

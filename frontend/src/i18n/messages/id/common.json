@@ -48,5 +48,10 @@
       "ordered": "Daftar bernomor",
       "bullet": "Daftar berbutir"
     }
+  },
+  "phone": {
+    "country": "Kode negara: {country}",
+    "countrySearch": "Cari negara atau kode",
+    "countryNoMatch": "Negara tidak ditemukan"
   }
 }

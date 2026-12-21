@@ -48,5 +48,10 @@
       "ordered": "番号付きリスト",
       "bullet": "箇条書きリスト"
     }
+  },
+  "phone": {
+    "country": "国番号：{country}",
+    "countrySearch": "国または国番号を検索",
+    "countryNoMatch": "該当する国がありません"
   }
 }

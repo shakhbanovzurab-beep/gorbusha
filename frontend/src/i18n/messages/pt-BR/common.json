@@ -48,5 +48,10 @@
       "ordered": "Lista numerada",
       "bullet": "Lista com marcadores"
     }
+  },
+  "phone": {
+    "country": "Código do país: {country}",
+    "countrySearch": "Buscar país ou código",
+    "countryNoMatch": "Nenhum país encontrado"
   }
 }

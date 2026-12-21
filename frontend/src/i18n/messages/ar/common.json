@@ -48,5 +48,10 @@
       "ordered": "قائمة مرقمة",
       "bullet": "قائمة نقطية"
     }
+  },
+  "phone": {
+    "country": "رمز الدولة: {country}",
+    "countrySearch": "بحث عن دولة أو رمز",
+    "countryNoMatch": "لا توجد دولة مطابقة"
   }
 }

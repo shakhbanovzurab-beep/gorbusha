@@ -48,5 +48,10 @@
       "ordered": "Numaralı liste",
       "bullet": "Madde işaretli liste"
     }
+  },
+  "phone": {
+    "country": "Ülke kodu: {country}",
+    "countrySearch": "Ülke veya kod ara",
+    "countryNoMatch": "Böyle bir ülke yok"
   }
 }

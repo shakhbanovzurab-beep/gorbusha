@@ -48,5 +48,10 @@
       "ordered": "Numbered list",
       "bullet": "Bulleted list"
     }
+  },
+  "phone": {
+    "country": "Country code: {country}",
+    "countrySearch": "Search country or code",
+    "countryNoMatch": "No such country"
   }
 }
