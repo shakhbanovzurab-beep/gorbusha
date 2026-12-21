@@ -169,4 +169,5 @@ def _product(item: AssortmentItem) -> StorefrontProduct:
         price=item.retail_price or Decimal("0"),
         stock=item.stock,
         cost=item.purchase_price or Decimal("0"),
+        country=item.country,
     )

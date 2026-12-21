@@ -79,9 +79,11 @@ commands keep working.
   the stock shown in `/store/my-products`, the button shows «Доступно N шт.» for half a
   second and the quantity is capped; the basket and checkout recheck live stock before the
   request is placed.
-- A card names the model line, storage and colour; the offer's countries are shown as
-  flags and codes (`Страны: 🇯🇵 JP, 🇮🇳 IN`). Country buttons open the chosen country's
-  best in-stock offer, and «В корзину» then takes that country's price and stock.
+- A card names the model line, storage, colour and country: the country flag follows the
+  product name, and the country line names the flag and Russian country (`Страна: 🇦🇪 ОАЭ`);
+  the offer's countries are shown as flags and names (`Страны: 🇯🇵 Япония, 🇮🇳 Индия`).
+  Country buttons open the chosen country's best in-stock offer, and «В корзину» then takes
+  that country's price and stock. A store's product carries the country saved on its row.
 - A buyer keeps goods in **favorites**: the card toggles «В избранное» / «В избранном»,
   the list opens from the menu, and a favorite opens as the same card, where it can go to
   the basket. The row is a snapshot (ref, SKU, name, price, currency), so a vanished good

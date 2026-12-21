@@ -19,6 +19,7 @@ class StorefrontProduct:
     price: Decimal
     stock: int
     cost: Decimal = Decimal("0")
+    country: str = ""
 
 
 @dataclass(frozen=True, slots=True)

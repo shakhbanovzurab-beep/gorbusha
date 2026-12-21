@@ -255,6 +255,7 @@ def _storefront(item: StorefrontProduct) -> ShopProduct:
         model="" if details.model == "Другое" else details.model,
         storage=details.storage,
         color=details.color,
+        country=item.country,
         cost=item.cost,
     )
 

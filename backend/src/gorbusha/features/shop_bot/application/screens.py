@@ -6,8 +6,10 @@ from typing import Final
 from gorbusha.features.shop_bot.application.ai_text import telegram_text
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.orders import OrderFacts
+from gorbusha.features.shop_bot.application.product_card import card_lines, card_rows
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
 from gorbusha.features.shop_bot.contracts.bot import BotButton, BotKeyboard
+from gorbusha.features.shop_bot.domain.countries import country_flag as _domain_country_flag
 from gorbusha.features.shop_bot.domain.shop import (
     money,
     status_label,
@@ -85,10 +87,7 @@ def catalog_page(  # noqa: PLR0913 — the screen names every switch of the cata
 
 def country_flag(code: str) -> str:
     """The regional-indicator flag of a two-letter code; an empty string otherwise."""
-    value = code.strip().upper()
-    if len(value) != 2 or not value.isalpha():
-        return ""
-    return "".join(chr(0x1F1E6 + ord(letter) - ord("A")) for letter in value)
+    return _domain_country_flag(code)
 
 
 def product_card(  # noqa: PLR0913 — the card display switches
@@ -100,8 +99,8 @@ def product_card(  # noqa: PLR0913 — the card display switches
     selected_country: str | None = None,
     back: str = "catalog",
 ) -> tuple[str, BotKeyboard]:
-    lines = _card_lines(product, selected_country)
-    rows = _card_rows(
+    lines = card_lines(product, selected_country)
+    rows = card_rows(
         product,
         favorite=favorite,
         added=added,
@@ -110,69 +109,6 @@ def product_card(  # noqa: PLR0913 — the card display switches
         back=back,
     )
     return "\n".join(lines), tuple(tuple(row) for row in rows)
-
-
-def _card_lines(product: ShopProduct, selected_country: str | None) -> list[str]:
-    lines = [f"<b>{escape(product.name)}</b>"]
-    if product.brand:
-        lines.append(escape(product.brand))
-    if product.model:
-        lines.append(f"Модель: {escape(product.model)}")
-    if product.storage:
-        lines.append(f"Память: {escape(product.storage)}")
-    if product.color:
-        lines.append(f"Цвет: {escape(product.color)}")
-    if selected_country:
-        lines.append(f"Страна: {country_flag(selected_country)} {escape(selected_country)}")
-    elif product.countries:
-        flags = ", ".join(f"{country_flag(code)} {escape(code)}" for code in product.countries)
-        lines.append(f"Страны: {flags}")
-    elif product.country:
-        lines.append(f"Страна: {country_flag(product.country)} {escape(product.country)}")
-    if product.sku:
-        lines.append(f"Артикул: <code>{escape(product.sku)}</code>")
-    lines.append(f"Цена: <b>{money(product.price)} ₽</b>")
-    lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
-    return lines
-
-
-def _card_rows(  # noqa: PLR0913 — the card display switches
-    product: ShopProduct,
-    *,
-    favorite: bool,
-    added: bool,
-    add_notice: str | None,
-    selected_country: str | None,
-    back: str,
-) -> list[list[BotButton]]:
-    rows: list[list[BotButton]] = []
-    if len(product.countries) > 1:
-        rows.append(
-            [
-                BotButton(
-                    f"{country_flag(code)} {escape(code)}",
-                    data=f"co:{product.ref}:{code}",
-                )
-                for code in product.countries
-            ]
-        )
-    if product.stock > 0 or add_notice:
-        suffix = f":{selected_country}" if selected_country else ""
-        label = add_notice or ("Добавлено" if added else "В корзину")
-        rows.append(
-            [
-                BotButton(
-                    label,
-                    data="noop" if added or add_notice else f"add:{product.ref}{suffix}",
-                )
-            ]
-        )
-    if favorite:
-        rows.append([BotButton("В избранном", data=f"fav:-:{product.ref}")])
-    else:
-        rows.append([BotButton("В избранное", data=f"fav:+:{product.ref}")])
-    rows.append([BotButton("← Назад", data=back)])
-    return rows
 
 
 def favorites(products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:

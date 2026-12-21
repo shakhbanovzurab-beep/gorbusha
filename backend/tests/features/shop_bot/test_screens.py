@@ -3,7 +3,8 @@
 from dataclasses import replace
 from decimal import Decimal
 
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.inventory.contracts.assortment import StorefrontProduct
+from gorbusha.features.shop_bot.application.catalog import ShopProduct, _storefront
 from gorbusha.features.shop_bot.application.families import details_of, family_of
 from gorbusha.features.shop_bot.application.menu_screens import main_menu
 from gorbusha.features.shop_bot.application.screens import (
@@ -28,6 +29,7 @@ PRODUCT = ShopProduct(
     model="iPhone 18 Pro",
     storage="512 Гб",
     color="Silver",
+    country="JP",
     countries=("JP", "IN"),
 )
 SETTINGS = SettingsFacts(
@@ -105,14 +107,58 @@ def test_a_country_flag_and_the_card_render_from_the_product() -> None:
     assert country_flag("") == ""
 
     text, keyboard = product_card(PRODUCT)
-    assert "Страны: 🇯🇵 JP, 🇮🇳 IN" in text
+    assert text.splitlines()[0] == "<b>iPhone 18 Pro 512Gb Silver 🇯🇵</b>"
+    assert "Страны: 🇯🇵 Япония, 🇮🇳 Индия" in text
     assert [button.data for button in keyboard[0]] == ["co:p4:JP", "co:p4:IN"]
     assert keyboard[1][0].data == "add:p4"
 
-    selected, selected_keyboard = product_card(PRODUCT, selected_country="JP")
-    assert "Страна: 🇯🇵 JP" in selected
+    selected, selected_keyboard = product_card(PRODUCT, selected_country="IN")
+    assert selected.splitlines()[0] == "<b>iPhone 18 Pro 512Gb Silver 🇮🇳</b>"
+    assert "Страна: 🇮🇳 Индия" in selected
     assert [button.data for button in selected_keyboard[0]] == ["co:p4:JP", "co:p4:IN"]
-    assert selected_keyboard[1][0].data == "add:p4:JP"
+    assert selected_keyboard[1][0].data == "add:p4:IN"
+
+
+def test_a_store_product_card_names_the_country_after_its_name_and_in_its_field() -> None:
+    product = ShopProduct(
+        "p9",
+        "Apple iPad 11 A16 128Gb Blue Wi-Fi",
+        "MD4A4 AB/A",
+        "",
+        "phones",
+        Decimal("43155"),
+        5,
+        "RUB",
+        model="iPad",
+        storage="128 Гб",
+        color="Blue",
+        country="ОАЭ",
+    )
+
+    text, _ = product_card(product)
+    lines = text.splitlines()
+    assert lines[0] == "<b>Apple iPad 11 A16 128Gb Blue Wi-Fi 🇦🇪</b>"
+    assert lines == [
+        "<b>Apple iPad 11 A16 128Gb Blue Wi-Fi 🇦🇪</b>",
+        "Модель: iPad",
+        "Память: 128 Гб",
+        "Цвет: Blue",
+        "Страна: 🇦🇪 ОАЭ",
+        "Артикул: <code>MD4A4 AB/A</code>",
+        "Цена: <b>43 155 ₽</b>",
+        "В наличии",
+    ]
+    code_card, _ = product_card(replace(product, country="AE"))
+    assert code_card.splitlines()[0] == "<b>Apple iPad 11 A16 128Gb Blue Wi-Fi 🇦🇪</b>"
+    assert "Страна: 🇦🇪 ОАЭ" in code_card
+
+
+def test_the_showcase_keeps_the_store_product_country() -> None:
+    item = StorefrontProduct(
+        "p9", "MD4A4 AB/A", "Apple iPad 11", "phones", Decimal("43155"), 5, Decimal("30000"), "ОАЭ"
+    )
+
+    assert _storefront(item).country == "ОАЭ"
 
 
 def test_a_product_card_marks_added_or_the_available_stock() -> None:

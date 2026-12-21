@@ -29,6 +29,7 @@ async def test_the_storefront_uses_platform_categories_and_hides_supplier_names(
             sku="M-1",
             name="Case",
             category="Аксессуары",
+            country="ОАЭ",
             purchase_price=Decimal("200"),
             retail_price=Decimal("500"),
             stock=2,
@@ -48,6 +49,7 @@ async def test_the_storefront_uses_platform_categories_and_hides_supplier_names(
     assert phones.items[0].cost == Decimal("1000")
     assert not hasattr(phones.items[0], "supplier_name")
     assert [item.name for item in cases.items] == ["Case"]
+    assert cases.items[0].country == "ОАЭ"
     assert {item.name for item in all_products} == {"Phone", "Case"}
     assert by_supplier.items == ()
     assert [item.name for item in by_name.items] == ["Phone"]
