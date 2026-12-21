@@ -6,7 +6,11 @@ from typing import Final
 from gorbusha.features.shop_bot.application.ai_text import telegram_text
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.orders import OrderFacts
-from gorbusha.features.shop_bot.application.product_card import card_lines, card_rows
+from gorbusha.features.shop_bot.application.product_card import (
+    card_lines,
+    card_rows,
+    product_button_label,
+)
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
 from gorbusha.features.shop_bot.contracts.bot import BotButton, BotKeyboard
 from gorbusha.features.shop_bot.domain.countries import country_flag as _domain_country_flag
@@ -62,9 +66,9 @@ def catalog_page(  # noqa: PLR0913 — the screen names every switch of the cata
                 BotButton("Цена ↑", data="sort:asc"),
             ]
         )
-    for product in products:
-        label = f"{product.name} — {money(product.price)} ₽"
-        rows.append([BotButton(label[:64], data=f"p:{product.ref}")])
+    rows.extend(
+        [BotButton(product_button_label(product), data=f"p:{product.ref}")] for product in products
+    )
     navigation: list[BotButton] = []
     if all_products:
         navigation.append(BotButton("← Назад", data="prev"))
@@ -120,9 +124,7 @@ def favorites(products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
     rows.extend(
         [
             [
-                BotButton(
-                    f"{product.name} — {money(product.price)} ₽"[:64], data=f"p:{product.ref}"
-                ),
+                BotButton(product_button_label(product), data=f"p:{product.ref}"),
                 BotButton("×", data=f"fav:-:{product.ref}"),
             ]
             for product in products
@@ -169,10 +171,7 @@ def ai_consent() -> tuple[str, BotKeyboard]:
 
 
 def ai_answer(answer: str, products: tuple[ShopProduct, ...]) -> tuple[str, BotKeyboard]:
-    rows = [
-        [BotButton(f"{item.name} — {money(item.price)} ₽"[:64], data=f"p:{item.ref}")]
-        for item in products[:5]
-    ]
+    rows = [[BotButton(product_button_label(item), data=f"p:{item.ref}")] for item in products[:5]]
     rows.append([BotButton("Корзина", data="cart"), BACK])
     return telegram_text(answer), tuple(tuple(row) for row in rows)
 

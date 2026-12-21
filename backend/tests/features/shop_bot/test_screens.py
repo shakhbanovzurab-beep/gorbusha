@@ -107,16 +107,19 @@ def test_a_country_flag_and_the_card_render_from_the_product() -> None:
     assert country_flag("") == ""
 
     text, keyboard = product_card(PRODUCT)
-    assert text.splitlines()[0] == "<b>iPhone 18 Pro 512Gb Silver 🇯🇵</b>"
+    assert text.splitlines()[0] == "<b>iPhone 18 Pro 512Gb Silver</b>"
     assert "Страны: 🇯🇵 Япония, 🇮🇳 Индия" in text
     assert [button.data for button in keyboard[0]] == ["co:p4:JP", "co:p4:IN"]
     assert keyboard[1][0].data == "add:p4"
 
     selected, selected_keyboard = product_card(PRODUCT, selected_country="IN")
-    assert selected.splitlines()[0] == "<b>iPhone 18 Pro 512Gb Silver 🇮🇳</b>"
+    assert selected.splitlines()[0] == "<b>iPhone 18 Pro 512Gb Silver</b>"
     assert "Страна: 🇮🇳 Индия" in selected
     assert [button.data for button in selected_keyboard[0]] == ["co:p4:JP", "co:p4:IN"]
     assert selected_keyboard[1][0].data == "add:p4:IN"
+
+    _, catalog_keyboard = catalog_page("iPhone 18 Pro", (PRODUCT,), has_next=False)
+    assert "iPhone 18 Pro 512Gb Silver 🇯🇵 — 133 450 ₽" in _labels(catalog_keyboard)
 
 
 def test_a_store_product_card_names_the_country_after_its_name_and_in_its_field() -> None:
@@ -137,9 +140,8 @@ def test_a_store_product_card_names_the_country_after_its_name_and_in_its_field(
 
     text, _ = product_card(product)
     lines = text.splitlines()
-    assert lines[0] == "<b>Apple iPad 11 A16 128Gb Blue Wi-Fi 🇦🇪</b>"
     assert lines == [
-        "<b>Apple iPad 11 A16 128Gb Blue Wi-Fi 🇦🇪</b>",
+        "<b>Apple iPad 11 A16 128Gb Blue Wi-Fi</b>",
         "Модель: iPad",
         "Память: 128 Гб",
         "Цвет: Blue",
@@ -148,8 +150,10 @@ def test_a_store_product_card_names_the_country_after_its_name_and_in_its_field(
         "Цена: <b>43 155 ₽</b>",
         "В наличии",
     ]
+    _, catalog_keyboard = catalog_page("Apple iPad", (product,), has_next=False)
+    assert "Apple iPad 11 A16 128Gb Blue Wi-Fi 🇦🇪 — 43 155 ₽" in _labels(catalog_keyboard)
     code_card, _ = product_card(replace(product, country="AE"))
-    assert code_card.splitlines()[0] == "<b>Apple iPad 11 A16 128Gb Blue Wi-Fi 🇦🇪</b>"
+    assert code_card.splitlines()[0] == "<b>Apple iPad 11 A16 128Gb Blue Wi-Fi</b>"
     assert "Страна: 🇦🇪 ОАЭ" in code_card
 
 

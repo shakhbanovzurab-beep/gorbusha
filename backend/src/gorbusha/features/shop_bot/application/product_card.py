@@ -8,12 +8,24 @@ from gorbusha.features.shop_bot.domain.countries import country_code, country_fl
 from gorbusha.features.shop_bot.domain.shop import money
 
 
-def card_lines(product: ShopProduct, selected_country: str | None) -> list[str]:
-    current = selected_country or product.country
+def product_button_label(product: ShopProduct, *, limit: int = 64) -> str:
+    """The product button label: its name with a country flag and price within Telegram's limit."""
+    current = product.country
     if not current and len(product.countries) == 1:
         current = product.countries[0]
     flag = country_flag(country_code(current))
-    lines = [f"<b>{escape(product.name)}{f' {flag}' if flag else ''}</b>"]
+    tail = f" {flag}" if flag else ""
+    suffix = f" — {money(product.price)} ₽"
+    room = limit - len(suffix) - len(tail)
+    name = product.name
+    if room > 0 and len(name) > room:
+        name = f"{name[: room - 1]}…"
+    label = f"{name}{tail}{suffix}"
+    return label if len(label) <= limit else label[:limit]
+
+
+def card_lines(product: ShopProduct, selected_country: str | None) -> list[str]:
+    lines = [f"<b>{escape(product.name)}</b>"]
     if product.brand:
         lines.append(escape(product.brand))
     if product.model:

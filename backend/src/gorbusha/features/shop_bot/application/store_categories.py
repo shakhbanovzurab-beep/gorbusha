@@ -6,8 +6,8 @@ from uuid import UUID
 
 from gorbusha.features.inventory.contracts.assortment import StorefrontCategory
 from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.application.product_card import product_button_label
 from gorbusha.features.shop_bot.contracts.bot import BotButton, BotKeyboard
-from gorbusha.features.shop_bot.domain.shop import money
 
 
 def find_category(
@@ -91,9 +91,9 @@ def _leaf_rows(products: tuple[ShopProduct, ...], *, has_next: bool) -> list[lis
     rows: list[list[BotButton]] = []
     if products:
         rows.append([BotButton("Цена ↓", data="sort:desc"), BotButton("Цена ↑", data="sort:asc")])
-    for product in products:
-        label = f"{product.name} — {money(product.price)} ₽"[:64]
-        rows.append([BotButton(label, data=f"p:{product.ref}")])
+    rows.extend(
+        [BotButton(product_button_label(product), data=f"p:{product.ref}")] for product in products
+    )
     if has_next:
         rows.append([BotButton("Ещё →", data="next")])
     return rows
