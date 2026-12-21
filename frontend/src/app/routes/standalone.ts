@@ -42,6 +42,8 @@ export const standaloneRoutes: RouteObject[] = [
   { path: "/app/live/:token", ...page(() => import("../pages/standalone/live")) },
   // Публичная ссылка на файл: пароль, если он задан, проверяется на странице (файлы FL-D9).
   { path: "/app/share/:token", ...page(() => import("../pages/standalone/share")) },
+  // Истёкшая или неизвестная ссылка на накладную: сервер ведёт сюда вместо PDF (ADR 0111).
+  { path: "/app/invoice-unavailable", ...page(() => import("../pages/standalone/invoice-unavailable")) },
   { path: "/unauthorized", ...page(() => import("../pages/standalone/unauthorized")) },
   // Вход в админку — по адресу из сборки (ADR 0049); без него маршрута нет.
   ...(ADMIN_LOGIN_PATH

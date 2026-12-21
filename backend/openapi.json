@@ -10142,6 +10142,82 @@
         }
       }
     },
+    "/v1/orders/{order_id}/invoice/link": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Order Invoice Link",
+        "description": "Publish the order invoice PDF behind a link that lives three days.",
+        "operationId": "order_invoice_link_v1_orders__order_id__invoice_link_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceLinkOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orders": {
       "get": {
         "tags": [
@@ -11807,6 +11883,82 @@
         }
       }
     },
+    "/v1/sales/{sale_id}/invoice/link": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Sale Invoice Link",
+        "description": "Publish the sale invoice PDF behind a link that lives three days.",
+        "operationId": "sale_invoice_link_v1_sales__sale_id__invoice_link_post",
+        "parameters": [
+          {
+            "name": "sale_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sale Id"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceLinkOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sales/manual": {
       "post": {
         "tags": [
@@ -12336,6 +12488,50 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/invoices/{token}": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Open Invoice",
+        "description": "The invoice PDF behind a shared link, inline in the browser.",
+        "operationId": "open_invoice_v1_invoices__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 128,
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "303": {
+            "description": "The link is unknown or expired."
           }
         }
       }
@@ -50828,6 +51024,26 @@
         ],
         "title": "InvalidField",
         "description": "Where a request failed validation and why; the submitted value is never echoed."
+      },
+      "InvoiceLinkOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "InvoiceLinkOut",
+        "description": "A link anyone may open until `expires_at`."
       },
       "JiraAvailableOut": {
         "properties": {

@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 
-import { PdfOpenMenuItem } from "@/components/pdf-open-button";
+import { PdfCopyLinkMenuItem, PdfOpenMenuItem } from "@/components/pdf-open-button";
 import { RowContextMenu } from "@/components/row-context-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -73,11 +73,18 @@ export function SalesTable({
               onDelete={() => onDelete(sale)}
               deleteLabel="Удалить продажу"
               actions={
-                <PdfOpenMenuItem
-                  load={() => loadSaleInvoice(sale.id)}
-                  label="Накладная PDF"
-                  errorMessage="Не удалось открыть накладную"
-                />
+                <>
+                  <PdfOpenMenuItem
+                    load={() => loadSaleInvoice(sale.id)}
+                    label="Накладная PDF"
+                    errorMessage="Не удалось открыть накладную"
+                  />
+                  <PdfCopyLinkMenuItem
+                    load={() => loadSaleInvoice(sale.id)}
+                    label="Скопировать ссылку на накладную"
+                    errorMessage="Не удалось скопировать ссылку"
+                  />
+                </>
               }
             >
               <TableRow

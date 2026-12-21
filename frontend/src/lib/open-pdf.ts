@@ -1,14 +1,17 @@
-/** Opens a freshly requested PDF in a new browser tab instead of downloading it. */
-export async function openPdfInNewTab(load: () => Promise<Blob>): Promise<void> {
+/** Ссылка на документ, которую можно открыть и переслать до `expires_at`. */
+export type SharedDocumentLink = { url: string; expires_at: string };
+
+/**
+ * Открывает документ по его постоянной ссылке в новой вкладке. Вкладка открывается сразу, в жесте
+ * пользователя, а адрес ставится, когда сервер выдал ссылку: иначе браузер заблокирует всплывающее окно.
+ */
+export async function openLinkInNewTab(load: () => Promise<SharedDocumentLink>): Promise<void> {
   const tab = window.open("", "_blank");
   if (!tab) throw new Error("popup_blocked");
   tab.opener = null;
   try {
-    const blob = await load();
-    const file = blob.type === "application/pdf" ? blob : new Blob([blob], { type: "application/pdf" });
-    const url = URL.createObjectURL(file);
-    tab.location.replace(url);
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    const link = await load();
+    tab.location.replace(link.url);
   } catch (error) {
     tab.close();
     throw error;

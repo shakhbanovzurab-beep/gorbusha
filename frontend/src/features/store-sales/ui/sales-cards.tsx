@@ -90,6 +90,7 @@ export function SalesCards({ sales, selected, onOpen, onDelete, onToggle, onTogg
                 pdf={{
                   load: () => loadSaleInvoice(sale.id),
                   label: "Накладная PDF",
+                  copyLabel: "Скопировать ссылку на накладную",
                   errorMessage: "Не удалось открыть накладную",
                 }}
                 deleteLabel="Удалить продажу"

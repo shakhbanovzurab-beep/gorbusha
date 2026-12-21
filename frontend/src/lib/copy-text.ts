@@ -27,3 +27,17 @@ export async function copyText(original: string) {
   textarea.remove();
   if (!copied) throw new Error("Copy command failed");
 }
+
+/**
+ * Скопировать текст, который ещё не готов (например, ссылку, которую выдаёт сервер). Safari разрешает запись
+ * в буфер только в жесте пользователя, поэтому запись начинается сразу, а текст подставляется, когда придёт.
+ */
+export async function copyTextWhenReady(pending: Promise<string>): Promise<void> {
+  const clipboard = window.isSecureContext ? navigator.clipboard : undefined;
+  if (clipboard && typeof ClipboardItem === "function" && typeof clipboard.write === "function") {
+    const blob = pending.then((text) => new Blob([transform ? transform(text) : text], { type: "text/plain" }));
+    await clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+    return;
+  }
+  await copyText(await pending);
+}

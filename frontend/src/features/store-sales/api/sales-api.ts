@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
+import type { SharedDocumentLink } from "@/lib/open-pdf";
 
 import type { SalePeriod, SaleStatus } from "../domain/sale";
 
@@ -32,12 +33,12 @@ export async function createManualSale(body: {
   );
 }
 
-export async function saleInvoicePdf(saleId: string): Promise<Blob> {
-  return dataOf<Blob>(
-    apiClient.GET("/v1/sales/{sale_id}/invoice", {
+/** Ссылка на снимок накладной продажи, которую можно открыть и переслать 3 дня. */
+export async function saleInvoiceLink(saleId: string): Promise<SharedDocumentLink> {
+  return dataOf(
+    apiClient.POST("/v1/sales/{sale_id}/invoice/link", {
       headers: STORE,
       params: { path: { sale_id: saleId } },
-      parseAs: "blob",
     }),
   );
 }

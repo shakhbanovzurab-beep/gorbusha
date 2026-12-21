@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 
 import { AccountAvatar } from "@/components/account-avatar";
 import { OrdersTableHeader } from "@/components/orders-table-header";
-import { PdfOpenMenuItem } from "@/components/pdf-open-button";
+import { PdfCopyLinkMenuItem, PdfOpenMenuItem } from "@/components/pdf-open-button";
 import { RowContextMenu } from "@/components/row-context-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -67,11 +67,18 @@ export function OrdersTable({
               onDelete={() => onDelete(order)}
               deleteLabel="Удалить заказ"
               actions={
-                <PdfOpenMenuItem
-                  load={() => loadOrderInvoice(order.id)}
-                  label="Накладная PDF"
-                  errorMessage="Не удалось открыть накладную"
-                />
+                <>
+                  <PdfOpenMenuItem
+                    load={() => loadOrderInvoice(order.id)}
+                    label="Накладная PDF"
+                    errorMessage="Не удалось открыть накладную"
+                  />
+                  <PdfCopyLinkMenuItem
+                    load={() => loadOrderInvoice(order.id)}
+                    label="Скопировать ссылку на накладную"
+                    errorMessage="Не удалось скопировать ссылку"
+                  />
+                </>
               }
             >
               <TableRow

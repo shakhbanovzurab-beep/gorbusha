@@ -1,6 +1,6 @@
 import { Package } from "lucide-react";
 
-import { PdfOpenButton } from "@/components/pdf-open-button";
+import { PdfCopyLinkButton, PdfOpenButton } from "@/components/pdf-open-button";
 import { SheetHeaderCard } from "@/components/sheet-header-card";
 import { moment } from "@/features/store-portal/domain/format";
 
@@ -41,12 +41,20 @@ export function SaleHeader({ sale }: { sale: StoreSale }) {
       }
       status={<SaleStatusPill status={sale.status} />}
       action={
-        <PdfOpenButton
-          load={() => loadSaleInvoice(sale.id)}
-          label="Накладная PDF"
-          errorMessage="Не удалось открыть накладную"
-          className="h-10 rounded-xl border-foreground/15 bg-transparent px-4 hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"
-        />
+        <div className="flex items-center gap-2">
+          <PdfOpenButton
+            load={() => loadSaleInvoice(sale.id)}
+            label="Накладная PDF"
+            errorMessage="Не удалось открыть накладную"
+            className="h-10 rounded-xl border-foreground/15 bg-transparent px-4 hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"
+          />
+          <PdfCopyLinkButton
+            load={() => loadSaleInvoice(sale.id)}
+            label="Скопировать ссылку на накладную"
+            errorMessage="Не удалось скопировать ссылку"
+            className="size-10 rounded-xl border-foreground/15 bg-transparent hover:bg-muted/50 dark:border-foreground/15 dark:bg-transparent dark:hover:bg-muted/50"
+          />
+        </div>
       }
     />
   );

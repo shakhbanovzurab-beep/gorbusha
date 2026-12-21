@@ -23,6 +23,7 @@ from gorbusha.features.orders.channels.http.access import (
     OrderAccess,
     require_orders,
 )
+from gorbusha.features.orders.channels.http.invoice_link import add_invoice_link_route
 from gorbusha.features.orders.channels.http.order_out import OrderList, OrderOut, order_out
 from gorbusha.features.orders.domain.orders import OrderStatus
 
@@ -76,6 +77,7 @@ def build_orders_router(
     dependency = require_orders(transactions, ports)
     _add_events_route(router, dependency, topics)
     _add_order_invoice_route(router, orders, dependency)
+    add_invoice_link_route(router, orders, dependency, ports)
 
     @router.get("")
     async def list_orders(

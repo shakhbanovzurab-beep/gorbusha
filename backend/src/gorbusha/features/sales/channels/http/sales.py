@@ -26,6 +26,7 @@ from gorbusha.features.sales.application.reads import (
     SaleTotals,
 )
 from gorbusha.features.sales.channels.http.access import SalesAccess, require_store
+from gorbusha.features.sales.channels.http.invoice_link import add_invoice_link_route
 from gorbusha.features.sales.channels.http.sale_bulk import add_bulk_routes
 from gorbusha.features.sales.domain.sales import SaleChannel, SaleDraft, SaleLine, SaleStatus
 
@@ -181,6 +182,7 @@ def build_sales_router(
     router = APIRouter(prefix="/v1/sales", tags=["sales"])
     dependency = require_store(transactions, ports)
     add_bulk_routes(router, manage, dependency)
+    add_invoice_link_route(router, transactions, ports, dependency)
 
     @router.post("/manual", status_code=201)
     async def record_manual_sale(

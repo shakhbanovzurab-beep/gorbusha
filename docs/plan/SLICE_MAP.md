@@ -42,6 +42,7 @@ Columns: **Needs** — what the screen asks of the backend (calls, data, realtim
 | Settings › MCP | Remote MCP servers for Leo: URL, transport, write-only auth header, probe, tool count | external tools in Leo | Co | mcp |
 | Settings › Hotkeys | 8 global shortcuts of the desktop app; read by the native client (`GET /v1/me/hotkeys`) | — | — | capture |
 | Settings › Appearance | Interface and code font sizes, reduced motion, theme with separate light and dark looks, streamer mode, diff markers — `GET/PATCH/DELETE /v1/me/appearance`, same on both panels and every device ([ADR 0109](../adr/0109-appearance-settings-on-the-server.md)) | — | — | identity |
+| Invoice PDF links | «Накладная PDF» of an order or a sale opens and copies a link anyone may open for 3 days without signing in — `POST /v1/orders/{id}/invoice/link`, `POST /v1/sales/{id}/invoice/link`, public `GET /v1/invoices/{token}`; an expired link lands on `/app/invoice-unavailable` ([ADR 0111](../adr/0111-shareable-invoice-links.md)) | — | — | invoices |
 | Preferences (layout) | Sidebar, content width, header behaviour: cookies of the browser only | — | — | — (client) |
 
 ### 2.2 Recorded meetings: Notes and Meetings

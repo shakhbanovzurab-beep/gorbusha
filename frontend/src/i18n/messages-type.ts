@@ -11,6 +11,7 @@ import type fileManagerActions from "./messages/en/fileManagerActions.json";
 import type hub from "./messages/en/hub.json";
 import type identity from "./messages/en/identity.json";
 import type identityDesktop from "./messages/en/identityDesktop.json";
+import type invoices from "./messages/en/invoices.json";
 import type kanban from "./messages/en/kanban.json";
 import type kanbanApi from "./messages/en/kanbanApi.json";
 import type kanbanBoards from "./messages/en/kanbanBoards.json";
@@ -78,6 +79,7 @@ export type Messages = {
   hub: typeof hub;
   identity: typeof identity;
   identityDesktop: typeof identityDesktop;
+  invoices: typeof invoices;
   kanban: typeof kanban;
   kanbanApi: typeof kanbanApi;
   kanbanBoards: typeof kanbanBoards;

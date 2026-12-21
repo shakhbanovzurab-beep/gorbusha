@@ -1,10 +1,12 @@
+import type { SharedDocumentLink } from "@/lib/open-pdf";
+
 import {
   bulkDeleteSales,
   bulkSetSaleStatus,
   createManualSale,
   deleteSale,
   listSales,
-  saleInvoicePdf,
+  saleInvoiceLink,
   setSaleStatus,
 } from "../api/sales-api";
 import type { SalePeriod, SaleStatus, SaleTotals, StoreSale } from "../domain/sale";
@@ -43,8 +45,8 @@ export async function removeSale(saleId: string): Promise<void> {
   await deleteSale(saleId);
 }
 
-export function loadSaleInvoice(saleId: string): Promise<Blob> {
-  return saleInvoicePdf(saleId);
+export function loadSaleInvoice(saleId: string): Promise<SharedDocumentLink> {
+  return saleInvoiceLink(saleId);
 }
 
 export async function removeSales(ids: string[]): Promise<number> {

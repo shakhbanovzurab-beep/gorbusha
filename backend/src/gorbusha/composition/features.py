@@ -29,6 +29,7 @@ from gorbusha.features.decisions.module import DECISIONS
 from gorbusha.features.files.module import FILES
 from gorbusha.features.identity.module import IDENTITY
 from gorbusha.features.inventory.module import INVENTORY
+from gorbusha.features.invoices.module import INVOICES
 from gorbusha.features.mail.module import MAIL
 from gorbusha.features.meetings.module import MEETINGS
 from gorbusha.features.memory.module import MEMORY
@@ -51,6 +52,7 @@ FEATURES: tuple[FeatureModule, ...] = (
     CATALOG,
     ORDERS,
     SALES,
+    INVOICES,
     INVENTORY,
     ANALYTICS,
     API_ACCESS,
