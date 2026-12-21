@@ -29,7 +29,7 @@ async def profile_segment(
         profile.display_name if profile is not None else "",
         zone,
         turn_instructions(payload.language, payload.length),
-        await _account(ports, session, payload),
+        await account_of(ports, session, payload),
     )
     remembered = await memory.profile(session, payload)
     own = await personal_context(ports, session, user_id)
@@ -40,7 +40,9 @@ async def profile_segment(
     )
 
 
-async def _account(ports: PortDirectory, session: AsyncSession, payload: TurnPayload) -> str | None:
+async def account_of(
+    ports: PortDirectory, session: AsyncSession, payload: TurnPayload
+) -> str | None:
     """The thread's company, its side and the person's job there; None outside a company."""
     if payload.org_id is None:
         return None

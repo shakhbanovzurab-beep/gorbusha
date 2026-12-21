@@ -26,6 +26,7 @@ STORE_SURFACE_TOOLSETS: Final[Mapping[str, tuple[str, ...]]] = {
     "products": ("catalog", "orders"),
     "suppliers": ("catalog", "orders"),
     "orders": ("orders", "catalog"),
+    "sales": ("sales", "analytics"),
     "my-products": ("inventory", "analytics"),
 }
 # В админке (`/admin/<раздел>`) раздел приносит инструменты оператора (ADR 0098 LO-D6); человеку

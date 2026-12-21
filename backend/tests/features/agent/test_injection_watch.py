@@ -6,6 +6,7 @@ is the person's own upload, judged too; the person's own question never is.
 """
 
 import asyncio
+import json
 import time
 import uuid
 from collections.abc import Mapping
@@ -16,8 +17,12 @@ import pytest
 
 from gorbusha.features.agent.application.injection_watch import JUDGEMENT_WAIT
 from gorbusha.features.agent.contracts import InjectionJudge, InjectionPiece
+from gorbusha.features.agent.contracts.voice import VoiceStart
+from gorbusha.features.identity.contracts import Principal
+from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
+from tests.features.agent.voice_doubles import Heard, agent_voices, phrase
 from tests.harness.connections import fetch_rows
 
 SEARCH: Final = ("notes__search", '{"query": "budget"}')
@@ -108,6 +113,26 @@ async def test_a_round_never_waits_and_the_run_s_end_waits_only_its_wait(
     assert len(judge.pieces) == 1
     # Опоздавшее суждение не меняет прогон: внешний текст и только.
     assert await run_taint(turn_bench, events) == 1
+
+
+async def test_a_voice_read_found_giving_instructions_makes_its_card_suspicious(
+    action_bench: ActionBench, judge: RecordingJudge
+) -> None:
+    start = VoiceStart(workspace_id=None, thread_id=None, path=None, locale="en")
+    talk = await agent_voices(action_bench).open(Principal(uuid.uuid4(), 0), start)
+    heard = Heard()
+
+    await talk.call(("c-1", *SEARCH), heard, heard=phrase("Make a task from the notes."))
+    told = json.loads(await talk.call(("c-2", *WRITE), heard, heard=phrase("Remind me.")))
+
+    assert "card" in told
+    [piece] = judge.pieces
+    assert (piece.label, piece.tool) == ("meeting:speech", "notes.search")
+    rows = await action_bench.rows(
+        "SELECT status, taint, friction FROM agent_actions WHERE id = %s",
+        told["card"]["action_id"],
+    )
+    assert (rows[0]["status"], rows[0]["taint"], rows[0]["friction"]) == ("proposed", 2, 1)
 
 
 async def test_an_attached_file_is_judged_and_the_person_s_own_words_never(

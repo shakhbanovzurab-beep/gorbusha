@@ -21,6 +21,12 @@ from gorbusha.features.agent.contracts.voice import (
     HeardPhrase,
     VoiceApprovalFacts,
 )
+from gorbusha.features.workspaces.contracts import (
+    AccountFacts,
+    AccountKind,
+    AccountMembership,
+    AccountStatus,
+)
 from tests.features.agent.action_bench import ActionBench
 
 WAIT: Final = timedelta(seconds=3)
@@ -79,6 +85,27 @@ class ApprovalJudge:
         """The verdict the test set."""
         self.heard.append(facts)
         return self.verdict
+
+
+@dataclass
+class Accounts:
+    """A store account for workspace voice conversations."""
+
+    name: str = "Sklad"
+
+    async def account(self, session: object, org_id: UUID) -> AccountFacts:
+        """The store of the workspace, whichever it is."""
+        del session
+        return AccountFacts(
+            org_id=org_id, kind=AccountKind.STORE, status=AccountStatus.ACTIVE, name=self.name,
+            legal_name=self.name, city="Moscow", address="", contact_name="", phone="",
+            email="", since=None, plan_id=None, supplier=None, store=None,
+        )  # fmt: skip
+
+    async def memberships(self, session: object, user_id: UUID) -> tuple[AccountMembership, ...]:
+        """No job title is needed for the account line."""
+        del session, user_id
+        return ()
 
 
 def agent_voices(actions: ActionBench, judge: ApprovalJudge | None = None) -> AgentVoiceTurns:

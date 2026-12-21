@@ -1,20 +1,17 @@
 """Leo's voice conversations on the agent's threads (ADR 0070, LV-D4…LV-D6).
-
 A conversation opens on the person's thread of a space, or on a new one, after the same checks
 as a text turn: the thread is theirs and in that space, and voice mode is switched on in
 Settings > Leo. The voice model gets the instruction in English with the answer language, and
-the page's tools from the same routing — but every allowed toolset whole, and without loading
-toolsets or opening pages: a session is fixed at its start and cannot load a toolset later, so
-nothing may be left out. It also gets what a text turn knows — the person, memory, the thread's
+every allowed toolset whole from the same routing, without a page's restriction or loading
+toolsets later: a session is fixed at its start, so nothing may be left out. It also gets what
+a text turn knows — the person, company, system map, memory, the moment and page, the thread's
 summary and newest messages (`voice_context`) — so it goes on from the chat. A tool call runs
-through the same round as a text turn's — reads under
-the access policy with their sources, a write as a card, never executed — and each exchange is
-recorded as a run of channel `voice`. The voice model keeps every result it read for the whole
-conversation, so the run's taint does too: an exchange starts where the last one left it, and
-a card or a call out after someone else's text gets the same warning as in a text turn. A card
-is approved by voice only in a conversation that opened while a judge could find a yes; after a
-second reply that is not a clear yes, Leo sends the card to the screen. An operator has no voice
-conversation: the admin panel's Leo is text only."""
+through the same round as a text turn's — reads with their sources, reversible changes at once,
+other changes as cards — and each exchange is recorded as a run of channel `voice`. The voice
+keeps every result it read for the whole conversation, so the run's taint does too: a card or a
+call out after someone else's text gets the same warning as in a text turn. A card is approved
+by voice only in a conversation that opened while a judge could find a yes; after a second
+reply that is not a clear yes, Leo sends the card to the screen. An operator has no voice."""
 
 import asyncio
 import json
@@ -32,6 +29,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.agent.application.injection_watch import injection_watch
 from gorbusha.features.agent.application.memory_context import MemoryContext, memory_switches
 from gorbusha.features.agent.application.preferences import preferences_of
 from gorbusha.features.agent.application.run_work import RunWork
@@ -49,6 +47,7 @@ from gorbusha.features.agent.application.voice_approval import (
 )
 from gorbusha.features.agent.application.voice_context import voice_context
 from gorbusha.features.agent.application.voice_emitter import VoiceEmitter
+from gorbusha.features.agent.application.voice_questions import ASK_USER_WIRE, ask_aloud
 from gorbusha.features.agent.application.voice_records import (
     VoiceRecord,
     open_voice_run,
@@ -140,8 +139,8 @@ class VoiceTalk:
 
     @property
     def tools(self) -> tuple[ToolSchema, ...]:
-        """The page's tools for the voice model, without the ones a fixed session cannot use,
-        and `core.confirm` while a judge of spoken approval is bound."""
+        """Every allowed toolset whole, without the ones a fixed session cannot use, and
+        `core.confirm` while a judge of spoken approval is bound."""
         offered = tuple(
             schema
             for schema in self.offer.schemas()
@@ -162,7 +161,8 @@ class VoiceTalk:
             determinism = (
                 {} if payload.determinism is None else payload.determinism.model_dump(mode="json")
             )
-            work = RunWork(offer=self.offer, determinism=determinism)
+            work = RunWork(offer=self.offer, determinism=determinism,
+                           watch=injection_watch(self.parts.ports, payload))  # fmt: skip
             work.taint, work.taint_sources = self.taint[0], list(self.taint[1])
             self.exchange = Exchange(payload, work)
         return self.exchange
@@ -184,8 +184,12 @@ class VoiceTalk:
         async with self.turn:
             exchange = self.current()
             if not exchange.run_open:
-                await open_voice_run(self.parts.transactions, exchange.payload)
+                await open_voice_run(
+                    self.parts.transactions, exchange.payload, self.offer.routing()
+                )
                 exchange.run_open = True
+            if name == ASK_USER_WIRE:
+                return await ask_aloud(self.offer, exchange.work, events, arguments)
             answer = ModelAnswer(
                 text="", finish_reason="tool_calls", usage=None, first_token_ms=None,
                 tool_calls=(ToolCall(call_id, name, arguments),),
@@ -195,6 +199,7 @@ class VoiceTalk:
             cards = len(work.cards)
             run = (exchange.payload, work, VoiceEmitter(events))
             produced = await ToolRound(self.parts.tools, run).run(work.round_number, answer)
+            await work.settle_judgements()
             # Правку, которую Leo внёс сам, голос не зачитывает на одобрение: она уже сделана.
             made = [action for action in work.cards[cards:] if action not in work.done]
             self.taint = (work.taint, tuple(work.taint_sources))
@@ -284,7 +289,8 @@ class AgentVoiceTurns:
             # Голос не может догрузить набор позже: берём все доступные целиком.
             offer = await parts.routing.offer(session, terms, cap=None)
             known = await voice_context((parts.ports, parts.memory), session, terms)
-        own = voice_instruction(language, fixed=preferences.response_language != AUTO)
+        own = voice_instruction(language, fixed=preferences.response_language != AUTO,
+                               length=preferences.response_length)  # fmt: skip
         instruction = "\n\n".join(part for part in (own, studio, known.text) if part)
         talk = VoiceTalk(parts, principal, terms, offer, instruction, self._clock)
         # Факт, сохранённый без подтверждения, заражает разговор с начала, как текстовый ход.

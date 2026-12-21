@@ -90,7 +90,8 @@ def profile_core(name: str, zone: str | None, instructions: str, account: str | 
         lines.append(account)
     if zone:
         lines.append(ZONE.format(zone=zone))
-    lines.append(instructions)
+    if instructions:
+        lines.append(instructions)
     return "\n".join(lines)
 
 

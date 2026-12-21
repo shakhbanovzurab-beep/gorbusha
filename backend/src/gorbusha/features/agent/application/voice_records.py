@@ -42,12 +42,15 @@ RUN = AgentRunRecord
 TICK: Final = timedelta(microseconds=1)
 
 
-def voice_run(payload: TurnPayload, status: RunStatus) -> AgentRunRecord:
+def voice_run(
+    payload: TurnPayload, status: RunStatus, routing: dict[str, object] | None = None
+) -> AgentRunRecord:
     """The exchange's run row."""
     return AgentRunRecord(
         id=payload.run_id, started_at=payload.started_at, thread_id=payload.thread_id,
         user_id=payload.user_id, channel=Channel.VOICE.value, language=payload.language,
         status=status.value, token_route=payload.token_route,
+        routing={} if routing is None else routing,
         determinism=(
             {} if payload.determinism is None
             else payload.determinism.model_dump(mode="json")
@@ -55,10 +58,12 @@ def voice_run(payload: TurnPayload, status: RunStatus) -> AgentRunRecord:
     )  # fmt: skip
 
 
-async def open_voice_run(transactions: Transactions, payload: TurnPayload) -> None:
+async def open_voice_run(
+    transactions: Transactions, payload: TurnPayload, routing: dict[str, object] | None = None
+) -> None:
     """Write the exchange's run before its first tool call."""
     async with transactions.begin(payload.scope()) as session:
-        session.add(voice_run(payload, RunStatus.RUNNING))
+        session.add(voice_run(payload, RunStatus.RUNNING, routing))
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +88,7 @@ async def record_exchange(
         "answer_sha256": text_digest(answer),
         "outcome": "answered" if answer else "empty",
     }
+    routing = {} if work.offer is None else work.offer.routing()
     if not question and not answer and not record.run_open:
         return False
     async with transactions.begin(payload.scope()) as session:
@@ -101,10 +107,11 @@ async def record_exchange(
                     ended_at=exchange.ended_at,
                     tool_calls=len(work.steps),
                     determinism=determinism,
+                    routing=routing,
                 )
             )
         else:
-            row = voice_run(payload, status)
+            row = voice_run(payload, status, routing)
             row.ended_at, row.tool_calls = exchange.ended_at, len(work.steps)
             row.determinism = determinism
             session.add(row)

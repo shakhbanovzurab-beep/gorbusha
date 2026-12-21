@@ -2,9 +2,10 @@
 
 A voice conversation is opened on the person's thread of a space — Personal or a workspace,
 a new thread when none is named. The agent gives the voice model its instruction, the answer
-language and the tools of a text turn in that space and on that page: reads, and writes that
-become cards for the screen. Each tool call the voice model makes runs through the agent as a
-text turn's would, under the same access policy, and tells `capture` its steps and cards. Each
+language and every toolset a text turn may use in that space: reads, reversible changes at
+once, and other writes that become cards for the screen. Each tool call the voice model makes
+runs through the agent as a text turn's would, under the same access policy, and tells
+`capture` its steps and cards. Each
 exchange — the person's phrase and Leo's answer, from the session's transcripts — is written
 to the thread as a question and an answer with a run of channel `voice`, the run's sources and
 cards with them; a completed exchange is told through the outbox like a text turn. A card read

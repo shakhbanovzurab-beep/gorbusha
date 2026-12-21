@@ -208,9 +208,10 @@ class TurnRouting:
             facts.append(ToolsetFacts(name, total, bool(admitted), read_tokens=reads))
         sticky, recent = await self._sticky(session, payload)
         limit = cap if cap is not None else sum(fact.schema_tokens for fact in facts) + 1
-        kept = RouteFacts(
-            tuple(facts), surface=surface_toolsets(payload), sticky=sticky, recent=recent, cap=limit
-        )
+        # Голосовая сессия не может догрузить набор позже, поэтому страница её не сужает:
+        # без поверхности правило набирает все доступные наборы целиком.
+        surface = surface_toolsets(payload) if cap is not None else frozenset()
+        kept = RouteFacts(tuple(facts), surface=surface, sticky=sticky, recent=recent, cap=limit)
         return TurnOffer(toolsets, gates, route(kept), kept)
 
     async def ask(
