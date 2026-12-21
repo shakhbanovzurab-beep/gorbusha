@@ -50,7 +50,13 @@ export function PriceImportDialog({
               <span className="block">Платформа сама разберёт листы, найдёт товары и обновит каталог.</span>
             </DialogDescription>
           </DialogHeader>
-          <Button type="button" size="sm" onClick={() => uploadInput.current?.click()} disabled={state.busy}>
+          <Button
+            type="button"
+            size="sm"
+            className="mt-1 shrink-0"
+            onClick={() => uploadInput.current?.click()}
+            disabled={state.busy}
+          >
             <Upload />
             Загрузить прайс
           </Button>

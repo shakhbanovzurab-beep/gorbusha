@@ -30,7 +30,7 @@ export function ImportDialog({
               <span className="block">Платформа сама разберёт листы, найдёт товары и обновит каталог.</span>
             </DialogDescription>
           </DialogHeader>
-          <Button type="button" size="sm" onClick={onUpload}>
+          <Button type="button" size="sm" className="mt-1 shrink-0" onClick={onUpload}>
             <Upload />
             Загрузить прайс
           </Button>
