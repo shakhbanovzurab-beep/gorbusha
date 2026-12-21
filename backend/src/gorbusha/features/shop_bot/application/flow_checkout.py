@@ -161,7 +161,7 @@ class CheckoutFlow:
             await self._show_cart(turn)
             return
         try:
-            order = await self._orders.place(
+            await self._orders.place(
                 turn.account_id,
                 customer,
                 Checkout(
@@ -179,7 +179,7 @@ class CheckoutFlow:
             await self._show_cart(turn)
             return
         await self._sessions.clear(turn.account_id, turn.update.user.id)
-        accepted_id = await reply(turn, order_accepted(order), ORDER_ACCEPTED_KEYBOARD)
+        accepted_id = await reply(turn, order_accepted(), ORDER_ACCEPTED_KEYBOARD)
         if accepted_id is not None:
             schedule_delete(
                 turn.sender,

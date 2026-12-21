@@ -176,10 +176,9 @@ def ai_answer(answer: str, products: tuple[ShopProduct, ...]) -> tuple[str, BotK
     return telegram_text(answer), tuple(tuple(row) for row in rows)
 
 
-def order_accepted(order: OrderFacts) -> str:
+def order_accepted() -> str:
     return (
-        f"Заявка <b>{escape(order.number)}</b> принята.\n"
-        "Менеджер свяжется с вами для подтверждения."
+        "Ваша заявка на рассмотрении. Продавец проверит и подтвердит актуальные цены перед оплатой."
     )
 
 

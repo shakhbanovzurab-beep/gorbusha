@@ -1,8 +1,7 @@
 """The store's assortment: reads, manual items and settings (G11.1)."""
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import UTC, datetime
-from decimal import Decimal
 from http import HTTPStatus
 from uuid import UUID
 
@@ -33,8 +32,13 @@ from gorbusha.features.inventory.application.category_products import (
 )
 from gorbusha.features.inventory.application.category_rows import category_scope
 from gorbusha.features.inventory.application.markup import read_markup
+from gorbusha.features.inventory.application.price_changes import (
+    notify_price_changes,
+    recalculate_retail,
+)
 from gorbusha.features.inventory.application.product_rows import (
     ProductFacts,
+    PurchaseSettings,
     apply_manual,
     check_sku,
     facts_of,
@@ -55,14 +59,7 @@ from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES, PurchaseLine
 from gorbusha.features.sales.contracts.inventory import STORE_SALES, SoldLine
 
-
-@dataclass(frozen=True, slots=True)
-class PurchaseSettings:
-    """The store's retail price, stock correction and category for a bought product."""
-
-    retail_price: Decimal | None
-    stock_adjustment: int
-    category: str = ""
+__all__ = ["PurchaseSettings", "StoreProducts"]
 
 
 class StoreProducts:
@@ -186,10 +183,12 @@ class StoreProducts:
     async def update(self, org_id: UUID, product_id: UUID, patch: ProductPatch) -> None:
         """Change a manual item, or a bought product's retail price and stock correction."""
         now = datetime.now(UTC)
+        change = None
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             row = await session.get(StoreProduct, product_id)
             if row is None or row.org_id != org_id:
                 raise AppError("store_product_not_found", HTTPStatus.NOT_FOUND)
+            old_purchase = row.purchase_price
             if not row.manual:
                 forbidden = patch.provided - {"retail_price", "stock_adjustment", "category"}
                 if forbidden:
@@ -202,10 +201,13 @@ class StoreProducts:
                 await self._update_manual(session, org_id, row, patch)
             if "retail_price" in patch.provided:
                 row.retail_price = patch.retail_price
+            change = await recalculate_retail(session, org_id, row, old_purchase)
             if "stock_adjustment" in patch.provided and patch.stock_adjustment is not None:
                 row.stock_adjustment = patch.stock_adjustment
             row.updated_at = now
             await session.flush()
+        if change is not None:
+            await notify_price_changes(self._ports, org_id, [change])
 
     async def bulk_update(
         self, org_id: UUID, targets: tuple[BulkTarget, ...], edit: BulkEdit

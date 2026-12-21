@@ -5,8 +5,10 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.inventory.contracts.prices import ProductPriceChange
 from gorbusha.features.orders.infrastructure.records import Order as PurchaseOrder
 from gorbusha.features.sales.application.reads import SalesQuery, SalesReads
+from gorbusha.features.shop_bot.application.order_prices import OrderPriceSync
 from gorbusha.features.shop_bot.contracts.bot import BotUser
 from gorbusha.features.shop_bot.infrastructure.records import ShopOrder, ShopOrderItem
 from tests.features.shop_bot.support import Step, onboard, showcase, submit
@@ -76,6 +78,37 @@ async def test_a_bot_request_becomes_a_telegram_sale(db: DatabaseAccess, run_slo
     assert paid.items[0].status == "paid"
     assert paid.items[0].external_id == f"shop-order:{order.id}"
     assert paid.totals.revenue == Decimal("1000")
+
+
+async def test_a_price_change_reprices_open_requests_and_their_sales(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    sc = await showcase(db, with_sales=True)
+    buyer = BotUser(773, "buyer3", "Мария")
+    next_id = await onboard(sc, buyer, 1)
+    await submit(sc, Step(773, buyer, next_id, callback="add:p1", message_id=1))
+    await submit(sc, Step(773, buyer, next_id + 1, callback="cart", message_id=1))
+    await submit(sc, Step(773, buyer, next_id + 2, callback="checkout", message_id=1))
+    await submit(sc, Step(773, buyer, next_id + 3, callback="place", message_id=1))
+    order = (await sc.orders.list(sc.account)).items[0]
+
+    await OrderPriceSync(db.transactions, sc.ports).product_prices_changed(
+        sc.account,
+        (ProductPriceChange("A-1", Decimal("800"), Decimal("1150")),),
+    )
+    changed = await sc.orders.get(sc.account, order.id)
+    assert (changed.total, changed.items[0].price) == (Decimal("1150"), Decimal("1150"))
+    sale = (await SalesReads(db.transactions).page(sc.account, SalesQuery())).items[0]
+    assert (sale.total, sale.cost, sale.margin) == (
+        Decimal("1150"),
+        Decimal("800"),
+        Decimal("350"),
+    )
+    assert (sale.items[0].price, sale.items[0].cost) == (Decimal("1150"), Decimal("800"))
+
+    await sc.orders.change_status(sc.account, order.id, "confirmed")
+    confirmed = (await SalesReads(db.transactions).page(sc.account, SalesQuery())).items[0]
+    assert confirmed.total == Decimal("1150")
 
 
 async def test_a_cancelled_request_becomes_a_refunded_sale(

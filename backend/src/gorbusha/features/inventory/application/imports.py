@@ -24,13 +24,20 @@ from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
 from gorbusha.features.files.contracts import UPLOADS, UploadPurpose
 from gorbusha.features.inventory.application.import_rows import import_row
+from gorbusha.features.inventory.application.markup import read_markup
+from gorbusha.features.inventory.application.price_changes import (
+    notify_price_changes,
+    price_change_of,
+    repriced_retail,
+)
 from gorbusha.features.inventory.application.tasks import (
     IMPORT_PRICE_LIST,
     ImportPriceListPayload,
     InventoryTaskSender,
 )
+from gorbusha.features.inventory.contracts.prices import ProductPriceChange
 from gorbusha.features.inventory.domain.imports import MAX_ROWS, ImportRow, RowProblem
-from gorbusha.features.inventory.domain.products import normalize_sku
+from gorbusha.features.inventory.domain.products import StoreMarkup, normalize_sku
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJob, ImportJobs
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
@@ -148,10 +155,12 @@ class StoreProductImports:
         skipped = parsed_skipped
         unique = _unique_rows(rows, problems)
         skipped += len(rows) - len(unique)
+        changes: list[ProductPriceChange] = []
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             await session.execute(
                 text("SELECT pg_advisory_xact_lock(hashtext(:org))"), {"org": str(org_id)}
             )
+            markup = await read_markup(session, org_id)
             bought = {
                 normalize_sku(line.sku)
                 for line in await self._ports.get(STORE_PURCHASES).delivered_lines(session, org_id)
@@ -175,12 +184,14 @@ class StoreProductImports:
                     skipped += 1
                     problems.append(RowProblem(row.sheet, row.row, "sku_is_bought"))
                 elif existing is not None:
-                    _update(existing, row, now)
+                    if (change := _update(existing, row, now, markup)) is not None:
+                        changes.append(change)
                     updated += 1
                 else:
                     session.add(_new(org_id, row, now))
                     created += 1
             await session.flush()
+        await notify_price_changes(self._ports, org_id, changes)
         return ImportSummary(created, updated, skipped, tuple(problems[:MAX_REPORTED_PROBLEMS]))
 
 
@@ -218,25 +229,38 @@ def _new(org_id: UUID, row: ImportRow, now: datetime) -> StoreProduct:
     )
 
 
-def _update(existing: StoreProduct, row: ImportRow, now: datetime) -> None:
-    existing.name = row.name
-    if row.supplier:
-        existing.supplier_name = row.supplier
-    if row.category:
-        existing.category = row.category
-    if row.memory:
-        existing.memory = row.memory
-    if row.color:
-        existing.color = row.color
-    if row.country:
-        existing.country = row.country
+def _update(
+    existing: StoreProduct, row: ImportRow, now: datetime, markup: StoreMarkup | None
+) -> ProductPriceChange | None:
+    old_purchase = existing.purchase_price
+    _copy_import_fields(existing, row)
     if row.purchase_price is not None:
         existing.purchase_price = row.purchase_price
     if row.retail_price is not None:
         existing.retail_price = row.retail_price
+    elif existing.purchase_price != old_purchase:
+        existing.retail_price = repriced_retail(
+            existing.purchase_price, markup, existing.retail_price
+        )
     if row.stock is not None:
         existing.stock_adjustment = row.stock
     existing.updated_at = now
+    if existing.purchase_price == old_purchase:
+        return None
+    return price_change_of(existing)
+
+
+def _copy_import_fields(existing: StoreProduct, row: ImportRow) -> None:
+    existing.name = row.name
+    for target, value in (
+        ("supplier_name", row.supplier),
+        ("category", row.category),
+        ("memory", row.memory),
+        ("color", row.color),
+        ("country", row.country),
+    ):
+        if value:
+            setattr(existing, target, value)
 
 
 async def _bytes_of(objects: ObjectStorage, key: str) -> bytes:

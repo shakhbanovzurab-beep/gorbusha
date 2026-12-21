@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { NO_MARKUP, priceWithMarkup } from "@/features/store-catalog/domain/markup";
+import { useStoreMarkup } from "@/features/store-catalog/model/markup";
 
 import { PRODUCT_SOURCE_LABELS, type StoreProduct } from "../domain/product";
 import type { ProductCategory } from "../model/categories";
@@ -77,10 +79,21 @@ export function ProductSheet({
   const [draft, setDraft] = useState(() => draftOf(product));
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const markup = useStoreMarkup().data ?? NO_MARKUP;
   const field = (key: keyof Draft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
 
   if (!product) return null;
   const manual = product.source === "manual";
+  const changePurchasePrice = (value: string) => {
+    const purchase = numberOrNull(value);
+    setDraft((current) => ({
+      ...current,
+      purchasePrice: value,
+      ...(manual && purchase !== null && markup.value > 0
+        ? { retailPrice: String(priceWithMarkup(purchase, markup)) }
+        : {}),
+    }));
+  };
 
   const save = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -130,7 +143,7 @@ export function ProductSheet({
                 onMemory={field("memory")}
                 onColor={field("color")}
                 onCountry={field("country")}
-                onPurchasePrice={field("purchasePrice")}
+                onPurchasePrice={changePurchasePrice}
               />
             ) : null}
 

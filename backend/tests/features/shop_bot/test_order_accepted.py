@@ -49,13 +49,15 @@ async def test_confirmation_is_replaced_by_accepted_message_and_deleted_later(
     await _confirm(sc, buyer, next_id, message_id=42)
 
     accepted = sc.sender.edited[-1][1]
-    assert "принята" in accepted
+    assert accepted == (
+        "Ваша заявка на рассмотрении. Продавец проверит и подтвердит актуальные цены перед оплатой."
+    )
     assert "Проверьте заявку" not in accepted
     accepted_keyboard = next(
         keyboard for keyboard in sc.sender.keyboards if labels(keyboard) == ["В меню"]
     )
     assert accepted_keyboard[0][0].data == "menu"
-    assert all("принята" not in text for _, text in sc.sender.sent[before:])
+    assert all("на рассмотрении" not in text for _, text in sc.sender.sent[before:])
 
     await asyncio.sleep(0.05)
     assert any(
@@ -75,7 +77,7 @@ async def test_the_menu_button_opens_the_menu_and_cancels_the_deletion(
 
     await submit(sc, Step(652, buyer, next_id, callback="menu", message_id=50))
     assert "Каталог" in labels(sc.sender.keyboards[-1])
-    assert "принята" not in sc.sender.edited[-1][1]
+    assert "на рассмотрении" not in sc.sender.edited[-1][1]
     await asyncio.sleep(0.12)
     assert not any(
         target.chat_id == buyer.id and message_id == 50 for target, message_id in sc.sender.deleted

@@ -24,6 +24,7 @@ from gorbusha.features.inventory.channels.http.pdf_export import build_pdf_route
 from gorbusha.features.inventory.channels.http.products import build_products_router
 from gorbusha.features.inventory.contracts.analytics import INVENTORY_ANALYTICS
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
+from gorbusha.features.inventory.contracts.prices import STORE_PRICE_LISTENER
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
 from gorbusha.features.inventory.infrastructure.records import STORE_PRODUCT_MODELS
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
@@ -67,5 +68,11 @@ INVENTORY: Final = FeatureModule(
     build=build,
     agent_tools=INVENTORY_TOOLS,
     models=STORE_PRODUCT_MODELS,
-    requires=(STORE_PURCHASES, STORE_SALES, UPLOADS, PRICE_LIST_READER),
+    requires=(
+        STORE_PURCHASES,
+        STORE_SALES,
+        UPLOADS,
+        PRICE_LIST_READER,
+        STORE_PRICE_LISTENER,
+    ),
 )

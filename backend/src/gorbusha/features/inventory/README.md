@@ -34,7 +34,10 @@ markup rounds the final retail price up to the nearest 50 roubles (ending in 00 
 fixed markup adds the sum and rounds half up to a whole rouble. An explicit retail price — set
 on the product or by the bulk "Наценка, %" edit — replaces the global markup and is not
 marked up again; the bulk percentage uses the same rounding up to 50 roubles. Clearing the
-explicit retail price returns the good to the global markup.
+explicit retail price returns the good to the global markup. Editing a manual item's purchase
+price (or importing a changed purchase price) recalculates its retail price from the store's
+markup and notifies the bound price listener (`STORE_PRICE_LISTENER`), so open Telegram requests
+and their pending sales are repriced.
 
 ## Categories
 

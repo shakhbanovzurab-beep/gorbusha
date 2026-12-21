@@ -11,6 +11,7 @@ from gorbusha.features.sales.domain.sales import (
     SaleDraft,
     SaleLine,
     SaleStatus,
+    request_hash,
 )
 
 __all__ = [
@@ -28,4 +29,5 @@ __all__ = [
     "SaleStatus",
     "SoldLine",
     "StoreSales",
+    "request_hash",
 ]

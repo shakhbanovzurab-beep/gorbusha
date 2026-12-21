@@ -103,12 +103,18 @@ commands keep working.
   `refunded`, and the sale row follows every bot status change. New requests are not sent
   to a Telegram manager chat: the request with the buyer's name, phone, Telegram username
   and address appears only in the platform (the sale's contact block), while the buyer
-  gets the «Заявка принята» confirmation and every status change. The «Чат менеджера»
-  setting stores the manager's Telegram username (not a chat id); «Связаться» shows that
-  username with a «Написать @username» button opening `https://t.me/<username>`. Old
-  purchase-order mirrors are hidden from `/store/orders` by migration `957e29dbd828`.
-- **After confirming a request** the checkout card is replaced in place by the «Заявка …
-  принята» message with a «В меню» button beneath it; no duplicate confirmation stays
+  gets after sending the request «Ваша заявка на рассмотрении. Продавец проверит и
+  подтвердит актуальные цены перед оплатой» and every status change — the bot's price is
+  preliminary until the seller confirms it. The «Чат менеджера» setting stores the
+  manager's Telegram username (not a chat id); «Связаться» shows that username with a
+  «Написать @username» button opening `https://t.me/<username>`. Old purchase-order
+  mirrors are hidden from `/store/orders` by migration `957e29dbd828`.
+- When the store edits a product's purchase price in «Мои товары» (or imports a new price
+  list), its retail price is recalculated from the store's markup — a percentage markup
+  rounds up to 50 roubles — and open Telegram requests and their `pending` sales are
+  repriced by SKU (`STORE_PRICE_LISTENER` bound to `OrderPriceSync`).
+- **After confirming a request** the checkout card is replaced in place by the request
+  status message with a «В меню» button beneath it; no duplicate confirmation stays
   above. That message deletes itself after 10 minutes (`ACCEPTED_DELETE_SECONDS`), unless
   the buyer opens the menu from it first. `BotSender` gained `delete` for that expiry.
 - A supplier's **minimum order** (`supplier_profiles.min_order`) is checked against the

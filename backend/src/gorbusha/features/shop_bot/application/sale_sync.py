@@ -10,7 +10,13 @@ from sqlalchemy import select
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.sales.contracts import SaleChannel, SaleDraft, SaleLine, SaleStatus
+from gorbusha.features.sales.contracts import (
+    SaleChannel,
+    SaleDraft,
+    SaleLine,
+    SaleStatus,
+    request_hash,
+)
 from gorbusha.features.sales.contracts.open import OPEN_SALES
 from gorbusha.features.shop_bot.infrastructure.records import ShopOrder, ShopOrderItem
 
@@ -83,6 +89,9 @@ class SaleSync:
             customer_address=order.address or None,
         )
         try:
-            await sales.record(account_id, draft, f"shop-order:{order.id}:{status.value}")
+            digest = request_hash(draft)
+            await sales.record(
+                account_id, draft, f"shop-order:{order.id}:{status.value}:{digest[:16]}"
+            )
         except Exception as error:  # noqa: BLE001 — заявка покупателя остаётся даже при сбое
             log.warning("Заявка не попала в продажи", error=str(error)[:200])

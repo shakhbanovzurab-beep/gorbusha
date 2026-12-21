@@ -37,6 +37,15 @@ class ProductFacts:
     updated_at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class PurchaseSettings:
+    """The store's retail price, stock correction and category for a bought product."""
+
+    retail_price: Decimal | None
+    stock_adjustment: int
+    category: str = ""
+
+
 def apply_manual(row: StoreProduct, patch: ProductPatch) -> None:
     """Copy the provided manual fields of the patch onto the row."""
     if "name" in patch.provided:
