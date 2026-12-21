@@ -6,6 +6,7 @@ import type { DigestRef } from "@/features/chats/domain/digest-contract";
 import { chatsProblemOf } from "@/features/chats/domain/problems";
 import { type DigestTaskHost, digestResource } from "@/features/chats/model/digests";
 import { type ApiWords, describeProblem } from "@/features/chats/model/words";
+import { prefersReducedMotion } from "@/lib/motion-preference";
 
 import { proposalsApi } from "../api/proposals-api";
 import { type LeoProposal, proposalCardId } from "../domain/proposals";
@@ -20,7 +21,7 @@ import { proposalArrived } from "./proposal-store";
 function showProposal(proposalId: string) {
   const card = document.getElementById(proposalCardId(proposalId));
   if (!card) return;
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = prefersReducedMotion();
   card.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   card.focus({ preventScroll: true });
 }

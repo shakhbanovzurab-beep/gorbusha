@@ -149,3 +149,7 @@ Leo is masculine (يجيب Leo); never glue Arabic letters to Latin names (إل�
 
 - `PDF`
 - `Pro`
+- `px`
+- `Brutalist`
+- `Soft Pop`
+- `Tangerine`

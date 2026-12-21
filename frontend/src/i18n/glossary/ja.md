@@ -154,3 +154,7 @@ Full-width 、。 and 「」 in text, no 。 on buttons, labels or titles; half-
 - `URL`
 - `ID`
 - `PDF`
+- `px`
+- `Brutalist`
+- `Soft Pop`
+- `Tangerine`

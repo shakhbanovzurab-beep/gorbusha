@@ -151,3 +151,7 @@ Sentences end with । (no space before it); buttons, labels and headings take n
 - `PDF`
 - `API`
 - `AI`
+- `px`
+- `Brutalist`
+- `Soft Pop`
+- `Tangerine`

@@ -37,6 +37,7 @@ export function StatCards({
             {Icon ? <Icon className="size-4" aria-hidden="true" /> : null}
           </div>
           <p
+            data-sensitive=""
             className={cn(
               "font-semibold tracking-tight tabular-nums",
               size === "compact" ? "text-xl" : "text-2xl",

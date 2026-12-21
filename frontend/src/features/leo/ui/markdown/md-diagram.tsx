@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 
 import { useTranslations } from "use-intl";
 
-import { usePreferencesStore } from "@/features/preferences/model/preferences-provider";
+import { useActivePalette, useResolvedTheme } from "@/features/preferences/model/use-appearance";
 
 import { CopyAction } from "../leo-message-actions";
 import { useDiagrams } from "./lazy-renderers";
@@ -18,8 +18,8 @@ type Drawn = { readonly key: string; readonly svg: string | null };
 export function MdDiagram({ source, children }: { readonly source: string; readonly children: ReactNode }) {
   const t = useTranslations("leo");
   const diagrams = useDiagrams();
-  const dark = usePreferencesStore((store) => store.resolvedThemeMode === "dark");
-  const preset = usePreferencesStore((store) => store.values.theme_preset);
+  const dark = useResolvedTheme() === "dark";
+  const preset = useActivePalette();
   const key = `${dark}:${preset}:${source}`;
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const canvas = useRef<HTMLDivElement>(null);

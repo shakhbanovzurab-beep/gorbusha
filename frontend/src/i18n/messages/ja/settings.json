@@ -17,7 +17,8 @@
     "hotkeys": "ショートカット",
     "team": "チーム",
     "tools": "ツール",
-    "notifications": "通知"
+    "notifications": "通知",
+    "appearance": "外観"
   },
   "loadFailed": "このセクションを読み込めませんでした",
   "manage": "管理",

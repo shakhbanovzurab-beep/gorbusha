@@ -12,10 +12,13 @@ function TakenChange({ remove, insert }: { remove: string; insert: string }) {
   return (
     <>
       {remove ? (
-        <del className="rounded-sm bg-destructive/10 box-decoration-clone px-0.5 text-destructive">{remove}</del>
+        <del data-diff="removed" className="rounded-sm bg-destructive/10 box-decoration-clone px-0.5 text-destructive">
+          {remove}
+        </del>
       ) : null}
       {insert ? (
         <ins
+          data-diff="added"
           className={cn(
             "rounded-sm bg-emerald-500/15 box-decoration-clone px-0.5 text-emerald-700 no-underline dark:text-emerald-300",
             remove && "ms-0.5",

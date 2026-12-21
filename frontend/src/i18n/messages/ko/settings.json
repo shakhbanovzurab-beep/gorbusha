@@ -17,7 +17,8 @@
     "hotkeys": "단축키",
     "team": "팀",
     "tools": "도구",
-    "notifications": "알림"
+    "notifications": "알림",
+    "appearance": "모양"
   },
   "loadFailed": "이 섹션을 불러오지 못했어요",
   "manage": "관리",

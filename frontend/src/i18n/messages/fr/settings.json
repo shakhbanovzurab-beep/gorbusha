@@ -17,7 +17,8 @@
     "hotkeys": "Raccourcis clavier",
     "team": "Équipe",
     "tools": "Outils",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "appearance": "Apparence"
   },
   "loadFailed": "Impossible de charger cette section",
   "manage": "Gérer",

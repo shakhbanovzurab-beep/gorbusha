@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Schriftgröße der Oberfläche",
+    "description": "Grundgröße des Textes im gesamten Workspace"
+  },
+  "codeFont": {
+    "title": "Schriftgröße für Code",
+    "description": "Grundgröße von Code, JSON, Logs und Vergleichen"
+  },
+  "unit": "px",
+  "smaller": "Kleiner",
+  "larger": "Größer",
+  "reducedMotion": {
+    "title": "Bewegung reduzieren",
+    "description": "Animationen reduzieren oder Systemeinstellungen verwenden",
+    "options": {
+      "system": "System",
+      "on": "An",
+      "off": "Aus"
+    }
+  },
+  "theme": {
+    "title": "Design",
+    "description": "Hell, dunkel oder wie im System",
+    "options": {
+      "light": "Hell",
+      "dark": "Dunkel",
+      "system": "System"
+    }
+  },
+  "separateThemes": {
+    "title": "Getrennte helle und dunkle Designs",
+    "description": "Farben, Akzent und Schrift für jedes Design wählen"
+  },
+  "look": {
+    "shared": "Farben und Schrift",
+    "light": "Helles Design",
+    "dark": "Dunkles Design",
+    "palette": {
+      "title": "Palette",
+      "description": "Farben von Hintergründen, Rahmen und Bedienelementen",
+      "options": {
+        "default": "Standard",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Akzentfarbe",
+      "description": "Schaltflächen, Links und hervorgehobene Elemente",
+      "options": {
+        "palette": "Wie die Palette",
+        "blue": "Blau",
+        "violet": "Violett",
+        "green": "Grün",
+        "orange": "Orange",
+        "rose": "Rosa"
+      }
+    },
+    "font": {
+      "title": "Schrift",
+      "description": "Schriftart der Oberfläche"
+    }
+  },
+  "streamer": {
+    "title": "Streamer-Modus",
+    "description": "Zahlen und Diagramme beim Streamen, Aufnehmen oder Teilen des Bildschirms unscharf darstellen. Werte werden nur optisch verborgen, der Zugriff wird nicht eingeschränkt.",
+    "badge": "Streamer-Modus ist aktiv",
+    "badgeHint": "Darstellungseinstellungen öffnen",
+    "hiddenValue": "Verborgener Wert"
+  },
+  "diffMarkers": {
+    "title": "Änderungsmarkierungen",
+    "description": "Änderungen farbig oder mit +/−-Markierungen anzeigen",
+    "options": {
+      "color": "Farbe",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Standard wiederherstellen",
+  "saveFailed": "Die Darstellungseinstellungen konnten nicht gespeichert werden. Die zuletzt gespeicherten werden angezeigt."
+}

@@ -176,6 +176,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Appearance
+         * @description Your Settings > Appearance; the defaults at revision 0 until you change one.
+         */
+        get: operations["read_appearance_v1_me_appearance_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Restore Appearance
+         * @description Restore every setting to its default; the answer is the settings as saved.
+         */
+        delete: operations["restore_appearance_v1_me_appearance_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Appearance
+         * @description Change some of your Settings > Appearance; the answer is all of them as saved.
+         */
+        patch: operations["change_appearance_v1_me_appearance_patch"];
+        trace?: never;
+    };
     "/v1/me/password": {
         parameters: {
             query?: never;
@@ -8516,6 +8544,12 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Accent
+         * @description The accent colour; `palette` keeps the palette's own.
+         * @enum {string}
+         */
+        Accent: "palette" | "blue" | "violet" | "green" | "orange" | "rose";
+        /**
          * AccountActionReason
          * @description Why the operator acts, as a code the audit log keeps.
          */
@@ -9385,6 +9419,57 @@ export interface components {
          * @enum {string}
          */
         ApiScope: "catalog:read" | "prices:read" | "prices:write" | "stock:read" | "stock:write" | "orders:read" | "orders:write" | "suppliers:read" | "stores:read" | "sales:read" | "sales:write";
+        /**
+         * AppearanceOut
+         * @description Settings > Appearance as saved.
+         */
+        AppearanceOut: {
+            /** Interface Font Size */
+            interface_font_size: number;
+            /** Code Font Size */
+            code_font_size: number;
+            reduced_motion: components["schemas"]["ReducedMotion"];
+            theme_mode: components["schemas"]["ThemeMode"];
+            /**
+             * Separate Themes
+             * @description False: the light look serves both themes; true: `dark` is used in dark.
+             */
+            separate_themes: boolean;
+            light: components["schemas"]["ThemeLookOut"];
+            dark: components["schemas"]["ThemeLookOut"];
+            /**
+             * Streamer Mode
+             * @description Numbers and charts are blurred on screen.
+             */
+            streamer_mode: boolean;
+            diff_markers: components["schemas"]["DiffMarkers"];
+            /**
+             * Revision
+             * @description Grows with every saved change; 0: never saved.
+             */
+            revision: number;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /**
+         * AppearancePatch
+         * @description The fields to change; a field left out or `null` keeps its value.
+         */
+        AppearancePatch: {
+            /** Interface Font Size */
+            interface_font_size?: number | null;
+            /** Code Font Size */
+            code_font_size?: number | null;
+            reduced_motion?: components["schemas"]["ReducedMotion"] | null;
+            theme_mode?: components["schemas"]["ThemeMode"] | null;
+            /** Separate Themes */
+            separate_themes?: boolean | null;
+            light?: components["schemas"]["ThemeLookPatch"] | null;
+            dark?: components["schemas"]["ThemeLookPatch"] | null;
+            /** Streamer Mode */
+            streamer_mode?: boolean | null;
+            diff_markers?: components["schemas"]["DiffMarkers"] | null;
+        };
         /**
          * ArtifactOut
          * @description A result read apart from the answer: a team chat's digest, by its reference (AG-R1).
@@ -11448,6 +11533,12 @@ export interface components {
             /** Current */
             current: boolean;
         };
+        /**
+         * DiffMarkers
+         * @description How a comparison marks what was added and removed.
+         * @enum {string}
+         */
+        DiffMarkers: "color" | "signs";
         /** @enum {string} */
         DiscountType: "percent" | "fixed";
         /**
@@ -12602,6 +12693,12 @@ export interface components {
             /** Leo */
             leo?: boolean | null;
         };
+        /**
+         * Font
+         * @description The interface typefaces the cabinet ships.
+         * @enum {string}
+         */
+        Font: "geist" | "inter" | "notoSans" | "nunitoSans" | "figtree" | "roboto" | "raleway" | "dmSans" | "publicSans" | "outfit" | "geistMono" | "geistPixelSquare" | "jetBrainsMono" | "notoSerif" | "robotoSlab" | "merriweather" | "lora" | "playfairDisplay";
         /**
          * FrontierModelView
          * @description A frontier model's tokens this week.
@@ -16063,6 +16160,12 @@ export interface components {
             next_cursor: string | null;
         };
         /**
+         * Palette
+         * @description The cabinet's colour palettes (its theme presets).
+         * @enum {string}
+         */
+        Palette: "default" | "brutalist" | "soft-pop" | "tangerine";
+        /**
          * PartLinkView
          * @description Where to PUT one part: the URL, the headers to send and the exact length.
          */
@@ -17296,6 +17399,12 @@ export interface components {
             /** Count */
             count: number | null;
         };
+        /**
+         * ReducedMotion
+         * @description Whether the cabinet keeps its optional motion.
+         * @enum {string}
+         */
+        ReducedMotion: "system" | "on" | "off";
         /**
          * RegisterBody
          * @description Ready uploads to turn into files, where to put them, and whether Leo uses them.
@@ -20563,6 +20672,31 @@ export interface components {
             text: string;
         };
         /**
+         * ThemeLookOut
+         * @description The colours and the typeface of one theme.
+         */
+        ThemeLookOut: {
+            palette: components["schemas"]["Palette"];
+            /** @description `palette` keeps the palette's own accent. */
+            accent: components["schemas"]["Accent"];
+            font: components["schemas"]["Font"];
+        };
+        /**
+         * ThemeLookPatch
+         * @description The fields of one theme's look to change.
+         */
+        ThemeLookPatch: {
+            palette?: components["schemas"]["Palette"] | null;
+            accent?: components["schemas"]["Accent"] | null;
+            font?: components["schemas"]["Font"] | null;
+        };
+        /**
+         * ThemeMode
+         * @description Which theme the cabinet shows.
+         * @enum {string}
+         */
+        ThemeMode: "light" | "dark" | "system";
+        /**
          * ThreadCreateBody
          * @description A new thread.
          */
@@ -21629,6 +21763,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_appearance_v1_me_appearance_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppearanceOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restore_appearance_v1_me_appearance_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppearanceOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_appearance_v1_me_appearance_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppearancePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppearanceOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

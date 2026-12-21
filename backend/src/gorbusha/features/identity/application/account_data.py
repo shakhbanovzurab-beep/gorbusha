@@ -26,6 +26,7 @@ from gorbusha.features.identity.domain.accounts import AccountState
 from gorbusha.features.identity.domain.deletion import ERASED_NAME, IDENTITY_OWNER, erased_email
 from gorbusha.features.identity.domain.directory import DirectoryState
 from gorbusha.features.identity.domain.export import EXPORT_PREFIX
+from gorbusha.features.identity.infrastructure.appearance_records import UserAppearance
 from gorbusha.features.identity.infrastructure.deletion_records import AccountDeletion
 from gorbusha.features.identity.infrastructure.directory import Directory
 from gorbusha.features.identity.infrastructure.export_records import DataExportJob
@@ -39,6 +40,7 @@ ERASED_TABLES: Final[tuple[Any, ...]] = (
     RefreshSession,
     LoginEvent,
     DataExportJob,
+    UserAppearance,
 )
 PERSON_ROWS: Final = (
     PersonRows(
@@ -68,6 +70,13 @@ PERSON_ROWS: Final = (
     PersonRows(
         DataExportJob.metadata.tables["data_export_jobs"],
         ("id", "state", "requested_at", "ready_at", "expires_at", "size_bytes"), key="id",
+    ),
+    PersonRows(
+        UserAppearance.metadata.tables["user_appearance"],
+        ("interface_font_size", "code_font_size", "reduced_motion", "theme_mode",
+         "separate_themes", "light_palette", "light_accent", "light_font", "dark_palette",
+         "dark_accent", "dark_font", "streamer_mode", "diff_markers", "updated_at"),
+        key="user_id",
     ),
 )  # fmt: skip
 OBJECT_PREFIXES: Final = (AVATAR_PREFIX, EXPORT_PREFIX)

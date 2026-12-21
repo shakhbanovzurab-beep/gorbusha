@@ -22,7 +22,9 @@ export function KpiCard({
   return (
     <Card className="gap-1.5 p-5 shadow-xs">
       <p className="text-muted-foreground text-sm">{label}</p>
+      {/* Значение размывается целиком в режиме стримера (CSS по data-sensitive, слайс настроек). */}
       <p
+        data-sensitive=""
         className={cn(
           "font-semibold text-3xl tabular-nums tracking-tight",
           accent && "text-orange-500 dark:text-orange-400",
@@ -42,6 +44,7 @@ export function KpiDelta({ value }: { value: number | null }) {
   const Icon = positive ? ArrowUpRight : ArrowDownRight;
   return (
     <span
+      data-sensitive=""
       className={cn(
         "flex items-center gap-0.5 font-medium text-sm",
         positive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive",

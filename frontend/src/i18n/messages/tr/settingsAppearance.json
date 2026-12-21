@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Arayüz yazı tipi boyutu",
+    "description": "Tüm çalışma alanında temel metin boyutu"
+  },
+  "codeFont": {
+    "title": "Kod yazı tipi boyutu",
+    "description": "Kod, JSON, günlük ve karşılaştırmaların temel boyutu"
+  },
+  "unit": "px",
+  "smaller": "Küçült",
+  "larger": "Büyüt",
+  "reducedMotion": {
+    "title": "Hareketi azalt",
+    "description": "Animasyonları azaltın veya sistem ayarlarını kullanın",
+    "options": {
+      "system": "Sistem",
+      "on": "Açık",
+      "off": "Kapalı"
+    }
+  },
+  "theme": {
+    "title": "Tema",
+    "description": "Açık, koyu veya sistemdeki gibi",
+    "options": {
+      "light": "Açık",
+      "dark": "Koyu",
+      "system": "Sistem"
+    }
+  },
+  "separateThemes": {
+    "title": "Ayrı açık ve koyu temalar",
+    "description": "Her tema için renkleri, vurguyu ve yazı tipini seçin"
+  },
+  "look": {
+    "shared": "Renkler ve yazı tipi",
+    "light": "Açık tema",
+    "dark": "Koyu tema",
+    "palette": {
+      "title": "Palet",
+      "description": "Arka plan, kenarlık ve denetim renkleri",
+      "options": {
+        "default": "Varsayılan",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Vurgu rengi",
+      "description": "Düğmeler, bağlantılar ve vurgulanan öğeler",
+      "options": {
+        "palette": "Paletinki",
+        "blue": "Mavi",
+        "violet": "Mor",
+        "green": "Yeşil",
+        "orange": "Turuncu",
+        "rose": "Pembe"
+      }
+    },
+    "font": {
+      "title": "Yazı tipi",
+      "description": "Arayüzün yazı tipi"
+    }
+  },
+  "streamer": {
+    "title": "Yayıncı modu",
+    "description": "Yayın, kayıt veya ekran paylaşımı sırasında ekrandaki sayıları ve grafikleri bulanıklaştırır. Değerleri yalnızca görsel olarak gizler; erişimi kısıtlamaz.",
+    "badge": "Yayıncı modu açık",
+    "badgeHint": "Görünüm ayarlarını aç",
+    "hiddenValue": "Gizli değer"
+  },
+  "diffMarkers": {
+    "title": "Fark işaretleri",
+    "description": "Değişiklikleri renkle veya +/− işaretleriyle göster",
+    "options": {
+      "color": "Renk",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Varsayılanları geri yükle",
+  "saveFailed": "Görünüm ayarları kaydedilemedi. En son kaydedilenler gösteriliyor."
+}

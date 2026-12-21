@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Interface font size",
+    "description": "Base text size across the workspace"
+  },
+  "codeFont": {
+    "title": "Code font size",
+    "description": "Base size of code, JSON, logs and diffs"
+  },
+  "unit": "px",
+  "smaller": "Smaller",
+  "larger": "Larger",
+  "reducedMotion": {
+    "title": "Reduce motion",
+    "description": "Reduce animations or follow your system settings",
+    "options": {
+      "system": "System",
+      "on": "On",
+      "off": "Off"
+    }
+  },
+  "theme": {
+    "title": "Theme",
+    "description": "Light, dark or as your system",
+    "options": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
+  },
+  "separateThemes": {
+    "title": "Separate light and dark themes",
+    "description": "Choose colours, accent and font for each theme"
+  },
+  "look": {
+    "shared": "Colours and font",
+    "light": "Light theme",
+    "dark": "Dark theme",
+    "palette": {
+      "title": "Palette",
+      "description": "Colours of backgrounds, borders and controls",
+      "options": {
+        "default": "Default",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Accent colour",
+      "description": "Buttons, links and highlighted elements",
+      "options": {
+        "palette": "Palette’s own",
+        "blue": "Blue",
+        "violet": "Violet",
+        "green": "Green",
+        "orange": "Orange",
+        "rose": "Rose"
+      }
+    },
+    "font": {
+      "title": "Font",
+      "description": "Typeface of the interface"
+    }
+  },
+  "streamer": {
+    "title": "Streamer mode",
+    "description": "Blur numbers and charts on screen while you stream, record or share your screen. This hides values visually; it does not restrict access.",
+    "badge": "Streamer mode is on",
+    "badgeHint": "Open appearance settings",
+    "hiddenValue": "Hidden value"
+  },
+  "diffMarkers": {
+    "title": "Diff markers",
+    "description": "Show changes with colour or with +/− markers",
+    "options": {
+      "color": "Colour",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Restore defaults",
+  "saveFailed": "Couldn’t save the appearance settings. The last saved ones are shown."
+}

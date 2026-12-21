@@ -9,6 +9,7 @@ import { AgentLeo } from "@/features/leo/ui/agent-leo";
 import { readSidebarPreferences } from "@/features/preferences/domain/sidebar-preferences";
 import { LayoutControls } from "@/features/preferences/ui/layout-controls";
 import { AppRuntime } from "@/features/pwa/ui/app-runtime";
+import { StreamerBadge } from "@/features/settings/ui/appearance/streamer-badge";
 import { SettingsDialog } from "@/features/settings/ui/settings-dialog";
 import { readClientCookie } from "@/lib/cookie.client";
 import type { Panel } from "@/lib/panel";
@@ -65,6 +66,7 @@ export function PanelLayout({ panel, children }: Readonly<{ panel: Panel; childr
                 <HeaderToday />
               </div>
               <div className="flex items-center gap-2">
+                <StreamerBadge />
                 <LayoutControls />
               </div>
             </div>

@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "インターフェイスのフォントサイズ",
+    "description": "ワークスペース全体の基本の文字サイズ"
+  },
+  "codeFont": {
+    "title": "コードのフォントサイズ",
+    "description": "コード、JSON、ログ、差分の基本サイズ"
+  },
+  "unit": "px",
+  "smaller": "小さく",
+  "larger": "大きく",
+  "reducedMotion": {
+    "title": "視差効果を減らす",
+    "description": "アニメーションを減らすか、システム設定に従います",
+    "options": {
+      "system": "システム",
+      "on": "オン",
+      "off": "オフ"
+    }
+  },
+  "theme": {
+    "title": "テーマ",
+    "description": "ライト、ダーク、またはシステムに合わせる",
+    "options": {
+      "light": "ライト",
+      "dark": "ダーク",
+      "system": "システム"
+    }
+  },
+  "separateThemes": {
+    "title": "ライトとダークのテーマを個別に設定",
+    "description": "テーマごとに色、アクセント、フォントを選びます"
+  },
+  "look": {
+    "shared": "色とフォント",
+    "light": "ライトテーマ",
+    "dark": "ダークテーマ",
+    "palette": {
+      "title": "パレット",
+      "description": "背景、枠線、コントロールの色",
+      "options": {
+        "default": "デフォルト",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "アクセントカラー",
+      "description": "ボタン、リンク、強調表示",
+      "options": {
+        "palette": "パレットの色",
+        "blue": "青",
+        "violet": "紫",
+        "green": "緑",
+        "orange": "オレンジ",
+        "rose": "ローズ"
+      }
+    },
+    "font": {
+      "title": "フォント",
+      "description": "インターフェイスの書体"
+    }
+  },
+  "streamer": {
+    "title": "配信者モード",
+    "description": "配信、レコーディング、画面共有の間、画面上の数値とグラフをぼかします。値を見た目で隠すだけで、アクセスは制限しません。",
+    "badge": "配信者モードがオンです",
+    "badgeHint": "外観の設定を開く",
+    "hiddenValue": "非表示の値"
+  },
+  "diffMarkers": {
+    "title": "差分マーカー",
+    "description": "変更を色または +/− マーカーで表示します",
+    "options": {
+      "color": "色",
+      "signs": "+/−"
+    }
+  },
+  "restore": "デフォルトに戻す",
+  "saveFailed": "外観の設定を保存できませんでした。最後に保存された設定を表示しています。"
+}

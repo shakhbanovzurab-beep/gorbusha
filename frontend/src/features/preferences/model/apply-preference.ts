@@ -1,18 +1,8 @@
 "use client";
 
-import type { ResolvedThemeMode } from "@/lib/preferences/theme";
-
 import { PREFERENCE_REGISTRY, type PreferenceKey, type PreferenceValueMap } from "../domain/registry";
-import { applyThemeMode } from "./theme-mode";
 
-export function applyPreference<K extends PreferenceKey>(
-  key: K,
-  value: PreferenceValueMap[K],
-): ResolvedThemeMode | undefined {
-  if (key === "theme_mode") {
-    return applyThemeMode(value as PreferenceValueMap["theme_mode"]);
-  }
-
+/** Ставит настройку раскладки на <html>: CSS панели читает её по атрибуту. */
+export function applyPreference<K extends PreferenceKey>(key: K, value: PreferenceValueMap[K]): void {
   document.documentElement.setAttribute(PREFERENCE_REGISTRY[key].attribute, value);
-  return undefined;
 }

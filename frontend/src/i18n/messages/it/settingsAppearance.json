@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Dimensione carattere dell’interfaccia",
+    "description": "Dimensione base del testo in tutto lo spazio di lavoro"
+  },
+  "codeFont": {
+    "title": "Dimensione carattere del codice",
+    "description": "Dimensione base di codice, JSON, log e confronti"
+  },
+  "unit": "px",
+  "smaller": "Più piccolo",
+  "larger": "Più grande",
+  "reducedMotion": {
+    "title": "Riduci movimento",
+    "description": "Riduci le animazioni o usa le impostazioni di sistema",
+    "options": {
+      "system": "Sistema",
+      "on": "Sì",
+      "off": "No"
+    }
+  },
+  "theme": {
+    "title": "Tema",
+    "description": "Chiaro, scuro o come il sistema",
+    "options": {
+      "light": "Chiaro",
+      "dark": "Scuro",
+      "system": "Sistema"
+    }
+  },
+  "separateThemes": {
+    "title": "Temi chiaro e scuro separati",
+    "description": "Scegli colori, accento e carattere per ogni tema"
+  },
+  "look": {
+    "shared": "Colori e carattere",
+    "light": "Tema chiaro",
+    "dark": "Tema scuro",
+    "palette": {
+      "title": "Tavolozza",
+      "description": "Colori di sfondi, bordi e controlli",
+      "options": {
+        "default": "Predefinita",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Colore di accento",
+      "description": "Pulsanti, link ed elementi evidenziati",
+      "options": {
+        "palette": "Quello della tavolozza",
+        "blue": "Blu",
+        "violet": "Viola",
+        "green": "Verde",
+        "orange": "Arancione",
+        "rose": "Rosa"
+      }
+    },
+    "font": {
+      "title": "Carattere",
+      "description": "Carattere dell’interfaccia"
+    }
+  },
+  "streamer": {
+    "title": "Modalità streamer",
+    "description": "Sfoca numeri e grafici sullo schermo mentre trasmetti, registri o condividi lo schermo. Nasconde i valori solo visivamente, non limita l’accesso.",
+    "badge": "Modalità streamer attiva",
+    "badgeHint": "Apri le impostazioni dell’aspetto",
+    "hiddenValue": "Valore nascosto"
+  },
+  "diffMarkers": {
+    "title": "Indicatori delle differenze",
+    "description": "Mostra le modifiche con il colore o con indicatori +/−",
+    "options": {
+      "color": "Colore",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Ripristina predefiniti",
+  "saveFailed": "Impossibile salvare le impostazioni dell’aspetto. Vengono mostrate le ultime salvate."
+}

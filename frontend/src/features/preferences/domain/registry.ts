@@ -10,9 +10,7 @@
  * Others are flexible and can use any persistence.
  */
 
-// Относительный путь: реестр читает и сборка (tooling/boot-script.ts), где алиаса @ ещё нет.
-import { THEME_MODE_VALUES, THEME_PRESET_VALUES } from "../../../lib/preferences/theme";
-import { fontKeys } from "./fonts";
+// Тема, палитра и шрифт — часть внешнего вида на сервере (appearance.ts), а не этого реестра cookie.
 import {
   CONTENT_LAYOUT_VALUES,
   NAVBAR_STYLE_VALUES,
@@ -52,27 +50,6 @@ function defineSSRPreference<
 }
 
 export const PREFERENCE_REGISTRY = {
-  theme_mode: definePreference({
-    values: THEME_MODE_VALUES,
-    defaultValue: "light",
-    persistence: "client-cookie",
-    attribute: "data-theme-mode",
-  }),
-
-  theme_preset: definePreference({
-    values: THEME_PRESET_VALUES,
-    defaultValue: "default",
-    persistence: "client-cookie",
-    attribute: "data-theme-preset",
-  }),
-
-  font: definePreference({
-    values: fontKeys,
-    defaultValue: "geist",
-    persistence: "client-cookie",
-    attribute: "data-font",
-  }),
-
   content_layout: definePreference({
     values: CONTENT_LAYOUT_VALUES,
     defaultValue: "centered",

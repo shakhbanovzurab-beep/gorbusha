@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Taille de police de l’interface",
+    "description": "Taille de base du texte dans tout l’espace de travail"
+  },
+  "codeFont": {
+    "title": "Taille de police du code",
+    "description": "Taille de base du code, du JSON, des journaux et des comparaisons"
+  },
+  "unit": "px",
+  "smaller": "Plus petit",
+  "larger": "Plus grand",
+  "reducedMotion": {
+    "title": "Réduire les animations",
+    "description": "Réduisez les animations ou suivez les paramètres du système",
+    "options": {
+      "system": "Système",
+      "on": "Activé",
+      "off": "Désactivé"
+    }
+  },
+  "theme": {
+    "title": "Thème",
+    "description": "Clair, sombre ou comme le système",
+    "options": {
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    }
+  },
+  "separateThemes": {
+    "title": "Thèmes clair et sombre séparés",
+    "description": "Choisissez couleurs, accent et police pour chaque thème"
+  },
+  "look": {
+    "shared": "Couleurs et police",
+    "light": "Thème clair",
+    "dark": "Thème sombre",
+    "palette": {
+      "title": "Palette",
+      "description": "Couleurs des fonds, bordures et commandes",
+      "options": {
+        "default": "Par défaut",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Couleur d’accent",
+      "description": "Boutons, liens et éléments mis en avant",
+      "options": {
+        "palette": "Celle de la palette",
+        "blue": "Bleu",
+        "violet": "Violet",
+        "green": "Vert",
+        "orange": "Orange",
+        "rose": "Rose"
+      }
+    },
+    "font": {
+      "title": "Police",
+      "description": "Police de l’interface"
+    }
+  },
+  "streamer": {
+    "title": "Mode streamer",
+    "description": "Floute les nombres et les graphiques à l’écran pendant un direct, un enregistrement ou un partage d’écran. Les valeurs sont masquées visuellement ; l’accès n’est pas restreint.",
+    "badge": "Mode streamer activé",
+    "badgeHint": "Ouvrir les paramètres d’apparence",
+    "hiddenValue": "Valeur masquée"
+  },
+  "diffMarkers": {
+    "title": "Marqueurs de différences",
+    "description": "Afficher les modifications en couleur ou avec des marqueurs +/−",
+    "options": {
+      "color": "Couleur",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Rétablir les valeurs par défaut",
+  "saveFailed": "Impossible d’enregistrer les paramètres d’apparence. Les derniers enregistrés sont affichés."
+}

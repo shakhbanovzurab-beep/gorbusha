@@ -1,6 +1,8 @@
 import { scaleRadii } from "thinking-orbs";
 import { MODE_FRAMES, paintFrame, resolvePreset } from "thinking-orbs/engine";
 
+import { prefersReducedMotion, subscribeMotionPreference } from "@/lib/motion-preference";
+
 /*
  * Живое кольцо Leo на метках доски — одно на всех. У каждого `ThinkingOrb` свой цикл, и он сам считает кадр
  * 60 раз в секунду: четыре метки на доске «Work» занимали 18 % главного потока. Здесь кадр считается и рисуется
@@ -19,7 +21,7 @@ const visible = new Set<HTMLCanvasElement>();
 let source: HTMLCanvasElement | null = null;
 let raf = 0;
 
-const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reducedMotion = prefersReducedMotion;
 const isDark = () => document.documentElement.classList.contains("dark");
 
 /** Нарисовать кадр момента `seconds` один раз и скопировать его в `targets`. */
@@ -72,19 +74,18 @@ function watch() {
     }
     wake();
   });
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   // Тема сменилась, пока кольцо стоит: неподвижный кадр перерисовывается в новых цветах.
   const theme = new MutationObserver(() => (raf ? undefined : render(STILL_SECONDS, attached)));
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   document.addEventListener("visibilitychange", wake);
-  motion.addEventListener("change", wake);
+  const unsubscribeMotion = subscribeMotionPreference(wake);
   return {
     sight,
     stop() {
       sight.disconnect();
       theme.disconnect();
       document.removeEventListener("visibilitychange", wake);
-      motion.removeEventListener("change", wake);
+      unsubscribeMotion();
       cancelAnimationFrame(raf);
       raf = 0;
     },

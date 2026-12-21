@@ -152,3 +152,7 @@ After names and placeholders choose the particle by sound (Leo가, Studio를, No
 - `URL`
 - `PDF`
 - `Pro`
+- `px`
+- `Brutalist`
+- `Soft Pop`
+- `Tangerine`

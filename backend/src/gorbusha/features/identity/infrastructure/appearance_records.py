@@ -1,0 +1,98 @@
+"""A person's Settings > Appearance (one row, absent while they keep the defaults).
+
+Every closed set and range is also a constraint, so the database never holds a look the
+cabinet cannot draw. `revision` grows by one with every saved change: the cabinet drops an
+answer older than the one it already shows, so two quick changes never undo each other.
+"""
+
+from collections.abc import Iterable
+from datetime import datetime
+from enum import StrEnum
+from typing import Final
+from uuid import UUID
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    SmallInteger,
+    Text,
+    Uuid,
+    false,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from gorbusha.core.db.model_base import ModelBase
+from gorbusha.features.identity.domain.appearance import (
+    CODE_FONT_DEFAULT,
+    CODE_FONT_MAX,
+    CODE_FONT_MIN,
+    INTERFACE_FONT_DEFAULT,
+    INTERFACE_FONT_MAX,
+    INTERFACE_FONT_MIN,
+    Accent,
+    DiffMarkers,
+    Font,
+    Palette,
+    ReducedMotion,
+    ThemeMode,
+)
+
+
+def listed(values: Iterable[StrEnum]) -> str:
+    """The SQL list of a closed set: `'a', 'b'`."""
+    return ", ".join(f"'{value.value}'" for value in values)
+
+
+# Ограничения таблицы: их же создаёт миграция, тест сверяет модель со схемой.
+APPEARANCE_CHECKS: Final[tuple[tuple[str, str], ...]] = (
+    (
+        "interface_font_size_range",
+        f"interface_font_size BETWEEN {INTERFACE_FONT_MIN} AND {INTERFACE_FONT_MAX}",
+    ),
+    ("code_font_size_range", f"code_font_size BETWEEN {CODE_FONT_MIN} AND {CODE_FONT_MAX}"),
+    ("reduced_motion_known", f"reduced_motion IN ({listed(ReducedMotion)})"),
+    ("theme_mode_known", f"theme_mode IN ({listed(ThemeMode)})"),
+    ("diff_markers_known", f"diff_markers IN ({listed(DiffMarkers)})"),
+    ("light_palette_known", f"light_palette IN ({listed(Palette)})"),
+    ("dark_palette_known", f"dark_palette IN ({listed(Palette)})"),
+    ("light_accent_known", f"light_accent IN ({listed(Accent)})"),
+    ("dark_accent_known", f"dark_accent IN ({listed(Accent)})"),
+    ("light_font_known", f"light_font IN ({listed(Font)})"),
+    ("dark_font_known", f"dark_font IN ({listed(Font)})"),
+    ("revision_positive", "revision > 0"),
+)
+
+
+class UserAppearance(ModelBase):
+    """Settings > Appearance of one person."""
+
+    __tablename__ = "user_appearance"
+    __table_args__ = tuple(CheckConstraint(sql, name=name) for name, sql in APPEARANCE_CHECKS)
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    interface_font_size: Mapped[int] = mapped_column(
+        SmallInteger, server_default=str(INTERFACE_FONT_DEFAULT)
+    )
+    code_font_size: Mapped[int] = mapped_column(SmallInteger, server_default=str(CODE_FONT_DEFAULT))
+    reduced_motion: Mapped[str] = mapped_column(Text, server_default=ReducedMotion.SYSTEM.value)
+    theme_mode: Mapped[str] = mapped_column(Text, server_default=ThemeMode.LIGHT.value)
+    separate_themes: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    light_palette: Mapped[str] = mapped_column(Text, server_default=Palette.DEFAULT.value)
+    light_accent: Mapped[str] = mapped_column(Text, server_default=Accent.PALETTE.value)
+    light_font: Mapped[str] = mapped_column(Text, server_default=Font.GEIST.value)
+    dark_palette: Mapped[str] = mapped_column(Text, server_default=Palette.DEFAULT.value)
+    dark_accent: Mapped[str] = mapped_column(Text, server_default=Accent.PALETTE.value)
+    dark_font: Mapped[str] = mapped_column(Text, server_default=Font.GEIST.value)
+    streamer_mode: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    diff_markers: Mapped[str] = mapped_column(Text, server_default=DiffMarkers.COLOR.value)
+    revision: Mapped[int] = mapped_column(BigInteger)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+APPEARANCE_MODELS: Final = (UserAppearance,)

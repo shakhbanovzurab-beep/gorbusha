@@ -17,7 +17,8 @@
     "hotkeys": "शॉर्टकट",
     "team": "टीम",
     "tools": "टूल",
-    "notifications": "सूचनाएँ"
+    "notifications": "सूचनाएँ",
+    "appearance": "रूप-रंग"
   },
   "loadFailed": "यह सेक्शन लोड नहीं किया जा सका।",
   "manage": "मैनेज करें",

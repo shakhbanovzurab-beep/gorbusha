@@ -1,0 +1,171 @@
+/*
+ * Settings › Appearance, applied through <html>: the boot script and the preferences slice set the attributes and
+ * variables below, and everything else follows from here without re-rendering React.
+ */
+
+/* Motion variants follow Settings › Appearance: "on" and "off" override the system; "system" asks it. */
+@custom-variant motion-reduce {
+  &:where(html[data-reduced-motion="on"] *) {
+    @slot;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:where(html[data-reduced-motion="system"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant motion-safe {
+  &:where(html[data-reduced-motion="off"] *) {
+    @slot;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(html[data-reduced-motion="system"] *) {
+      @slot;
+    }
+  }
+}
+
+/* Interface size: rem-based typography, spacing, forms, tables and navigation scale together. 14 px is the base. */
+html {
+  font-size: calc(100% * var(--ui-font-scale, 1));
+}
+
+/* Code, JSON, logs and diffs keep their own size, independent of the interface size. */
+pre,
+pre code,
+samp,
+[data-code] {
+  font-size: var(--code-font-size, 12px);
+}
+
+/* Accent colours: a named Tailwind colour replaces the palette's primary, readable in both themes. */
+:root:not(.dark)[data-accent="blue"] {
+  --primary: --theme(--color-blue-600 inline);
+}
+:root:not(.dark)[data-accent="violet"] {
+  --primary: --theme(--color-violet-600 inline);
+}
+:root:not(.dark)[data-accent="green"] {
+  --primary: --theme(--color-green-700 inline);
+}
+:root:not(.dark)[data-accent="orange"] {
+  --primary: --theme(--color-orange-700 inline);
+}
+:root:not(.dark)[data-accent="rose"] {
+  --primary: --theme(--color-rose-600 inline);
+}
+:root:not(.dark)[data-accent]:not([data-accent="palette"]) {
+  --primary-foreground: --theme(--color-white inline);
+}
+.dark:root[data-accent="blue"] {
+  --primary: --theme(--color-blue-400 inline);
+}
+.dark:root[data-accent="violet"] {
+  --primary: --theme(--color-violet-400 inline);
+}
+.dark:root[data-accent="green"] {
+  --primary: --theme(--color-green-400 inline);
+}
+.dark:root[data-accent="orange"] {
+  --primary: --theme(--color-orange-400 inline);
+}
+.dark:root[data-accent="rose"] {
+  --primary: --theme(--color-rose-400 inline);
+}
+.dark:root[data-accent]:not([data-accent="palette"]) {
+  --primary-foreground: --theme(--color-neutral-950 inline);
+}
+:root[data-accent]:not([data-accent="palette"]) {
+  --ring: var(--primary);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--primary);
+}
+
+/* Reduced motion "on": optional motion stops; the spinner keeps turning, it says that something is loading. */
+html[data-reduced-motion="on"] *:not(.animate-spin, [data-slot="spinner"]),
+html[data-reduced-motion="on"] ::before,
+html[data-reduced-motion="on"] ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-reduced-motion="on"]::view-transition-group(*),
+html[data-reduced-motion="on"]::view-transition-old(*),
+html[data-reduced-motion="on"]::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* Diff markers "+/−": explicit signs instead of colour; screen readers keep the words of each diff. */
+html[data-diff-markers="signs"] [data-diff] {
+  background-color: transparent;
+  color: inherit;
+}
+html[data-diff-markers="signs"] [data-diff="added"]::before {
+  content: "+ " / "";
+  font-family: var(--font-mono);
+  color: var(--muted-foreground);
+}
+html[data-diff-markers="signs"] [data-diff="removed"]::before {
+  content: "− " / "";
+  font-family: var(--font-mono);
+  color: var(--muted-foreground);
+}
+
+/*
+ * Streamer mode (`on`, or `pending` while the mode is not yet known): numbers in text are marked by the preferences
+ * slice through the Custom Highlight API and drawn blurred; charts, meters and numeric fields are blurred whole.
+ * `filter` keeps every box where it was, so nothing in the layout moves.
+ */
+::highlight(streamer-sensitive) {
+  color: transparent;
+  text-shadow: 0 0 0.45em --theme(--color-neutral-500 inline);
+}
+.dark ::highlight(streamer-sensitive) {
+  text-shadow: 0 0 0.45em --theme(--color-neutral-400 inline);
+}
+html[data-streamer]
+  :is(
+    [data-slot="chart"],
+    [data-sensitive-chart],
+    [data-slot="progress"],
+    [role="progressbar"],
+    [role="meter"],
+    .recharts-wrapper,
+    .recharts-tooltip-wrapper,
+    canvas[data-sensitive],
+    [data-sensitive]:not([data-sensitive="false"])
+  ) {
+  filter: blur(8px);
+}
+html[data-streamer]
+  :is(
+    input:is(
+      [type="number"],
+      [type="tel"],
+      [type="date"],
+      [type="time"],
+      [type="datetime-local"],
+      [type="month"],
+      [type="week"],
+      [inputmode="numeric"],
+      [inputmode="decimal"],
+      [inputmode="tel"]
+    ),
+    input[data-sensitive],
+    textarea[data-sensitive]
+  ):not([data-sensitive="false"] *, [data-sensitive="false"]) {
+  color: transparent;
+  caret-color: var(--foreground);
+  text-shadow: 0 0 0.45em --theme(--color-neutral-500 inline);
+}
+/* Without the Highlight API the whole working area is blurred: hiding too much is safer than showing a number. */
+html[data-streamer-fallback]
+:is(
+  [data-slot="sidebar-inset"] > :not(header),
+  [role="dialog"]:not(:has([data-appearance-section])),
+  [data-radix-popper-content-wrapper]
+) {
+  filter: blur(6px);
+}

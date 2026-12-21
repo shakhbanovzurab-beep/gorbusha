@@ -15,7 +15,6 @@ import {
 } from "../domain/registry";
 import type { SidebarPreferences } from "../domain/sidebar-preferences";
 import { createPreferencesStore, type PreferencesState } from "./preferences-store";
-import { applyThemeMode, subscribeToSystemTheme } from "./theme-mode";
 
 const PreferencesStoreContext = createContext<StoreApi<PreferencesState> | null>(null);
 
@@ -47,39 +46,7 @@ export function PreferencesStoreProvider({
   const [store] = useState<StoreApi<PreferencesState>>(() => createPreferencesStore(initialValues));
 
   useEffect(() => {
-    store.setState({
-      values: readDomPreferences(),
-      resolvedThemeMode: document.documentElement.classList.contains("dark") ? "dark" : "light",
-      isSynced: true,
-    });
-  }, [store]);
-
-  useEffect(() => {
-    let unsubscribeMedia: (() => void) | undefined;
-
-    const subscribeForMode = (mode: PreferenceValueMap["theme_mode"]) => {
-      unsubscribeMedia?.();
-      unsubscribeMedia = undefined;
-
-      if (mode === "system") {
-        unsubscribeMedia = subscribeToSystemTheme(() => {
-          store.setState({ resolvedThemeMode: applyThemeMode("system") });
-        });
-      }
-    };
-
-    subscribeForMode(store.getState().values.theme_mode);
-
-    const unsubscribeStore = store.subscribe((state, previousState) => {
-      if (state.values.theme_mode !== previousState.values.theme_mode) {
-        subscribeForMode(state.values.theme_mode);
-      }
-    });
-
-    return () => {
-      unsubscribeMedia?.();
-      unsubscribeStore();
-    };
+    store.setState({ values: readDomPreferences(), isSynced: true });
   }, [store]);
 
   return <PreferencesStoreContext.Provider value={store}>{children}</PreferencesStoreContext.Provider>;

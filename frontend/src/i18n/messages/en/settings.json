@@ -17,7 +17,8 @@
     "hotkeys": "Hotkeys",
     "team": "Team",
     "tools": "Tools",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "appearance": "Appearance"
   },
   "loadFailed": "Couldn’t load this section",
   "manage": "Manage",

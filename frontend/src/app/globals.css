@@ -9,6 +9,7 @@
 @import "../styles/presets/tangerine.css";
 /* Preset shadows and the selected font, applied through data attributes on <html> */
 @import "../styles/preferences.css";
+@import "../styles/appearance.css"; /* Settings › Appearance; after the presets it overrides */
 /* The fonts a user can pick, self-hosted from pinned packages */
 @import "../styles/fonts.css";
 /* Motion that tw-animate-css does not have */
@@ -163,9 +164,9 @@ html {
  * переходы и прокрутка — сразу. Спиннер продолжает крутиться: это знак, что идёт загрузка, а не украшение.
  */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.animate-spin, [data-slot="spinner"]),
-  ::before,
-  ::after {
+  html:not([data-reduced-motion="off"]) *:not(.animate-spin, [data-slot="spinner"]),
+  html:not([data-reduced-motion="off"]) ::before,
+  html:not([data-reduced-motion="off"]) ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

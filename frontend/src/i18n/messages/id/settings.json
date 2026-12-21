@@ -17,7 +17,8 @@
     "hotkeys": "Pintasan keyboard",
     "team": "Tim",
     "tools": "Alat",
-    "notifications": "Notifikasi"
+    "notifications": "Notifikasi",
+    "appearance": "Tampilan"
   },
   "loadFailed": "Tidak dapat memuat bagian ini",
   "manage": "Kelola",

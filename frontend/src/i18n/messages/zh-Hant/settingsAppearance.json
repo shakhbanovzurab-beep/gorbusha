@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "介面字型大小",
+    "description": "整個工作空間的基本文字大小"
+  },
+  "codeFont": {
+    "title": "程式碼字型大小",
+    "description": "程式碼、JSON、記錄與比對的基本大小"
+  },
+  "unit": "px",
+  "smaller": "縮小",
+  "larger": "放大",
+  "reducedMotion": {
+    "title": "減少動態效果",
+    "description": "減少動畫或遵循系統設定",
+    "options": {
+      "system": "系統",
+      "on": "開啟",
+      "off": "關閉"
+    }
+  },
+  "theme": {
+    "title": "主題",
+    "description": "淺色、深色或跟隨系統",
+    "options": {
+      "light": "淺色",
+      "dark": "深色",
+      "system": "系統"
+    }
+  },
+  "separateThemes": {
+    "title": "分別設定淺色與深色主題",
+    "description": "為每個主題選擇色彩、強調色與字型"
+  },
+  "look": {
+    "shared": "色彩與字型",
+    "light": "淺色主題",
+    "dark": "深色主題",
+    "palette": {
+      "title": "調色盤",
+      "description": "背景、邊框與控制項的色彩",
+      "options": {
+        "default": "預設",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "強調色",
+      "description": "按鈕、連結與醒目標示的元素",
+      "options": {
+        "palette": "調色盤的顏色",
+        "blue": "藍色",
+        "violet": "紫色",
+        "green": "綠色",
+        "orange": "橘色",
+        "rose": "玫瑰色"
+      }
+    },
+    "font": {
+      "title": "字型",
+      "description": "介面字體"
+    }
+  },
+  "streamer": {
+    "title": "實況主模式",
+    "description": "在直播、錄影或分享畫面時，模糊畫面上的數字與圖表。這只會在視覺上隱藏數值，不會限制存取。",
+    "badge": "實況主模式已開啟",
+    "badgeHint": "開啟外觀設定",
+    "hiddenValue": "隱藏的值"
+  },
+  "diffMarkers": {
+    "title": "差異標記",
+    "description": "以顏色或 +/− 標記顯示變更",
+    "options": {
+      "color": "顏色",
+      "signs": "+/−"
+    }
+  },
+  "restore": "還原預設值",
+  "saveFailed": "無法儲存外觀設定，目前顯示的是上次儲存的設定。"
+}

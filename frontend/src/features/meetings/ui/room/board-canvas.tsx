@@ -15,7 +15,7 @@ import type {
   SocketId,
 } from "@excalidraw/excalidraw/types";
 
-import { usePreferencesStore } from "@/features/preferences/model/preferences-provider";
+import { useResolvedTheme } from "@/features/preferences/model/use-appearance";
 import { useUiLanguage } from "@/hooks/use-ui-language";
 
 import type { BoardScene, BoardSession } from "../../domain/board";
@@ -60,7 +60,7 @@ export default function BoardCanvas({ board }: { board: BoardSession }) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const { readOnly, cursors, streams } = useBoardState(board);
   const language = useUiLanguage();
-  const theme = usePreferencesStore((state) => state.resolvedThemeMode);
+  const theme = useResolvedTheme();
   const container = useRef<HTMLDivElement>(null);
   // Версия сцены, которую доска уже знает: курсоры и выбор на холсте сцену не меняют и не рассылаются.
   const known = useRef(-1);

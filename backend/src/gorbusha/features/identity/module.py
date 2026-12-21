@@ -15,6 +15,7 @@ from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Trea
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts, combine_parts
 from gorbusha.features.identity.admin_wiring import admin_parts
 from gorbusha.features.identity.application.account_cards import AccountCards
+from gorbusha.features.identity.application.appearance import Appearances
 from gorbusha.features.identity.application.authentication import TokenAuthenticator
 from gorbusha.features.identity.application.deletion import DeletionWindow
 from gorbusha.features.identity.application.desktop import DesktopSignIn
@@ -26,6 +27,7 @@ from gorbusha.features.identity.application.sessions import Sessions
 from gorbusha.features.identity.application.sign_in import SignIn, SignInServices
 from gorbusha.features.identity.channels.agent_admin import ADMIN_PEOPLE_TOOLS
 from gorbusha.features.identity.channels.agent_tools import ACCOUNT_TOOLS, account_tools
+from gorbusha.features.identity.channels.http.appearance import build_appearance_router
 from gorbusha.features.identity.channels.http.cookies import CookiePolicy
 from gorbusha.features.identity.channels.http.desktop import build_desktop_router
 from gorbusha.features.identity.channels.http.devices import build_devices_router
@@ -45,6 +47,7 @@ from gorbusha.features.identity.deletion_wiring import deletion_parts
 from gorbusha.features.identity.domain.export import EXPORT_PREFIX
 from gorbusha.features.identity.export_wiring import export_parts
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
+from gorbusha.features.identity.infrastructure.appearance_records import APPEARANCE_MODELS
 from gorbusha.features.identity.infrastructure.captcha import Captcha, open_captcha
 from gorbusha.features.identity.infrastructure.consents import ConsentJournal
 from gorbusha.features.identity.infrastructure.deletion_records import DELETION_MODELS
@@ -73,6 +76,7 @@ IDENTITY_ACCOUNT_DATA: Final = AccountDataSpec(
         # Журнал удаления уходит в последней транзакции саги.
         TableCoverage("account_deletions", Treatment.ERASE),
         TableCoverage("data_export_jobs", Treatment.ERASE),
+        TableCoverage("user_appearance", Treatment.ERASE),
         # Журнал переноса — запись о нём; уходит через 30 дней после конца.
     ),
     prefixes=(AVATAR_PREFIX, EXPORT_PREFIX),
@@ -192,6 +196,7 @@ def _account_routers(services: CoreServices, routing: _AccountRouting) -> tuple[
             )
         ),
         build_me_router(routing.profiles, AccountCards(services.transactions, ports), ports),
+        build_appearance_router(Appearances(services.transactions), ports, limiter),
         build_password_router(routing.passwords, ports, limiter, routing.cookies),
         build_desktop_router(desktop, ports, limiter),
         build_devices_router(devices, ports),
@@ -207,6 +212,7 @@ IDENTITY: Final = FeatureModule(
         *DELETION_MODELS,
         *EXPORT_MODELS,
         *OPERATOR_MODELS,
+        *APPEARANCE_MODELS,
     ),
     events=IDENTITY_EVENTS,
     production_checks=(identity_secrets_safe,),

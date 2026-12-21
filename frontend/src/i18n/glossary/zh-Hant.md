@@ -152,3 +152,7 @@ Half-width space between Chinese and Latin words, numbers or placeholders (與 L
 - `Beta`
 - `PDF`
 - `Token`
+- `px`
+- `Brutalist`
+- `Soft Pop`
+- `Tangerine`

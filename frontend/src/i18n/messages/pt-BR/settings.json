@@ -17,7 +17,8 @@
     "hotkeys": "Atalhos",
     "team": "Equipe",
     "tools": "Ferramentas",
-    "notifications": "Notificações"
+    "notifications": "Notificações",
+    "appearance": "Aparência"
   },
   "loadFailed": "Não foi possível carregar esta seção",
   "manage": "Gerenciar",

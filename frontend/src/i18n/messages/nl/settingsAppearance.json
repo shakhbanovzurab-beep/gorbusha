@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Lettergrootte van de interface",
+    "description": "Basisgrootte van tekst in de hele werkruimte"
+  },
+  "codeFont": {
+    "title": "Lettergrootte van code",
+    "description": "Basisgrootte van code, JSON, logs en vergelijkingen"
+  },
+  "unit": "px",
+  "smaller": "Kleiner",
+  "larger": "Groter",
+  "reducedMotion": {
+    "title": "Beweging beperken",
+    "description": "Beperk animaties of volg de systeeminstellingen",
+    "options": {
+      "system": "Systeem",
+      "on": "Aan",
+      "off": "Uit"
+    }
+  },
+  "theme": {
+    "title": "Thema",
+    "description": "Licht, donker of zoals het systeem",
+    "options": {
+      "light": "Licht",
+      "dark": "Donker",
+      "system": "Systeem"
+    }
+  },
+  "separateThemes": {
+    "title": "Aparte lichte en donkere thema’s",
+    "description": "Kies kleuren, accent en lettertype per thema"
+  },
+  "look": {
+    "shared": "Kleuren en lettertype",
+    "light": "Licht thema",
+    "dark": "Donker thema",
+    "palette": {
+      "title": "Palet",
+      "description": "Kleuren van achtergronden, randen en bediening",
+      "options": {
+        "default": "Standaard",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Accentkleur",
+      "description": "Knoppen, links en gemarkeerde elementen",
+      "options": {
+        "palette": "Die van het palet",
+        "blue": "Blauw",
+        "violet": "Violet",
+        "green": "Groen",
+        "orange": "Oranje",
+        "rose": "Roze"
+      }
+    },
+    "font": {
+      "title": "Lettertype",
+      "description": "Lettertype van de interface"
+    }
+  },
+  "streamer": {
+    "title": "Streamermodus",
+    "description": "Vervaag getallen en grafieken op het scherm tijdens streamen, opnemen of scherm delen. Waarden worden alleen visueel verborgen; de toegang wordt niet beperkt.",
+    "badge": "Streamermodus staat aan",
+    "badgeHint": "Weergave-instellingen openen",
+    "hiddenValue": "Verborgen waarde"
+  },
+  "diffMarkers": {
+    "title": "Wijzigingsmarkeringen",
+    "description": "Toon wijzigingen met kleur of met +/−-markeringen",
+    "options": {
+      "color": "Kleur",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Standaardinstellingen herstellen",
+  "saveFailed": "De weergave-instellingen konden niet worden opgeslagen. De laatst opgeslagen worden getoond."
+}

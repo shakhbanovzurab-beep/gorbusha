@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Cỡ chữ giao diện",
+    "description": "Cỡ chữ cơ bản trong toàn bộ không gian làm việc"
+  },
+  "codeFont": {
+    "title": "Cỡ chữ mã",
+    "description": "Cỡ cơ bản của mã, JSON, nhật ký và so sánh"
+  },
+  "unit": "px",
+  "smaller": "Nhỏ hơn",
+  "larger": "Lớn hơn",
+  "reducedMotion": {
+    "title": "Giảm chuyển động",
+    "description": "Giảm hiệu ứng động hoặc theo cài đặt hệ thống",
+    "options": {
+      "system": "Hệ thống",
+      "on": "Bật",
+      "off": "Tắt"
+    }
+  },
+  "theme": {
+    "title": "Chủ đề",
+    "description": "Sáng, tối hoặc theo hệ thống",
+    "options": {
+      "light": "Sáng",
+      "dark": "Tối",
+      "system": "Hệ thống"
+    }
+  },
+  "separateThemes": {
+    "title": "Tách chủ đề sáng và tối",
+    "description": "Chọn màu, màu nhấn và phông chữ cho từng chủ đề"
+  },
+  "look": {
+    "shared": "Màu và phông chữ",
+    "light": "Chủ đề sáng",
+    "dark": "Chủ đề tối",
+    "palette": {
+      "title": "Bảng màu",
+      "description": "Màu nền, viền và điều khiển",
+      "options": {
+        "default": "Mặc định",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Màu nhấn",
+      "description": "Nút, liên kết và phần được làm nổi bật",
+      "options": {
+        "palette": "Theo bảng màu",
+        "blue": "Xanh dương",
+        "violet": "Tím",
+        "green": "Xanh lá",
+        "orange": "Cam",
+        "rose": "Hồng"
+      }
+    },
+    "font": {
+      "title": "Phông chữ",
+      "description": "Kiểu chữ của giao diện"
+    }
+  },
+  "streamer": {
+    "title": "Chế độ streamer",
+    "description": "Làm mờ số liệu và biểu đồ trên màn hình khi bạn phát trực tiếp, ghi hình hoặc chia sẻ màn hình. Chỉ ẩn giá trị về mặt hiển thị, không giới hạn quyền truy cập.",
+    "badge": "Chế độ streamer đang bật",
+    "badgeHint": "Mở cài đặt giao diện",
+    "hiddenValue": "Giá trị bị ẩn"
+  },
+  "diffMarkers": {
+    "title": "Dấu khác biệt",
+    "description": "Hiển thị thay đổi bằng màu hoặc dấu +/−",
+    "options": {
+      "color": "Màu",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Khôi phục mặc định",
+  "saveFailed": "Không lưu được cài đặt giao diện. Đang hiển thị cài đặt đã lưu gần nhất."
+}

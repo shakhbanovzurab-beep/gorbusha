@@ -17,7 +17,8 @@
     "hotkeys": "Tastenkürzel",
     "team": "Team",
     "tools": "Tools",
-    "notifications": "Benachrichtigungen"
+    "notifications": "Benachrichtigungen",
+    "appearance": "Darstellung"
   },
   "loadFailed": "Dieser Bereich konnte nicht geladen werden",
   "manage": "Verwalten",

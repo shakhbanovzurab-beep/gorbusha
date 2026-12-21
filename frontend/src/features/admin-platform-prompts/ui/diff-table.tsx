@@ -15,6 +15,8 @@ function DiffCell({
 }) {
   return (
     <div
+      data-code=""
+      data-diff={tone === "same" || text === null ? undefined : tone}
       className={cn(
         "min-h-5 whitespace-pre-wrap break-words px-2 py-0.5 font-mono text-xs leading-5",
         tone === "removed" && text !== null && "bg-destructive/10 text-destructive",

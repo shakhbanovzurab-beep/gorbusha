@@ -3,7 +3,17 @@
 import { lazy, Suspense } from "react";
 
 import { cn } from "cn";
-import { Bell, Blocks, CircleUser, CreditCard, KeyRound, type LucideIcon, Shield, Wrench } from "lucide-react";
+import {
+  Bell,
+  Blocks,
+  CircleUser,
+  CreditCard,
+  KeyRound,
+  type LucideIcon,
+  Paintbrush,
+  Shield,
+  Wrench,
+} from "lucide-react";
 import { ThinkingOrb } from "thinking-orbs";
 import { useTranslations } from "use-intl";
 
@@ -20,6 +30,7 @@ import type { SettingsSection } from "../domain/sections";
 import { useSettingsDialog } from "../model/dialog-store";
 import { leoSettingsResource } from "../model/leo-settings";
 import { AccountSection } from "./account/account-section";
+import { AppearanceSection } from "./appearance/appearance-section";
 import { BillingSection } from "./billing/billing-section";
 import { ConnectorsSection } from "./connectors/connectors-section";
 import { LeoSection } from "./leo/leo-section";
@@ -43,6 +54,7 @@ const LeoOrb = () => (
 /** The sections in the order the navigation lists them; their names come from the catalog. */
 const SECTIONS: { id: SettingsSection; icon: LucideIcon | null }[] = [
   { id: "account", icon: CircleUser },
+  { id: "appearance", icon: Paintbrush },
   { id: "notifications", icon: Bell },
   { id: "privacy", icon: Shield },
   { id: "billing", icon: CreditCard },
@@ -78,6 +90,7 @@ function SectionBody({ section }: { section: SettingsSection }) {
     if (section === "account") return <AccountSection me={me} />;
     return <PrivacySection me={me} />;
   }
+  if (section === "appearance") return <AppearanceSection />;
   if (section === "billing") return <BillingSection />;
   if (section === "connectors") return <ConnectorsSection />;
   if (section === "tools") return <ToolsSection />;

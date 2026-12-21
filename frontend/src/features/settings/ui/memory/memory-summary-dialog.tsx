@@ -13,6 +13,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu-items";
 import type { MemoryMessageReply, MemorySummary } from "@/features/memory/domain/summary-contract";
 import { refreshSummary, summaryResource } from "@/features/memory/model/summary";
 import { usePollingResource } from "@/hooks/use-polling-resource";
+import { copyText } from "@/lib/copy-text";
 
 import { SectionState } from "../section-state";
 import { MemorySummaryBody } from "./memory-summary-body";
@@ -53,7 +54,7 @@ function SummaryMenu({ summary }: { summary: MemorySummary }) {
         <DropdownMenuItem
           disabled={summary.sections.length === 0}
           onSelect={() =>
-            navigator.clipboard.writeText(asText(summary)).then(
+            copyText(asText(summary)).then(
               () => toast.success(t("summary.copied")),
               () => toast.error(t("summary.copyFailed")),
             )

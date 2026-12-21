@@ -17,7 +17,8 @@
     "hotkeys": "快速鍵",
     "team": "團隊",
     "tools": "工具",
-    "notifications": "通知"
+    "notifications": "通知",
+    "appearance": "外觀"
   },
   "loadFailed": "無法載入這個區段",
   "manage": "管理",

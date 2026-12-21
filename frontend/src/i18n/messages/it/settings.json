@@ -17,7 +17,8 @@
     "hotkeys": "Scorciatoie",
     "team": "Team",
     "tools": "Strumenti",
-    "notifications": "Notifiche"
+    "notifications": "Notifiche",
+    "appearance": "Aspetto"
   },
   "loadFailed": "Impossibile caricare questa sezione",
   "manage": "Gestisci",

@@ -4,7 +4,8 @@ import * as React from "react";
 
 import { MODE_FRAMES, type OrbState, paintFrame, resolvePreset } from "thinking-orbs/engine";
 
-import { usePreferencesStore } from "@/features/preferences/model/preferences-provider";
+import { useResolvedTheme } from "@/features/preferences/model/use-appearance";
+import { prefersReducedMotion, subscribeMotionPreference } from "@/lib/motion-preference";
 
 // Рисунок сферы выверен для 64 px; крупнее он масштабируется векторно, а холст — в размере показа.
 const DESIGN = 64;
@@ -31,7 +32,7 @@ export function LeoVoiceOrb({
   readonly level?: React.RefObject<number>;
 }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  const dark = usePreferencesStore((store) => store.resolvedThemeMode === "dark");
+  const dark = useResolvedTheme() === "dark";
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -47,7 +48,6 @@ export function LeoVoiceOrb({
       context.clearRect(0, 0, DESIGN, DESIGN);
       paintFrame(context, MODE_FRAMES[mode](DESIGN, seconds, opts), dark);
     };
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let breath = 0;
     const loop = (now: number) => {
@@ -60,14 +60,14 @@ export function LeoVoiceOrb({
     const restart = () => {
       cancelAnimationFrame(frame);
       canvas.style.scale = "";
-      if (motion.matches) draw(STILL_SECONDS);
+      if (prefersReducedMotion()) draw(STILL_SECONDS);
       else frame = requestAnimationFrame(loop);
     };
     restart();
-    motion.addEventListener("change", restart);
+    const unsubscribeMotion = subscribeMotionPreference(restart);
     return () => {
       cancelAnimationFrame(frame);
-      motion.removeEventListener("change", restart);
+      unsubscribeMotion();
     };
   }, [state, size, dark, level]);
 

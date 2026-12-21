@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Ukuran font antarmuka",
+    "description": "Ukuran dasar teks di seluruh ruang kerja"
+  },
+  "codeFont": {
+    "title": "Ukuran font kode",
+    "description": "Ukuran dasar kode, JSON, log, dan perbandingan"
+  },
+  "unit": "px",
+  "smaller": "Lebih kecil",
+  "larger": "Lebih besar",
+  "reducedMotion": {
+    "title": "Kurangi gerakan",
+    "description": "Kurangi animasi atau ikuti pengaturan sistem",
+    "options": {
+      "system": "Sistem",
+      "on": "Aktif",
+      "off": "Nonaktif"
+    }
+  },
+  "theme": {
+    "title": "Tema",
+    "description": "Terang, gelap, atau mengikuti sistem",
+    "options": {
+      "light": "Terang",
+      "dark": "Gelap",
+      "system": "Sistem"
+    }
+  },
+  "separateThemes": {
+    "title": "Tema terang dan gelap terpisah",
+    "description": "Pilih warna, aksen, dan font untuk setiap tema"
+  },
+  "look": {
+    "shared": "Warna dan font",
+    "light": "Tema terang",
+    "dark": "Tema gelap",
+    "palette": {
+      "title": "Palet",
+      "description": "Warna latar, garis tepi, dan kontrol",
+      "options": {
+        "default": "Bawaan",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Warna aksen",
+      "description": "Tombol, tautan, dan elemen yang disorot",
+      "options": {
+        "palette": "Bawaan palet",
+        "blue": "Biru",
+        "violet": "Ungu",
+        "green": "Hijau",
+        "orange": "Oranye",
+        "rose": "Merah muda"
+      }
+    },
+    "font": {
+      "title": "Font",
+      "description": "Jenis huruf antarmuka"
+    }
+  },
+  "streamer": {
+    "title": "Mode streamer",
+    "description": "Buramkan angka dan grafik di layar saat Anda melakukan siaran, merekam, atau berbagi layar. Nilai hanya disembunyikan secara visual; akses tidak dibatasi.",
+    "badge": "Mode streamer aktif",
+    "badgeHint": "Buka pengaturan tampilan",
+    "hiddenValue": "Nilai tersembunyi"
+  },
+  "diffMarkers": {
+    "title": "Penanda perbedaan",
+    "description": "Tampilkan perubahan dengan warna atau penanda +/−",
+    "options": {
+      "color": "Warna",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Pulihkan bawaan",
+  "saveFailed": "Pengaturan tampilan tidak dapat disimpan. Yang terakhir disimpan ditampilkan."
+}

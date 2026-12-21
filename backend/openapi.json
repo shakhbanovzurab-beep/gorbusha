@@ -628,6 +628,162 @@
         }
       }
     },
+    "/v1/me/appearance": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Read Appearance",
+        "description": "Your Settings > Appearance; the defaults at revision 0 until you change one.",
+        "operationId": "read_appearance_v1_me_appearance_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Change Appearance",
+        "description": "Change some of your Settings > Appearance; the answer is all of them as saved.",
+        "operationId": "change_appearance_v1_me_appearance_patch",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearancePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Restore Appearance",
+        "description": "Restore every setting to its default; the answer is the settings as saved.",
+        "operationId": "restore_appearance_v1_me_appearance_delete",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/password": {
       "post": {
         "tags": [
@@ -39736,6 +39892,19 @@
   },
   "components": {
     "schemas": {
+      "Accent": {
+        "type": "string",
+        "enum": [
+          "palette",
+          "blue",
+          "violet",
+          "green",
+          "orange",
+          "rose"
+        ],
+        "title": "Accent",
+        "description": "The accent colour; `palette` keeps the palette's own."
+      },
       "AccountActionReason": {
         "properties": {
           "reason_code": {
@@ -41901,6 +42070,187 @@
         ],
         "title": "ApiScope",
         "description": "One permission an external key may carry."
+      },
+      "AppearanceOut": {
+        "properties": {
+          "interface_font_size": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 12.0,
+            "title": "Interface Font Size"
+          },
+          "code_font_size": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 10.0,
+            "title": "Code Font Size"
+          },
+          "reduced_motion": {
+            "$ref": "#/components/schemas/ReducedMotion"
+          },
+          "theme_mode": {
+            "$ref": "#/components/schemas/ThemeMode"
+          },
+          "separate_themes": {
+            "type": "boolean",
+            "title": "Separate Themes",
+            "description": "False: the light look serves both themes; true: `dark` is used in dark."
+          },
+          "light": {
+            "$ref": "#/components/schemas/ThemeLookOut"
+          },
+          "dark": {
+            "$ref": "#/components/schemas/ThemeLookOut"
+          },
+          "streamer_mode": {
+            "type": "boolean",
+            "title": "Streamer Mode",
+            "description": "Numbers and charts are blurred on screen."
+          },
+          "diff_markers": {
+            "$ref": "#/components/schemas/DiffMarkers"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "Grows with every saved change; 0: never saved."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interface_font_size",
+          "code_font_size",
+          "reduced_motion",
+          "theme_mode",
+          "separate_themes",
+          "light",
+          "dark",
+          "streamer_mode",
+          "diff_markers",
+          "revision",
+          "updated_at"
+        ],
+        "title": "AppearanceOut",
+        "description": "Settings > Appearance as saved."
+      },
+      "AppearancePatch": {
+        "properties": {
+          "interface_font_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 12.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interface Font Size"
+          },
+          "code_font_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Font Size"
+          },
+          "reduced_motion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReducedMotion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "theme_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThemeMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "separate_themes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Separate Themes"
+          },
+          "light": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThemeLookPatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThemeLookPatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "streamer_mode": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Streamer Mode"
+          },
+          "diff_markers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiffMarkers"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AppearancePatch",
+        "description": "The fields to change; a field left out or `null` keeps its value."
       },
       "ArtifactOut": {
         "properties": {
@@ -47106,6 +47456,15 @@
         "title": "DeviceView",
         "description": "A signed-in device: where it signed in and when it was last used."
       },
+      "DiffMarkers": {
+        "type": "string",
+        "enum": [
+          "color",
+          "signs"
+        ],
+        "title": "DiffMarkers",
+        "description": "How a comparison marks what was added and removed."
+      },
       "DiscountType": {
         "type": "string",
         "enum": [
@@ -49955,6 +50314,31 @@
         "type": "object",
         "title": "FolderUpdate",
         "description": "A folder's new name, and whether Leo uses every readable file in it."
+      },
+      "Font": {
+        "type": "string",
+        "enum": [
+          "geist",
+          "inter",
+          "notoSans",
+          "nunitoSans",
+          "figtree",
+          "roboto",
+          "raleway",
+          "dmSans",
+          "publicSans",
+          "outfit",
+          "geistMono",
+          "geistPixelSquare",
+          "jetBrainsMono",
+          "notoSerif",
+          "robotoSlab",
+          "merriweather",
+          "lora",
+          "playfairDisplay"
+        ],
+        "title": "Font",
+        "description": "The interface typefaces the cabinet ships."
       },
       "FrontierModelView": {
         "properties": {
@@ -58622,6 +59006,17 @@
         ],
         "title": "Page[TranscriptLineOut]"
       },
+      "Palette": {
+        "type": "string",
+        "enum": [
+          "default",
+          "brutalist",
+          "soft-pop",
+          "tangerine"
+        ],
+        "title": "Palette",
+        "description": "The cabinet's colour palettes (its theme presets)."
+      },
       "PartLinkView": {
         "properties": {
           "number": {
@@ -61913,6 +62308,16 @@
           "count"
         ],
         "title": "RecurrenceOut"
+      },
+      "ReducedMotion": {
+        "type": "string",
+        "enum": [
+          "system",
+          "on",
+          "off"
+        ],
+        "title": "ReducedMotion",
+        "description": "Whether the cabinet keeps its optional motion."
       },
       "RegisterBody": {
         "properties": {
@@ -70248,6 +70653,76 @@
         ],
         "title": "TextValueBody",
         "description": "A value: a text."
+      },
+      "ThemeLookOut": {
+        "properties": {
+          "palette": {
+            "$ref": "#/components/schemas/Palette"
+          },
+          "accent": {
+            "$ref": "#/components/schemas/Accent",
+            "description": "`palette` keeps the palette's own accent."
+          },
+          "font": {
+            "$ref": "#/components/schemas/Font"
+          }
+        },
+        "type": "object",
+        "required": [
+          "palette",
+          "accent",
+          "font"
+        ],
+        "title": "ThemeLookOut",
+        "description": "The colours and the typeface of one theme."
+      },
+      "ThemeLookPatch": {
+        "properties": {
+          "palette": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Palette"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Accent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "font": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Font"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ThemeLookPatch",
+        "description": "The fields of one theme's look to change."
+      },
+      "ThemeMode": {
+        "type": "string",
+        "enum": [
+          "light",
+          "dark",
+          "system"
+        ],
+        "title": "ThemeMode",
+        "description": "Which theme the cabinet shows."
       },
       "ThreadCreateBody": {
         "properties": {

@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Tamanho da fonte da interface",
+    "description": "Tamanho base do texto em todo o espaço de trabalho"
+  },
+  "codeFont": {
+    "title": "Tamanho da fonte do código",
+    "description": "Tamanho base de código, JSON, logs e comparações"
+  },
+  "unit": "px",
+  "smaller": "Menor",
+  "larger": "Maior",
+  "reducedMotion": {
+    "title": "Reduzir movimento",
+    "description": "Reduza as animações ou siga as configurações do sistema",
+    "options": {
+      "system": "Sistema",
+      "on": "Ativado",
+      "off": "Desativado"
+    }
+  },
+  "theme": {
+    "title": "Tema",
+    "description": "Claro, escuro ou como o sistema",
+    "options": {
+      "light": "Claro",
+      "dark": "Escuro",
+      "system": "Sistema"
+    }
+  },
+  "separateThemes": {
+    "title": "Temas claro e escuro separados",
+    "description": "Escolha cores, destaque e fonte para cada tema"
+  },
+  "look": {
+    "shared": "Cores e fonte",
+    "light": "Tema claro",
+    "dark": "Tema escuro",
+    "palette": {
+      "title": "Paleta",
+      "description": "Cores de fundos, bordas e controles",
+      "options": {
+        "default": "Padrão",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Cor de destaque",
+      "description": "Botões, links e elementos destacados",
+      "options": {
+        "palette": "A da paleta",
+        "blue": "Azul",
+        "violet": "Violeta",
+        "green": "Verde",
+        "orange": "Laranja",
+        "rose": "Rosa"
+      }
+    },
+    "font": {
+      "title": "Fonte",
+      "description": "Fonte da interface"
+    }
+  },
+  "streamer": {
+    "title": "Modo streamer",
+    "description": "Desfoca números e gráficos na tela enquanto você transmite, grava ou compartilha a tela. Os valores ficam ocultos só visualmente; o acesso não é restringido.",
+    "badge": "Modo streamer ativo",
+    "badgeHint": "Abrir configurações de aparência",
+    "hiddenValue": "Valor oculto"
+  },
+  "diffMarkers": {
+    "title": "Marcadores de diferenças",
+    "description": "Mostrar alterações com cor ou com marcadores +/−",
+    "options": {
+      "color": "Cor",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Restaurar padrões",
+  "saveFailed": "Não foi possível salvar as configurações de aparência. As últimas salvas estão sendo exibidas."
+}

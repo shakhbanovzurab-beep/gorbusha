@@ -7,12 +7,17 @@ import { useShallow } from "zustand/react/shallow";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+import { APPEARANCE_DEFAULTS } from "../domain/appearance";
+import { updateAppearance } from "../model/appearance-actions";
 import { usePreferencesStore } from "../model/preferences-provider";
+import { useAppearance } from "../model/use-appearance";
 import { PreferenceToggle } from "./preference-toggle";
 
 /** The header's layout settings, in the interface language (Russian in the admin panel). */
 export function LayoutControls() {
   const t = useTranslations("layoutControls");
+  // Тема — часть внешнего вида на сервере; остальное здесь — раскладка этого браузера.
+  const themeMode = useAppearance((state) => state.appearance.theme_mode);
   const { values, setPreference, resetPreferences } = usePreferencesStore(
     useShallow((state) => ({
       values: state.values,
@@ -37,8 +42,8 @@ export function LayoutControls() {
           <div className="space-y-3 **:data-[slot=toggle-group]:w-full **:data-[slot=toggle-group-item]:flex-1 **:data-[slot=toggle-group-item]:text-xs">
             <PreferenceToggle
               label={t("themeMode")}
-              value={values.theme_mode}
-              onChange={(mode) => setPreference("theme_mode", mode)}
+              value={themeMode}
+              onChange={(mode) => void updateAppearance({ theme_mode: mode })}
               options={[
                 { value: "light", label: t("light") },
                 { value: "dark", label: t("dark") },
@@ -83,7 +88,16 @@ export function LayoutControls() {
               ]}
             />
 
-            <Button type="button" size="sm" variant="outline" className="w-full text-xs" onClick={resetPreferences}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="w-full text-xs"
+              onClick={() => {
+                resetPreferences();
+                void updateAppearance({ theme_mode: APPEARANCE_DEFAULTS.theme_mode });
+              }}
+            >
               {t("restore")}
             </Button>
           </div>

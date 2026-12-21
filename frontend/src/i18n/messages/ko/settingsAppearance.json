@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "인터페이스 글꼴 크기",
+    "description": "워크스페이스 전체의 기본 텍스트 크기"
+  },
+  "codeFont": {
+    "title": "코드 글꼴 크기",
+    "description": "코드, JSON, 로그, 비교의 기본 크기"
+  },
+  "unit": "px",
+  "smaller": "작게",
+  "larger": "크게",
+  "reducedMotion": {
+    "title": "동작 줄이기",
+    "description": "애니메이션을 줄이거나 시스템 설정을 따릅니다",
+    "options": {
+      "system": "시스템",
+      "on": "켜기",
+      "off": "끄기"
+    }
+  },
+  "theme": {
+    "title": "테마",
+    "description": "라이트, 다크 또는 시스템 설정",
+    "options": {
+      "light": "라이트",
+      "dark": "다크",
+      "system": "시스템"
+    }
+  },
+  "separateThemes": {
+    "title": "라이트·다크 테마 따로 설정",
+    "description": "테마마다 색상, 강조 색상, 글꼴을 고릅니다"
+  },
+  "look": {
+    "shared": "색상과 글꼴",
+    "light": "라이트 테마",
+    "dark": "다크 테마",
+    "palette": {
+      "title": "팔레트",
+      "description": "배경, 테두리, 컨트롤 색상",
+      "options": {
+        "default": "기본",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "강조 색상",
+      "description": "버튼, 링크, 강조된 요소",
+      "options": {
+        "palette": "팔레트 색상",
+        "blue": "파랑",
+        "violet": "보라",
+        "green": "초록",
+        "orange": "주황",
+        "rose": "장미"
+      }
+    },
+    "font": {
+      "title": "글꼴",
+      "description": "인터페이스 서체"
+    }
+  },
+  "streamer": {
+    "title": "스트리머 모드",
+    "description": "방송, 녹화, 화면 공유 중 화면의 숫자와 차트를 흐리게 표시합니다. 값을 시각적으로만 가리며 접근을 제한하지는 않습니다.",
+    "badge": "스트리머 모드 켜짐",
+    "badgeHint": "모양 설정 열기",
+    "hiddenValue": "숨겨진 값"
+  },
+  "diffMarkers": {
+    "title": "변경 표시",
+    "description": "변경 사항을 색상 또는 +/− 표시로 보여 줍니다",
+    "options": {
+      "color": "색상",
+      "signs": "+/−"
+    }
+  },
+  "restore": "기본값 복원",
+  "saveFailed": "모양 설정을 저장하지 못했습니다. 마지막으로 저장된 설정을 표시합니다."
+}

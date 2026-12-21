@@ -41,7 +41,8 @@ Columns: **Needs** — what the screen asks of the backend (calls, data, realtim
 | Settings › Connectors | 12 apps (Gmail, Outlook, Drive, Dropbox, Yandex Disk, Notion, Confluence, Slack, GitHub, GitLab, Jira, HubSpot), OAuth popup with PKCE through `/oauth/callback`, disconnect revokes; the catalogue grows to the owner's list of 2026-10-28 with a `calendar` category and a needs-reconnect state ([connectors plan](slices/connectors.md) §3.2) | Leo reads and acts through them | Co | connectors |
 | Settings › MCP | Remote MCP servers for Leo: URL, transport, write-only auth header, probe, tool count | external tools in Leo | Co | mcp |
 | Settings › Hotkeys | 8 global shortcuts of the desktop app; read by the native client (`GET /v1/me/hotkeys`) | — | — | capture |
-| Preferences (theme, layout, font) | Cookies and localStorage only; nothing on the server | — | — | — (client) |
+| Settings › Appearance | Interface and code font sizes, reduced motion, theme with separate light and dark looks, streamer mode, diff markers — `GET/PATCH/DELETE /v1/me/appearance`, same on both panels and every device ([ADR 0109](../adr/0109-appearance-settings-on-the-server.md)) | — | — | identity |
+| Preferences (layout) | Sidebar, content width, header behaviour: cookies of the browser only | — | — | — (client) |
 
 ### 2.2 Recorded meetings: Notes and Meetings
 

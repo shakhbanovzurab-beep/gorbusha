@@ -17,7 +17,8 @@
     "hotkeys": "Atajos de teclado",
     "team": "Equipo",
     "tools": "Herramientas",
-    "notifications": "Notificaciones"
+    "notifications": "Notificaciones",
+    "appearance": "Apariencia"
   },
   "loadFailed": "No se pudo cargar esta sección",
   "manage": "Administrar",

@@ -28,6 +28,7 @@ from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.core.web.app import HttpTelemetry, build_http_app
 from gorbusha.features.identity.application.account_cards import AccountCards
 from gorbusha.features.identity.application.admin_accounts import AccountOpening, AdminAccounts
+from gorbusha.features.identity.application.appearance import Appearances
 from gorbusha.features.identity.application.authentication import TokenAuthenticator
 from gorbusha.features.identity.application.deletion import Deletions, DeletionWindow
 from gorbusha.features.identity.application.desktop import DesktopSignIn
@@ -38,6 +39,7 @@ from gorbusha.features.identity.application.passwords import Passwords, Password
 from gorbusha.features.identity.application.profile import Profiles
 from gorbusha.features.identity.application.sessions import Sessions
 from gorbusha.features.identity.application.sign_in import SignIn, SignInServices
+from gorbusha.features.identity.channels.http.appearance import build_appearance_router
 from gorbusha.features.identity.channels.http.deletion import build_deletion_router
 from gorbusha.features.identity.channels.http.desktop import build_desktop_router
 from gorbusha.features.identity.channels.http.devices import build_devices_router
@@ -224,6 +226,7 @@ async def account_bench(
     profiles = Profiles(transactions, ConsentJournal(), chosen.objects, outbox)
     routers = [
         build_me_router(profiles, AccountCards(transactions, ports), ports),
+        build_appearance_router(Appearances(transactions), ports, limiter),
         build_session_router(
             SessionRoutes(
                 sign_in=sign_in,

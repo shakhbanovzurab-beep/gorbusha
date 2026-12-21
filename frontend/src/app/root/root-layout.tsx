@@ -6,7 +6,8 @@ import { Outlet, ScrollRestoration, useLoaderData } from "react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PREFERENCE_DEFAULTS } from "@/features/preferences/domain/registry";
-import { PreferencesStoreProvider, usePreferencesStore } from "@/features/preferences/model/preferences-provider";
+import { PreferencesStoreProvider } from "@/features/preferences/model/preferences-provider";
+import { useAppearance } from "@/features/preferences/model/use-appearance";
 import { I18nProvider } from "@/i18n/i18n-provider";
 import { createQueryClient } from "@/lib/api/query-client";
 import { languageDirection } from "@/lib/language";
@@ -15,7 +16,7 @@ import type { RootData } from "./root-loader";
 
 // Тосты следуют теме интерфейса из настроек.
 function ThemedToaster({ dir }: { dir: "ltr" | "rtl" }) {
-  const theme = usePreferencesStore((state) => state.values.theme_mode);
+  const theme = useAppearance((state) => state.appearance.theme_mode);
   return <Toaster dir={dir} theme={theme} />;
 }
 

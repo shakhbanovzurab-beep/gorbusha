@@ -44,6 +44,7 @@ import type prices from "./messages/en/prices.json";
 import type pwa from "./messages/en/pwa.json";
 import type settings from "./messages/en/settings.json";
 import type settingsApi from "./messages/en/settingsApi.json";
+import type settingsAppearance from "./messages/en/settingsAppearance.json";
 import type settingsBilling from "./messages/en/settingsBilling.json";
 import type settingsConnectors from "./messages/en/settingsConnectors.json";
 import type settingsHotkeys from "./messages/en/settingsHotkeys.json";
@@ -110,6 +111,7 @@ export type Messages = {
   pwa: typeof pwa;
   settings: typeof settings;
   settingsApi: typeof settingsApi;
+  settingsAppearance: typeof settingsAppearance;
   settingsBilling: typeof settingsBilling;
   settingsConnectors: typeof settingsConnectors;
   settingsHotkeys: typeof settingsHotkeys;

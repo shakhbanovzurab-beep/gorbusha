@@ -51,6 +51,7 @@ export const NAMESPACES = [
   "pwa",
   "settings",
   "settingsApi",
+  "settingsAppearance",
   "settingsBilling",
   "settingsConnectors",
   "settingsHotkeys",

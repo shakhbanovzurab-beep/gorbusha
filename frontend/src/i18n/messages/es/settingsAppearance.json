@@ -1,0 +1,83 @@
+{
+  "interfaceFont": {
+    "title": "Tamaño de fuente de la interfaz",
+    "description": "Tamaño base del texto en todo el espacio de trabajo"
+  },
+  "codeFont": {
+    "title": "Tamaño de fuente del código",
+    "description": "Tamaño base del código, JSON, registros y comparaciones"
+  },
+  "unit": "px",
+  "smaller": "Más pequeño",
+  "larger": "Más grande",
+  "reducedMotion": {
+    "title": "Reducir movimiento",
+    "description": "Reduce las animaciones o usa la configuración del sistema",
+    "options": {
+      "system": "Sistema",
+      "on": "Sí",
+      "off": "No"
+    }
+  },
+  "theme": {
+    "title": "Tema",
+    "description": "Claro, oscuro o como el sistema",
+    "options": {
+      "light": "Claro",
+      "dark": "Oscuro",
+      "system": "Sistema"
+    }
+  },
+  "separateThemes": {
+    "title": "Temas claro y oscuro por separado",
+    "description": "Elige colores, acento y fuente para cada tema"
+  },
+  "look": {
+    "shared": "Colores y fuente",
+    "light": "Tema claro",
+    "dark": "Tema oscuro",
+    "palette": {
+      "title": "Paleta",
+      "description": "Colores de fondos, bordes y controles",
+      "options": {
+        "default": "Predeterminada",
+        "brutalist": "Brutalist",
+        "softPop": "Soft Pop",
+        "tangerine": "Tangerine"
+      }
+    },
+    "accent": {
+      "title": "Color de acento",
+      "description": "Botones, enlaces y elementos destacados",
+      "options": {
+        "palette": "El de la paleta",
+        "blue": "Azul",
+        "violet": "Violeta",
+        "green": "Verde",
+        "orange": "Naranja",
+        "rose": "Rosa"
+      }
+    },
+    "font": {
+      "title": "Fuente",
+      "description": "Tipografía de la interfaz"
+    }
+  },
+  "streamer": {
+    "title": "Modo streamer",
+    "description": "Difumina números y gráficos en pantalla mientras transmites, grabas o compartes pantalla. Oculta los valores visualmente; no restringe el acceso.",
+    "badge": "Modo streamer activo",
+    "badgeHint": "Abrir la configuración de apariencia",
+    "hiddenValue": "Valor oculto"
+  },
+  "diffMarkers": {
+    "title": "Marcadores de diferencias",
+    "description": "Muestra los cambios con color o con marcadores +/−",
+    "options": {
+      "color": "Color",
+      "signs": "+/−"
+    }
+  },
+  "restore": "Restablecer valores predeterminados",
+  "saveFailed": "No se pudo guardar la configuración de apariencia. Se muestra la última guardada."
+}

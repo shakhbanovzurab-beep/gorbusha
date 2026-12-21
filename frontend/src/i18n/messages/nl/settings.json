@@ -17,7 +17,8 @@
     "hotkeys": "Sneltoetsen",
     "team": "Team",
     "tools": "Tools",
-    "notifications": "Meldingen"
+    "notifications": "Meldingen",
+    "appearance": "Weergave"
   },
   "loadFailed": "Kan dit onderdeel niet laden",
   "manage": "Beheren",

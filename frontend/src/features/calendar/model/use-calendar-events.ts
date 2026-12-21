@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { apiErrorDescription } from "@/lib/api/error-description";
+import { copyText } from "@/lib/copy-text";
 
 import { type CategoryRow, calendarApi } from "../api/calendar-api";
 import { type CalendarEvent, type EventDraft, type EventSlot, shiftEvent } from "../domain/calendar-event";
@@ -118,7 +119,7 @@ export function useCalendarEvents() {
       const event = find(id);
       if (!event) return;
       const details = t("copyText", { title: event.title, when: when.short(event.start, event.allDay) });
-      navigator.clipboard.writeText(details).then(
+      copyText(details).then(
         () => toast.success(t("detailsCopied")),
         () => toast.error(t("detailsCopyFailed")),
       );

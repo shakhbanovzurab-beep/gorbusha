@@ -8,7 +8,9 @@ import { gzipSync } from "node:zlib";
 const DIST = fileURLToPath(new URL("../dist", import.meta.url));
 const KB = 1024;
 // JS, который index.html загружает сразу (вход и modulepreload), и любой отдельный чанк — в gzip.
-const INITIAL_BUDGET = 220 * KB;
+// Settings › Appearance (2026-12-21): внешний вид и режим стримера применяются до первого кадра на всех маршрутах;
+// замер — 219,4 → 222,1 КБ gzip (движок синхронизации и размытие вынесены в отдельные чанки), отсюда 224.
+const INITIAL_BUDGET = 224 * KB;
 const CHUNK_BUDGET = 170 * KB;
 // Доска встречи (MR-D13): Excalidraw — готовая сборка, её модули не делятся. Редактор (`board-editor`, имя задаёт
 // vite.config.ts) грузится только при открытии доски или экспорте её картинки, WASM подбора шрифтов (chunk-EIO257PC

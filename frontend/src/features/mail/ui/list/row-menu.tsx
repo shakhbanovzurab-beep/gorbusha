@@ -9,6 +9,7 @@ import { useTranslations } from "use-intl";
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { ContextMenuCheckboxItem, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 import { ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger } from "@/components/ui/context-menu-sub";
+import { copyText } from "@/lib/copy-text";
 
 import type { MailMessage } from "../../domain/types";
 import { useLabels } from "../../model/queries";
@@ -82,7 +83,7 @@ export function RowMenu({ message, children }: { message: MailMessage; children:
           </ContextMenuItem>
           <ContextMenuItem
             onSelect={() =>
-              navigator.clipboard.writeText(message.from_address).then(
+              copyText(message.from_address).then(
                 () => toast.success(t("copied")),
                 () => toast.error(t("copyFailed")),
               )

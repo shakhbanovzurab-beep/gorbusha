@@ -7,6 +7,7 @@ import { type PortalRole, ROLE_HOME } from "@/features/identity/domain/portal-ro
 import type { Me } from "@/features/identity/domain/session";
 import { loadPortalAccess } from "@/features/identity/model/portal-session";
 import { startSession } from "@/features/identity/model/session";
+import { loadAppearance } from "@/features/preferences/model/appearance-actions";
 import type { ModuleKey, ModulePanel } from "@/features/settings/domain/modules";
 import { isModuleEnabled } from "@/features/settings/model/modules-store";
 
@@ -28,7 +29,8 @@ async function signedInPerson(request: Request): Promise<Me> {
 function guardedBy(role: PortalRole) {
   return async ({ request }: LoaderFunctionArgs): Promise<null> => {
     await signedInPerson(request);
-    const access = await loadPortalAccess();
+    // Внешний вид читается вместе с доступом: страница не рисуется, пока не известен режим стримера.
+    const [access] = await Promise.all([loadPortalAccess(), loadAppearance()]);
     if (access === null) throw redirect("/unauthorized");
     if (!access.roles.includes(role)) throw redirect(ROLE_HOME[access.roles[0] ?? "supplier"]);
     return null;
@@ -55,6 +57,7 @@ export function moduleGuard(panel: ModulePanel, module: ModuleKey, home: string)
 /** Общая проверка входа для страниц, которым роль не важна (подключение приложения). */
 export async function signedInGuard({ request }: LoaderFunctionArgs): Promise<null> {
   await signedInPerson(request);
+  await loadAppearance();
   return null;
 }
 
@@ -65,7 +68,7 @@ export async function signedInGuard({ request }: LoaderFunctionArgs): Promise<nu
 export async function adminGuard({ request }: LoaderFunctionArgs): Promise<null> {
   const me = await startSession();
   if (me !== null) {
-    const access = await loadPortalAccess();
+    const [access] = await Promise.all([loadPortalAccess(), loadAppearance()]);
     if (access?.roles.includes("admin")) return null;
     if (access !== null) throw redirect(ROLE_HOME[access.roles[0] ?? "supplier"]);
   }

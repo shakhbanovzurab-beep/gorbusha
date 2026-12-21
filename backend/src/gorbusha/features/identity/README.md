@@ -17,6 +17,10 @@ identity binds each port in the step of the plan that builds it.
 
 The cabinet signs in by an emailed code (`/v1/auth/email/*`, ADR 0048) or through a provider (`/v1/auth/social/*`). Both hand a new person a consent ticket that `POST /v1/auth/social/register` turns into an account in the home of the country they confirm. The code's challenge is sealed for the browser (the address travels inside, encrypted); Valkey keeps only the code's hash and the counters. The mail to an address without an account is written in the visitor's home: Russia, an unknown country or a Russian interface give the Russian home. The password routes stay for the shipped desktop clients.
 
+## Appearance
+
+`GET`, `PATCH` and `DELETE /v1/me/appearance` keep Settings › Appearance of the person in `user_appearance` ([ADR 0109](../../../../../docs/adr/0109-appearance-settings-on-the-server.md)): font sizes, motion, theme with a light and a dark look, streamer mode, diff markers. A missing row reads as the defaults at revision 0; every saved change raises the revision, a request that changes nothing writes nothing, `DELETE` restores the defaults at the next revision. The table is exported and erased with the account.
+
 ## Export and deletion
 
 identity runs the account data registry (`core/account_data`). Every owner that erases something binds one handler to `core.account_data_handlers`; composition refuses to start otherwise. `POST /v1/me/deletion` hides the account for 7 days, and a sign-in in that window cancels it. After the window, the `identity.erase_due` sweep starts the saga, and `identity.erase_account` runs the handlers with identity's last, journalled in `account_deletions`. After the last handler every owner reads its part again (`remains`); anything left increments `gorbusha_identity_erasure_leftovers_total` and is logged by id, and the `ErasureLeftovers` monitor pages (nfr-13). An access token is refused by an account marker only when the token is not newer than the marker.

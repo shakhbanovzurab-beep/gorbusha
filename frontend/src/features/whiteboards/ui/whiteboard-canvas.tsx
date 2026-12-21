@@ -17,7 +17,7 @@ import type {
   SocketId,
 } from "@excalidraw/excalidraw/types";
 
-import { usePreferencesStore } from "@/features/preferences/model/preferences-provider";
+import { useResolvedTheme } from "@/features/preferences/model/use-appearance";
 import { useUiLanguage } from "@/hooks/use-ui-language";
 
 import type { Scene } from "../domain/contract";
@@ -64,7 +64,7 @@ export function WhiteboardCanvas({
   state: SessionState;
 }) {
   const language = useUiLanguage();
-  const theme = usePreferencesStore((state) => state.resolvedThemeMode);
+  const theme = useResolvedTheme();
   const container = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
   const known = useRef<number | null>(null);
