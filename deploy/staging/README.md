@@ -76,6 +76,9 @@ install -d -o deploy -g deploy /srv/gorbusha/deploy/pgbouncer
 install -o deploy -g deploy $R/pgbouncer/* /srv/gorbusha/deploy/pgbouncer/
 install -m 755 $R/certificate.sh /srv/gorbusha/deploy/certificate.sh
 install -m 755 $R/release.sh /srv/gorbusha/deploy/release.sh
+install -m 755 $R/observability-start.sh /srv/gorbusha/deploy/observability-start.sh
+install -m 644 $R/systemd/gorbusha-observability.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable gorbusha-observability.service
 python3 $R/render-env.py /root/gorbusha/.env /srv/gorbusha   # generated secrets are kept
 sh $R/internal-tls.sh /srv/gorbusha
 sh /srv/gorbusha/deploy/certificate.sh issue /srv/gorbusha   # once, before the edge listens on 80
@@ -125,6 +128,7 @@ F5 ([plan](../../docs/plan/packages/F5-observability.md), step 10): the stack of
 - The plane's services log with the Compose labels, so the collector ships their lines; the roles send traces to `collector:4318`, the edge its root spans to `collector:4317`, and business alerts go to `alertmanager:9093` (`ALERTING_ENABLED=true`).
 - `grafana.gorbusha.tech` is a server of the edge with the same certificate (its second name, `certificate.sh expand`), proxied to `grafana:3000`, sign-in attempts limited to 10 a minute per address. The edge leaves the server out when `GORBUSHA_GRAFANA_SERVER_NAME` is empty, as locally.
 - Set up, as root, after the plane: `sh $R/telemetry-disks.sh /srv/gorbusha`, then `install -d -o deploy -g deploy /srv/gorbusha/observability && install -o deploy -g deploy -m 640 /root/gorbusha/deploy/observability/compose.yaml /root/gorbusha/deploy/observability/compose.staging.yaml /srv/gorbusha/observability/`, `render-env.py` as above, `sh /srv/gorbusha/deploy/certificate.sh expand /srv/gorbusha`. The next release brings the configuration image and starts the stack.
+- **After a reboot** `gorbusha-observability.service` runs [observability-start.sh](observability-start.sh) as soon as Docker is up: a container whose configuration is mounted from an image does not survive a restart of Docker, so the script recreates every service that is not running, one at a time, and leaves the running ones alone ([runbook](../../docs/runbooks/staging.md#observability)).
 
 ## Release from CI
 

@@ -450,7 +450,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** A service of the observability stack (`job`) has no scrape target: its container is stopped or its name does not resolve. Prometheus itself is alive, so this ticket still reaches Alertmanager; if Prometheus is gone too, the external heartbeat stops instead.
 
-**Fix.** In `/srv/gorbusha/observability`, bring the stack up again with `docker compose -f compose.yaml -f compose.staging.yaml up -d --force-recreate <service>`. A container that exits at start names its mount or config error in `docker inspect --format '{{.State.Error}}'`; after a Docker upgrade recreate the whole stack with `--force-recreate`, as old image mounts may point at overlay paths that no longer exist.
+**Fix.** `systemctl start gorbusha-observability` recreates every service of the stack that is not running, as it does after a reboot ([staging runbook](staging.md#observability)). One service by hand: in `/srv/gorbusha/observability`, `docker compose -f compose.yaml -f compose.staging.yaml up -d --force-recreate <service>`. A container that exits at start names its mount or config error in `docker inspect --format '{{.State.Error}}'`; after a Docker upgrade recreate the whole stack with `--force-recreate`, as old image mounts may point at overlay paths that no longer exist.
 
 <a id="edge-health-failing"></a>
 ### EdgeHealthFailing

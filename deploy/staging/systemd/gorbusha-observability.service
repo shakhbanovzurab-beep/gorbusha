@@ -1,0 +1,23 @@
+# Стек наблюдаемости после перезагрузки сервера и после перезапуска Docker: его контейнеры с
+# настройками из образа сами не возвращаются (deploy/staging/observability-start.sh).
+[Unit]
+Description=Start the Gorbusha observability stack after Docker
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+RequiresMountsFor=/srv/gorbusha/telemetry/loki /srv/gorbusha/telemetry/tempo
+# Четыре попытки за час, затем юнит остаётся в failed: бесконечный перезапуск грел бы сервер.
+StartLimitIntervalSec=1h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+User=deploy
+TimeoutStartSec=30min
+ExecStart=/bin/sh /srv/gorbusha/deploy/observability-start.sh /srv/gorbusha
+Restart=on-failure
+RestartSec=2min
+
+[Install]
+# Не multi-user.target: так юнит срабатывает и при перезапуске одного Docker, без перезагрузки.
+WantedBy=docker.service

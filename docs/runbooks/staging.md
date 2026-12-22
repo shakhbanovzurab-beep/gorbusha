@@ -207,6 +207,7 @@ sudo cat /srv/gorbusha/secrets/grafana/admin-password   # Grafana's admin passwo
 df -h /srv/gorbusha/telemetry/loki /srv/gorbusha/telemetry/tempo   # the size caps of Loki and Tempo
 ```
 
+- **After a reboot, or a restart of Docker,** `gorbusha-observability.service` brings the stack back: the containers that mount their configuration from the image cannot start again (`cannot access path …` in `docker inspect --format '{{.State.Error}}'`) and are recreated; their data stays. `systemctl status gorbusha-observability` shows the last run, `journalctl -u gorbusha-observability -b` what it did with each service. By hand: `systemctl start gorbusha-observability` — it recreates only what is not running. Four failed attempts within an hour leave the unit `failed`: fix the service its log names, then `systemctl reset-failed gorbusha-observability` and start it again.
 - **A release failed at «стек наблюдаемости».** Either a service did not become healthy (`docker compose logs --tail 100 <service>`) or the rules Prometheus or Loki loaded differ from the image's (the job log names the counts). The release put the previous configuration back.
 - **DEBUG lines of one person:** `sudo -u deploy docker compose -f /srv/gorbusha/compose.yaml exec api gorbusha observability debug --user <id> --minutes 15 --reason "…"` ([docs/observability.md](../observability.md)).
 - **Cronitor alerts that the heartbeat stopped** (`gorbusha-alerting`): Prometheus, Alertmanager or the host is down — start with `docker compose ps` here.
