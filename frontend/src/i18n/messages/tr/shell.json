@@ -62,6 +62,7 @@
   },
   "sidebar": {
     "open": "Kenar çubuğunu aç",
-    "close": "Kenar çubuğunu kapat"
+    "close": "Kenar çubuğunu kapat",
+    "menu": "Menü"
   }
 }

@@ -104,9 +104,12 @@ function PanelView({
       {...drop.handlers}
       className={cn(
         "group/leo relative flex w-[calc(100vw-2rem)] flex-col overflow-hidden border bg-background shadow-2xl",
+        "max-sm:h-[calc(100dvh-var(--keyboard-inset))] max-sm:w-screen max-sm:rounded-none! max-sm:border-0 max-sm:pt-(--safe-top)",
+        // Пока клавиатура открыта, нижний вырез закрыт ею.
+        "max-sm:not-in-data-keyboard:pb-(--safe-bottom)",
         expanded
-          ? "h-dvh w-screen border-transparent shadow-none sm:w-screen"
-          : "h-[min(38rem,calc(100dvh-7rem))] sm:w-[25rem]",
+          ? "h-dvh w-screen border-transparent pt-(--safe-top) pb-(--safe-bottom) shadow-none sm:w-screen"
+          : "sm:h-[min(38rem,calc(100dvh-7rem))] sm:w-[25rem]",
       )}
     >
       <LeoPanelHeader

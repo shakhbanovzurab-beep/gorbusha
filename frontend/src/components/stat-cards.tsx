@@ -29,18 +29,20 @@ export function StatCards({
   className?: string;
 }) {
   return (
-    <div className={cn("grid gap-4 sm:grid-cols-2", columns === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4", className)}>
+    <div
+      className={cn("grid grid-cols-2 gap-2 sm:gap-4", columns === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4", className)}
+    >
       {items.map(({ key, label, value, hint, icon: Icon }) => (
-        <Card key={key} className="gap-1.5 p-5 shadow-xs">
+        <Card key={key} className="min-w-0 gap-1 p-3.5 shadow-xs sm:gap-1.5 sm:p-5">
           <div className="flex items-center justify-between gap-2 text-muted-foreground text-sm">
-            {label}
-            {Icon ? <Icon className="size-4" aria-hidden="true" /> : null}
+            <span className="min-w-0 truncate">{label}</span>
+            {Icon ? <Icon className="size-4 shrink-0" aria-hidden="true" /> : null}
           </div>
           <p
             data-sensitive=""
             className={cn(
-              "font-semibold tracking-tight tabular-nums",
-              size === "compact" ? "text-xl" : "text-2xl",
+              "truncate font-semibold text-xl tracking-tight tabular-nums",
+              size === "compact" ? null : "sm:text-2xl",
               value === "—" && "text-muted-foreground",
             )}
           >

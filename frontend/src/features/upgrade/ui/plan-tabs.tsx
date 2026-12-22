@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
+import { TabsScroller } from "@/components/tabs-scroller";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { PLAN_AUDIENCES, type Plan, type PlanId } from "../domain/contract";
@@ -32,23 +33,25 @@ export function PlanTabs({ plans, currentPlanId }: { plans: Plan[]; currentPlanI
   return (
     <Tabs defaultValue={current ?? groups[0]?.audience} className="gap-6">
       {groups.length > 1 ? (
-        <TabsList className="mx-auto h-auto max-w-full flex-wrap">
-          {groups.map(({ audience, plans: inTab }) => {
-            const range = audience === "team" ? seatRange(inTab) : null;
-            return (
-              <TabsTrigger key={audience} value={audience} className="min-h-8 flex-none px-2.5 sm:px-4">
-                {t(`audiences.${audience}`)}
-                {range ? (
-                  <span className="font-normal text-muted-foreground">
-                    {range.max === null
-                      ? t("seatRangeOpen", { min: range.min })
-                      : t("seatRange", { min: range.min, max: range.max })}
-                  </span>
-                ) : null}
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
+        <TabsScroller>
+          <TabsList className="mx-auto">
+            {groups.map(({ audience, plans: inTab }) => {
+              const range = audience === "team" ? seatRange(inTab) : null;
+              return (
+                <TabsTrigger key={audience} value={audience} className="flex-none px-2.5 sm:px-4">
+                  {t(`audiences.${audience}`)}
+                  {range ? (
+                    <span className="font-normal text-muted-foreground">
+                      {range.max === null
+                        ? t("seatRangeOpen", { min: range.min })
+                        : t("seatRange", { min: range.min, max: range.max })}
+                    </span>
+                  ) : null}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </TabsScroller>
       ) : null}
       {groups.map(({ audience, plans: inTab }) => (
         <TabsContent key={audience} value={audience}>

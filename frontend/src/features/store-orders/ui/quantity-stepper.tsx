@@ -46,7 +46,7 @@ export function QuantityStepper({
   return (
     <div
       className={cn(
-        "inline-flex h-8 items-center rounded-md border bg-background",
+        "inline-flex h-8 items-center pointer-coarse:h-10 rounded-md border bg-background",
         compact ? "gap-0" : "gap-0.5",
         className,
       )}
@@ -59,7 +59,7 @@ export function QuantityStepper({
         }}
         disabled={value <= min}
         aria-label={`Уменьшить количество: ${ariaLabel}`}
-        className="flex size-7 items-center justify-center rounded-s-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+        className="flex size-7 pointer-coarse:h-full pointer-coarse:w-10 items-center justify-center rounded-s-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
       >
         <Minus className="size-3.5" />
       </button>
@@ -86,7 +86,7 @@ export function QuantityStepper({
             event.currentTarget.blur();
           }
         }}
-        className="h-full w-10 border-x bg-transparent text-center font-medium text-sm tabular-nums outline-none focus:bg-muted/40"
+        className="h-full w-10 border-x pointer-coarse:w-13 bg-transparent text-center font-medium text-sm tabular-nums outline-none focus:bg-muted/40"
       />
       <button
         type="button"
@@ -96,7 +96,7 @@ export function QuantityStepper({
         }}
         disabled={value >= max}
         aria-label={`Увеличить количество: ${ariaLabel}`}
-        className="flex size-7 items-center justify-center rounded-e-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+        className="flex size-7 pointer-coarse:h-full pointer-coarse:w-10 items-center justify-center rounded-e-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
       >
         <Plus className="size-3.5" />
       </button>

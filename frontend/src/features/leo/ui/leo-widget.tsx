@@ -81,7 +81,7 @@ export function LeoWidget({
   const rtl = useDirection() === "rtl";
 
   return (
-    <div className="fixed end-4 bottom-4 z-50 flex flex-col items-end gap-3 sm:end-6 sm:bottom-6">
+    <div className="fixed end-[max(1rem,var(--safe-right))] bottom-(--panel-launcher) z-50 flex flex-col items-end gap-3 md:end-6 md:bottom-[max(1.5rem,var(--safe-bottom))]">
       <LazyMotion features={domMax} strict>
         <MotionConfig reducedMotion="user" transition={MORPH}>
           <AnimatePresence>
@@ -103,7 +103,11 @@ export function LeoWidget({
               <m.div
                 key="leo-panel"
                 layout
-                className={expanded ? "fixed inset-0 z-50" : "relative z-50 origin-bottom-right rtl:origin-bottom-left"}
+                className={
+                  expanded
+                    ? "fixed inset-0 z-50"
+                    : "relative z-50 origin-bottom-right max-sm:fixed max-sm:inset-0 rtl:origin-bottom-left"
+                }
                 initial={{ opacity: 0, scale: 0.92, y: 12, filter: "blur(4px)" }}
                 animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
                 exit={{ opacity: 0, scale: 0.92, y: 12, filter: "blur(4px)" }}
@@ -127,6 +131,9 @@ export function LeoWidget({
             {isFullScreen ? null : (
               <m.div
                 key="leo-launcher"
+                data-slot="leo-launcher"
+                // На телефоне панель занимает весь экран и закрывается своей кнопкой.
+                className={open ? "max-sm:hidden" : undefined}
                 initial={{ opacity: 0, scale: 0.6 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.6 }}

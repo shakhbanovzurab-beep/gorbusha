@@ -37,16 +37,16 @@ export function CalendarToolbar({
   const t = useTranslations("calendar");
 
   return (
-    <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
         <div className="font-semibold text-lg leading-none">{title}</div>
         <p className="text-muted-foreground text-xs">{t("summary", { days, events: eventCount })}</p>
       </div>
 
-      <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5">
+      <div className="order-last col-span-2 flex min-w-0 items-center justify-between gap-1.5 sm:justify-center lg:order-none lg:col-span-1">
         <Select value={category} onValueChange={onCategoryChange}>
           <SelectTrigger
-            className="w-auto min-w-36 border-0 bg-transparent shadow-none"
+            className="w-auto min-w-0 border-0 bg-transparent shadow-none max-sm:px-1 sm:min-w-36"
             aria-label={t("calendars.label")}
           >
             <CalendarIcon />
@@ -94,7 +94,7 @@ export function CalendarToolbar({
       <div className="flex justify-end">
         <Button onClick={onAdd}>
           <Plus />
-          {t("addEvent")}
+          <span className="max-sm:sr-only">{t("addEvent")}</span>
         </Button>
       </div>
     </div>

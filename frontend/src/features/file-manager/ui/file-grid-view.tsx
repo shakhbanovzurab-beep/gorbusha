@@ -53,7 +53,7 @@ function GridFileCard({ file, folderName }: { file: FileItem; folderName: string
         )}
       >
         <CardContent>
-          <div className="relative flex h-36 items-center justify-center rounded-lg bg-muted/50">
+          <div className="relative flex h-28 sm:h-36 items-center justify-center rounded-lg bg-muted/50">
             <span ref={handleRef} data-drag-handle className="cursor-grab active:cursor-grabbing">
               <FileIcon className="size-12 text-muted-foreground" aria-hidden="true" />
             </span>
@@ -66,7 +66,7 @@ function GridFileCard({ file, folderName }: { file: FileItem; folderName: string
               variant="secondary"
               size="icon-sm"
               className={cn(
-                "absolute end-2 top-2 focus-visible:opacity-100 sm:opacity-0 sm:group-hover/file:opacity-100",
+                "absolute end-2 top-2 focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/file:opacity-100",
                 file.starred && "opacity-100",
               )}
               aria-label={t(file.starred ? "file.unstar" : "file.star", { name: file.name })}
@@ -119,7 +119,7 @@ export function FileGridView({
     showFolder ? (folders.find((folder) => folder.id === file.folder_id)?.name ?? null) : null;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {showFolders
         ? folders.map((folder) => (
             <FolderCard key={folder.id} folder={folder} stats={folderStats(folder, allFiles)} view={view} />

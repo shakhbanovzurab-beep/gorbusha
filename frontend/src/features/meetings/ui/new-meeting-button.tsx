@@ -56,7 +56,7 @@ export function NewMeetingButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button disabled={starting}>
+        <Button className="max-md:w-full" disabled={starting}>
           {starting ? <Spinner data-icon="inline-start" /> : <Plus data-icon="inline-start" />}
           {t("newMeeting")}
           <ChevronDown data-icon="inline-end" />

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { FilterX, FolderOpen, FolderPlus, Grid2X2, List } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
+import { ToolbarStrip } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -88,40 +89,42 @@ export function FilesSection({
   return (
     <FileDropZone folderId={folderId}>
       <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[auto_1fr] sm:items-center sm:gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           {leading}
-          <h2 className="flex min-w-0 flex-wrap items-center gap-1 font-medium text-base sm:text-lg">{heading}</h2>
+          <h2 className="flex min-w-0 items-center gap-1 font-medium text-base sm:text-lg">{heading}</h2>
           <span className="text-muted-foreground text-sm tabular-nums">{format.number(total)}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:justify-self-end">
-          <FileManagerToolbar />
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            spacing={0}
-            value={view}
-            aria-label={t("section.view")}
-          >
-            <ToggleGroupItem value="grid" asChild>
-              <Link href="?view=grid" prefetch={false} replace scroll={false}>
-                <Grid2X2 />
-                {t("section.grid")}
-              </Link>
-            </ToggleGroupItem>
-            <ToggleGroupItem value="list" asChild>
-              <Link href="?view=list" prefetch={false} replace scroll={false}>
-                <List />
-                {t("section.list")}
-              </Link>
-            </ToggleGroupItem>
-          </ToggleGroup>
-          {showFolders ? (
-            <Button variant="outline" size="sm" onClick={actions.newFolder}>
-              <FolderPlus data-icon="inline-start" />
-              {t("folders.new")}
-            </Button>
-          ) : null}
+        <div className="flex min-w-0 items-center gap-2 sm:justify-self-end">
+          <ToolbarStrip className="order-none flex-1 basis-0 pe-0 max-md:me-0">
+            <FileManagerToolbar />
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={view}
+              aria-label={t("section.view")}
+            >
+              <ToggleGroupItem value="grid" asChild>
+                <Link href="?view=grid" prefetch={false} replace scroll={false}>
+                  <Grid2X2 />
+                  <span className="max-sm:sr-only">{t("section.grid")}</span>
+                </Link>
+              </ToggleGroupItem>
+              <ToggleGroupItem value="list" asChild>
+                <Link href="?view=list" prefetch={false} replace scroll={false}>
+                  <List />
+                  <span className="max-sm:sr-only">{t("section.list")}</span>
+                </Link>
+              </ToggleGroupItem>
+            </ToggleGroup>
+            {showFolders ? (
+              <Button variant="outline" size="sm" onClick={actions.newFolder}>
+                <FolderPlus data-icon="inline-start" />
+                <span className="max-sm:sr-only">{t("folders.new")}</span>
+              </Button>
+            ) : null}
+          </ToolbarStrip>
           <UploadButton folderId={folderId} />
         </div>
       </div>

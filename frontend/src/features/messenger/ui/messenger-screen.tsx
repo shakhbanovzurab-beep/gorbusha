@@ -65,7 +65,8 @@ export function MessengerScreen() {
     <div
       ref={root}
       data-content-padding="false"
-      className="flex h-[calc(100dvh-3rem)] w-full touch-manipulation overflow-hidden"
+      data-panel-immersive={requested === null ? undefined : ""}
+      className="flex h-(--panel-screen) w-full touch-manipulation overflow-hidden"
     >
       <h1 className="sr-only">Сообщения</h1>
       <aside

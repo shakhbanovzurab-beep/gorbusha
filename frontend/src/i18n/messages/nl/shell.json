@@ -62,6 +62,7 @@
   },
   "sidebar": {
     "open": "Zijbalk openen",
-    "close": "Zijbalk sluiten"
+    "close": "Zijbalk sluiten",
+    "menu": "Menu"
   }
 }

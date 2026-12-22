@@ -13,7 +13,7 @@
   /* Высокие диалоги прокручиваются внутри себя, а не уходят за край экрана. */
   [data-slot="dialog-content"],
   [data-slot="alert-dialog-content"] {
-    max-height: calc(100dvh - 2rem);
+    max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2rem);
     overscroll-behavior: contain;
   }
 
@@ -23,16 +23,96 @@
   }
 
   [data-slot="sheet-content"],
-  [data-slot="drawer-content"] {
+  [data-slot="drawer-content"],
+  [data-slot="popover-content"] {
     overscroll-behavior: contain;
+  }
+
+  [data-slot="popover-content"] {
+    max-width: calc(100vw - --spacing(4));
   }
 }
 
-@media (max-width: 640px) {
-  /* На узком экране предупреждение не прижимается к самому краю. */
-  [data-slot="alert-dialog-content"] {
-    max-width: calc(100vw - 2rem);
+/* Шторки и выдвижное меню доходят до краёв экрана: содержимое отступает от вырезов и от клавиатуры. */
+[data-slot="sheet-content"],
+[data-slot="sidebar"][data-mobile="true"] {
+  padding-top: var(--safe-top);
+  padding-bottom: max(var(--safe-bottom), var(--keyboard-inset));
+}
+[data-slot="sheet-content"].p-4 {
+  padding-top: calc(var(--safe-top) + --spacing(4));
+  padding-bottom: calc(max(var(--safe-bottom), var(--keyboard-inset)) + --spacing(4));
+}
+[data-slot="sheet-content"]:has(> button.absolute) > [data-slot="sheet-header"] {
+  padding-inline-end: --spacing(14);
+}
+[data-slot="sheet-content"] > button.absolute {
+  top: calc(var(--safe-top) + --spacing(3));
+}
+/* Прилипший подвал встаёт над полосой жестов: под ним прокрутка не просвечивает. */
+[data-slot="sheet-content"] .sticky.bottom-0 {
+  box-shadow: 0 var(--safe-bottom) 0 var(--background);
+}
+[data-slot="sidebar"][data-mobile="true"][data-side="left"] {
+  padding-left: var(--safe-left);
+}
+[data-slot="sidebar"][data-mobile="true"][data-side="right"] {
+  padding-right: var(--safe-right);
+}
+
+/*
+ * На телефоне диалог — карточка у нижнего края: кнопки под большим пальцем, поля не прячутся под клавиатуру.
+ * Просмотр медиа ставит себя сам ([data-dialog-place="self"]), палитра поиска стоит вверху, над клавиатурой.
+ */
+@media (width < 40rem) {
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):not(
+    [data-dialog-place="self"],
+    :has(> [data-slot="command"])
+  ) {
+    --tw-enter-scale: 1;
+    --tw-enter-translate-y: --spacing(8);
+    --tw-exit-scale: 1;
+    --tw-exit-translate-y: --spacing(8);
+    inset: auto --spacing(2) calc(max(--spacing(2), var(--safe-bottom)) + var(--keyboard-inset));
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--keyboard-inset) - --spacing(6));
+    translate: none;
   }
+
+  [data-slot="dialog-content"]:has(> [data-slot="command"]) {
+    top: calc(var(--safe-top) + --spacing(2));
+    max-width: calc(100vw - --spacing(4));
+  }
+
+  /* На узкой карточке заголовок бывает в несколько строк, а leading-none их слепляет. */
+  [data-slot="dialog-title"],
+  [data-slot="alert-dialog-title"] {
+    line-height: 1.3;
+  }
+
+  /* Крестик не ложится на заголовок. */
+  [data-slot="dialog-content"]:has(> [data-slot="dialog-close"]) [data-slot="dialog-header"] {
+    padding-inline-end: --spacing(8);
+  }
+
+  /* Боковая шторка на телефоне — отдельный экран: полоска прошлой страницы сбоку только сужает её. */
+  [data-slot="sheet-content"]:is([data-side="left"], [data-side="right"]) {
+    width: 100%;
+    max-width: none;
+    border-inline-width: 0;
+  }
+
+  /* Кнопки подвала занимают ширину карточки. */
+  [data-slot="dialog-footer"] > [data-slot="button"],
+  [data-slot="alert-dialog-footer"] > [data-slot="button"] {
+    width: 100%;
+  }
+}
+
+/* Тосты говорят тем же шрифтом, что и кабинет. */
+html [data-sonner-toaster] {
+  font-family: inherit;
 }
 
 /* Пока палец держит элемент с контекстным меню, долгое нажатие открывает меню, а не выделяет текст и не зовёт

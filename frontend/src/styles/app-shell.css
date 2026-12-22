@@ -1,0 +1,63 @@
+/*
+ * Размеры оболочки кабинета — в одном месте: вырезы экрана, шапка, нижняя панель телефона и экранная клавиатура.
+ * Экраны на всю высоту берут --panel-screen, плавающие элементы встают на --panel-dock, поэтому ни один экран не
+ * считает высоту сам. Без вырезов (обычный браузер, десктоп) все --safe-* равны нулю.
+ */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /* Сколько снизу закрывает клавиатура, лежащая поверх страницы (iOS); ставит lib/screen-keyboard.ts. */
+  --keyboard-inset: 0px;
+
+  --panel-header: calc(--spacing(12) + var(--safe-top));
+  --panel-tabs: 0px;
+  --panel-dock: max(--spacing(4), var(--safe-bottom));
+  /* Кнопка Leo; над полосой действий поднимается выше неё. */
+  --panel-launcher: var(--panel-dock);
+  /* Нижний край экрана на всю высоту: полоса жестов, если её ещё не заняла нижняя панель или клавиатура. */
+  --panel-edge: var(--safe-bottom);
+  --panel-screen: calc(100dvh - var(--panel-header) - var(--panel-tabs) - var(--keyboard-inset));
+}
+
+/* Отступы от вырезов для страниц без оболочки кабинета: звонок, эфир, почта, 404. */
+@utility p-safe {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+
+@media (width < 48rem) {
+  :root:has([data-slot="panel-tabs"]) {
+    --panel-tabs: calc(--spacing(14) + var(--safe-bottom));
+    --panel-dock: calc(var(--panel-tabs) + --spacing(3));
+    --panel-edge: 0px;
+  }
+  :root:has([data-floating-bar]) {
+    --panel-launcher: calc(var(--panel-dock) + --spacing(17));
+  }
+
+  /* Пока человек печатает, экран отдан тексту: нижняя панель не едет вверх вместе с клавиатурой. */
+  :root[data-keyboard],
+  :root:has([data-panel-immersive]) {
+    --panel-tabs: 0px;
+    --panel-dock: max(--spacing(4), var(--safe-bottom));
+    --panel-edge: var(--safe-bottom);
+  }
+  :root[data-keyboard] {
+    --panel-edge: 0px;
+  }
+  :root:is([data-keyboard], :has([data-panel-immersive])) [data-slot="panel-tabs"] {
+    display: none;
+  }
+
+  /* Открытая переписка занимает весь экран: у неё своя шапка с кнопкой «назад», а Leo не ложится на поле ответа. */
+  :root:has([data-panel-immersive]) {
+    --panel-header: var(--safe-top);
+  }
+  :root:has([data-panel-immersive]) [data-slot="panel-header"] {
+    border-bottom-width: 0;
+  }
+  :root:has([data-panel-immersive]) :is([data-slot="panel-header"] > *, [data-slot="leo-launcher"]) {
+    display: none;
+  }
+}

@@ -40,7 +40,7 @@ export function NotFoundPage() {
   }
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-background">
+    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-background p-safe">
       <PageMeta title={t("notFound.metaTitle")} description={t("notFound.description")} />
       <meta name="robots" content="noindex, nofollow" />
 

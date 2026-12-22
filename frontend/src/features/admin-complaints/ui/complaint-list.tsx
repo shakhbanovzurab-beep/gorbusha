@@ -57,7 +57,7 @@ export function ComplaintList({
           onValueChange={(value) => {
             if (value) onStatus(value as ComplaintFilter);
           }}
-          className="flex-wrap"
+          className="no-scrollbar -mx-3 w-auto max-w-none justify-start overflow-x-auto overscroll-x-contain px-3 *:shrink-0"
           aria-label="Статус жалобы"
         >
           {STATUS_FILTERS.map((value) => (
@@ -124,8 +124,8 @@ export function ComplaintList({
                     {row.target_name}
                   </span>
                   <span className="flex items-center justify-between gap-2 text-muted-foreground text-xs">
-                    <span>{reasonLabel(row.reason)}</span>
-                    <span>{date(row.created_at)}</span>
+                    <span className="min-w-0 truncate">{reasonLabel(row.reason)}</span>
+                    <span className="shrink-0">{date(row.created_at)}</span>
                   </span>
                 </button>
               </li>

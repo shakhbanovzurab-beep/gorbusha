@@ -16,7 +16,10 @@ export function TopSuppliersCard({ report }: { report: EcosystemReport }) {
           <h2 className="font-medium text-sm">Топ поставщиков</h2>
           <p className="text-muted-foreground text-xs">Закупки и наполнение каталога</p>
         </div>
-        <Link href="/admin/users?kind=supplier" className="text-muted-foreground text-xs hover:text-foreground">
+        <Link
+          href="/admin/users?kind=supplier"
+          className="-my-3 shrink-0 py-3 text-muted-foreground text-xs hover:text-foreground"
+        >
           Все поставщики
         </Link>
       </div>

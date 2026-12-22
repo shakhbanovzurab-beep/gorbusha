@@ -62,6 +62,7 @@
   },
   "sidebar": {
     "open": "Développer la barre latérale",
-    "close": "Réduire la barre latérale"
+    "close": "Réduire la barre latérale",
+    "menu": "Menu"
   }
 }

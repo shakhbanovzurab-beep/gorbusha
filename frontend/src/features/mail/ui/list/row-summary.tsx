@@ -57,14 +57,19 @@ export function RowSummary({ message }: { message: MailMessage }) {
           </span>
         ) : null}
       </div>
-      <div className="flex items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
         {tags.map((label) => (
-          <span key={label.id} className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
+          <span
+            key={label.id}
+            className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs max-md:nth-[n+3]:hidden"
+          >
             <span className={cn("size-2 rounded-full", LABEL_DOT[label.color as LabelColor])} />
-            <span dir="auto">{label.name}</span>
+            <span dir="auto" className="max-w-24 truncate">
+              {label.name}
+            </span>
           </span>
         ))}
-        <span dir="auto" className="line-clamp-1 text-muted-foreground text-xs">
+        <span dir="auto" className="min-w-0 flex-1 truncate text-muted-foreground text-xs">
           {message.snippet}
         </span>
       </div>

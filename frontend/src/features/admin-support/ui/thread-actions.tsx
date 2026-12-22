@@ -42,10 +42,15 @@ export function ThreadActions({ conversation, me, teammates }: ThreadActionsProp
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex items-center gap-1.5 max-md:order-last max-md:w-full">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" aria-label={`Ответственный: ${assignee?.name ?? "не назначен"}`}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-w-0 shrink"
+            aria-label={`Ответственный: ${assignee?.name ?? "не назначен"}`}
+          >
             <UserRound data-icon="inline-start" />
             <span className="max-w-32 truncate">{assignee?.name ?? "Не назначен"}</span>
             <ChevronDown data-icon="inline-end" />

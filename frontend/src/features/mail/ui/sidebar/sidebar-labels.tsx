@@ -75,7 +75,11 @@ function LabelItem({ label, onEdit, onDelete }: { label: MailLabel; onEdit: () =
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <SidebarMenuItem>
-          <SidebarMenuButton isActive={active} onClick={() => mailRoute.go({ kind: "label", labelId: label.id })}>
+          <SidebarMenuButton
+            className={label.unread > 0 ? "pe-13" : undefined}
+            isActive={active}
+            onClick={() => mailRoute.go({ kind: "label", labelId: label.id })}
+          >
             <span className={cn("ms-0.5 size-2.5 shrink-0 rounded-full", LABEL_DOT[label.color as LabelColor])} />
             <span dir="auto" className="truncate text-sm">
               {label.name}

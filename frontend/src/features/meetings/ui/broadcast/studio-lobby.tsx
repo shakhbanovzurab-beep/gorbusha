@@ -19,7 +19,7 @@ export function StudioLobby({ ticket, media, onEnter }: StudioLobbyProps) {
   const t = useTranslations("meetingBroadcast");
   const [entering, setEntering] = useState(false);
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background p-safe">
       <header className="flex items-center px-4 py-3 sm:px-6">
         <GorbushaMark className="h-6" />
       </header>
@@ -57,7 +57,7 @@ export function StudioLobby({ ticket, media, onEnter }: StudioLobbyProps) {
 export function BroadcastArrival({ naming, onName }: { naming: boolean; onName: (name: string) => void }) {
   const [named, setNamed] = useState("");
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background p-safe">
       <header className="flex items-center px-4 py-3 sm:px-6">
         <GorbushaMark className="h-6" />
       </header>

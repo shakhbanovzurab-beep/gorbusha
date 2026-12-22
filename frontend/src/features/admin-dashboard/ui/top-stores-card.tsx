@@ -14,7 +14,10 @@ export function TopStoresCard({ report }: { report: EcosystemReport }) {
           <h2 className="font-medium text-sm">Топ магазинов</h2>
           <p className="text-muted-foreground text-xs">По обороту за месяц</p>
         </div>
-        <Link href="/admin/users?kind=store" className="text-muted-foreground text-xs hover:text-foreground">
+        <Link
+          href="/admin/users?kind=store"
+          className="-my-3 shrink-0 py-3 text-muted-foreground text-xs hover:text-foreground"
+        >
           Все магазины
         </Link>
       </div>

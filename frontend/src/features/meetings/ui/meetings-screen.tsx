@@ -75,11 +75,10 @@ export function MeetingsScreen({
   }
 
   return (
-    // Bottom padding keeps the last cards clear of the floating Leo button.
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       {view === "notes" ? null : (
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-semibold text-2xl tracking-tight">{t("title")}</h1>
+          <h1 className="font-semibold text-2xl tracking-tight max-md:sr-only">{t("title")}</h1>
           {ROOMS_SERVED ? (
             <NewMeetingButton calendarHref={calendarHref} meetBase={scope === "store" ? "/store/meet" : "/app/meet"} />
           ) : null}

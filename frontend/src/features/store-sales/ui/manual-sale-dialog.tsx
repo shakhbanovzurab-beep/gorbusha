@@ -160,10 +160,10 @@ export function ManualSaleDialog({
         ) : null}
 
         <DialogFooter className="sm:justify-between">
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-sm max-sm:order-last">
             {lines.length > 0 ? `Итого ${money(total)} · закупка ${money(cost)}` : "Добавьте позиции продажи"}
           </p>
-          <div className="flex gap-2">
+          <div className="flex gap-2 *:flex-1 sm:*:flex-none">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Отмена
             </Button>

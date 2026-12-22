@@ -35,7 +35,7 @@ export function RoomState({ icon: Icon, title, description, action }: RoomStateP
   const signedIn = useSession().status === "signed-in";
   const meetingsHref = usePathname().startsWith("/store") ? "/store/meetings" : "/app/meetings";
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background p-safe">
       <header className="flex items-center px-4 py-3 sm:px-6">
         <GorbushaMark className="h-6" />
       </header>

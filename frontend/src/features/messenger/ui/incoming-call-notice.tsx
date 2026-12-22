@@ -15,7 +15,7 @@ export function IncomingCallNotice() {
   const video = media === "video";
 
   return (
-    <div className="pointer-events-none fixed end-3 top-3 z-[70] w-[min(23rem,calc(100vw-1.5rem))] sm:end-4 sm:top-4">
+    <div className="pointer-events-none fixed end-3 top-[calc(0.75rem+var(--safe-top))] z-[70] w-[min(23rem,calc(100vw-1.5rem))] sm:end-4">
       <section
         aria-label={video ? "Входящий видеозвонок" : "Входящий аудиозвонок"}
         className="fade-in-0 slide-in-from-top-2 pointer-events-auto animate-in overflow-hidden rounded-2xl border bg-popover/95 text-popover-foreground shadow-2xl ring-1 ring-foreground/5 backdrop-blur-xl duration-200 motion-reduce:animate-none"

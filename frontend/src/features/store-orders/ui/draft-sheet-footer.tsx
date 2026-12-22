@@ -9,6 +9,7 @@ import { ConfirmDestructive } from "@/components/feedback";
 import { Button } from "@/components/ui/button";
 import { integer, itemsLabel, money } from "@/features/store-portal/domain/format";
 import { ApiError } from "@/lib/api/errors";
+import { pluralizeRu } from "@/lib/plural";
 
 import { type StoreOrder, storeOrderTotal, storeOrderUnits } from "../domain/order";
 import { useStoreOrdersStore } from "../model/store";
@@ -62,9 +63,9 @@ export function DraftSheetFooter({
             </p>
             <p className="font-semibold text-2xl tracking-tight tabular-nums">{money(storeOrderTotal(order))}</p>
           </div>
-          <p className="max-w-64 text-end text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-xs">
             {supplierNames.length > 1
-              ? `При отправке будет создано ${supplierNames.length} заказа — по одному на поставщика.`
+              ? `При отправке будет создано ${supplierNames.length} ${pluralizeRu(supplierNames.length, ["заказ", "заказа", "заказов"])} — по одному на поставщика.`
               : "Заказ уйдёт одному поставщику."}
           </p>
         </div>

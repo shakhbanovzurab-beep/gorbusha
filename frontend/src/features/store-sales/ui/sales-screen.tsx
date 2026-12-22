@@ -95,7 +95,7 @@ export function SalesScreen() {
   else if (items.length === 0) status = "empty";
 
   return (
-    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       <h1 className="sr-only">Продажи</h1>
 
       <SalesStats totals={totals} />

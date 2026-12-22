@@ -68,7 +68,7 @@ export function ProductsScreen() {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-32">
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       <h1 className="sr-only">Мои товары</h1>
 
       <ProductsStats totals={totals} />

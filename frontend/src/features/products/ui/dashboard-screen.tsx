@@ -13,7 +13,7 @@ import { DashboardData } from "./dashboard-data";
 import { RevenuePeriodTabs } from "./revenue-period";
 import { WidgetSettings } from "./widget-settings";
 
-const PAGE = "flex min-h-[calc(100dvh-3rem)] w-full flex-col gap-4 p-4 pb-20 md:p-6 md:pb-24";
+const PAGE = "flex w-full flex-col gap-4";
 
 /** The supplier dashboard: the period at the top, every widget below follows it. */
 export function DashboardScreen() {
@@ -66,7 +66,7 @@ export function DashboardScreen() {
         period={period}
         widgets={widgets}
         controls={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 max-w-full items-center gap-2 max-sm:w-full">
             <RevenuePeriodTabs value={period} onChange={setPeriod} />
             <WidgetSettings widgets={widgets} onChange={updateWidgets} />
           </div>

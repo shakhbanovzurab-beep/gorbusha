@@ -114,7 +114,7 @@ export function ChatList({
         </div>
       </div>
       <ConnectionBanner />
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2 pb-[max(0.5rem,var(--panel-edge))]">
         {content}
         {status === "ready" && more ? (
           <Button type="button" variant="ghost" className="mt-1 w-full" onClick={loadMoreChats}>

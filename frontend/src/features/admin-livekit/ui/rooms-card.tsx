@@ -44,7 +44,7 @@ export function RoomsCard({ rooms, updatedAt }: { rooms: LiveKitRoom[]; updatedA
                   <button
                     type="button"
                     onClick={() => openRoom(room)}
-                    className="min-w-0 break-all text-start font-mono text-xs hover:underline"
+                    className="min-w-0 break-all py-2 text-start font-mono text-xs hover:underline"
                   >
                     {room.name}
                   </button>

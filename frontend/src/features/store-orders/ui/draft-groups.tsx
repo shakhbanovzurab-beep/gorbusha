@@ -48,19 +48,21 @@ export function DraftGroups({ order, items, selected, onToggle, onQuantity, onRe
                     onCheckedChange={(checked) => onToggle(item.id, checked === true)}
                     aria-label={`Выбрать ${item.name}`}
                   />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 grow basis-[calc(100%-5.5rem)] sm:basis-0">
                     <p className="truncate font-medium text-sm">{item.name}</p>
                     <p className="truncate text-muted-foreground text-xs">{item.sku ?? "без артикула"}</p>
                   </div>
+                  {/* На телефоне имя и корзина — первая строка, количество и суммы — вторая. */}
                   <QuantityStepper
+                    className="max-sm:order-last"
                     value={item.quantity}
                     onChange={(quantity) => onQuantity(item.id, quantity)}
                     ariaLabel={item.name}
                   />
-                  <span className="w-24 shrink-0 text-end text-muted-foreground text-xs tabular-nums">
+                  <span className="shrink-0 text-end text-muted-foreground text-xs tabular-nums max-sm:order-last sm:w-24">
                     {money(item.price)}
                   </span>
-                  <span className="w-24 shrink-0 text-end font-medium text-sm tabular-nums">
+                  <span className="shrink-0 text-end font-medium text-sm tabular-nums max-sm:order-last max-sm:ms-auto sm:w-24">
                     {money(item.quantity * item.price)}
                   </span>
                   <Button

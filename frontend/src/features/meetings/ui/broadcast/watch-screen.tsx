@@ -56,7 +56,7 @@ export function WatchScreen({ session, onLeft }: { session: BroadcastSession; on
     });
 
   return (
-    <div className="flex h-dvh flex-col bg-background">
+    <div className="flex h-dvh flex-col bg-background p-safe">
       <BroadcastHeader broadcast={broadcast} />
       {broadcast.hand === "invited" ? (
         <div

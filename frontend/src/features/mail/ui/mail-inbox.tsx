@@ -38,7 +38,7 @@ export function MailInbox() {
   }, [client, mailbox.isError]);
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden p-safe">
       <MailboxNotice mailbox={mailbox.data} />
       <TopBar />
       <div className="flex min-h-0 flex-1">

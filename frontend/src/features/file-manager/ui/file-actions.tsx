@@ -34,7 +34,7 @@ export function ItemActionsButton({ target }: { target: Target }) {
           <MoreVertical />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-60" align="end">
+      <DropdownMenuContent className="w-60" align="end" collisionPadding={16}>
         {items(target, dropdownKit)}
       </DropdownMenuContent>
     </DropdownMenu>

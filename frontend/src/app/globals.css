@@ -15,7 +15,7 @@
 @import "../styles/motion.css"; /* Motion that tw-animate-css does not have */
 @import "../styles/mail-editor.css";
 @import "../styles/map.css";
-@import "../styles/responsive.css";
+@import "../styles/device.css"; /* Phones, tablets, touch and the installed app */
 
 @custom-variant dark (&:is(.dark *));
 

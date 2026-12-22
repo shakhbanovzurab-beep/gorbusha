@@ -29,7 +29,7 @@ export function MessageRow({ message }: { message: MailMessage }) {
           selected && "bg-primary/5",
         )}
       >
-        <div className="flex flex-col items-center gap-1.5 pt-0.5">
+        <div className="flex flex-col items-center gap-1.5 pt-0.5 pointer-coarse:gap-4">
           <Checkbox
             checked={selected}
             onCheckedChange={() => mailRoute.toggle(message.id)}
@@ -40,7 +40,7 @@ export function MessageRow({ message }: { message: MailMessage }) {
             onClick={() => void actions.star([message.id], !message.starred)}
             aria-label={message.starred ? t("unstar") : t("star")}
             aria-pressed={message.starred}
-            className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="relative rounded-sm text-muted-foreground after:absolute after:-inset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
             <Star className={cn("size-4", message.starred && "fill-amber-400 text-amber-500")} />
           </button>

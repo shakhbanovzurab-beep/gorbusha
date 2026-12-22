@@ -86,10 +86,10 @@ export function ConversationRow({
             <ChannelLabel channel={conversation.channel} />
             <PriorityLabel priority={conversation.priority} />
             {assignee ? (
-              <span className="inline-flex min-w-0 items-center gap-1 truncate">
-                <UserRound className="size-3.5" aria-hidden="true" />
+              <span className="flex min-w-0 items-center gap-1">
+                <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="sr-only">Ответственный: </span>
-                {assignee.name}
+                <span className="truncate">{assignee.name}</span>
               </span>
             ) : (
               <span>Не назначен</span>

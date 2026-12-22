@@ -95,6 +95,7 @@ function FolderItem({
       <ContextMenuTrigger asChild>
         <SidebarMenuItem style={{ paddingInlineStart: `${depth * 14}px` }}>
           <SidebarMenuButton
+            className={folder.unread > 0 ? "pe-13" : undefined}
             isActive={place.kind === "folder" && place.folderId === folder.id}
             onClick={() => mailRoute.go({ kind: "folder", folderId: folder.id })}
             title={folder.name}

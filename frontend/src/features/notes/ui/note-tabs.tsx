@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { Network, NotebookText, ScrollText } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { TabsScroller } from "@/components/tabs-scroller";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import type { MeetingPage } from "../domain/meeting-page";
@@ -59,38 +60,40 @@ export function NoteTabs({ note, defaultTab, notes, renderActionItems, transcrip
   return (
     <>
       <Tabs defaultValue={defaultTab} onValueChange={(value) => setPicked(value as NoteTab)} className="gap-6">
-        <TabsList variant="line" className="w-full justify-start border-b">
-          <TabsTrigger value="notes" className="flex-none">
-            <NotebookText />
-            {t("tabs.notes")}
-          </TabsTrigger>
-          {canRewrite ? (
-            <EnhancedTab active={(picked ?? defaultTab) === "enhanced"} open={menuOpen} onOpenChange={setMenuOpen}>
-              <TemplateMenu
-                enhanced={templates.enhanced}
-                templates={templates.templates}
-                value={template}
-                generating={rewriting}
-                onPick={(next) => fromMenu(() => apply(next))}
-                onRegenerate={() => fromMenu(() => void rewriteNotes(note.id, template, words, true))}
-                onNewTemplate={() => fromMenu(() => setCreating(true))}
-              />
-            </EnhancedTab>
-          ) : (
-            <TabsTrigger value="enhanced" className="flex-none">
-              <EnhancedNotesIcon />
-              {t("tabs.enhanced")}
+        <TabsScroller>
+          <TabsList variant="line" className="w-max min-w-full justify-start border-b">
+            <TabsTrigger value="notes" className="flex-none">
+              <NotebookText />
+              {t("tabs.notes")}
             </TabsTrigger>
-          )}
-          <TabsTrigger value="transcript" className="flex-none">
-            <ScrollText />
-            {t("tabs.transcript")}
-          </TabsTrigger>
-          <TabsTrigger value="mind-map" className="flex-none">
-            <Network />
-            {t("tabs.mindMap")}
-          </TabsTrigger>
-        </TabsList>
+            {canRewrite ? (
+              <EnhancedTab active={(picked ?? defaultTab) === "enhanced"} open={menuOpen} onOpenChange={setMenuOpen}>
+                <TemplateMenu
+                  enhanced={templates.enhanced}
+                  templates={templates.templates}
+                  value={template}
+                  generating={rewriting}
+                  onPick={(next) => fromMenu(() => apply(next))}
+                  onRegenerate={() => fromMenu(() => void rewriteNotes(note.id, template, words, true))}
+                  onNewTemplate={() => fromMenu(() => setCreating(true))}
+                />
+              </EnhancedTab>
+            ) : (
+              <TabsTrigger value="enhanced" className="flex-none">
+                <EnhancedNotesIcon />
+                {t("tabs.enhanced")}
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="transcript" className="flex-none">
+              <ScrollText />
+              {t("tabs.transcript")}
+            </TabsTrigger>
+            <TabsTrigger value="mind-map" className="flex-none">
+              <Network />
+              {t("tabs.mindMap")}
+            </TabsTrigger>
+          </TabsList>
+        </TabsScroller>
         {/* Заметки и запись Leo остаются смонтированными: несохранённая правка переживает взгляд на другую вкладку. */}
         <TabsContent value="notes" forceMount className="data-[state=inactive]:hidden">
           {notes}

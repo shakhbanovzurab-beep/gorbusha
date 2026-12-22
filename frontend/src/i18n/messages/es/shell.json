@@ -62,6 +62,7 @@
   },
   "sidebar": {
     "open": "Expandir barra lateral",
-    "close": "Contraer barra lateral"
+    "close": "Contraer barra lateral",
+    "menu": "Menú"
   }
 }

@@ -9,7 +9,8 @@ the decision record is [ADR 0107](adr/0107-pwa-and-web-push-notifications.md).
 
 - **Manifest and icons** — `/app/manifest.webmanifest` with `display: standalone`, scope `/`,
   start URL `/app/dashboard`, 192/512 icons, a maskable 512 icon, shortcuts, iOS meta tags,
-  Apple touch icon and launch splashes. The manifest is served with `application/manifest+json`.
+  Apple touch icon and launch splashes for every current iPhone and iPad size. iOS loads a splash once, at
+  installation, so splashes are not precached. The manifest is served with `application/manifest+json`.
 - **Service worker** — `src/pwa/service-worker.js` is bundled by Rollup/Workbox at build time
   into `dist/sw.js` (`tooling/pwa.ts`). It is an IIFE, registered from `/app/sw.js` with
   `scope: "/"` and the edge answers it with `Service-Worker-Allowed: /` and `no-cache`.

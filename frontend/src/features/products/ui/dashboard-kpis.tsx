@@ -15,7 +15,7 @@ export function DashboardKpis({ data, widgets }: { data: SupplierDashboard; widg
   if (!shown.some(Boolean)) return null;
   return (
     <div className="@container">
-      <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 @4xl:grid-cols-3">
         {widgets.revenue ? (
           <KpiCard
             label="Выручка"

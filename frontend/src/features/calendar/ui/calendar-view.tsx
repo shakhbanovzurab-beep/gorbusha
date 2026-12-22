@@ -10,6 +10,7 @@ import { XIcon } from "lucide-react";
 
 import { EventCalendarViews } from "@/components/calendar/event-calendar-views";
 import { useDirection } from "@/components/ui/direction";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 import { type CalendarEvent, contrastOn, type EventSlot, eventColor } from "../domain/calendar-event";
 import { EVENT_ID_ATTRIBUTE } from "./calendar-context-menu";
@@ -41,8 +42,11 @@ export function CalendarView({
 }: CalendarViewProps) {
   const locale = useCalendarLocale();
   const direction = useDirection();
+  const phone = useIsMobile();
   return (
     <EventCalendarViews
+      // На телефоне календарь занимает экран под своей панелью: недели видны целиком, а часы листаются внутри.
+      height={phone ? "max(24rem, calc(var(--panel-screen) - 10rem))" : undefined}
       controller={controller}
       initialView={VIEWS[0]}
       plugins={plugins}

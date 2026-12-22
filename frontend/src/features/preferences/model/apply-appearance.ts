@@ -54,7 +54,15 @@ export function applyAppearance(appearance: Appearance, mask: StreamerMask): Res
   setAttribute(root, "data-streamer", mask);
   setProperty(root, "--ui-font-scale", String(appearance.interface_font_size / INTERFACE_FONT.defaultValue));
   setProperty(root, "--code-font-size", `${appearance.code_font_size}px`);
+  followThemeColor(root);
   return resolved;
+}
+
+/** Системная панель телефона и окна PWA красится в фон кабинета, а не в постоянный чёрный. */
+function followThemeColor(root: HTMLElement) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const background = getComputedStyle(root).getPropertyValue("--background").trim();
+  if (meta && background && meta.getAttribute("content") !== background) meta.setAttribute("content", background);
 }
 
 /** Подписка на смену системной темы; нужна, пока выбрана «Системная». */

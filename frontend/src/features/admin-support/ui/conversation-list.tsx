@@ -64,7 +64,7 @@ export function ConversationList({ className }: { className?: string }) {
             if (value) setFilter(value as StatusFilter);
           }}
           aria-label="Статус разговоров"
-          className="flex-wrap"
+          className="no-scrollbar -mx-3 w-auto max-w-none justify-start overflow-x-auto overscroll-x-contain px-3 *:shrink-0"
         >
           {STATUS_FILTERS.map((status) => (
             <ToggleGroupItem

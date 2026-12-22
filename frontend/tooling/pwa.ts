@@ -5,7 +5,10 @@ import { getManifest } from "workbox-build";
 
 import { resolve } from "node:path";
 
-/** Файлы оболочки и иконки, которые service worker кладёт в precache при сборке. */
+/**
+ * Файлы оболочки и иконки, которые service worker кладёт в precache при сборке. Заставок iOS здесь нет: система
+ * берёт их сама при установке на экран «Домой», и каждому телефону нужна одна из пятнадцати.
+ */
 export const PRECACHE_PATTERNS = [
   "index.html",
   "offline.html",
@@ -17,7 +20,6 @@ export const PRECACHE_PATTERNS = [
   "icon.svg",
   "apple-touch-icon.png",
   "badge-72.png",
-  "splash-*.png",
   "assets/index-*.js",
   "assets/index-*.css",
 ];

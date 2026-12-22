@@ -10,7 +10,7 @@ const compactRub = (value: number) => `${COMPACT.format(value)} ₽`;
 export function StoreDashboardKpis({ report }: { report: DashboardReport }) {
   return (
     <div className="@container">
-      <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 @4xl:grid-cols-3">
         <KpiCard label="Выручка" value={compactRub(report.revenue)} note={<KpiDelta value={report.revenueDelta} />} />
         <KpiCard label="Прибыль" value={compactRub(report.profit)} note={<KpiDelta value={report.profitDelta} />} />
         <KpiCard label="Продажи" value={INTEGER.format(report.sales)} note={<KpiDelta value={report.salesDelta} />} />

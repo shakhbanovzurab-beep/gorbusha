@@ -32,7 +32,7 @@ export function UploadButton({ folderId }: { folderId: string | null }) {
     <>
       <Button size="sm" onClick={() => inputRef.current?.click()}>
         <Upload data-icon="inline-start" />
-        {t("upload.button")}
+        <span className="max-sm:sr-only">{t("upload.button")}</span>
       </Button>
       <input
         ref={inputRef}

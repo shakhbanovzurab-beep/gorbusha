@@ -17,7 +17,9 @@ import { languageDirection } from "@/lib/language";
 import type { RootData } from "./root-loader";
 
 // Внизу переписки — поле ввода, поэтому там тосты приходят сверху, под шапкой чата и карточкой звонка.
-const UNDER_CHAT_HEADER = { top: 124 };
+const UNDER_CHAT_HEADER = { top: "calc(var(--panel-header) + 4.75rem)" };
+// На остальных экранах — над нижней панелью телефона и полосой жестов.
+const ABOVE_DOCK = { bottom: "calc(var(--panel-dock) + 0.5rem)" };
 
 // Тосты следуют теме интерфейса из настроек.
 function ThemedToaster({ dir }: { dir: "ltr" | "rtl" }) {
@@ -28,8 +30,8 @@ function ThemedToaster({ dir }: { dir: "ltr" | "rtl" }) {
       dir={dir}
       theme={theme}
       position={chatting ? "top-center" : "bottom-right"}
-      offset={chatting ? UNDER_CHAT_HEADER : undefined}
-      mobileOffset={chatting ? UNDER_CHAT_HEADER : undefined}
+      offset={chatting ? UNDER_CHAT_HEADER : ABOVE_DOCK}
+      mobileOffset={chatting ? UNDER_CHAT_HEADER : ABOVE_DOCK}
     />
   );
 }

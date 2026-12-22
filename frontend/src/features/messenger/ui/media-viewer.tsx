@@ -15,6 +15,7 @@ export function MediaViewer({ media, onClose }: { media: MediaItem | null; onClo
     >
       <DialogContent
         showCloseButton={false}
+        data-dialog-place="self"
         className="max-w-[calc(100%-2rem)] border-0 bg-black/95 p-2 ring-0 sm:max-w-4xl"
       >
         <DialogTitle className="sr-only">{media?.name ?? "Медиа"}</DialogTitle>

@@ -3,6 +3,7 @@
 import { Plus, Search } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
+import { Toolbar, ToolbarStrip } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -23,8 +24,8 @@ export function TicketsToolbar({ query, onQuery, filter, onFilter, counts, onNew
   const t = useTranslations("pagesSupport");
   const format = useFormatter();
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-      <InputGroup className="h-9 sm:max-w-72">
+    <Toolbar>
+      <InputGroup className="h-9 min-w-0 flex-1 md:max-w-72">
         <InputGroupAddon>
           <Search />
         </InputGroupAddon>
@@ -36,29 +37,31 @@ export function TicketsToolbar({ query, onQuery, filter, onFilter, counts, onNew
           aria-label={t("toolbar.search")}
         />
       </InputGroup>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        spacing={0}
-        value={filter}
-        onValueChange={(v) => (v === "open" || v === "resolved" || v === "all" ? onFilter(v) : undefined)}
-        aria-label={t("toolbar.filter")}
-      >
-        <ToggleGroupItem value="all" className="px-3">
-          {t("toolbar.all")} <span className="text-muted-foreground tabular-nums">{format.number(counts.all)}</span>
-        </ToggleGroupItem>
-        <ToggleGroupItem value="open" className="px-3">
-          {t("toolbar.open")} <span className="text-muted-foreground tabular-nums">{format.number(counts.open)}</span>
-        </ToggleGroupItem>
-        <ToggleGroupItem value="resolved" className="px-3">
-          {t("toolbar.resolved")}{" "}
-          <span className="text-muted-foreground tabular-nums">{format.number(counts.resolved)}</span>
-        </ToggleGroupItem>
-      </ToggleGroup>
-      <Button className="w-fit sm:ms-auto" onClick={onNew}>
+      <ToolbarStrip>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          spacing={0}
+          value={filter}
+          onValueChange={(v) => (v === "open" || v === "resolved" || v === "all" ? onFilter(v) : undefined)}
+          aria-label={t("toolbar.filter")}
+        >
+          <ToggleGroupItem value="all" className="px-3">
+            {t("toolbar.all")} <span className="text-muted-foreground tabular-nums">{format.number(counts.all)}</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="open" className="px-3">
+            {t("toolbar.open")} <span className="text-muted-foreground tabular-nums">{format.number(counts.open)}</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="resolved" className="px-3">
+            {t("toolbar.resolved")}{" "}
+            <span className="text-muted-foreground tabular-nums">{format.number(counts.resolved)}</span>
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </ToolbarStrip>
+      <Button className="md:ms-auto" onClick={onNew}>
         <Plus data-icon="inline-start" />
         {t("newTicket")}
       </Button>
-    </div>
+    </Toolbar>
   );
 }

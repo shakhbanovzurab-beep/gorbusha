@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:e2e:pwa": "node src/scripts/pwa-smoke.mjs",
     "test:e2e:appearance": "node src/scripts/appearance-smoke.mjs",
+    "test:e2e:responsive": "node src/scripts/responsive-smoke.mjs",
     "i18n:check": "vitest run src/scripts/i18n.test.ts",
     "i18n:rtl-smoke": "node src/scripts/rtl-smoke.mjs",
     "perf:kanban": "node src/scripts/perf/kanban-perf.mjs",

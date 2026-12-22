@@ -1,3 +1,4 @@
+/** Инициалы для аватара: первые буквы двух первых слов имени. */
 export const getInitials = (str: string): string => {
   if (typeof str !== "string" || !str.trim()) return "?";
 
@@ -5,8 +6,8 @@ export const getInitials = (str: string): string => {
     str
       .trim()
       .split(/\s+/)
-      .filter(Boolean)
-      .map((word) => word[0])
+      .slice(0, 2)
+      .map((word) => [...word][0] ?? "")
       .join("")
       .toUpperCase() || "?"
   );

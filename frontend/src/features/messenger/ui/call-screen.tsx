@@ -48,12 +48,12 @@ export function CallScreen({ onMinimize }: { onMinimize: () => void }) {
             type="button"
             onClick={onMinimize}
             aria-label="Свернуть звонок"
-            className="absolute start-3 top-3 flex size-11 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="absolute start-3 top-[calc(0.75rem+var(--safe-top))] flex size-11 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <ChevronDown className="size-5" aria-hidden="true" />
           </button>
         )}
-        <header className="flex flex-col items-center gap-1 px-16 pt-8 text-center">
+        <header className="flex flex-col items-center gap-1 px-16 pt-[calc(2rem+var(--safe-top))] text-center">
           <h2 className="line-clamp-2 max-w-full break-words font-semibold text-xl">{peerName}</h2>
           <p className="text-sm text-white/80" role="status">
             <CallStatusLine />

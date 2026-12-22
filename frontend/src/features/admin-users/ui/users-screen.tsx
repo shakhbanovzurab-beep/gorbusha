@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 
-import { cn } from "cn";
 import { Plus, Search } from "lucide-react";
 
+import { SegmentedTrack } from "@/components/segmented-control";
+import { segmentedItemClass } from "@/components/segmented-item";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -45,23 +46,19 @@ export function UsersScreen({ query, kind }: { query: string; kind: AccountKindF
     <Card>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Тип аккаунта" className="flex h-8 items-center gap-0.5 rounded-lg border bg-muted/50 p-0.5">
+          <SegmentedTrack label="Тип аккаунта">
             {ACCOUNT_KIND_FILTERS.map((filter) => (
               <Link
                 key={filter.key}
                 href={hrefFor(filter.key)}
                 aria-current={kind === filter.key ? "page" : undefined}
-                className={cn(
-                  "flex h-full items-center rounded-md px-3 text-sm transition-colors",
-                  kind === filter.key
-                    ? "bg-background font-medium text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                data-slot="segmented-item"
+                className={segmentedItemClass(kind === filter.key)}
               >
                 {filter.label}
               </Link>
             ))}
-          </nav>
+          </SegmentedTrack>
           <Button type="button" size="sm" onClick={() => setCreating(true)}>
             <Plus />
             Добавить аккаунт

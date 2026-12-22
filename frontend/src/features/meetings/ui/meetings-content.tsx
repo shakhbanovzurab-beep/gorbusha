@@ -64,7 +64,7 @@ const UpcomingList = ({ meetings, now }: { meetings: Meeting[]; now: number }) =
 );
 
 const RecentGrid = ({ meetings, now }: { meetings: Meeting[]; now: number }) => (
-  <div className="grid gap-3 md:grid-cols-2">
+  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
     {meetings.map((m) => (
       <RecentMeetingCard key={m.id} meeting={m} now={now} />
     ))}

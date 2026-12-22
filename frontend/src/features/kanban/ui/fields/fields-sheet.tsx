@@ -22,9 +22,9 @@ export function FieldsButton() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" className="w-full sm:w-auto">
+        <Button variant="outline">
           <SlidersHorizontal data-icon="inline-start" />
-          {t("open")}
+          <span className="max-sm:sr-only">{t("open")}</span>
         </Button>
       </SheetTrigger>
       <SheetContent

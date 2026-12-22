@@ -48,8 +48,8 @@ export function WhiteboardsScreen() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="me-auto font-semibold text-xl tracking-tight sm:text-2xl">{t("title")}</h1>
-        <Button onClick={() => setCreating(true)}>
+        <h1 className="me-auto font-semibold text-xl tracking-tight max-md:sr-only sm:text-2xl">{t("title")}</h1>
+        <Button className="max-md:w-full" onClick={() => setCreating(true)}>
           <Plus data-icon="inline-start" />
           {t("new")}
         </Button>
@@ -72,7 +72,7 @@ export function WhiteboardsScreen() {
                 {format.dateTime(new Date(board.updated_at), { dateStyle: "medium" })}
               </span>
             </Link>
-            <div className="flex gap-1 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+            <div className="flex gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
               <Button
                 variant="ghost"
                 size="icon-sm"

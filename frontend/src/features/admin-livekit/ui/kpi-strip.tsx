@@ -42,7 +42,7 @@ export function KpiStrip({ stats }: { stats: LiveKitStats }) {
       aria-label="Ключевые показатели"
       className="overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10"
     >
-      <div className="grid divide-y *:data-[slot=card]:rounded-none *:data-[slot=card]:ring-0 sm:grid-cols-2 sm:divide-x md:grid-cols-3 xl:grid-cols-6 xl:divide-y-0">
+      <div className="grid grid-cols-2 divide-x divide-y *:data-[slot=card]:rounded-none *:data-[slot=card]:ring-0 md:grid-cols-3 xl:grid-cols-6 xl:divide-y-0">
         {kpis(stats).map(({ label, value, hint, icon: Icon }) => (
           <Card key={label}>
             <CardHeader>

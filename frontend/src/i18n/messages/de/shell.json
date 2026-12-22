@@ -62,6 +62,7 @@
   },
   "sidebar": {
     "open": "Seitenleiste ausklappen",
-    "close": "Seitenleiste einklappen"
+    "close": "Seitenleiste einklappen",
+    "menu": "Menü"
   }
 }

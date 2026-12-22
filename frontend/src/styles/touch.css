@@ -1,0 +1,80 @@
+/*
+ * Плотность под палец. Десктоп остаётся компактным; там, где главный указатель — палец (телефон, планшет), элементы
+ * управления вырастают до 40 px, а мелкие кнопки и флажки получают невидимое поле нажатия вокруг себя. Правила вне
+ * слоёв, потому что перекрывают утилиты высоты (h-8) в components/ui, и задают минимум: крупное остаётся крупным.
+ * Кнопка узнаётся по data-variant и data-size: у кнопки внутри триггера (`asChild`) data-slot чужой.
+ */
+@media (pointer: coarse) {
+  :is(button, a)[data-variant][data-size]:not([data-size$="xs"], [data-slot="toggle-group-item"]),
+  [data-slot="input"]:not([type="color"]),
+  [data-slot="input-group"],
+  [data-slot="select-trigger"],
+  [data-slot="native-select"],
+  [data-slot="toggle"],
+  [role="combobox"],
+  [data-slot="toggle-group-item"],
+  [data-slot="dropdown-menu-item"],
+  [data-slot="dropdown-menu-checkbox-item"],
+  [data-slot="dropdown-menu-radio-item"],
+  [data-slot="dropdown-menu-sub-trigger"],
+  [data-slot="context-menu-item"],
+  [data-slot="context-menu-checkbox-item"],
+  [data-slot="context-menu-radio-item"],
+  [data-slot="context-menu-sub-trigger"],
+  [data-slot="select-item"],
+  [data-slot="command-item"],
+  [data-slot="sidebar-menu-button"] {
+    min-height: --spacing(10);
+  }
+
+  :is(button, a)[data-variant][data-size^="icon"]:not([data-size$="xs"]) {
+    min-width: --spacing(10);
+  }
+
+  /* Счётчик стоит в правом краю строки меню и считает её высоту сам: строка выросла — опускается и он. */
+  [data-slot="sidebar-menu-badge"] {
+    top: --spacing(2.5);
+  }
+
+  [data-slot="segmented-item"] {
+    min-height: --spacing(8.5);
+  }
+
+  [data-slot="tabs"][data-orientation="horizontal"] [data-slot="tabs-list"] {
+    height: auto;
+    min-height: --spacing(10);
+  }
+  [data-slot="tabs"][data-orientation="horizontal"] [data-slot="tabs-list"] > [data-slot="tabs-trigger"] {
+    height: auto;
+    min-height: --spacing(8.5);
+  }
+
+  [data-slot="checkbox"]::after,
+  [data-slot="radio-group-item"]::after,
+  [data-slot="switch"]::after {
+    inset: calc(--spacing(3) * -1);
+  }
+
+  /* iOS увеличивает страницу, когда фокус получает поле с текстом мельче 16 px. Крупные заголовки остаются собой. */
+  :is(input, select, textarea, [contenteditable="true"]):not(
+    [class~="text-lg"],
+    [class~="text-xl"],
+    [class~="text-2xl"],
+    [class~="text-3xl"]
+  ) {
+    font-size: max(16px, 1rem);
+  }
+}
+
+@layer base {
+  @media (pointer: coarse) {
+    :is(button, a)[data-variant][data-size$="xs"] {
+      position: relative;
+    }
+    :is(button, a)[data-variant][data-size$="xs"]::after {
+      content: "";
+      position: absolute;
+      inset: calc(--spacing(1.5) * -1);
+    }
+  }
+}

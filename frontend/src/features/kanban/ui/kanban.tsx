@@ -72,7 +72,7 @@ function KanbanScreen({ boardId }: { boardId: string | null }) {
 export function Kanban({ boardId }: { boardId: string | null }) {
   return (
     <div data-content-padding="false">
-      <div className="flex h-[calc(100dvh-var(--dashboard-header-height))] min-h-0 min-w-0 flex-col overflow-hidden">
+      <div className="flex h-(--panel-screen) min-h-0 min-w-0 flex-col overflow-hidden">
         <KanbanScreen boardId={boardId} />
       </div>
     </div>

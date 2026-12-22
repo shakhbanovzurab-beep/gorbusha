@@ -12,8 +12,9 @@ export function MailPreview({ inboxHref = "/app/inbox" }: { inboxHref?: string }
   const t = useTranslations("mail");
 
   return (
-    <div className="flex h-full flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
+    // На телефоне почта занимает весь экран между шапкой и нижней панелью: рамка и подпись съели бы треть высоты.
+    <div data-content-padding="false" className="flex h-(--panel-screen) flex-col md:gap-2 md:p-6">
+      <div className="hidden items-center justify-between gap-3 md:flex">
         <div className="flex flex-col gap-0.5">
           <h1 className="font-medium text-sm leading-none">{t("preview.title")}</h1>
           <p className="text-muted-foreground text-sm">{t("preview.description")}</p>
@@ -34,7 +35,11 @@ export function MailPreview({ inboxHref = "/app/inbox" }: { inboxHref?: string }
       {/* First-party, same-origin preview of this app: a sandbox would cut it off from its own cookies,
           storage, and server requests without guarding against anything. */}
       {/* react-doctor-disable-next-line react-doctor/iframe-missing-sandbox */}
-      <iframe src={inboxHref} title={t("preview.title")} className="min-h-0 flex-1 rounded-lg border bg-background" />
+      <iframe
+        src={inboxHref}
+        title={t("preview.title")}
+        className="min-h-0 flex-1 bg-background md:rounded-lg md:border"
+      />
     </div>
   );
 }

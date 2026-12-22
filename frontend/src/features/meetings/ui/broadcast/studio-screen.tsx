@@ -91,7 +91,7 @@ export function StudioScreen({ session, link, onLeft }: StudioScreenProps) {
     });
 
   return (
-    <div className="flex h-dvh flex-col bg-background">
+    <div className="flex h-dvh flex-col bg-background p-safe">
       <BroadcastHeader broadcast={broadcast} />
       {broadcast.status === "scheduled" ? (
         <p role="status" className="mx-3 mb-2 rounded-lg bg-muted px-3 py-2 text-sm">

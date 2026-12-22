@@ -44,7 +44,7 @@ export function ComposerWindow() {
 
   if (view === "minimized")
     return (
-      <div className="fixed end-4 bottom-0 z-40 flex w-72 items-center gap-1 rounded-t-lg border bg-background px-3 py-2 shadow-lg">
+      <div className="fixed end-4 bottom-0 z-40 flex w-72 max-w-[calc(100vw-2rem)] items-center gap-1 rounded-t-lg border bg-background px-3 pt-2 pb-[calc(0.5rem+var(--safe-bottom))] shadow-lg">
         <button
           type="button"
           className="flex-1 truncate text-start font-medium text-sm"
@@ -72,7 +72,7 @@ export function ComposerWindow() {
         "fixed z-40 m-0 flex max-h-none max-w-none flex-col overflow-hidden border bg-background p-0 text-foreground shadow-2xl",
         view === "maximized"
           ? "inset-4 rounded-xl"
-          : "inset-x-0 bottom-0 h-[85dvh] rounded-t-xl sm:inset-x-auto sm:end-6 sm:h-[70dvh] sm:w-[40rem]",
+          : "inset-0 h-dvh w-full pt-(--safe-top) pb-[max(var(--safe-bottom),var(--keyboard-inset))] sm:inset-auto sm:end-6 sm:bottom-0 sm:h-[70dvh] sm:w-[40rem] sm:rounded-t-xl sm:py-0",
       )}
     >
       <header className="flex items-center gap-1 border-b px-3 py-2">

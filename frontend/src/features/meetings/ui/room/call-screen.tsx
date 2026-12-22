@@ -70,7 +70,7 @@ export function CallScreen({ session, media, onRejoin }: CallScreenProps) {
     });
 
   return (
-    <div className="flex h-dvh flex-col bg-background">
+    <div className="flex h-dvh flex-col bg-background p-safe">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
         {/* Название и метка заметок — в лобби; в звонке шапка тихая: только запись, время и люди. */}
         <h1 dir="auto" className="sr-only">

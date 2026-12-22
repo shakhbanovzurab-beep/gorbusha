@@ -165,7 +165,7 @@ function Divided({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      <Separator orientation="vertical" className="mx-0.5 h-5" />
+      <Separator orientation="vertical" className="mx-0.5 h-5 data-vertical:self-center" />
     </>
   );
 }

@@ -84,7 +84,7 @@ export function SupportView() {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-var(--dashboard-header-height))] min-h-0 overflow-hidden">
+    <div className="flex h-(--panel-screen) min-h-0 overflow-hidden">
       {isLg ? (
         <SupportSplit table={list} panel={selected === null ? null : <Panel selected={selected} onClose={close} />} />
       ) : (

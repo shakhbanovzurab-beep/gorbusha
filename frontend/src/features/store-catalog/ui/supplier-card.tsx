@@ -100,7 +100,7 @@ export function SupplierCard({
         </div>
       ) : null}
 
-      <div className="mt-auto flex items-center gap-2">
+      <div className="mt-auto flex flex-wrap items-center gap-2">
         <Button asChild size="sm" className="flex-1">
           <Link href={`/store/products?supplier=${supplier.id}`}>
             <Boxes />

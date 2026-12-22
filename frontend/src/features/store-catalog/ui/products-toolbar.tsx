@@ -1,9 +1,9 @@
-import { Combine, Download, ListFilter, Search, X } from "lucide-react";
+import { Combine, Download, ListFilter, X } from "lucide-react";
 
 import { SortSelect } from "@/components/sort-select";
+import { Toolbar, ToolbarSearch, ToolbarStrip } from "@/components/toolbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ProductCategory } from "@/features/prices/domain/categories";
@@ -54,30 +54,21 @@ export function ProductsToolbar({
   const category = filters.categories.length === 1 ? filters.categories[0] : "all";
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
-        <div className="relative min-w-0 grow basis-full md:basis-64 xl:basis-0">
-          <Search
-            className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={filters.query}
-            onChange={(event) => onChange({ ...filters, query: event.target.value })}
-            placeholder="Поиск по товару, бренду, артикулу или поставщику"
-            aria-label="Поиск по товару, бренду, артикулу или поставщику"
-            className="ps-8"
-          />
-        </div>
+    <Toolbar>
+      <ToolbarSearch
+        value={filters.query}
+        onChange={(query) => onChange({ ...filters, query })}
+        label="Поиск по товару, бренду, артикулу или поставщику"
+      />
 
+      <ToolbarStrip>
         <Select
           value={category}
           onValueChange={(value) =>
             onChange({ ...filters, categories: value === "all" ? [] : [value as ProductCategory] })
           }
         >
-          <SelectTrigger className="w-36 shrink-0" aria-label="Категория">
+          <SelectTrigger className="w-36" aria-label="Категория">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -92,7 +83,7 @@ export function ProductsToolbar({
           </SelectContent>
         </Select>
 
-        <SortSelect value={sort} onChange={onSortChange} options={STORE_SORT_LABELS} className="w-48 shrink-0" />
+        <SortSelect value={sort} onChange={onSortChange} options={STORE_SORT_LABELS} className="w-48" />
 
         <Popover>
           <PopoverTrigger asChild>
@@ -102,7 +93,7 @@ export function ProductsToolbar({
               {active > 0 ? <Badge variant="secondary">{active}</Badge> : null}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-auto p-0">
+          <PopoverContent align="start" collisionPadding={16} className="w-auto p-0">
             <ProductsFilters
               filters={filters}
               onChange={onChange}
@@ -131,7 +122,7 @@ export function ProductsToolbar({
             Сбросить
           </Button>
         ) : null}
-      </div>
-    </div>
+      </ToolbarStrip>
+    </Toolbar>
   );
 }

@@ -14,7 +14,7 @@ import { StorePeriodTabs } from "./period-tabs";
 import { StoreRevenueProfitCard } from "./revenue-profit-card";
 import { StoreWidgetSettings } from "./widget-settings";
 
-const PAGE = "flex min-h-[calc(100dvh-3rem)] w-full flex-col gap-4 p-4 pb-20 md:p-6 md:pb-24";
+const PAGE = "flex w-full flex-col gap-4";
 
 /** The shop's dashboard: revenue and profit, its operating numbers and three breakdowns. */
 export function DashboardScreen() {
@@ -93,7 +93,7 @@ function Toolbar({
   onWidgets: (widgets: StoreWidgets) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex min-w-0 max-w-full items-center gap-2 max-sm:w-full">
       <StorePeriodTabs value={period} onChange={onPeriod} />
       <StoreWidgetSettings widgets={widgets} onChange={onWidgets} />
     </div>

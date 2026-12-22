@@ -17,7 +17,7 @@ export function CallPill({ onExpand }: { onExpand: () => void }) {
   return (
     <section
       aria-label={`Звонок: ${peerName}`}
-      className="fixed end-3 top-14 z-[80] w-64 overflow-hidden rounded-2xl bg-zinc-900 text-white shadow-2xl ring-1 ring-white/10"
+      className="fixed end-3 top-[calc(3.5rem+var(--safe-top))] z-[80] w-64 overflow-hidden rounded-2xl bg-zinc-900 text-white shadow-2xl ring-1 ring-white/10"
     >
       {peerVisible ? (
         <button type="button" onClick={onExpand} aria-label="Развернуть звонок" className="block w-full">

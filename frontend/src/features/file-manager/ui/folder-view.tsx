@@ -75,7 +75,7 @@ export function FolderView({ folderId, view }: { folderId: string; view: FileMan
       files={files.filter((file) => file.folder_id === folder.id)}
       view={view}
       leading={
-        <Button variant="ghost" size="sm" className="-ms-2 shrink-0" asChild>
+        <Button variant="ghost" size="sm" className="-ms-2 shrink-0 max-sm:hidden" asChild>
           <Link href={rootHref(view, base)}>
             <ArrowLeft data-icon="inline-start" className="rtl:-scale-x-100" />
             {t("folder.back")}

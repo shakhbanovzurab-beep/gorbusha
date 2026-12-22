@@ -32,12 +32,12 @@ export function MeetingsNav({
   const format = useFormatter();
   return (
     <nav aria-label={t("filters")} className="min-w-0">
-      <ul className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:flex lg:flex-col">
+      <ul className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto overscroll-x-contain px-4 md:mx-0 md:px-0 lg:flex-col">
         {ITEMS.map(({ view: item, icon: Icon }) => {
           const active = item === view;
           const count = counts?.[item];
           return (
-            <li key={item} className="min-w-0">
+            <li key={item} className="shrink-0">
               <Link
                 href={viewHref(item, basePath)}
                 scroll={false}

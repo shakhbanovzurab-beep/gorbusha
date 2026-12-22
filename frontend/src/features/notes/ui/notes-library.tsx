@@ -82,7 +82,7 @@ export function NotesLibrary({ pages, folders, counts, activeFolderId, view }: N
 
   return (
     <NotesDndProvider titleOf={(id) => notesById.get(id)?.title} onDropOnFolder={dropOnFolder}>
-      <div className="flex min-h-[calc(100dvh-var(--dashboard-header-height)-3rem)] flex-col gap-8">
+      <div className="flex min-h-[calc(var(--panel-screen)-3rem)] flex-col gap-8">
         <h1 className="sr-only">{t("meta.title")}</h1>
         <NotesToolbar
           folders={folders}

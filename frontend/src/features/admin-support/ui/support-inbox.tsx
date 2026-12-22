@@ -36,7 +36,11 @@ export function SupportInbox({ initialTicket }: { readonly initialTicket: string
   }, [initialTicket, select]);
 
   return (
-    <div className="grid h-[calc(100dvh-var(--dashboard-header-height))] min-h-0 grid-cols-1 overflow-hidden md:grid-cols-[20rem_minmax(0,1fr)]">
+    <div
+      // Открытая переписка на телефоне занимает весь экран, как в мессенджере: «назад» — в её шапке.
+      data-panel-immersive={selectedId === null ? undefined : ""}
+      className="grid h-(--panel-screen) min-h-0 grid-cols-1 overflow-hidden md:grid-cols-[20rem_minmax(0,1fr)]"
+    >
       <ConversationList className={cn(selectedId !== null && "max-md:hidden")} />
       <div className={cn("flex min-h-0 min-w-0 flex-col bg-muted/20", selectedId === null && "max-md:hidden")}>
         {selectedId === null ? NO_SELECTION : <ConversationView key={selectedId} id={selectedId} />}

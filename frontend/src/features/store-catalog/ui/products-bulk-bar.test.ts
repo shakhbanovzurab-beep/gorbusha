@@ -30,7 +30,7 @@ describe("ProductsBulkBar", () => {
         onClear: vi.fn(),
       }),
     );
-    expect(markup).toContain("fixed bottom-4 left-1/2");
+    expect(markup).toContain("fixed bottom-(--panel-dock) left-1/2");
     expect(markup).toContain("Выбрано: 1\u00A0032");
     expect(markup).toContain("Количество каждой позиции:");
     expect(markup).toContain('aria-label="Количество для выбранных товаров"');

@@ -139,7 +139,7 @@ export function Composer({ chat, replyTo, editing, files, onCancel, onSend, onSa
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-end gap-1 border-t bg-background p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3">
+    <div className="flex items-end gap-1 border-t bg-background p-2 pb-[max(0.5rem,var(--panel-edge))] sm:p-3">
       {children}
     </div>
   );

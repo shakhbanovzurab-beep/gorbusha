@@ -50,7 +50,7 @@ export function Composer({ conversationId, userName }: { conversationId: string;
 
   return (
     <form
-      className="flex flex-col gap-2 border-t bg-background px-3 pt-2 pb-3"
+      className="flex flex-col gap-2 border-t bg-background px-3 pt-2 pb-[calc(--spacing(3)+var(--panel-edge))]"
       onSubmit={(event) => {
         event.preventDefault();
         submit();

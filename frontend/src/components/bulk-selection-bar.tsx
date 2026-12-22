@@ -25,8 +25,9 @@ export function BulkSelectionBar({
 }) {
   return (
     <div
+      data-floating-bar
       className={cn(
-        "fixed bottom-4 left-1/2 z-50 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border bg-popover px-3 py-2 shadow-lg",
+        "fixed bottom-(--panel-dock) left-1/2 z-50 flex w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border bg-popover px-3 py-2 shadow-lg",
         className,
       )}
     >

@@ -21,7 +21,7 @@ src/
   lib/          Shared business-agnostic code: navigation, the data layer (lib/api), uploads to the bucket (lib/uploads), cookies, formatting
   i18n/         Interface languages: catalogue loading, provider, message catalogs, glossary (docs/i18n.md)
   config/       App-wide configuration
-  styles/       Theme presets, fonts, preferences
+  styles/       Theme presets, fonts, preferences; device.css collects the rules for phones and tablets
   scripts/      Repository checks run as tests (architecture, i18n) and the theme preset generator
 ```
 
@@ -141,6 +141,29 @@ second finger, a short tap or an editable field never open it, and the lifted fi
 the finger rests, `<html data-long-press>` turns off text selection and the system callout for the whole page
 (`styles/responsive.css`), so the press opens the menu instead of selecting text, in the browser and the PWA alike. The
 architecture test rejects the bare shadcn `ContextMenuTrigger` outside that wrapper.
+
+## Phones, tablets and the installed app
+
+One layout serves every device; there is no separate mobile version of a screen.
+
+- **Widths.** Below 768 px the bottom tab bar (`shell/ui/panel-tabs.tsx`) replaces the sidebar trigger; below
+  1024 px (`useIsMobile`) the sidebar opens as a sheet. Both read one menu, `shell/ui/panel-navigation.ts`.
+- **Shell sizes** live in `styles/app-shell.css`. A full-height screen takes `--panel-screen`, a floating bar stands on
+  `--panel-dock` and carries `data-floating-bar`, so that the Leo button rises above it. Screens never compute the
+  viewport height or read `env(safe-area-inset-*)`; a page outside the shell uses the `p-safe` utility.
+- **An open conversation** sets `data-panel-immersive`: on a phone the shell header, the tab bar and Leo step aside.
+- **Keyboard.** `lib/screen-keyboard.ts` sets `--keyboard-inset` and `data-keyboard`; dialogs, sheets and composers rise
+  with it.
+- **Touch.** `styles/touch.css` gives controls a 40 px minimum and fields 16 px text when the main pointer is a finger.
+  Do not add larger sizes for phones in a component.
+- **Dialogs and sheets.** `styles/responsive.css` turns a dialog into a card at the bottom edge and a side sheet into a
+  full-width one below 640 px. A dialog that places itself sets `data-dialog-place="self"`.
+- **Shared parts.** `Toolbar` with `ToolbarStrip` (one row that scrolls on a phone), `TabsScroller`, `SegmentedControl`.
+
+`npm run test:e2e:responsive` opens every screen at six sizes and the menus, dialogs, sheets and conversations with a
+simulated notch. It fails on sideways scroll, content past the edge and fields that make iOS zoom the page. It answers
+the API itself, so it needs a build without mocks: `npm run build -- --mode api && npm run preview`, then
+`npm run test:e2e:responsive -- --base http://localhost:3000`; also `--only`, `--theme dark`, `--out`.
 
 ## Slice catalogue
 

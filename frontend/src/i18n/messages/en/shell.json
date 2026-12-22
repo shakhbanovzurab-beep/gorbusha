@@ -62,6 +62,7 @@
   },
   "sidebar": {
     "open": "Open sidebar",
-    "close": "Close sidebar"
+    "close": "Close sidebar",
+    "menu": "Menu"
   }
 }

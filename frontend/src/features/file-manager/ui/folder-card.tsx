@@ -57,7 +57,7 @@ export function FolderCard({ folder, stats, view }: FolderCardProps) {
         <CardContent>
           <div
             className={cn(
-              "relative flex h-36 flex-col rounded-lg bg-muted/50 text-muted-foreground transition-colors",
+              "relative flex h-28 sm:h-36 flex-col rounded-lg bg-muted/50 text-muted-foreground transition-colors",
               isDropTarget && "bg-primary/10 text-primary ring-2 ring-primary",
             )}
           >
@@ -68,7 +68,7 @@ export function FolderCard({ folder, stats, view }: FolderCardProps) {
               </Badge>
             ) : null}
             <div className="flex flex-1 items-center justify-center">
-              <Icon className="size-24" aria-hidden="true" />
+              <Icon className="size-14 sm:size-24" aria-hidden="true" />
             </div>
             <div className="flex items-center justify-between gap-3 px-3 pb-3 text-xs">
               <span>{t("folders.fileCount", { count: stats.count })}</span>

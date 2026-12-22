@@ -20,13 +20,13 @@ export function KpiCard({
   accent?: boolean;
 }) {
   return (
-    <Card className="gap-1.5 p-5 shadow-xs">
-      <p className="text-muted-foreground text-sm">{label}</p>
+    <Card className="min-w-0 gap-1 p-3.5 shadow-xs sm:gap-1.5 sm:p-5">
+      <p className="truncate text-muted-foreground text-sm">{label}</p>
       {/* Значение размывается целиком в режиме стримера (CSS по data-sensitive, слайс настроек). */}
       <p
         data-sensitive=""
         className={cn(
-          "font-semibold text-3xl tabular-nums tracking-tight",
+          "truncate font-semibold text-xl tabular-nums sm:text-3xl tracking-tight",
           accent && "text-orange-500 dark:text-orange-400",
         )}
       >

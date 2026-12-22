@@ -57,7 +57,7 @@ export function JiraSyncStatus({ board }: { board: BoardSummary }) {
   const busy = pending || jira.sync_status === "syncing";
 
   return (
-    <div className="flex min-w-0 items-center gap-1 text-muted-foreground text-sm" role="status">
+    <div className="flex shrink-0 items-center gap-1 whitespace-nowrap text-muted-foreground text-sm" role="status">
       <Status jira={jira} />
       <Tooltip>
         <TooltipTrigger asChild>

@@ -62,6 +62,7 @@
   },
   "sidebar": {
     "open": "Mở rộng thanh bên",
-    "close": "Thu gọn thanh bên"
+    "close": "Thu gọn thanh bên",
+    "menu": "Menu"
   }
 }

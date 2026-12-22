@@ -39,7 +39,7 @@ export function ReaderToolbar({ message }: { message: MailDetail }) {
       >
         <ArrowLeft className="rtl:-scale-x-100" />
       </Button>
-      <Separator orientation="vertical" className="mx-1 h-5" />
+      <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
       {inSpamOrTrash ? (
         <Button variant="ghost" size="sm" onClick={() => void actions.inbox(ids)}>
           <Inbox data-icon="inline-start" />
@@ -61,7 +61,7 @@ export function ReaderToolbar({ message }: { message: MailDetail }) {
         <Trash2 data-icon="inline-start" />
         <span className="hidden xl:inline">{t("delete")}</span>
       </Button>
-      <Separator orientation="vertical" className="mx-1 h-5" />
+      <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
       <Button
         variant="ghost"
         size="icon-sm"

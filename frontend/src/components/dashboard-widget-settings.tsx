@@ -29,7 +29,7 @@ export function DashboardWidgetSettings<K extends string>({
       <PopoverTrigger asChild>
         <Button type="button" variant="outline">
           <SlidersHorizontal />
-          Виджеты
+          <span className="max-sm:sr-only">Виджеты</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-4">

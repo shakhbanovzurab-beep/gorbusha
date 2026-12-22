@@ -1,11 +1,12 @@
-import { Download, EllipsisVertical, FileSpreadsheet, ListFilter, Search, Table2, Upload } from "lucide-react";
+import { Download, EllipsisVertical, FileSpreadsheet, ListFilter, Table2, Upload } from "lucide-react";
 
+import { SegmentedControl, type SegmentedOption } from "@/components/segmented-control";
 import { SortSelect } from "@/components/sort-select";
+import { Toolbar, ToolbarSearch, ToolbarStrip } from "@/components/toolbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { CatalogFilters, CatalogSort } from "@/features/prices/domain/catalog-view";
 
@@ -18,6 +19,11 @@ import { ColumnsMenu } from "./columns-menu";
 import { SORT_LABELS } from "./format";
 
 export type CatalogMode = "table" | "excel";
+
+const MODES: SegmentedOption<CatalogMode>[] = [
+  { key: "table", label: "Таблица", icon: Table2 },
+  { key: "excel", label: "Excel", icon: FileSpreadsheet },
+];
 
 interface CatalogToolbarProps {
   filters: CatalogFilters;
@@ -68,70 +74,42 @@ export function CatalogToolbar({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:min-w-56 sm:flex-1">
-          <Search
-            className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={filters.query}
-            onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
-            placeholder="Поиск по товару, бренду или артикулу"
-            aria-label="Поиск по товару, бренду или артикулу"
-            className="ps-8"
-          />
-        </div>
-
-        <SortSelect value={sort} onChange={onSortChange} options={SORT_LABELS} className="w-52" />
-
-        <CatalogViewsMenu
-          views={views}
-          activeViewId={activeViewId}
-          onViewChange={onViewChange}
-          onCustomView={onCustomView}
-          onSaveView={onSaveView}
-          onDeleteView={onDeleteView}
+      <Toolbar>
+        <ToolbarSearch
+          value={filters.query}
+          onChange={(query) => onFiltersChange({ ...filters, query })}
+          label="Поиск по товару, бренду или артикулу"
         />
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button type="button" variant="outline" size="sm">
-              <ListFilter />
-              Фильтры
-              {activeFilters > 0 ? <Badge variant="secondary">{activeFilters}</Badge> : null}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-auto p-0">
-            <CatalogFiltersPanel filters={filters} onChange={onFiltersChange} onReset={onResetFilters} />
-          </PopoverContent>
-        </Popover>
+        <ToolbarStrip>
+          <SortSelect value={sort} onChange={onSortChange} options={SORT_LABELS} className="w-52" />
 
-        {mode === "table" ? <ColumnsMenu columns={columns} onChange={onColumnsChange} /> : null}
+          <CatalogViewsMenu
+            views={views}
+            activeViewId={activeViewId}
+            onViewChange={onViewChange}
+            onCustomView={onCustomView}
+            onSaveView={onSaveView}
+            onDeleteView={onDeleteView}
+          />
 
-        <fieldset className="flex h-8 items-center rounded-lg border p-0.5">
-          <legend className="sr-only">Вид каталога</legend>
-          {[
-            { value: "table" as const, label: "Таблица", icon: Table2 },
-            { value: "excel" as const, label: "Excel", icon: FileSpreadsheet },
-          ].map(({ value, label, icon: Icon }) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => onModeChange(value)}
-              aria-pressed={mode === value}
-              className={
-                mode === value
-                  ? "flex h-full items-center gap-1.5 rounded-md bg-background px-2.5 font-medium text-sm shadow-xs"
-                  : "flex h-full items-center gap-1.5 rounded-md px-2.5 text-muted-foreground text-sm hover:text-foreground"
-              }
-            >
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </fieldset>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button type="button" variant="outline" size="sm">
+                <ListFilter />
+                Фильтры
+                {activeFilters > 0 ? <Badge variant="secondary">{activeFilters}</Badge> : null}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" collisionPadding={16} className="w-auto p-0">
+              <CatalogFiltersPanel filters={filters} onChange={onFiltersChange} onReset={onResetFilters} />
+            </PopoverContent>
+          </Popover>
+
+          {mode === "table" ? <ColumnsMenu columns={columns} onChange={onColumnsChange} /> : null}
+
+          <SegmentedControl label="Вид каталога" value={mode} onChange={onModeChange} options={MODES} />
+        </ToolbarStrip>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -151,7 +129,7 @@ export function CatalogToolbar({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
+      </Toolbar>
 
       {activeFilters > 0 ? (
         <div className="flex flex-wrap items-center gap-2">

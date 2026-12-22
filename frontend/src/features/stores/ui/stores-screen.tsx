@@ -3,12 +3,13 @@
 import { useDeferredValue, useState } from "react";
 
 import { cn } from "cn";
-import { Search, Store as StoreIcon } from "lucide-react";
+import { Store as StoreIcon } from "lucide-react";
 
 import { LoadError } from "@/components/feedback";
+import { SegmentedControl } from "@/components/segmented-control";
+import { Toolbar, ToolbarSearch, ToolbarStrip } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/errors";
 import { useSearchParams } from "@/lib/navigation";
@@ -32,43 +33,15 @@ export function StoresScreen() {
   const filtered = query.trim() !== "" || status !== "all";
 
   return (
-    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       <h1 className="sr-only">Магазины</h1>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="relative w-full sm:min-w-56 sm:flex-1">
-          <Search
-            className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Поиск по магазину, городу или телефону"
-            aria-label="Поиск по магазину, городу или телефону"
-            className="ps-8"
-          />
-        </div>
+      <Toolbar>
+        <ToolbarSearch value={query} onChange={setQuery} label="Поиск по магазину, городу или телефону" />
 
-        <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5 sm:flex sm:flex-wrap dark:border-input">
-          {STATUS_OPTIONS.map((option) => (
-            <button
-              key={option.key}
-              type="button"
-              aria-pressed={status === option.key}
-              onClick={() => setStatus(option.key)}
-              className={cn(
-                "flex h-8 min-w-0 items-center justify-center rounded-md px-2.5 text-sm transition-colors sm:shrink-0 sm:px-3",
-                status === option.key
-                  ? "bg-background font-medium text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
+        <ToolbarStrip>
+          <SegmentedControl label="Статус магазина" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
+        </ToolbarStrip>
+      </Toolbar>
 
       <DirectoryContent directory={directory} filtered={filtered} onOpen={setSelected} />
       <StoreDirectorySheet

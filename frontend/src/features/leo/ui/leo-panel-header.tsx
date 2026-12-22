@@ -37,20 +37,23 @@ export function LeoPanelHeader({
 }: LeoPanelHeaderProps) {
   const t = useTranslations("leo");
   return (
-    <m.header layout="position" className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 py-2.5">
+    <m.header
+      layout="position"
+      className="grid grid-cols-[minmax(auto,1fr)_minmax(0,auto)_minmax(auto,1fr)] items-center gap-2 px-2 py-2.5"
+    >
       <div className="flex items-center">
         <HeaderAction label={t("panel.newChat")} onClick={onReset} disabled={!canReset}>
           <Plus />
         </HeaderAction>
         {beside}
       </div>
-      {/* The orb hangs off the left edge so the title itself sits exactly in the middle. */}
-      <div className="relative flex flex-col items-center text-center">
-        <span className="absolute end-full top-1/2 me-2.5 flex -translate-y-1/2 [&_canvas]:size-8!" aria-hidden="true">
+      {/* The orb sits in the left padding, matched on the right, so the title itself sits exactly in the middle. */}
+      <div className="relative flex min-w-0 flex-col items-center px-11 text-center">
+        <span className="absolute start-0 top-1/2 flex -translate-y-1/2 [&_canvas]:size-8!" aria-hidden="true">
           <ThinkingOrb state={isBusy ? "solving" : "breathing"} size={32} />
         </span>
         <h2 className="font-medium text-sm leading-none">Leo</h2>
-        <p className="mt-1 whitespace-nowrap text-muted-foreground text-xs leading-none">
+        <p className="mt-1 max-w-full truncate text-muted-foreground text-xs leading-none">
           {isBusy ? t("panel.working") : placeLabel}
         </p>
       </div>

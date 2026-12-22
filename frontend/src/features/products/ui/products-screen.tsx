@@ -44,7 +44,7 @@ export function ProductsScreen() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-16">
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       <h1 className="sr-only">Товары</h1>
 
       <CatalogTab

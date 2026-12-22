@@ -84,7 +84,7 @@ export function FolderPills({
       {/* Pills scroll sideways inside their own row, so new folders never push the toolbar actions away. */}
       <div
         ref={scrollerRef}
-        className="no-scrollbar scroll-fade-x flex min-w-0 flex-wrap items-center gap-1.5 px-1 py-1.5 lg:flex-nowrap lg:overflow-x-auto lg:overscroll-x-contain"
+        className="no-scrollbar scroll-fade-x flex min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain px-1 py-1.5"
       >
         <AllMeetingsPill href={buildNotesHref({ view, base })} isActive={!activeFolderId} count={totalCount} />
         {folders.map((folder) => (
@@ -164,7 +164,9 @@ function FolderPill({
           className={cn(PILL_CLASSES, isActive ? ACTIVE_PILL : IDLE_PILL, isDropTarget && DROP_TARGET_PILL)}
         >
           {dot}
-          <span dir="auto">{folder.name}</span>
+          <span dir="auto" className="max-w-48 truncate">
+            {folder.name}
+          </span>
           <span className="font-mono text-xs tabular-nums opacity-60">{count}</span>
         </Link>
       </ContextMenuTrigger>

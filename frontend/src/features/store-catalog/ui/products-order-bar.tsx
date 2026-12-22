@@ -13,7 +13,10 @@ import { integer, itemsLabel, money } from "@/features/store-portal/domain/forma
 export function ProductsOrderBar({ order, onOpen }: { order: StoreOrder | null; onOpen: () => void }) {
   if (!order || order.items.length === 0) return null;
   return (
-    <div className="fixed bottom-4 left-1/2 z-30 flex w-[min(34rem,calc(100vw-8rem))] -translate-x-1/2 items-center gap-3 rounded-xl border bg-background/95 p-2.5 shadow-lg backdrop-blur">
+    <div
+      data-floating-bar
+      className="fixed bottom-(--panel-dock) left-1/2 z-30 flex w-[min(34rem,calc(100vw-2rem))] md:w-[min(34rem,calc(100vw-8rem))] -translate-x-1/2 items-center gap-3 rounded-xl border bg-background/95 p-2.5 shadow-lg backdrop-blur"
+    >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
         <ShoppingCart className="size-4" aria-hidden="true" />
       </span>

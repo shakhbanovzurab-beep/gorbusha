@@ -9,7 +9,7 @@ import { ErMobileView } from "./er-mobile";
 /** The standalone page opened in a new tab from the SQL toolbar. */
 export function ErDiagramPage() {
   return (
-    <div className="flex h-dvh min-h-0 flex-col bg-background">
+    <div className="flex h-dvh min-h-0 flex-col bg-background p-safe">
       <header className="flex shrink-0 items-start gap-2 border-b px-4 py-3 sm:gap-3 sm:px-5">
         <Button variant="ghost" size="icon-sm" asChild aria-label="Вернуться к товарам">
           <Link href="/app/products">

@@ -35,7 +35,7 @@ export function ComplaintsScreen() {
   return (
     <div data-content-padding="false">
       <h1 className="sr-only">Жалобы</h1>
-      <div className="grid h-[calc(100dvh-var(--dashboard-header-height))] min-h-0 grid-cols-1 overflow-hidden md:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid h-(--panel-screen) min-h-0 grid-cols-1 overflow-hidden md:grid-cols-[22rem_minmax(0,1fr)]">
         <ComplaintList
           page={list.data}
           loading={list.isLoading}

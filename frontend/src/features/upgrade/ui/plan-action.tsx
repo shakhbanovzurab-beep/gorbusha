@@ -44,7 +44,12 @@ export function PlanAction({ plan, plans, currentPlanId, seats }: PlanActionProp
     );
 
   return (
-    <Button variant={upgrade ? "default" : "outline"} className="w-full" disabled={pending} onClick={checkout}>
+    <Button
+      variant={upgrade ? "default" : "outline"}
+      className="h-auto min-h-8 w-full whitespace-normal py-1.5"
+      disabled={pending}
+      onClick={checkout}
+    >
       {pending ? <Spinner data-icon="inline-start" /> : null}
       {upgrade ? t("action.upgradeTo", { plan: plan.name }) : t("action.switchTo", { plan: plan.name })}
     </Button>

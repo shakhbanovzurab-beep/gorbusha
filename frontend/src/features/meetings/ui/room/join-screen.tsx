@@ -113,7 +113,7 @@ export function JoinScreen({ flow, media, onName, onEnter, onLeave }: JoinScreen
     onEnter();
   };
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-background">
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-background p-safe">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="mask-[radial-gradient(ellipse_at_center,black,transparent_78%)] absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-size-[76px_76px] opacity-40" />
         <div className="absolute end-[-10%] -top-48 size-[38rem] rounded-full bg-primary/5 blur-[140px]" />
