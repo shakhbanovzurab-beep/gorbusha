@@ -63,8 +63,9 @@
     missed: new, edited, reacted-to and deleted messages. One check means stored, two grey ones
     delivered to a device, two blue ones read. Unsent text is kept in IndexedDB, survives a closed
     tab and leaves in order when the connection returns. The composer edits and replies in place,
-    previews files before sending, and holds, locks, cancels and reviews a recording; messages
-    are selected, forwarded and deleted in groups.
+    previews files before sending, and holds, locks, cancels and reviews a recording; a double press
+    of the record button switches voice and video. Messages are selected, forwarded and deleted in
+    groups.
 
 ## API surface
 

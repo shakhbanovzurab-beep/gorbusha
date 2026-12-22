@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { RecordingMode } from "../model/recorder";
+import { DOUBLE_PRESS_MS, DoublePress } from "./double-press";
 import type { Recorder } from "./use-recorder";
 
 const HOLD_MS = 220;
@@ -17,14 +18,30 @@ export function holdMove(across: number, up: number): HoldMove {
 }
 
 /**
- * Кнопка записи, как в Telegram: палец держат — запись идёт, отпустили — ушла; короткое нажатие меняет голос на
- * видео. Мышью и с клавиатуры нажатие сразу начинает закреплённую запись с кнопками.
+ * Кнопка записи. Пальцем, как в Telegram: держат — запись идёт, отпустили — ушла; короткое касание, одно или
+ * двойное, меняет голос на видео. Мышью и с клавиатуры: одно нажатие начинает закреплённую запись с кнопками,
+ * двойное меняет голос на видео и ничего не записывает.
  */
 export function useHoldToRecord(recorder: Recorder, mode: RecordingMode, switchMode: () => void) {
   const [shift, setShift] = useState(0);
   const release = useRef<(() => void) | null>(null);
   const touchedAt = useRef(Number.NEGATIVE_INFINITY);
-  useEffect(() => () => release.current?.(), []);
+  const tappedAt = useRef(Number.NEGATIVE_INFINITY);
+  const [clicks] = useState(() => new DoublePress());
+  useEffect(
+    () => () => {
+      release.current?.();
+      clicks.forget();
+    },
+    [clicks],
+  );
+
+  // Второе касание двойного нажатия не возвращает прежний режим.
+  const tap = () => {
+    const at = performance.now();
+    if (at - tappedAt.current > DOUBLE_PRESS_MS) switchMode();
+    tappedAt.current = at;
+  };
 
   const press = (event: React.PointerEvent<HTMLElement>) => {
     if (event.pointerType === "mouse" || !event.isPrimary) return;
@@ -56,7 +73,7 @@ export function useHoldToRecord(recorder: Recorder, mode: RecordingMode, switchM
     const up = () => {
       stop();
       if (held) recorder.release();
-      else switchMode();
+      else tap();
     };
     // Систему отвлекли (запрос доступа, шторка): запись не теряется, а закрепляется.
     const lost = () => {
@@ -76,7 +93,8 @@ export function useHoldToRecord(recorder: Recorder, mode: RecordingMode, switchM
       onPointerDown: press,
       onClick: () => {
         // Следом за касанием браузер шлёт click; оно уже обработано выше.
-        if (performance.now() - touchedAt.current > CLICK_AFTER_TOUCH_MS) void recorder.start(mode, true);
+        if (performance.now() - touchedAt.current <= CLICK_AFTER_TOUCH_MS) return;
+        clicks.press(() => void recorder.start(mode, true), switchMode);
       },
       onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
     },

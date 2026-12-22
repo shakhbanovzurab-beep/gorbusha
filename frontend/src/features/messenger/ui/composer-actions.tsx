@@ -26,7 +26,7 @@ export function SendButton({ editing, onSend }: { editing: boolean; onSend: () =
   );
 }
 
-/** Запись: нажатием мыши или удержанием пальца; короткое касание меняет голос на видео. */
+/** Запись: нажатием мыши или удержанием пальца; двойное нажатие меняет голос на видео и обратно. */
 export function RecordButton({
   mode,
   handlers,
@@ -40,7 +40,7 @@ export function RecordButton({
       type="button"
       {...handlers}
       aria-label={voice ? "Записать голосовое сообщение" : "Записать видеосообщение"}
-      title={voice ? "Голосовое сообщение" : "Видеосообщение"}
+      title={voice ? "Голосовое сообщение. Двойное нажатие — видео" : "Видеосообщение. Двойное нажатие — голос"}
       className={BUTTON}
     >
       {voice ? <VoiceRecordIcon className="size-6" /> : <VideoRecordIcon className="size-6" />}
