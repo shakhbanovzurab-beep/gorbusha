@@ -11,7 +11,7 @@ from typing import Any
 
 from gorbusha.composition.ai_dashboard import providers
 from gorbusha.composition.decisions_dashboard import decisions
-from gorbusha.composition.objectives import declared_rules
+from gorbusha.composition.objectives import CABINET_READS, WITHOUT_STREAMS, declared_rules
 from gorbusha.core.features import FeatureModule
 from gorbusha.core.observability.dashboards import invariants_dashboard, journey_dashboards
 from gorbusha.core.observability.grafana import (
@@ -82,7 +82,7 @@ def api_panels() -> list[Panel]:
             "Время ответа API: 95 % быстрее этой линии",
             P95_NOTE,
             SECONDS,
-            [Series("95 % быстрее", p95('job="api"'))],
+            [Series("95 % быстрее", p95(f'job="api",{WITHOUT_STREAMS}'))],
             exemplars=True,
         ).panel(),
     ]
@@ -200,7 +200,7 @@ def database() -> dict[str, Any]:
             "Скорость кабинета: 95 % ответов быстрее этой линии",
             "Пунктир — обещанные 0,3 секунды. " + P95_NOTE,
             SECONDS,
-            [Series("Кабинет", p95('http_request_method="GET"'))],
+            [Series("Кабинет", p95(CABINET_READS))],
             limit=0.3,
             exemplars=True,
         ).panel(),

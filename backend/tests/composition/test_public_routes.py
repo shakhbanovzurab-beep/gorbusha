@@ -38,6 +38,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 
 from gorbusha.composition.features import FEATURES, feature_settings_sections
+from gorbusha.composition.objectives import STREAM_ROUTES
 from gorbusha.composition.platform import open_platform
 from gorbusha.composition.roles import public_app
 from gorbusha.composition.telemetry import ProcessTelemetry
@@ -45,7 +46,7 @@ from gorbusha.core.config.loading import load_settings
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.features import FeatureModule
 from tests.composition.fixture_features import NATIVE_ROUTE, native_breaking_feature
-from tests.composition.public_routes import route_snapshot
+from tests.composition.public_routes import event_streams, route_snapshot
 from tests.harness.process_environ import slot_environ
 from tests.harness.run_slot import RunSlot
 from tests.harness.settings import HarnessSettings
@@ -112,6 +113,13 @@ def test_the_public_routes_match_the_snapshot(
         f"публичные маршруты изменились; обновите {SNAPSHOT.name} в том же коммите:\n"
         + json.dumps(current, indent=2)
     )
+
+
+def test_every_event_stream_is_left_out_of_the_read_latency(
+    composed_apps: dict[str, FastAPI],
+) -> None:
+    # Поток открыт минутами: посчитанный как чтение, он держит тревогу о медленном кабинете.
+    assert event_streams(composed_apps["api"]) == sorted(STREAM_ROUTES)
 
 
 def test_the_composed_apps_keep_the_native_contract(composed_apps: dict[str, FastAPI]) -> None:

@@ -23,8 +23,17 @@ CORE = "core"
 CABINET_API = Journey("cabinet_api", "Кабинет: скорость открытия страниц")
 # Порог цели задержки §16.3 — граница корзины HTTP-гистограммы (core/web/http_metrics.py).
 LATENCY_THRESHOLD = "0.3"
-# Чтения кабинета — GET-запросы API (§16.3).
-CABINET_READS = 'http_request_method="GET"'
+# Потоки событий (SSE): соединение открыто, пока открыта страница, и его длительность — не
+# скорость ответа. Полноту списка проверяет tests/composition/test_public_routes.py.
+STREAM_ROUTES = (
+    "/v1/admin/agent/runs/{run_id}/events",
+    "/v1/agent/runs/{run_id}/events",
+    "/v1/mail/events",
+    "/v1/orders/events",
+)
+WITHOUT_STREAMS = ",".join(f'http_route!="{route}"' for route in STREAM_ROUTES)
+# Чтения кабинета — GET-запросы API без потоков событий (§16.3).
+CABINET_READS = f'http_request_method="GET",{WITHOUT_STREAMS}'
 
 CORE_OBJECTIVES: tuple[ServiceLevelObjective, ...] = (
     ServiceLevelObjective(
