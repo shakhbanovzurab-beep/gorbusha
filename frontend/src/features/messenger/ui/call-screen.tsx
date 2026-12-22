@@ -5,9 +5,10 @@ import { ChevronDown, MicOff } from "lucide-react";
 import { useCallStore } from "../model/call-state";
 import { CallFooter } from "./call-footer";
 import { CallKey } from "./call-key";
-import { OwnVideo, PeerVideo } from "./call-media";
+import { PeerVideo } from "./call-media";
 import { CallStatusLine } from "./call-status";
 import { ChatAvatar } from "./chat-avatar";
+import { OwnVideoWindow } from "./own-video-window";
 
 /** Полноэкранный звонок: собеседник, своя камера, ключ и кнопки. */
 export function CallScreen({ onMinimize }: { onMinimize: () => void }) {
@@ -38,11 +39,10 @@ export function CallScreen({ onMinimize }: { onMinimize: () => void }) {
       className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden overscroll-contain bg-zinc-950 text-white"
     >
       {peerVisible ? <PeerVideo className="absolute inset-0 size-full object-contain" /> : null}
-      {cameraOn ? (
-        <OwnVideo className="absolute end-4 top-20 z-10 aspect-[3/4] w-28 rounded-2xl border border-white/20 bg-black object-cover shadow-2xl sm:w-40" />
-      ) : null}
+      {cameraOn ? <OwnVideoWindow /> : null}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/80" />
-      <div className="relative z-20 flex h-full flex-col">
+      {/* Мимо кнопок нажатие проходит насквозь: своё видео можно взять и под этим слоем. */}
+      <div className="pointer-events-none relative z-20 flex h-full flex-col [&_button]:pointer-events-auto">
         {incoming ? null : (
           <button
             type="button"

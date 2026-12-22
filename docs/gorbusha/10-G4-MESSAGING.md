@@ -114,6 +114,11 @@ proves nobody stands in between.
 30 s). An audio call becomes a video call without a new ring. The call goes on while the person
 works in other sections, and a weak connection is shown.
 
+**Own camera.** It keeps the frame's shape and starts at the bottom right, clear of the name, the
+emoji key and the buttons. It is dragged by mouse or finger, or moved with the arrow keys, to any
+place on the screen; the place holds after a rotation, minimising and in the next call until the
+page is reloaded. The call's buttons always stay above it.
+
 Group calls remain on the LiveKit meetings slice and are not end-to-end encrypted.
 
 ## Verified
