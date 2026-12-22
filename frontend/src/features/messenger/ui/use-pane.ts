@@ -27,7 +27,7 @@ export function usePane(chat: Chat) {
   const [mode, setMode] = useState<Mode>({ kind: "write" });
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
   const [forwarding, setForwarding] = useState<Message[] | null>(null);
-  const [deleting, setDeleting] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState<Message[] | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   const jump = async (messageId: string) => {
@@ -73,9 +73,9 @@ export function usePane(chat: Chat) {
     clearSelection: () => setSelectedIds(null),
     deleting,
     askDelete: setDeleting,
-    confirmDelete: () => {
-      deleteMessages(chatId, deleting);
-      setDeleting([]);
+    confirmDelete: (forEveryone: boolean) => {
+      deleteMessages(chatId, deleting?.map((message) => message.id) ?? [], forEveryone);
+      setDeleting(null);
       setSelectedIds(null);
     },
     forwarding,

@@ -80,17 +80,19 @@ class MessageTopics:
     async def message(self, parties: Parties, conversation_id: UUID, facts: MessageFacts) -> None:
         await self._publish(parties.accounts, message_frame(conversation_id, facts))
 
-    async def updated(self, parties: Parties, conversation_id: UUID, facts: MessageFacts) -> None:
-        """An edit or a reaction on an existing message."""
+    async def updated(
+        self, readers: Iterable[UUID], conversation_id: UUID, facts: MessageFacts
+    ) -> None:
+        """An edit or a reaction on a message, for the accounts that still see it."""
         frame = message_frame(conversation_id, facts)
-        await self._publish(parties.accounts, {**frame, "type": "message.updated"})
+        await self._publish(readers, {**frame, "type": "message.updated"})
 
     async def deleted(
-        self, parties: Parties, conversation_id: UUID, ids: Iterable[UUID], revision: int
+        self, accounts: Iterable[UUID], conversation_id: UUID, ids: Iterable[UUID], revision: int
     ) -> None:
-        """The author hid some messages."""
+        """These messages are gone for these accounts."""
         await self._publish(
-            parties.accounts,
+            accounts,
             {
                 "type": "message.deleted",
                 "conversation_id": str(conversation_id),

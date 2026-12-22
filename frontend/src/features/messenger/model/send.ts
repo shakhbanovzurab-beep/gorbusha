@@ -82,7 +82,7 @@ async function deliver(set: SetMessenger, get: GetMessenger, chatId: string, mes
     const row = await transfer(set, get, chatId, message);
     if (cancelled.has(clientId)) {
       // Отменили, когда запрос уже ушёл: сервер сообщение принял — убираем его и там.
-      await deleteMessages(chatId, [row.id]);
+      await deleteMessages(chatId, [row.id], true);
       return;
     }
     set((state) => ({ chats: changeChat(state.chats, chatId, (chat) => putMessages(chat, [messageOf(row)])) }));

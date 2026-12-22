@@ -3,7 +3,7 @@
 Text is limited to 10 000 characters; a photo, a video, a file, a voice message and a
 video note arrive as files the files slice holds, and a location is a pair of coordinates.
 An author edits the text of their own message for one hour; everything else is immutable
-and a deleted message is gone for both sides.
+an account deletes its own message for both sides, and any message for itself (ADR 0113).
 """
 
 from dataclasses import dataclass

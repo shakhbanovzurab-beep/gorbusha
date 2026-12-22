@@ -1,37 +1,23 @@
-import { MapPin } from "lucide-react";
+import { coordinates, type Place } from "../domain/map-tiles";
+import { MapPreview } from "./map-preview";
 
-/** A point on the map: an OpenStreetMap preview and a link to open the place in a new tab. */
-export function LocationCard({ lat, lon, accuracy }: { lat: number; lon: number; accuracy?: number }) {
-  const delta = 0.008;
-  const bbox = `${lon - delta},${lat - delta / 1.4},${lon + delta},${lat + delta / 1.4}`;
-  const link = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
-
+/** Место в переписке: кусок карты в цветах темы; нажатие открывает живую карту. */
+export function LocationCard({ place, onOpen }: { place: Place; onOpen: () => void }) {
   return (
-    <div className="w-64 overflow-hidden rounded-xl border bg-card text-foreground">
-      <iframe
-        title="Карта"
-        src={`https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`}
-        sandbox="allow-scripts"
-        className="pointer-events-none h-32 w-full border-0"
-        loading="lazy"
-      />
-      <a
-        href={link}
-        target="_blank"
-        rel="noreferrer"
-        className="flex items-center gap-2.5 p-2.5 transition-colors hover:bg-muted/50"
-      >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-          <MapPin className="size-4" />
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Геопозиция ${coordinates(place)}. Открыть карту`}
+      className="block w-64 overflow-hidden rounded-xl bg-card text-start text-foreground ring-1 ring-border transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <MapPreview point={place} />
+      <span className="block px-3 py-2">
+        <span className="block font-medium text-sm">Геопозиция</span>
+        <span className="block truncate text-muted-foreground text-xs tabular-nums">
+          {coordinates(place)}
+          {place.accuracy ? ` · ±${place.accuracy} м` : ""}
         </span>
-        <span className="min-w-0">
-          <span className="block font-medium text-sm">Геопозиция</span>
-          <span className="block truncate text-muted-foreground text-xs tabular-nums">
-            {lat.toFixed(5)}, {lon.toFixed(5)}
-            {accuracy ? ` · ±${accuracy} м` : ""}
-          </span>
-        </span>
-      </a>
-    </div>
+      </span>
+    </button>
   );
 }

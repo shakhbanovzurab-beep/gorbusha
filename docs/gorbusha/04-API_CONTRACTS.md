@@ -277,7 +277,7 @@ for a manual item. A paid sale matches by SKU; a sale without a SKU changes no s
 | POST | `/v1/conversations/{id}/messages` | `{client_id, kind, body, reply_to?, attachments?}` | `Message` (201) |
 | PATCH | `/v1/conversations/{id}/messages/{message_id}` | `{text}` | `Message` (edit, ≤ 1 h) |
 | DELETE | `/v1/conversations/{id}/messages/{message_id}` | — | 204 (soft delete; own message) |
-| POST | `/v1/conversations/{id}/messages/delete` | `{ids}` | 204 (batch) |
+| POST | `/v1/conversations/{id}/messages/delete` | `{ids, for_everyone?}` | 204 (batch); own messages from both sides unless `for_everyone` is false, foreign ones only from the account's view (ADR 0113) |
 | POST | `/v1/conversations/{id}/messages/{message_id}/react` | `{emoji}` | `Message` |
 | POST | `/v1/conversations/{id}/messages/{message_id}/pin` | — | `Conversation` |
 | POST | `/v1/conversations/{id}/read` | `{seq}` | 204 |

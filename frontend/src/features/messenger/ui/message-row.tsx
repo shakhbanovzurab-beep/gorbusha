@@ -6,7 +6,7 @@ import { ContextMenuTrigger } from "@/components/context-menu-trigger";
 import { ContextMenu } from "@/components/ui/context-menu";
 
 import type { MessageStatus } from "../domain/message-status";
-import type { MediaItem, Message } from "../domain/types";
+import type { Message, OpenedItem } from "../domain/types";
 import { FailedActions } from "./failed-actions";
 import { previewOf } from "./format";
 import type { MessageActions } from "./message-actions";
@@ -25,7 +25,7 @@ interface MessageRowProps {
   /** null — сообщения сейчас не выбирают. */
   selected: boolean | null;
   highlighted: boolean;
-  onOpenMedia: (item: MediaItem) => void;
+  onOpen: (item: OpenedItem) => void;
 }
 
 /** Строка в режиме выбора: нажатие в любом месте отмечает сообщение. */

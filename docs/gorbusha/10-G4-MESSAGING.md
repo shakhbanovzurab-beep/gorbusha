@@ -67,6 +67,11 @@
     of the record button switches voice and video. Messages are selected, forwarded and deleted in
     groups.
 
+11. **Deleting and locations (ADR 0113, 2026-12-22).** Any message, a call's line included, can be
+    deleted: the account's own from both sides or only from its view, the other side's only from its
+    view (`message_removals`). A location is the device's or a point chosen on the map, drawn in the
+    colours of the theme.
+
 ## API surface
 
 `GET/POST /v1/conversations`; `GET/PATCH /v1/conversations/{id}`; `POST/DELETE

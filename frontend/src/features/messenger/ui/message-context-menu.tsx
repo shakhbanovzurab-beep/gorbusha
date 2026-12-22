@@ -9,7 +9,7 @@ import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-m
 import type { Message } from "../domain/types";
 import { canForward } from "../model/forward";
 import { EMOJI_GROUPS } from "./emoji-data";
-import { canDeleteMessage, canEditMessage, type MessageActions } from "./message-actions";
+import { canEditMessage, type MessageActions } from "./message-actions";
 
 const QUICK = ["❤️", "🤝", "🔥", "😂", "👍", "👎", "😍"];
 
@@ -116,15 +116,11 @@ export function MessageContextMenu({
         <CircleCheck />
         Выбрать
       </ContextMenuItem>
-      {canDeleteMessage(message) ? (
-        <>
-          <ContextMenuSeparator />
-          <ContextMenuItem variant="destructive" onSelect={() => actions.remove(message)}>
-            <Trash2 />
-            Удалить у обоих…
-          </ContextMenuItem>
-        </>
-      ) : null}
+      <ContextMenuSeparator />
+      <ContextMenuItem variant="destructive" onSelect={() => actions.remove(message)}>
+        <Trash2 />
+        Удалить…
+      </ContextMenuItem>
     </ContextMenuContent>
   );
 }

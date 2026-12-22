@@ -20,6 +20,7 @@ from gorbusha.features.messaging.application.facts import (
     message_facts,
     message_scope,
 )
+from gorbusha.features.messaging.application.message_removals import kept_by
 from gorbusha.features.messaging.domain.messages import MessageContent, MessageKind
 from gorbusha.features.messaging.infrastructure.records import (
     PREVIEW_MAX,
@@ -144,26 +145,32 @@ async def blocked(session: AsyncSession, conversation_id: UUID) -> bool:
     )
 
 
-async def check_reply(session: AsyncSession, conversation_id: UUID, reply_to: UUID) -> None:
-    """A reply names a live message of the same conversation."""
+async def check_reply(
+    session: AsyncSession, actor: Actor, conversation_id: UUID, reply_to: UUID
+) -> None:
+    """A reply names a message of the same conversation the account still sees."""
     found = await session.scalar(
         select(Message.id).where(
             Message.id == reply_to,
             Message.conversation_id == conversation_id,
             Message.deleted_at.is_(None),
+            kept_by(actor.org_id),
         )
     )
     if found is None:
         raise AppError("message_reply_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
 
 
-async def live_message(session: AsyncSession, conversation_id: UUID, message_id: UUID) -> Message:
-    """A message of the conversation that is not deleted; otherwise 404."""
+async def live_message(
+    session: AsyncSession, actor: Actor, conversation_id: UUID, message_id: UUID
+) -> Message:
+    """A message of the conversation the account still sees; otherwise 404."""
     message = await session.scalar(
         select(Message).where(
             Message.id == message_id,
             Message.conversation_id == conversation_id,
             Message.deleted_at.is_(None),
+            kept_by(actor.org_id),
         )
     )
     if message is None:

@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 
 import { emojiScale } from "../domain/emoji";
 import type { MessageStatus } from "../domain/message-status";
-import type { MediaItem, Message } from "../domain/types";
+import type { Message, OpenedItem } from "../domain/types";
 import { DeliveryMark } from "./delivery-mark";
 import { clock, duration, previewOf } from "./format";
 import type { MessageActions } from "./message-actions";
@@ -131,14 +131,14 @@ export function MessageBubble({
   peerName,
   selected,
   actions,
-  onOpenMedia,
+  onOpen,
 }: Shown & {
   replied: Message | undefined;
   peerName: string;
   /** null — сообщения сейчас не выбирают. */
   selected: boolean | null;
   actions: MessageActions;
-  onOpenMedia: (item: MediaItem) => void;
+  onOpen: (item: OpenedItem) => void;
 }) {
   const { mine, media, bare, inline } = describeMessage(message);
   const onDark = !mine && !bare;
@@ -166,7 +166,7 @@ export function MessageBubble({
         ) : null}
         {message.forwardedFrom ? <ForwardedLabel from={message.forwardedFrom} onDark={onDark} /> : null}
         <div className={inline ? "flex flex-wrap items-end justify-end gap-x-2.5" : undefined}>
-          <MessageContent message={message} mine={mine} onOpenMedia={onOpenMedia} onCallBack={actions.callBack} />
+          <MessageContent message={message} mine={mine} onOpen={onOpen} onCallBack={actions.callBack} />
           <MessageMeta message={message} status={status} onDark={onDark} media={media} />
         </div>
       </div>

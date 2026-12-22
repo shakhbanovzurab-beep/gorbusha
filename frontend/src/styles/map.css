@@ -1,0 +1,19 @@
+/*
+ * The map wears the cabinet's palette: its tiles are recoloured here, so both themes use the same pictures.
+ * The filter is on the layer, never on a pin or a control above it.
+ */
+:root {
+  --map-filter: grayscale(1) contrast(0.92) brightness(1.03);
+}
+.dark {
+  --map-filter: grayscale(1) invert(1) brightness(0.82) contrast(0.92);
+}
+.map-tiles,
+.map-view .leaflet-tile-pane {
+  filter: var(--map-filter);
+}
+.map-view.leaflet-container {
+  background: var(--muted);
+  font: inherit;
+  outline-offset: -2px;
+}

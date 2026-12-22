@@ -1,4 +1,4 @@
-import type { MediaItem, Message } from "../domain/types";
+import type { Message, OpenedItem } from "../domain/types";
 import { CallMessage } from "./call-message";
 import { LocationCard } from "./location-card";
 import { DocumentMessage, PictureMessage } from "./message-file";
@@ -9,12 +9,12 @@ import { VideoNoteMessage, VoiceMessage } from "./recording-message";
 export function MessageContent({
   message,
   mine,
-  onOpenMedia,
+  onOpen,
   onCallBack,
 }: {
   message: Message;
   mine: boolean;
-  onOpenMedia: (item: MediaItem) => void;
+  onOpen: (item: OpenedItem) => void;
   onCallBack: (media: "audio" | "video") => void;
 }) {
   switch (message.kind) {
@@ -22,7 +22,7 @@ export function MessageContent({
       return <TextMessage text={message.text} />;
     case "image":
     case "video":
-      return <PictureMessage message={message} onOpenMedia={onOpenMedia} />;
+      return <PictureMessage message={message} onOpenMedia={onOpen} />;
     case "audio":
       return <VoiceMessage message={message} mine={mine} />;
     case "videoNote":
@@ -30,7 +30,7 @@ export function MessageContent({
     case "document":
       return <DocumentMessage message={message} onDark={!mine} />;
     case "location":
-      return <LocationCard lat={message.lat} lon={message.lon} accuracy={message.accuracy} />;
+      return <LocationCard place={message} onOpen={() => onOpen(message)} />;
     case "call":
       return <CallMessage message={message} onDark={!mine} onCallBack={onCallBack} />;
   }

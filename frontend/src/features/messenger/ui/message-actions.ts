@@ -24,6 +24,3 @@ const EDIT_WINDOW_MS = 3_600_000;
 /** Telegram lets an author edit a message for one hour. */
 export const canEditMessage = (message: Message, now = Date.now()) =>
   message.from === "me" && message.kind === "text" && message.seq !== undefined && now - message.at <= EDIT_WINDOW_MS;
-
-/** Удалить можно только своё; строка о звонке остаётся у обоих. */
-export const canDeleteMessage = (message: Message) => message.from === "me" && message.kind !== "call";

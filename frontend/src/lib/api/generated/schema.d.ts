@@ -3702,7 +3702,7 @@ export interface paths {
         put?: never;
         /**
          * Delete Many
-         * @description Hide several of the author's own messages.
+         * @description Remove messages from both sides or only from this account's view.
          */
         post: operations["delete_many_v1_conversations__conversation_id__messages_delete_post"];
         delete?: never;
@@ -3743,7 +3743,7 @@ export interface paths {
         post?: never;
         /**
          * Delete One
-         * @description Hide one of the author's own messages.
+         * @description Remove one message: the account's own from both sides, any other from its view.
          */
         delete: operations["delete_one_v1_conversations__conversation_id__messages__message_id__delete"];
         options?: never;
@@ -11493,11 +11493,17 @@ export interface components {
         };
         /**
          * DeleteMessagesIn
-         * @description The messages to hide from both sides.
+         * @description The messages to remove, and from whom.
          */
         DeleteMessagesIn: {
             /** Ids */
             ids: string[];
+            /**
+             * For Everyone
+             * @description Remove the account's own messages from both sides. The other side's messages, and every message when this is false, go only from this account's view.
+             * @default true
+             */
+            for_everyone: boolean;
         };
         /**
          * DeletionRequest

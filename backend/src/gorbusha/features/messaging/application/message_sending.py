@@ -96,7 +96,7 @@ class MessageSending:
             if await store.blocked(session, conversation_id):
                 raise AppError("conversation_blocked", HTTPStatus.FORBIDDEN)
             if incoming.reply_to is not None:
-                await store.check_reply(session, conversation_id, incoming.reply_to)
+                await store.check_reply(session, actor, conversation_id, incoming.reply_to)
             message = await self._append(session, actor, row, parts)
             facts = await store.fact_of(session, self._ports, self._seal, actor, message)
             return Sent(facts, parties_of(row), created=True, unused=[])

@@ -695,6 +695,7 @@ Versions are the latest stable releases as of 2026-09-30, the starting point for
 | Frontend | openapi-typescript, openapi-fetch | 7.13.0, 0.17.0 | Client types and calls generated from the backend's OpenAPI document |
 | Frontend | MSW | 3.0.1 | Mocks of the API in development and tests only |
 | Frontend | livekit-client, Excalidraw | current stable when added (meetings A10, A11b) | Video calls, the room's whiteboard; each loaded only on its route or when the board opens ([ADR 0072](../adr/0072-meetings-slice.md)) |
+| Frontend | Leaflet | 1.9.4 | The messenger's map for choosing and viewing a place, loaded when it is opened ([ADR 0113](../adr/0113-delete-for-me-and-the-map.md)) |
 | Frontend | Tailwind CSS, Mermaid | 4.3.3, 12.0.0 | Styles; diagrams in answers |
 | Frontend | Vitest, react-doctor | 5.0.3, 0.9.17 | Tests; React code-health gate |
 | Clients | macOS, iOS: Swift, SwiftUI, WhispererKit | Swift 6 | Apple desktop and mobile clients |

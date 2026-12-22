@@ -13,7 +13,6 @@ import { EmojiPicker } from "./emoji-picker";
 import { PendingFiles } from "./pending-files";
 import { RecordingBar } from "./recording-bar";
 import { RecordingReview } from "./recording-review";
-import { sendLocation } from "./send-location";
 import { useComposerDraft } from "./use-composer-draft";
 import { useHoldToRecord } from "./use-hold-to-record";
 import type { usePendingFiles } from "./use-pending-files";
@@ -40,7 +39,6 @@ export interface ComposerProps {
 /** Text, emoji, files with a caption, location, voice messages and video notes. */
 export function Composer({ chat, replyTo, editing, files, onCancel, onSend, onSaveEdit, onEditLast }: ComposerProps) {
   const [mode, setMode] = useState<RecordingMode>("voice");
-  const [locating, setLocating] = useState(false);
   const typing = useMessengerStore((state) => state.typing);
   const setDraft = useMessengerStore((state) => state.setDraft);
   const { text, setText, field, insertEmoji } = useComposerDraft(
@@ -113,17 +111,7 @@ export function Composer({ chat, replyTo, editing, files, onCancel, onSend, onSa
           <RecordingBar recorder={recorder} live={state} toCancel={hold.toCancel} />
         ) : (
           <div className="flex items-end gap-1 rounded-3xl border bg-background px-1.5 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
-            {editing ? null : (
-              <AttachMenu
-                locating={locating}
-                onFiles={files.add}
-                onVideoNote={() => void recorder.start("video", true)}
-                onLocation={() => {
-                  setLocating(true);
-                  void sendLocation(onSend).finally(() => setLocating(false));
-                }}
-              />
-            )}
+            {editing ? null : <AttachMenu onFiles={files.add} onLocation={onSend} />}
             <ComposerInput
               ref={field}
               value={text}

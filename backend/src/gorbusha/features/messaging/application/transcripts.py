@@ -24,10 +24,10 @@ from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS
 from gorbusha.features.identity.contracts import CONSENT_READER
 from gorbusha.features.messaging.application.conversation_facts import (
     find_conversation,
-    parties_of,
 )
-from gorbusha.features.messaging.application.conversation_models import Actor, Parties
+from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.message_files import MessageFiles
+from gorbusha.features.messaging.application.message_removals import readers_of
 from gorbusha.features.messaging.application.message_store import (
     fact_of,
     live_message,
@@ -105,7 +105,7 @@ class MessageTranscripts:
         scope = TenancyScope(actor.user_id, actor.org_id)
         async with self._parts.transactions.begin(scope, read_only=True) as session:
             await find_conversation(session, actor.org_id, conversation_id)
-            message = await live_message(session, conversation_id, message_id)
+            message = await live_message(session, actor, conversation_id, message_id)
             if message.kind not in SPOKEN:
                 raise AppError("transcript_unavailable", HTTPStatus.UNPROCESSABLE_ENTITY)
             body = seal.open_body(message.body, message.sealed_body)
@@ -156,7 +156,6 @@ class MessageTranscripts:
         """Put the text in the body; a text kept meanwhile by the other side wins."""
         conversation_id, message_id = ids
         seal = self._parts.seal
-        parties: Parties | None = None
         async with self._parts.transactions.begin(
             TenancyScope(actor.user_id, actor.org_id)
         ) as session:
@@ -176,9 +175,9 @@ class MessageTranscripts:
                 body["transcript_language"] = made.language
             write_body(message, body, seal)
             facts = await fact_of(session, self._parts.ports, seal, actor, message)
-            parties = parties_of(row)
+            readers = await readers_of(session, row, message_id)
         result = (await self._files.linked(actor, (facts,)))[0]
-        await self._parts.topics.updated(parties, conversation_id, result)
+        await self._parts.topics.updated(readers, conversation_id, result)
         return made
 
 

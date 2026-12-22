@@ -50,7 +50,8 @@ export interface MessengerState {
   reach: (chatId: string, messageId: string) => Promise<boolean>;
   loadPinned: (chatId: string) => void;
   editMessage: (chatId: string, messageId: string, text: string) => void;
-  deleteMessages: (chatId: string, ids: string[]) => void;
+  /** `forEveryone` — своё удалить и у собеседника; чужое всегда удаляется только у себя. */
+  deleteMessages: (chatId: string, ids: string[], forEveryone: boolean) => void;
   /** Сколько сообщений из выбранных удалось поставить на отправку. */
   forwardMessages: (sourceChatId: string, ids: string[], targetChatId: string) => number;
   togglePin: (id: string) => void;

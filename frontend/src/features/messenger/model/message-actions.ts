@@ -81,7 +81,13 @@ export function edit(set: SetMessenger, get: GetMessenger, chatId: string, messa
   );
 }
 
-export function remove(set: SetMessenger, get: GetMessenger, chatId: string, ids: string[]): void {
+export function remove(
+  set: SetMessenger,
+  get: GetMessenger,
+  chatId: string,
+  ids: string[],
+  forEveryone: boolean,
+): void {
   const selected = new Set(ids);
   const messages = chatOf(get, chatId)?.messages.filter((item) => selected.has(item.id)) ?? [];
   const stored = messages.filter((item) => item.seq !== undefined);
@@ -90,7 +96,7 @@ export function remove(set: SetMessenger, get: GetMessenger, chatId: string, ids
   if (stored.length === 0) return;
   const gone = stored.map((item) => item.id);
   change(set, chatId, (chat) => removeMessages(chat, gone));
-  deleteMessages(chatId, gone).catch((error: unknown) => {
+  deleteMessages(chatId, gone, forEveryone).catch((error: unknown) => {
     change(set, chatId, (chat) => putMessages(chat, stored));
     toast.error("Сообщения не удалены", { description: reasonOf(error) });
   });

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase
 from gorbusha.features.messaging.infrastructure.records import MESSAGING_MODELS, moment
+from gorbusha.features.messaging.infrastructure.removal_records import MessageRemoval
 
 
 class ConversationCall(ModelBase):
@@ -59,4 +60,4 @@ class ConversationCall(ModelBase):
     deadline_at: Mapped[datetime | None] = moment(nullable=True)
 
 
-MESSENGER_MODELS = (*MESSAGING_MODELS, ConversationCall)
+MESSENGER_MODELS = (*MESSAGING_MODELS, ConversationCall, MessageRemoval)

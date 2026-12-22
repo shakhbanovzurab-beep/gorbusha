@@ -5,7 +5,7 @@ import { ArrowDown } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 
 import { messageStatus } from "../domain/message-status";
-import type { Chat, MediaItem } from "../domain/types";
+import type { Chat, OpenedItem } from "../domain/types";
 import type { MessageActions } from "./message-actions";
 import { MessageRow } from "./message-row";
 import { rowKey, timelineOf } from "./timeline";
@@ -32,14 +32,14 @@ export function MessageList({
   actions,
   highlightedId,
   selectedIds,
-  onOpenMedia,
+  onOpen,
   handle,
 }: {
   chat: Chat;
   actions: MessageActions;
   highlightedId: string | null;
   selectedIds: Set<string> | null;
-  onOpenMedia: (item: MediaItem) => void;
+  onOpen: (item: OpenedItem) => void;
   handle: RefObject<MessageListHandle | null>;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -88,7 +88,7 @@ export function MessageList({
                     pinned={pinned.has(message.id)}
                     selected={selectedIds?.has(message.id) ?? null}
                     highlighted={highlightedId === message.id}
-                    onOpenMedia={onOpenMedia}
+                    onOpen={onOpen}
                   />
                 </div>
               ))}

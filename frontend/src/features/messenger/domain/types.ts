@@ -79,6 +79,9 @@ export interface Chat {
 }
 
 /** A photo or a video opened in the full-screen viewer. */
+/** Что открывают из переписки поверх неё: фото, видео или место на карте. */
+export type OpenedItem = MediaItem | Extract<MessageContent, { kind: "location" }>;
+
 export interface MediaItem {
   kind: "image" | "video";
   url: string;

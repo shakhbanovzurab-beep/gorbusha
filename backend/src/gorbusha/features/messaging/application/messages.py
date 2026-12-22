@@ -10,17 +10,14 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import select
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.files.contracts.held_objects import ObjectLink
 from gorbusha.features.messaging.application import message_store as store
 from gorbusha.features.messaging.application.attachment_releases import MessageAttachmentReleases
-from gorbusha.features.messaging.application.conversation_facts import (
-    find_conversation,
-    parties_of,
-)
+from gorbusha.features.messaging.application.conversation_facts import find_conversation
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.facts import (
     MessageFacts,
@@ -28,8 +25,10 @@ from gorbusha.features.messaging.application.facts import (
     message_facts,
     message_scope,
 )
+from gorbusha.features.messaging.application.message_deletion import MessageDeletion
 from gorbusha.features.messaging.application.message_files import MessageFiles
 from gorbusha.features.messaging.application.message_marks import MessageMarks
+from gorbusha.features.messaging.application.message_removals import kept_by, readers_of
 from gorbusha.features.messaging.application.message_sending import IncomingMessage, MessageSending
 from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.domain.messages import (
@@ -37,11 +36,7 @@ from gorbusha.features.messaging.domain.messages import (
     content_of,
     editable,
 )
-from gorbusha.features.messaging.infrastructure.records import (
-    Message,
-    MessageAttachment,
-    MessagePin,
-)
+from gorbusha.features.messaging.infrastructure.records import Message
 
 # IncomingMessage — часть поверхности модуля: его импортируют инструменты Лео.
 __all__ = ("IncomingMessage", "MessagePage", "Messages")
@@ -65,7 +60,7 @@ class Messages:
     def __init__(self, parts: MessagingParts, releases: MessageAttachmentReleases) -> None:
         self._transactions = parts.transactions
         self._ports = parts.ports
-        self._releases = releases
+        self._deletion = MessageDeletion(parts, releases)
         self._topics = parts.topics
         self._seal = parts.seal
         self._files = MessageFiles(parts.transactions, parts.ports)
@@ -84,7 +79,9 @@ class Messages:
             revision = (await find_conversation(session, actor.org_id, conversation_id)).revision
             scope = await message_scope(session, conversation_id, actor.org_id, actor.user_id)
             statement = select(Message).where(
-                Message.conversation_id == conversation_id, Message.deleted_at.is_(None)
+                Message.conversation_id == conversation_id,
+                Message.deleted_at.is_(None),
+                kept_by(actor.org_id),
             )
             if page.after_seq is not None:
                 statement = statement.where(Message.seq > page.after_seq)
@@ -128,7 +125,7 @@ class Messages:
         """Change the text of the author's own message within the hour."""
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
-            message = await store.live_message(session, conversation_id, message_id)
+            message = await store.live_message(session, actor, conversation_id, message_id)
             if message.sender_user_id != actor.user_id:
                 raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
             at = datetime.now(UTC)
@@ -142,52 +139,27 @@ class Messages:
             if message.seq == row.last_seq:
                 store.write_preview(row, text, self._seal)
             facts = await store.fact_of(session, self._ports, self._seal, actor, message)
-            parties = parties_of(row)
+            readers = await readers_of(session, row, message_id)
         result = (await self._files.linked(actor, (facts,)))[0]
-        await self._topics.updated(parties, conversation_id, result)
+        await self._topics.updated(readers, conversation_id, result)
         return result
 
     async def delete(
-        self, actor: Actor, conversation_id: UUID, ids: list[UUID], *, single: bool = False
+        self,
+        actor: Actor,
+        conversation_id: UUID,
+        ids: list[UUID],
+        *,
+        for_everyone: bool = True,
+        single: bool = False,
     ) -> None:
-        """Hide the author's own messages; their files go back to files in G4.3."""
+        """Remove messages: the account's own from both sides, or any only from its view."""
         wanted = list(dict.fromkeys(ids))
         if not wanted:
             raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
-        pinned: tuple[UUID, ...] | None = None
-        revision = 0
-        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
-            row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
-            removed = list(
-                await session.scalars(
-                    update(Message)
-                    .where(
-                        Message.conversation_id == conversation_id,
-                        Message.sender_user_id == actor.user_id,
-                        Message.id.in_(wanted),
-                        Message.deleted_at.is_(None),
-                    )
-                    .values(deleted_at=datetime.now(UTC), revision=row.revision + 1)
-                    .returning(Message.id)
-                )
-            )
-            if single and not removed:
-                raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
-            if removed:
-                revision = store.touch(row)
-                await session.execute(
-                    delete(MessageAttachment).where(MessageAttachment.message_id.in_(removed))
-                )
-                await session.execute(delete(MessagePin).where(MessagePin.message_id.in_(removed)))
-                pinned = await store.pinned_ids(session, conversation_id)
-                row.pinned_message_id = pinned[0] if pinned else None
-                await store.refresh_last(session, row, self._seal)
-            parties = parties_of(row)
-        await self._releases.owner(TenancyScope(actor.user_id))
-        if pinned is not None:
-            await self._topics.pinned(parties, conversation_id, pinned)
-        if removed:
-            await self._topics.deleted(parties, conversation_id, removed, revision)
+        await self._deletion.delete(
+            actor, conversation_id, wanted, for_everyone=for_everyone, single=single
+        )
 
     async def react(
         self, actor: Actor, conversation_id: UUID, message_id: UUID, emoji: str

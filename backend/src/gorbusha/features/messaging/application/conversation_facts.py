@@ -1,7 +1,6 @@
 """The conversation list projection: live counterpart names, avatars and unread state."""
 
 from dataclasses import dataclass
-from datetime import datetime
 from http import HTTPStatus
 from uuid import UUID
 
@@ -12,6 +11,12 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversation_models import Actor, Parties
 from gorbusha.features.messaging.application.facts import NO_MARKS, PeerMarks, peer_marks
+from gorbusha.features.messaging.application.last_messages import (
+    LastMessageFacts,
+    last_kept,
+    last_seen,
+)
+from gorbusha.features.messaging.application.message_removals import kept_by
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.infrastructure.records import (
     Conversation,
@@ -23,15 +28,6 @@ from gorbusha.features.messaging.infrastructure.records import (
 )
 from gorbusha.features.messaging.infrastructure.sealing import BodySeal
 from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
-
-
-@dataclass(frozen=True, slots=True)
-class LastMessageFacts:
-    seq: int
-    kind: str
-    text: str
-    at: datetime
-    from_me: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,7 +114,8 @@ async def conversation_facts(
     user_id = actor.user_id
     ids = [row.id for row in rows]
     pins = await _pins(session, ids, org_id)
-    pinned_messages = await _message_pins(session, ids)
+    pinned_messages = await _message_pins(session, ids, org_id)
+    kept = await last_kept(session, ids, org_id)
     hidden = await _hidden(session, rows, org_id)
     blocks = await _blocks(session, ids)
     unread = await _unread(session, ids, org_id, user_id)
@@ -154,8 +151,8 @@ async def conversation_facts(
                 blocked=blocks.get(row.id, False),
                 avatar_url=avatars.get(other),
             ),
-            last_message=_last(row, org_id, seal),
-            pinned_message_id=row.pinned_message_id,
+            last_message=last_seen(row, kept, org_id, seal),
+            pinned_message_id=next(iter(pinned_messages.get(row.id, ())), None),
             pinned_message_ids=pinned_messages.get(row.id, ()),
             pinned=pins.get(row.id, False),
             hidden=hidden.get(row.id, False),
@@ -173,18 +170,6 @@ def _counterpart(row: Conversation, org_id: UUID) -> UUID:
     return row.supplier_org_id if org_id == row.store_org_id else row.store_org_id
 
 
-def _last(row: Conversation, org_id: UUID, seal: BodySeal) -> LastMessageFacts | None:
-    if row.last_message_at is None or row.last_message_kind is None:
-        return None
-    return LastMessageFacts(
-        seq=row.last_seq,
-        kind=row.last_message_kind,
-        text=seal.open_text(row.last_message_text, row.last_message_sealed),
-        at=row.last_message_at,
-        from_me=row.last_message_sender_org_id == org_id,
-    )
-
-
 async def _pins(session: AsyncSession, ids: list[UUID], org_id: UUID) -> dict[UUID, bool]:
     if not ids:
         return {}
@@ -196,12 +181,14 @@ async def _pins(session: AsyncSession, ids: list[UUID], org_id: UUID) -> dict[UU
     return {conversation_id: pinned for conversation_id, pinned in rows}
 
 
-async def _message_pins(session: AsyncSession, ids: list[UUID]) -> dict[UUID, tuple[UUID, ...]]:
+async def _message_pins(
+    session: AsyncSession, ids: list[UUID], org_id: UUID
+) -> dict[UUID, tuple[UUID, ...]]:
     if not ids:
         return {}
     rows = await session.execute(
         select(MessagePin.conversation_id, MessagePin.message_id)
-        .where(MessagePin.conversation_id.in_(ids))
+        .where(MessagePin.conversation_id.in_(ids), kept_by(org_id, MessagePin.message_id))
         .order_by(MessagePin.conversation_id, MessagePin.position, MessagePin.created_at)
     )
     found: dict[UUID, list[UUID]] = {}
@@ -274,6 +261,7 @@ async def _unread(
             Message.conversation_id.in_(ids),
             Message.sender_org_id != org_id,
             Message.deleted_at.is_(None),
+            kept_by(org_id),
             Message.seq > func.coalesce(ConversationRead.last_read_seq, 0),
         )
         .group_by(Message.conversation_id)

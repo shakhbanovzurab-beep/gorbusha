@@ -14,7 +14,7 @@ export interface PaneControls {
   toggleSelected: (id: string) => void;
   jump: (messageId: string) => void;
   forward: (messages: Message[]) => void;
-  confirmDelete: (ids: string[]) => void;
+  confirmDelete: (messages: Message[]) => void;
 }
 
 function copyText(message: Message): void {
@@ -42,7 +42,7 @@ export function useMessageActions({ id, name }: Pick<Chat, "id" | "name">, pane:
       if (message.kind === "text" && canEditMessage(message)) pane.edit(message);
       else toast.error("Изменить можно только сообщение не старше часа");
     },
-    remove: (message) => pane.confirmDelete([message.id]),
+    remove: (message) => pane.confirmDelete([message]),
     select: (message) => pane.toggleSelected(message.id),
     react: (message, emoji) => react(id, message.id, emoji),
     callBack: (media) => void startCall({ id, name }, media),

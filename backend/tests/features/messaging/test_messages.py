@@ -165,9 +165,7 @@ async def test_edit_delete_reaction_and_pin(messaging: Messaging, run_slot: RunS
     assert gone.items == ()
 
 
-async def test_a_foreign_message_cannot_be_edited_or_deleted(
-    messaging: Messaging, run_slot: RunSlot
-) -> None:
+async def test_a_foreign_message_cannot_be_edited(messaging: Messaging, run_slot: RunSlot) -> None:
     del run_slot
     store_org, supplier_org, store_user, conversation = await seeded(messaging)
     sent = await messaging.messages.send(store(store_org, store_user), conversation, text("c-1"))
@@ -175,11 +173,8 @@ async def test_a_foreign_message_cannot_be_edited_or_deleted(
 
     with pytest.raises(AppError) as edited:
         await messaging.messages.edit(other, conversation, sent.id, "Чужое")
-    with pytest.raises(AppError) as deleted:
-        await messaging.messages.delete(other, conversation, [sent.id], single=True)
 
     assert edited.value.code == "message_not_found"
-    assert deleted.value.code == "message_not_found"
 
 
 async def test_history_pages_backwards_and_forwards(

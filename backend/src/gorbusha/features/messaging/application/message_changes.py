@@ -20,8 +20,10 @@ from gorbusha.features.messaging.application.facts import (
     message_scope,
 )
 from gorbusha.features.messaging.application.message_files import MessageFiles
+from gorbusha.features.messaging.application.message_removals import kept_by
 from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.infrastructure.records import Message
+from gorbusha.features.messaging.infrastructure.removal_records import MessageRemoval
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,12 +73,31 @@ class MessageChanges:
                     )
                 )
                 current = last
-            live = [row for row in rows if row.deleted_at is None]
+            removed = set(
+                await session.scalars(
+                    select(MessageRemoval.message_id).where(
+                        MessageRemoval.conversation_id == conversation_id,
+                        MessageRemoval.org_id == actor.org_id,
+                        MessageRemoval.revision > revision,
+                        MessageRemoval.revision <= current,
+                    )
+                )
+            )
+            # Убранное у себя раньше правит собеседник: в ленту аккаунта оно не возвращается.
+            seen = set(
+                await session.scalars(
+                    select(Message.id).where(
+                        Message.id.in_([row.id for row in rows]), kept_by(actor.org_id)
+                    )
+                )
+            )
+            live = [row for row in rows if row.deleted_at is None and row.id in seen]
+            removed |= {row.id for row in rows if row.deleted_at is not None}
             scope = await message_scope(session, conversation_id, actor.org_id, actor.user_id)
             facts = await message_facts(session, self._ports, live, scope, self._seal)
         return ChangesFacts(
             await self._files.linked(actor, facts),
-            tuple(row.id for row in rows if row.deleted_at is not None),
+            tuple(removed),
             current,
             more,
         )

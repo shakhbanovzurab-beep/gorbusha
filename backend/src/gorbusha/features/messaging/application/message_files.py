@@ -15,6 +15,7 @@ from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS, HeldObj
 from gorbusha.features.messaging.application.conversation_facts import find_conversation
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.facts import MessageFacts, linked
+from gorbusha.features.messaging.application.message_removals import kept_by
 from gorbusha.features.messaging.infrastructure.records import MessageAttachment
 from gorbusha.features.workspaces.contracts import Viewer
 
@@ -110,6 +111,7 @@ class MessageFiles:
                     MessageAttachment.id == attachment_id,
                     MessageAttachment.message_id == message_id,
                     MessageAttachment.conversation_id == conversation_id,
+                    kept_by(actor.org_id, MessageAttachment.message_id),
                 )
             )
         if held_id is None:

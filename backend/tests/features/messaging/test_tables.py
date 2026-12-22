@@ -27,6 +27,7 @@ TABLES = (
     "conversation_reads",
     "conversation_pins",
     "message_pins",
+    "message_removals",
     "conversation_blocks",
     "conversation_calls",
 )

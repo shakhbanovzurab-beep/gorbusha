@@ -11,7 +11,7 @@ export function SelectionBar({
 }: {
   count: number;
   onCancel: () => void;
-  /** null — среди выбранных нечего переслать или есть чужие, которые удалить нельзя. */
+  /** null — среди выбранных нечего переслать. */
   onForward: (() => void) | null;
   onDelete: (() => void) | null;
 }) {

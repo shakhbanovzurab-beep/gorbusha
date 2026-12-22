@@ -12,9 +12,9 @@
 @import "../styles/appearance.css"; /* Settings › Appearance; after the presets it overrides */
 /* The fonts a user can pick, self-hosted from pinned packages */
 @import "../styles/fonts.css";
-/* Motion that tw-animate-css does not have */
-@import "../styles/motion.css";
+@import "../styles/motion.css"; /* Motion that tw-animate-css does not have */
 @import "../styles/mail-editor.css";
+@import "../styles/map.css";
 @import "../styles/responsive.css";
 
 @custom-variant dark (&:is(.dark *));

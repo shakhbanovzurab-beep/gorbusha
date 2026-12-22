@@ -142,13 +142,21 @@ class Topics:
     async def message(self, parties: Parties, conversation_id: uuid.UUID, facts: object) -> None:
         self._add("message", parties, (conversation_id, facts))
 
-    async def updated(self, parties: Parties, conversation_id: uuid.UUID, facts: object) -> None:
-        self._add("updated", parties, (conversation_id, facts))
+    async def updated(
+        self, readers: Collection[uuid.UUID], conversation_id: uuid.UUID, facts: object
+    ) -> None:
+        self.frames.append(("updated", (conversation_id, facts)))
+        self.accounts.append(tuple(readers))
 
     async def deleted(
-        self, parties: Parties, conversation_id: uuid.UUID, ids: object, revision: int
+        self,
+        accounts: Collection[uuid.UUID],
+        conversation_id: uuid.UUID,
+        ids: object,
+        revision: int,
     ) -> None:
-        self._add("deleted", parties, (conversation_id, ids, revision))
+        self.frames.append(("deleted", (conversation_id, ids, revision)))
+        self.accounts.append(tuple(accounts))
 
     async def pinned(self, parties: Parties, conversation_id: uuid.UUID, ids: object) -> None:
         self._add("pinned", parties, (conversation_id, ids))

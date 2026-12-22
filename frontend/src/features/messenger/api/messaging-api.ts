@@ -132,12 +132,12 @@ export async function editMessage(id: string, messageId: string, text: string): 
   );
 }
 
-export async function deleteMessages(id: string, ids: string[]): Promise<void> {
+export async function deleteMessages(id: string, ids: string[], forEveryone: boolean): Promise<void> {
   await dataOf(
     apiClient.POST("/v1/conversations/{conversation_id}/messages/delete", {
       headers: headers(),
       params: { path: { conversation_id: id } },
-      body: { ids },
+      body: { ids, for_everyone: forEveryone },
     }),
   );
 }

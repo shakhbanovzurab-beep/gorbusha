@@ -45,7 +45,7 @@ export const useMessengerStore = create<MessengerState>((set, get) => ({
   reach: (chatId, messageId) => reachMessage(set, get, chatId, messageId),
   loadPinned: (chatId) => void loadPinned(set, chatId),
   editMessage: (chatId, messageId, text) => edit(set, get, chatId, messageId, text),
-  deleteMessages: (chatId, ids) => remove(set, get, chatId, ids),
+  deleteMessages: (chatId, ids, forEveryone) => remove(set, get, chatId, ids, forEveryone),
   forwardMessages: (sourceChatId, ids, targetChatId) => forwardMessages(set, get, sourceChatId, ids, targetChatId),
   togglePin: (id) => togglePin(set, get, id),
   toggleBlock: (id) => toggleBlock(set, get, id),

@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-import type { Chat, MediaItem } from "../domain/types";
+import type { Chat, OpenedItem } from "../domain/types";
 import { canForward } from "../model/forward";
 import { useMessengerStore } from "../model/store";
 import { ChatHeader } from "./chat-header";
@@ -12,9 +12,8 @@ import { Composer } from "./composer";
 import { DeleteMessagesDialog } from "./delete-messages-dialog";
 import { DropZone } from "./drop-zone";
 import { ForwardDialog } from "./forward-dialog";
-import { MediaViewer } from "./media-viewer";
-import { canDeleteMessage } from "./message-actions";
 import { MessageList } from "./message-list";
+import { OpenedViewer } from "./opened-viewer";
 import { PinnedBar } from "./pinned-bar";
 import { SelectionBar } from "./selection-bar";
 import { usePane } from "./use-pane";
@@ -41,7 +40,7 @@ export function ChatPane({ chat, onBack }: { chat: Chat; onBack: () => void }) {
   const loadPinned = useMessengerStore((state) => state.loadPinned);
   const editMessage = useMessengerStore((state) => state.editMessage);
   const toggleBlock = useMessengerStore((state) => state.toggleBlock);
-  const [media, setMedia] = useState<MediaItem | null>(null);
+  const [opened, setOpened] = useState<OpenedItem | null>(null);
   const pane = usePane(chat);
   const files = usePendingFiles();
   const { mode, selectedIds } = pane;
@@ -59,11 +58,7 @@ export function ChatPane({ chat, onBack }: { chat: Chat; onBack: () => void }) {
         count={selected.length}
         onCancel={pane.clearSelection}
         onForward={selected.some(canForward) ? () => pane.setForwarding(selected) : null}
-        onDelete={
-          selected.length > 0 && selected.every(canDeleteMessage)
-            ? () => pane.askDelete(selected.map((message) => message.id))
-            : null
-        }
+        onDelete={selected.length > 0 ? () => pane.askDelete(selected) : null}
       />
     );
   } else if (chat.blocked) bottom = <BlockedBar onUnblock={() => toggleBlock(chat.id)} />;
@@ -107,15 +102,18 @@ export function ChatPane({ chat, onBack }: { chat: Chat; onBack: () => void }) {
         actions={pane.actions}
         highlightedId={pane.highlightedId}
         selectedIds={selectedIds}
-        onOpenMedia={setMedia}
+        onOpen={setOpened}
       />
       {bottom}
-      <MediaViewer media={media} onClose={() => setMedia(null)} />
-      <DeleteMessagesDialog
-        count={pane.deleting.length}
-        onCancel={() => pane.askDelete([])}
-        onConfirm={pane.confirmDelete}
-      />
+      <OpenedViewer item={opened} onClose={() => setOpened(null)} />
+      {pane.deleting ? (
+        <DeleteMessagesDialog
+          messages={pane.deleting}
+          peerName={chat.name}
+          onCancel={() => pane.askDelete(null)}
+          onConfirm={pane.confirmDelete}
+        />
+      ) : null}
       <ForwardDialog
         messages={pane.forwarding}
         exceptChatId={chat.id}

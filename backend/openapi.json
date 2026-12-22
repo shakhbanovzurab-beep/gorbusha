@@ -18410,7 +18410,7 @@
           "messaging"
         ],
         "summary": "Delete Many",
-        "description": "Hide several of the author's own messages.",
+        "description": "Remove messages from both sides or only from this account's view.",
         "operationId": "delete_many_v1_conversations__conversation_id__messages_delete_post",
         "parameters": [
           {
@@ -18663,7 +18663,7 @@
           "messaging"
         ],
         "summary": "Delete One",
-        "description": "Hide one of the author's own messages.",
+        "description": "Remove one message: the account's own from both sides, any other from its view.",
         "operationId": "delete_one_v1_conversations__conversation_id__messages__message_id__delete",
         "parameters": [
           {
@@ -47486,6 +47486,12 @@
             "maxItems": 100,
             "minItems": 1,
             "title": "Ids"
+          },
+          "for_everyone": {
+            "type": "boolean",
+            "title": "For Everyone",
+            "description": "Remove the account's own messages from both sides. The other side's messages, and every message when this is false, go only from this account's view.",
+            "default": true
           }
         },
         "additionalProperties": false,
@@ -47494,7 +47500,7 @@
           "ids"
         ],
         "title": "DeleteMessagesIn",
-        "description": "The messages to hide from both sides."
+        "description": "The messages to remove, and from whom."
       },
       "DeletionRequest": {
         "properties": {

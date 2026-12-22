@@ -18,6 +18,7 @@ from gorbusha.features.messaging.application.facts import (
     message_scope,
 )
 from gorbusha.features.messaging.application.message_files import MessageFiles
+from gorbusha.features.messaging.application.message_removals import kept_by, readers_of
 from gorbusha.features.messaging.application.message_store import (
     fact_of,
     live_message,
@@ -53,7 +54,7 @@ class MessageMarks:
             raise AppError("reaction_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
-            message = await live_message(session, conversation_id, message_id)
+            message = await live_message(session, actor, conversation_id, message_id)
             record = await session.get(MessageReaction, (message_id, actor.user_id))
             if record is not None and record.emoji == chosen:
                 await session.delete(record)
@@ -74,16 +75,16 @@ class MessageMarks:
             touch(row, message)
             await session.flush()
             facts = await fact_of(session, self._ports, self._seal, actor, message)
-            parties = parties_of(row)
+            readers = await readers_of(session, row, message_id)
         result = (await self._files.linked(actor, (facts,)))[0]
-        await self._topics.updated(parties, conversation_id, result)
+        await self._topics.updated(readers, conversation_id, result)
         return result
 
     async def pin(self, actor: Actor, conversation_id: UUID, message_id: UUID) -> tuple[UUID, ...]:
         """Pin the message at the end of the list, or unpin it when it is already pinned."""
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
-            await live_message(session, conversation_id, message_id)
+            await live_message(session, actor, conversation_id, message_id)
             existing = await session.get(MessagePin, (conversation_id, message_id))
             if existing is not None:
                 await session.delete(existing)
@@ -132,6 +133,7 @@ class MessageMarks:
                     .where(
                         MessagePin.conversation_id == conversation_id,
                         Message.deleted_at.is_(None),
+                        kept_by(actor.org_id),
                     )
                     .order_by(MessagePin.position, MessagePin.created_at, Message.id)
                 )

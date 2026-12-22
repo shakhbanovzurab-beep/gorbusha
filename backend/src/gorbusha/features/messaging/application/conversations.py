@@ -27,6 +27,7 @@ from gorbusha.features.messaging.application.conversation_pages import (
     position_of,
 )
 from gorbusha.features.messaging.application.conversation_search import matches_conversation
+from gorbusha.features.messaging.application.last_messages import last_kept, last_seen
 from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.contracts.events import ConversationBlocked
@@ -78,10 +79,17 @@ class Conversations:
             )
             if term:
                 # Sealed previews cannot be matched in SQL, so open them and rank here.
+                every = list(await session.scalars(statement))
+                kept = await last_kept(session, [row.id for row in every], actor.org_id)
                 rows = [
                     row
-                    for row in await session.scalars(statement)
-                    if matches_conversation(row, actor.org_id, term, self._sources.seal)
+                    for row in every
+                    if matches_conversation(
+                        row,
+                        actor.org_id,
+                        term,
+                        last_seen(row, kept, actor.org_id, self._sources.seal),
+                    )
                 ]
             else:
                 rows = list(await session.scalars(statement.limit(limit + 1)))

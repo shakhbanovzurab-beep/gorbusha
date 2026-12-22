@@ -89,11 +89,18 @@ class MessageEditIn(BaseModel):
 
 
 class DeleteMessagesIn(BaseModel):
-    """The messages to hide from both sides."""
+    """The messages to remove, and from whom."""
 
     model_config = ConfigDict(extra="forbid")
 
     ids: Annotated[list[UUID], Field(min_length=1, max_length=100)]
+    for_everyone: bool = Field(
+        default=True,
+        description=(
+            "Remove the account's own messages from both sides. The other side's messages, and "
+            "every message when this is false, go only from this account's view."
+        ),
+    )
 
 
 class ReactionIn(BaseModel):
@@ -160,8 +167,10 @@ def build_messages_router(
         conversation_id: UUID,
         body: DeleteMessagesIn,
     ) -> Response:
-        """Hide several of the author's own messages."""
-        await messages.delete(_actor(access), conversation_id, body.ids)
+        """Remove messages from both sides or only from this account's view."""
+        await messages.delete(
+            _actor(access), conversation_id, body.ids, for_everyone=body.for_everyone
+        )
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
     @router.get("/pins")
@@ -208,7 +217,7 @@ def build_message_actions_router(
         conversation_id: UUID,
         message_id: UUID,
     ) -> Response:
-        """Hide one of the author's own messages."""
+        """Remove one message: the account's own from both sides, any other from its view."""
         await messages.delete(_actor(access), conversation_id, [message_id], single=True)
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
