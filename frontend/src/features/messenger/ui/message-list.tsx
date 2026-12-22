@@ -57,7 +57,7 @@ export function MessageList({
         aria-label={`Переписка с «${chat.name}»`}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: прокручиваемую ленту читают и с клавиатуры.
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-gradient-to-b from-muted/30 to-background px-3 py-4 outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-background px-3 py-4 outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-5"
       >
         <div className="flex min-h-full flex-col justify-end">
           {chat.hasOlder || !chat.loaded ? (
