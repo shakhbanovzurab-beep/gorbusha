@@ -1,7 +1,8 @@
 """Comparing a projected day with its source and repairing a drift (G6.5)."""
 
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -21,8 +22,8 @@ from gorbusha.features.analytics.application.projection import AnalyticsProjecto
 from gorbusha.features.analytics.contracts import ProjectionDrift
 from gorbusha.features.analytics.infrastructure.metrics import AnalyticsMetrics
 from gorbusha.features.analytics.infrastructure.records import AccountDaily, ProjectionState
-from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
-from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS
+from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS, OrderSnapshot
+from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS, StoreSalesTotals
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountFacts, AccountKind
 
 STATE_NAME = "analytics.reconcile"
@@ -40,7 +41,7 @@ class ReconcilerParts:
 
 
 @dataclass(frozen=True, slots=True)
-class _Expected:
+class Expected:
     """The source's numbers for one account's day."""
 
     orders: int = 0
@@ -92,7 +93,7 @@ class AnalyticsReconciler:
 
     async def _compare(
         self, day: date
-    ) -> tuple[dict[UUID, AccountFacts], dict[UUID, AccountDaily], dict[UUID, _Expected]]:
+    ) -> tuple[dict[UUID, AccountFacts], dict[UUID, AccountDaily], dict[UUID, Expected]]:
         start = self._business.midnight(day)
         end = self._business.midnight(day + timedelta(days=1))
         async with self._transactions.begin(TenancyScope(), read_only=True, sweep=True) as session:
@@ -108,26 +109,7 @@ class AnalyticsReconciler:
             }
             orders = await self._ports.get(ORDERS_ANALYTICS).created_between(session, start, end)
             sales = await self._ports.get(SALES_ANALYTICS).totals_between(session, start, end)
-        expected: dict[UUID, _Expected] = {}
-        for order in orders:
-            if order.status == "cancelled":
-                continue
-            if not order.store_deleted:
-                store = expected.setdefault(order.store_org_id, _Expected())
-                expected[order.store_org_id] = _Expected(
-                    store.orders + 1, store.purchases + order.amount, store.revenue
-                )
-            if not order.supplier_deleted:
-                supplier = expected.setdefault(order.supplier_org_id, _Expected())
-                expected[order.supplier_org_id] = _Expected(
-                    supplier.orders + 1, supplier.purchases, supplier.revenue + order.amount
-                )
-        for account, totals in sales.items():
-            current = expected.setdefault(account, _Expected())
-            expected[account] = _Expected(
-                current.orders, current.purchases, current.revenue + totals.revenue
-            )
-        return accounts, rows, expected
+        return accounts, rows, expected_numbers(accounts, orders, sales)
 
     async def _alert(self, day: date, accounts: Sequence[UUID]) -> None:
         self._metrics.drifted(len(accounts))
@@ -141,17 +123,49 @@ class AnalyticsReconciler:
             await self._outbox.add(session, ProjectionDrift(day=day, accounts=len(accounts)))
 
 
+def expected_numbers(
+    accounts: Mapping[UUID, AccountFacts],
+    orders: Sequence[OrderSnapshot],
+    sales: Mapping[UUID, StoreSalesTotals],
+) -> dict[UUID, Expected]:
+    """The day's numbers of each account by the rules a rebuild writes its rows with.
+
+    A store's row holds what it bought and its own sales, a supplier's what it sold. An order
+    a store sent to itself is in neither, and a store that sold to another store has no row
+    for it: counting either here reported the same healthy day as a drift every night.
+    """
+    stores = {key for key, facts in accounts.items() if facts.kind is AccountKind.STORE}
+    suppliers = {key for key, facts in accounts.items() if facts.kind is AccountKind.SUPPLIER}
+    expected: defaultdict[UUID, Expected] = defaultdict(Expected)
+    for order in orders:
+        if order.status == "cancelled" or order.to_itself:
+            continue
+        if order.store_org_id in stores and not order.store_deleted:
+            store = expected[order.store_org_id]
+            expected[order.store_org_id] = replace(
+                store, orders=store.orders + 1, purchases=store.purchases + order.amount
+            )
+        if order.supplier_org_id in suppliers and not order.supplier_deleted:
+            supplier = expected[order.supplier_org_id]
+            expected[order.supplier_org_id] = replace(
+                supplier, orders=supplier.orders + 1, revenue=supplier.revenue + order.amount
+            )
+    for account in stores & sales.keys():
+        expected[account] = replace(expected[account], revenue=sales[account].revenue)
+    return dict(expected)
+
+
 def _mismatches(
     accounts: Mapping[UUID, AccountFacts],
     rows: Mapping[UUID, AccountDaily],
-    expected: Mapping[UUID, _Expected],
+    expected: Mapping[UUID, Expected],
 ) -> list[UUID]:
     found: list[UUID] = []
     for account in set(rows) | set(expected):
         account_facts = accounts.get(account)
         if account_facts is None:
             continue
-        want = expected.get(account, _Expected())
+        want = expected.get(account, Expected())
         row = rows.get(account)
         if row is None:
             if want.orders or want.purchases or want.revenue:

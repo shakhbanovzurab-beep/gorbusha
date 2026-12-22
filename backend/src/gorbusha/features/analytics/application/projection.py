@@ -153,7 +153,7 @@ def _group(
         if account in accounts and accounts[account].kind is AccountKind.SUPPLIER:
             suppliers.setdefault(account, DayAggregate())
     for order in orders:
-        if order.store_org_id != order.supplier_org_id:
+        if not order.to_itself:
             _apply_order(order, stores, suppliers)
     return stores, suppliers
 

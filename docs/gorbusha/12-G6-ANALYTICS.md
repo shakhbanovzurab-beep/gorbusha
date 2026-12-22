@@ -35,6 +35,9 @@ derived read model, and every number can be rebuilt from orders, catalogue and s
    `analytics_projection_state` with `state=drift`, emits `analytics.projection.drift`
    (answer: one silent ticket in the monitoring chat) and rebuilds the day. A later clean run
    writes `state=ok`.
+   Both sides follow one rule: a store's row holds what it bought and its own sales, a supplier's
+   what it sold, and an order a store sent to itself is in neither — until 2026-12-22 the
+   reconciliation counted such an order and reported the same day as a drift every night.
 7. **Frontend.** `/app/dashboard`, `/store/dashboard` and `/admin/dashboard` read the three
    routes through TanStack Query; the demo revenue records, the demo spend series and the
    demo ecosystem report are deleted. The supplier dashboard gained period tabs on the store

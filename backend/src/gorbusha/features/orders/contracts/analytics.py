@@ -45,6 +45,11 @@ class OrderSnapshot:
     supplier_deleted: bool = False
 
     @property
+    def to_itself(self) -> bool:
+        """Whether the store ordered its own goods: no purchase and no sale between accounts."""
+        return self.store_org_id == self.supplier_org_id
+
+    @property
     def units(self) -> int:
         """The number of products in the order's lines."""
         return sum(item.quantity for item in self.items)
