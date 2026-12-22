@@ -1,8 +1,7 @@
-"use client";
+import { Phone, PhoneOff, Video } from "lucide-react";
 
-import { Lock, Phone, PhoneOff, Video } from "lucide-react";
-
-import { useCallStore } from "../model/call";
+import { acceptCall, declineCall } from "../model/call";
+import { useCallStore } from "../model/call-state";
 import { ChatAvatar } from "./chat-avatar";
 
 /**
@@ -13,8 +12,6 @@ import { ChatAvatar } from "./chat-avatar";
 export function IncomingCallNotice() {
   const peerName = useCallStore((state) => state.peerName);
   const media = useCallStore((state) => state.media);
-  const accept = useCallStore((state) => state.accept);
-  const decline = useCallStore((state) => state.decline);
   const video = media === "video";
 
   return (
@@ -27,24 +24,18 @@ export function IncomingCallNotice() {
           <div className="relative shrink-0">
             <ChatAvatar name={peerName} online={false} className="size-11 text-sm" />
             <span className="absolute -end-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-popover">
-              {video ? <Video className="size-3" /> : <Phone className="size-3" />}
+              {video ? (
+                <Video className="size-3" aria-hidden="true" />
+              ) : (
+                <Phone className="size-3" aria-hidden="true" />
+              )}
             </span>
           </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <p className="truncate font-medium text-sm">{peerName}</p>
-              <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
-                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500 motion-reduce:animate-none" />
-                сейчас
-              </span>
-            </div>
+          <div role="alert" className="min-w-0 flex-1">
+            <p className="truncate font-medium text-sm">{peerName}</p>
             <p className="mt-0.5 truncate text-muted-foreground text-xs">
               {video ? "Входящий видеозвонок" : "Входящий аудиозвонок"}
-            </p>
-            <p className="mt-1 inline-flex items-center gap-1 text-[10px] text-muted-foreground/80">
-              <Lock className="size-2.5" />
-              E2E-шифрование
             </p>
           </div>
 
@@ -52,18 +43,18 @@ export function IncomingCallNotice() {
             <button
               type="button"
               aria-label="Отклонить"
-              onClick={decline}
-              className="flex size-9 items-center justify-center rounded-full bg-red-500 text-white shadow-sm transition-colors hover:bg-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+              onClick={declineCall}
+              className="flex size-11 items-center justify-center rounded-full bg-red-600 text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
             >
-              <PhoneOff className="size-4" />
+              <PhoneOff className="size-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               aria-label="Принять"
-              onClick={() => void accept()}
-              className="flex size-9 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm transition-colors hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+              onClick={() => void acceptCall()}
+              className="flex size-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
             >
-              <Phone className="size-4" />
+              <Phone className="size-4" aria-hidden="true" />
             </button>
           </div>
         </div>

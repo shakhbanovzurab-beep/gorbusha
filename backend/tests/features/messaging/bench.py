@@ -36,6 +36,8 @@ from gorbusha.features.messaging.application.messages import Messages
 from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.application.realtime import MessageTopics
+from gorbusha.features.messaging.application.receipts import Receipts
+from gorbusha.features.messaging.contracts.call_alerts import CALL_ALERTS, CallAlert
 from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.messaging.infrastructure.records import Conversation
 from gorbusha.features.messaging.infrastructure.sealing import BodySeal
@@ -143,8 +145,10 @@ class Topics:
     async def updated(self, parties: Parties, conversation_id: uuid.UUID, facts: object) -> None:
         self._add("updated", parties, (conversation_id, facts))
 
-    async def deleted(self, parties: Parties, conversation_id: uuid.UUID, ids: object) -> None:
-        self._add("deleted", parties, (conversation_id, ids))
+    async def deleted(
+        self, parties: Parties, conversation_id: uuid.UUID, ids: object, revision: int
+    ) -> None:
+        self._add("deleted", parties, (conversation_id, ids, revision))
 
     async def pinned(self, parties: Parties, conversation_id: uuid.UUID, ids: object) -> None:
         self._add("pinned", parties, (conversation_id, ids))
@@ -159,6 +163,17 @@ class Topics:
     ) -> None:
         self._add("read", parties, (conversation_id, user_id, org_id, seq))
 
+    async def delivered(
+        self, parties: Parties, conversation_id: uuid.UUID, org_id: uuid.UUID, seq: int
+    ) -> None:
+        self._add("delivered", parties, (conversation_id, org_id, seq))
+
+    async def changed(self, accounts: Collection[uuid.UUID], conversation_id: uuid.UUID) -> None:
+        self.frames.append(("changed", (tuple(accounts), conversation_id)))
+
+    async def call(self, parties: Parties, frame: dict[str, object]) -> None:
+        self._add("call", parties, frame)
+
     async def typing(
         self, parties: Parties, conversation_id: uuid.UUID, user_id: uuid.UUID, org_id: uuid.UUID
     ) -> None:
@@ -166,6 +181,16 @@ class Topics:
 
     async def presence(self, counterparts: object, org_id: uuid.UUID, *, online: bool) -> None:
         self.frames.append(("presence", (counterparts, org_id, online)))
+
+
+class Alerts:
+    """The call alerts messaging raised for devices with no cabinet open."""
+
+    def __init__(self) -> None:
+        self.raised: list[CallAlert] = []
+
+    async def notify(self, alert: CallAlert) -> None:
+        self.raised.append(alert)
 
 
 def seal_with_test_key() -> BodySeal:
@@ -203,6 +228,9 @@ class Messaging:
     held: Held
     topics: Topics
     seal: BodySeal
+    parts: MessagingParts
+    receipts: Receipts
+    alerts: Alerts
 
     async def conversation(
         self, store: uuid.UUID, supplier: uuid.UUID, user: uuid.UUID
@@ -226,7 +254,7 @@ async def messaging(db: DatabaseAccess) -> Messaging:
     """The slice over the test's database, with fake account and profile readers."""
     ports = PortDirectory()
     accounts, profiles = Accounts(), Profiles()
-    held = Held()
+    held, alerts = Held(), Alerts()
     ports.install(
         [
             ACCOUNT_READER.bind(cast("AccountReader", accounts)),
@@ -235,6 +263,7 @@ async def messaging(db: DatabaseAccess) -> Messaging:
             PUBLIC_ACCOUNTS.bind(cast("PublicAccountsReader", accounts)),
             ACCOUNT_PROFILE_READER.bind(cast("AccountProfileReader", profiles)),
             AVATAR_URLS.bind(cast("AvatarUrlReader", profiles)),
+            CALL_ALERTS.bind(alerts),
             HELD_OBJECTS.bind(cast("HeldObjects", held)),
             AUTHENTICATOR.bind(BearerOfTheTest()),
             CONSENT_READER.bind(cast("ConsentReader", Consenting())),
@@ -257,4 +286,7 @@ async def messaging(db: DatabaseAccess) -> Messaging:
         held,
         topics,
         seal,
+        parts,
+        Receipts(parts),
+        alerts,
     )

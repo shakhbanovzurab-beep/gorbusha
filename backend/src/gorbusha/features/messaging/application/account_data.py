@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from typing import Final, cast
 from uuid import UUID
 
-from sqlalchemy import Table, delete, exists, or_, select
+from sqlalchemy import ColumnElement, Table, delete, exists, or_, select
 
 from gorbusha.core.account_data.handlers import AccountRef, ExportFile
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
@@ -21,6 +21,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS
 from gorbusha.features.messaging.application.message_store import refresh_last
+from gorbusha.features.messaging.infrastructure.call_records import ConversationCall
 from gorbusha.features.messaging.infrastructure.records import (
     Conversation,
     ConversationRead,
@@ -39,6 +40,7 @@ MESSAGING_ACCOUNT_DATA: Final = AccountDataSpec(
         TableCoverage("message_attachments", Treatment.ERASE),
         TableCoverage("message_reactions", Treatment.ERASE),
         TableCoverage("conversation_reads", Treatment.ERASE),
+        TableCoverage("conversation_calls", Treatment.ERASE),
         TableCoverage("message_attachment_releases", Treatment.EXPIRES),
     ),
 )
@@ -60,14 +62,29 @@ EXPORTED: Final = (
         ("conversation_id", "last_read_seq", "updated_at"),
         key="conversation_id",
     ),
+    PersonRows(
+        cast("Table", ConversationCall.__table__),
+        ("id", "conversation_id", "media", "outcome", "started_at", "answered_at", "ended_at"),
+        key="id",
+        person="caller_user_id",
+    ),
 )
 TABLES: Final = (
     ("messages", Message.sender_user_id),
     ("message_attachments", MessageAttachment.user_id),
     ("message_reactions", MessageReaction.user_id),
     ("conversation_reads", ConversationRead.user_id),
+    ("conversation_calls", ConversationCall.caller_user_id),
+    ("conversation_calls", ConversationCall.answerer_user_id),
     ("message_attachment_releases", MessageAttachmentRelease.user_id),
 )
+
+
+def _calls_of(user_id: UUID) -> ColumnElement[bool]:
+    """The calls the person made or answered."""
+    return or_(
+        ConversationCall.caller_user_id == user_id, ConversationCall.answerer_user_id == user_id
+    )
 
 
 class MessagingAccountData:
@@ -133,6 +150,18 @@ class MessagingAccountData:
                     )
                 )
             )
+            orgs |= set(
+                await session.scalars(
+                    select(ConversationRead.org_id).where(
+                        ConversationRead.user_id == account.user_id
+                    )
+                )
+            )
+            orgs |= set(
+                await session.scalars(
+                    select(ConversationCall.store_org_id).where(_calls_of(account.user_id))
+                )
+            )
             conversations = {
                 (row.id, row.store_org_id)
                 for row in await session.scalars(
@@ -169,6 +198,7 @@ class MessagingAccountData:
                     ConversationRead.user_id == user_id, ConversationRead.org_id == org_id
                 )
             )
+            await session.execute(delete(ConversationCall).where(_calls_of(user_id)))
             await session.execute(
                 delete(MessageAttachmentRelease).where(MessageAttachmentRelease.user_id == user_id)
             )

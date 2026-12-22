@@ -32,6 +32,7 @@ async def test_settings_need_a_person_and_start_with_every_switch_on(
     assert body["vapid_public_key"]
     assert body["preferences"] == {
         "messages": True,
+        "calls": True,
         "orders": True,
         "support": True,
         "announcements": True,

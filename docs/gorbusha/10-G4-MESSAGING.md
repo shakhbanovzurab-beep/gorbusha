@@ -28,7 +28,7 @@
    from `hello`, so a new or hidden conversation reaches the other side with its first
    message or call; `subscribe` only acknowledges. Typing and call frames are checked against
    the account. The client sends `ping` every 25 s, reconnects with backoff after any drop and
-   fills the gap from REST `after_seq`.
+   fills the gap from REST (since ADR 0112 by revision, item 10).
 5. **Presence and receipts.** An account's online key lives 90 seconds in Valkey, is
    published when its first socket opens or its last closes, and is refreshed by every
    frame. Read state is per person; the sender's bubble shows two checks after the other
@@ -58,45 +58,57 @@
    and keeps the text in the sealed body (`transcript`, `transcript_language`); both sides
    get it as `message.updated`, and later requests read it without another call.
 
+10. **Synchronisation, delivery and the send queue (ADR 0112, 2026-12-21).** Every change of a
+    message has a revision, and `GET .../messages/changes?after_revision=N` returns what a client
+    missed: new, edited, reacted-to and deleted messages. One check means stored, two grey ones
+    delivered to a device, two blue ones read. Unsent text is kept in IndexedDB, survives a closed
+    tab and leaves in order when the connection returns. The composer edits and replies in place,
+    previews files before sending, and holds, locks, cancels and reviews a recording; messages
+    are selected, forwarded and deleted in groups.
+
 ## API surface
 
 `GET/POST /v1/conversations`; `GET/PATCH /v1/conversations/{id}`; `POST/DELETE
 /v1/conversations/{id}/block`; `POST /v1/conversations/{id}/read`;
-`GET/POST /v1/conversations/{id}/messages`; `POST .../messages/delete`; `PATCH/DELETE
+`GET/POST /v1/conversations/{id}/messages`; `GET .../messages/changes`; `POST .../messages/delete`; `PATCH/DELETE
 .../messages/{message_id}`; `POST .../{message_id}/react`; `POST .../{message_id}/pin`;
-`GET .../{message_id}/attachments/{attachment_id}/download`; `POST /v1/ws/tickets`;
-`WS /v1/ws/messaging`.
+`GET .../{message_id}/attachments/{attachment_id}/download`; `GET /v1/calls/ice-servers`;
+`POST /v1/ws/tickets`; `WS /v1/ws/messaging`.
 
 ## Calls
 
-A call is one-to-one WebRTC over the conversation socket. The caller sends `call.invite`
-with an SDP offer, the peer answers with `call.answer`, and both exchange `call.ice`
-candidates; `call.decline` and `call.end` close it. The server only relays these frames
-to the conversation topic: it never sees media. WebRTC encrypts audio and video with
-DTLS-SRTP between the two devices, including when a TURN relay forwards the ciphertext.
+A call is one-to-one WebRTC; the server never sees media. Signalling goes over the messenger's
+socket: `call.invite` with the SDP offer, `call.answer`, `call.ice`, `call.restart` and
+`call.restarted` after a change of network, `call.alive`, `call.decline`, `call.end`, and
+`call.refused` to the sender of a frame the server did not accept.
 
-`VITE_STUN_URL` (default `stun:stun.l.google.com:19302`) and the optional
-`VITE_TURN_URL` / `VITE_TURN_USERNAME` / `VITE_TURN_CREDENTIAL` configure NAT traversal.
-Without TURN, strict networks cannot connect. The call UI mirrors Telegram: a dark
-full-screen call, a large avatar for audio, remote video with a local preview, mute,
-camera, hang up and an incoming accept/decline screen.
+Since [ADR 0112](../adr/0112-messenger-sync-delivery-and-server-owned-calls.md) the server owns
+the call itself, in `conversation_calls`:
 
-A finished call leaves one `call` service message in the thread: a normal call with its
-duration, a declined call, or a missed call when the caller cancels or no one answers in
-30 seconds. The chat list previews it and the unread counter includes it, so a missed call
-is visible when the person returns. The call socket lives in the cabinet shell, not only
-on Messages, so an incoming call rings on any supplier or store page. The caller hears a
-425 Hz ringback while the call is outgoing; the callee hears a repeating two-note ring.
+- the first device to answer wins, the others stop ringing (`call_taken`); two people calling
+  each other at once get one call (`call_crossed`); the account in another call is `call_busy`;
+- ringing lasts 60 s, an active call with no `call.alive` for 90 s is closed by
+  `messaging.sweep_calls` (every 5 s), and every call leaves exactly one service message —
+  ended with its duration, declined or missed;
+- a device that connects while the call rings receives the invitation and its ICE candidates
+  from Valkey, so opening the cabinet from a push reaches the ringing call;
+- a push (`calls` switch) rings on devices with no cabinet open, turns into a missed call or is
+  removed when the call is answered elsewhere ([PWA](../pwa.md#calls)).
 
-Since ADR 0099 both sides show the call's key: four emoji from SHA-256 of the two DTLS
-fingerprints, sorted. A relay that swapped a fingerprint makes the two people see different
-emoji, so comparing them aloud verifies the call is end to end. A blocked conversation cannot
-be called, and an invite carries the caller's name for a conversation the callee has not
-listed yet.
+**NAT.** `GET /v1/calls/ice-servers` gives STUN and TURN of the platform's LiveKit with a one-hour
+credential (`LIVEKIT_TURN_HOST`; empty — direct connections only). TURN over TLS on 443 covers a
+network that blocks UDP on one side; blocked on both sides the call does not connect.
 
-Scope: this is an in-app 1:1 call. Group calls remain on the LiveKit meetings slice.
-Background ringing when the cabinet is closed, push wake-ups and group E2EE are not part of
-it yet.
+**The key.** Media is encrypted with DTLS-SRTP between the two browsers, TURN forwards ciphertext.
+Both sides show four emoji derived from the two DTLS fingerprints and two random numbers, the
+caller's committed to in the invitation and revealed only after the answer. Comparing them aloud
+proves nobody stands in between.
+
+**Quality.** The caller restarts ICE when the connection drops (after 2 s, then every 5 s, for
+30 s). An audio call becomes a video call without a new ring. The call goes on while the person
+works in other sections, and a weak connection is shown.
+
+Group calls remain on the LiveKit meetings slice and are not end-to-end encrypted.
 
 ## Verified
 
@@ -117,5 +129,5 @@ it yet.
   race); the production limit is the same process setting. A 1,000-socket run belongs to the
   staging load plan with the setting raised.
 - Support conversations: the conversation kind exists; the support slice creates them in G7.
-- File forwarding without re-upload and a 15-minute link refresh in the open sheet remain a
-  later UI improvement; a message's signed link is refreshed by reopening it.
+- File forwarding without re-upload remains a later improvement; text is forwarded. An expired
+  signed link is refreshed when the file is opened or played.

@@ -22,6 +22,7 @@ from gorbusha.features.orders.contracts import OrderStatusChanged
 from gorbusha.features.support.contracts import SupportReplied
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 
+CALL_MESSAGE: Final = "call"
 DEADLINE: Final = timedelta(seconds=30)
 
 
@@ -46,6 +47,9 @@ def subscriptions(
 
     async def message_sent(session: AsyncSession, received: ReceivedEvent[MessageSent]) -> None:
         event = received.event
+        if event.kind == CALL_MESSAGE:
+            # О звонке уже сказал его собственный push (ADR 0112).
+            return
         store = event.sender_org_id == event.store_org_id
         recipient = event.supplier_org_id if store else event.store_org_id
         target: Literal["dashboard", "store"] = "dashboard" if store else "store"
@@ -56,6 +60,8 @@ def subscriptions(
             category=NotificationCategory.MESSAGES,
             dedupe_key=f"messaging.message:{received.event_id}",
             exclude_user_id=event.sender_user_id,
+            conversation_id=event.conversation_id,
+            sender_org_id=event.sender_org_id,
         )
         await tasks.send(FANOUT_PUSH, payload)
 

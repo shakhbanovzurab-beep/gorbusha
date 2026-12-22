@@ -1,8 +1,7 @@
 """Durable push delivery: claim due rows, lease one attempt, classify and retry."""
 
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any, Final, Protocol
+from typing import Any, Final
 from uuid import UUID
 
 import structlog
@@ -12,6 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.crypto.key_ring import UndecryptableCiphertextError
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.notifications.application.delivery_models import (
+    ClaimedDelivery,
+    PreparedAttempt,
+    PushGateway,
+    options_of,
+)
 from gorbusha.features.notifications.application.delivery_rules import (
     outcome_label,
     values_for,
@@ -30,10 +35,7 @@ from gorbusha.features.notifications.infrastructure.records import (
     PushDeliveryRecord,
     PushSubscriptionRecord,
 )
-from gorbusha.features.notifications.infrastructure.sealing import (
-    PushCredentials,
-    PushSealer,
-)
+from gorbusha.features.notifications.infrastructure.sealing import PushSealer
 
 log = structlog.stdlib.get_logger(__name__)
 SWEEP_LIMIT: Final = 100
@@ -45,32 +47,6 @@ PENDING: Final = or_(
         PushDeliveryRecord.sending_until <= func.now(),
     ),
 )
-
-
-class PushGateway(Protocol):
-    """Sends one payload to one subscription."""
-
-    async def send(self, credentials: PushCredentials, payload: str) -> PushOutcome:
-        """POST the payload and classify the result."""
-        ...
-
-
-@dataclass(frozen=True, slots=True)
-class ClaimedDelivery:
-    """A due delivery handed to the worker."""
-
-    delivery_id: UUID
-    user_id: UUID
-
-
-@dataclass(frozen=True, slots=True)
-class PreparedAttempt:
-    """What the task needs outside its first transaction."""
-
-    attempts: int
-    payload: str
-    credentials: PushCredentials
-    category: NotificationCategory
 
 
 class PushDelivery:
@@ -117,7 +93,7 @@ class PushDelivery:
         prepared = await self._prepare(delivery_id, scope)
         if prepared is None:
             return
-        outcome = await self._gateway.send(prepared.credentials, prepared.payload)
+        outcome = await self._gateway.send(prepared.credentials, prepared.payload, prepared.options)
         await self._finish(delivery_id, scope, prepared, outcome)
 
     async def _prepare(self, delivery_id: UUID, scope: TenancyScope) -> PreparedAttempt | None:
@@ -146,6 +122,9 @@ class PushDelivery:
             if subscription is None or subscription.disabled_at is not None:
                 await self._finish_missing(session, delivery)
                 return None
+            if delivery.expires_at is not None and delivery.expires_at <= now:
+                await self._finish_missing(session, delivery, "too_late")
+                return None
             try:
                 message = NotificationMessage(
                     title=delivery.title,
@@ -154,13 +133,14 @@ class PushDelivery:
                     category=NotificationCategory(delivery.category),
                     tag=delivery.tag,
                 ).checked
-                payload = message.payload()
+                payload = message.payload(delivery.expires_at)
                 credentials = self._sealer.open(subscription.secret_sealed)
             except NotificationRuleError, ValueError, KeyError, UndecryptableCiphertextError:
                 await self._finish_missing(session, delivery, "payload")
                 return None
+            options = options_of(message.category, delivery.expires_at, now)
             return PreparedAttempt(
-                delivery.attempts, payload, credentials, NotificationCategory(delivery.category)
+                delivery.attempts, payload, credentials, message.category, options
             )
 
     async def _finish_missing(

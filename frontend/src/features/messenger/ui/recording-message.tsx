@@ -13,6 +13,8 @@ type Recording<K extends "audio" | "videoNote"> = Extract<Message, { kind: K }>;
 /** A stored message's id; a bubble still sending has none to transcribe. */
 const storedId = (message: Message) => (message.seq === undefined ? undefined : message.id);
 
+const progressOf = (message: Message) => (message.uploading ? (message.uploadProgress ?? 0) : null);
+
 /** A voice message: the player, the «→A» square and, when opened, its text. */
 export function VoiceMessage({ message, mine }: { message: Recording<"audio">; mine: boolean }) {
   const transcript = useTranscript(storedId(message), message.transcript);
@@ -26,8 +28,7 @@ export function VoiceMessage({ message, mine }: { message: Recording<"audio">; m
             waveform={message.waveform}
             seconds={message.duration}
             onDark={!mine}
-            uploading={message.uploading}
-            uploadProgress={message.uploadProgress ?? 0}
+            uploadProgress={progressOf(message)}
           />
         </div>
         {storedId(message) ? <TranscriptButton state={transcript} onDark={!mine} /> : null}
@@ -48,14 +49,13 @@ export function VideoNoteMessage({ message, mine }: { message: Recording<"videoN
           messageId={storedId(message)}
           url={message.url}
           seconds={message.duration}
-          uploading={message.uploading}
-          progress={message.uploadProgress ?? 0}
+          uploadProgress={progressOf(message)}
           mine={mine}
           onPlayingChange={setPlaying}
         />
         {storedId(message) && !playing ? (
-          // «→A» за кругом справа у верхнего края, ниже строки времени; во время воспроизведения скрыта.
-          <div className="absolute -end-4 top-0 z-30">
+          // «→A» у верхнего края круга со стороны середины экрана; во время воспроизведения скрыта.
+          <div className={cn("absolute top-0 z-30", mine ? "-start-4" : "-end-4")}>
             <TranscriptButton state={transcript} onDark={false} />
           </div>
         ) : null}

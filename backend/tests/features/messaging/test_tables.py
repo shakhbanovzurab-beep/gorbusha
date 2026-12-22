@@ -28,6 +28,7 @@ TABLES = (
     "conversation_pins",
     "message_pins",
     "conversation_blocks",
+    "conversation_calls",
 )
 
 

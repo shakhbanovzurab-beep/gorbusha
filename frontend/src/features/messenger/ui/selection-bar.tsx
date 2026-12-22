@@ -11,36 +11,39 @@ export function SelectionBar({
 }: {
   count: number;
   onCancel: () => void;
-  onForward: () => void;
-  onDelete: () => void;
+  /** null — среди выбранных нечего переслать или есть чужие, которые удалить нельзя. */
+  onForward: (() => void) | null;
+  onDelete: (() => void) | null;
 }) {
   return (
     <div className="border-t bg-background p-3">
       <div className="flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon-sm" onClick={onCancel} aria-label="Отменить выделение">
-          <X />
+        <Button type="button" variant="ghost" size="icon" onClick={onCancel} aria-label="Отменить выделение">
+          <X aria-hidden="true" />
         </Button>
-        <span className="font-medium text-sm">Выбрано: {count}</span>
+        <span className="font-medium text-sm tabular-nums" role="status">
+          Выбрано: {count}
+        </span>
         <div className="ms-auto flex items-center gap-1">
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
-            disabled={count === 0}
-            onClick={onForward}
+            size="icon"
+            disabled={onForward === null}
+            onClick={onForward ?? undefined}
             aria-label="Переслать выбранные"
           >
-            <Forward />
+            <Forward aria-hidden="true" />
           </Button>
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
-            disabled={count === 0}
-            onClick={onDelete}
+            size="icon"
+            disabled={onDelete === null}
+            onClick={onDelete ?? undefined}
             aria-label="Удалить выбранные"
           >
-            <Trash2 />
+            <Trash2 aria-hidden="true" />
           </Button>
         </div>
       </div>

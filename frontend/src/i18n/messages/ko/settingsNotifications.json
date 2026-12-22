@@ -52,6 +52,10 @@
       "title": "메시지",
       "description": "공급업체와 매장의 새 메시지."
     },
+    "calls": {
+      "title": "통화",
+      "description": "수신 전화와 부재중 전화."
+    },
     "orders": {
       "title": "주문",
       "description": "주문 상태 변경."

@@ -47,11 +47,15 @@ def message_frame(conversation_id: UUID, facts: MessageFacts) -> dict[str, Any]:
             "kind": facts.kind,
             "body": facts.body,
             "read": facts.read,
+            "delivered": facts.delivered,
+            "revision": facts.revision,
             "reply_to": None if facts.reply_to is None else str(facts.reply_to),
             "forwarded_from": facts.forwarded_from,
             "edited_at": None if facts.edited_at is None else facts.edited_at.isoformat(),
             "reactions": facts.reactions,
+            # Кадр один на обе стороны: свою реакцию клиент находит по себе в reacted_by.
             "my_reaction": facts.my_reaction,
+            "reacted_by": facts.reacted_by,
             "attachments": [
                 {
                     "id": str(item.id),
@@ -81,7 +85,9 @@ class MessageTopics:
         frame = message_frame(conversation_id, facts)
         await self._publish(parties.accounts, {**frame, "type": "message.updated"})
 
-    async def deleted(self, parties: Parties, conversation_id: UUID, ids: Iterable[UUID]) -> None:
+    async def deleted(
+        self, parties: Parties, conversation_id: UUID, ids: Iterable[UUID], revision: int
+    ) -> None:
         """The author hid some messages."""
         await self._publish(
             parties.accounts,
@@ -89,6 +95,7 @@ class MessageTopics:
                 "type": "message.deleted",
                 "conversation_id": str(conversation_id),
                 "ids": [str(item) for item in ids],
+                "revision": revision,
             },
         )
 
@@ -123,6 +130,26 @@ class MessageTopics:
                 "account_id": str(org_id),
                 "seq": seq,
             },
+        )
+
+    async def delivered(
+        self, parties: Parties, conversation_id: UUID, org_id: UUID, seq: int
+    ) -> None:
+        """A device of this account received the conversation up to `seq`."""
+        await self._publish(
+            (parties.counterpart(org_id),),
+            {
+                "type": "delivered",
+                "conversation_id": str(conversation_id),
+                "account_id": str(org_id),
+                "seq": seq,
+            },
+        )
+
+    async def changed(self, accounts: Iterable[UUID], conversation_id: UUID) -> None:
+        """The conversation's own state changed (pin, hide, block): read it again."""
+        await self._publish(
+            accounts, {"type": "conversation.changed", "conversation_id": str(conversation_id)}
         )
 
     async def typing(

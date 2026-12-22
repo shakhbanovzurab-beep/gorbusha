@@ -1,9 +1,7 @@
-import type { MessagingSocket } from "./socket";
-
 // Сокет вкладки, если он открыт: отсюда кадры отправляют модули, которым сам сокет создавать не нужно.
-let current: MessagingSocket | null = null;
+let current: { send: (frame: Record<string, unknown>) => boolean } | null = null;
 
-export function setLiveSocket(socket: MessagingSocket | null): void {
+export function setLiveSocket(socket: typeof current): void {
   current = socket;
 }
 

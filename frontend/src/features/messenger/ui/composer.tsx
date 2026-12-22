@@ -1,194 +1,158 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-
-import { toast } from "sonner";
+import { type ReactNode, useState } from "react";
 
 import type { Chat, Message, MessageContent } from "../domain/types";
+import type { RecordingMode, Take } from "../model/recorder";
 import { useMessengerStore } from "../model/store";
 import { fileContent, recordingContent } from "../model/upload";
 import { recordingWaveform } from "../model/waveform";
 import { AttachMenu } from "./attach-menu";
-import { ComposerActions } from "./composer-actions";
+import { RecordButton, SendButton } from "./composer-actions";
+import { EditStrip, ReplyStrip } from "./composer-context";
 import { ComposerInput } from "./composer-input";
-import { RecordedComposer, type RecordedTake, RecordingComposer } from "./composer-recording";
-import { ComposerReply } from "./composer-reply";
+import { EmojiPicker } from "./emoji-picker";
+import { PendingFiles } from "./pending-files";
+import { RecordingBar } from "./recording-bar";
+import { RecordingReview } from "./recording-review";
+import { sendLocation } from "./send-location";
 import { useComposerDraft } from "./use-composer-draft";
-import { type RecordingMode, useRecorder } from "./use-recorder";
-import { useRecordingLimit } from "./use-recording-limit";
+import { useHoldToRecord } from "./use-hold-to-record";
+import type { usePendingFiles } from "./use-pending-files";
+import { useRecorder } from "./use-recorder";
 
-/** Text, emoji, attachments, location, voice messages and video notes. */
-export function Composer({
-  chat,
-  replyTo,
-  onCancelReply,
-  onSend,
-}: {
+const CAPTION_MAX = 1_000;
+const TEXT_MAX = 10_000;
+
+/** Черновик нужен один раз, при открытии: дальше поле ведёт его само. */
+const draftOf = (chatId: string) => useMessengerStore.getState().drafts[chatId] ?? "";
+
+export interface ComposerProps {
   chat: Chat;
-  replyTo?: Message | null;
-  onCancelReply?: () => void;
-  onSend: (content: MessageContent, options?: { onFailed?: () => void }) => void;
-}) {
-  const [mode, setMode] = useState<RecordingMode>("voice");
-  // Готовая запись, ещё не отправленная: лимит остановил её, решает человек.
-  const [recorded, setRecorded] = useState<RecordedTake | null>(null);
-  const [locating, setLocating] = useState(false);
-  const clickTimer = useRef<number | null>(null);
-  const recorder = useRecorder();
-  const typing = useMessengerStore((state) => state.typing);
-  const { text, textareaRef, sendText, insertEmoji, changeText, setCaret } = useComposerDraft(onSend);
+  replyTo: Message | null;
+  editing: Extract<Message, { kind: "text" }> | null;
+  files: ReturnType<typeof usePendingFiles>;
+  /** Отменить ответ или изменение. */
+  onCancel: () => void;
+  onSend: (content: MessageContent) => void;
+  onSaveEdit: (text: string) => void;
+  onEditLast: () => void;
+}
 
-  useEffect(
-    () => () => {
-      if (clickTimer.current !== null) window.clearTimeout(clickTimer.current);
-    },
-    [],
+/** Text, emoji, files with a caption, location, voice messages and video notes. */
+export function Composer({ chat, replyTo, editing, files, onCancel, onSend, onSaveEdit, onEditLast }: ComposerProps) {
+  const [mode, setMode] = useState<RecordingMode>("voice");
+  const [locating, setLocating] = useState(false);
+  const typing = useMessengerStore((state) => state.typing);
+  const setDraft = useMessengerStore((state) => state.setDraft);
+  const { text, setText, field, insertEmoji } = useComposerDraft(
+    () => (editing ? editing.text : draftOf(chat.id)),
+    editing ? null : (value) => setDraft(chat.id, value),
   );
 
-  // Каждый файл виден сразу: пузырь с превью и прогрессом, байты уходят следом.
-  const addFiles = (files: FileList | null, kind: "image" | "video" | "document") => {
-    for (const file of Array.from(files ?? [])) onSend(fileContent(file, kind));
+  const sendTake = async (take: Take, known?: number[] | null) => {
+    const waveform = take.mode === "voice" ? (known ?? (await recordingWaveform(take.blob))) : null;
+    onSend(recordingContent(take.blob, take.seconds, take.mode, waveform));
   };
+  const recorder = useRecorder((take) => void sendTake(take));
+  const hold = useHoldToRecord(recorder, mode, () => setMode(mode === "voice" ? "video" : "voice"));
+  const { state } = recorder;
 
-  const sendLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error("Браузер не поддерживает геолокацию");
+  const submit = () => {
+    const value = text.trim();
+    if (editing) {
+      if (value) onSaveEdit(value);
       return;
     }
-    setLocating(true);
-    toast.loading("Определяем геопозицию…", { id: "geo" });
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocating(false);
-        toast.success("Геопозиция отправлена", { id: "geo" });
-        onSend({
-          kind: "location",
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
-          accuracy: Math.round(position.coords.accuracy),
-        });
-      },
-      () => {
-        setLocating(false);
-        toast.error("Не удалось определить геопозицию. Разрешите доступ в браузере.", { id: "geo" });
-      },
-      { enableHighAccuracy: true, timeout: 12_000 },
-    );
-  };
-
-  const beginRecording = async (next: RecordingMode = mode) => {
-    setRecorded(null);
-    const result = await recorder.start(next);
-    if (!result.ok) toast.error(result.message);
-  };
-
-  const onRecordClick = () => {
-    if (clickTimer.current !== null) return;
-    clickTimer.current = window.setTimeout(() => {
-      clickTimer.current = null;
-      void beginRecording();
-    }, 260);
-  };
-
-  const onRecordDoubleClick = () => {
-    if (clickTimer.current !== null) {
-      window.clearTimeout(clickTimer.current);
-      clickTimer.current = null;
-    }
-    const next = mode === "voice" ? "video" : "voice";
-    setMode(next);
-  };
-
-  const finishRecording = async () => {
-    const result = await recorder.stop();
-    if (!result) return;
-    if (result.blob.size === 0) {
-      toast.error("Запись не получилась: микрофон не передал звук");
-      return;
-    }
-    // The bubble appears at once; the bytes upload behind it.
-    const waveform = mode === "voice" ? await recordingWaveform(result.blob) : null;
-    onSend(recordingContent(result.blob, result.seconds, mode, waveform));
-  };
-
-  // Two minutes is the longest recording, not a reason to send it: it waits for the person.
-  const holdRecording = async () => {
-    const levels = recorder.levels;
-    const result = await recorder.stop();
-    if (!result || result.blob.size === 0) return;
-    setRecorded({ ...result, mode, levels });
-  };
-
-  useRecordingLimit(recorder.recording, () => void holdRecording());
-
-  const sendRecorded = async (kept: RecordedTake) => {
-    const waveform = kept.mode === "voice" ? await recordingWaveform(kept.blob) : null;
-    onSend(recordingContent(kept.blob, kept.seconds, kept.mode, waveform), {
-      // Не ушло — запись возвращается в поле ввода, а не пропадает.
-      onFailed: () => setRecorded(kept),
+    // Подпись стоит под первым файлом; слишком длинная уходит следом отдельным сообщением.
+    const caption = value.length <= CAPTION_MAX ? value : "";
+    files.files.forEach(({ file, kind }, index) => {
+      onSend(fileContent(file, kind, (index === 0 && caption) || undefined));
     });
-    setRecorded(null);
+    if (value && (files.files.length === 0 || caption === "")) onSend({ kind: "text", text: value });
+    files.clear();
+    setText("");
+    field.current?.focus();
   };
 
-  if (recorded) {
+  const keyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      submit();
+    } else if (event.key === "Escape" && (editing || replyTo)) onCancel();
+    else if (event.key === "ArrowUp" && text === "" && !editing) {
+      event.preventDefault();
+      onEditLast();
+    }
+  };
+
+  if (state.phase === "review") {
     return (
-      <RecordedComposer
-        recorded={recorded}
-        onDiscard={() => setRecorded(null)}
-        onRerecord={() => void beginRecording(recorded.mode)}
-        onSend={() => void sendRecorded(recorded)}
-      />
-    );
-  }
-
-  if (recorder.recording) {
-    return (
-      <RecordingComposer
-        mode={mode}
-        seconds={recorder.seconds}
-        stream={recorder.stream}
-        levels={recorder.levels}
-        onCancel={recorder.cancel}
-        onSend={() => void finishRecording()}
-      />
-    );
-  }
-
-  return (
-    <div className="border-t bg-background p-3">
-      {replyTo && onCancelReply ? (
-        <ComposerReply reply={replyTo} chatName={chat.name} onCancel={onCancelReply} />
-      ) : null}
-      <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1 rounded-2xl border bg-background px-1.5 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
-          <AttachMenu locating={locating} onFiles={addFiles} onLocation={sendLocation} />
-          <ComposerInput
-            value={text}
-            textareaRef={textareaRef}
-            placeholder={`Сообщение для «${chat.name}»`}
-            onChange={(value, caret) => {
-              changeText(value, caret);
-              if (value.trim()) typing(chat.id);
-            }}
-            onSelect={setCaret}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                sendText();
-              }
-            }}
-            onPickEmoji={insertEmoji}
-          />
-        </div>
-
-        <ComposerActions
-          hasText={text.trim() !== ""}
-          mode={mode}
-          onSend={sendText}
-          onRecordClick={onRecordClick}
-          onRecordDoubleClick={onRecordDoubleClick}
+      <Shell>
+        <RecordingReview
+          take={state.take}
+          url={state.url}
+          onDiscard={recorder.cancel}
+          onSend={(waveform) => {
+            void sendTake(state.take, waveform);
+            recorder.cancel();
+          }}
         />
+      </Shell>
+    );
+  }
+
+  const live = state.phase === "live";
+  const ready = editing !== null || text.trim() !== "" || files.files.length > 0;
+  return (
+    <Shell>
+      <div className="min-w-0 flex-1">
+        {editing ? <EditStrip message={editing} onCancel={onCancel} /> : null}
+        {replyTo ? <ReplyStrip reply={replyTo} chatName={chat.name} onCancel={onCancel} /> : null}
+        <PendingFiles files={files.files} onRemove={files.remove} />
+        {live ? (
+          <RecordingBar recorder={recorder} live={state} toCancel={hold.toCancel} />
+        ) : (
+          <div className="flex items-end gap-1 rounded-3xl border bg-background px-1.5 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+            {editing ? null : (
+              <AttachMenu
+                locating={locating}
+                onFiles={files.add}
+                onVideoNote={() => void recorder.start("video", true)}
+                onLocation={() => {
+                  setLocating(true);
+                  void sendLocation(onSend).finally(() => setLocating(false));
+                }}
+              />
+            )}
+            <ComposerInput
+              ref={field}
+              value={text}
+              maxLength={TEXT_MAX}
+              placeholder={files.files.length > 0 ? "Подпись…" : "Сообщение…"}
+              onChange={(event) => {
+                setText(event.target.value);
+                if (event.target.value.trim() && !editing) typing(chat.id);
+              }}
+              onKeyDown={keyDown}
+            />
+            <EmojiPicker onPick={insertEmoji} />
+          </div>
+        )}
       </div>
+      {/* Кнопка записи остаётся на месте, пока её держат: иначе браузер оборвал бы жест. */}
+      {live && state.locked ? null : ready && !live ? (
+        <SendButton editing={editing !== null} onSend={submit} />
+      ) : (
+        <RecordButton mode={mode} handlers={hold.handlers} />
+      )}
+    </Shell>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-end gap-1 border-t bg-background p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3">
+      {children}
     </div>
   );
 }

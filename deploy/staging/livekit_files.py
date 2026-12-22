@@ -145,6 +145,7 @@ def backend_settings(names: CallNames, keys: tuple[str, str]) -> dict[str, str]:
         "LIVEKIT_API_URL": "http://livekit:7880",
         "LIVEKIT_API_KEY": key,
         "LIVEKIT_API_SECRET": secret,
+        "LIVEKIT_TURN_HOST": names.turn,
         "MEETINGS_PROMETHEUS_URL": "http://prometheus:9090",
         "MEETINGS_LIVEKIT_MEMORY_LIMIT_MB": str(LIVEKIT_MEMORY_LIMIT_MB),
         **STAGING_CEILINGS,

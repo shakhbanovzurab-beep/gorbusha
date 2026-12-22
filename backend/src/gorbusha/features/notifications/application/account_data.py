@@ -44,7 +44,7 @@ EXPORTED: Final = (
     ),
     PersonRows(
         PREFERENCES,
-        ("messages", "orders", "support", "announcements", "updated_at"),
+        ("messages", "calls", "orders", "support", "announcements", "updated_at"),
         key="user_id",
     ),
     PersonRows(

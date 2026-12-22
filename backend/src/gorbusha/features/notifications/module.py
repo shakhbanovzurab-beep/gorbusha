@@ -7,10 +7,12 @@ from typing import Final
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.features.messaging.contracts.call_alerts import CALL_ALERTS
 from gorbusha.features.notifications.application.account_data import (
     ACCOUNT_DATA,
     NotificationsAccountData,
 )
+from gorbusha.features.notifications.application.call_push import CallPush
 from gorbusha.features.notifications.application.delivery import PushDelivery
 from gorbusha.features.notifications.application.fanout import Fanout
 from gorbusha.features.notifications.application.preferences import (
@@ -33,7 +35,6 @@ from gorbusha.features.notifications.infrastructure.records import NOTIFICATION_
 from gorbusha.features.notifications.infrastructure.sealing import PushSealer
 from gorbusha.features.notifications.infrastructure.webpush import WebPushSender
 from gorbusha.features.notifications.settings import (
-    PUSH_TTL_SECONDS,
     NotificationsSettings,
     notifications_vapid_configured,
 )
@@ -49,7 +50,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     private = settings.vapid_private_key
     available = settings.configured and sealer.ready
     gateway = (
-        WebPushSender(private, settings.vapid_subject, PUSH_TTL_SECONDS)
+        WebPushSender(private, settings.vapid_subject)
         if available and private is not None
         else None
     )
@@ -60,6 +61,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     queue = PushQueue(transactions)
     delivery = PushDelivery(transactions, sealer, gateway, metrics)
     fanout = Fanout(transactions, services.ports, queue)
+    calls = CallPush(services.tasks, fanout)
     yield FeatureParts(
         http_routers=(
             *build_person_router(
@@ -78,11 +80,14 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 queue, services.ports, services.rate_limiter, push_enabled=available
             ),
         ),
-        task_handlers=task_handlers(delivery, fanout, services.tasks),
+        task_handlers=task_handlers(delivery, fanout, calls, services.tasks),
         subscriptions=event_subscriptions(queue, services.tasks, services.ports),
         due_sources=DUE_SOURCES,
         periodic_jobs=PERIODIC_JOBS,
-        provides=(ACCOUNT_DATA_HANDLERS.bind(NotificationsAccountData(transactions)),),
+        provides=(
+            ACCOUNT_DATA_HANDLERS.bind(NotificationsAccountData(transactions)),
+            CALL_ALERTS.bind(calls),
+        ),
     )
 
 

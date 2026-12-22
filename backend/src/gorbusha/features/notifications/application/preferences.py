@@ -21,6 +21,7 @@ from gorbusha.features.notifications.infrastructure.records import NotificationP
 
 COLUMNS: Final = {
     NotificationCategory.MESSAGES: "messages",
+    NotificationCategory.CALLS: "calls",
     NotificationCategory.ORDERS: "orders",
     NotificationCategory.SUPPORT: "support",
     NotificationCategory.ANNOUNCEMENTS: "announcements",
@@ -33,6 +34,7 @@ def preferences_of(record: NotificationPreferenceRecord | None) -> NotificationP
         return NotificationPreferences()
     return NotificationPreferences(
         messages=record.messages,
+        calls=record.calls,
         orders=record.orders,
         support=record.support,
         announcements=record.announcements,

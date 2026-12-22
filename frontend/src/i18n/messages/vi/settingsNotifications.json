@@ -52,6 +52,10 @@
       "title": "Tin nhắn",
       "description": "Tin nhắn mới từ nhà cung cấp và cửa hàng."
     },
+    "calls": {
+      "title": "Cuộc gọi",
+      "description": "Cuộc gọi đến và cuộc gọi nhỡ."
+    },
     "orders": {
       "title": "Đơn hàng",
       "description": "Thay đổi trạng thái đơn hàng."

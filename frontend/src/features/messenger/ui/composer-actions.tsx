@@ -1,46 +1,49 @@
-import { SendHorizontal } from "lucide-react";
+import { Check, SendHorizontal } from "lucide-react";
 
+import type { RecordingMode } from "../model/recorder";
 import { VideoRecordIcon, VoiceRecordIcon } from "./record-icons";
-import type { RecordingMode } from "./use-recorder";
+import type { useHoldToRecord } from "./use-hold-to-record";
 
 const BUTTON =
-  "flex size-10 shrink-0 items-center justify-center rounded-full text-foreground transition-opacity hover:opacity-60 focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none";
+  "flex size-11 shrink-0 touch-none select-none items-center justify-center rounded-full transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
 
-/** The send button, or the record button whose double click switches voice and video notes. */
-export function ComposerActions({
-  hasText,
-  mode,
-  onSend,
-  onRecordClick,
-  onRecordDoubleClick,
-}: {
-  hasText: boolean;
-  mode: RecordingMode;
-  onSend: () => void;
-  onRecordClick: () => void;
-  onRecordDoubleClick: () => void;
-}) {
-  if (hasText) {
-    return (
-      <button type="button" onClick={onSend} aria-label="Отправить" className={BUTTON}>
-        <SendHorizontal className="size-6" />
-      </button>
-    );
-  }
-
+/** Отправить сообщение или сохранить изменённое. Фокус остаётся в поле: клавиатура телефона не прячется. */
+export function SendButton({ editing, onSend }: { editing: boolean; onSend: () => void }) {
   return (
     <button
       type="button"
-      onClick={onRecordClick}
-      onDoubleClick={onRecordDoubleClick}
-      aria-label={mode === "voice" ? "Записать голосовое" : "Записать видеокружок"}
-      aria-pressed={mode === "video"}
-      title={mode === "voice" ? "Голосовое · двойной клик — видеокружок" : "Видеокружок · двойной клик — голосовое"}
+      onPointerDown={(event) => event.preventDefault()}
+      onClick={onSend}
+      aria-label={editing ? "Сохранить изменения" : "Отправить"}
+      className={`${BUTTON} text-primary`}
+    >
+      {editing ? (
+        <Check className="size-6" aria-hidden="true" />
+      ) : (
+        <SendHorizontal className="size-6" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
+/** Запись: нажатием мыши или удержанием пальца; короткое касание меняет голос на видео. */
+export function RecordButton({
+  mode,
+  handlers,
+}: {
+  mode: RecordingMode;
+  handlers: ReturnType<typeof useHoldToRecord>["handlers"];
+}) {
+  const voice = mode === "voice";
+  return (
+    <button
+      type="button"
+      {...handlers}
+      aria-label={voice ? "Записать голосовое сообщение" : "Записать видеосообщение"}
+      title={voice ? "Голосовое сообщение" : "Видеосообщение"}
       className={BUTTON}
     >
-      <span key={mode} className="flex animate-in duration-200 zoom-in-75">
-        {mode === "voice" ? <VoiceRecordIcon className="size-6" /> : <VideoRecordIcon className="size-6" />}
-      </span>
+      {voice ? <VoiceRecordIcon className="size-6" /> : <VideoRecordIcon className="size-6" />}
     </button>
   );
 }

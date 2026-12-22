@@ -1,27 +1,28 @@
 import { cn } from "cn";
-import { Lock } from "lucide-react";
 
 import type { Chat } from "../domain/types";
+import { useMessengerStore } from "../model/store";
 import { useIsTyping } from "./use-is-typing";
 
-/** The header's second line: blocked, typing, online or seen recently. */
+const QUIET = "text-muted-foreground";
+const LIVELY = "text-emerald-700 dark:text-emerald-400";
+
+function statusOf(chat: Chat, connected: boolean, typing: boolean): { text: string; tone: string } {
+  if (chat.blocked) return { text: "заблокирован", tone: "text-destructive" };
+  // Без связи прежнее «в сети» уже ничего не значит.
+  if (!connected) return { text: "соединение…", tone: QUIET };
+  if (typing) return { text: "печатает…", tone: LIVELY };
+  return chat.online ? { text: "в сети", tone: LIVELY } : { text: "не в сети", tone: QUIET };
+}
+
+/** The header's second line: blocked, connecting, typing, online or not. */
 export function ChatStatus({ chat }: { chat: Chat }) {
   const typing = useIsTyping(chat.id);
-  if (chat.blocked) {
-    return (
-      <p className="flex items-center gap-1 truncate text-destructive text-xs">
-        <Lock className="size-3" aria-hidden="true" />
-        заблокирован
-      </p>
-    );
-  }
-  const live = typing || chat.online;
+  const connected = useMessengerStore((state) => state.connected);
+  const { text, tone } = statusOf(chat, connected, typing);
   return (
-    <p
-      className={cn("truncate text-xs", live ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}
-      aria-live="polite"
-    >
-      {typing ? "печатает…" : chat.online ? "в сети" : "был(а) недавно"}
+    <p className={cn("truncate text-xs", tone)} aria-live="polite">
+      {text}
     </p>
   );
 }

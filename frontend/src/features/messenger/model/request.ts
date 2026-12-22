@@ -2,6 +2,8 @@ import type { CreateMessageBody } from "../api/messaging-api";
 import type { MessageContent } from "../domain/types";
 import type { SendOptions } from "./state";
 
+const captionBody = (content: { caption?: string }) => (content.caption ? { caption: content.caption } : {});
+
 /** The API request of a send; null when a file has not finished uploading. */
 export function requestOf(
   content: MessageContent,
@@ -39,10 +41,10 @@ export function requestOf(
     };
   }
   if (content.kind === "image") {
-    return { ...common, kind: "image", body: {}, attachments: [attachment] };
+    return { ...common, kind: "image", body: captionBody(content), attachments: [attachment] };
   }
   if (content.kind === "video") {
-    return { ...common, kind: "video", body: {}, attachments: [attachment] };
+    return { ...common, kind: "video", body: captionBody(content), attachments: [attachment] };
   }
-  return { ...common, kind: "document", body: {}, attachments: [attachment] };
+  return { ...common, kind: "document", body: captionBody(content), attachments: [attachment] };
 }

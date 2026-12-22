@@ -1,57 +1,42 @@
-import { listMessages } from "../api/messaging-api";
+import { joinSocket, type SocketSeat } from "./account-socket";
 import { handleFrame } from "./incoming";
 import { setLiveSocket } from "./live-socket";
-import { mergeHistory } from "./merge";
-import { MessagingSocket } from "./socket";
+import { networkBack } from "./network";
+import { refreshChats } from "./refresh";
 import type { GetMessenger, SetMessenger } from "./state";
-import { messageOf } from "./wire";
 
-// Один сокет на вкладку: все беседы аккаунта приходят по нему без подписок.
-let socket: MessagingSocket | null = null;
 const TYPING_EVERY_MS = 3_000;
+let seat: SocketSeat | null = null;
 let lastTyping = { chatId: "", at: 0 };
 
-/** The account's socket, created once; a drop is caught up from REST when it returns. */
-export function connectedSocket(set: SetMessenger, get: GetMessenger, refresh: () => Promise<void>): MessagingSocket {
-  socket ??= new MessagingSocket({
+/** Сесть к сокету аккаунта; после обрыва список и открытые беседы догоняют сервер. */
+export function connectMessenger(set: SetMessenger, get: GetMessenger, accountId: string): void {
+  disconnectMessenger();
+  seat = joinSocket(accountId, {
     frame: (frame) => {
       if (frame.type === "hello") {
-        set({ accountId: String(frame.account_id ?? "") });
-        return;
-      }
-      handleFrame(set, get, frame);
+        set({ accountId: String(frame.account_id ?? ""), userId: String(frame.user_id ?? "") });
+      } else handleFrame(set, get, frame);
     },
     status: (open) => set({ connected: open }),
-    resumed: () => void catchUp(set, get, refresh),
+    ready: () => {
+      networkBack();
+      // И в первый раз тоже: между чтением списка и подпиской сокета могло прийти сообщение.
+      void refreshChats(set, get).catch(() => undefined);
+    },
   });
-  setLiveSocket(socket);
-  return socket;
+  setLiveSocket(seat);
 }
 
-/** Close the socket when the person switches between the store and the supplier portal. */
-export function closeSocket(): void {
-  socket?.close();
-  socket = null;
+/** Освободить место, когда человек перешёл в другой портал. */
+export function disconnectMessenger(): void {
+  seat?.leave();
+  seat = null;
   setLiveSocket(null);
 }
 
 /** Tell the other side the person is typing, at most every three seconds per chat. */
 export function sendTyping(chatId: string, now: number = Date.now()): void {
   if (lastTyping.chatId === chatId && now - lastTyping.at < TYPING_EVERY_MS) return;
-  if (socket?.send({ type: "typing", conversation_id: chatId })) lastTyping = { chatId, at: now };
-}
-
-/** After a drop: re-read the list and fill the open chat's history after its last message. */
-async function catchUp(set: SetMessenger, get: GetMessenger, refresh: () => Promise<void>): Promise<void> {
-  await refresh();
-  const chat = get().chats.find((item) => item.id === get().activeId);
-  const last = chat?.messages.findLast((message) => message.seq !== undefined)?.seq;
-  if (!chat || last === undefined) return;
-  try {
-    const page = await listMessages(chat.id, { afterSeq: last, limit: 100 });
-    const loaded = page.items.map(messageOf);
-    set((state) => ({ chats: mergeHistory(state.chats, chat.id, loaded) }));
-  } catch {
-    // Пропуск дочитается при следующем открытии беседы.
-  }
+  if (seat?.send({ type: "typing", conversation_id: chatId })) lastTyping = { chatId, at: now };
 }

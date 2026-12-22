@@ -9,6 +9,7 @@ from http import HTTPStatus
 from uuid import UUID
 
 from sqlalchemy import Select, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
@@ -16,9 +17,8 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.facts import (
     MessageFacts,
-    MessageScope,
     message_facts,
-    peer_read,
+    message_scope,
 )
 from gorbusha.features.messaging.domain.messages import MessageContent, MessageKind
 from gorbusha.features.messaging.infrastructure.records import (
@@ -38,6 +38,18 @@ def write_body(message: Message, body: dict[str, object], seal: BodySeal) -> Non
     stored = seal.seal_body(body)
     message.body = stored.body
     message.sealed_body = stored.sealed
+
+
+def touch(row: Conversation, *messages: Message) -> int:
+    """The conversation's next revision, put on the changed messages.
+
+    The caller holds the conversation's lock, so revisions commit in their order and a client
+    that asks for changes after N never misses one that commits later with a smaller number.
+    """
+    row.revision += 1
+    for message in messages:
+        message.revision = row.revision
+    return row.revision
 
 
 def write_preview(row: Conversation, text: str, seal: BodySeal) -> None:
@@ -160,34 +172,29 @@ async def live_message(session: AsyncSession, conversation_id: UUID, message_id:
 
 
 async def mark_read(session: AsyncSession, row: Conversation, actor: Actor, seq: int) -> None:
-    """The sender has read up to their own message."""
-    record = await session.get(ConversationRead, (row.id, actor.user_id))
-    if record is None:
-        session.add(
-            ConversationRead(
-                conversation_id=row.id,
-                user_id=actor.user_id,
-                store_org_id=row.store_org_id,
-                supplier_org_id=row.supplier_org_id,
-                org_id=actor.org_id,
-                last_read_seq=seq,
-            )
+    """The sender has received and read up to their own message."""
+    marks = {"last_read_seq": seq, "last_delivered_seq": seq}
+    created = insert(ConversationRead).values(
+        conversation_id=row.id,
+        user_id=actor.user_id,
+        store_org_id=row.store_org_id,
+        supplier_org_id=row.supplier_org_id,
+        org_id=actor.org_id,
+        **marks,
+    )
+    await session.execute(
+        created.on_conflict_do_update(
+            index_elements=[ConversationRead.conversation_id, ConversationRead.user_id],
+            set_={**marks, "updated_at": datetime.now(UTC)},
+            where=ConversationRead.last_read_seq < seq,
         )
-    elif seq > record.last_read_seq:
-        record.last_read_seq = seq
-        record.updated_at = datetime.now(UTC)
+    )
 
 
 async def fact_of(
     session: AsyncSession, ports: PortDirectory, seal: BodySeal, actor: Actor, message: Message
 ) -> MessageFacts:
     """One message as this account sees it."""
-    peer = await peer_read(session, message.conversation_id, actor.org_id)
-    [facts] = await message_facts(
-        session,
-        ports,
-        [message],
-        MessageScope(actor.org_id, actor.user_id, message.conversation_id, peer),
-        seal,
-    )
+    scope = await message_scope(session, message.conversation_id, actor.org_id, actor.user_id)
+    [facts] = await message_facts(session, ports, [message], scope, seal)
     return facts

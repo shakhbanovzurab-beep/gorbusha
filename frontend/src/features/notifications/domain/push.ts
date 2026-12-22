@@ -1,6 +1,6 @@
 /** Pure rules of browser push notifications: safe links, VAPID key decoding and states. */
 
-export const NOTIFICATION_CATEGORIES = ["messages", "orders", "support", "announcements"] as const;
+export const NOTIFICATION_CATEGORIES = ["messages", "calls", "orders", "support", "announcements"] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export type PushBrowserState = "unsupported" | "denied" | "available" | "subscribed" | "unconfigured";

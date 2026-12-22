@@ -1,65 +1,52 @@
 import { toast } from "sonner";
 
-import type { Message } from "../domain/types";
+import type { Chat, Message } from "../domain/types";
+import { startCall } from "../model/call";
 import { useMessengerStore } from "../model/store";
 import { canEditMessage, type MessageActions } from "./message-actions";
 
-/** What the pane changes when a message action opens a reply, an edit, a selection or a forward. */
+type TextMessage = Extract<Message, { kind: "text" }>;
+
+/** What the pane changes when a message action opens a reply, an edit, a selection or a dialog. */
 export interface PaneControls {
-  setReply: (message: Message | null) => void;
-  setEditing: (message: Message | null) => void;
-  setSelectedIds: (ids: Set<string> | null) => void;
-  setForwarding: (message: Message) => void;
+  reply: (message: Message) => void;
+  edit: (message: TextMessage) => void;
+  toggleSelected: (id: string) => void;
+  jump: (messageId: string) => void;
+  forward: (messages: Message[]) => void;
+  confirmDelete: (ids: string[]) => void;
 }
 
-/** The actions of one chat's messages: the context menu, reactions and failed sends. */
-export function useMessageActions(chatId: string, pane: PaneControls): MessageActions {
+function copyText(message: Message): void {
+  if (message.kind !== "text") return;
+  navigator.clipboard.writeText(message.text).then(
+    () => toast.success("Текст скопирован"),
+    () => toast.error("Текст не скопирован", { description: "Разрешите доступ к буферу обмена" }),
+  );
+}
+
+/** The actions of one chat's messages: the context menu, reactions, swipes and failed sends. */
+export function useMessageActions({ id, name }: Pick<Chat, "id" | "name">, pane: PaneControls): MessageActions {
   const react = useMessengerStore((state) => state.react);
   const pinMessage = useMessengerStore((state) => state.pinMessage);
-  const deleteMessages = useMessengerStore((state) => state.deleteMessages);
   const retry = useMessengerStore((state) => state.retry);
   const discard = useMessengerStore((state) => state.discard);
-  const { setReply, setEditing, setSelectedIds, setForwarding } = pane;
 
   return {
-    reply: (message) => {
-      setReply(message);
-      setEditing(null);
-      setSelectedIds(null);
-    },
-    pin: (message) => pinMessage(chatId, message.id),
-    copy: (message) => {
-      if (message.kind !== "text") return;
-      if (!navigator.clipboard) {
-        toast.error("Буфер обмена недоступен");
-        return;
-      }
-      navigator.clipboard
-        .writeText(message.text)
-        .then(() => toast.success("Текст скопирован"))
-        .catch(() => toast.error("Не удалось скопировать текст"));
-    },
-    forward: (message) => setForwarding(message),
+    reply: pane.reply,
+    jump: pane.jump,
+    pin: (message) => pinMessage(id, message.id),
+    copy: copyText,
+    forward: (message) => pane.forward([message]),
     edit: (message) => {
-      if (canEditMessage(message)) {
-        setEditing(message);
-        setReply(null);
-        setSelectedIds(null);
-      } else {
-        toast.error("Изменить можно только сообщение не старше часа");
-      }
+      if (message.kind === "text" && canEditMessage(message)) pane.edit(message);
+      else toast.error("Изменить можно только сообщение не старше часа");
     },
-    remove: (message) => {
-      deleteMessages(chatId, [message.id]);
-      toast.success("Сообщение удалено");
-    },
-    select: (message) => {
-      setSelectedIds(new Set([message.id]));
-      setReply(null);
-      setEditing(null);
-    },
-    react: (message, emoji) => react(chatId, message.id, emoji),
-    retry: (message) => retry(chatId, message.clientId ?? message.id),
-    discard: (message) => discard(chatId, message.clientId ?? message.id),
+    remove: (message) => pane.confirmDelete([message.id]),
+    select: (message) => pane.toggleSelected(message.id),
+    react: (message, emoji) => react(id, message.id, emoji),
+    callBack: (media) => void startCall({ id, name }, media),
+    retry: (message) => retry(id, message.clientId ?? message.id),
+    discard: (message) => discard(id, message.clientId ?? message.id),
   };
 }

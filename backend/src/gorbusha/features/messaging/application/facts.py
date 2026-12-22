@@ -1,9 +1,10 @@
 """Projections shared by the conversation and message routes (G4.2)."""
 
-from collections.abc import Mapping
+from collections import Counter
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Final
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -45,11 +46,15 @@ class MessageFacts:
     kind: str
     body: dict[str, Any]
     read: bool
+    delivered: bool
+    revision: int
     reply_to: UUID | None
     forwarded_from: str | None
     edited_at: datetime | None
     reactions: dict[str, int] = field(default_factory=dict)
     my_reaction: str | None = None
+    # Кто что поставил: кадр уходит обеим сторонам, и «моя» реакция у каждой своя.
+    reacted_by: dict[str, str] = field(default_factory=dict)
     attachments: tuple[AttachmentFacts, ...] = ()
 
 
@@ -57,6 +62,19 @@ class MessageFacts:
 class MessagePageFacts:
     items: tuple[MessageFacts, ...]
     next_cursor: str | None
+    # Ревизия беседы, прочитанная до сообщений: с неё клиент спрашивает изменения.
+    revision: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PeerMarks:
+    """How far the other account has received and read the conversation."""
+
+    read: int
+    delivered: int
+
+
+NO_MARKS: Final = PeerMarks(0, 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +84,7 @@ class MessageScope:
     org_id: UUID
     user_id: UUID
     conversation_id: UUID
-    peer_read: int
+    peer: PeerMarks
 
 
 def linked(facts: MessageFacts, links: Mapping[UUID, ObjectLink]) -> MessageFacts:
@@ -96,7 +114,8 @@ async def message_facts(
     accounts = await ports.get(PUBLIC_ACCOUNTS).public_accounts(
         session, {row.sender_org_id for row in rows}
     )
-    reactions, mine = await _reactions(session, ids, scope.user_id)
+    reactions = await _reactions(session, ids)
+    reader = str(scope.user_id)
     attachments = await _attachments(session, ids)
     my_read = await session.scalar(
         select(ConversationRead.last_read_seq).where(
@@ -117,14 +136,15 @@ async def message_facts(
             at=row.created_at,
             kind=row.kind,
             body=seal.open_body(row.body, row.sealed_body),
-            read=(scope.peer_read >= row.seq)
-            if row.sender_org_id == scope.org_id
-            else (my_read >= row.seq),
+            read=(scope.peer.read if row.sender_org_id == scope.org_id else my_read) >= row.seq,
+            delivered=row.sender_org_id != scope.org_id or scope.peer.delivered >= row.seq,
+            revision=row.revision,
             reply_to=row.reply_to_id,
             forwarded_from=row.forwarded_from,
             edited_at=row.edited_at,
-            reactions=reactions.get(row.id, {}),
-            my_reaction=mine.get(row.id),
+            reactions=dict(Counter(reactions.get(row.id, {}).values())),
+            my_reaction=reactions.get(row.id, {}).get(reader),
+            reacted_by=reactions.get(row.id, {}),
             attachments=tuple(
                 AttachmentFacts(
                     id=item.id,
@@ -142,32 +162,46 @@ async def message_facts(
     )
 
 
-async def peer_read(session: AsyncSession, conversation_id: UUID, org_id: UUID) -> int:
-    """How far the other account has read; the receipt on the sender's own messages."""
-    value = await session.scalar(
-        select(func.max(ConversationRead.last_read_seq)).where(
-            ConversationRead.conversation_id == conversation_id,
+async def peer_marks(
+    session: AsyncSession, conversation_ids: Collection[UUID], org_id: UUID
+) -> dict[UUID, PeerMarks]:
+    """The other account's receipts by conversation; what it read it has also received."""
+    if not conversation_ids:
+        return {}
+    rows = await session.execute(
+        select(
+            ConversationRead.conversation_id,
+            func.max(ConversationRead.last_read_seq),
+            func.max(ConversationRead.last_delivered_seq),
+        )
+        .where(
+            ConversationRead.conversation_id.in_(conversation_ids),
             ConversationRead.org_id != org_id,
         )
+        .group_by(ConversationRead.conversation_id)
     )
-    return int(value or 0)
+    return {found: PeerMarks(read, max(read, delivered)) for found, read, delivered in rows}
 
 
-async def _reactions(
-    session: AsyncSession, ids: list[UUID], user_id: UUID
-) -> tuple[dict[UUID, dict[str, int]], dict[UUID, str]]:
-    rows = list(
-        await session.scalars(select(MessageReaction).where(MessageReaction.message_id.in_(ids)))
+async def message_scope(
+    session: AsyncSession, conversation_id: UUID, org_id: UUID, user_id: UUID
+) -> MessageScope:
+    """The reader's scope with the other side's receipts."""
+    marks = await peer_marks(session, (conversation_id,), org_id)
+    return MessageScope(org_id, user_id, conversation_id, marks.get(conversation_id, NO_MARKS))
+
+
+async def _reactions(session: AsyncSession, ids: list[UUID]) -> dict[UUID, dict[str, str]]:
+    """Each message's emoji by the person who put it, in the order they were put."""
+    rows = await session.scalars(
+        select(MessageReaction)
+        .where(MessageReaction.message_id.in_(ids))
+        .order_by(MessageReaction.created_at, MessageReaction.user_id)
     )
-    counts: dict[UUID, dict[str, int]] = {}
-    mine: dict[UUID, str] = {}
+    found: dict[UUID, dict[str, str]] = {}
     for row in rows:
-        counts.setdefault(row.message_id, {})[row.emoji] = (
-            counts.setdefault(row.message_id, {}).get(row.emoji, 0) + 1
-        )
-        if row.user_id == user_id:
-            mine[row.message_id] = row.emoji
-    return counts, mine
+        found.setdefault(row.message_id, {})[str(row.user_id)] = row.emoji
+    return found
 
 
 async def _attachments(

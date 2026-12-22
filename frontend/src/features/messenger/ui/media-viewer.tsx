@@ -22,14 +22,24 @@ export function MediaViewer({ media, onClose }: { media: MediaItem | null; onClo
         {media?.kind === "image" ? (
           <img src={media.url} alt={media.name} className="max-h-[82vh] w-full object-contain" />
         ) : null}
-        {media?.kind === "video" ? <video src={media.url} controls className="max-h-[82vh] w-full rounded-lg" /> : null}
+        {media?.kind === "video" ? (
+          // biome-ignore lint/a11y/useMediaCaption: видео из переписки приходит без субтитров.
+          <video
+            src={media.url}
+            controls
+            playsInline
+            // Открыли нажатием, поэтому звук разрешён; откажет браузер — остаётся кнопка плеера.
+            onLoadedMetadata={(event) => void event.currentTarget.play().catch(() => undefined)}
+            className="max-h-[82vh] w-full rounded-lg"
+          />
+        ) : null}
         <button
           type="button"
           onClick={onClose}
           aria-label="Закрыть"
-          className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
+          className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-          <X className="size-5" />
+          <X className="size-5" aria-hidden="true" />
         </button>
       </DialogContent>
     </Dialog>

@@ -2,7 +2,7 @@
 
 Store–supplier conversations in real time (G4). This slice owns `conversations`, `messages`,
 `message_attachments`, `message_reactions`, `conversation_reads`, `conversation_pins`,
-`conversation_blocks` and the queue of held objects left by deleted attachments.
+`conversation_blocks`, `conversation_calls` and the queue of held objects left by deleted attachments.
 
 ## Model
 
@@ -46,3 +46,18 @@ a reconnect's gap.
 
 G4.6 makes `features/messenger` the one API-backed frontend store with the socket client and
 optimistic sends; the store route uses the same screen and the second demo store is gone.
+
+## Revisions, receipts and calls (ADR 0112)
+
+`conversations.revision` grows with every change of the conversation's messages and is stamped on
+the message; `GET .../messages/changes?after_revision=N` (`application/message_changes.py`) is how
+a client that was away learns of edits, reactions and deletions. `application/receipts.py` moves a
+person's `last_delivered_seq` and `last_read_seq` forward only, and a repeat writes nothing.
+
+`application/call_registry.py` decides a call's fate under a lock of its `conversation_calls` row;
+`application/calls.py` tells the sockets, the thread and the `call_alerts` port, which
+notifications binds to push. `infrastructure/call_signals.py` keeps the invitation and its ICE
+candidates in Valkey while the call rings. `messaging.sweep_calls` runs every 5 seconds when a
+call is due, `messaging.purge_calls` daily. `GET /v1/calls/ice-servers` hands out the relay that
+meetings owns (`meetings.relay_servers`). The decision and its limits:
+[ADR 0112](../../../../../docs/adr/0112-messenger-sync-delivery-and-server-owned-calls.md).

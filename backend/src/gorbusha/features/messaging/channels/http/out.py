@@ -44,6 +44,12 @@ class ConversationOut(BaseModel):
     pinned_message_ids: list[UUID]
     pinned: bool
     hidden: bool
+    # Ревизия сообщений беседы и четыре квитанции: свои и собеседника (ADR 0112).
+    revision: int
+    read_seq: int
+    delivered_seq: int
+    peer_read_seq: int
+    peer_delivered_seq: int
 
 
 class ConversationAttachmentOut(BaseModel):
@@ -71,17 +77,21 @@ class ConversationMessageOut(BaseModel):
     kind: str
     body: dict[str, Any]
     read: bool
+    delivered: bool
+    revision: int
     reply_to: UUID | None
     forwarded_from: str | None
     edited_at: datetime | None
     reactions: dict[str, int]
     my_reaction: str | None
+    reacted_by: dict[str, str]
     attachments: list[ConversationAttachmentOut]
 
 
 class MessagePageOut(BaseModel):
     items: list[ConversationMessageOut]
     next_cursor: str | None
+    revision: int
 
 
 def conversation_out(facts: ConversationFacts) -> ConversationOut:
@@ -113,6 +123,11 @@ def conversation_out(facts: ConversationFacts) -> ConversationOut:
         pinned_message_ids=list(facts.pinned_message_ids),
         pinned=facts.pinned,
         hidden=facts.hidden,
+        revision=facts.revision,
+        read_seq=facts.read_seq,
+        delivered_seq=facts.delivered_seq,
+        peer_read_seq=facts.peer.read,
+        peer_delivered_seq=facts.peer.delivered,
     )
 
 
@@ -142,11 +157,14 @@ def message_out(facts: MessageFacts) -> ConversationMessageOut:
         kind=facts.kind,
         body=facts.body,
         read=facts.read,
+        delivered=facts.delivered,
+        revision=facts.revision,
         reply_to=facts.reply_to,
         forwarded_from=facts.forwarded_from,
         edited_at=facts.edited_at,
         reactions=facts.reactions,
         my_reaction=facts.my_reaction,
+        reacted_by=facts.reacted_by,
         attachments=[attachment_out(item) for item in facts.attachments],
     )
 
@@ -155,4 +173,5 @@ def page_out(facts: MessagePageFacts) -> MessagePageOut:
     return MessagePageOut(
         items=[message_out(item) for item in facts.items],
         next_cursor=facts.next_cursor,
+        revision=facts.revision,
     )

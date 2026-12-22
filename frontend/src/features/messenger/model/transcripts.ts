@@ -1,4 +1,4 @@
-import { transcribeMessage } from "../api/messaging-api";
+import { transcribeMessage } from "../api/media-api";
 import type { GetMessenger, SetMessenger } from "./state";
 
 /** Ask for a recording's text and put it on the message; the other side gets it by the socket. */

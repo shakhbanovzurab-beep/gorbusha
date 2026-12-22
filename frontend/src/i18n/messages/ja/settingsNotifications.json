@@ -52,6 +52,10 @@
       "title": "メッセージ",
       "description": "仕入先と店舗からの新しいメッセージ。"
     },
+    "calls": {
+      "title": "通話",
+      "description": "着信と不在着信。"
+    },
     "orders": {
       "title": "注文",
       "description": "注文ステータスの変更。"

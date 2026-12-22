@@ -18034,6 +18034,170 @@
         }
       }
     },
+    "/v1/conversations/{conversation_id}/messages/changes": {
+      "get": {
+        "tags": [
+          "messaging"
+        ],
+        "summary": "List Message Changes",
+        "description": "New, edited, reacted-to and deleted messages after a revision.",
+        "operationId": "list_message_changes_v1_conversations__conversation_id__messages_changes_get",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "after_revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "After Revision"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageChangesOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/calls/ice-servers": {
+      "get": {
+        "tags": [
+          "messaging"
+        ],
+        "summary": "Ice Servers",
+        "description": "STUN and TURN for the next call; empty when the platform runs no relay.",
+        "operationId": "ice_servers_v1_calls_ice_servers_get",
+        "parameters": [
+          {
+            "name": "X-Portal-Role",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Portal-Role"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IceServersOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/conversations/{conversation_id}/messages": {
       "get": {
         "tags": [
@@ -46464,6 +46628,14 @@
             "type": "boolean",
             "title": "Read"
           },
+          "delivered": {
+            "type": "boolean",
+            "title": "Delivered"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
           "reply_to": {
             "anyOf": [
               {
@@ -46517,6 +46689,13 @@
             ],
             "title": "My Reaction"
           },
+          "reacted_by": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Reacted By"
+          },
           "attachments": {
             "items": {
               "$ref": "#/components/schemas/ConversationAttachmentOut"
@@ -46536,11 +46715,14 @@
           "kind",
           "body",
           "read",
+          "delivered",
+          "revision",
           "reply_to",
           "forwarded_from",
           "edited_at",
           "reactions",
           "my_reaction",
+          "reacted_by",
           "attachments"
         ],
         "title": "ConversationMessageOut"
@@ -46596,6 +46778,26 @@
           "hidden": {
             "type": "boolean",
             "title": "Hidden"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "read_seq": {
+            "type": "integer",
+            "title": "Read Seq"
+          },
+          "delivered_seq": {
+            "type": "integer",
+            "title": "Delivered Seq"
+          },
+          "peer_read_seq": {
+            "type": "integer",
+            "title": "Peer Read Seq"
+          },
+          "peer_delivered_seq": {
+            "type": "integer",
+            "title": "Peer Delivered Seq"
           }
         },
         "type": "object",
@@ -46607,7 +46809,12 @@
           "pinned_message_id",
           "pinned_message_ids",
           "pinned",
-          "hidden"
+          "hidden",
+          "revision",
+          "read_seq",
+          "delivered_seq",
+          "peer_read_seq",
+          "peer_delivered_seq"
         ],
         "title": "ConversationOut"
       },
@@ -50744,6 +50951,67 @@
         ],
         "title": "HistoryRole",
         "description": "Who wrote a row the history lists: the person, Leo, or the server's note."
+      },
+      "IceServerOut": {
+        "properties": {
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Urls"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "credential": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential"
+          }
+        },
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "title": "IceServerOut",
+        "description": "One entry of `RTCConfiguration.iceServers`."
+      },
+      "IceServersOut": {
+        "properties": {
+          "ice_servers": {
+            "items": {
+              "$ref": "#/components/schemas/IceServerOut"
+            },
+            "type": "array",
+            "title": "Ice Servers"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ice_servers",
+          "expires_in"
+        ],
+        "title": "IceServersOut",
+        "description": "The relay's servers and how long their credential opens new allocations."
       },
       "ImageArtifactOut": {
         "properties": {
@@ -57195,6 +57463,44 @@
         "title": "MemorySummarySectionOut",
         "description": "A titled part of the summary."
       },
+      "MessageChangesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationMessageOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "deleted": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Deleted"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Ask for the changes after this revision next."
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More",
+            "description": "Another page is waiting after `revision`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "deleted",
+          "revision",
+          "more"
+        ],
+        "title": "MessageChangesOut",
+        "description": "Messages to add or replace and messages to remove, in the order of the changes."
+      },
       "MessageCreateIn": {
         "properties": {
           "client_id": {
@@ -57443,12 +57749,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
           }
         },
         "type": "object",
         "required": [
           "items",
-          "next_cursor"
+          "next_cursor",
+          "revision"
         ],
         "title": "MessagePageOut"
       },
@@ -57725,6 +58036,7 @@
         "type": "string",
         "enum": [
           "messages",
+          "calls",
           "orders",
           "support",
           "announcements"
@@ -62050,6 +62362,10 @@
             "type": "boolean",
             "title": "Messages"
           },
+          "calls": {
+            "type": "boolean",
+            "title": "Calls"
+          },
           "orders": {
             "type": "boolean",
             "title": "Orders"
@@ -62066,12 +62382,13 @@
         "type": "object",
         "required": [
           "messages",
+          "calls",
           "orders",
           "support",
           "announcements"
         ],
         "title": "PushPreferencesOut",
-        "description": "The four notification switches; a person starts with every switch on."
+        "description": "The notification switches; a person starts with every switch on."
       },
       "PushPreferencesPatch": {
         "properties": {
@@ -62085,6 +62402,17 @@
               }
             ],
             "title": "Messages"
+          },
+          "calls": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calls"
           },
           "orders": {
             "anyOf": [

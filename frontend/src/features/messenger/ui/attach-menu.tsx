@@ -1,38 +1,38 @@
 import { useRef, useState } from "react";
 
 import type { LucideIcon } from "lucide-react";
-import { FileText, Image as ImageIcon, Loader2, MapPin, Paperclip, Video } from "lucide-react";
+import { CircleUserRound, FileText, Image as ImageIcon, Loader2, MapPin, Paperclip } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-type FileKind = "image" | "video" | "document";
+import type { FileKind } from "./use-pending-files";
 
-/** The paperclip menu: photo, video, document and the current location. */
+/** The paperclip menu: photo or video, document, a video note and the current location. */
 export function AttachMenu({
   locating,
   onFiles,
+  onVideoNote,
   onLocation,
 }: {
   locating: boolean;
-  onFiles: (files: FileList | null, kind: FileKind) => void;
+  /** `document` — отправить как файл, без сжатия и просмотра. */
+  onFiles: (files: Iterable<File>, as?: FileKind) => void;
+  onVideoNote: () => void;
   onLocation: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const imageRef = useRef<HTMLInputElement>(null);
-  const videoRef = useRef<HTMLInputElement>(null);
-  const documentRef = useRef<HTMLInputElement>(null);
+  const pictures = useRef<HTMLInputElement>(null);
+  const documents = useRef<HTMLInputElement>(null);
 
-  const choose = (kind: FileKind) => {
+  const choose = (action: () => void) => {
     setOpen(false);
-    if (kind === "image") imageRef.current?.click();
-    else if (kind === "video") videoRef.current?.click();
-    else documentRef.current?.click();
+    action();
   };
-
-  const pick = (files: FileList | null, kind: FileKind, input: HTMLInputElement | null) => {
-    onFiles(files, kind);
-    if (input) input.value = "";
+  const pick = (event: React.ChangeEvent<HTMLInputElement>, as?: FileKind) => {
+    onFiles([...(event.target.files ?? [])], as);
+    // Тот же файл можно выбрать ещё раз.
+    event.target.value = "";
   };
 
   return (
@@ -44,44 +44,21 @@ export function AttachMenu({
           </Button>
         </PopoverTrigger>
         <PopoverContent side="top" align="start" className="w-56 p-1.5">
-          <AttachItem icon={ImageIcon} label="Фото" hint="JPG, PNG, GIF" onClick={() => choose("image")} />
-          <AttachItem icon={Video} label="Видео" hint="MP4, WebM" onClick={() => choose("video")} />
-          <AttachItem icon={FileText} label="Документ" hint="любой файл" onClick={() => choose("document")} />
+          <AttachItem icon={ImageIcon} label="Фото или видео" onClick={() => choose(() => pictures.current?.click())} />
+          <AttachItem icon={FileText} label="Документ" onClick={() => choose(() => documents.current?.click())} />
+          <AttachItem icon={CircleUserRound} label="Видеосообщение" onClick={() => choose(onVideoNote)} />
           <AttachItem
             icon={locating ? Loader2 : MapPin}
-            label="Геопозиция"
-            hint={locating ? "определяем…" : "текущее место"}
+            label={locating ? "Определяем место…" : "Геопозиция"}
             spinning={locating}
             disabled={locating}
-            onClick={() => {
-              setOpen(false);
-              onLocation();
-            }}
+            onClick={() => choose(onLocation)}
           />
         </PopoverContent>
       </Popover>
 
-      <input
-        ref={imageRef}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={(event) => pick(event.target.files, "image", imageRef.current)}
-      />
-      <input
-        ref={videoRef}
-        type="file"
-        accept="video/*"
-        hidden
-        onChange={(event) => pick(event.target.files, "video", videoRef.current)}
-      />
-      <input
-        ref={documentRef}
-        type="file"
-        hidden
-        onChange={(event) => pick(event.target.files, "document", documentRef.current)}
-      />
+      <input ref={pictures} type="file" accept="image/*,video/*" multiple hidden onChange={(event) => pick(event)} />
+      <input ref={documents} type="file" multiple hidden onChange={(event) => pick(event, "document")} />
     </>
   );
 }
@@ -89,14 +66,12 @@ export function AttachMenu({
 function AttachItem({
   icon: Icon,
   label,
-  hint,
   spinning,
   disabled,
   onClick,
 }: {
   icon: LucideIcon;
   label: string;
-  hint: string;
   spinning?: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -106,15 +81,12 @@ function AttachItem({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start hover:bg-muted disabled:opacity-60"
+      className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:opacity-60"
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-        <Icon className={spinning ? "size-4 animate-spin" : "size-4"} />
+        <Icon className={spinning ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
       </span>
-      <span className="min-w-0">
-        <span className="block font-medium text-sm">{label}</span>
-        <span className="block truncate text-muted-foreground text-xs">{hint}</span>
-      </span>
+      <span className="min-w-0 truncate font-medium text-sm">{label}</span>
     </button>
   );
 }

@@ -1,49 +1,67 @@
 // biome-ignore-all lint/a11y/useMediaCaption: живой звонок: звук обязателен, субтитры к потоку неприменимы.
-"use client";
-
 import { useEffect, useRef } from "react";
 
-import { useCallStore } from "../model/call";
+import { cn } from "cn";
+import { Volume2 } from "lucide-react";
 
-/** Медиа звонка: удалённый поток и, для видео, собственный предпросмотр. */
-export function CallMedia() {
-  const status = useCallStore((state) => state.status);
-  const video = useCallStore((state) => state.media === "video");
-  const remoteStream = useCallStore((state) => state.remoteStream);
-  const localStream = useCallStore((state) => state.localStream);
-  const remoteVideo = useRef<HTMLVideoElement>(null);
-  const remoteAudio = useRef<HTMLAudioElement>(null);
-  const localVideo = useRef<HTMLVideoElement>(null);
+import { useCallStore } from "../model/call-state";
 
+/** Показать поток; звук браузер может не дать включить без нажатия — тогда об этом говорит кнопка. */
+function usePlayback<T extends HTMLMediaElement>(stream: MediaStream | null, audible: boolean) {
+  const element = useRef<T>(null);
   useEffect(() => {
-    if (remoteVideo.current) remoteVideo.current.srcObject = remoteStream;
-    if (remoteAudio.current) remoteAudio.current.srcObject = remoteStream;
-    if (localVideo.current) localVideo.current.srcObject = localStream;
-  }, [remoteStream, localStream]);
-
-  if (status !== "active") return null;
-  if (!video) {
-    return (
-      <>
-        {/* Звонок: звук обязателен, субтитры к потоку неприменимы. */}
-        {/* react-doctor-disable-next-line react-doctor/media-has-caption, react-doctor/no-autoplay-without-muted */}
-        <audio ref={remoteAudio} autoPlay />
-      </>
+    const media = element.current;
+    if (!media) return;
+    media.srcObject = stream;
+    if (stream === null) return;
+    media.play().then(
+      () => audible && useCallStore.setState({ soundBlocked: false }),
+      (error: unknown) => {
+        if (audible && error instanceof DOMException && error.name === "NotAllowedError")
+          useCallStore.setState({ soundBlocked: true });
+      },
     );
-  }
+  }, [stream, audible]);
+  return element;
+}
 
+/** Звук собеседника: отдельно от картинки, поэтому не прерывается, когда меняется поверхность звонка. */
+export function CallSound() {
+  const remoteStream = useCallStore((state) => state.remoteStream);
+  const blocked = useCallStore((state) => state.soundBlocked);
+  const audio = usePlayback<HTMLAudioElement>(remoteStream, true);
+  const unblock = () => {
+    void audio.current?.play().then(() => useCallStore.setState({ soundBlocked: false }));
+  };
   return (
     <>
-      {/* Живой звонок: звук обязателен, субтитры к потоку неприменимы. */}
-      {/* react-doctor-disable-next-line react-doctor/media-has-caption, react-doctor/no-autoplay-without-muted */}
-      <video ref={remoteVideo} autoPlay playsInline className="absolute inset-0 size-full object-cover" />
-      <video
-        ref={localVideo}
-        autoPlay
-        playsInline
-        muted
-        className="absolute end-4 top-24 z-10 h-44 w-32 rounded-2xl border border-white/20 bg-black object-cover shadow-2xl"
-      />
+      {/* react-doctor-disable-next-line react-doctor/media-has-caption */}
+      <audio ref={audio} />
+      {blocked ? (
+        <button
+          type="button"
+          onClick={unblock}
+          className="fixed inset-x-0 top-1/2 z-[90] mx-auto flex w-fit items-center gap-2 rounded-full bg-white px-5 py-3 font-medium text-sm text-zinc-950 shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
+        >
+          <Volume2 className="size-5" aria-hidden="true" />
+          Включить звук собеседника
+        </button>
+      ) : null}
     </>
+  );
+}
+
+export function PeerVideo({ className }: { className?: string }) {
+  const stream = useCallStore((state) => state.remoteStream);
+  const video = usePlayback<HTMLVideoElement>(stream, false);
+  return <video ref={video} muted playsInline aria-label="Видео собеседника" className={className} />;
+}
+
+export function OwnVideo({ className }: { className?: string }) {
+  const stream = useCallStore((state) => state.localStream);
+  const front = useCallStore((state) => state.frontCamera);
+  const video = usePlayback<HTMLVideoElement>(stream, false);
+  return (
+    <video ref={video} muted playsInline aria-label="Ваше видео" className={cn(front && "-scale-x-100", className)} />
   );
 }

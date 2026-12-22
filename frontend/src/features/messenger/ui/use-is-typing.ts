@@ -9,7 +9,7 @@ export function useIsTyping(chatId: string): boolean {
   useEffect(() => {
     const left = until - Date.now();
     if (left <= 0) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), left);
+    const timer = window.setTimeout(() => setNow(Math.max(Date.now(), until)), left);
     return () => window.clearTimeout(timer);
   }, [until]);
   return until > now;

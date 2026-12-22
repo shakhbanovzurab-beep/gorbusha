@@ -31,6 +31,7 @@ log = structlog.stdlib.get_logger(__name__)
 BATCH_SIZE: Final = 500
 CATEGORY_COLUMNS: Final[Mapping[str, str]] = {
     "messages": "messages",
+    "calls": "calls",
     "orders": "orders",
     "support": "support",
     "announcements": "announcements",
@@ -49,6 +50,7 @@ class PushQueue:
         user_id: UUID,
         message: NotificationMessage,
         dedupe_key: str | None = None,
+        expires_at: datetime | None = None,
     ) -> int:
         """Enqueue one message for the person's active subscriptions in the caller's transaction."""
         try:
@@ -65,7 +67,8 @@ class PushQueue:
             )
         )
         rows = [
-            _row(subscription_id, user_id, checked, key) for subscription_id in subscription_ids
+            _row(subscription_id, user_id, checked, key) | {"expires_at": expires_at}
+            for subscription_id in subscription_ids
         ]
         return await _insert(session, rows)
 

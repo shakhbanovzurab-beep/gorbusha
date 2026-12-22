@@ -111,7 +111,7 @@ async def test_a_read_receipt_reaches_the_sender(messaging: Messaging, run_slot:
     unread = await messaging.messages.history(
         store(store_org, store_user), conversation, MessagePage()
     )
-    await messaging.conversations.read(store(store_org, store_user), conversation, sent.seq)
+    await messaging.receipts.read(store(store_org, store_user), conversation, sent.seq)
     read = await messaging.messages.history(
         supplier(supplier_org, supplier_user), conversation, MessagePage()
     )

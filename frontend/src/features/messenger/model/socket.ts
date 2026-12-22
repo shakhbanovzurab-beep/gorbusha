@@ -10,12 +10,15 @@ export function messagingUrl(href: string): string {
 export interface SocketHandlers {
   frame: (frame: Record<string, unknown>) => void;
   status: (open: boolean) => void;
-  /** The socket is back after a drop: what happened meanwhile is read from REST. */
-  resumed?: () => void;
+  /** The server greeted the socket; after a drop what happened meanwhile is read from REST. */
+  ready?: (resumed: boolean) => void;
 }
 
 // Сервер закрывает сокет после 75 с без кадров; пульс раз в 25 с держит его открытым.
 const HEARTBEAT_MS = 25_000;
+// Сеть сменилась или телефон проснулся: сокет ещё «открыт», но мёртв. Без ответа за это время он закрывается.
+const ANSWER_MS = 8_000;
+const GREETING_MS = 15_000;
 const FIRST_RETRY_MS = 1_000;
 const LONGEST_RETRY_MS = 30_000;
 
@@ -38,6 +41,7 @@ export class MessagingSocket {
   private attempt = 0;
   private heartbeat: number | null = null;
   private retryTimer: number | null = null;
+  private answerTimer: number | null = null;
   private connecting = false;
   private generation = 0;
   private readonly wake = () => this.retryNow();
@@ -93,11 +97,14 @@ export class MessagingSocket {
           type: "hello",
           v: 1,
           token: ticket,
+          // Сервер сразу повторит вызов, который уже звонит этому аккаунту.
+          calls: true,
           ...(this.accountId ? { account_id: this.accountId } : {}),
         }),
       );
     };
     socket.onmessage = (event: MessageEvent<string>) => {
+      this.answered();
       if (typeof event.data !== "string") return;
       let frame: Record<string, unknown>;
       try {
@@ -106,19 +113,44 @@ export class MessagingSocket {
         // Испорченный кадр — ошибка сервера; следующие кадры ещё полезны.
         return;
       }
-      if (frame.type === "hello") this.opened();
       if (frame.type === "pong") return;
       this.handlers.frame(frame);
+      if (frame.type === "hello") this.opened();
     };
     socket.onclose = () => {
-      if (this.socket !== socket) return;
-      this.socket = null;
-      this.stopTimers();
-      this.handlers.status(false);
-      this.schedule();
+      if (this.socket === socket) this.dropped();
     };
     this.socket = socket;
     this.connecting = false;
+    this.expectAnswer(GREETING_MS);
+  }
+
+  private ping(): void {
+    if (this.send({ type: "ping" })) this.expectAnswer(ANSWER_MS);
+  }
+
+  /** Любой кадр сервера — признак жизни; молчание дольше срока — обрыв, о котором браузер ещё не знает. */
+  private expectAnswer(within: number): void {
+    this.answerTimer ??= window.setTimeout(() => {
+      this.answerTimer = null;
+      const silent = this.socket;
+      if (silent === null) return;
+      silent.onclose = null;
+      silent.close();
+      this.dropped();
+    }, within);
+  }
+
+  private answered(): void {
+    if (this.answerTimer !== null) window.clearTimeout(this.answerTimer);
+    this.answerTimer = null;
+  }
+
+  private dropped(): void {
+    this.socket = null;
+    this.stopTimers();
+    this.handlers.status(false);
+    this.schedule();
   }
 
   private opened(): void {
@@ -126,8 +158,8 @@ export class MessagingSocket {
     this.everOpened = true;
     this.attempt = 0;
     this.handlers.status(true);
-    this.heartbeat = window.setInterval(() => this.send({ type: "ping" }), HEARTBEAT_MS);
-    if (resumed) this.handlers.resumed?.();
+    this.heartbeat = window.setInterval(() => this.ping(), HEARTBEAT_MS);
+    this.handlers.ready?.(resumed);
   }
 
   private schedule(): void {
@@ -141,7 +173,11 @@ export class MessagingSocket {
   }
 
   private retryNow(): void {
-    if (this.closed || this.socket !== null || this.connecting || document.visibilityState === "hidden") return;
+    if (this.closed || this.connecting || document.visibilityState === "hidden") return;
+    if (this.socket !== null) {
+      this.ping();
+      return;
+    }
     if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
     this.retryTimer = null;
     void this.connect();
@@ -150,6 +186,7 @@ export class MessagingSocket {
   private stopTimers(): void {
     if (this.heartbeat !== null) window.clearInterval(this.heartbeat);
     this.heartbeat = null;
+    this.answered();
     if (this.retryTimer !== null) window.clearTimeout(this.retryTimer);
     this.retryTimer = null;
   }

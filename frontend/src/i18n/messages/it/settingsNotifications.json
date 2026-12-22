@@ -52,6 +52,10 @@
       "title": "Messaggi",
       "description": "Nuovi messaggi da fornitori e negozi."
     },
+    "calls": {
+      "title": "Chiamate",
+      "description": "Chiamate in arrivo e perse."
+    },
     "orders": {
       "title": "Ordini",
       "description": "Cambi di stato degli ordini."

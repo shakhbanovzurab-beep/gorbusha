@@ -23,7 +23,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase
 
-CATEGORIES = "'messages', 'orders', 'support', 'announcements'"
+CATEGORIES = "'messages', 'calls', 'orders', 'support', 'announcements'"
 STATUSES = "'queued', 'sending', 'sent', 'failed', 'expired'"
 REASONS = "'gone', 'invalid', 'disabled'"
 CODE = "~ '^[a-z0-9_.:-]{1,64}$'"
@@ -71,6 +71,7 @@ class NotificationPreferenceRecord(ModelBase):
 
     user_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     messages: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    calls: Mapped[bool] = mapped_column(Boolean, server_default=true())
     orders: Mapped[bool] = mapped_column(Boolean, server_default=true())
     support: Mapped[bool] = mapped_column(Boolean, server_default=true())
     announcements: Mapped[bool] = mapped_column(Boolean, server_default=true())
@@ -132,6 +133,8 @@ class PushDeliveryRecord(ModelBase):
     status: Mapped[str] = mapped_column(Text, server_default="queued")
     attempts: Mapped[int] = mapped_column(Integer, server_default="0")
     run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # После этого времени push бесполезен: вызов уже не звонит. NULL — не устаревает.
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     sending_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_status: Mapped[int | None] = mapped_column(Integer)
     last_error_code: Mapped[str | None] = mapped_column(Text)

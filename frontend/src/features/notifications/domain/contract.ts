@@ -1,9 +1,10 @@
 /** Contract shapes of Settings › Notifications, shared by API, model, UI and mocks. */
 
-export type NotificationCategory = "messages" | "orders" | "support" | "announcements";
+export type NotificationCategory = "messages" | "calls" | "orders" | "support" | "announcements";
 
 export interface PushPreferences {
   messages: boolean;
+  calls: boolean;
   orders: boolean;
   support: boolean;
   announcements: boolean;

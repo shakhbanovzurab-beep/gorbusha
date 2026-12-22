@@ -15,7 +15,7 @@ import { detachPushOnSignOut, registerChangedPush, registerExistingPush } from "
 
 interface PushMessage {
   type?: string;
-  notification?: { title?: string; body?: string; url?: string };
+  notification?: { title?: string; body?: string; url?: string; call?: { phase?: string } | null };
   url?: string;
   subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
 }
@@ -38,17 +38,23 @@ export function PushRuntime() {
       const data = event.data as PushMessage | null;
       if (!data || typeof data !== "object") return;
       if (data.type === "push.foreground" && data.notification) {
+        // На входящий отвечает сама связь (features/messenger): она знает, может ли кабинет зазвонить.
+        if (data.notification.call?.phase === "ringing") return;
         const title = data.notification.title ?? "Gorbusha";
         const body = data.notification.body ?? "";
         const url = data.notification.url ?? "";
         if (!isSafeNotificationPath(url)) return;
         event.ports[0]?.postMessage({ type: "push.foreground.ack" });
+        // Эта переписка уже на экране.
+        if (url === window.location.pathname + window.location.search) return;
         toast(title, {
           description: body || undefined,
           action: { label: t("push.open"), onClick: () => router.push(url) },
         });
       } else if (data.type === "push.navigate" && typeof data.url === "string") {
-        if (isSafeNotificationPath(data.url)) router.push(data.url);
+        if (!isSafeNotificationPath(data.url)) return;
+        event.ports[0]?.postMessage({ type: "push.navigate.ack" });
+        router.push(data.url);
       } else if (data.type === "push.subscriptionChanged" && data.subscription) {
         const { endpoint, keys } = data.subscription;
         if (!endpoint || !keys?.p256dh || !keys.auth) return;

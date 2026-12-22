@@ -52,6 +52,10 @@
       "title": "Mesajlar",
       "description": "Tedarikçilerden ve mağazalardan yeni mesajlar."
     },
+    "calls": {
+      "title": "Aramalar",
+      "description": "Gelen ve yanıtlanmayan aramalar."
+    },
     "orders": {
       "title": "Siparişler",
       "description": "Sipariş durumlarındaki değişiklikler."

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversation_models import Actor, Parties
+from gorbusha.features.messaging.application.facts import NO_MARKS, PeerMarks, peer_marks
 from gorbusha.features.messaging.application.presence import PresenceReader
 from gorbusha.features.messaging.infrastructure.records import (
     Conversation,
@@ -55,6 +56,19 @@ class ConversationFacts:
     pinned_message_ids: tuple[UUID, ...]
     pinned: bool
     hidden: bool
+    # Ревизия сообщений и квитанции: свои «прочитано» и «получено» и те же у собеседника (ADR 0112).
+    revision: int
+    read_seq: int
+    delivered_seq: int
+    peer: PeerMarks
+
+
+@dataclass(frozen=True, slots=True)
+class ConversationPageFacts:
+    """A page of the list and where the next one starts."""
+
+    items: tuple[ConversationFacts, ...]
+    next_cursor: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +122,8 @@ async def conversation_facts(
     hidden = await _hidden(session, rows, org_id)
     blocks = await _blocks(session, ids)
     unread = await _unread(session, ids, org_id, user_id)
+    own = await _receipts(session, ids, user_id)
+    peers = await peer_marks(session, ids, org_id)
     others = tuple({_counterpart(row, org_id) for row in rows})
     online = await presence.online(org_id, set(others))
     accounts = await ports.get(PUBLIC_ACCOUNTS).public_accounts(session, others)
@@ -143,6 +159,10 @@ async def conversation_facts(
             pinned_message_ids=pinned_messages.get(row.id, ()),
             pinned=pins.get(row.id, False),
             hidden=hidden.get(row.id, False),
+            revision=row.revision,
+            read_seq=own.get(row.id, NO_MARKS).read,
+            delivered_seq=own.get(row.id, NO_MARKS).delivered,
+            peer=peers.get(row.id, NO_MARKS),
         )
         for row in rows
         for other in (_counterpart(row, org_id),)
@@ -219,15 +239,21 @@ async def _blocks(session: AsyncSession, ids: list[UUID]) -> dict[UUID, bool]:
     return {conversation_id: True for conversation_id in rows}
 
 
-async def _reads(session: AsyncSession, ids: list[UUID], user_id: UUID) -> dict[UUID, int]:
+async def _receipts(session: AsyncSession, ids: list[UUID], user_id: UUID) -> dict[UUID, PeerMarks]:
+    """How far this person has read and received each conversation."""
     if not ids:
         return {}
-    rows = await session.execute(
-        select(ConversationRead.conversation_id, ConversationRead.last_read_seq).where(
+    rows = await session.scalars(
+        select(ConversationRead).where(
             ConversationRead.conversation_id.in_(ids), ConversationRead.user_id == user_id
         )
     )
-    return {conversation_id: seq for conversation_id, seq in rows}
+    return {
+        row.conversation_id: PeerMarks(
+            row.last_read_seq, max(row.last_read_seq, row.last_delivered_seq)
+        )
+        for row in rows
+    }
 
 
 async def _unread(

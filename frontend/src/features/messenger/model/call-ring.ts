@@ -1,71 +1,84 @@
 let context: AudioContext | null = null;
 
 function audioContext(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  if (context === null) {
-    const Ctor =
-      window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (Ctor === undefined) return null;
-    context = new Ctor();
-  }
+  context ??= typeof AudioContext === "undefined" ? null : new AudioContext();
   return context;
 }
 
 /** Called from a real gesture so the ring is allowed to start later. */
 export function unlockRinging(): void {
-  const ctx = audioContext();
-  if (ctx !== null && ctx.state === "suspended") void ctx.resume();
+  void audioContext()
+    ?.resume()
+    .catch(() => undefined);
 }
 
-function tone(now: number, frequency: number, length: number, volume: number): void {
-  const ctx = audioContext();
-  if (ctx === null) return;
+function tone(ctx: AudioContext, frequency: number, from: number, length: number, volume: number): void {
+  const start = ctx.currentTime + from;
   const oscillator = ctx.createOscillator();
   oscillator.type = "sine";
   oscillator.frequency.value = frequency;
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
-  gain.gain.setValueAtTime(volume, now + length - 0.05);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+  gain.gain.setValueAtTime(volume, start + length - 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
   oscillator.connect(gain);
   gain.connect(ctx.destination);
-  oscillator.start(now);
-  oscillator.stop(now + length + 0.02);
+  oscillator.start(start);
+  oscillator.stop(start + length + 0.02);
 }
 
-/** The incoming ring: two short notes, repeating. */
-export function startRinging(): () => void {
+/** Повторять мелодию, пока не остановят. Браузер может не дать звук до первого нажатия — тогда звонок немой. */
+function repeat(play: (ctx: AudioContext) => void, every: number): () => void {
   const ctx = audioContext();
-  if (ctx !== null && ctx.state === "suspended") void ctx.resume();
-  let stopped = false;
+  if (ctx === null) return () => undefined;
+  void ctx.resume().catch(() => undefined);
   const ring = () => {
-    if (stopped || ctx === null) return;
-    tone(ctx.currentTime, 880, 0.34, 0.07);
-    window.setTimeout(() => {
-      if (!stopped && ctx !== null) tone(ctx.currentTime, 1174.66, 0.34, 0.07);
-    }, 180);
+    // Отложенные ноты иначе прозвучали бы разом, когда звук наконец разрешат.
+    if (ctx.state === "running") play(ctx);
   };
   ring();
-  const timer = window.setInterval(ring, 2_600);
+  const timer = setInterval(ring, every);
+  return () => clearInterval(timer);
+}
+
+function ringAloud(): () => void {
+  navigator.vibrate?.([400, 200, 400]);
+  const stop = repeat((ctx) => {
+    tone(ctx, 880, 0, 0.34, 0.12);
+    tone(ctx, 1174.66, 0.18, 0.34, 0.12);
+  }, 2_600);
+  return () => {
+    stop();
+    navigator.vibrate?.(0);
+  };
+}
+
+/**
+ * The incoming ring: two short notes, repeating. Открытых вкладок может быть несколько — звонит одна, та, что
+ * взяла замок вызова.
+ */
+export function startRinging(callId: string): () => void {
+  if (!navigator.locks) return ringAloud();
+  let stopped = false;
+  let release: (() => void) | null = null;
+  void navigator.locks
+    .request(`gorbusha-call-ring:${callId}`, () => {
+      if (stopped) return undefined;
+      const quiet = ringAloud();
+      return new Promise<void>((resolve) => {
+        release = () => {
+          quiet();
+          resolve();
+        };
+      });
+    })
+    .catch(() => undefined);
   return () => {
     stopped = true;
-    window.clearInterval(timer);
+    release?.();
   };
 }
 
 /** The caller's ringback: a long, quiet 425 Hz tone every three seconds. */
-export function startRingback(): () => void {
-  const ctx = audioContext();
-  if (ctx !== null && ctx.state === "suspended") void ctx.resume();
-  let stopped = false;
-  const ring = () => {
-    if (!stopped && ctx !== null) tone(ctx.currentTime, 425, 0.9, 0.035);
-  };
-  ring();
-  const timer = window.setInterval(ring, 3_000);
-  return () => {
-    stopped = true;
-    window.clearInterval(timer);
-  };
-}
+export const startRingback = () => repeat((ctx) => tone(ctx, 425, 0, 0.9, 0.035), 3_000);

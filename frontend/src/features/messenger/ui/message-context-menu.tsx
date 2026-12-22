@@ -7,8 +7,9 @@ import { ContextMenuContent } from "@/components/ui/context-menu";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu-items";
 
 import type { Message } from "../domain/types";
+import { canForward } from "../model/forward";
 import { EMOJI_GROUPS } from "./emoji-data";
-import { canEditMessage, type MessageActions } from "./message-actions";
+import { canDeleteMessage, canEditMessage, type MessageActions } from "./message-actions";
 
 const QUICK = ["❤️", "🤝", "🔥", "😂", "👍", "👎", "😍"];
 
@@ -27,28 +28,25 @@ export function MessageContextMenu({
   const group = EMOJI_GROUPS.find((item) => item.key === groupKey) ?? EMOJI_GROUPS[0];
 
   return (
-    <ContextMenuContent className="w-64 p-1.5">
-      <div className="flex flex-wrap items-center gap-0.5 border-b p-1 pb-1.5">
+    <ContextMenuContent className="w-72 p-1.5">
+      <div className="flex items-center justify-between border-b p-1 pb-1.5">
         {QUICK.map((emoji) => (
-          <button
+          // Пункт меню, а не кнопка: меню закрывается само, а до реакций можно дойти стрелками.
+          <ContextMenuItem
             key={emoji}
-            type="button"
-            onClick={() => actions.react(message, emoji)}
+            onSelect={() => actions.react(message, emoji)}
             aria-label={`Реакция ${emoji}`}
-            className={cn(
-              "flex size-8 items-center justify-center rounded-full text-lg transition-colors hover:bg-muted",
-              message.myReaction === emoji && "bg-muted",
-            )}
+            className={cn("size-8 justify-center rounded-full p-0 text-lg", message.myReaction === emoji && "bg-muted")}
           >
             {emoji}
-          </button>
+          </ContextMenuItem>
         ))}
         <button
           type="button"
           onClick={() => setPickerOpen((value) => !value)}
           aria-label={pickerOpen ? "Скрыть все реакции" : "Все реакции"}
           aria-expanded={pickerOpen}
-          className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <ChevronDown className={cn("size-3.5 transition-transform", pickerOpen && "rotate-180")} />
         </button>
@@ -75,18 +73,14 @@ export function MessageContextMenu({
           </div>
           <div className="grid max-h-36 grid-cols-8 overflow-y-auto">
             {group.emojis.map((emoji, index) => (
-              <button
+              <ContextMenuItem
                 key={`${group.key}-${emoji}-${index}`}
-                type="button"
-                onClick={() => {
-                  actions.react(message, emoji);
-                  setPickerOpen(false);
-                }}
+                onSelect={() => actions.react(message, emoji)}
                 aria-label={`Реакция ${emoji}`}
-                className="flex size-7 items-center justify-center rounded-md text-base transition-colors hover:bg-muted"
+                className="size-7 justify-center p-0 text-base"
               >
                 {emoji}
-              </button>
+              </ContextMenuItem>
             ))}
           </div>
         </div>
@@ -106,25 +100,31 @@ export function MessageContextMenu({
           Копировать текст
         </ContextMenuItem>
       ) : null}
-      <ContextMenuItem onSelect={() => actions.forward(message)}>
-        <Forward />
-        Переслать
-      </ContextMenuItem>
+      {canForward(message) ? (
+        <ContextMenuItem onSelect={() => actions.forward(message)}>
+          <Forward />
+          Переслать
+        </ContextMenuItem>
+      ) : null}
       {canEditMessage(message) ? (
         <ContextMenuItem onSelect={() => actions.edit(message)}>
           <Pencil />
           Изменить
         </ContextMenuItem>
       ) : null}
-      <ContextMenuSeparator />
-      <ContextMenuItem variant="destructive" onSelect={() => actions.remove(message)}>
-        <Trash2 />
-        Удалить
-      </ContextMenuItem>
       <ContextMenuItem onSelect={() => actions.select(message)}>
         <CircleCheck />
-        Выделить
+        Выбрать
       </ContextMenuItem>
+      {canDeleteMessage(message) ? (
+        <>
+          <ContextMenuSeparator />
+          <ContextMenuItem variant="destructive" onSelect={() => actions.remove(message)}>
+            <Trash2 />
+            Удалить у обоих…
+          </ContextMenuItem>
+        </>
+      ) : null}
     </ContextMenuContent>
   );
 }

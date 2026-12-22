@@ -4,8 +4,8 @@ Browser Web Push subscriptions, per-person switches and the durable delivery que
 
 ## Public surface
 
-- `GET /v1/notifications/settings` — whether the server is configured, the public VAPID key, the four switches and the person's active devices.
-- `PATCH /v1/notifications/settings` — change any subset of `messages`, `orders`, `support`, `announcements`; the answer is all switches as saved.
+- `GET /v1/notifications/settings` — whether the server is configured, the public VAPID key, the five switches and the person's active devices.
+- `PATCH /v1/notifications/settings` — change any subset of `messages`, `calls`, `orders`, `support`, `announcements`; the answer is all switches as saved.
 - `POST /v1/notifications/subscriptions` — upsert one browser `PushSubscription`; the endpoint is validated against known browser push services over HTTPS, credentials are sealed with the Fernet key ring and the endpoint digest is globally unique.
 - `DELETE /v1/notifications/subscriptions/{subscription_id}` — remove one own device; a foreign or unknown id answers 404.
 - `POST /v1/notifications/unsubscribe` — remove the own row of a browser endpoint on sign-out; idempotent.
@@ -18,6 +18,7 @@ Browser Web Push subscriptions, per-person switches and the durable delivery que
 1. `infrastructure/records.py` keeps `push_subscriptions` (sealed credentials), `notification_preferences` and `push_deliveries`; all three are user-isolated by RLS. `claim_push_endpoint` is a `SECURITY DEFINER` function that releases an endpoint from its previous owner when the same browser signs in to another account. Operator routes add the `app_operator()` policy; the sweep role reads subscriptions and switches and leases deliveries.
 2. `application/queue.py` writes delivery rows in the caller's transaction: personal and business-event notifications use the recipient's scope; the broadcast uses the operator session. `dedupe_key` is unique per subscription.
 3. `channels/subscriptions.py` consumes `SupportReplied` (reply notice to the opener in their panel and language), `MessageSent` and `OrderStatusChanged` (fanout to the counterpart account's active people). `notifications.fanout` resolves account members in a sweep transaction and inserts per-person deliveries.
+   Calls come through messaging's `call_alerts` port instead of the outbox (`application/call_push.py`, ADR 0112): `notifications.call` queues one push per device for `ringing`, `missed` and `over` under one tag, and `push_deliveries.expires_at` drops a ring that would arrive after it stopped.
 4. The scheduler queues `notifications.sweep` every 2 s; it leases due rows and queues `notifications.send` on the default queue. The send task takes the row atomically under the person's scope, calls pywebpush in a worker thread with a 10 s timeout outside the transaction, then records the outcome: `sent`, `expired` (404/410 disables the subscription and drops its pending deliveries), `queued` with exponential backoff (8 attempts, 30 s doubling to 1 h) or `failed`. `notifications.purge` runs daily and removes deliveries finished more than 30 days ago and disabled subscriptions.
 5. `application/account_data.py` exports the person's notification data without sealed credentials and erases subscriptions, switches and deliveries with the account.
 

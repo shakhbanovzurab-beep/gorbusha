@@ -1,10 +1,15 @@
 """Notification wording in the person's language, with English as the fallback."""
 
-from typing import Final
+from dataclasses import dataclass, replace
+from typing import Final, Literal
+from uuid import UUID
 
 from gorbusha.core.i18n.locales import LOCALE_BY_CODE
 from gorbusha.features.notifications.domain.categories import NotificationCategory
-from gorbusha.features.notifications.domain.message import NotificationMessage
+from gorbusha.features.notifications.domain.message import (
+    MAX_TITLE_LENGTH,
+    NotificationMessage,
+)
 
 _EN: Final[dict[str, dict[str, str]]] = {
     "test": {
@@ -18,6 +23,13 @@ _EN: Final[dict[str, dict[str, str]]] = {
     "message": {
         "title": "New message",
         "body": "You have a new message in Gorbusha.",
+    },
+    "call": {
+        "audio": "Incoming call",
+        "video": "Incoming video call",
+        "missed_audio": "Missed call",
+        "missed_video": "Missed video call",
+        "over": "The call is over",
     },
     "order": {
         "title": "Order status changed",
@@ -36,6 +48,13 @@ _RU: Final[dict[str, dict[str, str]]] = {
     "message": {
         "title": "Новое сообщение",
         "body": "У вас новое сообщение в Gorbusha.",
+    },
+    "call": {
+        "audio": "Входящий звонок",
+        "video": "Входящий видеозвонок",
+        "missed_audio": "Пропущенный звонок",
+        "missed_video": "Пропущенный видеозвонок",
+        "over": "Звонок завершён",
     },
     "order": {
         "title": "Статус заказа изменён",
@@ -60,6 +79,17 @@ _STATUS_RU: Final[dict[str, str]] = {
 }
 
 
+@dataclass(frozen=True, slots=True)
+class CallNotice:
+    """What a call's push says."""
+
+    call_id: UUID
+    conversation_id: UUID
+    caller_name: str
+    media: Literal["audio", "video"]
+    phase: Literal["ringing", "missed", "over"]
+
+
 def language_of(locale: str | None) -> str:
     """The wording language: Russian when the profile is Russian, English otherwise."""
     return "ru" if locale == "ru" and "ru" in LOCALE_BY_CODE else "en"
@@ -79,10 +109,38 @@ def support_reply_message(locale: str | None, number: int, panel: str) -> Notifi
     return _message(text, locale, url, NotificationCategory.SUPPORT, "support-reply", number=number)
 
 
-def message_received(locale: str | None, panel: str) -> NotificationMessage:
-    """A new messenger message, opening the messages screen."""
-    url = "/store/messages" if panel == "store" else "/app/messages"
-    return _message("message", locale, url, NotificationCategory.MESSAGES, "message")
+def message_received(
+    locale: str | None, panel: str, conversation_id: UUID | None = None, sender: str = ""
+) -> NotificationMessage:
+    """A new messenger message, titled with its sender and opening its conversation.
+
+    The text itself stays out: message bodies are encrypted at rest and this table is not.
+    """
+    url, tag = _messages_url(panel), "message"
+    if conversation_id is not None:
+        url, tag = f"{url}?chat={conversation_id}", f"message:{conversation_id}"
+    plain = _message("message", locale, url, NotificationCategory.MESSAGES, tag)
+    return replace(plain, title=sender[:MAX_TITLE_LENGTH]).checked if sender.strip() else plain
+
+
+def call_message(locale: str | None, panel: str, call: CallNotice) -> NotificationMessage:
+    """A call that rings, was missed or is over: the caller's name and what happened."""
+    words = (_RU if language_of(locale) == "ru" else _EN)["call"]
+    key = {"ringing": call.media, "missed": f"missed_{call.media}"}.get(call.phase, "over")
+    url = f"{_messages_url(panel)}?chat={call.conversation_id}"
+    if call.phase == "ringing":
+        url = f"{url}&call={call.call_id}"
+    return NotificationMessage(
+        title=call.caller_name[:MAX_TITLE_LENGTH].strip() or "Gorbusha",
+        body=words[key],
+        url=url,
+        category=NotificationCategory.CALLS,
+        tag=f"call:{call.call_id}:{call.phase}",
+    ).checked
+
+
+def _messages_url(panel: str) -> str:
+    return "/store/messages" if panel == "store" else "/app/messages"
 
 
 def order_status_message(locale: str | None, panel: str, status: str) -> NotificationMessage:

@@ -52,6 +52,10 @@
       "title": "訊息",
       "description": "供應商與商店的新訊息。"
     },
+    "calls": {
+      "title": "通話",
+      "description": "來電與未接來電。"
+    },
     "orders": {
       "title": "訂單",
       "description": "訂單狀態變更。"

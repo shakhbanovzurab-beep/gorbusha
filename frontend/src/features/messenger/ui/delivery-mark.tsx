@@ -1,13 +1,15 @@
 import { CircleAlert, Clock3, Loader2 } from "lucide-react";
 
-import type { Message } from "../domain/types";
+import type { MessageStatus } from "../domain/message-status";
 import { DoubleCheck, SingleCheck } from "./check-marks";
 
-/** Where an own message is: failed, uploading, on its way, delivered or read. */
-export function DeliveryMark({ message }: { message: Message }) {
-  if (message.failed) return <CircleAlert className="size-3.5 shrink-0 text-destructive" aria-label="Не отправлено" />;
-  if (message.uploading) return <Loader2 className="size-3.5 shrink-0 animate-spin" aria-label="Загружается" />;
-  if (message.seq === undefined) return <Clock3 className="size-3 shrink-0" aria-label="Отправляется" />;
-  if (message.read) return <DoubleCheck label="Прочитано" />;
+/** Where an own message is: failed, uploading, on its way, sent, delivered or read. */
+export function DeliveryMark({ status, uploading }: { status: MessageStatus; uploading?: boolean }) {
+  if (status === "failed")
+    return <CircleAlert className="size-3.5 shrink-0 text-destructive" role="img" aria-label="Не отправлено" />;
+  if (uploading) return <Loader2 className="size-3.5 shrink-0 animate-spin" role="img" aria-label="Загружается" />;
+  if (status === "sending") return <Clock3 className="size-3 shrink-0" role="img" aria-label="Отправляется" />;
+  if (status === "read") return <DoubleCheck label="Прочитано" className="text-sky-600 dark:text-sky-400" />;
+  if (status === "delivered") return <DoubleCheck label="Доставлено" />;
   return <SingleCheck label="Отправлено" />;
 }

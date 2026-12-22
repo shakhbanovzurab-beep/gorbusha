@@ -2,34 +2,33 @@ import { cn } from "cn";
 import { Check } from "lucide-react";
 
 import { emojiScale } from "../domain/emoji";
+import type { MessageStatus } from "../domain/message-status";
 import type { MediaItem, Message } from "../domain/types";
 import { DeliveryMark } from "./delivery-mark";
 import { clock, duration, previewOf } from "./format";
+import type { MessageActions } from "./message-actions";
 import { MessageContent } from "./message-content";
 
-/** The tick and the time under a message, plus the spoken duration of voice messages. */
-function MessageMeta({
-  message,
-  mine,
-  bare,
-  media,
-}: {
+interface Shown {
   message: Message;
-  mine: boolean;
-  bare: boolean;
-  media: boolean;
-}) {
+  status: MessageStatus | null;
+}
+
+/** The tick and the time under a message, plus the spoken duration of voice messages. */
+function MessageMeta({ message, status, onDark, media }: Shown & { onDark: boolean; media: boolean }) {
   return (
     <div
       className={cn(
-        "mt-1 flex items-center justify-end gap-1 text-[10px]",
-        bare ? "text-muted-foreground" : mine ? "text-muted-foreground" : "text-primary-foreground/70",
+        "mt-1 flex items-center justify-end gap-1 text-[11px]",
+        onDark ? "text-primary-foreground/75" : "text-muted-foreground",
         media ? "px-1.5 pb-0.5" : "px-0.5",
       )}
     >
-      <span className="tabular-nums">{clock(message.at)}</span>
-      {message.editedAt ? <span className="opacity-80">изм.</span> : null}
-      {mine ? <DeliveryMark message={message} /> : null}
+      {message.editedAt ? <span>изменено</span> : null}
+      <time dateTime={new Date(message.at).toISOString()} className="tabular-nums">
+        {clock(message.at)}
+      </time>
+      {status ? <DeliveryMark status={status} uploading={message.uploading} /> : null}
       {message.kind === "audio" || message.kind === "videoNote" ? (
         <span className="sr-only">Длительность {duration(message.duration)}</span>
       ) : null}
@@ -37,33 +36,44 @@ function MessageMeta({
   );
 }
 
-/** The corner of the bubble that quotes the message being answered. */
+function authorOf(replied: Message | undefined, peerName: string): string {
+  if (!replied) return "Ответ на сообщение";
+  return replied.from === "me" ? "Вы" : peerName;
+}
+
+/** The corner of the bubble that quotes the message being answered; a tap shows that message. */
 function ReplyPreview({
+  replyTo,
   replied,
-  replyAuthor,
-  mine,
+  peerName,
+  onDark,
   bare,
+  onJump,
 }: {
-  replied: Message;
-  replyAuthor: string;
-  mine: boolean;
+  replyTo: string;
+  replied: Message | undefined;
+  peerName: string;
+  onDark: boolean;
   bare: boolean;
+  onJump: (messageId: string) => void;
 }) {
   return (
-    <div
+    <button
+      type="button"
+      onClick={() => onJump(replyTo)}
       className={cn(
-        "mb-1.5 rounded-lg border-s-2 px-2 py-1 text-xs",
-        mine
-          ? "border-primary/40 bg-muted/70 text-muted-foreground"
-          : "border-primary-foreground/40 bg-primary-foreground/10 text-primary-foreground/80",
-        bare && "m-1.5 mb-0",
+        "mb-1.5 block w-full rounded-lg border-s-2 px-2 py-1 text-start text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        onDark
+          ? "border-primary-foreground/50 bg-primary-foreground/10 text-primary-foreground/80 hover:bg-primary-foreground/20"
+          : "border-primary/40 bg-muted/70 text-muted-foreground hover:bg-muted",
+        bare && "mb-1",
       )}
     >
-      <span className={cn("block font-medium", mine ? "text-foreground/80" : "text-primary-foreground")}>
-        {replyAuthor}
+      <span className={cn("block truncate font-medium", onDark ? "text-primary-foreground" : "text-foreground/80")}>
+        {authorOf(replied, peerName)}
       </span>
-      <span className="line-clamp-2">{previewOf(replied).replace(/^Вы: /, "")}</span>
-    </div>
+      <span className="line-clamp-2 break-words">{replied ? previewOf(replied) : "Показать"}</span>
+    </button>
   );
 }
 
@@ -82,15 +92,9 @@ function SelectionBadge({ selected }: { selected: boolean }) {
   );
 }
 
-function ForwardedLabel({ from, mine, bare }: { from: string; mine: boolean; bare: boolean }) {
+function ForwardedLabel({ from, onDark }: { from: string; onDark: boolean }) {
   return (
-    <p
-      className={cn(
-        "mb-1 px-0.5 text-xs",
-        mine ? "text-muted-foreground" : "text-primary-foreground/70",
-        bare && "m-1.5 mb-0",
-      )}
-    >
+    <p className={cn("mb-1 px-0.5 text-xs", onDark ? "text-primary-foreground/75" : "text-muted-foreground")}>
       Переслано от {from}
     </p>
   );
@@ -99,11 +103,13 @@ function ForwardedLabel({ from, mine, bare }: { from: string; mine: boolean; bar
 /** Which rendering style the message kind needs; the branches stay out of the component body. */
 function describeMessage(message: Message) {
   const mine = message.from === "me";
-  const media = message.kind === "image" || message.kind === "video";
+  // Фото с подписью — обычный пузырь: подписи нужна подложка.
+  const media = (message.kind === "image" || message.kind === "video") && !message.caption;
   // Одни эмодзи (до трёх) рисуются крупно и без подложки, как в Telegram.
   const emoji = message.kind === "text" && emojiScale(message.text) !== null;
   const bare = message.kind === "videoNote" || message.kind === "location" || media || emoji;
-  return { mine, media, bare };
+  // Время встаёт в строку с коротким текстом и переходит под длинный.
+  return { mine, media, bare, inline: message.kind === "text" && !bare };
 }
 
 function bubbleClassName(message: Message, mine: boolean, bare: boolean) {
@@ -120,36 +126,49 @@ function bubbleClassName(message: Message, mine: boolean, bare: boolean) {
 /** One message of any kind: text, photo, video, file, voice, video note or location. */
 export function MessageBubble({
   message,
+  status,
   replied,
-  replyAuthor,
-  selecting,
+  peerName,
   selected,
+  actions,
   onOpenMedia,
-}: {
-  message: Message;
-  replied?: Message;
-  replyAuthor: string;
-  selecting: boolean;
-  selected: boolean;
+}: Shown & {
+  replied: Message | undefined;
+  peerName: string;
+  /** null — сообщения сейчас не выбирают. */
+  selected: boolean | null;
+  actions: MessageActions;
   onOpenMedia: (item: MediaItem) => void;
 }) {
-  const { mine, media, bare } = describeMessage(message);
+  const { mine, media, bare, inline } = describeMessage(message);
+  const onDark = !mine && !bare;
 
   return (
     <div
       className={cn(
         // Полная ширина строки: иначе `max-w-[82%]` у пузыря считается от ширины, которую сам текст
         // и задаёт, и сообщение ломается на 3–4 символа.
-        "flex w-full animate-in duration-200 fade-in-0 slide-in-from-bottom-1",
+        "flex w-full",
         mine ? "justify-end" : "justify-start",
       )}
     >
       <div className={bubbleClassName(message, mine, bare)}>
-        {selecting ? <SelectionBadge selected={selected} /> : null}
-        {replied ? <ReplyPreview replied={replied} replyAuthor={replyAuthor} mine={mine} bare={bare} /> : null}
-        {message.forwardedFrom ? <ForwardedLabel from={message.forwardedFrom} mine={mine} bare={bare} /> : null}
-        <MessageContent message={message} mine={mine} onOpenMedia={onOpenMedia} />
-        <MessageMeta message={message} mine={mine} bare={bare} media={media} />
+        {selected === null ? null : <SelectionBadge selected={selected} />}
+        {message.replyTo ? (
+          <ReplyPreview
+            replyTo={message.replyTo}
+            replied={replied}
+            peerName={peerName}
+            onDark={onDark}
+            bare={bare}
+            onJump={actions.jump}
+          />
+        ) : null}
+        {message.forwardedFrom ? <ForwardedLabel from={message.forwardedFrom} onDark={onDark} /> : null}
+        <div className={inline ? "flex flex-wrap items-end justify-end gap-x-2.5" : undefined}>
+          <MessageContent message={message} mine={mine} onOpenMedia={onOpenMedia} onCallBack={actions.callBack} />
+          <MessageMeta message={message} status={status} onDark={onDark} media={media} />
+        </div>
       </div>
     </div>
   );

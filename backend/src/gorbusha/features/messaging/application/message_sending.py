@@ -129,6 +129,7 @@ class MessageSending:
             forwarded_from=incoming.forwarded_from,
             created_at=at,
         )
+        store.touch(row, message)
         store.write_body(message, content.body, self._seal)
         session.add(message)
         row.last_seq, row.last_message_at, row.updated_at = seq, at, at

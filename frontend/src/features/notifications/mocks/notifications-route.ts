@@ -8,7 +8,7 @@ const VAPID_PUBLIC_KEY = "BAdLouQyLdaNb_A2Ke0ok1XP8W-VyRHFo0pQR2d2YGIPSOXrrFGZ0b
 let settings: PushSettings = {
   push_enabled: true,
   vapid_public_key: VAPID_PUBLIC_KEY,
-  preferences: { messages: true, orders: true, support: true, announcements: true },
+  preferences: { messages: true, calls: true, orders: true, support: true, announcements: true },
   subscriptions: [],
 };
 const endpoints = new Map<string, string>();

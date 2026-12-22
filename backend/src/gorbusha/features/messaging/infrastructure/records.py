@@ -73,6 +73,8 @@ class Conversation(ModelBase):
     supplier_phone: Mapped[str] = mapped_column(Text, server_default="")
     pinned_message_id: Mapped[UUID | None] = mapped_column(Uuid)
     last_seq: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    # Счётчик изменений: новое сообщение, правка, реакция и удаление (ADR 0112).
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     last_message_at: Mapped[datetime | None] = moment(nullable=True)
     last_message_kind: Mapped[str | None] = mapped_column(Text)
     last_message_text: Mapped[str] = mapped_column(Text, server_default="")
@@ -100,6 +102,7 @@ class Message(ModelBase):
             "conversation_id", "sender_user_id", "client_id", name="uq_messages_client"
         ),
         Index("ix_messages_conversation_seq", "conversation_id", "seq"),
+        Index("ix_messages_conversation_revision", "conversation_id", "revision"),
         Index("ix_messages_conversation_time", "conversation_id", "created_at"),
         Index("ix_messages_unsealed", "id", postgresql_where=text("sealed_body IS NULL")),
     )
@@ -113,6 +116,8 @@ class Message(ModelBase):
     sender_org_id: Mapped[UUID] = mapped_column(Uuid)
     sender_user_id: Mapped[UUID] = mapped_column(Uuid)
     seq: Mapped[int] = mapped_column(Integer)
+    # Ревизия беседы, в которой сообщение менялось последний раз; 0 — до ADR 0112.
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     client_id: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(Text)
     body: Mapped[dict[str, object]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
@@ -207,6 +212,7 @@ class ConversationRead(ModelBase):
     supplier_org_id: Mapped[UUID] = mapped_column(Uuid)
     org_id: Mapped[UUID] = mapped_column(Uuid)
     last_read_seq: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    last_delivered_seq: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     updated_at: Mapped[datetime] = moment(default_now=True)
 
 

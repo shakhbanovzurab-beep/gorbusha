@@ -1,5 +1,9 @@
 """Fanout of messaging and order facts to the active people of one account."""
 
+from collections.abc import Callable
+from datetime import datetime
+from uuid import UUID
+
 import structlog
 
 from gorbusha.core.db.transactions import Transactions
@@ -15,6 +19,7 @@ from gorbusha.features.notifications.domain.texts import (
     order_status_message,
 )
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -29,35 +34,55 @@ class Fanout:
 
     async def run(self, payload: FanoutPayload) -> int:
         """Enqueue one notification for each active member of the account, skipping exclusions."""
-        async with self._transactions.begin(TenancyScope(), sweep=True) as session:
-            members = await self._ports.get(ACCOUNT_READER).members(
-                session, payload.recipient_org_id
-            )
-        recipients = [
-            member.user_id for member in members if member.user_id != payload.exclude_user_id
-        ]
-        queued = 0
-        for user_id in recipients:
-            async with self._transactions.begin(TenancyScope(user_id)) as session:
-                profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, user_id)
-                locale = None if profile is None else profile.language
-                message = _message(payload, locale)
-                if message is not None:
-                    queued += await self._queue.enqueue_in_session(
-                        session, user_id, message, payload.dedupe_key
-                    )
+        sender = await self._sender(payload.sender_org_id)
+        queued = await self.deliver(
+            payload.recipient_org_id,
+            lambda locale: _message(payload, locale, sender),
+            payload.dedupe_key,
+            exclude=payload.exclude_user_id,
+        )
         log.info(
             "Уведомление разослано участникам аккаунта",
             category=payload.category.value,
-            recipients=len(recipients),
             queued=queued,
         )
         return queued
 
+    async def deliver(
+        self,
+        org_id: UUID,
+        wording: Callable[[str | None], NotificationMessage | None],
+        dedupe_key: str,
+        *,
+        exclude: UUID | None = None,
+        expires_at: datetime | None = None,
+    ) -> int:
+        """Queue the message for each active member, worded in that person's language."""
+        async with self._transactions.begin(TenancyScope(), sweep=True) as session:
+            members = await self._ports.get(ACCOUNT_READER).members(session, org_id)
+        queued = 0
+        for user_id in [item.user_id for item in members if item.user_id != exclude]:
+            async with self._transactions.begin(TenancyScope(user_id)) as session:
+                profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, user_id)
+                message = wording(None if profile is None else profile.language)
+                if message is not None:
+                    queued += await self._queue.enqueue_in_session(
+                        session, user_id, message, dedupe_key, expires_at
+                    )
+        return queued
 
-def _message(payload: FanoutPayload, locale: str | None) -> NotificationMessage | None:
+    async def _sender(self, org_id: UUID | None) -> str:
+        """The company a message came from; empty when it is not known."""
+        if org_id is None:
+            return ""
+        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
+            found = await self._ports.get(PUBLIC_ACCOUNTS).public_accounts(session, (org_id,))
+        return found[org_id].name if org_id in found else ""
+
+
+def _message(payload: FanoutPayload, locale: str | None, sender: str) -> NotificationMessage | None:
     if payload.category is NotificationCategory.MESSAGES:
-        return message_received(locale, payload.target_panel)
+        return message_received(locale, payload.target_panel, payload.conversation_id, sender)
     if payload.category is NotificationCategory.ORDERS:
         return order_status_message(locale, payload.target_panel, payload.status or "updated")
     return None

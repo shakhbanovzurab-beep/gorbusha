@@ -45,6 +45,16 @@ export function safeNotificationPath(value, fallback = "/app/dashboard") {
   return parsed.pathname + parsed.search;
 }
 
+const CALL_ID = /^[0-9a-f-]{36}$/;
+const CALL_PHASES = ["ringing", "missed", "over"];
+
+/** Звонок в push: какой, что с ним и до какого времени он звонит; null — уведомление не о звонке. */
+function parseCall(value) {
+  if (!value || typeof value !== "object" || !CALL_ID.test(value.id) || !CALL_PHASES.includes(value.phase)) return null;
+  const until = Date.parse(value.expires_at);
+  return { id: value.id, phase: value.phase, until: Number.isNaN(until) ? null : until };
+}
+
 export function parsePushPayload(data) {
   if (!data) return null;
   let source;
@@ -69,5 +79,6 @@ export function parsePushPayload(data) {
     url: safeNotificationPath(source.url),
     tag,
     category,
+    call: parseCall(source.call),
   };
 }

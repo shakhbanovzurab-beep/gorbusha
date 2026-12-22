@@ -5,6 +5,7 @@ import uuid
 from collections import deque
 from collections.abc import AsyncIterator, Collection, Mapping
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any, cast
 from uuid import UUID
 
@@ -28,6 +29,7 @@ from gorbusha.features.identity.contracts import (
     AccountProfile,
 )
 from gorbusha.features.notifications.application.delivery import PushDelivery
+from gorbusha.features.notifications.application.delivery_models import PushOptions
 from gorbusha.features.notifications.application.fanout import Fanout
 from gorbusha.features.notifications.application.preferences import (
     NotificationPreferencesService,
@@ -47,6 +49,10 @@ from gorbusha.features.workspaces.contracts import (
     AccountMember,
     AccountMembership,
     AccountReader,
+)
+from gorbusha.features.workspaces.contracts.batches import (
+    PUBLIC_ACCOUNTS,
+    PublicAccountsReader,
 )
 from gorbusha.features.workspaces.domain.accounts import (
     AccountKind,
@@ -105,6 +111,17 @@ class FakeAccounts:
     def __init__(self) -> None:
         self.members_of: dict[UUID, list[UUID]] = {}
         self.account_kinds: dict[UUID, AccountKind] = {}
+        self.names: dict[UUID, str] = {}
+
+    async def public_accounts(
+        self, session: AsyncSession, org_ids: Collection[UUID]
+    ) -> dict[UUID, SimpleNamespace]:
+        del session
+        return {
+            org_id: SimpleNamespace(name=self.names[org_id])
+            for org_id in org_ids
+            if org_id in self.names
+        }
 
     async def members(self, session: AsyncSession, org_id: UUID) -> tuple[AccountMember, ...]:
         del session
@@ -140,8 +157,12 @@ class FakeGateway:
 
     outcomes: deque[PushOutcome] = field(default_factory=deque)
     calls: list[tuple[PushCredentials, str]] = field(default_factory=list)
+    options: list[PushOptions] = field(default_factory=list)
 
-    async def send(self, credentials: PushCredentials, payload: str) -> PushOutcome:
+    async def send(
+        self, credentials: PushCredentials, payload: str, options: PushOptions
+    ) -> PushOutcome:
+        self.options.append(options)
         self.calls.append((credentials, payload))
         if self.outcomes:
             return self.outcomes.popleft()
@@ -180,6 +201,7 @@ async def notifications_bench(
             ACCOUNT_PROFILE_READER.bind(profiles),
             ADMIN_GATE.bind(admin),
             ACCOUNT_READER.bind(cast("AccountReader", accounts)),
+            PUBLIC_ACCOUNTS.bind(cast("PublicAccountsReader", accounts)),
         ]
     )
     gateway = FakeGateway()

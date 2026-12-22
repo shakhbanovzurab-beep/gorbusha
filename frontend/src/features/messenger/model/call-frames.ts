@@ -1,65 +1,57 @@
 import { toast } from "sonner";
 
-import { callRuntime, useCallStore } from "./call";
-import { sendCallFrame } from "./call-transport";
+import { finishCall, passToCall, ring } from "./call";
+import { useCallStore } from "./call-state";
+import { type CallFrame, DEVICE } from "./call-transport";
 
-let ownAccount: string | null = null;
+const REFUSED: Readonly<Record<string, string>> = {
+  call_busy: "Собеседник уже разговаривает",
+  call_taken: "Звонок принят на другом устройстве",
+  call_over: "Звонок уже завершён",
+  conversation_blocked: "Чат заблокирован",
+};
 
-/** Remember which account this page is, so its own relayed signals are ignored. */
-export function setCallAccount(accountId: string | null): void {
-  ownAccount = accountId;
+/** Чем кончился звонок, со стороны этого человека; null — говорить нечего. */
+export function endingText(outcome: unknown, caller: boolean, connected: boolean): string | null {
+  if (connected) return "Звонок завершён";
+  if (outcome === "declined") return caller ? "Звонок отклонён" : null;
+  if (outcome === "missed") return caller ? "Нет ответа" : "Пропущенный звонок";
+  return "Звонок завершён";
 }
 
-/** Apply a signalling frame from the conversation socket; own echoes are ignored. */
-export function handleCallFrame(frame: Record<string, unknown>, accountId: string | null, peerName?: string): void {
-  if (accountId !== null) ownAccount = accountId;
-  if (frame.from === ownAccount) return;
-  const state = useCallStore.getState();
-  const type = String(frame.type);
-  const callId = String(frame.call_id ?? "");
-  if (callId === "") return;
+function onEnd(frame: CallFrame): void {
+  const { status } = useCallStore.getState();
+  const text = endingText(
+    frame.type === "call.decline" ? "declined" : frame.outcome,
+    status === "outgoing",
+    status === "active" || status === "connecting",
+  );
+  finishCall();
+  if (text) toast.info(text);
+}
 
-  if (type === "call.invite") {
-    if (state.status !== "idle") {
-      sendCallFrame({ type: "call.decline", conversation_id: frame.conversation_id, call_id: callId });
-      return;
-    }
-    callRuntime.incoming(String(frame.sdp ?? ""));
-    useCallStore.setState({
-      status: "incoming",
-      callId,
-      conversationId: String(frame.conversation_id ?? ""),
-      peerName: peerName ?? "Собеседник",
-      media: frame.media === "video" ? "video" : "audio",
-      localStream: null,
-      remoteStream: null,
-      muted: false,
-      cameraOn: false,
-      startedAt: null,
-    });
+/** Своё же устройство: сервер рассылает кадры звонка обеим сторонам целиком. */
+function onOwnFrame(frame: CallFrame): void {
+  if (frame.device === DEVICE || useCallStore.getState().status !== "incoming") return;
+  if (frame.type === "call.answer") {
+    finishCall();
+    toast.info(REFUSED.call_taken);
+  } else if (frame.type === "call.decline" || frame.type === "call.end") finishCall();
+}
+
+/** Apply a signalling frame of the account's socket. */
+export function handleCallFrame(frame: CallFrame, ownAccount: string | null): void {
+  const own = ownAccount !== null && frame.from === ownAccount;
+  if (frame.type === "call.invite") {
+    if (!own) ring(frame, String(frame.conversation_id ?? ""), String(frame.from_name || "Собеседник"));
     return;
   }
-
-  if (state.callId !== callId) return;
-
-  if (type === "call.answer") {
-    void callRuntime.answer(String(frame.sdp ?? ""));
-    return;
-  }
-
-  if (type === "call.ice" && typeof frame.candidate === "object" && frame.candidate !== null) {
-    callRuntime.candidate(frame.candidate as RTCIceCandidateInit);
-    return;
-  }
-
-  if (type === "call.decline") {
-    toast.info("Звонок отклонён");
-    callRuntime.finish(false);
-    return;
-  }
-
-  if (type === "call.end") {
-    toast.info(frame.outcome === "missed" ? "Пропущенный звонок" : "Звонок завершён");
-    callRuntime.finish(false);
-  }
+  if (useCallStore.getState().callId !== frame.call_id) return;
+  if (own) onOwnFrame(frame);
+  else if (frame.type === "call.end" || frame.type === "call.decline") onEnd(frame);
+  else if (frame.type === "call.refused") {
+    finishCall();
+    // Встречный вызов не отказ: его приглашение уже пришло или придёт следом и зазвонит само.
+    if (frame.code !== "call_crossed") toast.info(REFUSED[String(frame.code)] ?? "Звонок не состоялся");
+  } else passToCall(frame);
 }

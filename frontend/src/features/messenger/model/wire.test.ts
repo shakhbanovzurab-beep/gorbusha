@@ -28,6 +28,11 @@ const conversation: ConversationRow = {
   pinned_message_ids: ["m-1"],
   pinned: true,
   hidden: false,
+  revision: 9,
+  read_seq: 2,
+  delivered_seq: 4,
+  peer_read_seq: 1,
+  peer_delivered_seq: 3,
 };
 
 const row: MessageRow = {
@@ -40,6 +45,9 @@ const row: MessageRow = {
   kind: "image",
   body: { caption: "Новая партия" },
   read: false,
+  delivered: true,
+  revision: 7,
+  reacted_by: { "u-1": "👍" },
   reply_to: null,
   forwarded_from: null,
   edited_at: null,
@@ -63,6 +71,7 @@ describe("the messaging wire", () => {
     expect(chat.accountId).toBe("a-2");
     expect(chat.lastMessage).toMatchObject({ kind: "text", text: "Есть в наличии?", from: "them" });
     expect([chat.unread, chat.pinned, chat.pinnedMessageIds]).toEqual([2, true, ["m-1"]]);
+    expect([chat.readSeq, chat.peerReadSeq, chat.peerDeliveredSeq, chat.latestRevision]).toEqual([2, 1, 3, 9]);
   });
 
   it("maps a stored file message and the socket's side", () => {
@@ -75,12 +84,14 @@ describe("the messaging wire", () => {
       from: "me",
       reactions: { "👍": 1 },
       myReaction: "👍",
+      caption: "Новая партия",
+      revision: 7,
     });
     const socket = socketMessageOf(
       { ...row, sender: { ...row.sender, account_id: "a-2" } } as unknown as Parameters<typeof socketMessageOf>[0],
-      "a-1",
+      { accountId: "a-1", userId: "u-2" },
     );
-    expect(socket.from).toBe("them");
+    expect([socket.from, socket.myReaction]).toEqual(["them", undefined]);
   });
 
   it("builds a request only after the file is uploaded", () => {
@@ -103,6 +114,6 @@ describe("the messaging wire", () => {
 
   it("keeps the optimistic message on the sender's side", () => {
     const message = optimisticMessage({ kind: "text", text: "Привет" }, "temp", "temp", 10);
-    expect([message.id, message.clientId, message.from, message.read]).toEqual(["temp", "temp", "me", false]);
+    expect([message.id, message.clientId, message.from, message.seq]).toEqual(["temp", "temp", "me", undefined]);
   });
 });

@@ -3,9 +3,9 @@ export type MessageFrom = "me" | "them";
 /** What a message carries; every kind is sent and rendered by the messenger. */
 export type MessageContent =
   | { kind: "text"; text: string }
-  | { kind: "image"; url: string; name: string; uploadId?: string; pending?: File }
-  | { kind: "video"; url: string; name: string; uploadId?: string; pending?: File }
-  | { kind: "document"; url: string; name: string; size: number; uploadId?: string; pending?: File }
+  | { kind: "image"; url: string; name: string; caption?: string; uploadId?: string; pending?: File }
+  | { kind: "video"; url: string; name: string; caption?: string; uploadId?: string; pending?: File }
+  | { kind: "document"; url: string; name: string; size: number; caption?: string; uploadId?: string; pending?: File }
   // `pending` — the bytes of a file or a recording that is already on screen and still
   // uploading: the bubble shows at once, the upload goes on in the background.
   | {
@@ -27,8 +27,8 @@ export type Message = MessageContent & {
   seq?: number;
   from: MessageFrom;
   at: number;
-  /** Outgoing messages start unread (one check) and become read (two checks). */
-  read?: boolean;
+  /** Ревизия беседы, в которой сообщение таким стало: более старая копия его не затирает. */
+  revision?: number;
   /** The recording is on screen and its bytes are still uploading: 0..1. */
   uploading?: boolean;
   uploadProgress?: number;
@@ -55,14 +55,27 @@ export interface Chat {
   unread: number;
   pinned: boolean;
   blocked: boolean;
-  pinnedMessageId?: string | null;
-  /** The ordered pinned messages; the first is the legacy single pin. */
+  /** Закреплённые сообщения по порядку. */
   pinnedMessageIds: string[];
   /** Their loaded copies, so the strip can show them before the history reaches them. */
   pinnedMessages: Message[];
+  /** Непрерывный кусок истории до самого нового сообщения; неотправленные — всегда в конце. */
   messages: Message[];
-  /** The last line before the history of this conversation has loaded. */
+  /** Последнее сообщение беседы: из списка, пока история не загружена, затем из неё. */
   lastMessage?: Message;
+  /** Новейшая страница истории уже в `messages`. До этого там могут лежать только неотправленные. */
+  loaded: boolean;
+  /** Выше загруженного куска есть ещё сообщения. */
+  hasOlder: boolean;
+  /** До какой ревизии применены изменения и какую ревизию вкладка уже видела у сервера. */
+  revision: number;
+  latestRevision: number;
+  /** Докуда прочитал этот аккаунт и докуда получил и прочитал собеседник. */
+  readSeq: number;
+  peerReadSeq: number;
+  peerDeliveredSeq: number;
+  /** Черта «Новые сообщения» стоит после этого номера; null — черты нет. */
+  dividerSeq: number | null;
 }
 
 /** A photo or a video opened in the full-screen viewer. */

@@ -3,10 +3,7 @@ import type { components } from "@/lib/api/generated/schema";
 import type { Chat, Message, MessageContent } from "../domain/types";
 import { waveformFromBody } from "../domain/waveform";
 
-export type ConversationRow = components["schemas"]["ConversationOut"] & {
-  /** New servers send the ordered list; older ones only the first pin. */
-  pinned_message_ids?: string[];
-};
+export type ConversationRow = components["schemas"]["ConversationOut"];
 export type MessageRow = components["schemas"]["ConversationMessageOut"];
 
 /** One message as the socket publishes it; the sender tells which side it is. */
@@ -18,12 +15,13 @@ export interface SocketMessage {
   at: string;
   kind: string;
   body: Record<string, unknown>;
-  read: boolean;
+  revision: number;
   reply_to: string | null;
   forwarded_from: string | null;
   edited_at: string | null;
   reactions: Record<string, number>;
-  my_reaction: string | null;
+  /** Кадр один на обе стороны, поэтому своя реакция ищется по человеку. */
+  reacted_by: Record<string, string>;
   attachments: {
     id: string;
     name: string;
@@ -37,6 +35,8 @@ export interface SocketMessage {
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 const transcriptOf = (body: Record<string, unknown>) =>
   typeof body.transcript === "string" ? body.transcript : undefined;
+const captionOf = (body: Record<string, unknown>) =>
+  typeof body.caption === "string" && body.caption !== "" ? body.caption : undefined;
 const number = (value: unknown, fallback = 0) =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 
@@ -65,11 +65,11 @@ export function contentOf(row: {
         accuracy: row.body.accuracy === undefined ? undefined : number(row.body.accuracy),
       };
     case "image":
-      return { kind: "image", url, name };
+      return { kind: "image", url, name, caption: captionOf(row.body) };
     case "video":
-      return { kind: "video", url, name };
+      return { kind: "video", url, name, caption: captionOf(row.body) };
     case "document":
-      return { kind: "document", url, name, size: attachment?.size_bytes ?? 0 };
+      return { kind: "document", url, name, size: attachment?.size_bytes ?? 0, caption: captionOf(row.body) };
     case "audio":
       return {
         kind: "audio",
@@ -93,15 +93,15 @@ function messageFrom(
     at: string;
     kind: string;
     body: Record<string, unknown>;
-    read: boolean;
+    revision: number;
     reply_to: string | null;
     forwarded_from: string | null;
     edited_at: string | null;
     reactions: Record<string, number>;
-    my_reaction: string | null;
     attachments?: SocketMessage["attachments"];
   },
   from: "me" | "them",
+  myReaction: string | null | undefined,
 ): Message {
   return {
     ...contentOf(row),
@@ -110,24 +110,25 @@ function messageFrom(
     seq: row.seq,
     from,
     at: Date.parse(row.at),
-    read: row.read,
+    revision: row.revision,
     replyTo: row.reply_to ?? undefined,
     forwardedFrom: row.forwarded_from ?? undefined,
     editedAt: row.edited_at ? Date.parse(row.edited_at) : undefined,
     reactions: row.reactions ?? {},
-    myReaction: row.my_reaction ?? undefined,
+    myReaction: myReaction ?? undefined,
     attachmentId: row.attachments?.[0]?.id,
   };
 }
 
 /** A history row, which already knows which side sent it. */
 export function messageOf(row: MessageRow): Message {
-  return messageFrom(row, row.from_me ? "me" : "them");
+  return messageFrom(row, row.from_me ? "me" : "them", row.my_reaction);
 }
 
-/** A socket message; the sender's account is compared with the connected one. */
-export function socketMessageOf(row: SocketMessage, accountId: string | null): Message {
-  return messageFrom(row, row.sender.account_id === accountId ? "me" : "them");
+/** Сообщение из сокета: своё или чужое — по аккаунту, своя реакция — по человеку. */
+export function socketMessageOf(row: SocketMessage, me: { accountId: string | null; userId: string | null }): Message {
+  const from = row.sender.account_id === me.accountId ? "me" : "them";
+  return messageFrom(row, from, me.userId === null ? null : row.reacted_by?.[me.userId]);
 }
 
 /** The one-line preview before the history itself is loaded. */
@@ -137,7 +138,6 @@ export function previewOf(row: NonNullable<ConversationRow["last_message"]>): Me
     seq: row.seq,
     from: (row.from_me ? "me" : "them") as "me" | "them",
     at: Date.parse(row.at),
-    read: true,
   };
   if (row.kind === "location") return { ...base, kind: "location", lat: 0, lon: 0 };
   if (row.kind === "image") return { ...base, kind: "image", url: "", name: row.text };
@@ -160,15 +160,22 @@ export function conversationOf(row: ConversationRow): Chat {
     unread: row.counterpart.unread,
     pinned: row.counterpart.pinned,
     blocked: row.counterpart.blocked,
-    pinnedMessageId: row.pinned_message_id,
-    pinnedMessageIds: row.pinned_message_ids ?? (row.pinned_message_id ? [row.pinned_message_id] : []),
+    pinnedMessageIds: row.pinned_message_ids,
     pinnedMessages: [],
     messages: [],
     lastMessage: row.last_message ? previewOf(row.last_message) : undefined,
+    loaded: false,
+    hasOlder: false,
+    revision: 0,
+    latestRevision: row.revision,
+    readSeq: row.read_seq,
+    peerReadSeq: row.peer_read_seq,
+    peerDeliveredSeq: row.peer_delivered_seq,
+    dividerSeq: null,
   };
 }
 
 /** The optimistic copy shown before the server answers. */
 export function optimisticMessage(content: MessageContent, id: string, clientId: string, at: number): Message {
-  return { ...content, id, clientId, from: "me", at, read: false };
+  return { ...content, id, clientId, from: "me", at };
 }

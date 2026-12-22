@@ -4,7 +4,7 @@ import type { Chat } from "../domain/types";
 import { refreshMediaLink } from "./media-links";
 import type { MessengerState } from "./state";
 
-vi.mock("../api/messaging-api", () => ({
+vi.mock("../api/media-api", () => ({
   attachmentLink: vi.fn(async () => ({ url: "https://s3.test/fresh.webm", expires_at: "2026-12-14T12:00:00Z" })),
 }));
 

@@ -1,4 +1,4 @@
-import { attachmentLink } from "../api/messaging-api";
+import { attachmentLink } from "../api/media-api";
 import type { GetMessenger, SetMessenger } from "./state";
 
 /** Ask for a fresh signed link of a message's file and put it on the message; null if none. */

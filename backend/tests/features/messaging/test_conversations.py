@@ -108,7 +108,7 @@ async def test_reading_empties_the_counter_and_a_foreign_reader_is_refused(
         IncomingMessage("s-1", MessageKind.TEXT, {"text": "Привет"}),
     )
     before = await messaging.conversations.get(store(store_org, store_user), conversation)
-    await messaging.conversations.read(store(store_org, store_user), conversation, sent.seq)
+    await messaging.receipts.read(store(store_org, store_user), conversation, sent.seq)
     after = await messaging.conversations.get(store(store_org, store_user), conversation)
     foreign = store(uuid.uuid4(), store_user)
 

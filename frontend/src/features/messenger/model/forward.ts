@@ -1,40 +1,36 @@
-import { toast } from "sonner";
-
+import type { Message, MessageContent } from "../domain/types";
 import { sendContent } from "./send";
-import type { GetMessenger, SetMessenger } from "./state";
+import { chatOf, type GetMessenger, type SetMessenger } from "./state";
 
-/** Forward what can be re-sent without the other side's bytes: text and a location. */
-export function forwardContent(
+/** Что переслать заново; файл собеседника переслать нечем, пока сервер не умеет копировать вложения. */
+function contentToForward(message: Message): MessageContent | null {
+  if (message.kind === "text") return { kind: "text", text: message.text };
+  if (message.kind === "location") {
+    return { kind: "location", lat: message.lat, lon: message.lon, accuracy: message.accuracy };
+  }
+  return null;
+}
+
+export const canForward = (message: Message) => contentToForward(message) !== null;
+
+/** Переслать, что можно; ответ — сколько сообщений поставлено на отправку. */
+export function forwardMessages(
   set: SetMessenger,
   get: GetMessenger,
   sourceChatId: string,
   ids: string[],
   targetChatId: string,
-): void {
-  const source = get().chats.find((chat) => chat.id === sourceChatId);
-  if (!source) return;
+): number {
+  const source = chatOf(get, sourceChatId);
+  if (!source) return 0;
   const selected = new Set(ids);
-  const originals = source.messages.filter((message) => selected.has(message.id));
   let sent = 0;
-  for (const message of originals) {
-    const forwardedFrom = message.forwardedFrom ?? source.name;
-    if (message.kind === "call") continue;
-    if (message.kind === "text") {
-      sendContent(set, get, targetChatId, { kind: "text", text: message.text }, { forwardedFrom });
-      sent += 1;
-    } else if (message.kind === "location") {
-      sendContent(
-        set,
-        get,
-        targetChatId,
-        { kind: "location", lat: message.lat, lon: message.lon, accuracy: message.accuracy },
-        { forwardedFrom },
-      );
-      sent += 1;
-    } else if (message.uploadId) {
-      sendContent(set, get, targetChatId, message, { forwardedFrom });
-      sent += 1;
-    }
+  for (const message of source.messages) {
+    const content = selected.has(message.id) ? contentToForward(message) : null;
+    if (content === null) continue;
+    const author = message.from === "them" ? source.name : undefined;
+    sendContent(set, get, targetChatId, content, { forwardedFrom: message.forwardedFrom ?? author });
+    sent += 1;
   }
-  if (sent < originals.length) toast.error("Файлы без загрузки переслать нельзя");
+  return sent;
 }

@@ -5,6 +5,7 @@ from typing import Final
 
 from pywebpush import WebPushException, webpush  # type: ignore[import-untyped]
 
+from gorbusha.features.notifications.application.delivery_models import PushOptions
 from gorbusha.features.notifications.domain.delivery import (
     OutcomeKind,
     PushOutcome,
@@ -24,18 +25,21 @@ class WebPushSender:
     survive.
     """
 
-    def __init__(self, private_key: str, subject: str, ttl: int) -> None:
+    def __init__(self, private_key: str, subject: str) -> None:
         self._private_key = private_key
         self._subject = subject
-        self._ttl = ttl
 
-    async def send(self, credentials: PushCredentials, payload: str) -> PushOutcome:
+    async def send(
+        self, credentials: PushCredentials, payload: str, options: PushOptions
+    ) -> PushOutcome:
         """POST the payload with VAPID authentication and classify the answer."""
         if len(payload.encode("utf-8")) > 4096:
             return PushOutcome(OutcomeKind.FAILED, None, "payload")
-        return await asyncio.to_thread(self._send, credentials, payload)
+        return await asyncio.to_thread(self._send, credentials, payload, options)
 
-    def _send(self, credentials: PushCredentials, payload: str) -> PushOutcome:
+    def _send(
+        self, credentials: PushCredentials, payload: str, options: PushOptions
+    ) -> PushOutcome:
         subscription = {
             "endpoint": credentials.endpoint,
             "keys": {"p256dh": credentials.p256dh, "auth": credentials.auth},
@@ -47,7 +51,8 @@ class WebPushSender:
                 vapid_private_key=self._private_key,
                 vapid_claims={"sub": self._subject},
                 timeout=REQUEST_TIMEOUT_SECONDS,
-                ttl=self._ttl,
+                ttl=options.ttl_seconds,
+                headers={"Urgency": options.urgency},
             )
         except WebPushException as error:
             response = getattr(error, "response", None)

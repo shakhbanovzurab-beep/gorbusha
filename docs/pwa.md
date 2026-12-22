@@ -34,12 +34,36 @@ the decision record is [ADR 0107](adr/0107-pwa-and-web-push-notifications.md).
   it hides after install or dismissal (`localStorage` key `gorbusha:pwa-install-dismissed`).
 - **Settings › Notifications** — push status (unsupported, unconfigured, denied, available,
   subscribed, loading and error states), explicit Enable button (the only place
-  `Notification.requestPermission()` is called), Send test, Turn off, four preference switches
-  (`messages`, `orders`, `support`, `announcements`) and the list of registered devices.
+  `Notification.requestPermission()` is called), Send test, Turn off, five preference switches
+  (`messages`, `calls`, `orders`, `support`, `announcements`) and the list of registered devices.
 - **Sign-out** — before ending the session the app removes the browser subscription from the
   server and calls `PushSubscription.unsubscribe()`; the server also drops an endpoint from its
   previous owner when another account registers it, and expired endpoints (HTTP 404/410) are
   disabled on send.
+
+## Calls
+
+A call of the messenger reaches devices with no cabinet open ([ADR 0112](adr/0112-messenger-sync-delivery-and-server-owned-calls.md)).
+The push carries the call's id, phase and the time the ringing stops:
+
+- `ringing` — a card that stays, with «Answer» and «Decline». A cabinet that is open and connected
+  rings itself and the card is not shown.
+- `missed` replaces the card; a ring that arrives late is shown as missed at once.
+- `over` removes the card: the call was answered or declined on another device.
+
+Pressing the card or «Answer» opens the conversation with the ringing call. «Decline» is carried
+out by an open window; without one the cabinet opens and declines.
+
+What platforms allow:
+
+| Platform | A call with the cabinet closed |
+|---|---|
+| Android, desktop Chrome and Edge | Card with buttons and vibration (Android); it stays until answered |
+| iPhone and iPad | Only a cabinet installed on the Home Screen, iOS 16.4 or later. One notification with the system sound: no buttons, no repeated ring, no full-screen call |
+| Firefox, Safari on Mac | A notification; buttons depend on the browser |
+
+A web application cannot ring like a phone (CallKit, full-screen intents); that needs a native
+client. The system may delay a push in battery saving, so a call is also kept in the thread as missed.
 
 ## Configuration
 

@@ -52,6 +52,10 @@
       "title": "Messages",
       "description": "Nouveaux messages des fournisseurs et des magasins."
     },
+    "calls": {
+      "title": "Appels",
+      "description": "Appels entrants et manqués."
+    },
     "orders": {
       "title": "Commandes",
       "description": "Changements de statut des commandes."

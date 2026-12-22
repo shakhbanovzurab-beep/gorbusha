@@ -1,18 +1,16 @@
-"""A person's conversations: open, list, pin, hide, block and read (G4.2)."""
+"""A person's conversations: open, list, pin, hide and block (G4.2)."""
 
-import base64
-import binascii
-from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, and_, case, delete, func, or_, select
+from sqlalchemy import ColumnElement, Select, case, delete, or_, select
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.messaging.application.conversation_facts import (
     ConversationFacts,
+    ConversationPageFacts,
     ListSources,
     conversation_facts,
     find_conversation,
@@ -23,16 +21,20 @@ from gorbusha.features.messaging.application.conversation_models import (
     ConversationQuery,
     Parties,
 )
+from gorbusha.features.messaging.application.conversation_pages import (
+    cursor_of,
+    ordered,
+    position_of,
+)
 from gorbusha.features.messaging.application.conversation_search import matches_conversation
 from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.application.presence import PresenceReader
-from gorbusha.features.messaging.contracts.events import ConversationBlocked, MessageRead
+from gorbusha.features.messaging.contracts.events import ConversationBlocked
 from gorbusha.features.messaging.domain.messages import ConversationKind
 from gorbusha.features.messaging.infrastructure.records import (
     Conversation,
     ConversationBlock,
     ConversationPin,
-    ConversationRead,
 )
 from gorbusha.features.workspaces.contracts import (
     PUBLIC_ACCOUNT_READER,
@@ -54,41 +56,39 @@ class Conversations:
         self._sources = ListSources(presence, parts.ports, parts.seal)
 
     async def list(self, actor: Actor, query: ConversationQuery) -> tuple[ConversationFacts, ...]:
+        """The first page of the account's conversations, as Leo's tools read them."""
+        return (await self.page(actor, query)).items
+
+    async def page(self, actor: Actor, query: ConversationQuery) -> ConversationPageFacts:
         """The account's visible conversations, pinned first, newest message first.
 
         A conversation shows once its first message is sent: opening a chat creates nothing
         either side sees, and a hidden chat comes back with a newer message.
         """
-        after = _cursor(query.cursor)
+        after = position_of(query.cursor)
         term = (query.query or "").strip()
         limit = min(query.limit, MAX_LIMIT)
         async with self._transactions.begin(
             TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
-            statement = self._mine(actor).where(
-                Conversation.last_seq > 0, ~_hidden_exists(actor.org_id)
+            statement = ordered(
+                self._mine(actor).where(Conversation.last_seq > 0, ~_hidden_exists(actor.org_id)),
+                actor.org_id,
+                after,
             )
-            key = func.coalesce(Conversation.last_message_at, Conversation.created_at)
-            if after is not None:
-                at, conversation_id = after
-                statement = statement.where(
-                    or_(key < at, and_(key == at, Conversation.id < conversation_id))
-                )
-            ordered_statement = statement.order_by(key.desc(), Conversation.id.desc())
             if term:
                 # Sealed previews cannot be matched in SQL, so open them and rank here.
                 rows = [
                     row
-                    for row in await session.scalars(ordered_statement)
+                    for row in await session.scalars(statement)
                     if matches_conversation(row, actor.org_id, term, self._sources.seal)
-                ][:limit]
+                ]
             else:
-                rows = list(await session.scalars(ordered_statement.limit(limit + 1)))
-                if len(rows) > limit:
-                    rows = rows[:limit]
-            facts = await conversation_facts(session, rows, actor, self._sources)
-        ordered = sorted(facts, key=lambda item: not item.pinned)
-        return tuple(ordered)
+                rows = list(await session.scalars(statement.limit(limit + 1)))
+            more = len(rows) > limit
+            facts = await conversation_facts(session, rows[:limit], actor, self._sources)
+        cursor = cursor_of(rows[limit - 1], pinned=facts[-1].pinned) if more else None
+        return ConversationPageFacts(facts, cursor)
 
     async def get(self, actor: Actor, conversation_id: UUID) -> ConversationFacts:
         """One conversation of the account; a foreign one is 404."""
@@ -162,6 +162,7 @@ class Conversations:
             if hidden is not None:
                 record.hidden = hidden
                 record.hidden_through_seq = row.last_seq if hidden else 0
+        await self._topics.changed((actor.org_id,), conversation_id)
         return await self.get(actor, conversation_id)
 
     async def block(
@@ -196,40 +197,9 @@ class Conversations:
                         ConversationBlock.org_id == actor.org_id,
                     )
                 )
+            accounts = parties_of(row).accounts
+        await self._topics.changed(accounts, conversation_id)
         return await self.get(actor, conversation_id)
-
-    async def read(self, actor: Actor, conversation_id: UUID, seq: int) -> None:
-        """Mark the conversation read up to `seq`; a receipt goes to the other side."""
-        async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
-            row = await find_conversation(session, actor.org_id, conversation_id)
-            wanted = max(0, min(seq, row.last_seq))
-            record = await session.get(ConversationRead, (conversation_id, actor.user_id))
-            if record is None:
-                record = ConversationRead(
-                    conversation_id=conversation_id,
-                    user_id=actor.user_id,
-                    store_org_id=row.store_org_id,
-                    supplier_org_id=row.supplier_org_id,
-                    org_id=actor.org_id,
-                    last_read_seq=wanted,
-                )
-                session.add(record)
-            elif wanted > record.last_read_seq:
-                record.last_read_seq = wanted
-                record.updated_at = datetime.now(UTC)
-            await self._outbox.add(
-                session,
-                MessageRead(
-                    conversation_id=conversation_id,
-                    store_org_id=row.store_org_id,
-                    supplier_org_id=row.supplier_org_id,
-                    reader_org_id=actor.org_id,
-                    reader_user_id=actor.user_id,
-                    seq=record.last_read_seq,
-                ),
-            )
-            read_seq, parties = record.last_read_seq, parties_of(row)
-        await self._topics.read(parties, conversation_id, actor.user_id, actor.org_id, read_seq)
 
     async def counterparts(self, actor: Actor) -> frozenset[UUID]:
         """The accounts this account talks to, for presence frames."""
@@ -264,14 +234,3 @@ def _hidden_exists(org_id: UUID) -> ColumnElement[bool]:
         )
         .exists()
     )
-
-
-def _cursor(cursor: str | None) -> tuple[datetime, UUID] | None:
-    if not cursor:
-        return None
-    try:
-        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode()
-        at, conversation_id = raw.split("|", 1)
-        return datetime.fromisoformat(at), UUID(conversation_id)
-    except (ValueError, UnicodeDecodeError, binascii.Error) as error:
-        raise AppError("conversation_cursor_invalid", HTTPStatus.UNPROCESSABLE_ENTITY) from error

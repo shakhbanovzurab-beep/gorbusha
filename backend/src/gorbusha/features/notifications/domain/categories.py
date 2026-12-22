@@ -13,6 +13,7 @@ class NotificationCategory(StrEnum):
     """A kind of push notification; the value is also a preference column."""
 
     MESSAGES = "messages"
+    CALLS = "calls"
     ORDERS = "orders"
     SUPPORT = "support"
     ANNOUNCEMENTS = "announcements"
@@ -22,6 +23,7 @@ CATEGORIES: Final = tuple(NotificationCategory)
 CATEGORY_FIELDS: Final[Mapping[NotificationCategory, str]] = MappingProxyType(
     {
         NotificationCategory.MESSAGES: "messages",
+        NotificationCategory.CALLS: "calls",
         NotificationCategory.ORDERS: "orders",
         NotificationCategory.SUPPORT: "support",
         NotificationCategory.ANNOUNCEMENTS: "announcements",
@@ -34,6 +36,7 @@ class NotificationPreferences:
     """A person's switches; a row that does not exist means every switch is on."""
 
     messages: bool = True
+    calls: bool = True
     orders: bool = True
     support: bool = True
     announcements: bool = True

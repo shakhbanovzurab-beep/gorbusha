@@ -1,32 +1,33 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { cn } from "cn";
+import { Loader2 } from "lucide-react";
 
-import { useSearchParams } from "@/lib/navigation";
+import { Button } from "@/components/ui/button";
 
 import { useMessengerStore } from "../model/store";
 import { ChatList } from "./chat-list";
 import { ChatPane } from "./chat-pane";
+import { useChatRoute } from "./use-chat-route";
+import { useKeyboardInset } from "./use-keyboard-inset";
+
+const Placeholder = ({ children }: { children: ReactNode }) => (
+  <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground text-sm">
+    {children}
+  </div>
+);
 
 /** The messenger surface: the conversation list and the open chat, edge to edge. */
 export function MessengerScreen() {
-  const chats = useMessengerStore((state) => state.chats);
-  const activeId = useMessengerStore((state) => state.activeId);
-  const status = useMessengerStore((state) => state.status);
   const init = useMessengerStore((state) => state.init);
-  const ensureConversation = useMessengerStore((state) => state.ensureConversation);
-  const select = useMessengerStore((state) => state.select);
-  const togglePin = useMessengerStore((state) => state.togglePin);
-  const toggleBlock = useMessengerStore((state) => state.toggleBlock);
-  const removeChat = useMessengerStore((state) => state.removeChat);
-  const leave = useMessengerStore((state) => state.leave);
   const seen = useMessengerStore((state) => state.seen);
-  const requested = useSearchParams().get("chat");
-  const [query, setQuery] = useState("");
-  const [mobileOpen, setMobileOpen] = useState(Boolean(requested));
-  const active = chats.find((chat) => chat.id === activeId) ?? chats[0];
+  const { requested, missing, select, close } = useChatRoute();
+  const active = useMessengerStore((state) =>
+    requested ? state.chats.find((chat) => chat.id === requested || chat.accountId === requested) : undefined,
+  );
+  const failed = useMessengerStore((state) => state.status === "error");
+  const root = useRef<HTMLDivElement>(null);
+  useKeyboardInset(root);
 
   useEffect(() => {
     init();
@@ -41,60 +42,51 @@ export function MessengerScreen() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [seen]);
 
-  useEffect(() => {
-    if (status === "ready" && requested) ensureConversation(requested);
-  }, [ensureConversation, requested, status]);
-
-  if (!active) {
-    return (
-      <div
-        data-content-padding="false"
-        className="flex h-[calc(100dvh-3rem)] items-center justify-center p-8 text-center text-muted-foreground text-sm"
-      >
-        {status === "loading" ? "Загружаем сообщения…" : "Нет чатов, чтобы начать переписку"}
-      </div>
+  let pane: ReactNode;
+  if (active) pane = <ChatPane key={active.id} chat={active} onBack={close} />;
+  else if (requested === null) pane = <Placeholder>Выберите чат, чтобы открыть переписку</Placeholder>;
+  else if (missing || failed)
+    pane = (
+      <Placeholder>
+        <p>{missing ? "Такого чата нет" : "Чат не загрузился"}</p>
+        <Button type="button" variant="outline" onClick={close}>
+          К списку чатов
+        </Button>
+      </Placeholder>
     );
-  }
+  else
+    pane = (
+      <Placeholder>
+        <Loader2 className="size-6 animate-spin" role="img" aria-label="Открываем чат…" />
+      </Placeholder>
+    );
 
   return (
-    <>
-      <div data-content-padding="false" className="flex h-[calc(100dvh-3rem)] w-full flex-col">
-        <h1 className="sr-only">Сообщения</h1>
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          <aside
-            className={cn(
-              "w-full shrink-0 flex-col bg-background lg:flex lg:w-80 lg:border-e",
-              mobileOpen ? "hidden" : "flex",
-            )}
-          >
-            <ChatList
-              chats={chats}
-              activeId={activeId}
-              query={query}
-              onQueryChange={setQuery}
-              onSelect={(id) => {
-                select(id);
-                setMobileOpen(true);
-              }}
-              onPin={togglePin}
-              onBlock={toggleBlock}
-              onDelete={removeChat}
-            />
-          </aside>
-
-          <section className={cn("min-w-0 flex-1 flex-col", mobileOpen ? "flex" : "hidden lg:flex")}>
-            <ChatPane
-              key={active.id}
-              chat={active}
-              chats={chats}
-              onBack={() => {
-                setMobileOpen(false);
-                leave();
-              }}
-            />
-          </section>
-        </div>
-      </div>
-    </>
+    <div
+      ref={root}
+      data-content-padding="false"
+      className="flex h-[calc(100dvh-3rem)] w-full touch-manipulation overflow-hidden"
+    >
+      <h1 className="sr-only">Сообщения</h1>
+      <aside
+        aria-label="Чаты"
+        className={cn(
+          "w-full shrink-0 flex-col bg-background lg:flex lg:w-80 lg:border-e xl:w-96",
+          requested === null ? "flex" : "hidden",
+        )}
+      >
+        <ChatList
+          activeId={active?.id ?? ""}
+          onSelect={select}
+          onDeleted={(id) => (id === active?.id ? close() : undefined)}
+        />
+      </aside>
+      <section
+        aria-label="Переписка"
+        className={cn("min-w-0 flex-1 flex-col lg:flex", requested === null ? "hidden" : "flex")}
+      >
+        {pane}
+      </section>
+    </div>
   );
 }

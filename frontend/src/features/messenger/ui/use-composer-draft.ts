@@ -1,50 +1,53 @@
-"use client";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { useEffect, useRef, useState } from "react";
+const SAVE_AFTER_MS = 400;
+const TALLEST = 160;
 
-import type { MessageContent } from "../domain/types";
+/**
+ * The composer's text field: its value, the growing height and emoji insertion. Недописанное сохраняется с
+ * задержкой и при уходе из беседы, поэтому набор не трогает остальной экран.
+ */
+export function useComposerDraft(initial: () => string, onSave: ((text: string) => void) | null) {
+  const [text, setText] = useState(initial);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const save = useEffectEvent((value: string) => onSave?.(value));
+  const flush = useEffectEvent(() => onSave?.(text));
 
-type SendMessage = (content: MessageContent, options?: { onFailed?: () => void }) => void;
-
-/** The composer's text field: its value, the caret, the growing height and emoji insertion. */
-export function useComposerDraft(onSend: SendMessage) {
-  const [text, setText] = useState("");
-  const caret = useRef(0);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
+  const measured = useRef("");
   useEffect(() => {
-    const element = textareaRef.current;
+    const element = field.current;
     if (!element) return;
-    element.style.height = "0px";
-    element.style.height = `${Math.min(element.scrollHeight, 144)}px`;
+    // Сжимать поле, чтобы его измерить, — значит пересчитать раскладку всей ленты: на каждую букву это 35 мс.
+    // Пока текст дописывают и он помещается, высота прежняя.
+    const appended = text.length > measured.current.length && measured.current !== "";
+    measured.current = text;
+    if (appended && element.scrollHeight <= element.clientHeight) return;
+    if (!appended) element.style.height = "0px";
+    element.style.height = `${Math.min(element.scrollHeight, TALLEST)}px`;
   }, [text]);
 
-  const changeText = (value: string, nextCaret: number) => {
-    setText(value);
-    caret.current = nextCaret;
-  };
+  useEffect(() => {
+    const timer = window.setTimeout(() => save(text), SAVE_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [text]);
 
-  const setCaret = (nextCaret: number) => {
-    caret.current = nextCaret;
-  };
-
-  const sendText = () => {
-    const value = text.trim();
-    if (!value) return;
-    onSend({ kind: "text", text: value });
-    setText("");
-    caret.current = 0;
-    textareaRef.current?.focus();
-  };
+  useEffect(() => {
+    const leaving = () => flush();
+    window.addEventListener("pagehide", leaving);
+    return () => {
+      window.removeEventListener("pagehide", leaving);
+      leaving();
+    };
+  }, []);
 
   const insertEmoji = (emoji: string) => {
-    const start = Math.min(caret.current, text.length);
-    const next = `${text.slice(0, start)}${emoji}${text.slice(start)}`;
-    const cursor = start + emoji.length;
-    setText(next);
-    caret.current = cursor;
-    textareaRef.current?.setSelectionRange(cursor, cursor);
+    const element = field.current;
+    const [from, to] = [element?.selectionStart ?? text.length, element?.selectionEnd ?? text.length];
+    setText(`${text.slice(0, from)}${emoji}${text.slice(to)}`);
+    const cursor = from + emoji.length;
+    // Курсор ставится после того, как React запишет новое значение в поле.
+    requestAnimationFrame(() => element?.setSelectionRange(cursor, cursor));
   };
 
-  return { text, textareaRef, sendText, insertEmoji, changeText, setCaret };
+  return { text, setText, field, insertEmoji };
 }

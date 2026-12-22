@@ -25,9 +25,8 @@ from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.facts import (
     MessageFacts,
     MessagePageFacts,
-    MessageScope,
     message_facts,
-    peer_read,
+    message_scope,
 )
 from gorbusha.features.messaging.application.message_files import MessageFiles
 from gorbusha.features.messaging.application.message_marks import MessageMarks
@@ -81,8 +80,9 @@ class Messages:
         async with self._transactions.begin(
             TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
-            await find_conversation(session, actor.org_id, conversation_id)
-            peer = await peer_read(session, conversation_id, actor.org_id)
+            # Ревизия — до сообщений: изменённое между запросами придёт ещё раз, а не потеряется.
+            revision = (await find_conversation(session, actor.org_id, conversation_id)).revision
+            scope = await message_scope(session, conversation_id, actor.org_id, actor.user_id)
             statement = select(Message).where(
                 Message.conversation_id == conversation_id, Message.deleted_at.is_(None)
             )
@@ -93,9 +93,8 @@ class Messages:
                 if page.before_seq is not None:
                     statement = statement.where(Message.seq < page.before_seq)
                 rows, cursor = await store.older(session, statement, limit)
-            scope = MessageScope(actor.org_id, actor.user_id, conversation_id, peer)
             facts = await message_facts(session, self._ports, rows, scope, self._seal)
-        return MessagePageFacts(await self._files.linked(actor, facts), cursor)
+        return MessagePageFacts(await self._files.linked(actor, facts), cursor, revision)
 
     async def send(
         self, actor: Actor, conversation_id: UUID, incoming: IncomingMessage
@@ -128,7 +127,7 @@ class Messages:
     ) -> MessageFacts:
         """Change the text of the author's own message within the hour."""
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
-            row = await find_conversation(session, actor.org_id, conversation_id)
+            row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
             message = await store.live_message(session, conversation_id, message_id)
             if message.sender_user_id != actor.user_id:
                 raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
@@ -139,6 +138,7 @@ class Messages:
                 raise AppError("message_body_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
             store.write_body(message, {"text": text}, self._seal)
             message.edited_at = at
+            store.touch(row, message)
             if message.seq == row.last_seq:
                 store.write_preview(row, text, self._seal)
             facts = await store.fact_of(session, self._ports, self._seal, actor, message)
@@ -155,6 +155,7 @@ class Messages:
         if not wanted:
             raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
         pinned: tuple[UUID, ...] | None = None
+        revision = 0
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
             row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
             removed = list(
@@ -166,13 +167,14 @@ class Messages:
                         Message.id.in_(wanted),
                         Message.deleted_at.is_(None),
                     )
-                    .values(deleted_at=datetime.now(UTC))
+                    .values(deleted_at=datetime.now(UTC), revision=row.revision + 1)
                     .returning(Message.id)
                 )
             )
             if single and not removed:
                 raise AppError("message_not_found", HTTPStatus.NOT_FOUND)
             if removed:
+                revision = store.touch(row)
                 await session.execute(
                     delete(MessageAttachment).where(MessageAttachment.message_id.in_(removed))
                 )
@@ -185,7 +187,7 @@ class Messages:
         if pinned is not None:
             await self._topics.pinned(parties, conversation_id, pinned)
         if removed:
-            await self._topics.deleted(parties, conversation_id, removed)
+            await self._topics.deleted(parties, conversation_id, removed, revision)
 
     async def react(
         self, actor: Actor, conversation_id: UUID, message_id: UUID, emoji: str

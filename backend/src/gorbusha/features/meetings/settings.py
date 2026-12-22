@@ -36,6 +36,9 @@ class LiveKitSettings(SettingsSection):
     livekit_api_url: HttpUrl | None = None
     livekit_api_key: str | None = None
     livekit_api_secret: SecretStr | None = None
+    # Публичное имя TURN этого LiveKit (turn.gorbusha.tech) для звонков мессенджера один на один
+    # (ADR 0112). Пусто — TURN нет: звонок соберётся только там, где браузеры видят друг друга.
+    livekit_turn_host: str | None = Field(default=None, max_length=253, pattern=r"^[a-z0-9.-]+$")
 
     @property
     def configured(self) -> bool:

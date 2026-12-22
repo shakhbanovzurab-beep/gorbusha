@@ -63,9 +63,10 @@ export function useNavigationCounts(panel: Panel): { counts: NavigationCounts; r
   const conversations = useQuery({
     queryKey: ["nav", "conversations", panel],
     meta: liveDomains("messages"),
-    queryFn: listConversations,
+    queryFn: () => listConversations(),
     enabled: !admin,
-    refetchInterval: 15_000,
+    // Новое сообщение перечитывает счётчик само (messenger/model/global-calls.ts); опрос — на случай обрыва.
+    refetchInterval: 60_000,
     ...LIVE,
   });
   const mail = useQuery({

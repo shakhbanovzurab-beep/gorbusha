@@ -1,165 +1,127 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Lock } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 
-import type { Chat, MediaItem, Message, MessageContent } from "../domain/types";
+import type { Chat, MediaItem } from "../domain/types";
+import { canForward } from "../model/forward";
 import { useMessengerStore } from "../model/store";
 import { ChatHeader } from "./chat-header";
 import { Composer } from "./composer";
-import { EditMessageDialog } from "./edit-message-dialog";
+import { DeleteMessagesDialog } from "./delete-messages-dialog";
+import { DropZone } from "./drop-zone";
 import { ForwardDialog } from "./forward-dialog";
 import { MediaViewer } from "./media-viewer";
+import { canDeleteMessage } from "./message-actions";
 import { MessageList } from "./message-list";
 import { PinnedBar } from "./pinned-bar";
 import { SelectionBar } from "./selection-bar";
-import { useMessageActions } from "./use-message-actions";
+import { usePane } from "./use-pane";
+import { usePendingFiles } from "./use-pending-files";
 
-/** One open conversation: header, pinned message, messages, composer and all message dialogs. */
-export function ChatPane({ chat, chats, onBack }: { chat: Chat; chats: Chat[]; onBack: () => void }) {
+function BlockedBar({ onUnblock }: { onUnblock: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-background px-4 py-3">
+      <p className="flex items-center gap-2 text-muted-foreground text-sm">
+        <Lock className="size-4" aria-hidden="true" />
+        Чат заблокирован
+      </p>
+      <Button type="button" variant="outline" size="sm" onClick={onUnblock}>
+        Разблокировать
+      </Button>
+    </div>
+  );
+}
+
+/** One open conversation: header, pinned messages, messages, composer and all message dialogs. */
+export function ChatPane({ chat, onBack }: { chat: Chat; onBack: () => void }) {
   const send = useMessengerStore((state) => state.send);
   const pinMessage = useMessengerStore((state) => state.pinMessage);
-  const focusMessage = useMessengerStore((state) => state.focusMessage);
   const loadPinned = useMessengerStore((state) => state.loadPinned);
   const editMessage = useMessengerStore((state) => state.editMessage);
-  const deleteMessages = useMessengerStore((state) => state.deleteMessages);
-  const forwardMessages = useMessengerStore((state) => state.forwardMessages);
   const toggleBlock = useMessengerStore((state) => state.toggleBlock);
-
   const [media, setMedia] = useState<MediaItem | null>(null);
-  const [reply, setReply] = useState<Message | null>(null);
-  const [editing, setEditing] = useState<Message | null>(null);
-  const [forwarding, setForwarding] = useState<Message[] | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
-  const [focus, setFocus] = useState<{ chatId: string; id: string; nonce: number } | null>(null);
+  const pane = usePane(chat);
+  const files = usePendingFiles();
+  const { mode, selectedIds } = pane;
 
   const pinnedKey = chat.pinnedMessageIds.join("|");
   useEffect(() => {
     if (pinnedKey) loadPinned(chat.id);
   }, [chat.id, pinnedKey, loadPinned]);
-  const pinnedMessages = chat.pinnedMessages;
-  const jumpTo = async (message: Message) => {
-    setFocus({ chatId: chat.id, id: message.id, nonce: Date.now() });
-    try {
-      await focusMessage(chat.id, message);
-    } catch {
-      setFocus(null);
-      toast.error("Не удалось открыть закреплённое сообщение");
-    }
-  };
 
-  const sendMessage = (content: MessageContent, options?: { onFailed?: () => void }) => {
-    send(chat.id, content, { ...(reply ? { replyTo: reply.id } : {}), ...options });
-    setReply(null);
-  };
-
-  const toggleSelected = (id: string) =>
-    setSelectedIds((current) => {
-      if (!current) return current;
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
-  const actions = useMessageActions(chat.id, {
-    setReply,
-    setEditing,
-    setSelectedIds,
-    setForwarding: (message) => setForwarding([message]),
-  });
-
-  const selectedMessages = selectedIds ? chat.messages.filter((message) => selectedIds.has(message.id)) : [];
-  const forwardTargets = chats.filter((target) => target.id !== chat.id);
-
-  const deleteSelected = () => {
-    if (!selectedIds?.size) return;
-    deleteMessages(chat.id, [...selectedIds]);
-    setSelectedIds(null);
-    toast.success("Сообщения удалены");
-  };
+  let bottom: ReactNode;
+  if (selectedIds) {
+    const selected = chat.messages.filter((message) => selectedIds.has(message.id));
+    bottom = (
+      <SelectionBar
+        count={selected.length}
+        onCancel={pane.clearSelection}
+        onForward={selected.some(canForward) ? () => pane.setForwarding(selected) : null}
+        onDelete={
+          selected.length > 0 && selected.every(canDeleteMessage)
+            ? () => pane.askDelete(selected.map((message) => message.id))
+            : null
+        }
+      />
+    );
+  } else if (chat.blocked) bottom = <BlockedBar onUnblock={() => toggleBlock(chat.id)} />;
+  else {
+    const editing = mode.kind === "edit" ? mode.message : null;
+    bottom = (
+      <Composer
+        // Изменение — отдельное поле: недописанное сообщение возвращается, когда оно закончено.
+        key={editing?.id ?? "write"}
+        chat={chat}
+        editing={editing}
+        replyTo={mode.kind === "reply" ? mode.message : null}
+        files={files}
+        onCancel={pane.write}
+        onSend={(content) => {
+          send(chat.id, content, mode.kind === "reply" ? { replyTo: mode.message.id } : undefined);
+          pane.write();
+        }}
+        onSaveEdit={(text) => {
+          if (editing) editMessage(chat.id, editing.id, text);
+          pane.write();
+        }}
+        onEditLast={pane.editLast}
+      />
+    );
+  }
 
   return (
-    <>
+    <DropZone enabled={!chat.blocked && selectedIds === null && mode.kind !== "edit"} onFiles={files.add}>
       <ChatHeader chat={chat} onBack={onBack} />
-      {pinnedMessages.length > 0 ? (
+      {chat.pinnedMessages.length > 0 ? (
         <PinnedBar
-          messages={pinnedMessages}
-          onJump={(message) => void jumpTo(message)}
+          messages={chat.pinnedMessages}
+          onJump={(message) => void pane.jump(message.id)}
           onUnpin={(messageId) => pinMessage(chat.id, messageId)}
         />
       ) : null}
       <MessageList
+        handle={pane.list}
         chat={chat}
-        actions={actions}
-        pinnedIds={chat.pinnedMessageIds}
-        focusId={focus?.chatId === chat.id ? focus.id : null}
-        focusNonce={focus?.nonce}
-        onFocusDone={() => setFocus(null)}
+        actions={pane.actions}
+        highlightedId={pane.highlightedId}
         selectedIds={selectedIds}
-        onToggleSelect={toggleSelected}
         onOpenMedia={setMedia}
       />
-
-      {selectedIds ? (
-        <SelectionBar
-          count={selectedIds.size}
-          onCancel={() => setSelectedIds(null)}
-          onForward={() => {
-            if (selectedMessages.length) setForwarding(selectedMessages);
-          }}
-          onDelete={deleteSelected}
-        />
-      ) : chat.blocked ? (
-        <div className="border-t bg-background p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-muted/30 px-4 py-2.5">
-            <p className="flex items-center gap-2 text-muted-foreground text-sm">
-              <Lock className="size-4" aria-hidden="true" />
-              Чат заблокирован
-            </p>
-            <Button type="button" variant="outline" size="sm" onClick={() => toggleBlock(chat.id)}>
-              Разблокировать
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <Composer key={chat.id} chat={chat} replyTo={reply} onCancelReply={() => setReply(null)} onSend={sendMessage} />
-      )}
-
+      {bottom}
       <MediaViewer media={media} onClose={() => setMedia(null)} />
-      <EditMessageDialog
-        message={editing}
-        onOpenChange={(open) => (open ? undefined : setEditing(null))}
-        onSave={(text) => {
-          if (editing) {
-            editMessage(chat.id, editing.id, text);
-            toast.success("Сообщение изменено");
-          }
-          setEditing(null);
-        }}
+      <DeleteMessagesDialog
+        count={pane.deleting.length}
+        onCancel={() => pane.askDelete([])}
+        onConfirm={pane.confirmDelete}
       />
       <ForwardDialog
-        messages={forwarding}
-        chats={forwardTargets}
-        onClose={() => setForwarding(null)}
-        onForward={(targetId) => {
-          if (forwarding?.length) {
-            forwardMessages(
-              chat.id,
-              forwarding.map((message) => message.id),
-              targetId,
-            );
-            const target = chats.find((item) => item.id === targetId);
-            toast.success(`Переслано в «${target?.name ?? "чат"}»`);
-          }
-          setForwarding(null);
-          setSelectedIds(null);
-        }}
+        messages={pane.forwarding}
+        exceptChatId={chat.id}
+        onClose={() => pane.setForwarding(null)}
+        onForward={pane.forwardTo}
       />
-    </>
+    </DropZone>
   );
 }

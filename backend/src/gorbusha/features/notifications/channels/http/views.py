@@ -20,9 +20,10 @@ DEDUPE_MAX = 128
 
 
 class PushPreferencesOut(BaseModel):
-    """The four notification switches; a person starts with every switch on."""
+    """The notification switches; a person starts with every switch on."""
 
     messages: bool
+    calls: bool
     orders: bool
     support: bool
     announcements: bool
@@ -34,6 +35,7 @@ class PushPreferencesPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     messages: bool | None = None
+    calls: bool | None = None
     orders: bool | None = None
     support: bool | None = None
     announcements: bool | None = None
@@ -113,6 +115,7 @@ def preferences_out(preferences: NotificationPreferences) -> PushPreferencesOut:
     """The contract's shape of the switches."""
     return PushPreferencesOut(
         messages=preferences.messages,
+        calls=preferences.calls,
         orders=preferences.orders,
         support=preferences.support,
         announcements=preferences.announcements,

@@ -5,7 +5,7 @@ import type { MessengerState } from "./state";
 import { transcribe } from "./transcripts";
 import { contentOf } from "./wire";
 
-vi.mock("../api/messaging-api", () => ({
+vi.mock("../api/media-api", () => ({
   transcribeMessage: vi.fn(async () => ({ text: "Привет, это голосовое.", language: "ru" })),
 }));
 

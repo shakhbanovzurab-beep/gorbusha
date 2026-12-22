@@ -1,4 +1,4 @@
-import type { Chat, Message } from "../domain/types";
+import type { Message } from "../domain/types";
 
 const dayKey = (value: number | Date) => {
   const date = new Date(value);
@@ -13,6 +13,8 @@ const yesterdayKey = () => {
 const CLOCK = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
 const LIST_DATE = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit" });
 const DAY_DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" });
+
+const MEGABYTES = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
 
 export const clock = (at: number) => CLOCK.format(new Date(at));
 
@@ -36,28 +38,48 @@ export const duration = (seconds: number) => {
 };
 
 export const fileSize = (bytes: number) => {
-  if (bytes < 1024) return `${bytes} Б`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} КБ`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+  if (bytes < 1024) return `${bytes} Б`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} КБ`;
+  return `${MEGABYTES.format(bytes / (1024 * 1024))} МБ`;
 };
 
-/** One-line preview for the chat list. */
-export const previewOf = (message: Message | undefined) => {
-  if (!message) return "Нет сообщений";
-  const own = message.from === "me" ? "Вы: " : "";
-  if (message.kind === "text") return `${own}${message.text}`;
-  if (message.kind === "image") return `${own}Фото`;
-  if (message.kind === "video") return `${own}Видео`;
-  if (message.kind === "document") return `${own}Документ`;
-  if (message.kind === "audio") return `${own}Голосовое сообщение`;
-  if (message.kind === "videoNote") return `${own}Видеосообщение`;
-  if (message.kind === "call") {
-    const media = message.media === "video" ? "видеозвонок" : "аудиозвонок";
-    if (message.status === "missed") return `${own}Пропущенный ${media}`;
-    if (message.status === "declined") return `${own}Звонок отклонён`;
-    return `${own}${media.charAt(0).toUpperCase()}${media.slice(1)}`;
-  }
-  return `${own}Геопозиция`;
+const callName = (media: "audio" | "video") => (media === "video" ? "видеозвонок" : "аудиозвонок");
+
+/** Строка о звонке: пропущенным его видит тот, кому звонили, а звонивший — вызов без ответа. */
+export function callLabel(call: Extract<Message, { kind: "call" }>): string {
+  const outgoing = call.from === "me";
+  if (call.status === "missed") return outgoing ? "Вызов без ответа" : `Пропущенный ${callName(call.media)}`;
+  if (call.status === "declined") return "Звонок отклонён";
+  return `${outgoing ? "Исходящий" : "Входящий"} ${callName(call.media)}`;
+}
+
+const KIND_NAMES = {
+  image: "Фото",
+  video: "Видео",
+  document: "Документ",
+  audio: "Голосовое сообщение",
+  videoNote: "Видеосообщение",
+  location: "Геопозиция",
+} as const;
+
+/** A message in one line: the chat list, a quote, a pin. */
+export function previewOf(message: Message): string {
+  if (message.kind === "text") return message.text;
+  if (message.kind === "call") return callLabel(message);
+  if (message.kind === "document") return message.caption ? message.caption : message.name;
+  const caption = "caption" in message ? message.caption : undefined;
+  return caption ? `${KIND_NAMES[message.kind]}: ${caption}` : KIND_NAMES[message.kind];
+}
+
+// Мессенджер написан только по-русски; форма слова «сообщение» по правилам русского языка (2 сообщения, 11 сообщений).
+const RUSSIAN_PLURAL = new Intl.PluralRules("ru");
+const MESSAGE_FORMS: Readonly<Record<Intl.LDMLPluralRule, string>> = {
+  zero: "сообщений",
+  one: "сообщение",
+  two: "сообщения",
+  few: "сообщения",
+  many: "сообщений",
+  other: "сообщения",
 };
 
-export const lastMessageOf = (chat: Chat) => chat.messages.at(-1) ?? chat.lastMessage;
+export const messagesWord = (count: number) => MESSAGE_FORMS[RUSSIAN_PLURAL.select(count)];

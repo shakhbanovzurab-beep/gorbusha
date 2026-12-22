@@ -221,8 +221,8 @@ async def test_a_blocked_conversation_cannot_be_called(ws_bench: WsBench) -> Non
                 }
             )
         )
-        error = await until(store, "error")
+        refused = await until(store, "call.refused")
     finally:
         await store.close()
 
-    assert error["code"] == "conversation_blocked"
+    assert refused["code"] == "conversation_blocked"

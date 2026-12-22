@@ -3,6 +3,7 @@
 import json
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Final
 from urllib.parse import unquote, urlsplit
 
@@ -16,6 +17,7 @@ MAX_TAG_LENGTH: Final = 128
 MAX_DEDUPE_LENGTH: Final = 128
 MAX_PAYLOAD_BYTES: Final = 3500
 TAG_FORM: Final = re.compile(r"^[A-Za-z0-9._:-]{0,128}$")
+CALL_TAG: Final = re.compile(r"^call:(?P<id>[0-9a-f-]{36}):(?P<phase>ringing|missed|over)$")
 DEDUPE_FORM: Final = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 CONTROL: Final = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 PATHS: Final = ("/app", "/store", "/admin")
@@ -42,15 +44,27 @@ class NotificationMessage:
             raise NotificationRuleError("push_tag_invalid")
         return NotificationMessage(title, body, url, self.category, tag)
 
-    def payload(self) -> str:
-        """The JSON carried by Web Push; bounded to fit the browser's payload limit."""
-        data = {
+    def payload(self, expires_at: datetime | None = None) -> str:
+        """The JSON carried by Web Push; bounded to fit the browser's payload limit.
+
+        A call's tag is `call:{id}:{phase}`. The device gets the phase as its own field and a
+        tag without it, so the phases of one call replace each other's card.
+        """
+        data: dict[str, object] = {
             "title": self.title,
             "body": self.body,
             "url": self.url,
             "category": self.category.value,
             "tag": self.tag,
         }
+        call = CALL_TAG.fullmatch(self.tag)
+        if self.category is NotificationCategory.CALLS and call is not None:
+            data["tag"] = f"call:{call['id']}"
+            data["call"] = {
+                "id": call["id"],
+                "phase": call["phase"],
+                "expires_at": None if expires_at is None else expires_at.isoformat(),
+            }
         encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         if len(encoded.encode("utf-8")) > MAX_PAYLOAD_BYTES:
             raise NotificationRuleError("push_payload_too_large")

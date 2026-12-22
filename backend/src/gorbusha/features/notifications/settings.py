@@ -19,7 +19,6 @@ from gorbusha.core.config.gate import GateViolation
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.sections import SettingsSection
 
-PUSH_TTL_SECONDS: Final = 86_400
 P256_PUBLIC_BYTES: Final = 65
 P256_PRIVATE_BYTES: Final = 32
 VAPID_SUBJECT_MAX: Final = 256

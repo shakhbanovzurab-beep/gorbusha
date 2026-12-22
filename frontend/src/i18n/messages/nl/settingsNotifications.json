@@ -52,6 +52,10 @@
       "title": "Berichten",
       "description": "Nieuwe berichten van leveranciers en winkels."
     },
+    "calls": {
+      "title": "Oproepen",
+      "description": "Inkomende en gemiste oproepen."
+    },
     "orders": {
       "title": "Bestellingen",
       "description": "Wijzigingen in de status van bestellingen."

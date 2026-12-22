@@ -17,9 +17,15 @@ from gorbusha.core.tasks.errors import TaskQueueUnavailableError
 from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.core.tasks.sender import TaskSender
+from gorbusha.features.notifications.application.call_push import CallPush
 from gorbusha.features.notifications.application.delivery import PushDelivery
 from gorbusha.features.notifications.application.fanout import Fanout
-from gorbusha.features.notifications.application.payloads import FanoutPayload, SendPushPayload
+from gorbusha.features.notifications.application.payloads import (
+    CallPushPayload,
+    FanoutPayload,
+    SendPushPayload,
+)
+from gorbusha.features.notifications.application.tasks import CALL_PUSH
 
 log = structlog.stdlib.get_logger(__name__)
 SWEEP_PUSH: Final = TaskDeclaration(
@@ -57,24 +63,24 @@ PERIODIC_JOBS: Final = (PeriodicJob(PURGE_PUSH, every=timedelta(days=1)),)
 
 
 def task_handlers(
-    delivery: PushDelivery, fanout: Fanout, sender: TaskSender
+    delivery: PushDelivery, fanout: Fanout, calls: CallPush, sender: TaskSender
 ) -> tuple[TaskHandler[Any], ...]:
-    """Bind the sweep, send, fanout and purge handlers to the process."""
+    """Bind the sweep, send, fanout, call and purge handlers to the process."""
 
     async def sweep(_payload: ScopedTaskPayload) -> None:
-        for claimed in await delivery.claim():
-            payload = SendPushPayload(user_id=claimed.user_id, delivery_id=claimed.delivery_id)
-            try:
-                await sender.send(SEND_PUSH, payload)
-            except TaskQueueUnavailableError:
-                log.warning("Отправка push не поставлена: очередь недоступна")
-                return
+        await hand_over(delivery, sender)
 
     async def send(payload: SendPushPayload) -> None:
         await delivery.send(payload.delivery_id, payload.scope())
 
     async def fanout_notification(payload: FanoutPayload) -> None:
-        await fanout.run(payload)
+        # Обход раз в 2 секунды — страховка: только что поставленное уходит сразу.
+        if await fanout.run(payload):
+            await hand_over(delivery, sender)
+
+    async def call(payload: CallPushPayload) -> None:
+        if await calls.run(payload):
+            await hand_over(delivery, sender)
 
     async def purge(_payload: ScopedTaskPayload) -> None:
         await delivery.purge()
@@ -83,5 +89,17 @@ def task_handlers(
         TaskHandler(SWEEP_PUSH, sweep),
         TaskHandler(SEND_PUSH, send),
         TaskHandler(FANOUT_PUSH, fanout_notification),
+        TaskHandler(CALL_PUSH, call),
         TaskHandler(PURGE_PUSH, purge),
     )
+
+
+async def hand_over(delivery: PushDelivery, sender: TaskSender) -> None:
+    """Queue a send task for every due delivery; what does not fit waits for the next sweep."""
+    for claimed in await delivery.claim():
+        payload = SendPushPayload(user_id=claimed.user_id, delivery_id=claimed.delivery_id)
+        try:
+            await sender.send(SEND_PUSH, payload)
+        except TaskQueueUnavailableError:
+            log.warning("Отправка push не поставлена: очередь недоступна")
+            return

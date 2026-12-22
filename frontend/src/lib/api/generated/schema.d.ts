@@ -3627,6 +3627,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/conversations/{conversation_id}/messages/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Message Changes
+         * @description New, edited, reacted-to and deleted messages after a revision.
+         */
+        get: operations["list_message_changes_v1_conversations__conversation_id__messages_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/calls/ice-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ice Servers
+         * @description STUN and TURN for the next call; empty when the platform runs no relay.
+         */
+        get: operations["ice_servers_v1_calls_ice_servers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/conversations/{conversation_id}/messages": {
         parameters: {
             query?: never;
@@ -11106,6 +11146,10 @@ export interface components {
             };
             /** Read */
             read: boolean;
+            /** Delivered */
+            delivered: boolean;
+            /** Revision */
+            revision: number;
             /** Reply To */
             reply_to: string | null;
             /** Forwarded From */
@@ -11118,6 +11162,10 @@ export interface components {
             };
             /** My Reaction */
             my_reaction: string | null;
+            /** Reacted By */
+            reacted_by: {
+                [key: string]: string;
+            };
             /** Attachments */
             attachments: components["schemas"]["ConversationAttachmentOut"][];
         };
@@ -11140,6 +11188,16 @@ export interface components {
             pinned: boolean;
             /** Hidden */
             hidden: boolean;
+            /** Revision */
+            revision: number;
+            /** Read Seq */
+            read_seq: number;
+            /** Delivered Seq */
+            delivered_seq: number;
+            /** Peer Read Seq */
+            peer_read_seq: number;
+            /** Peer Delivered Seq */
+            peer_delivered_seq: number;
         };
         /** ConversationPageOut */
         ConversationPageOut: {
@@ -12866,6 +12924,28 @@ export interface components {
          * @enum {string}
          */
         HistoryRole: "user" | "assistant" | "server";
+        /**
+         * IceServerOut
+         * @description One entry of `RTCConfiguration.iceServers`.
+         */
+        IceServerOut: {
+            /** Urls */
+            urls: string[];
+            /** Username */
+            username?: string | null;
+            /** Credential */
+            credential?: string | null;
+        };
+        /**
+         * IceServersOut
+         * @description The relay's servers and how long their credential opens new allocations.
+         */
+        IceServersOut: {
+            /** Ice Servers */
+            ice_servers: components["schemas"]["IceServerOut"][];
+            /** Expires In */
+            expires_in: number;
+        };
         /**
          * ImageArtifactOut
          * @description A picture Leo drew for the operator (AG-D10), read from `/v1/admin/agent/images/{ref}`.
@@ -15423,6 +15503,26 @@ export interface components {
             body: string;
         };
         /**
+         * MessageChangesOut
+         * @description Messages to add or replace and messages to remove, in the order of the changes.
+         */
+        MessageChangesOut: {
+            /** Items */
+            items: components["schemas"]["ConversationMessageOut"][];
+            /** Deleted */
+            deleted: string[];
+            /**
+             * Revision
+             * @description Ask for the changes after this revision next.
+             */
+            revision: number;
+            /**
+             * More
+             * @description Another page is waiting after `revision`.
+             */
+            more: boolean;
+        };
+        /**
          * MessageCreateIn
          * @description One send; a repeated `client_id` makes the retry harmless.
          */
@@ -15511,6 +15611,8 @@ export interface components {
             items: components["schemas"]["ConversationMessageOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Revision */
+            revision: number;
         };
         /**
          * Messenger
@@ -15648,7 +15750,7 @@ export interface components {
          * @description A kind of push notification; the value is also a preference column.
          * @enum {string}
          */
-        NotificationCategory: "messages" | "orders" | "support" | "announcements";
+        NotificationCategory: "messages" | "calls" | "orders" | "support" | "announcements";
         /**
          * NumberValue
          * @description A field value: a number.
@@ -17280,11 +17382,13 @@ export interface components {
         };
         /**
          * PushPreferencesOut
-         * @description The four notification switches; a person starts with every switch on.
+         * @description The notification switches; a person starts with every switch on.
          */
         PushPreferencesOut: {
             /** Messages */
             messages: boolean;
+            /** Calls */
+            calls: boolean;
             /** Orders */
             orders: boolean;
             /** Support */
@@ -17299,6 +17403,8 @@ export interface components {
         PushPreferencesPatch: {
             /** Messages */
             messages?: boolean | null;
+            /** Calls */
+            calls?: boolean | null;
             /** Orders */
             orders?: boolean | null;
             /** Support */
@@ -29593,6 +29699,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_message_changes_v1_conversations__conversation_id__messages_changes_get: {
+        parameters: {
+            query: {
+                after_revision: number;
+                limit?: number;
+            };
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageChangesOut"];
+                };
+            };
+            /** @description Error. The body is the error envelope; see `ErrorResponse`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ice_servers_v1_calls_ice_servers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Portal-Role"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IceServersOut"];
                 };
             };
             /** @description Error. The body is the error envelope; see `ErrorResponse`. */

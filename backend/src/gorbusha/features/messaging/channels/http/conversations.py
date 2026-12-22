@@ -12,6 +12,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversation_models import Actor, ConversationQuery
 from gorbusha.features.messaging.application.conversations import Conversations
+from gorbusha.features.messaging.application.receipts import Receipts
 from gorbusha.features.messaging.channels.http.access import MessagingAccess, require_member
 from gorbusha.features.messaging.channels.http.out import ConversationOut, conversation_out
 
@@ -66,8 +67,10 @@ def build_conversations_router(
         cursor: Annotated[str | None, Query(max_length=256)] = None,
     ) -> ConversationPageOut:
         """The account's conversations, pinned first and newest message first."""
-        facts = await conversations.list(_actor(access), ConversationQuery(q, limit, cursor))
-        return ConversationPageOut(items=[conversation_out(item) for item in facts])
+        page = await conversations.page(_actor(access), ConversationQuery(q, limit, cursor))
+        return ConversationPageOut(
+            items=[conversation_out(item) for item in page.items], next_cursor=page.next_cursor
+        )
 
     @router.post("", status_code=HTTPStatus.CREATED)
     async def create_conversation(
@@ -105,7 +108,10 @@ def build_conversations_router(
 
 
 def build_conversation_state_router(
-    conversations: Conversations, transactions: Transactions, ports: PortDirectory
+    conversations: Conversations,
+    receipts: Receipts,
+    transactions: Transactions,
+    ports: PortDirectory,
 ) -> APIRouter:
     """Read receipts and blocks of one conversation."""
     router = APIRouter(prefix="/v1/conversations", tags=["messaging"])
@@ -118,7 +124,7 @@ def build_conversation_state_router(
         body: ReadIn,
     ) -> Response:
         """Mark the conversation read up to a sequence number."""
-        await conversations.read(_actor(access), conversation_id, body.seq)
+        await receipts.read(_actor(access), conversation_id, body.seq)
         return Response(status_code=HTTPStatus.NO_CONTENT)
 
     @router.post("/{conversation_id}/block")

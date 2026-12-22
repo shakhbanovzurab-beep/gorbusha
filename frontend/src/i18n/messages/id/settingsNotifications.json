@@ -52,6 +52,10 @@
       "title": "Pesan",
       "description": "Pesan baru dari pemasok dan toko."
     },
+    "calls": {
+      "title": "Panggilan",
+      "description": "Panggilan masuk dan tak terjawab."
+    },
     "orders": {
       "title": "Pesanan",
       "description": "Perubahan status pesanan."

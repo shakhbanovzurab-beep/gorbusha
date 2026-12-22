@@ -22,9 +22,10 @@ export function MessageReactions({
           type="button"
           onClick={() => onReact(message, emoji)}
           className={cn(
-            "flex h-6 items-center gap-1 rounded-full border bg-background px-1.5 text-xs shadow-xs transition-colors hover:bg-muted",
+            "flex h-7 items-center gap-1 rounded-full border bg-background px-2 text-xs shadow-xs transition-colors hover:bg-muted",
             message.myReaction === emoji && "border-primary/40 bg-primary/10",
           )}
+          aria-pressed={message.myReaction === emoji}
           aria-label={`Реакция ${emoji}: ${count}`}
         >
           {emoji}

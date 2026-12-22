@@ -1,19 +1,66 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { cn } from "cn";
 import { Pause, Play } from "lucide-react";
 
+import { nextRate, usePlaybackRate } from "../model/playback";
 import { duration } from "./format";
+import { UploadRing } from "./upload-ring";
 import { useMediaPlayback } from "./use-media-playback";
 import { useVoiceBars } from "./use-voice-bars";
 
-/** A Telegram-like player: play/pause, a waveform to seek, and the remaining time. */
+const RATE = new Intl.NumberFormat("ru-RU");
+
+/** Дорожка голоса. Настоящий ползунок лежит поверх неё: перемотка работает пальцем, мышью и с клавиатуры. */
+function VoiceTrack({
+  bars,
+  at,
+  length,
+  onDark,
+  onSeek,
+}: {
+  bars: number[];
+  at: number;
+  length: number;
+  onDark: boolean;
+  onSeek: (second: number) => void;
+}) {
+  const progress = length > 0 ? Math.min(1, at / length) : 0;
+  return (
+    <span className="relative flex h-8 min-w-0 flex-1 items-end gap-0.5 rounded-md py-1 focus-within:ring-2 focus-within:ring-ring">
+      {bars.map((height, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className={cn(
+            "w-0.5 rounded-full",
+            onDark ? "bg-primary-foreground" : "bg-foreground",
+            index / bars.length < progress ? "opacity-100" : "opacity-40",
+          )}
+          style={{ height: `${height}%`, minHeight: 2 }}
+        />
+      ))}
+      <input
+        type="range"
+        min={0}
+        max={Math.max(length, 0.1)}
+        step={0.1}
+        value={Math.min(at, length)}
+        onChange={(event) => onSeek(Number(event.target.value))}
+        aria-label="Перемотка"
+        aria-valuetext={`${duration(at)} из ${duration(length)}`}
+        className="absolute inset-0 size-full cursor-pointer touch-none opacity-0"
+      />
+    </span>
+  );
+}
+
+/** A Telegram-like player: play/pause, a waveform to seek, the remaining time and the speed. */
 export function AudioPlayer({
   url,
   seconds,
   onDark,
-  uploading = false,
-  uploadProgress = 0,
+  uploadProgress = null,
   messageId,
   waveform,
 }: {
@@ -22,129 +69,56 @@ export function AudioPlayer({
   url: string;
   seconds: number;
   onDark: boolean;
-  uploading?: boolean;
-  uploadProgress?: number;
+  /** Доля отправленных байтов; null — запись уже на сервере. */
+  uploadProgress?: number | null;
 }) {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [current, setCurrent] = useState(0);
-  // Фактическая длительность из метаданных может уточнить известную длительность записи.
-  const [loaded, setLoaded] = useState(0);
+  const audio = useRef<HTMLAudioElement>(null);
+  const { playing, at, length, toggle, seek, events } = useMediaPlayback(audio, seconds, messageId);
   const bars = useVoiceBars(waveform, messageId, url);
-  const length = Number.isFinite(loaded) && loaded > 0 ? loaded : seconds;
-  const progress = length > 0 ? Math.min(1, current / length) : 0;
-
-  const playback = useMediaPlayback(audioRef, messageId);
-  const toggle = () => void playback();
-
-  const seek = (event: React.MouseEvent<HTMLSpanElement>) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    audio.currentTime = ratio * length;
-    setCurrent(audio.currentTime);
-  };
+  const rate = usePlaybackRate((state) => state.rate);
+  const started = playing || at > 0;
 
   return (
     <div className="flex min-w-56 items-center gap-2.5">
-      {uploading ? (
-        <UploadRing progress={uploadProgress} onDark={onDark} />
-      ) : (
+      {uploadProgress === null ? (
         <button
           type="button"
           onClick={toggle}
+          aria-label={playing ? "Пауза" : "Воспроизвести"}
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
+            "flex size-10 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             onDark ? "bg-primary-foreground text-primary" : "bg-foreground text-background",
           )}
-          aria-label={playing ? "Пауза" : "Воспроизвести"}
         >
-          {playing ? <Pause className="size-4" /> : <Play className="size-4 ps-0.5" />}
+          {playing ? (
+            <Pause className="size-4" aria-hidden="true" />
+          ) : (
+            <Play className="size-4 ps-0.5" aria-hidden="true" />
+          )}
         </button>
+      ) : (
+        <UploadRing progress={uploadProgress} label="Загрузка голосового сообщения" className="size-10" />
       )}
-
-      <span className="flex h-8 flex-1 cursor-pointer items-end gap-0.5 py-1" onClick={seek} aria-hidden="true">
-        {bars.map((height, index) => {
-          const passed = index / bars.length <= progress;
-          return (
-            <span
-              key={index}
-              className={cn(
-                "w-0.5 rounded-full",
-                onDark ? "bg-primary-foreground" : "bg-foreground",
-                passed ? "opacity-100" : "opacity-40",
-              )}
-              style={{ height: `${height}%`, minHeight: 2 }}
-            />
-          );
-        })}
+      <VoiceTrack bars={bars} at={at} length={length} onDark={onDark} onSeek={seek} />
+      <span className="flex w-9 shrink-0 flex-col items-center gap-0.5 text-xs tabular-nums">
+        <span className={onDark ? "text-primary-foreground/80" : "text-muted-foreground"}>
+          {duration(started ? length - at : length)}
+        </span>
+        {started ? (
+          <button
+            type="button"
+            onClick={nextRate}
+            aria-label={`Скорость: ${RATE.format(rate)}. Изменить`}
+            className={cn(
+              "min-h-6 w-full rounded-full font-medium text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              onDark ? "bg-primary-foreground/15 hover:bg-primary-foreground/25" : "bg-muted hover:bg-muted/70",
+            )}
+          >
+            {RATE.format(rate)}×
+          </button>
+        ) : null}
       </span>
-
-      <span
-        className={cn("shrink-0 text-xs tabular-nums", onDark ? "text-primary-foreground/80" : "text-muted-foreground")}
-      >
-        {uploading
-          ? `Загрузка ${Math.round(uploadProgress * 100)}%`
-          : duration(playing ? Math.max(0, length - current) : length)}
-      </span>
-
-      <audio
-        ref={audioRef}
-        src={url}
-        preload="metadata"
-        onLoadedMetadata={(event) => setLoaded(event.currentTarget.duration)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => {
-          setPlaying(false);
-          setCurrent(0);
-        }}
-        onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
-        className="hidden"
-      />
+      <audio ref={audio} src={url} preload="metadata" className="hidden" {...events} />
     </div>
-  );
-}
-
-/** The play button's place while the recording uploads: a ring that fills with the sent bytes. */
-function UploadRing({ progress, onDark }: { progress: number; onDark: boolean }) {
-  const size = 36;
-  const radius = 15;
-  const circumference = 2 * Math.PI * radius;
-  return (
-    <span
-      className="relative flex size-9 shrink-0 items-center justify-center"
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(progress * 100)}
-      aria-label="Загрузка голосового сообщения"
-    >
-      <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          className={onDark ? "text-primary-foreground/25" : "text-muted-foreground/30"}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - progress)}
-          className={onDark ? "text-primary-foreground" : "text-foreground"}
-        />
-      </svg>
-      <span className="font-medium text-[10px] tabular-nums">{Math.round(progress * 100)}</span>
-    </span>
   );
 }

@@ -14,15 +14,15 @@ from gorbusha.features.messaging.application.conversation_facts import (
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.facts import (
     MessageFacts,
-    MessageScope,
     message_facts,
-    peer_read,
+    message_scope,
 )
 from gorbusha.features.messaging.application.message_files import MessageFiles
 from gorbusha.features.messaging.application.message_store import (
     fact_of,
     live_message,
     pinned_ids,
+    touch,
 )
 from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.infrastructure.records import (
@@ -52,7 +52,7 @@ class MessageMarks:
         if not 1 <= len(chosen) <= 32:
             raise AppError("reaction_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         async with self._transactions.begin(TenancyScope(actor.user_id, actor.org_id)) as session:
-            row = await find_conversation(session, actor.org_id, conversation_id)
+            row = await find_conversation(session, actor.org_id, conversation_id, lock=True)
             message = await live_message(session, conversation_id, message_id)
             record = await session.get(MessageReaction, (message_id, actor.user_id))
             if record is not None and record.emoji == chosen:
@@ -71,6 +71,7 @@ class MessageMarks:
                         emoji=chosen,
                     )
                 )
+            touch(row, message)
             await session.flush()
             facts = await fact_of(session, self._ports, self._seal, actor, message)
             parties = parties_of(row)
@@ -123,7 +124,7 @@ class MessageMarks:
             TenancyScope(actor.user_id, actor.org_id), read_only=True
         ) as session:
             await find_conversation(session, actor.org_id, conversation_id)
-            peer = await peer_read(session, conversation_id, actor.org_id)
+            scope = await message_scope(session, conversation_id, actor.org_id, actor.user_id)
             rows = list(
                 await session.scalars(
                     select(Message)
@@ -135,11 +136,5 @@ class MessageMarks:
                     .order_by(MessagePin.position, MessagePin.created_at, Message.id)
                 )
             )
-            facts = await message_facts(
-                session,
-                self._ports,
-                rows,
-                MessageScope(actor.org_id, actor.user_id, conversation_id, peer),
-                self._seal,
-            )
+            facts = await message_facts(session, self._ports, rows, scope, self._seal)
         return await self._files.linked(actor, facts)

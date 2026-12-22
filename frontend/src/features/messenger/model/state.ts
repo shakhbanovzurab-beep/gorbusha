@@ -5,30 +5,37 @@ export type MessengerStatus = "idle" | "loading" | "ready" | "error";
 export interface SendOptions {
   replyTo?: string;
   forwardedFrom?: string;
-  /** The send did not go through: the composer keeps what could not be sent. */
-  onFailed?: () => void;
 }
 
 export interface MessengerState {
   chats: Chat[];
+  /** Курсор следующей страницы списка бесед; null — загружены все. */
+  nextCursor: string | null;
   activeId: string;
   status: MessengerStatus;
   role: "store" | "supplier" | null;
   connected: boolean;
   accountId: string | null;
+  userId: string | null;
   /** Until when the other side shows as typing, by chat; a stale entry is ignored. */
   typingUntil: Record<string, number>;
+  /** Недописанный текст по беседам. */
+  drafts: Record<string, string>;
   init: () => void;
-  ensureConversation: (requested: string) => void;
-  select: (id: string) => void;
+  loadMoreChats: () => void;
+  /** Открыть беседу из адреса; ответ — её id, null — такой беседы нет. */
+  open: (requested: string) => Promise<string | null>;
+  /** Перечитать историю, которая не загрузилась. */
+  reload: (chatId: string) => void;
   send: (chatId: string, content: MessageContent, options?: SendOptions) => void;
   /** Send a failed message again with the same client id, so a late success is not doubled. */
   retry: (chatId: string, clientId: string) => void;
-  /** Drop a failed message the person no longer wants to send. */
+  /** Отменить отправку: неотправленного сообщения больше нет. */
   discard: (chatId: string, clientId: string) => void;
-  /** Read older messages above the loaded ones; false when the beginning is reached. */
-  loadOlder: (chatId: string) => Promise<boolean>;
+  /** Read the page of older messages above the loaded ones. */
+  loadOlder: (chatId: string) => Promise<void>;
   typing: (chatId: string) => void;
+  setDraft: (chatId: string, text: string) => void;
   /** The person left the open chat (the list is on screen): new messages there stay unread. */
   leave: () => void;
   /** The open chat is on screen again: read it up to its newest message. */
@@ -39,12 +46,13 @@ export interface MessengerState {
   refreshMedia: (chatId: string, messageId: string) => Promise<string | null>;
   react: (chatId: string, messageId: string, emoji: string) => void;
   pinMessage: (chatId: string, messageId: string) => void;
-  focusMessage: (chatId: string, message: Message) => Promise<void>;
+  /** Загрузить историю до этого сообщения; false — его в беседе нет. */
+  reach: (chatId: string, messageId: string) => Promise<boolean>;
   loadPinned: (chatId: string) => void;
   editMessage: (chatId: string, messageId: string, text: string) => void;
-  deleteMessage: (chatId: string, messageId: string) => void;
   deleteMessages: (chatId: string, ids: string[]) => void;
-  forwardMessages: (sourceChatId: string, ids: string[], targetChatId: string) => void;
+  /** Сколько сообщений из выбранных удалось поставить на отправку. */
+  forwardMessages: (sourceChatId: string, ids: string[], targetChatId: string) => number;
   togglePin: (id: string) => void;
   toggleBlock: (id: string) => void;
   removeChat: (id: string) => void;
@@ -57,6 +65,8 @@ export type SetMessenger = (
 
 export type GetMessenger = () => MessengerState;
 
-export type ChatWithUnread = Chat;
+export const chatOf = (get: GetMessenger, chatId: string): Chat | undefined =>
+  get().chats.find((chat) => chat.id === chatId);
 
-export type StoredMessage = Message;
+export const messageIn = (chat: Chat | undefined, messageId: string): Message | undefined =>
+  chat?.messages.find((item) => item.id === messageId);
