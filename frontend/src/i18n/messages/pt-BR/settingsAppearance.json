@@ -50,6 +50,13 @@
       "description": "Fonte da interface"
     }
   },
+  "phoneBar": {
+    "title": "Barra inferior no celular",
+    "description": "Seções sempre à mão no celular; o menu abre as demais. Toque em um lugar para escolher a seção. Uma seção que já está na barra troca de lugar.",
+    "slot": "Lugar {position, number}: {section}",
+    "add": "Adicionar",
+    "remove": "Remover da barra"
+  },
   "streamer": {
     "title": "Modo streamer",
     "description": "Desfoca números e gráficos na tela enquanto você transmite, grava ou compartilha a tela. Os valores ficam ocultos só visualmente; o acesso não é restringido.",

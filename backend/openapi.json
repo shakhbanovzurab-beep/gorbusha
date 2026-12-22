@@ -41660,6 +41660,20 @@
         "title": "AdminSafetyRule",
         "description": "One rule of the layer; a disabled rule is kept and not sent."
       },
+      "AdminSection": {
+        "type": "string",
+        "enum": [
+          "dashboard",
+          "users",
+          "plans",
+          "ai-models",
+          "livekit",
+          "support",
+          "complaints"
+        ],
+        "title": "AdminSection",
+        "description": "The sections of the admin panel."
+      },
       "AdminSession": {
         "properties": {
           "id": {
@@ -42494,6 +42508,9 @@
           "diff_markers": {
             "$ref": "#/components/schemas/DiffMarkers"
           },
+          "phone_tabs": {
+            "$ref": "#/components/schemas/PhoneTabsOut"
+          },
           "revision": {
             "type": "integer",
             "minimum": 0.0,
@@ -42524,6 +42541,7 @@
           "dark",
           "streamer_mode",
           "diff_markers",
+          "phone_tabs",
           "revision",
           "updated_at"
         ],
@@ -42624,6 +42642,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/DiffMarkers"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone_tabs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhoneTabsPatch"
               },
               {
                 "type": "null"
@@ -60040,6 +60068,101 @@
         "title": "PersonOwner",
         "description": "A field of a person's boards."
       },
+      "PhoneTabsOut": {
+        "properties": {
+          "supplier": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierSection"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Supplier"
+          },
+          "store": {
+            "items": {
+              "$ref": "#/components/schemas/StoreSection"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Store"
+          },
+          "admin": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSection"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Admin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier",
+          "store",
+          "admin"
+        ],
+        "title": "PhoneTabsOut",
+        "description": "The sections in the phone's bottom bar of each panel, in the order shown."
+      },
+      "PhoneTabsPatch": {
+        "properties": {
+          "supplier": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SupplierSection"
+                },
+                "type": "array",
+                "maxItems": 5,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StoreSection"
+                },
+                "type": "array",
+                "maxItems": 5,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store"
+          },
+          "admin": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AdminSection"
+                },
+                "type": "array",
+                "maxItems": 5,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PhoneTabsPatch",
+        "description": "The panels whose bottom bar to replace, each with one to five different sections."
+      },
       "PlaceExistingBody": {
         "properties": {
           "sticker_id": {
@@ -67780,6 +67903,26 @@
         "title": "StoreRecentOrderOut",
         "description": "The newest purchase order the panel shows."
       },
+      "StoreSection": {
+        "type": "string",
+        "enum": [
+          "dashboard",
+          "products",
+          "orders",
+          "my-products",
+          "sales",
+          "suppliers",
+          "messages",
+          "meetings",
+          "mail",
+          "calendar",
+          "kanban",
+          "whiteboards",
+          "file-manager"
+        ],
+        "title": "StoreSection",
+        "description": "The sections of the store's cabinet."
+      },
       "StoreView": {
         "properties": {
           "profile": {
@@ -68859,6 +69002,24 @@
           "name"
         ],
         "title": "SupplierRefOut"
+      },
+      "SupplierSection": {
+        "type": "string",
+        "enum": [
+          "dashboard",
+          "products",
+          "stores",
+          "orders",
+          "messages",
+          "meetings",
+          "mail",
+          "calendar",
+          "kanban",
+          "whiteboards",
+          "file-manager"
+        ],
+        "title": "SupplierSection",
+        "description": "The sections of the supplier's cabinet."
       },
       "SupplierStatOut": {
         "properties": {

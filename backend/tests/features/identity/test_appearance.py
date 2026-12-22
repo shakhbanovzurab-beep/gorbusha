@@ -27,7 +27,7 @@ def settings_of(body: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in body.items() if key not in {"revision", "updated_at"}}
 
 
-DEFAULTS = {
+DEFAULTS: dict[str, Any] = {
     "interface_font_size": 14,
     "code_font_size": 12,
     "reduced_motion": "system",
@@ -37,6 +37,11 @@ DEFAULTS = {
     "dark": {"palette": "default", "accent": "palette", "font": "geist"},
     "streamer_mode": False,
     "diff_markers": "color",
+    "phone_tabs": {
+        "supplier": ["dashboard", "products", "stores", "orders", "messages"],
+        "store": ["dashboard", "products", "orders", "sales", "messages"],
+        "admin": ["dashboard", "users", "ai-models", "support", "complaints"],
+    },
 }
 
 
@@ -87,6 +92,10 @@ async def test_a_value_outside_the_contract_is_refused_and_changes_nothing(
         {"dark": {"palette": "neon"}},
         {"light": {"shade": "grey"}},
         {"wallpaper": "cats"},
+        {"phone_tabs": {"store": []}},
+        {"phone_tabs": {"store": ["dashboard", "products", "orders", "sales", "mail", "kanban"]}},
+        {"phone_tabs": {"supplier": ["suppliers"]}},
+        {"phone_tabs": {"courier": ["dashboard"]}},
     ]
     async with account_bench(db.transactions, valkey, redis_cache) as bench:
         headers = await signed_in(bench, "strict@example.com")
@@ -115,6 +124,28 @@ async def test_each_person_sees_only_their_own_settings(
 
     assert settings_of(annas) == DEFAULTS | {"streamer_mode": True}
     assert settings_of(boriss) == DEFAULTS | {"code_font_size": 18}
+
+
+async def test_a_bottom_bar_is_kept_in_the_order_chosen_and_others_stay(
+    db: DatabaseAccess, run_slot: RunSlot, valkey: Redis, redis_cache: Redis
+) -> None:
+    del run_slot
+    chosen = ["sales", "my-products", "dashboard"]
+    async with account_bench(db.transactions, valkey, redis_cache) as bench:
+        headers = await signed_in(bench, "bar@example.com")
+        changed = await bench.http.patch(
+            PATH, headers=headers, json={"phone_tabs": {"store": chosen}}
+        )
+        repeated = await bench.http.patch(
+            PATH, headers=headers, json={"phone_tabs": {"store": ["sales", "sales"]}}
+        )
+        reread = (await bench.http.get(PATH, headers=headers)).json()
+
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["phone_tabs"] == DEFAULTS["phone_tabs"] | {"store": chosen}
+    assert repeated.status_code == 422
+    assert repeated.json()["error"]["code"] == "phone_tabs_malformed"
+    assert reread == changed.json()
 
 
 async def test_restoring_the_defaults_moves_the_revision_forward(

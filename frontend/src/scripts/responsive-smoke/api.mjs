@@ -32,6 +32,11 @@ const overridesFor = (role, theme) => ({
     dark: LOOK,
     streamer_mode: false,
     diff_markers: "color",
+    phone_tabs: {
+      supplier: ["dashboard", "products", "stores", "orders", "messages"],
+      store: ["dashboard", "products", "orders", "sales", "messages"],
+      admin: ["dashboard", "users", "ai-models", "support", "complaints"],
+    },
   }),
   SaleOut: (index) => ({ channel: "telegram", status: saleStatus(index) }),
   OrderOut: (index) => ({ status: orderStatus(index), source: "cabinet", payment: "pending" }),

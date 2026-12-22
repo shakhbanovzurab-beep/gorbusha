@@ -12,6 +12,7 @@ from typing import Final
 from uuid import UUID
 
 from sqlalchemy import (
+    ARRAY,
     BigInteger,
     Boolean,
     CheckConstraint,
@@ -40,11 +41,32 @@ from gorbusha.features.identity.domain.appearance import (
     ReducedMotion,
     ThemeMode,
 )
+from gorbusha.features.identity.domain.phone_tabs import (
+    ADMIN_TABS,
+    PHONE_TABS_MAX,
+    PHONE_TABS_MIN,
+    STORE_TABS,
+    SUPPLIER_TABS,
+    AdminSection,
+    StoreSection,
+    SupplierSection,
+)
 
 
 def listed(values: Iterable[StrEnum]) -> str:
     """The SQL list of a closed set: `'a', 'b'`."""
     return ", ".join(f"'{value.value}'" for value in values)
+
+
+def bar_check(column: str, sections: Iterable[StrEnum]) -> str:
+    """The SQL rule of one bottom bar: known sections only, within the bar's length."""
+    known = f"{column} <@ ARRAY[{listed(sections)}]::text[]"
+    return f"{known} AND cardinality({column}) BETWEEN {PHONE_TABS_MIN} AND {PHONE_TABS_MAX}"
+
+
+def bar_default(sections: Iterable[StrEnum]) -> str:
+    """The array literal of a bottom bar nobody has changed."""
+    return "{" + ",".join(section.value for section in sections) + "}"
 
 
 # Ограничения таблицы: их же создаёт миграция, тест сверяет модель со схемой.
@@ -63,6 +85,9 @@ APPEARANCE_CHECKS: Final[tuple[tuple[str, str], ...]] = (
     ("dark_accent_known", f"dark_accent IN ({listed(Accent)})"),
     ("light_font_known", f"light_font IN ({listed(Font)})"),
     ("dark_font_known", f"dark_font IN ({listed(Font)})"),
+    ("supplier_phone_tabs_known", bar_check("supplier_phone_tabs", SupplierSection)),
+    ("store_phone_tabs_known", bar_check("store_phone_tabs", StoreSection)),
+    ("admin_phone_tabs_known", bar_check("admin_phone_tabs", AdminSection)),
     ("revision_positive", "revision > 0"),
 )
 
@@ -91,6 +116,15 @@ class UserAppearance(ModelBase):
     dark_font: Mapped[str] = mapped_column(Text, server_default=Font.GEIST.value)
     streamer_mode: Mapped[bool] = mapped_column(Boolean, server_default=false())
     diff_markers: Mapped[str] = mapped_column(Text, server_default=DiffMarkers.COLOR.value)
+    supplier_phone_tabs: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=bar_default(SUPPLIER_TABS)
+    )
+    store_phone_tabs: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=bar_default(STORE_TABS)
+    )
+    admin_phone_tabs: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=bar_default(ADMIN_TABS)
+    )
     revision: Mapped[int] = mapped_column(BigInteger)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

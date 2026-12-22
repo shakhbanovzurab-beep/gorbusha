@@ -22,6 +22,13 @@ from gorbusha.features.identity.domain.appearance import (
     ThemeMode,
     changed,
 )
+from gorbusha.features.identity.domain.phone_tabs import (
+    PHONE_TABS_MAX,
+    AdminSection,
+    PhoneTabs,
+    StoreSection,
+    SupplierSection,
+)
 
 looks = st.fixed_dictionaries(
     {},
@@ -29,6 +36,19 @@ looks = st.fixed_dictionaries(
         "palette": st.sampled_from(Palette),
         "accent": st.sampled_from(Accent),
         "font": st.sampled_from(Font),
+    },
+)
+tabs = st.fixed_dictionaries(
+    {},
+    optional={
+        panel: st.lists(
+            st.sampled_from(sections), min_size=1, max_size=PHONE_TABS_MAX, unique=True
+        ).map(tuple)
+        for panel, sections in (
+            ("supplier", SupplierSection),
+            ("store", StoreSection),
+            ("admin", AdminSection),
+        )
     },
 )
 changes = st.fixed_dictionaries(
@@ -43,6 +63,7 @@ changes = st.fixed_dictionaries(
         "dark": looks,
         "streamer_mode": st.booleans(),
         "diff_markers": st.sampled_from(DiffMarkers),
+        "phone_tabs": tabs,
     },
 )
 
@@ -66,7 +87,7 @@ def test_a_change_sets_what_it_names_and_keeps_the_rest(named: AppearanceChanges
     after = changed(before, named)
 
     for field, value in named.items():
-        if field in {"light", "dark"}:
+        if field in {"light", "dark", "phone_tabs"}:
             continue
         assert getattr(after, field) == value
     themes = (
@@ -77,6 +98,9 @@ def test_a_change_sets_what_it_names_and_keeps_the_rest(named: AppearanceChanges
         assert new.palette == look_changes.get("palette", old.palette)
         assert new.accent == look_changes.get("accent", old.accent)
         assert new.font == look_changes.get("font", old.font)
+    bars = named.get("phone_tabs", {})
+    for panel in ("supplier", "store", "admin"):
+        assert getattr(after.phone_tabs, panel) == bars.get(panel, getattr(PhoneTabs(), panel))
     if "interface_font_size" not in named:
         assert after.interface_font_size == 16
     if "streamer_mode" not in named:
@@ -97,9 +121,12 @@ def test_applying_a_change_twice_is_the_same_as_once(named: AppearanceChanges) -
         ({"interface_font_size": INTERFACE_FONT_MAX + 1}, "interface_font_size_out_of_range"),
         ({"code_font_size": CODE_FONT_MIN - 1}, "code_font_size_out_of_range"),
         ({"code_font_size": CODE_FONT_MAX + 1}, "code_font_size_out_of_range"),
+        ({"phone_tabs": {"store": ()}}, "phone_tabs_malformed"),
+        ({"phone_tabs": {"supplier": tuple(SupplierSection)[:6]}}, "phone_tabs_malformed"),
+        ({"phone_tabs": {"admin": (AdminSection.USERS,) * 2}}, "phone_tabs_malformed"),
     ],
 )
-def test_a_size_outside_its_range_is_refused(named: AppearanceChanges, code: str) -> None:
+def test_a_value_that_breaks_its_rule_is_refused(named: AppearanceChanges, code: str) -> None:
     with pytest.raises(AppearanceRuleError) as refused:
         changed(Appearance(), named)
 

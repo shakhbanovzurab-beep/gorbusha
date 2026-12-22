@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 
 import { cn } from "cn";
 import {
@@ -79,7 +79,7 @@ const HIDDEN_SECTIONS: Record<Panel, SettingsSection[]> = {
  * Account и Privacy — данные identity, уже загруженные с сессией; разделы на предпочтениях ждут их,
  * остальные загружают своё сами.
  */
-function SectionBody({ section }: { section: SettingsSection }) {
+function SectionBody({ section, phoneBar }: { section: SettingsSection; phoneBar: ReactNode }) {
   const me = useMe();
   const panel = usePanel();
   if (section === "notifications") {
@@ -94,7 +94,7 @@ function SectionBody({ section }: { section: SettingsSection }) {
     if (section === "account") return <AccountSection me={me} />;
     return <PrivacySection me={me} />;
   }
-  if (section === "appearance") return <AppearanceSection />;
+  if (section === "appearance") return <AppearanceSection>{phoneBar}</AppearanceSection>;
   if (section === "billing") return <BillingSection />;
   if (section === "connectors") return <ConnectorsSection />;
   if (section === "tools") return <ToolsSection />;
@@ -113,8 +113,11 @@ function LeoSettingsBody() {
   );
 }
 
-/** Settings in one dialog, like Claude's: sections at the start, the chosen one beside them. Changes save at once. */
-export function SettingsDialog() {
+/**
+ * Settings in one dialog, like Claude's: sections at the start, the chosen one beside them. Changes save at once.
+ * `phoneBar` edits the phone's bottom bar: the shell passes it in, because it owns the navigation.
+ */
+export function SettingsDialog({ phoneBar }: { phoneBar: ReactNode }) {
   const t = useTranslations("settings");
   const { section, open, close } = useSettingsDialog();
   const panel = usePanel();
@@ -163,7 +166,7 @@ export function SettingsDialog() {
             <DialogDescription className="sr-only">{t("dialog.autosave")}</DialogDescription>
           </div>
           <div data-settings-scroll className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
-            <SectionBody key={current.id} section={current.id} />
+            <SectionBody key={current.id} section={current.id} phoneBar={phoneBar} />
           </div>
         </div>
       </DialogContent>

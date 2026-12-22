@@ -1,15 +1,23 @@
 """Settings > Appearance: how the cabinet looks for one person, on every panel and device.
 
 A person who never opened the section keeps the defaults: a 14 px interface, 12 px code,
-motion as the system asks, the light theme, one look for both themes, streamer mode off and
-colour diff markers. The closed sets below are the cabinet's own: its palettes, accents and
-fonts, which the cabinet and the database list too. A change names some fields and keeps the
-rest; a value outside a set or a size outside its range is refused as a whole.
+motion as the system asks, the light theme, one look for both themes, streamer mode off,
+colour diff markers and the standard sections in the phone's bottom bar. The closed sets
+below are the cabinet's own: its palettes, accents and fonts, which the cabinet and the
+database list too. A change names some fields and keeps the rest; a value outside a set or a
+size outside its range is refused as a whole.
 """
 
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Final, TypedDict
+
+from gorbusha.features.identity.domain.phone_tabs import (
+    PhoneTabs,
+    PhoneTabsChanges,
+    changed_tabs,
+    well_formed,
+)
 
 INTERFACE_FONT_MIN: Final = 12
 INTERFACE_FONT_MAX: Final = 20
@@ -86,7 +94,7 @@ class Font(StrEnum):
 
 
 class AppearanceRuleError(ValueError):
-    """A size is outside its range; `code` is the API's error code."""
+    """A size or a bottom bar breaks its rule; `code` is the API's error code."""
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
@@ -116,6 +124,7 @@ class Appearance:
     dark: ThemeLook = field(default_factory=ThemeLook)
     streamer_mode: bool = False
     diff_markers: DiffMarkers = DiffMarkers.COLOR
+    phone_tabs: PhoneTabs = field(default_factory=PhoneTabs)
 
 
 class LookChanges(TypedDict, total=False):
@@ -138,14 +147,18 @@ class AppearanceChanges(TypedDict, total=False):
     dark: LookChanges
     streamer_mode: bool
     diff_markers: DiffMarkers
+    phone_tabs: PhoneTabsChanges
 
 
 def checked(appearance: Appearance) -> Appearance:
-    """The settings if both sizes are in their ranges."""
+    """The settings if both sizes are in their ranges and every bottom bar is well formed."""
     if not INTERFACE_FONT_MIN <= appearance.interface_font_size <= INTERFACE_FONT_MAX:
         raise AppearanceRuleError("interface_font_size_out_of_range")
     if not CODE_FONT_MIN <= appearance.code_font_size <= CODE_FONT_MAX:
         raise AppearanceRuleError("code_font_size_out_of_range")
+    tabs = appearance.phone_tabs
+    if not all(well_formed(bar) for bar in (tabs.supplier, tabs.store, tabs.admin)):
+        raise AppearanceRuleError("phone_tabs_malformed")
     return appearance
 
 
@@ -172,5 +185,8 @@ def changed(current: Appearance, changes: AppearanceChanges) -> Appearance:
             dark=changed_look(current.dark, changes.get("dark", LookChanges())),
             streamer_mode=changes.get("streamer_mode", current.streamer_mode),
             diff_markers=changes.get("diff_markers", current.diff_markers),
+            phone_tabs=changed_tabs(
+                current.phone_tabs, changes.get("phone_tabs", PhoneTabsChanges())
+            ),
         )
     )

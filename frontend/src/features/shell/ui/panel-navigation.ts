@@ -1,5 +1,7 @@
 import { useTranslations } from "use-intl";
 
+import { tabsOf } from "@/features/preferences/domain/phone-tabs";
+import { useAppearance } from "@/features/preferences/model/use-appearance";
 import { useModules } from "@/features/settings/model/modules-store";
 import type { Panel } from "@/lib/panel";
 
@@ -7,15 +9,8 @@ import { panelHomeUrls } from "../domain/panel";
 import { type NavigationCounts, useNavigationCounts } from "../model/navigation-counts";
 import { useNotificationSound } from "../model/use-notification-sound";
 import { adminSidebarItems } from "./admin-navigation";
-import { type NavGroup, type NavMainLinkItem, userPanelItems, withEnabledModules } from "./navigation";
+import { type NavGroup, type NavMainLinkItem, sectionOf, userPanelItems, withEnabledModules } from "./navigation";
 import { storePanelItems } from "./store-navigation";
-
-/** Разделы, которые телефон держит под большим пальцем; остальные открывает «Меню» рядом с ними. */
-const PHONE_TABS: Record<Panel, ReadonlySet<string>> = {
-  dashboard: new Set(["dashboard", "products", "orders", "messages"]),
-  store: new Set(["store-dashboard", "store-products", "store-orders", "store-messages"]),
-  admin: new Set(["admin-dashboard", "users", "support", "complaints"]),
-};
 
 function withCounts(items: NavGroup[], counts: NavigationCounts): NavGroup[] {
   return items.map((group) => ({
@@ -37,15 +32,29 @@ export function usePanelNavigation(panel: Panel): NavGroup[] {
   return withCounts(withEnabledModules(panel === "store" ? storePanelItems : userPanelItems(t), modules), counts);
 }
 
-const linksOf = (groups: readonly NavGroup[]) =>
+export const linksOf = (groups: readonly NavGroup[]) =>
   groups.flatMap((group) => group.items).filter((item): item is NavMainLinkItem => item.subItems === undefined);
 
 /** Открыт ли раздел: сам его адрес или страница под ним. Домашний раздел активен только на себе. */
 export const isLinkActive = (item: NavMainLinkItem, pathname: string, panel: Panel) =>
   pathname === item.url || (item.url !== panelHomeUrls[panel] && pathname.startsWith(`${item.url}/`));
 
-export const phoneTabs = (groups: readonly NavGroup[], panel: Panel): NavMainLinkItem[] =>
-  linksOf(groups).filter((item) => PHONE_TABS[panel].has(item.id));
+/** Выбранные разделы в выбранном порядке; раздел выключенного инструмента ждёт, пока его включат. */
+export const phoneTabs = (groups: readonly NavGroup[], sections: readonly string[]): NavMainLinkItem[] => {
+  const links = new Map(linksOf(groups).map((item) => [sectionOf(item.url), item]));
+  return sections.flatMap((section) => links.get(section) ?? []);
+};
+
+/**
+ * Разделы, которые телефон держит под большим пальцем: их выбирают в «Настройки › Внешний вид», остальные
+ * открывает «Меню» в шапке.
+ */
+export function usePhoneTabs(groups: readonly NavGroup[], panel: Panel): NavMainLinkItem[] {
+  return phoneTabs(
+    groups,
+    useAppearance((state) => tabsOf(state.appearance.phone_tabs, panel)),
+  );
+}
 
 /** Раздел, которому принадлежит открытая страница; undefined — страница вне меню. */
 export const activeLink = (groups: readonly NavGroup[], pathname: string, panel: Panel): NavMainLinkItem | undefined =>

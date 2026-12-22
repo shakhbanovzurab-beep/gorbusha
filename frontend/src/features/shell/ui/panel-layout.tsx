@@ -21,6 +21,7 @@ import { HeaderTitle } from "./header/header-title";
 import { HeaderToday } from "./header/header-today";
 import { usePanelNavigation } from "./panel-navigation";
 import { PanelTabs } from "./panel-tabs";
+import { PhoneBarSettings } from "./phone-bar-settings";
 import { AppSidebar } from "./sidebar/app-sidebar";
 import { UserPanelLeo } from "./user-panel-leo";
 
@@ -68,15 +69,18 @@ export function PanelLayout({ panel, children }: Readonly<{ panel: Panel; childr
               "[html[data-navbar-style=sticky]_&]:sticky [html[data-navbar-style=sticky]_&]:top-0 [html[data-navbar-style=sticky]_&]:z-50 [html[data-navbar-style=sticky]_&]:overflow-hidden [html[data-navbar-style=sticky]_&]:rounded-t-[inherit] [html[data-navbar-style=sticky]_&]:bg-background/50 [html[data-navbar-style=sticky]_&]:backdrop-blur-md",
             )}
           >
-            <div className="relative flex w-full items-center justify-between px-4 lg:px-6">
-              <div className="flex min-w-0 items-center gap-1 lg:gap-2">
+            {/* На телефоне название раздела стоит по центру: края с меню и настройками равной ширины. */}
+            <div className="relative grid w-full grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-4 md:flex md:justify-between lg:px-6">
+              <div className="flex items-center gap-1 lg:gap-2">
                 <HeaderSidebarTrigger collapsible={collapsible} />
+              </div>
+              <div className="flex min-w-0 md:hidden">
                 <HeaderTitle panel={panel} groups={groups} />
               </div>
               <div className="absolute left-1/2 hidden -translate-x-1/2 md:flex">
                 <HeaderToday />
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-end gap-2">
                 <StreamerBadge />
                 <LayoutControls />
               </div>
@@ -93,7 +97,7 @@ export function PanelLayout({ panel, children }: Readonly<{ panel: Panel; childr
         {/* Leo в админке работает на платформе для её оператора (AG-D5); в магазине — как в личном кабинете. */}
         {panel === "dashboard" || panel === "store" ? <UserPanelLeo /> : <AgentLeo context={PLATFORM_CONTEXT} />}
         <PanelTabs panel={panel} groups={groups} />
-        <SettingsDialog />
+        <SettingsDialog phoneBar={<PhoneBarSettings panel={panel} groups={groups} />} />
         <AppRuntime />
       </SidebarProvider>
     </PanelProvider>

@@ -75,7 +75,8 @@ PERSON_ROWS: Final = (
         UserAppearance.metadata.tables["user_appearance"],
         ("interface_font_size", "code_font_size", "reduced_motion", "theme_mode",
          "separate_themes", "light_palette", "light_accent", "light_font", "dark_palette",
-         "dark_accent", "dark_font", "streamer_mode", "diff_markers", "updated_at"),
+         "dark_accent", "dark_font", "streamer_mode", "diff_markers", "supplier_phone_tabs",
+         "store_phone_tabs", "admin_phone_tabs", "updated_at"),
         key="user_id",
     ),
 )  # fmt: skip

@@ -50,6 +50,13 @@
       "description": "Tipografía de la interfaz"
     }
   },
+  "phoneBar": {
+    "title": "Barra inferior en el teléfono",
+    "description": "Secciones siempre a mano en el teléfono; el menú abre las demás. Toca un lugar para elegir su sección. Si la sección ya está en la barra, intercambian su lugar.",
+    "slot": "Lugar {position, number}: {section}",
+    "add": "Agregar",
+    "remove": "Quitar de la barra"
+  },
   "streamer": {
     "title": "Modo streamer",
     "description": "Difumina números y gráficos en pantalla mientras transmites, grabas o compartes pantalla. Oculta los valores visualmente; no restringe el acceso.",

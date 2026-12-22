@@ -50,6 +50,13 @@
       "description": "介面字體"
     }
   },
+  "phoneBar": {
+    "title": "手機底部列",
+    "description": "手機上隨手可用的區段，其餘由選單開啟。點一下位置即可選擇區段。已在底部列的區段會互換位置。",
+    "slot": "位置 {position, number}：{section}",
+    "add": "新增",
+    "remove": "從底部列移除"
+  },
   "streamer": {
     "title": "實況主模式",
     "description": "在直播、錄影或分享畫面時，模糊畫面上的數字與圖表。這只會在視覺上隱藏數值，不會限制存取。",

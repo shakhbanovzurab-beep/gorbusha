@@ -50,6 +50,13 @@
       "description": "Typeface of the interface"
     }
   },
+  "phoneBar": {
+    "title": "Bottom bar on the phone",
+    "description": "Sections always at hand on the phone; the menu opens the rest. Tap a place to choose its section. A section already on the bar swaps places.",
+    "slot": "Place {position, number}: {section}",
+    "add": "Add",
+    "remove": "Remove from the bar"
+  },
   "streamer": {
     "title": "Streamer mode",
     "description": "Blur numbers and charts on screen while you stream, record or share your screen. This hides values visually; it does not restrict access.",

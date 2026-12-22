@@ -146,8 +146,13 @@ architecture test rejects the bare shadcn `ContextMenuTrigger` outside that wrap
 
 One layout serves every device; there is no separate mobile version of a screen.
 
-- **Widths.** Below 768 px the bottom tab bar (`shell/ui/panel-tabs.tsx`) replaces the sidebar trigger; below
-  1024 px (`useIsMobile`) the sidebar opens as a sheet. Both read one menu, `shell/ui/panel-navigation.ts`.
+- **Widths.** Below 768 px the bottom tab bar (`shell/ui/panel-tabs.tsx`) holds up to five sections, and the header
+  carries the menu button at its start and the screen's title in the centre. Below 1024 px (`useIsMobile`) the sidebar
+  opens as a sheet. Both read one menu, `shell/ui/panel-navigation.ts`.
+- **The tab bar's sections** are the person's choice, kept with Settings › Appearance (`phone_tabs`, a list per panel)
+  and edited in `shell/ui/phone-bar-settings.tsx`. A new menu section is added to `SupplierSection`, `StoreSection` or
+  `AdminSection` in the backend's `identity/domain/phone_tabs.py` (with a migration) and to
+  `preferences/domain/phone-tabs.ts`; a test compares the lists with the menu.
 - **Shell sizes** live in `styles/app-shell.css`. A full-height screen takes `--panel-screen`, a floating bar stands on
   `--panel-dock` and carries `data-floating-bar`, so that the Leo button rises above it. Screens never compute the
   viewport height or read `env(safe-area-inset-*)`; a page outside the shell uses the `p-safe` utility.

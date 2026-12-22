@@ -25,6 +25,12 @@ const chain =
     }
   };
 
+const settings = chain(
+  menu,
+  (page) => page.locator("[data-slot=sidebar-footer] button").last().tap(),
+  (page) => page.getByRole("menuitem", { name: "Настройки" }).tap(),
+);
+
 export const STEPS = [
   ["supplier", "menu", "/app/dashboard", menu],
   [
@@ -38,14 +44,13 @@ export const STEPS = [
   ],
   ["supplier", "layout", "/app/dashboard", (page) => page.locator("[data-slot=panel-header] button").last().tap()],
   ["supplier", "widgets", "/app/dashboard", button("Виджеты")],
+  ["supplier", "settings", "/app/dashboard", settings],
   [
     "supplier",
-    "settings",
+    "settings-phone-bar",
     "/app/dashboard",
-    chain(
-      menu,
-      (page) => page.locator("[data-slot=sidebar-footer] button").last().tap(),
-      (page) => page.getByRole("menuitem", { name: "Настройки" }).tap(),
+    chain(settings, button("Внешний вид"), (page) =>
+      page.locator("[data-slot=phone-bar-settings] button").nth(2).tap(),
     ),
   ],
   ["supplier", "palette", "/app/dashboard", chain(menu, text("Что ищете?"))],

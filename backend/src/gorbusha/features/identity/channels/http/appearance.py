@@ -1,10 +1,11 @@
 """Settings > Appearance: `GET`, `PATCH` and `DELETE /v1/me/appearance` (class web).
 
 The same settings serve both panels, every browser and every device of the person. `PATCH`
-takes any subset of the fields — a theme's look may name only some of its own — and answers
+takes any subset of the fields — a theme's look may name only some of its own, the phone's
+bottom bar only some of the panels — and answers
 the whole settings as saved with their `revision`; `DELETE` restores the defaults at the next
 revision. The cabinet keeps the answer with the highest revision it has seen. A value outside
-a closed set or a size outside its range is a 422 and changes nothing.
+a closed set, a size outside its range or a repeated section is a 422 and changes nothing.
 """
 
 from datetime import datetime, timedelta
@@ -33,6 +34,20 @@ from gorbusha.features.identity.domain.appearance import (
     ThemeLook,
     ThemeMode,
 )
+from gorbusha.features.identity.domain.phone_tabs import (
+    PHONE_TABS_MAX,
+    PHONE_TABS_MIN,
+    AdminSection,
+    PhoneTabs,
+    PhoneTabsChanges,
+    StoreSection,
+    SupplierSection,
+)
+
+BAR_LENGTH: Final = Field(min_length=PHONE_TABS_MIN, max_length=PHONE_TABS_MAX)
+SupplierBar = Annotated[tuple[SupplierSection, ...], BAR_LENGTH]
+StoreBar = Annotated[tuple[StoreSection, ...], BAR_LENGTH]
+AdminBar = Annotated[tuple[AdminSection, ...], BAR_LENGTH]
 
 # Кабинет сохраняет изменения с паузой, так что 60 записей в минуту — с большим запасом.
 WRITE_LIMIT: Final = RateLimit("identity.appearance", 60, timedelta(minutes=1), 20)
@@ -44,6 +59,14 @@ class ThemeLookOut(BaseModel):
     palette: Palette
     accent: Accent = Field(description="`palette` keeps the palette's own accent.")
     font: Font
+
+
+class PhoneTabsOut(BaseModel):
+    """The sections in the phone's bottom bar of each panel, in the order shown."""
+
+    supplier: SupplierBar
+    store: StoreBar
+    admin: AdminBar
 
 
 class AppearanceOut(BaseModel):
@@ -60,6 +83,7 @@ class AppearanceOut(BaseModel):
     dark: ThemeLookOut
     streamer_mode: bool = Field(description="Numbers and charts are blurred on screen.")
     diff_markers: DiffMarkers
+    phone_tabs: PhoneTabsOut
     revision: int = Field(ge=0, description="Grows with every saved change; 0: never saved.")
     updated_at: datetime | None
 
@@ -72,6 +96,16 @@ class ThemeLookPatch(BaseModel):
     palette: Palette | None = None
     accent: Accent | None = None
     font: Font | None = None
+
+
+class PhoneTabsPatch(BaseModel):
+    """The panels whose bottom bar to replace, each with one to five different sections."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    supplier: SupplierBar | None = None
+    store: StoreBar | None = None
+    admin: AdminBar | None = None
 
 
 class AppearancePatch(BaseModel):
@@ -90,11 +124,17 @@ class AppearancePatch(BaseModel):
     dark: ThemeLookPatch | None = None
     streamer_mode: bool | None = None
     diff_markers: DiffMarkers | None = None
+    phone_tabs: PhoneTabsPatch | None = None
 
 
 def look_out(look: ThemeLook) -> ThemeLookOut:
     """The contract's shape of one look."""
     return ThemeLookOut(palette=look.palette, accent=look.accent, font=look.font)
+
+
+def tabs_out(tabs: PhoneTabs) -> PhoneTabsOut:
+    """The contract's shape of the bottom bars."""
+    return PhoneTabsOut(supplier=tabs.supplier, store=tabs.store, admin=tabs.admin)
 
 
 def appearance_out(stored: StoredAppearance) -> AppearanceOut:
@@ -110,6 +150,7 @@ def appearance_out(stored: StoredAppearance) -> AppearanceOut:
         dark=look_out(value.dark),
         streamer_mode=value.streamer_mode,
         diff_markers=value.diff_markers,
+        phone_tabs=tabs_out(value.phone_tabs),
         revision=stored.revision,
         updated_at=stored.updated_at,
     )
@@ -127,16 +168,31 @@ def look_changes(body: ThemeLookPatch) -> LookChanges:
     return changes
 
 
+def tabs_changes(body: PhoneTabsPatch) -> PhoneTabsChanges:
+    """The bottom bars the body names."""
+    changes = PhoneTabsChanges()
+    if body.supplier is not None:
+        changes["supplier"] = body.supplier
+    if body.store is not None:
+        changes["store"] = body.store
+    if body.admin is not None:
+        changes["admin"] = body.admin
+    return changes
+
+
 def appearance_changes(body: AppearancePatch) -> AppearanceChanges:
     """The fields the body names; a `null` changes nothing."""
-    # Скалярные поля модели совпадают с полями изменения по имени и типу; темы — отдельно.
+    # Скалярные поля модели совпадают с полями изменения по имени и типу; составные — отдельно.
     changes = cast(
-        "AppearanceChanges", body.model_dump(exclude_none=True, exclude={"light", "dark"})
+        "AppearanceChanges",
+        body.model_dump(exclude_none=True, exclude={"light", "dark", "phone_tabs"}),
     )
     if body.light is not None:
         changes["light"] = look_changes(body.light)
     if body.dark is not None:
         changes["dark"] = look_changes(body.dark)
+    if body.phone_tabs is not None:
+        changes["phone_tabs"] = tabs_changes(body.phone_tabs)
     return changes
 
 

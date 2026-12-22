@@ -62,7 +62,7 @@ function JoinPanel({ flow, named, onNamed, onName, onEnter, onLeave }: JoinPanel
       <CallMarks marks={{ notes: room.notes_on, recording: room.recording }} />
       <div className="flex flex-1 items-center">
         {room.notes_on ? (
-          <p className="w-full rounded-2xl border border-border bg-background/50 px-4 py-3 text-muted-foreground text-sm leading-relaxed">
+          <p className="w-full rounded-2xl border border-border bg-background/50 px-4 py-3 text-muted-foreground text-sm leading-relaxed max-md:hidden">
             {t("join.notesHint")}
           </p>
         ) : null}

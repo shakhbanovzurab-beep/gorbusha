@@ -19,7 +19,7 @@ The cabinet signs in by an emailed code (`/v1/auth/email/*`, ADR 0048) or throug
 
 ## Appearance
 
-`GET`, `PATCH` and `DELETE /v1/me/appearance` keep Settings › Appearance of the person in `user_appearance` ([ADR 0109](../../../../../docs/adr/0109-appearance-settings-on-the-server.md)): font sizes, motion, theme with a light and a dark look, streamer mode, diff markers. A missing row reads as the defaults at revision 0; every saved change raises the revision, a request that changes nothing writes nothing, `DELETE` restores the defaults at the next revision. The table is exported and erased with the account.
+`GET`, `PATCH` and `DELETE /v1/me/appearance` keep Settings › Appearance of the person in `user_appearance` ([ADR 0109](../../../../../docs/adr/0109-appearance-settings-on-the-server.md)): font sizes, motion, theme with a light and a dark look, streamer mode, diff markers and the phone's bottom bar of each panel (`phone_tabs`). A missing row reads as the defaults at revision 0; every saved change raises the revision, a request that changes nothing writes nothing, `DELETE` restores the defaults at the next revision. The table is exported and erased with the account.
 
 ## Export and deletion
 

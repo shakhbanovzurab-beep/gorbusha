@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import { RotateCcw } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -24,8 +24,9 @@ const save = (patch: Parameters<typeof updateAppearance>[0]) => void updateAppea
 /**
  * Settings › Appearance: одни настройки на обе панели и все устройства. Каждое изменение видно сразу и
  * сохраняется само; сбой сохранения возвращает последнее сохранённое и говорит об этом здесь же.
+ * `children` — настройка нижней панели телефона: её даёт оболочка, которой принадлежит меню.
  */
-export function AppearanceSection() {
+export function AppearanceSection({ children }: { children: ReactNode }) {
   const t = useTranslations("settingsAppearance");
   const appearance = useAppearance((state) => state.appearance);
   const saveFailed = useAppearance((state) => state.saveFailed);
@@ -82,6 +83,8 @@ export function AppearanceSection() {
           <ThemeLookFields scope="light" look={appearance.light} onChange={look("light")} />
         </SettingsGroup>
       )}
+
+      {children}
 
       <SettingsGroup>
         <SettingSwitch

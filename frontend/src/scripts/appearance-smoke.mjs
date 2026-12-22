@@ -1,11 +1,12 @@
 // Settings › Appearance in a real browser, with the API answered by the test: streamer mode hides numbers from the
 // first frame, survives a reload and the move between /app and /store, hides titles and copied digits, and the
-// sizes, motion and defaults apply at once. Needs a running cabinet without mocks, which would answer the API first:
+// sizes, motion and defaults apply at once; the phone's bottom bar is edited in place and survives a reload. Needs a running cabinet without mocks, which would answer the API first:
 // npm run build -- --mode api && npm run preview, then npm run test:e2e:appearance -- --base http://localhost:3000
 import { chromium } from "playwright-core";
 
 import { mockApi } from "./appearance-smoke/api.mjs";
 import { checkMasking, checkSettings } from "./appearance-smoke/checks.mjs";
+import { checkPhoneBar } from "./appearance-smoke/phone-bar.mjs";
 import { parseArgs } from "node:util";
 
 const { values } = parseArgs({ options: { base: { type: "string" }, out: { type: "string" } } });
@@ -34,6 +35,7 @@ try {
   const page = await context.newPage();
   await checkMasking({ page, base: BASE, server, expect });
   await checkSettings({ page, base: BASE, server, expect, out: values.out ?? null });
+  await checkPhoneBar({ page, base: BASE, server, expect, out: values.out ?? null });
   await context.close();
 } finally {
   await browser.close();

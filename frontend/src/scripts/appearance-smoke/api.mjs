@@ -10,6 +10,11 @@ const DEFAULTS = {
   dark: { palette: "default", accent: "palette", font: "geist" },
   streamer_mode: false,
   diff_markers: "color",
+  phone_tabs: {
+    supplier: ["dashboard", "products", "stores", "orders", "messages"],
+    store: ["dashboard", "products", "orders", "sales", "messages"],
+    admin: ["dashboard", "users", "ai-models", "support", "complaints"],
+  },
 };
 
 const ME = {
@@ -31,11 +36,14 @@ const ME = {
 const json = (route, body, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
+/** Составные поля: сервер меняет в них только названное. */
+const MERGED = new Set(["light", "dark", "phone_tabs"]);
+
 function merge(appearance, patch) {
   const next = { ...appearance };
   for (const [key, value] of Object.entries(patch)) {
     if (value === null || value === undefined) continue;
-    next[key] = key === "light" || key === "dark" ? { ...appearance[key], ...value } : value;
+    next[key] = MERGED.has(key) ? { ...appearance[key], ...value } : value;
   }
   return next;
 }

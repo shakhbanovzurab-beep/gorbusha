@@ -50,6 +50,13 @@
       "description": "Lettertype van de interface"
     }
   },
+  "phoneBar": {
+    "title": "Onderste balk op de telefoon",
+    "description": "Onderdelen die op de telefoon altijd bij de hand zijn; het menu opent de rest. Tik op een plek om het onderdeel te kiezen. Een onderdeel dat al in de balk staat, wisselt van plek.",
+    "slot": "Plek {position, number}: {section}",
+    "add": "Toevoegen",
+    "remove": "Uit de balk verwijderen"
+  },
   "streamer": {
     "title": "Streamermodus",
     "description": "Vervaag getallen en grafieken op het scherm tijdens streamen, opnemen of scherm delen. Waarden worden alleen visueel verborgen; de toegang wordt niet beperkt.",

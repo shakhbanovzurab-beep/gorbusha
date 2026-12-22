@@ -50,6 +50,13 @@
       "description": "Arayüzün yazı tipi"
     }
   },
+  "phoneBar": {
+    "title": "Telefondaki alt çubuk",
+    "description": "Telefonda her zaman elinizin altında olan bölümler; diğerlerini menü açar. Bölümü seçmek için bir yere dokunun. Zaten çubukta olan bölüm yer değiştirir.",
+    "slot": "Yer {position, number}: {section}",
+    "add": "Ekle",
+    "remove": "Çubuktan kaldır"
+  },
   "streamer": {
     "title": "Yayıncı modu",
     "description": "Yayın, kayıt veya ekran paylaşımı sırasında ekrandaki sayıları ve grafikleri bulanıklaştırır. Değerleri yalnızca görsel olarak gizler; erişimi kısıtlamaz.",

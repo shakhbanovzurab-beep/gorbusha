@@ -9218,6 +9218,12 @@ export interface components {
             enabled: boolean;
         };
         /**
+         * AdminSection
+         * @description The sections of the admin panel.
+         * @enum {string}
+         */
+        AdminSection: "dashboard" | "users" | "plans" | "ai-models" | "livekit" | "support" | "complaints";
+        /**
          * AdminSession
          * @description A live session of the account.
          */
@@ -9543,6 +9549,7 @@ export interface components {
              */
             streamer_mode: boolean;
             diff_markers: components["schemas"]["DiffMarkers"];
+            phone_tabs: components["schemas"]["PhoneTabsOut"];
             /**
              * Revision
              * @description Grows with every saved change; 0: never saved.
@@ -9569,6 +9576,7 @@ export interface components {
             /** Streamer Mode */
             streamer_mode?: boolean | null;
             diff_markers?: components["schemas"]["DiffMarkers"] | null;
+            phone_tabs?: components["schemas"]["PhoneTabsPatch"] | null;
         };
         /**
          * ArtifactOut
@@ -16542,6 +16550,30 @@ export interface components {
             user_id: string;
         };
         /**
+         * PhoneTabsOut
+         * @description The sections in the phone's bottom bar of each panel, in the order shown.
+         */
+        PhoneTabsOut: {
+            /** Supplier */
+            supplier: components["schemas"]["SupplierSection"][];
+            /** Store */
+            store: components["schemas"]["StoreSection"][];
+            /** Admin */
+            admin: components["schemas"]["AdminSection"][];
+        };
+        /**
+         * PhoneTabsPatch
+         * @description The panels whose bottom bar to replace, each with one to five different sections.
+         */
+        PhoneTabsPatch: {
+            /** Supplier */
+            supplier?: components["schemas"]["SupplierSection"][] | null;
+            /** Store */
+            store?: components["schemas"]["StoreSection"][] | null;
+            /** Admin */
+            admin?: components["schemas"]["AdminSection"][] | null;
+        };
+        /**
          * PlaceExistingBody
          * @description The person's sticker to place.
          */
@@ -19627,6 +19659,12 @@ export interface components {
             /** Created At */
             created_at: string;
         };
+        /**
+         * StoreSection
+         * @description The sections of the store's cabinet.
+         * @enum {string}
+         */
+        StoreSection: "dashboard" | "products" | "orders" | "my-products" | "sales" | "suppliers" | "messages" | "meetings" | "mail" | "calendar" | "kanban" | "whiteboards" | "file-manager";
         /** StoreView */
         StoreView: {
             /** Profile */
@@ -20034,6 +20072,12 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * SupplierSection
+         * @description The sections of the supplier's cabinet.
+         * @enum {string}
+         */
+        SupplierSection: "dashboard" | "products" | "stores" | "orders" | "messages" | "meetings" | "mail" | "calendar" | "kanban" | "whiteboards" | "file-manager";
         /**
          * SupplierStatOut
          * @description How often a supplier wins the cheapest offer.

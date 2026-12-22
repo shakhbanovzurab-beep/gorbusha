@@ -22,7 +22,7 @@ export function HeaderTitle({ panel, groups }: { panel: Panel; groups: readonly 
   if (title === null) return null;
   // Заголовок страницы (h1) остаётся у самой страницы; здесь — только ориентир для глаза.
   return (
-    <span aria-hidden="true" className="min-w-0 truncate font-semibold text-lg tracking-tight md:hidden">
+    <span aria-hidden="true" className="min-w-0 truncate font-semibold text-lg tracking-tight">
       {title}
     </span>
   );

@@ -49,6 +49,13 @@ shown to others.
    API and the clients that send them keep working; "Restore defaults" returns a value saved earlier to its
    default. Diff markers were dropped because no screen of `/app` or `/store` shows a diff: Leo's cards carry
    only field previews, and the one diff left is the admin comparison of platform prompts.
+8. **The phone's bottom bar is the person's choice** (owner's request, 2026-12-22): `phone_tabs` keeps, for the
+   supplier's cabinet, the store's and the admin panel each, one to five different sections in the order shown;
+   "Menu", which opens the rest, stands in the phone's header. A section is named by the last segment of its address, a closed set per panel
+   (`CHECK` in the database; the domain also refuses a repeated section, `phone_tabs_malformed`). A section of a
+   switched-off tool stays saved and is left out until the tool is on. Revision `b3f6a1d8e4c7` adds three columns
+   whose defaults are the standard five sections. A browser cache written before the field is still valid: it reads as
+   the default bar. The API must be released before the cabinet, which expects the field in the answer.
 
 ## Consequences
 

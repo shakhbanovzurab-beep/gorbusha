@@ -50,6 +50,13 @@
       "description": "Jenis huruf antarmuka"
     }
   },
+  "phoneBar": {
+    "title": "Bilah bawah di ponsel",
+    "description": "Bagian yang selalu mudah dijangkau di ponsel; menu membuka sisanya. Ketuk sebuah tempat untuk memilih bagiannya. Bagian yang sudah ada di bilah akan bertukar tempat.",
+    "slot": "Tempat {position, number}: {section}",
+    "add": "Tambah",
+    "remove": "Hapus dari bilah"
+  },
   "streamer": {
     "title": "Mode streamer",
     "description": "Buramkan angka dan grafik di layar saat Anda melakukan siaran, merekam, atau berbagi layar. Nilai hanya disembunyikan secara visual; akses tidak dibatasi.",

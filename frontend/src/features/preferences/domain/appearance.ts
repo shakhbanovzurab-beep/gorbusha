@@ -3,6 +3,7 @@ import type { components } from "@/lib/api/generated/schema";
 // Относительные пути: домен читает и сборка (boot-скрипт), где алиаса @ ещё нет.
 import { THEME_MODE_VALUES, THEME_PRESET_VALUES } from "../../../lib/preferences/theme";
 import { fontKeys } from "./fonts";
+import { mergeTabs, PHONE_TABS_DEFAULT, parsePhoneTabs } from "./phone-tabs";
 
 /** Settings › Appearance as the server keeps it (`/v1/me/appearance`, identity). */
 export type Appearance = Omit<components["schemas"]["AppearanceOut"], "revision" | "updated_at">;
@@ -41,6 +42,7 @@ export const APPEARANCE_DEFAULTS: Appearance = {
   dark: DEFAULT_LOOK,
   streamer_mode: false,
   diff_markers: "color",
+  phone_tabs: PHONE_TABS_DEFAULT,
 };
 
 /** Набор, который действует сейчас: тёмный — только если темы разделены и показана тёмная. */
@@ -75,14 +77,16 @@ export function applyPatch(appearance: Appearance, patch: AppearancePatch): Appe
     dark: mergeLook(appearance.dark, patch.dark),
     streamer_mode: patch.streamer_mode ?? appearance.streamer_mode,
     diff_markers: patch.diff_markers ?? appearance.diff_markers,
+    phone_tabs: mergeTabs(appearance.phone_tabs, patch.phone_tabs),
   };
 }
 
-/** Два изменения в одно: позднее поле побеждает, наборы тем сливаются по полям. */
+/** Два изменения в одно: позднее поле побеждает, наборы тем и нижние панели сливаются по полям. */
 export function mergePatches(earlier: AppearancePatch, later: AppearancePatch): AppearancePatch {
   const merged: AppearancePatch = { ...earlier, ...later };
   if (earlier.light || later.light) merged.light = { ...earlier.light, ...later.light };
   if (earlier.dark || later.dark) merged.dark = { ...earlier.dark, ...later.dark };
+  if (earlier.phone_tabs || later.phone_tabs) merged.phone_tabs = { ...earlier.phone_tabs, ...later.phone_tabs };
   return merged;
 }
 
@@ -103,6 +107,7 @@ function lookOf(value: unknown): ThemeLook | null {
 /**
  * Разбирает настройки из кеша браузера или из чужой вкладки: любое поле не из контракта делает запись
  * негодной целиком, чтобы испорченный кеш не показал внешний вид, которого сервер никогда не сохранял.
+ * Исключение — нижняя панель: её негодный набор заменяется обычным (`parsePhoneTabs`).
  */
 export function parseStoredAppearance(value: unknown): StoredAppearance | null {
   if (typeof value !== "object" || value === null) return null;
@@ -134,6 +139,7 @@ export function parseStoredAppearance(value: unknown): StoredAppearance | null {
       dark,
       streamer_mode: appearance.streamer_mode,
       diff_markers: appearance.diff_markers,
+      phone_tabs: parsePhoneTabs(appearance.phone_tabs),
     },
   };
 }

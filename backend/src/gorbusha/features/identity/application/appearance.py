@@ -32,6 +32,12 @@ from gorbusha.features.identity.domain.appearance import (
     ThemeMode,
     changed,
 )
+from gorbusha.features.identity.domain.phone_tabs import (
+    AdminSection,
+    PhoneTabs,
+    StoreSection,
+    SupplierSection,
+)
 from gorbusha.features.identity.infrastructure.appearance_records import UserAppearance
 
 
@@ -65,6 +71,11 @@ def stored_of(record: UserAppearance | None) -> StoredAppearance:
         ),
         streamer_mode=record.streamer_mode,
         diff_markers=DiffMarkers(record.diff_markers),
+        phone_tabs=PhoneTabs(
+            supplier=tuple(SupplierSection(name) for name in record.supplier_phone_tabs),
+            store=tuple(StoreSection(name) for name in record.store_phone_tabs),
+            admin=tuple(AdminSection(name) for name in record.admin_phone_tabs),
+        ),
     )
     return StoredAppearance(appearance, record.revision, record.updated_at)
 
@@ -85,6 +96,9 @@ def columns_of(appearance: Appearance) -> dict[str, Any]:
         "dark_font": appearance.dark.font.value,
         "streamer_mode": appearance.streamer_mode,
         "diff_markers": appearance.diff_markers.value,
+        "supplier_phone_tabs": [section.value for section in appearance.phone_tabs.supplier],
+        "store_phone_tabs": [section.value for section in appearance.phone_tabs.store],
+        "admin_phone_tabs": [section.value for section in appearance.phone_tabs.admin],
     }
 
 
@@ -103,7 +117,7 @@ class Appearances:
             return stored_of(await session.get(UserAppearance, principal.user_id))
 
     async def change(self, principal: Principal, changes: AppearanceChanges) -> StoredAppearance:
-        """Apply the named fields; refused as a whole when a size is out of range."""
+        """Apply the named fields; refused as a whole when one breaks its rule."""
         async with self._transactions.begin(principal.scope()) as session:
             current = await _locked(session, principal)
             try:

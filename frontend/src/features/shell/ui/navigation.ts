@@ -59,9 +59,12 @@ export interface NavGroup {
   items: NavMainItem[];
 }
 
-/** The module a sidebar link belongs to, read from its last URL segment. */
+/** The section a sidebar link opens: the last segment of its URL. */
+export const sectionOf = (url: string): string => url.split("/").filter(Boolean).at(-1) ?? "";
+
+/** The module a sidebar link belongs to. */
 function moduleOf(url: string): ModuleKey | null {
-  const segment = url.split("/").filter(Boolean).at(-1);
+  const segment = sectionOf(url);
   const found = (Object.keys(MODULE_NAV_IDS) as ModuleKey[]).find((key) => MODULE_NAV_IDS[key] === segment);
   return found ?? null;
 }

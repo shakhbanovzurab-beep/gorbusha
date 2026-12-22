@@ -50,6 +50,13 @@
       "description": "Police de l’interface"
     }
   },
+  "phoneBar": {
+    "title": "Barre inférieure sur le téléphone",
+    "description": "Sections toujours à portée de main sur le téléphone ; le menu ouvre les autres. Touchez un emplacement pour choisir sa section. Une section déjà dans la barre échange sa place.",
+    "slot": "Emplacement {position, number} : {section}",
+    "add": "Ajouter",
+    "remove": "Retirer de la barre"
+  },
   "streamer": {
     "title": "Mode streamer",
     "description": "Floute les nombres et les graphiques à l’écran pendant un direct, un enregistrement ou un partage d’écran. Les valeurs sont masquées visuellement ; l’accès n’est pas restreint.",

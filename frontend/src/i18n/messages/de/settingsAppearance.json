@@ -50,6 +50,13 @@
       "description": "Schriftart der Oberfläche"
     }
   },
+  "phoneBar": {
+    "title": "Untere Leiste auf dem Smartphone",
+    "description": "Bereiche, die auf dem Smartphone immer griffbereit sind; das Menü öffnet die übrigen. Tippen Sie auf einen Platz, um den Bereich zu wählen. Ein Bereich, der schon in der Leiste ist, tauscht den Platz.",
+    "slot": "Platz {position, number}: {section}",
+    "add": "Hinzufügen",
+    "remove": "Aus der Leiste entfernen"
+  },
   "streamer": {
     "title": "Streamer-Modus",
     "description": "Zahlen und Diagramme beim Streamen, Aufnehmen oder Teilen des Bildschirms unscharf darstellen. Werte werden nur optisch verborgen, der Zugriff wird nicht eingeschränkt.",

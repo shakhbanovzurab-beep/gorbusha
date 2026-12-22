@@ -50,6 +50,13 @@
       "description": "Kiểu chữ của giao diện"
     }
   },
+  "phoneBar": {
+    "title": "Thanh dưới cùng trên điện thoại",
+    "description": "Các mục luôn trong tầm tay trên điện thoại; menu mở các mục còn lại. Chạm vào một vị trí để chọn mục. Mục đã có trên thanh sẽ đổi chỗ.",
+    "slot": "Vị trí {position, number}: {section}",
+    "add": "Thêm",
+    "remove": "Bỏ khỏi thanh"
+  },
   "streamer": {
     "title": "Chế độ streamer",
     "description": "Làm mờ số liệu và biểu đồ trên màn hình khi bạn phát trực tiếp, ghi hình hoặc chia sẻ màn hình. Chỉ ẩn giá trị về mặt hiển thị, không giới hạn quyền truy cập.",
