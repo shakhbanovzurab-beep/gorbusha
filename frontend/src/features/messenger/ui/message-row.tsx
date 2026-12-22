@@ -12,7 +12,6 @@ import { previewOf } from "./format";
 import type { MessageActions } from "./message-actions";
 import { MessageBubble } from "./message-bubble";
 import { MessageContextMenu } from "./message-context-menu";
-import { MessageReactions } from "./message-reactions";
 import { useSwipeReply } from "./use-swipe-reply";
 
 interface MessageRowProps {
@@ -73,7 +72,6 @@ export const MessageRow = memo(function MessageRow(props: MessageRowProps) {
             <MessageBubble {...props} />
           </div>
           {message.failed ? <FailedActions message={message} actions={actions} /> : null}
-          <MessageReactions message={message} mine={mine} onReact={actions.react} />
         </div>
       </ContextMenuTrigger>
       {stored ? <MessageContextMenu message={message} pinned={props.pinned} actions={actions} /> : null}

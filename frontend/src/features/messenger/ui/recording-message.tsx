@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { cn } from "cn";
 
+import { hasReactions } from "../domain/reactions";
 import type { Message } from "../domain/types";
 import { AudioPlayer } from "./audio-player";
 import { TranscriptButton, TranscriptText } from "./transcript-toggle";
@@ -42,6 +43,8 @@ export function VoiceMessage({ message, mine }: { message: Recording<"audio">; m
 export function VideoNoteMessage({ message, mine }: { message: Recording<"videoNote">; mine: boolean }) {
   const transcript = useTranscript(storedId(message), message.transcript);
   const [playing, setPlaying] = useState(false);
+  // С реакцией кружок лежит в оболочке: кнопка не выходит за её край и берёт её цвета.
+  const shelled = hasReactions(message);
   return (
     <div className={cn("flex flex-col gap-1.5", mine ? "items-end" : "items-start")}>
       <div className="relative">
@@ -55,8 +58,14 @@ export function VideoNoteMessage({ message, mine }: { message: Recording<"videoN
         />
         {storedId(message) && !playing ? (
           // «→A» у верхнего края круга со стороны середины экрана; во время воспроизведения скрыта.
-          <div className={cn("absolute top-0 z-30", mine ? "-start-4" : "-end-4")}>
-            <TranscriptButton state={transcript} onDark={false} />
+          <div
+            className={cn(
+              "absolute top-0 z-30",
+              mine ? "-start-4" : "-end-4",
+              shelled && (mine ? "-start-1" : "-end-1"),
+            )}
+          >
+            <TranscriptButton state={transcript} onDark={shelled && !mine} />
           </div>
         ) : null}
       </div>

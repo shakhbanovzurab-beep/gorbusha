@@ -3,11 +3,13 @@ import { Check } from "lucide-react";
 
 import { emojiScale } from "../domain/emoji";
 import type { MessageStatus } from "../domain/message-status";
+import { hasReactions } from "../domain/reactions";
 import type { Message, OpenedItem } from "../domain/types";
 import { DeliveryMark } from "./delivery-mark";
 import { clock, duration, previewOf } from "./format";
 import type { MessageActions } from "./message-actions";
 import { MessageContent } from "./message-content";
+import { MessageReactions } from "./message-reactions";
 
 interface Shown {
   message: Message;
@@ -19,7 +21,7 @@ function MessageMeta({ message, status, onDark, media }: Shown & { onDark: boole
   return (
     <div
       className={cn(
-        "mt-1 flex items-center justify-end gap-1 text-[11px]",
+        "mt-1 flex shrink-0 items-center justify-end gap-1 text-[11px]",
         onDark ? "text-primary-foreground/75" : "text-muted-foreground",
         media ? "px-1.5 pb-0.5" : "px-0.5",
       )}
@@ -107,9 +109,11 @@ function describeMessage(message: Message) {
   const media = (message.kind === "image" || message.kind === "video") && !message.caption;
   // Одни эмодзи (до трёх) рисуются крупно и без подложки, как в Telegram.
   const emoji = message.kind === "text" && emojiScale(message.text) !== null;
-  const bare = message.kind === "videoNote" || message.kind === "location" || media || emoji;
-  // Время встаёт в строку с коротким текстом и переходит под длинный.
-  return { mine, media, bare, inline: message.kind === "text" && !bare };
+  // Реакции живут внутри оболочки, поэтому с ними её получает сообщение любого вида.
+  const reacted = hasReactions(message);
+  const bare = !reacted && (message.kind === "videoNote" || message.kind === "location" || media || emoji);
+  // Время встаёт в строку с коротким текстом и переходит под длинный; с реакциями — в их строку.
+  return { mine, media, bare, reacted, inline: message.kind === "text" && !bare && !reacted };
 }
 
 function bubbleClassName(message: Message, mine: boolean, bare: boolean) {
@@ -140,7 +144,7 @@ export function MessageBubble({
   actions: MessageActions;
   onOpen: (item: OpenedItem) => void;
 }) {
-  const { mine, media, bare, inline } = describeMessage(message);
+  const { mine, media, bare, reacted, inline } = describeMessage(message);
   const onDark = !mine && !bare;
 
   return (
@@ -167,7 +171,10 @@ export function MessageBubble({
         {message.forwardedFrom ? <ForwardedLabel from={message.forwardedFrom} onDark={onDark} /> : null}
         <div className={inline ? "flex flex-wrap items-end justify-end gap-x-2.5" : undefined}>
           <MessageContent message={message} mine={mine} onOpen={onOpen} onCallBack={actions.callBack} />
-          <MessageMeta message={message} status={status} onDark={onDark} media={media} />
+          <div className={reacted ? "mt-1.5 flex items-end justify-between gap-3" : "contents"}>
+            <MessageReactions message={message} onDark={onDark} onReact={actions.react} />
+            <MessageMeta message={message} status={status} onDark={onDark} media={media} />
+          </div>
         </div>
       </div>
     </div>

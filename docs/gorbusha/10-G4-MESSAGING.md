@@ -119,6 +119,10 @@ emoji key and the buttons. It is dragged by mouse or finger, or moved with the a
 place on the screen; the place holds after a rotation, minimising and in the next call until the
 page is reloaded. The call's buttons always stay above it.
 
+**Reactions.** They sit inside the message's bubble, at its foot beside the time. A message drawn
+without a bubble — a photo or video with no caption, a video note, a place, large emoji — gets one
+while it has a reaction.
+
 Group calls remain on the LiveKit meetings slice and are not end-to-end encrypted.
 
 ## Verified
