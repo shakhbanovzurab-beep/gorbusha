@@ -33,7 +33,7 @@ export function MessageReactions({
           aria-pressed={message.myReaction === emoji}
           aria-label={`Реакция ${emoji}: ${count}`}
         >
-          {emoji}
+          <span className="text-base leading-none">{emoji}</span>
           <span className="tabular-nums">{count}</span>
         </button>
       ))}
