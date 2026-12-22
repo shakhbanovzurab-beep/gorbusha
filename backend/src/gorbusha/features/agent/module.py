@@ -56,6 +56,7 @@ from gorbusha.features.agent.application.run_telemetry import RunTelemetry
 from gorbusha.features.agent.application.thread_care import ThreadCare
 from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.title_backfill import TitleBackfill
+from gorbusha.features.agent.application.title_models import TitleModels
 from gorbusha.features.agent.application.tool_offer import TurnRouting
 from gorbusha.features.agent.application.tool_registry import ToolRegistry
 from gorbusha.features.agent.application.tool_round import ToolParts
@@ -204,7 +205,9 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     )  # fmt: skip
     streams = RunStreams(transactions, (run_log, tail), leases, metrics)
     lost_runs = LostRuns(transactions, (run_log, leases, fleet), metrics, services.tasks)
-    care = ThreadCare(transactions, (services.ai, settings.utility_route()), ports)
+    utility = settings.utility_route()
+    titles = TitleModels((ports, transactions), standard=settings.standard_route(), utility=utility)
+    care = ThreadCare(transactions, (services.ai, utility), ports, titles)
     decisions, actions = action_gateway(services, cards, (run_log, frames), pages)
     feedback = Feedback((transactions, ports, threads), FeedbackMetrics(services.registry))
     voice = voice_turns(services, (threads, routing, tools, cards, decisions, context.memory))

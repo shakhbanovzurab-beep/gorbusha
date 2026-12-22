@@ -25,7 +25,8 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Final
 
-from gorbusha.core.ai.adapters.http_calls import Json
+from gorbusha.core.ai.adapters.http_calls import Json, failed
+from gorbusha.core.ai.calls import Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import (
     ChatMessage,
@@ -272,6 +273,9 @@ def stream_chunk(line: str) -> Json | None:
         chunk = json.loads(data)
     except json.JSONDecodeError:
         raise AiCallError(AiFailure.PROVIDER_ERROR) from None
-    if not isinstance(chunk, dict) or "error" in chunk:
+    if not isinstance(chunk, dict):
         raise AiCallError(AiFailure.PROVIDER_ERROR)
+    if "error" in chunk:
+        # Поток уже начат с кодом 200; причина стоит в самом куске.
+        raise failed(Provider.OPENROUTER, 200, data)
     return chunk

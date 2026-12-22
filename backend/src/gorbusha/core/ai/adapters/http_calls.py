@@ -2,7 +2,8 @@
 
 A transport error or a timeout, an error status and an answer that is not a JSON object
 all leave as `AiCallError` with a closed code. The answer's text may hold a piece of the
-request, so only its status and length are logged.
+request, so it is logged by status, length and the safe facts of `refusals.py`: the reason's
+code and the provider's own words without anything quoted.
 """
 
 from typing import Any, Final
@@ -10,6 +11,7 @@ from typing import Any, Final
 import httpx
 import structlog
 
+from gorbusha.core.ai.adapters.refusals import demands_reasoning, refusal_facts
 from gorbusha.core.ai.calls import Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 
@@ -28,6 +30,13 @@ MODERATION_MARKERS: Final = ("moderation", "flagged")
 log = structlog.stdlib.get_logger(__name__)
 
 
+class ReasoningMandatoryError(AiCallError):
+    """The model refused a request because its reasoning cannot be turned off."""
+
+    def __init__(self) -> None:
+        super().__init__(AiFailure.PROVIDER_ERROR)
+
+
 def failure_of(status: int, text: str) -> AiFailure:
     """The call failure an error answer means."""
     lowered = text.lower()
@@ -39,12 +48,14 @@ def failure_of(status: int, text: str) -> AiFailure:
 
 
 def failed(provider: Provider, status: int, text: str) -> AiCallError:
-    """The error of a failed answer, logged by status and length only."""
+    """The error of a failed answer, logged by status, length and the reason it gives."""
     failure = failure_of(status, text)
     log.warning(
         "Провайдер ИИ ответил ошибкой", provider=provider.value, status=status,
-        failure=failure.value, length=len(text),
+        failure=failure.value, length=len(text), **refusal_facts(status, text),
     )  # fmt: skip
+    if demands_reasoning(status, text):
+        return ReasoningMandatoryError()
     return AiCallError(failure, retryable=status in RETRYABLE_STATUSES)
 
 
@@ -65,6 +76,8 @@ async def call_json(client: httpx.AsyncClient, provider: Provider, request: http
         answer = response.json()
     except ValueError:
         raise AiCallError(AiFailure.PROVIDER_ERROR) from None
-    if not isinstance(answer, dict) or "error" in answer:
+    if not isinstance(answer, dict):
         raise AiCallError(AiFailure.PROVIDER_ERROR)
+    if "error" in answer:
+        raise failed(provider, response.status_code, response.text)
     return answer

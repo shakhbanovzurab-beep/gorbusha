@@ -5,16 +5,23 @@ One HTTPX client per process, built by composition with the key and the limits (
 lesson: seven router call sites leaked two pools each). Deadlines of §4.3: connect 10 s,
 120 s for an answer, 45 s of silence in a stream; retries, breakers and fallbacks come with
 F6 step 5. Every failure leaves as `AiCallError` with a closed code; the answer's text is
-never logged, only its status and length.
+never logged whole, only its status, length and reason (`refusals.py`). A model that cannot
+turn its reasoning off is asked again for the least of it (`openrouter_reasoning.py`).
 """
 
 from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import aclosing
 from typing import Final
 
 import httpx
 import structlog
 
-from gorbusha.core.ai.adapters.http_calls import Json, call_json, failed
+from gorbusha.core.ai.adapters.http_calls import (
+    Json,
+    ReasoningMandatoryError,
+    call_json,
+    failed,
+)
 from gorbusha.core.ai.adapters.openrouter_audio import (
     segments_of,
     speaker_segments,
@@ -28,6 +35,7 @@ from gorbusha.core.ai.adapters.openrouter_decisions import (
     decision_of,
     decision_usage,
 )
+from gorbusha.core.ai.adapters.openrouter_reasoning import MandatoryReasoning
 from gorbusha.core.ai.adapters.openrouter_wire import (
     StreamedToolCalls,
     chat_body,
@@ -91,6 +99,7 @@ class OpenRouter:
     def __init__(self, client: httpx.AsyncClient, key: KeyProvider | None = None) -> None:
         self._client = client
         self._key = key
+        self._reasoning = MandatoryReasoning()
 
     async def _headers(self) -> dict[str, str]:
         """The token in force now; the client's own header is the fallback."""
@@ -101,7 +110,13 @@ class OpenRouter:
 
     async def chat(self, model: ModelRef, request: ChatRequest) -> ChatResult:
         """One answer, with tool calls and web search when the request asks for them."""
-        answer = await self._post("chat/completions", chat_body(model.model, request, stream=False))
+        sent = self._reasoning.fitted(model, request)
+        try:
+            answer = await self._completion(model, sent)
+        except ReasoningMandatoryError:
+            if not self._reasoning.learn(model, sent):
+                raise
+            answer = await self._completion(model, self._reasoning.fitted(model, request))
         choice = first_choice(answer)
         message = choice.get("message") or {}
         return ChatResult(
@@ -115,6 +130,20 @@ class OpenRouter:
 
     async def stream_chat(self, model: ModelRef, request: ChatRequest) -> AsyncGenerator[ChatDelta]:
         """The answer as it is written; the last delta carries the usage of the whole call."""
+        while True:
+            sent = self._reasoning.fitted(model, request)
+            try:
+                async with aclosing(self._streamed(model, sent)) as pieces:
+                    async for piece in pieces:
+                        yield piece
+            except ReasoningMandatoryError:
+                # Отказ приходит до первого куска, а второй раз `learn` вернёт False.
+                if not self._reasoning.learn(model, sent):
+                    raise
+            else:
+                return
+
+    async def _streamed(self, model: ModelRef, request: ChatRequest) -> AsyncGenerator[ChatDelta]:
         body = chat_body(model.model, request, stream=True)
         calls = StreamedToolCalls()
         emitted = False
@@ -241,6 +270,9 @@ class OpenRouter:
             # Ответ оплачен, но вне контракта альфа-API: строку пишем, решение — нет.
             log.error("Ответ Decisions API вне контракта", snapshot=str(answer.get("model")))
             raise PaidCallError(broken.failure, usage) from None
+
+    async def _completion(self, model: ModelRef, request: ChatRequest) -> Json:
+        return await self._post("chat/completions", chat_body(model.model, request, stream=False))
 
     async def _post(self, path: str, body: Json) -> Json:
         request = self._client.build_request("POST", path, json=body, headers=await self._headers())

@@ -10,7 +10,9 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.after_turn import AfterTurn, ThreadTask
 from gorbusha.features.agent.application.thread_care import TITLE_TOKENS, ThreadCare
 from gorbusha.features.agent.application.title_backfill import TitleBackfill
+from gorbusha.features.agent.application.title_models import TitleModels
 from gorbusha.features.agent.contracts.events import TurnCompleted
+from gorbusha.features.billing.contracts import TOKEN_ALLOWANCE
 from gorbusha.features.identity.contracts import CONSENT_READER
 from tests.features.agent.test_context import text_of
 from tests.features.agent.turn_bench import ROUTE, TurnBench, stream_of
@@ -33,8 +35,10 @@ async def thread_row(bench: TurnBench, thread: str) -> dict[str, object]:
 def care(bench: TurnBench, utility: Utility) -> ThreadCare:
     """The thread's care with the utility model double and the bench's consents."""
     ports = PortDirectory()
-    ports.install([CONSENT_READER.bind(Terms())])
-    return ThreadCare(bench.db.transactions, (utility, ROUTE), ports)
+    terms = Terms()
+    ports.install([CONSENT_READER.bind(terms), TOKEN_ALLOWANCE.bind(terms)])
+    titles = TitleModels((ports, bench.db.transactions), standard=ROUTE, utility=ROUTE)
+    return ThreadCare(bench.db.transactions, (utility, ROUTE), ports, titles)
 
 
 async def follow(bench: TurnBench, person: uuid.UUID, thread: str) -> list[str]:
