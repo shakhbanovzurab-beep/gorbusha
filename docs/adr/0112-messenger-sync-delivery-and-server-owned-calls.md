@@ -1,6 +1,6 @@
 # ADR 0112 — Messenger: revisions, delivery receipts and calls the server owns
 
-- **Status:** proposed on 2026-12-21 with the implementation; awaits the owner's acceptance.
+- **Status:** accepted by the owner on 2026-12-22.
 - **Builds on:** [ADR 0099](0099-messenger-at-rest-encryption-and-verified-calls.md) (calls end
   to end, messages encrypted at rest — unchanged), [ADR 0107](0107-pwa-and-web-push-notifications.md)
   (Web Push), [ADR 0072](0072-meetings-slice.md) (LiveKit and its TURN).
