@@ -2,12 +2,13 @@
  * Доска встречи в стилях кабинета: редактор берёт цвета, шрифт, рамки, тени и скругления из токенов темы, поэтому
  * светлая, тёмная тема и пресеты кабинета меняют и его. Окна редактора выносятся в body с тем же классом
  * `.excalidraw`, поэтому правила не привязаны к контейнеру доски; файл грузится только с чанком доски.
- * В тёмной теме редактор вешает свои значения на `.excalidraw.theme--dark` — тот же селектор здесь стоит позже.
+ * Стили редактора сборщик выносит в общий чанк, и он может встать позже этого файла, поэтому каждый селектор здесь
+ * весомее на `:root`: порядок файлов ничего не решает, и фирменный фиолетовый редактора не возвращается.
  */
 
-.excalidraw,
-.excalidraw.theme--dark,
-.excalidraw-tooltip {
+:root .excalidraw,
+:root .excalidraw.theme--dark,
+:root .excalidraw-tooltip {
   --ui-font: var(--font-sans), system-ui, sans-serif;
   --border-radius-md: calc(var(--radius) - 2px);
   --border-radius-lg: var(--radius);
@@ -90,7 +91,7 @@
 }
 
 /* Тот же вес, что у правила редактора, снимающего фон в тёмной теме, и позже него. */
-.board-surface > .excalidraw.excalidraw-container {
+:root .board-surface > .excalidraw.excalidraw-container {
   background-color: var(--background);
   background-image: radial-gradient(circle, var(--board-grid-dot) 1px, transparent 1.5px);
   background-size: var(--board-grid-step) var(--board-grid-step);
@@ -102,16 +103,62 @@
  * Библиотеки фигур на доске нет: ни кнопки, ни вкладки, ни «Добавить в библиотеку»; открытую из палитры команд
  * доска сразу закрывает (board-canvas). Ниже — места, где редактор говорит о себе: ссылки справки, весь список
  * шрифтов с его фирменным, встраивание чужих страниц и его заголовки в окне Mermaid — схему из Mermaid строит
- * кнопка доски.
+ * кнопка доски. В меню правой кнопки нет сетки редактора (у доски уже есть точки), свойств холста, рамки вокруг
+ * выделенного (она есть среди инструментов) и ссылки на фигуру (её кабинет не открывает): их названия он не переводит.
  */
-.excalidraw .sidebar-trigger__label-element:has(.default-sidebar-trigger),
-.excalidraw .sidebar-tab-trigger[id$="-trigger-library"],
-.excalidraw .context-menu li[data-testid="addToLibrary"],
-.excalidraw .HelpDialog__header,
-.excalidraw [data-testid="font-family-show-fonts"],
-.excalidraw .dropdown-menu-item[data-testid="toolbar-embeddable"],
-.excalidraw .dropdown-menu-item[data-testid="toolbar-laser"] + div,
-.excalidraw .dialog-mermaid-title,
-.excalidraw .ttd-dialog-desc {
+:root .excalidraw .sidebar-trigger__label-element:has(.default-sidebar-trigger),
+:root .excalidraw .sidebar-tab-trigger[id$="-trigger-library"],
+:root .excalidraw .context-menu li[data-testid="addToLibrary"],
+:root .excalidraw .context-menu li[data-testid="gridMode"],
+:root .excalidraw .context-menu li[data-testid="stats"],
+:root .excalidraw .context-menu li[data-testid="copyElementLink"],
+:root .excalidraw .context-menu li[data-testid="wrapSelectionInFrame"],
+:root .excalidraw .context-menu hr + li[data-testid="addToLibrary"] + hr,
+:root .excalidraw .context-menu hr + li[data-testid="wrapSelectionInFrame"] + hr,
+:root .excalidraw .HelpDialog__header,
+:root .excalidraw [data-testid="font-family-show-fonts"],
+:root .excalidraw .dropdown-menu-item[data-testid="toolbar-embeddable"],
+:root .excalidraw .dropdown-menu-item[data-testid="toolbar-laser"] + div,
+:root .excalidraw .dialog-mermaid-title,
+:root .excalidraw .ttd-dialog-desc {
   display: none;
+}
+
+/* Меню правой кнопки — как меню кабинета: та же рамка, скругление и подсветка пункта. */
+:root .excalidraw .context-menu {
+  min-width: 13rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--popover);
+  box-shadow: var(--modal-shadow);
+}
+
+:root .excalidraw .context-menu-item {
+  align-items: center;
+  padding: 0.375rem 0.5rem 0.375rem 1.5rem;
+  border-radius: calc(var(--radius) - 4px);
+  color: var(--popover-foreground);
+  font-size: 0.875rem;
+}
+
+:root .excalidraw .context-menu-item:hover,
+:root .excalidraw .context-menu-item:focus-visible {
+  outline: none;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+:root .excalidraw .context-menu-item.dangerous .context-menu-item__label,
+:root .excalidraw .context-menu-item.dangerous:hover .context-menu-item__label {
+  color: var(--destructive);
+}
+
+:root .excalidraw .context-menu-item.dangerous:hover {
+  background-color: color-mix(in oklch, var(--destructive) 10%, transparent);
+}
+
+:root .excalidraw .context-menu-item-separator {
+  margin: 0.25rem 0;
+  border-top: 1px solid var(--border);
 }

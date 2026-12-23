@@ -3,23 +3,23 @@
 import { useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy, Plus, Shapes, Trash2 } from "lucide-react";
-import { useFormatter, useTranslations } from "use-intl";
+import { Plus, Shapes } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { Link, usePathname, useRouter } from "@/lib/navigation";
+import { usePathname, useRouter } from "@/lib/navigation";
 
 import { createBoard, duplicateBoard, removeBoard } from "../model/actions";
 import { useWhiteboards } from "../model/use-whiteboard";
+import { WhiteboardCard } from "./whiteboard-card";
 
 const baseOf = (path: string) => (path.startsWith("/store") ? "/store" : "/app");
 
 export function WhiteboardsScreen() {
   const t = useTranslations("whiteboards");
-  const format = useFormatter();
   const router = useRouter();
   const path = usePathname();
   const base = baseOf(path);
@@ -65,34 +65,13 @@ export function WhiteboardsScreen() {
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {boards.data?.map((board) => (
-          <div key={board.id} className="group relative flex flex-col gap-2 rounded-xl border p-4 hover:bg-muted/30">
-            <Link href={`${base}/whiteboards/${board.id}`} className="flex min-h-24 flex-col gap-2">
-              <span className="line-clamp-2 font-medium">{board.title || t("untitled")}</span>
-              <span className="mt-auto text-muted-foreground text-xs">
-                {format.dateTime(new Date(board.updated_at), { dateStyle: "medium" })}
-              </span>
-            </Link>
-            <div className="flex gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("duplicate")}
-                onClick={() => duplicate.mutate(board.id)}
-              >
-                <Copy />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("delete")}
-                onClick={() => {
-                  if (window.confirm(`${t("delete")}: ${board.title}`)) remove.mutate(board.id);
-                }}
-              >
-                <Trash2 />
-              </Button>
-            </div>
-          </div>
+          <WhiteboardCard
+            key={board.id}
+            board={board}
+            href={`${base}/whiteboards/${board.id}`}
+            onDuplicate={() => duplicate.mutate(board.id)}
+            onDelete={() => remove.mutate(board.id)}
+          />
         ))}
       </div>
 

@@ -40,7 +40,11 @@ function EditorBody({ accountId, path }: { accountId: string | null; path: strin
           : t("failed");
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    // Доска занимает всю страницу: вместо полей оболочки — свои узкие, высота — весь экран под шапкой.
+    <div
+      data-content-padding={false}
+      className="flex h-(--panel-screen) flex-col gap-2 p-2 pb-[max(--spacing(2),var(--panel-edge))] md:p-3"
+    >
       <header className="flex min-w-0 items-center gap-2">
         <Button variant="ghost" size="icon-sm" asChild aria-label={t("back")}>
           <Link href={`${base}/whiteboards`}>
