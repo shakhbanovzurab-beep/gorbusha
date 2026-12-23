@@ -32,6 +32,12 @@
     "title": "No tienes acceso",
     "description": "No tienes permiso para ver esta página. Si crees que es un error, contacta a tu administrador."
   },
+  "awaitingPayment": {
+    "metaTitle": "Pago pendiente",
+    "title": "Tu cuenta está pendiente de pago",
+    "description": "El administrador de la plataforma recibe el pago. Tu cuenta se abrirá en cuanto lo confirme.",
+    "recheck": "Comprobar de nuevo"
+  },
   "error": {
     "title": "Esta página no se cargó",
     "description": "Algo salió mal por nuestra parte. Vuelve a cargar la página o inténtalo de nuevo en un momento.",

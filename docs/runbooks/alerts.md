@@ -131,7 +131,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 <a id="unrecorded-payment"></a>
 ### UnrecordedPayment — inv-4
 
-**Means.** Reconciliation found a payment the acquirer reports as paid, and acknowledged by Gorbusha, with no committed transaction row (billing, from step 8). The person paid; what they paid for may not have been granted, and the money is not in the books.
+**Means.** Reconciliation found a payment the acquirer reports as paid, and acknowledged by Gorbusha, with no committed transaction row (billing, once an acquirer is connected; until then nothing raises this counter, ADR 0123). The person paid; what they paid for may not have been granted, and the money is not in the books.
 
 **Look.** `gorbusha_billing_unrecorded_payments_total`; the reconciliation log line names the acquirer and its order id, never the person's data. Find the order in the acquirer's dashboard.
 

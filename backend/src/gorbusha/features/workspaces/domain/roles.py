@@ -110,34 +110,6 @@ def may_set_role(
     return new_role in ASSIGNABLE_ROLES and may_manage_member(actor, target_id, target_role)
 
 
-@dataclass(frozen=True, slots=True)
-class TeamChange:
-    """The teams a change adds one member to, with their privacy; leaving is always allowed."""
-
-    target_id: UUID
-    target_role: WorkspaceRole
-    added_private: tuple[bool, ...]
-
-
-def may_change_teams(actor: Actor, change: TeamChange) -> bool:
-    """Admins place anyone in any team; a member only themselves, joining only open teams."""
-    if may_manage_member(actor, change.target_id, change.target_role):
-        return True
-    if change.target_id != actor.membership_id or actor.role is WorkspaceRole.GUEST:
-        return False
-    return not any(change.added_private)
-
-
-def may_edit_project(actor: Actor, lead_id: UUID | None) -> bool:
-    """A project's lead and admins edit or delete it."""
-    return actor.manages or lead_id == actor.membership_id
-
-
-def sees_team(actor: Actor, *, private: bool, in_team: bool) -> bool:
-    """A private team is seen only by its members and admins (§7)."""
-    return not private or in_team or actor.manages
-
-
 def sees_invitation(actor: Actor, invited_by: UUID) -> bool:
     """An invitee's address is shown to admins and to whoever invited them."""
     return actor.manages or invited_by == actor.membership_id

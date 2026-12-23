@@ -11,28 +11,26 @@ from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
-from gorbusha.features.workspaces.application.admission import Joining
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.application.knowledge_transfer import (
     TransferScopeMismatchError,
     WorkspaceKnowledgeTransfer,
 )
-from gorbusha.features.workspaces.application.teams import TeamDraft
 from gorbusha.features.workspaces.contracts import AccessLevel, TransferredFile, Viewer
-from gorbusha.features.workspaces.contracts.events import JoinChannel
-from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.module import WORKSPACES
 from tests.features.workspaces.probe_resources import FILES
 from tests.features.workspaces.services import (
     FixedSeats,
-    Services,
     audit_actions,
     created,
     event_types,
+    grant,
+    join,
     services,
+    share,
 )
-from tests.harness.connections import Connection, fetch_rows, fetch_value
+from tests.harness.connections import fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -60,55 +58,27 @@ def transfer_port() -> WorkspaceKnowledgeTransfer:
     )
 
 
-def policy() -> WorkspaceAccessPolicy:
-    return WorkspaceAccessPolicy(
-        EventOutbox(EventTypes(list(WORKSPACES.events))), WorkspaceAuditLog()
-    )
-
-
-async def join(found: Services, org_id: uuid.UUID, person: uuid.UUID) -> uuid.UUID:
-    joining = Joining(org_id, person, WorkspaceRole.MEMBER, JoinChannel.DOMAIN)
-    return await found.admission.admit(joining)
-
-
-async def share(
-    connection: Connection, org_id: uuid.UUID, file_id: uuid.UUID, sharer: uuid.UUID, access: str
-) -> uuid.UUID:
-    """A personal item of the file, as the publish route will write it, with the adder's grant."""
-    item = uuid.uuid4()
-    await connection.execute(
-        "INSERT INTO workspace_knowledge_items"
-        " (id, org_id, source_kind, file_id, access, added_by_membership_id)"
-        " VALUES (%s, %s, 'personal', %s, %s, %s)",
-        (item, org_id, file_id, access, sharer),
-    )
-    await grant(connection, org_id, item, "member", sharer)
-    return item
-
-
-async def grant(
-    connection: Connection, org_id: uuid.UUID, item: uuid.UUID, kind: str, grantee: uuid.UUID
-) -> None:
-    await connection.execute(
-        "INSERT INTO resource_grants (org_id, resource_kind, resource_id, grantee_kind, grantee_id)"
-        " VALUES (%s, 'knowledge_item', %s, %s, %s)",
-        (org_id, item, kind, grantee),
-    )
-
-
 async def shared_file(db: DatabaseAccess, run_slot: RunSlot) -> Shared:
     found = services(db, FixedSeats(paid=10))
     alice, bob, carol, frank = (uuid.uuid4() for _ in range(4))
     a = (await created(found, alice)).org_id
     b = (await created(found, frank)).org_id
     carol_in_a, bob_in_a, carol_in_b = (
-        await join(found, a, carol),
-        await join(found, a, bob),
-        await join(found, b, carol),
+        await join(db, a, carol),
+        await join(db, a, bob),
+        await join(db, b, carol),
     )
-    draft = TeamDraft("Core", "", "violet", private=True, member_ids=frozenset({bob_in_a}))
-    team = await found.teams.create_team(TenancyScope(alice, a), draft)
     connection = run_slot.claimed.connection
+    team = uuid.uuid4()
+    await connection.execute(
+        "INSERT INTO teams (id, org_id, name, color, private)"
+        " VALUES (%s, %s, 'Core', 'violet', true)",
+        (team, a),
+    )
+    await connection.execute(
+        "INSERT INTO team_members (team_id, membership_id, org_id) VALUES (%s, %s, %s)",
+        (team, bob_in_a, a),
+    )
     file_id = uuid.uuid4()
     await connection.execute(
         "INSERT INTO probe_files (id, user_id) VALUES (%s, %s)", (file_id, carol)
@@ -126,7 +96,9 @@ async def readers(db: DatabaseAccess, shared: Shared) -> set[uuid.UUID]:
     found = set()
     for person in (shared.alice, shared.bob, shared.carol, shared.frank):
         async with db.transactions.begin(TenancyScope(person), read_only=True) as session:
-            ids = await policy().filter_readable(session, FILES, [shared.file_id], Viewer(person))
+            ids = await AccountAccessPolicy().filter_readable(
+                session, FILES, [shared.file_id], Viewer(person)
+            )
         if ids:
             found.add(person)
     return found
@@ -148,12 +120,13 @@ async def transfer(
     return result
 
 
-async def test_the_file_becomes_the_workspace_upload_read_by_the_same_people(
+async def test_the_file_becomes_the_workspace_upload_and_opens_to_its_members(
     db: DatabaseAccess, probe_resources: None, run_slot: RunSlot
 ) -> None:
     shared = await shared_file(db, run_slot)
     connection = run_slot.claimed.connection
-    assert await readers(db, shared) == {shared.bob, shared.carol, shared.frank}
+    # Личный файл читает только владелец: записи о шаринге ничего не открывают.
+    assert await readers(db, shared) == {shared.carol}
 
     result = await transfer(db, shared, shared.org_a)
 
@@ -169,8 +142,8 @@ async def test_the_file_becomes_the_workspace_upload_read_by_the_same_people(
         ("file", shared.file_id, "member"),
         ("file", shared.file_id, "team"),
     ]
-    # Команда Боба и Кэрол читают файл пространства; Фрэнк в B его больше не видит.
-    assert await readers(db, shared) == {shared.bob, shared.carol}
+    # Файл аккаунта читают все его люди, Фрэнк из B — нет.
+    assert await readers(db, shared) == {shared.alice, shared.bob, shared.carol}
     assert await audit_actions(connection) == ["file_transferred"]
     audit = await fetch_rows(
         connection,
@@ -245,14 +218,3 @@ async def test_two_transfers_of_one_file_hand_it_to_one_workspace_without_a_dead
     kept = await fetch_rows(connection, "SELECT id, source_kind FROM workspace_knowledge_items")
     assert [(row["id"], row["source_kind"]) for row in kept] == [(won[0].item_id, "upload")]
     assert await audit_actions(connection) == ["file_transferred"]
-
-
-async def test_a_team_holding_a_transferred_file_is_not_deleted(
-    db: DatabaseAccess, probe_resources: None, run_slot: RunSlot
-) -> None:
-    shared = await shared_file(db, run_slot)
-    await transfer(db, shared, shared.org_a)
-    found = services(db, FixedSeats(paid=10))
-
-    with pytest.raises(AppError, match="team_has_knowledge"):
-        await found.teams.delete_team(TenancyScope(shared.alice, shared.org_a), shared.team)

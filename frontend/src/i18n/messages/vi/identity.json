@@ -30,10 +30,7 @@
     "password_too_short": "Mật khẩu cần ít nhất 8 ký tự.",
     "password_too_long": "Mật khẩu quá dài. Hãy dùng tối đa 256 ký tự.",
     "unknown": "Đã xảy ra sự cố. Hãy thử lại sau giây lát.",
-    "requestId": "Mã yêu cầu để gửi Hỗ trợ: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "Mã yêu cầu để gửi Hỗ trợ: {id}"
   },
   "captcha": {
     "label": "Kiểm tra bảo mật",

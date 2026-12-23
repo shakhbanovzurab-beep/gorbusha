@@ -3,7 +3,10 @@ import type { components } from "@/lib/api/generated/schema";
 /** Что сервер отдаёт администратору об аккаунтах (`/v1/admin/users*`). */
 export type AdminUserBase = components["schemas"]["AdminUser"];
 export type AccountState = components["schemas"]["AccountState"];
-export type AccountAction = "block" | "unblock";
+/** Действия с причиной: код причины уходит в журнал аудита. */
+export type BlockAction = "block" | "unblock";
+/** `confirmPayment` открывает аккаунт, за который владелец платформы принял наличные (ADR 0123). */
+export type AccountAction = BlockAction | "confirmPayment";
 
 /** Which side of the platform an account belongs to. */
 export type AccountKind = "supplier" | "store";
@@ -38,7 +41,7 @@ export interface AccountDraft {
   password: string;
   full_name: string;
   company_name: string;
-  // Только магазин: регистрационный взнос он оплачивает в кабинете.
+  // Только магазин: аккаунт закрыт, пока администратор не отметит оплату наличными.
   awaiting_payment: boolean;
   // Имя ящика до «@» на домене платформы; null — имя выводится из названия компании.
   mailbox: string | null;

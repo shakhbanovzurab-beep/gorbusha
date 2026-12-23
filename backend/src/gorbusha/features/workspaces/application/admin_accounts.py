@@ -1,11 +1,14 @@
-"""The operator's account status: block and unblock (G0.4, GB-D9).
+"""The operator's account status: payment received, block and unblock (G0.4, GB-D9, ADR 0123).
 
-Block freezes one account, not the person: their other account stays open. The account's row is read
-under the account's own tenancy scope, locked, and its status moved. Every change writes one
-workspace audit row with no actor — the platform's admin is not a member of the account.
+A store pays for access in cash to the platform's owner; the operator then opens the pending
+account. Block freezes one account, not the person: their other account stays open. The
+account's row is read under the account's own tenancy scope, locked, and its status moved.
+Every change writes one workspace audit row with no actor — the platform's admin is not a
+member of the account.
 """
 
 from http import HTTPStatus
+from typing import Final
 from uuid import UUID
 
 from gorbusha.core.access.accounts import AccountStatus
@@ -15,6 +18,9 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.contracts import AuditAction, AuditEntry, AuditLog
 from gorbusha.features.workspaces.infrastructure.organization_records import Organization
 
+# Причина в журнале: аккаунт открыла оплата, принятая владельцем платформы.
+PAYMENT_RECEIVED: Final = "payment_received"
+
 
 class AdminAccounts:
     """Changes the marketplace status of one account, audited."""
@@ -22,6 +28,16 @@ class AdminAccounts:
     def __init__(self, transactions: Transactions, audit: AuditLog) -> None:
         self._transactions = transactions
         self._audit = audit
+
+    async def confirm_payment(self, account_id: UUID) -> None:
+        """Open an account that awaited its payment; a repeat changes nothing."""
+        await self._move(
+            account_id,
+            AccountStatus.PENDING,
+            AccountStatus.ACTIVE,
+            AuditAction.RESUMED,
+            PAYMENT_RECEIVED,
+        )
 
     async def block(self, account_id: UUID, reason: str) -> None:
         """Freeze an active account; a repeat changes nothing."""

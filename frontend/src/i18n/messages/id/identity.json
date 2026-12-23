@@ -30,10 +30,7 @@
     "password_too_short": "Kata sandi minimal 8 karakter.",
     "password_too_long": "Kata sandi terlalu panjang. Gunakan maksimal 256 karakter.",
     "unknown": "Terjadi kesalahan. Coba lagi sebentar lagi.",
-    "requestId": "ID permintaan untuk Dukungan: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "ID permintaan untuk Dukungan: {id}"
   },
   "captcha": {
     "label": "Pemeriksaan keamanan",

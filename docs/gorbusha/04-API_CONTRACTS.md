@@ -95,6 +95,7 @@ home. A person with no account and no operator flag gets 403 `no_portal_access`.
 | PATCH | `/v1/admin/accounts/{id}` | `{status, plan_id, directory_status?}` | `AdminAccount` |
 | POST | `/v1/admin/accounts/{id}/block` | `{reason_code}` | 204 |
 | POST | `/v1/admin/accounts/{id}/unblock` | `{reason_code}` | 204 |
+| POST | `/v1/admin/accounts/{id}/payment-received` | — | 204; a `pending` account becomes `active`, a repeat changes nothing, another state is 409 `account_state_conflict` ([ADR 0123](../adr/0123-stores-pay-in-cash-and-access-follows-the-account.md)) |
 
 **`Me.accounts`:** `{account_id, kind, status, name, job_title, is_owner}` for each active membership.
 **Admin account actions:** block/unblock are implemented in G0.4; the operator freezes one account without

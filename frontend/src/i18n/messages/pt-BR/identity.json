@@ -30,10 +30,7 @@
     "password_too_short": "A senha precisa ter pelo menos 8 caracteres.",
     "password_too_long": "A senha é longa demais. Use até 256 caracteres.",
     "unknown": "Algo deu errado. Tente novamente em instantes.",
-    "requestId": "ID da solicitação para o suporte: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "ID da solicitação para o suporte: {id}"
   },
   "captcha": {
     "label": "Verificação de segurança",

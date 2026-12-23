@@ -14,7 +14,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, closed_code
 
 HOME: dict[AccountKind, str] = {
     AccountKind.SUPPLIER: "/app/dashboard",
@@ -39,7 +39,7 @@ class Portal:
         self._ports = ports
 
     async def access(self, principal: Principal) -> PortalAccess:
-        """The person's portal roles; 403 when they belong to no account."""
+        """The person's portal roles; 403 with the reason when no account of theirs opens."""
         accounts = self._ports.get(ACCOUNT_READER)
         async with self._transactions.begin(
             TenancyScope(principal.user_id), read_only=True
@@ -52,7 +52,7 @@ class Portal:
         roles = [kind.value for kind in (AccountKind.SUPPLIER, AccountKind.STORE) if kind in found]
         if not roles:
             if memberships:
-                raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
+                raise AppError(closed_code(memberships), HTTPStatus.FORBIDDEN)
             raise AppError("no_portal_access", HTTPStatus.FORBIDDEN)
         primary = AccountKind(roles[0])
         return PortalAccess(role=roles[0], roles=tuple(roles), home=HOME[primary])

@@ -51,7 +51,6 @@ def test_ports_are_single_and_named_for_the_slice() -> None:
         "workspaces.audit_log",
         "workspaces.seat_allowance",
         "workspaces.knowledge_transfer",
-        "workspaces.registration_accounts",
     }
     assert all(key.cardinality is Cardinality.ONE for key in keys)
 

@@ -96,7 +96,7 @@ async def people(entitlements: EntitlementBench, valkey: Redis) -> AsyncIterator
     views = PeopleViews(
         transactions, (entitlements.snapshots, meter, ports), entitlements.clock, business=MOSCOW
     )
-    inquiries = SalesInquiries(transactions, entitlements.ledger_outbox)
+    inquiries = SalesInquiries(transactions, entitlements.outbox)
     limiter = RateLimiter(valkey, KeyValueMetrics(CollectorRegistry()))
     routers = (
         build_plans_router(views, inquiries, ports, limiter),

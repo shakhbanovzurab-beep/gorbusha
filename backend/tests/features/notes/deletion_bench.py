@@ -44,9 +44,8 @@ from gorbusha.features.notes.channels.http.meetings import build_meetings_router
 from gorbusha.features.notes.channels.http.native_me_sessions import build_native_me_sessions_router
 from gorbusha.features.notes.infrastructure.run_objects import RunObjects
 from gorbusha.features.notes.module import NOTES
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.module import WORKSPACES
 from tests.core.storage.adapters import slot_storage
 from tests.core.web.probe_app import build_probe_app, client_of
@@ -134,7 +133,7 @@ async def deletion_bench(
     ports.install(
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),
-            ACCESS_POLICY.bind(WorkspaceAccessPolicy(outbox, WorkspaceAuditLog())),
+            ACCESS_POLICY.bind(AccountAccessPolicy()),
             USAGE_TOMBSTONES.bind(meter),
             OPERATOR_AUDIT.bind(OperatorJournal(outbox)),
             ADMIN_GATE.bind(AdmitsTheTest()),

@@ -27,24 +27,12 @@ RUN_OTHERWISE: Final = {
     "gorbusha.composition.decisions_dashboard": "дашборды Grafana пишет в файлы тест рендера",
     "gorbusha.composition.objectives": "дашборды Grafana пишет в файлы тест рендера",
 }
-# Написано и проверено, но не подключено: удалить или подключить решает владелец (ADR 0119).
+# Написано и проверено, но не подключено: приглашения сотрудников письмом (ADR 0119).
 UNWIRED: Final = {
-    "gorbusha.features.billing.channels.http.registration_payments": "оплата при регистрации",
-    "gorbusha.features.billing.domain.periods": "продление подписки и доля периода при возврате",
-    "gorbusha.features.tasks.domain.action_items": "импорт задач из Jira и встреч",
-    "gorbusha.features.tasks.domain.jira": "импорт задач из Jira и встреч",
-    "gorbusha.features.tasks.domain.members": "импорт задач из Jira и встреч",
-    "gorbusha.features.workspaces.application.access_policy": "доступ до аккаунтов, пакет G8",
-    "gorbusha.features.workspaces.infrastructure.policy_predicates": "доступ до аккаунтов",
-    "gorbusha.features.workspaces.channels.http.access": "доступ до аккаунтов",
-    "gorbusha.features.workspaces.application.teams": "приглашения и команды",
-    "gorbusha.features.workspaces.application.admission": "приглашения и команды",
-    "gorbusha.features.workspaces.application.invitations": "приглашения и команды",
-    "gorbusha.features.workspaces.application.invitation_acceptance": "приглашения и команды",
-    "gorbusha.features.workspaces.domain.domains": "приглашения и команды",
-    "gorbusha.features.workspaces.domain.invitations": "приглашения и команды",
-    "gorbusha.features.workspaces.domain.public_mail_domains": "приглашения и команды",
-    "gorbusha.features.workspaces.emails.invitation": "приглашения и команды",
+    "gorbusha.features.workspaces.application.invitations": "приглашения сотрудников",
+    "gorbusha.features.workspaces.application.invitation_acceptance": "приглашения сотрудников",
+    "gorbusha.features.workspaces.domain.invitations": "приглашения сотрудников",
+    "gorbusha.features.workspaces.emails.invitation": "приглашения сотрудников",
 }
 
 

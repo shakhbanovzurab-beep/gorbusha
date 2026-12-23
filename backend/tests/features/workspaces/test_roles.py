@@ -2,24 +2,19 @@
 
 from uuid import UUID, uuid4
 
-import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from gorbusha.features.workspaces.domain.roles import (
     Actor,
-    TeamChange,
     WorkspaceAction,
     WorkspaceRole,
     may,
-    may_change_teams,
-    may_edit_project,
     may_invite_as,
     may_manage_member,
     may_set_role,
     sees_activity,
     sees_invitation,
-    sees_team,
 )
 
 roles = st.sampled_from(WorkspaceRole)
@@ -108,45 +103,6 @@ def test_a_role_change_never_makes_an_owner_or_a_guest(
         assert not allowed
     else:
         assert allowed is may_manage_member(me, uuid4(), target)
-
-
-@given(added_private=st.lists(st.booleans(), max_size=4))
-def test_a_member_joins_only_open_teams_and_only_for_themselves(added_private: list[bool]) -> None:
-    me = actor(MEMBER)
-    own = TeamChange(me.membership_id, MEMBER, tuple(added_private))
-    others = TeamChange(uuid4(), MEMBER, tuple(added_private))
-
-    assert may_change_teams(me, own) is (not any(added_private))
-    assert not may_change_teams(me, others)
-    assert may_change_teams(actor(ADMIN), others)
-
-
-def test_a_guest_changes_no_teams_even_their_own() -> None:
-    guest = actor(GUEST)
-
-    assert not may_change_teams(guest, TeamChange(guest.membership_id, GUEST, ()))
-
-
-@pytest.mark.parametrize(
-    ("role", "lead", "allowed"),
-    [(ADMIN, False, True), (MEMBER, True, True), (MEMBER, False, False)],
-)
-def test_a_project_is_edited_by_its_lead_and_admins(
-    role: WorkspaceRole, *, lead: bool, allowed: bool
-) -> None:
-    me = actor(role)
-
-    assert may_edit_project(me, me.membership_id if lead else uuid4()) is allowed
-    assert not may_edit_project(actor(MEMBER), None)
-
-
-@given(role=roles, private=st.booleans(), in_team=st.booleans())
-def test_a_private_team_shows_to_its_members_and_admins_only(
-    role: WorkspaceRole, *, private: bool, in_team: bool
-) -> None:
-    assert sees_team(actor(role), private=private, in_team=in_team) is (
-        not private or in_team or role in MANAGERS
-    )
 
 
 @given(role=roles, own=st.booleans())

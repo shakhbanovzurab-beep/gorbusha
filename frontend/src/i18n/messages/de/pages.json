@@ -32,6 +32,12 @@
     "title": "Du hast keinen Zugriff",
     "description": "Du darfst diese Seite nicht ansehen. Wenn du das für einen Irrtum hältst, wende dich an deinen Admin."
   },
+  "awaitingPayment": {
+    "metaTitle": "Zahlung ausstehend",
+    "title": "Dein Konto wartet auf die Zahlung",
+    "description": "Die Zahlung nimmt der Admin der Plattform entgegen. Sobald sie bestätigt ist, wird dein Konto freigeschaltet.",
+    "recheck": "Erneut prüfen"
+  },
   "error": {
     "title": "Diese Seite wurde nicht geladen",
     "description": "Bei uns ist etwas schiefgelaufen. Lade die Seite neu oder versuche es gleich noch einmal.",

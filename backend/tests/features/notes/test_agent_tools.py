@@ -29,7 +29,7 @@ from tests.features.notes.no_archive import NO_ARCHIVE
 from tests.features.notes.test_library_isolation import meetings, world
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
-from tests.support.access_model import readable, source_spaces
+from tests.support.access_model import readable
 
 START = datetime.now(UTC).replace(day=1, hour=1, minute=0, second=0, microsecond=0)
 SECTIONS: list[dict[str, Any]] = [
@@ -59,6 +59,8 @@ async def test_a_tool_never_returns_a_meeting_the_person_may_not_read(
     canon = await world(run_slot)
     reads = MeetingReads(db.transactions, library_ports(), NO_ARCHIVE)
     kind = MEETING_RESOURCE.kind
+    # Источник встречи — в её пространстве: аккаунт или личное владельца.
+    spaces = {row.id: row.org_id for row in canon.world.rows}
 
     for name, person in canon.people.items():
         allowed = readable(canon.world, kind, person)
@@ -67,7 +69,7 @@ async def test_a_tool_never_returns_a_meeting_the_person_may_not_read(
         assert {m.meeting_id for m in found.output.meetings} == allowed, name
         for hit, source in zip(found.output.meetings, found.sources, strict=True):
             assert source.id == str(hit.meeting_id)
-            assert source.org_id in source_spaces(canon.world, hit.meeting_id, person), name
+            assert source.org_id == spaces[hit.meeting_id], name
         for meeting_id in meetings(canon):
             answers = [
                 await reads.get(MeetingId(meeting_id=meeting_id), context(person)),
@@ -81,7 +83,7 @@ async def test_a_tool_never_returns_a_meeting_the_person_may_not_read(
             for answer in answers if meeting_id in allowed else []:
                 [source] = answer.sources
                 assert source.id == str(meeting_id)
-                assert source.org_id in source_spaces(canon.world, meeting_id, person)
+                assert source.org_id == spaces[meeting_id]
 
 
 async def test_a_transcript_reads_page_by_page_within_its_budget(db: DatabaseAccess) -> None:

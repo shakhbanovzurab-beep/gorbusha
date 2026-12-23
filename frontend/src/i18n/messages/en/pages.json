@@ -32,6 +32,12 @@
     "title": "You don’t have access",
     "description": "You don’t have permission to view this page. If you think this is a mistake, contact your administrator."
   },
+  "awaitingPayment": {
+    "metaTitle": "Awaiting payment",
+    "title": "Your account is awaiting payment",
+    "description": "The platform administrator takes the payment. Your account opens as soon as they confirm it.",
+    "recheck": "Check again"
+  },
   "error": {
     "title": "This page didn’t load",
     "description": "Something went wrong on our side. Reload the page, or try again in a moment.",

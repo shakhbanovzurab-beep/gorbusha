@@ -17,7 +17,6 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, AccountProfile, Principal
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.team import Team
-from gorbusha.features.workspaces.channels.http.access import require
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
@@ -174,25 +173,6 @@ async def test_the_owner_hands_the_account_to_an_active_member(
     assert not by_user[owner].is_owner
     assert by_user[owner].job_title is JobTitle.HEAD
     assert owner_membership != buyer_membership
-
-
-async def test_the_permission_dependency_hands_the_slice_the_account(
-    db: DatabaseAccess, run_slot: RunSlot
-) -> None:
-    del run_slot
-    owner, buyer = uuid.uuid4(), uuid.uuid4()
-    await seed(db, owner, buyer)
-    team = services(db)
-    membership = await team.current(principal(owner), None)
-    dependency = require(Permission.TEAM, team, PortDirectory())
-
-    viewer = await dependency(person=principal(owner), portal_role=None)
-    assert viewer.account_id == membership.org_id
-    assert viewer.permissions == membership.permissions
-
-    with pytest.raises(AppError) as denied:
-        await dependency(person=principal(buyer), portal_role=None)
-    assert denied.value.code == "forbidden"
 
 
 async def test_a_blocked_account_is_refused_by_the_team(

@@ -32,6 +32,12 @@
     "title": "Je hebt geen toegang",
     "description": "Je hebt geen toestemming om deze pagina te bekijken. Denk je dat dit niet klopt, neem dan contact op met je beheerder."
   },
+  "awaitingPayment": {
+    "metaTitle": "Wacht op betaling",
+    "title": "Je account wacht op betaling",
+    "description": "De beheerder van het platform neemt de betaling aan. Zodra die is bevestigd, gaat je account open.",
+    "recheck": "Opnieuw controleren"
+  },
   "error": {
     "title": "Deze pagina is niet geladen",
     "description": "Er ging iets mis aan onze kant. Laad de pagina opnieuw of probeer het zo nog eens.",

@@ -54,9 +54,8 @@ from gorbusha.features.notes.infrastructure.notes_records import (
 )
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from gorbusha.features.notes.module import NOTES
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.module import WORKSPACES
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
@@ -237,11 +236,10 @@ OUTBOX = EventOutbox(EventTypes([*NOTES.events, *WORKSPACES.events]))
 def library_ports() -> PortDirectory:
     """The test's bearer and workspaces' access policy."""
     ports = PortDirectory()
-    outbox = OUTBOX
     ports.install(
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),
-            ACCESS_POLICY.bind(WorkspaceAccessPolicy(outbox, WorkspaceAuditLog())),
+            ACCESS_POLICY.bind(AccountAccessPolicy()),
         ]
     )
     return ports

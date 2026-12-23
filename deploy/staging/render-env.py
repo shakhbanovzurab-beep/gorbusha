@@ -98,18 +98,9 @@ COPIED = (
     "AGENT_UTILITY_FALLBACK_MODEL",
     "AI_MODEL_CONTEXT_TOKENS",
     "AI_MODEL_PROVIDERS",
-    # Оплата регистрационного взноса магазина (billing шаг 8).
-    "BILLING_TBANK_TERMINAL_KEY",
-    "BILLING_TBANK_PASSWORD",
-    "BILLING_TBANK_API_URL",
-    "BILLING_TBANK_NOTIFICATION_URL",
-    "BILLING_TBANK_SUCCESS_URL",
-    "BILLING_TBANK_FAIL_URL",
     # Ящики аккаунтов на домене платформы: API Timeweb Mail (ADR 0095).
     "TIMEWEB_TOKEN",
     "TIMEWEB_MAIL_DOMAIN",
-    "BILLING_REGISTRATION_AMOUNT_MINOR",
-    "BILLING_REGISTRATION_PLAN_SLUG",
     # Push-уведомления: если владелец задал свои ключи в .env, они важнее сгенерированных.
     "NOTIFICATIONS_PUSH_ENABLED",
     "NOTIFICATIONS_VAPID_PUBLIC_KEY",

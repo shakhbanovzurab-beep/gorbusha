@@ -30,10 +30,7 @@
     "password_too_short": "يجب ألا تقل كلمة المرور عن 8 أحرف.",
     "password_too_long": "كلمة المرور طويلة جدًا. الحد الأقصى 256 حرفًا.",
     "unknown": "حدث خطأ ما. يُرجى إعادة المحاولة بعد قليل.",
-    "requestId": "معرّف الطلب للدعم: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "معرّف الطلب للدعم: {id}"
   },
   "captcha": {
     "label": "التحقق الأمني",

@@ -30,10 +30,7 @@
     "password_too_short": "Şifre en az 8 karakter olmalı.",
     "password_too_long": "Şifre çok uzun. En fazla 256 karakter kullanın.",
     "unknown": "Bir şeyler ters gitti. Biraz sonra tekrar deneyin.",
-    "requestId": "Destek için istek kimliği: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "Destek için istek kimliği: {id}"
   },
   "captcha": {
     "label": "Güvenlik doğrulaması",

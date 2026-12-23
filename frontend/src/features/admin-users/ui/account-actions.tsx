@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { LockKeyhole, LockKeyholeOpen } from "lucide-react";
+import { Banknote, LockKeyhole, LockKeyholeOpen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -22,7 +22,6 @@ const PERSON_UNAVAILABLE: Partial<Record<AdminUserCard["user"]["state"], string>
 };
 
 const ACCOUNT_UNAVAILABLE: Partial<Record<NonNullable<AdminUserCard["user"]["account_status"]>, string>> = {
-  pending: "Аккаунт ждёт регистрационного взноса: магазин оплачивает его в кабинете.",
   paused: "Аккаунт приостановлен; блокировка доступна после возобновления.",
 };
 
@@ -37,6 +36,12 @@ export function AccountActions({ card }: { card: AdminUserCard }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {NO_PASSWORD.has(state) ? null : <AssignPasswordDialog userId={card.user.id} />}
+      {status === "pending" && reason === undefined ? (
+        <Button size="sm" onClick={() => setOpening("confirmPayment")}>
+          <Banknote aria-hidden="true" />
+          Оплата получена
+        </Button>
+      ) : null}
       {status === "active" && reason === undefined ? (
         <Button variant="outline" size="sm" onClick={() => setOpening("block")}>
           <LockKeyhole aria-hidden="true" />

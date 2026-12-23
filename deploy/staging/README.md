@@ -91,7 +91,7 @@ The certificate renews through `gorbusha-certificate.timer` (twice a day, `certi
 
 Production notes (2026-12-11):
 
-- **Source of settings.** The owner's production file is `/root/gorbusha/.env.production` (mode 600, never in git): the database and bucket (`HOME_EU_*`), keys generated for production only (Fernet, token signing, directory HMAC, LiveKit), the admin's login hash, the AI providers, Turnstile and the T-Bank terminal. Render with `python3 $R/render-env.py /root/gorbusha/.env.production /srv/gorbusha`.
+- **Source of settings.** The owner's production file is `/root/gorbusha/.env.production` (mode 600, never in git): the database and bucket (`HOME_EU_*`), keys generated for production only (Fernet, token signing, directory HMAC, LiveKit), the admin's login hash, the AI providers and Turnstile. Render with `python3 $R/render-env.py /root/gorbusha/.env.production /srv/gorbusha`.
 - **Mail.** Without `SMTP_USER` the render writes `EMAIL_DELIVERY_ENABLED=false`: mail is written to the database and closed without SMTP, and the gate does not ask for mailboxes. Adding `SMTP_*` and rendering again turns it on.
 - **Push.** `render-env.py` creates a VAPID key pair once in `secrets/generated.env` and writes it to `.env.staging`; keys in the owner’s `.env` (`NOTIFICATIONS_VAPID_*`) win. The backend gate refuses to start with push enabled and missing keys ([PWA and push](../pwa.md)).
 - **Observability image.** Docker 29 cannot mount image volumes of a long `ghcr.io/…@sha256:…` name ("file name too long"); `release.sh` runs the stack from the same image under a short local tag `gobs:<id>`.

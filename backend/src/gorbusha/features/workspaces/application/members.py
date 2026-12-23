@@ -1,14 +1,13 @@
-"""Members of a workspace: their role and teams, removal and leaving (§7, §3.6).
+"""Members of a workspace: their role, removal and leaving (§7, §3.6).
 
 Every action runs in one transaction of the workspace's scope, reads the actor's role in
-it, decides with the domain's rules and leaves one audit row. Joining is `admission`.
+it, decides with the domain's rules and leaves one audit row.
 """
 
-from collections.abc import Collection
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -27,23 +26,17 @@ from gorbusha.features.workspaces.contracts.events import MemberRoleChanged
 from gorbusha.features.workspaces.domain.accounts import job_title_of
 from gorbusha.features.workspaces.domain.memberships import STANDING, MembershipState, RemovalReason
 from gorbusha.features.workspaces.domain.roles import (
-    TeamChange,
     WorkspaceAction,
     WorkspaceRole,
     may,
-    may_change_teams,
     may_manage_member,
     may_set_role,
 )
-from gorbusha.features.workspaces.infrastructure.organization_records import (
-    Membership,
-    Team,
-    TeamMember,
-)
+from gorbusha.features.workspaces.infrastructure.organization_records import Membership
 
 
 class Members:
-    """Roles, teams, removals and departures of members; `positions` holds the job titles."""
+    """Roles, removals and departures of members; `positions` holds the job titles."""
 
     def __init__(self, transactions: Transactions, outbox: EventOutbox, audit: AuditLog) -> None:
         self._transactions = transactions
@@ -75,38 +68,6 @@ class Members:
             await self._outbox.add(
                 session, MemberRoleChanged(org_id=org_id, membership_id=target_id, role=role)
             )
-
-    async def set_teams(
-        self, scope: TenancyScope, target_id: UUID, team_ids: Collection[UUID]
-    ) -> None:
-        """Place a member in exactly these teams of the workspace."""
-        org_id, user_id = org_and_user(scope)
-        wanted = frozenset(team_ids)
-        async with self._transactions.begin(scope) as session:
-            acting = await acting_member(session, org_id, user_id)
-            target_role = await _member_role(session, org_id, target_id)
-            rows = await session.execute(select(Team.id, Team.private).where(Team.org_id == org_id))
-            teams = {team_id: private for team_id, private in rows}
-            if not wanted <= teams.keys():
-                raise AppError("teams_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-            current = frozenset(
-                await session.scalars(
-                    select(TeamMember.team_id).where(TeamMember.membership_id == target_id)
-                )
-            )
-            added = wanted - current
-            change = TeamChange(target_id, target_role, tuple(teams[team] for team in added))
-            refuse_unless(allowed=may_change_teams(acting.actor, change))
-            await _place(session, org_id, target_id, added, current - wanted)
-            entry = AuditEntry(
-                org_id,
-                AuditAction.TEAM_CHANGED,
-                acting.actor.membership_id,
-                "membership",
-                target_id,
-                "teams",
-            )
-            await self._audit.record(session, entry)
 
     async def remove(self, scope: TenancyScope, target_id: UUID) -> None:
         """An admin removes a member; never the owner, never themselves."""
@@ -161,23 +122,3 @@ async def _member_role(session: AsyncSession, org_id: UUID, membership_id: UUID)
     if role is None:
         raise AppError("member_not_found", HTTPStatus.NOT_FOUND)
     return WorkspaceRole(role)
-
-
-async def _place(
-    session: AsyncSession,
-    org_id: UUID,
-    membership_id: UUID,
-    added: Collection[UUID],
-    removed: Collection[UUID],
-) -> None:
-    if removed:
-        await session.execute(
-            delete(TeamMember).where(
-                TeamMember.membership_id == membership_id, TeamMember.team_id.in_(list(removed))
-            )
-        )
-    if added:
-        rows = [
-            {"team_id": team, "membership_id": membership_id, "org_id": org_id} for team in added
-        ]
-        await session.execute(insert(TeamMember), rows)

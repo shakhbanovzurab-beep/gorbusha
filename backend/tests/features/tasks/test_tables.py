@@ -10,50 +10,23 @@ from psycopg import sql
 from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError
 
-from gorbusha.core.events.catalog import EventTypes
-from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from gorbusha.features.tasks.infrastructure.board_records import BoardRecord
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import Viewer
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from gorbusha.features.workspaces.module import WORKSPACES
 from tests.harness.connections import Connection, fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
-from tests.support.access_model import (
-    GrantRow,
-    MemberRow,
-    ResourceRow,
-    ShareRow,
-    WorkspaceRow,
-    World,
-)
-from tests.support.isolation import assert_isolated, write_world
+from tests.support.isolation import assert_isolated
 
-MEETING_COLUMNS = {"title": "Созвон", "started_at": datetime.now(UTC)}
-PARENTS = {"meeting": (MEETING_RESOURCE, MEETING_COLUMNS)}
-
-
-def policy() -> WorkspaceAccessPolicy:
-    return WorkspaceAccessPolicy(
-        EventOutbox(EventTypes(list(WORKSPACES.events))),
-        WorkspaceAuditLog(),
-        (MEETING_RESOURCE, TASK_RESOURCE),
-    )
-
-
-def task_columns(row: ResourceRow) -> dict[str, object]:
-    """A meeting's task names its source; a task without a parent is a hand-made one."""
-    return {"title": "Отправить договор", "source": "meeting" if row.parent else "manual"}
+TASK_COLUMNS = {"title": "Отправить договор", "source": "manual"}
 
 
 async def readable_tasks(db: DatabaseAccess, viewer: Viewer) -> set[uuid.UUID]:
     scope = TenancyScope(viewer.user_id)
     async with db.transactions.begin(scope, read_only=True) as session:
-        query = select(TaskRecord.id).where(policy().readable(TASK_RESOURCE, viewer))
+        query = select(TaskRecord.id).where(AccountAccessPolicy().readable(TASK_RESOURCE, viewer))
         return set(await session.scalars(query))
 
 
@@ -65,41 +38,7 @@ async def test_the_tasks_a_person_sees_obey_the_access_rules(
     async def path(viewer: Viewer) -> set[uuid.UUID]:
         return await readable_tasks(db, viewer)
 
-    await assert_isolated(run_slot.claimed.connection, TASK_RESOURCE, path, task_columns, PARENTS)
-
-
-async def test_a_meetings_task_follows_the_meetings_audience_in_the_next_statement(
-    db: DatabaseAccess, run_slot: RunSlot
-) -> None:
-    connection = run_slot.claimed.connection
-    org, alice, bob = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    alice_seat, bob_seat, meeting, task = (uuid.uuid4() for _ in range(4))
-    world = World(
-        workspaces=[WorkspaceRow(org, "active")],
-        members=[
-            MemberRow(alice_seat, org, alice, "owner", "active"),
-            MemberRow(bob_seat, org, bob, "member", "active"),
-        ],
-        rows=[
-            ResourceRow(meeting, "meeting", alice, None, None),
-            ResourceRow(task, "task", alice, org, "owner", parent=meeting),
-        ],
-        shares=[ShareRow("meeting", meeting, org, "selected", alice_seat, "meeting", meeting)],
-        grants=[GrantRow(org, "meeting", meeting, "member", bob_seat)],
-    )
-    await write_world(connection, TASK_RESOURCE, world, task_columns, PARENTS)
-
-    seen = [task in await readable_tasks(db, Viewer(bob))]
-    await connection.execute("DELETE FROM resource_grants WHERE resource_id = %s", (meeting,))
-    seen.append(task in await readable_tasks(db, Viewer(bob)))
-    await connection.execute("UPDATE tasks SET assignee_user_id = %s WHERE id = %s", (bob, task))
-    seen.append(task in await readable_tasks(db, Viewer(bob)))
-    await connection.execute(
-        "DELETE FROM workspace_meeting_shares WHERE session_id = %s", (meeting,)
-    )
-    seen.append(task in await readable_tasks(db, Viewer(alice)))
-
-    assert seen == [True, False, True, True]
+    await assert_isolated(run_slot.claimed.connection, TASK_RESOURCE, path, TASK_COLUMNS)
 
 
 async def _board_with_columns(connection: Connection, user_id: uuid.UUID) -> list[uuid.UUID]:

@@ -1,4 +1,4 @@
-"""The operator's account block and unblock (G0.4, GB-D9)."""
+"""The operator's account block, unblock and cash payment (G0.4, GB-D9, ADR 0123)."""
 
 import uuid
 from http import HTTPStatus
@@ -102,6 +102,38 @@ async def test_block_and_unblock_write_one_audit_row_each(
     assert {(row["target_kind"], row["target_id"]) for row in rows} == {("account", org)}
 
 
+async def test_a_confirmed_cash_payment_opens_the_waiting_account_once(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    _, org = await seed(db, status=AccountStatus.PENDING)
+    accounts = service(db)
+
+    await accounts.confirm_payment(org)
+    await accounts.confirm_payment(org)
+
+    assert await status_of(run_slot.claimed.connection, org) == "active"
+    rows = await fetch_rows(
+        run_slot.claimed.connection,
+        "SELECT action, value FROM org_audit_events WHERE org_id = %s",
+        (org,),
+    )
+    assert [(row["action"], row["value"]) for row in rows] == [("resumed", "payment_received")]
+
+
+@pytest.mark.parametrize("status", [AccountStatus.FROZEN, AccountStatus.PAUSED])
+async def test_a_payment_does_not_open_a_blocked_or_paused_account(
+    db: DatabaseAccess, run_slot: RunSlot, status: AccountStatus
+) -> None:
+    _, org = await seed(db, status=status)
+
+    with pytest.raises(AppError) as raised:
+        await service(db).confirm_payment(org)
+
+    assert raised.value.status is HTTPStatus.CONFLICT
+    assert raised.value.code == "account_state_conflict"
+    assert await status_of(run_slot.claimed.connection, org) == status.value
+
+
 async def test_an_account_in_another_state_is_a_conflict(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
@@ -145,4 +177,21 @@ async def test_the_admin_routes_block_and_unblock_with_a_reason(
 
     assert (blocked.status_code, unblocked.status_code) == (204, 204)
     assert invalid.status_code == 422
+    assert await status_of(run_slot.claimed.connection, org) == "active"
+
+
+async def test_the_payment_route_opens_the_account_without_a_body(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    _, org = await seed(db, status=AccountStatus.PENDING)
+    ports = PortDirectory()
+    ports.install([ADMIN_GATE.bind(AdmittingGate())])
+    app = FastAPI()
+    app.include_router(build_admin_accounts_router(service(db), ports))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://admin.example"
+    ) as client:
+        confirmed = await client.post(f"/v1/admin/accounts/{org}/payment-received")
+
+    assert confirmed.status_code == 204
     assert await status_of(run_slot.claimed.connection, org) == "active"

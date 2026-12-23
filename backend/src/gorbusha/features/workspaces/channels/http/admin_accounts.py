@@ -1,4 +1,4 @@
-"""The operator's account-level block and unblock (G0.4, GB-D9)."""
+"""The operator's account-level actions: payment received, block, unblock (GB-D9, ADR 0123)."""
 
 from typing import Annotated
 from uuid import UUID
@@ -20,10 +20,15 @@ class AccountActionReason(BaseModel):
 
 
 def build_admin_accounts_router(accounts: AdminAccounts, ports: PortDirectory) -> APIRouter:
-    """Freeze and return one account without touching the person's other account."""
+    """Open, freeze and return one account without touching the person's other account."""
     router = APIRouter(
         prefix="/v1/admin/accounts", tags=["admin"], dependencies=[Depends(require_admin(ports))]
     )
+
+    @router.post("/{account_id}/payment-received", status_code=204)
+    async def confirm_account_payment(account_id: UUID) -> None:
+        """Open an account that awaited its payment, taken in cash; a repeat changes nothing."""
+        await accounts.confirm_payment(account_id)
 
     @router.post("/{account_id}/block", status_code=204)
     async def block_account(account_id: UUID, body: AccountActionReason) -> None:

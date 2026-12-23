@@ -28,7 +28,7 @@ class AccountOpenIn(BaseModel):
     password: Annotated[str, Field(min_length=8, max_length=256)]
     full_name: Annotated[str, Field(min_length=1, max_length=80, pattern=r"\S")]
     company_name: Annotated[str, Field(min_length=1, max_length=60, pattern=r"\S")]
-    # Только для магазина: регистрационный взнос он оплачивает в кабинете.
+    # Только для магазина: аккаунт закрыт, пока администратор не отметит оплату наличными.
     awaiting_payment: bool = False
     # Имя ящика до «@» на домене платформы; не задано — выводится из названия компании.
     mailbox: Annotated[

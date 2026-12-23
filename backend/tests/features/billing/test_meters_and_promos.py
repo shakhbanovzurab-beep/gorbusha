@@ -1,4 +1,4 @@
-"""Usage windows, token routes, promo codes and money periods (BL-D3, BL-D4, BL-D7, BL-D8)."""
+"""Usage windows, token routes and promo codes (BL-D3, BL-D4, BL-D8)."""
 
 import uuid
 from collections.abc import Callable
@@ -16,12 +16,6 @@ from gorbusha.features.billing.domain.meters import (
     tombstones_since,
 )
 from gorbusha.features.billing.domain.money import Currency, Money
-from gorbusha.features.billing.domain.periods import (
-    Period,
-    prorated,
-    renewal_period_key,
-    unused_refund,
-)
 from gorbusha.features.billing.domain.plans import BillingPeriod, ModelTier
 from gorbusha.features.billing.domain.promos import (
     PromoCode,
@@ -84,34 +78,6 @@ def test_frontier_falls_back_after_packs_and_standard_stops_at_its_daily_limit(
     allowance: TokenAllowance, route: TokenRoute
 ) -> None:
     assert token_route(allowance) is route
-
-
-@given(first=st.tuples(st.uuids(), moments), second=st.tuples(st.uuids(), moments))
-def test_a_renewal_key_is_unique_per_subscription_and_date(
-    first: tuple[uuid.UUID, datetime], second: tuple[uuid.UUID, datetime]
-) -> None:
-    same = first[0] == second[0] and first[1].date() == second[1].date()
-
-    assert (renewal_period_key(*first) == renewal_period_key(*second)) is same
-
-
-@given(
-    price=st.integers(0, 10**7),
-    units=st.integers(0, 50),
-    days=st.integers(1, 366),
-    offset_hours=st.integers(-48, 24 * 400),
-)
-def test_proration_and_refunds_never_exceed_the_period_s_price(
-    price: int, units: int, days: int, offset_hours: int
-) -> None:
-    period = Period(START, START + timedelta(days=days))
-    now = START + timedelta(hours=offset_hours)
-    seat = Money(Currency.RUB, price)
-
-    assert prorated(seat, units, period, now).minor <= price * units
-    assert unused_refund(seat, period, now).minor <= price
-    if now >= period.end:
-        assert unused_refund(seat, period, now).minor == 0
 
 
 def test_a_promo_code_s_status_and_its_discount() -> None:

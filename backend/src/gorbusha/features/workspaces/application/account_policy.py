@@ -2,8 +2,8 @@
 
 Gorbusha has no per-resource sharing. A row with an account opens to every member of that
 account while the route's permission check admits them; a personal row opens to its owner
-alone. The retained Gorbusha slices keep their workspace policy until G8 removes sharing;
-new slices bind `ACCOUNT_ACCESS` and use this predicate.
+alone. Every slice reads through this one policy, whichever port it asks:
+`ACCESS_POLICY` and `ACCOUNT_ACCESS` are bound to it.
 """
 
 from collections.abc import Collection, Mapping
@@ -31,7 +31,15 @@ class AccountAccessPolicy:
 
         Without an explicit account, the viewer's active memberships name the accounts: the
         retained slices call `Viewer(user_id)` and still read exactly their own accounts.
+        `within` narrows either answer to the rows of one account.
         """
+        rows = self._open_to(resource, viewer)
+        if viewer.within is None:
+            return rows
+        return and_(resource.table.c[resource.org] == viewer.within, rows)
+
+    @staticmethod
+    def _open_to(resource: ShareableResource, viewer: Viewer) -> ColumnElement[bool]:
         table = resource.table
         org, owner = table.c[resource.org], table.c[resource.owner]
         personal = and_(org.is_(None), owner == viewer.user_id)

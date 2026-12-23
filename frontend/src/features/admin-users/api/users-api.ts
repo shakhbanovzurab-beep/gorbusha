@@ -1,7 +1,7 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 
-import type { AccountAction, AccountDraft, AdminUserCard, OpenedAccount, UsersPage } from "../domain/contract";
+import type { AccountDraft, AdminUserCard, BlockAction, OpenedAccount, UsersPage } from "../domain/contract";
 import type { UserSearch } from "../domain/search";
 
 const PAGE_SIZE = 25;
@@ -43,7 +43,7 @@ export async function deleteUser(userId: string): Promise<void> {
 }
 
 /** Block or unblock the person's account; the answer is 204 and one audit record. */
-export async function actOnAccount(accountId: string, action: AccountAction, reasonCode: string): Promise<void> {
+export async function actOnAccount(accountId: string, action: BlockAction, reasonCode: string): Promise<void> {
   const params = { path: { account_id: accountId } };
   const body = { reason_code: reasonCode };
   await dataOf(
@@ -51,4 +51,10 @@ export async function actOnAccount(accountId: string, action: AccountAction, rea
       ? apiClient.POST("/v1/admin/accounts/{account_id}/block", { params, body })
       : apiClient.POST("/v1/admin/accounts/{account_id}/unblock", { params, body }),
   );
+}
+
+/** The owner took the store's payment in cash: the waiting account opens. Repeating it changes nothing. */
+export async function confirmPayment(accountId: string): Promise<void> {
+  const params = { path: { account_id: accountId } };
+  await dataOf(apiClient.POST("/v1/admin/accounts/{account_id}/payment-received", { params }));
 }

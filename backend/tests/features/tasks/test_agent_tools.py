@@ -17,7 +17,7 @@ from gorbusha.features.tasks.channels.agent_tools import BOARD_BUDGET, READ_TOOL
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.board_helpers import board, column_ids, made
-from tests.features.tasks.task_bench import PARENTS, TaskBench
+from tests.features.tasks.task_bench import TASK_COLUMNS, TaskBench
 from tests.harness.run_slot import RunSlot
 from tests.support.access_model import ResourceRow
 from tests.support.isolation import assert_isolated
@@ -186,9 +186,9 @@ async def test_a_tool_never_returns_a_task_the_person_may_not_read(
 
     def columns(row: ResourceRow) -> dict[str, object]:
         rows.append(row)
-        return {"title": f"Задача {row.id}", "source": "meeting" if row.parent else "manual"}
+        return {**TASK_COLUMNS, "title": f"Задача {row.id}"}
 
-    await assert_isolated(connection, TASK_RESOURCE, path, columns, PARENTS)
+    await assert_isolated(connection, TASK_RESOURCE, path, columns)
 
 
 async def test_an_account_board_reads_its_workspace_and_column_ids(task_bench: TaskBench) -> None:

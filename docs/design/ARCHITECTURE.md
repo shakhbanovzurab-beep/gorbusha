@@ -15,7 +15,7 @@
 | fr-2 | Post-meeting analysis: notes, decisions, tasks, map — also when the client never signalled the end | core |
 | fr-3 | Workspace: meetings, notes, knowledge base, search, tracker, calendar, files | core |
 | fr-4 | Leo: AI agent with tools; writing actions require confirmation | core |
-| fr-5 | Payments: tariffs and credits, auto-renewal, three acquirers, reconciliation | core |
+| fr-5 | Payments: a store pays the platform's owner in cash and the admin opens its account ([ADR 0123](../adr/0123-stores-pay-in-cash-and-access-follows-the-account.md)). Card payments — auto-renewal, acquirers, reconciliation, as the sections below describe them — hold from the day an acquirer is connected | core |
 | fr-6 | Sign-in and sessions: a password the admin hands over, devices ([ADR 0095](../adr/0095-accounts-opened-by-the-admin.md)) | core |
 | fr-7 | Residency: all data in one database and one bucket in the EU ([ADR 0094](../adr/0094-one-database-one-bucket-no-homes.md)) | core |
 | fr-8 | Export and full deletion of account data, including revocation of external grants | core |
@@ -193,11 +193,9 @@
 
 - **Owner of a resource:**
   - personal resources — `user_id`, `org_id` empty;
-  - workspace resources — `org_id` plus an access level: `owner | selected | organization`;
-  - selected — rows in `resource_grants`; a grantee is a member or a team.
-  The cabinet's audiences map onto the levels: participants → `selected` (the meeting's participants who are members), team → `selected` with the team as grantee, workspace → `organization`.
-- Resources with workspace access: meetings, notes, folders, files, knowledge items, tasks. A resource may also open to whoever may read its *parent* row now (a meeting's task opens to the meeting's readers) and to the active member a *named reader* column names (a task's assignee); both are rules of the one policy, evaluated in the reading query, never copied ([ADR 0059](../adr/0059-tasks-one-store-boards-action-items-and-jira.md)).
-- **Sharing a personal item.** A person shares a personal meeting or file into a workspace through a share record owned by `workspaces`; the item is not copied, because both live in the one database. Removing the share or leaving the workspace ends the workspace's access to it.
+  - account resources — `org_id` names the account; every active member of an active account reads them, and what they may do is decided by their permissions ([ADR 0123](../adr/0123-stores-pay-in-cash-and-access-follows-the-account.md)). The columns `access` and the table `resource_grants` of the earlier levels stay in the database and open nothing.
+- Resources with account access: meetings, notes, folders, files, knowledge items, tasks. The policy is one predicate in the reading query, never copied.
+- **A personal item** is its owner's alone. It reaches an account by moving into it, not by a share: the share records of earlier days open nothing.
 - A public link is independent of company access: a meeting has at most one, on or off, with the owner's settings (transcript, names, comments, expiry); no password; a link that is off, expired, revoked or of a hidden meeting or owner does not resolve, with one answer for all of them; previews never show the title and the pages are not indexed (notes plan MT-D5).
 - **One access policy** (feature `workspaces`) decides every read and write. Domains call it; they never compare owners themselves. The access check runs in the same query that reads the resource.
 - **Access rights are never cached.** Content may be cached; the right to see it is checked on every access.
@@ -214,9 +212,9 @@
   - owner — everything, including billing and deletion;
   - admin — members, seats, settings, audit;
   - member — own and shared resources;
-  - guest — only explicitly granted resources (in the model; no screen yet).
-  The last owner cannot leave. Teams group members; a private team is visible only to its members and the admins.
-- **Joining:** a one-time invitation link sent by email, bound to the invited address (no reusable link at launch), or a verified email domain (DNS TXT; public mail domains refused), which lets a person with a verified address there join with one click. A join above paid seats returns 402 and notifies the admins.
+  - guest — in the model only; no screen gives this role.
+  The last owner cannot leave.
+- **Joining:** the admin opens an account with its owner ([ADR 0095](../adr/0095-accounts-opened-by-the-admin.md)); employees join by a one-time invitation link sent by email, bound to the invited address (written, not wired yet). A join above paid seats returns 402 and notifies the admins.
 - **Member removal:** membership → `removed`; the workspace's access ends at the next request, because membership is checked in every reading query and the token carries no workspace roles; the person's sessions and Personal stay untouched; created content stays with the workspace, ownership transferred to an admin.
 - **Audit:** every administrative action and access change writes `org_audit_events` in the same transaction. The application role has no UPDATE or DELETE on that table.
 - **Enterprise sign-in** (SAML, OIDC, SCIM): not built now. The data model leaves room for a per-company identity provider.
@@ -231,7 +229,7 @@
 | Directory entry | `directory_entries` | `email_hmac` PK; `user_id` unique | primary | unique index: one account per address | commit | 30 days after deletion |
 | Workspace | `organizations` | UUID | seats and plan under a row lock | one writer | commit + audit event | the owner's delete hides it at once; cancellable for 7 days by the owner or the platform; then a deletion saga over every slice's company data; the owner can export it first. Unpaid: suspended when its trial ends, or 7 days after a failed renewal; deleted by the same saga after 90 days suspended, the owner warned 30, 7 and 1 day before ([ADR 0054](../adr/0054-billing-plans-payments-trials-and-refunds.md)) |
 | Membership | `memberships` | (org_id, user_id); a person may belong to several workspaces | primary | only admins change roles; last owner stays | commit + audit event; removal ends access at the next request | row kept as `removed` |
-| Access | `org_id`, `access` columns + `resource_grants` | (resource type, resource id, grantee: member or team) | primary | last write wins; revocation immediate | commit + audit; index updated via outbox | with the resource |
+| Access | `org_id` | the row's account | primary | the row moves to another account or becomes personal; revocation immediate with the membership or the account's status | commit | with the resource |
 | Payment | `transactions`, `auto_charge_attempts`; outbox in the same transaction | UUID; acquirer order id; period key `subscription:date` | transaction row and subscription row locks | webhook replay stops at the lock and status | commit before acquirer ack and before the charge call; unknown outcome stays `charging` until reconciliation | never deleted |
 | Company invoice | `org_invoices`; PDF in the bucket | invoice number from a sequence | primary | payment matched once by invoice number; unmatched → operator queue | payment, seats and audit in one transaction | never deleted |
 | Transcript line | `transcript_segments`, monthly partitions by the month of the meeting's start, so the unique key is (session_id, seq) and a meeting lives in one partition | (session_id, seq); seq assigned by the server at phrase intake; `started_at` = phrase start | the WS process leading the meeting | replay of (session_id, seq) ignored; equal text is not a conflict | Redis transcript queue (AOF) before the frame is sent; the DB in 500 ms batches, `ON CONFLICT DO NOTHING` | with the meeting; partitions > 12 months exported to S3 |
@@ -293,7 +291,7 @@
 | inv-11 | Bytes live only in the bucket, reachable only through their pointer; the storage quota is not exceeded |
 | inv-12 | A writing agent action runs at most once, and only after confirmation unless it is reversible and the person allows such changes in a run that read nothing from outside ([ADR 0098](../adr/0098-leo-operational-assistant.md) LO-D1) |
 | inv-13 | No money ceiling stops a meeting or standard transcription (unlimited-meetings promise) |
-| inv-14 | A company resource opens only for its members at the resource's access level; checked on every access, never cached; search and Leo obey the same rule |
+| inv-14 | An account's resource opens only for the active members of that account while it is active; checked on every access, never cached; search and Leo obey the same rule |
 | inv-15 | A workspace and every member's account live in the one database |
 | inv-16 | Active members ≤ paid seats |
 | inv-17 | An administrative action or access change does not happen without an audit event in the same transaction |

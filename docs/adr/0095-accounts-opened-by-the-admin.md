@@ -5,6 +5,8 @@
   the captcha after failures), [ADR 0048](0048-web-sign-in-by-email-code.md) (sign-in by an emailed code
   and through Yandex, VK, Google and GitHub) and extends [ADR 0085](0085-operator-created-suppliers.md)
   from suppliers to stores.
+- **Amended by:** [ADR 0123](0123-stores-pay-in-cash-and-access-follows-the-account.md): a waiting store pays the
+  platform's owner in cash, not in the cabinet.
 - **Context documents:** [ARCHITECTURE.md](../design/ARCHITECTURE.md) §5, §11;
   [identity plan](../plan/slices/identity.md).
 
@@ -21,8 +23,8 @@ platform and a separate attack surface.
 
 1. **The admin opens every account** (`POST /v1/admin/accounts`): a supplier or a store, with an
    email login, a password and the company. A supplier opens active. A store opens active or
-   awaiting its registration payment, which it makes in the cabinet (billing step 8); the admin
-   chooses. The opening is one audit event (`account_opened`).
+   awaiting its payment, which the platform's owner takes in cash; the admin chooses, and opens the
+   waiting account by confirming the payment (ADR 0123). The opening is one audit event (`account_opened`).
 2. **The admin assigns a new password** (`POST /v1/admin/users/{id}/password`) instead of a reset
    link; every session of the person ends, and the action is one audit event (`password_assigned`).
    A signed-in person still changes their own password with the current one.

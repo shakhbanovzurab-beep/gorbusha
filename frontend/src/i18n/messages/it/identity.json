@@ -30,10 +30,7 @@
     "password_too_short": "La password deve avere almeno 8 caratteri.",
     "password_too_long": "La password è troppo lunga. Usa al massimo 256 caratteri.",
     "unknown": "Qualcosa è andato storto. Riprova tra poco.",
-    "requestId": "ID richiesta per l’assistenza: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "ID richiesta per l’assistenza: {id}"
   },
   "captcha": {
     "label": "Verifica di sicurezza",

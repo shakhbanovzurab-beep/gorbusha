@@ -32,6 +32,12 @@
     "title": "Erişiminiz yok",
     "description": "Bu sayfayı görüntüleme izniniz yok. Bunun bir yanlışlık olduğunu düşünüyorsanız yöneticinize başvurun."
   },
+  "awaitingPayment": {
+    "metaTitle": "Ödeme bekleniyor",
+    "title": "Hesabınız ödeme bekliyor",
+    "description": "Ödemeyi platform yöneticisi alır. Yönetici ödemeyi onayladığında hesabınız açılır.",
+    "recheck": "Yeniden kontrol et"
+  },
   "error": {
     "title": "Bu sayfa yüklenmedi",
     "description": "Bizim tarafımızda bir sorun oluştu. Sayfayı yeniden yükleyin veya biraz sonra tekrar deneyin.",

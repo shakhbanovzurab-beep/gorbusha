@@ -3,6 +3,8 @@
 - **Status:** accepted on 2026-12-23 within the owner's order to bring the architecture to its target.
 - **Supersedes:** [ADR 0087](0087-file-length-baseline.md) (the file-length baseline).
 - **Amends:** §5 and §14 of the [target architecture](../design/ARCHITECTURE.md).
+- **Followed by:** [ADR 0123](0123-stores-pay-in-cash-and-access-follows-the-account.md): the owner had the code
+  no process runs deleted, except the invitations by email.
 
 ## Context
 
@@ -50,7 +52,8 @@ The rules were written down, but the checks saw only part of the code. Measured 
 - The checks run in the existing gates (`lint-imports`, `pytest`, `npm test`, the repository job); none of
   them needs a new dependency.
 - `UNWIRED` is visible debt with a name, not an exemption. The owner decides per entry whether the code is
-  wired up or deleted.
+  wired up or deleted. On the day of this decision they had all of it deleted except the four modules of the
+  invitations by email, which wait for their own task.
 
 ## Alternatives rejected
 

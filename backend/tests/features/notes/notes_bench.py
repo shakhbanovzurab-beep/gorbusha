@@ -49,9 +49,8 @@ from gorbusha.features.notes.infrastructure.notes_records import FindingRecord, 
 from gorbusha.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from gorbusha.features.notes.module import NOTES
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.module import WORKSPACES
 from tests.core.ai.bench import Doubles, ai_bench, set_prices, set_rate
 from tests.core.web.probe_app import build_probe_app, client_of
@@ -276,7 +275,7 @@ async def notes_bench(
     ports.install(
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),
-            ACCESS_POLICY.bind(WorkspaceAccessPolicy(outbox, WorkspaceAuditLog())),
+            ACCESS_POLICY.bind(AccountAccessPolicy()),
             CONSENT_READER.bind(consents),
         ]
     )

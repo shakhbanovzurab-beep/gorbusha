@@ -111,11 +111,11 @@ async def test_a_person_without_accounts_gets_no_portal(
     assert raised.value.code == "no_portal_access"
 
 
-async def freeze(db: DatabaseAccess, user: uuid.UUID, org: uuid.UUID) -> None:
+async def put(db: DatabaseAccess, user: uuid.UUID, org: uuid.UUID, status: AccountStatus) -> None:
     async with db.transactions.begin(TenancyScope(user, org)) as session:
         account = await session.get(Organization, org)
         assert account is not None
-        account.status = AccountStatus.FROZEN.value
+        account.status = status.value
 
 
 async def test_a_blocked_account_leaves_the_persons_other_account_open(
@@ -125,7 +125,7 @@ async def test_a_blocked_account_leaves_the_persons_other_account_open(
     user = uuid.uuid4()
     supplier = await add_membership(db, user, AccountKind.SUPPLIER, owner=True)
     await add_membership(db, user, AccountKind.STORE, owner=True)
-    await freeze(db, user, supplier)
+    await put(db, user, supplier, AccountStatus.FROZEN)
 
     access = await portal(db).access(principal(user))
 
@@ -139,10 +139,39 @@ async def test_a_person_with_only_a_blocked_account_gets_account_blocked(
     del run_slot
     user = uuid.uuid4()
     org = await add_membership(db, user, AccountKind.SUPPLIER, owner=True)
-    await freeze(db, user, org)
+    await put(db, user, org, AccountStatus.FROZEN)
 
     with pytest.raises(AppError) as raised:
         await portal(db).access(principal(user))
 
     assert raised.value.status is HTTPStatus.FORBIDDEN
     assert raised.value.code == "account_blocked"
+
+
+async def test_a_store_that_has_not_paid_yet_is_told_so(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    user = uuid.uuid4()
+    org = await add_membership(db, user, AccountKind.STORE, owner=True)
+    await put(db, user, org, AccountStatus.PENDING)
+
+    with pytest.raises(AppError) as raised:
+        await portal(db).access(principal(user))
+
+    assert raised.value.status is HTTPStatus.FORBIDDEN
+    assert raised.value.code == "account_awaiting_payment"
+
+
+async def test_a_waiting_account_leaves_the_persons_other_account_open(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    del run_slot
+    user = uuid.uuid4()
+    waiting = await add_membership(db, user, AccountKind.STORE, owner=True)
+    await add_membership(db, user, AccountKind.SUPPLIER, owner=True)
+    await put(db, user, waiting, AccountStatus.PENDING)
+
+    access = await portal(db).access(principal(user))
+
+    assert access.roles == ("supplier",)

@@ -7,15 +7,11 @@ import psycopg
 import pytest
 import sqlalchemy as sa
 
-from gorbusha.core.events.catalog import EventTypes
-from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.notes.application.visibility import visible_meetings
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import Viewer
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
-from gorbusha.features.workspaces.module import WORKSPACES
 from tests.harness.connections import fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -27,10 +23,8 @@ MEETING_COLUMNS = {"title": "Созвон", "started_at": STARTED}
 SHARED_MEETING = sa.text("SELECT session_id, org_id FROM meetings_shared_meeting(:token)")
 
 
-def policy() -> WorkspaceAccessPolicy:
-    return WorkspaceAccessPolicy(
-        EventOutbox(EventTypes(list(WORKSPACES.events))), WorkspaceAuditLog()
-    )
+def policy() -> AccountAccessPolicy:
+    return AccountAccessPolicy()
 
 
 @pytest.mark.isolation(resource="meeting")

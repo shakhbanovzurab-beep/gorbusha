@@ -13,7 +13,7 @@ from gorbusha.features.notes.infrastructure.meeting_records import (
 from tests.features.notes.library_bench import LibraryBench, MeetingSeed, bearer
 from tests.features.notes.test_library_isolation import MEETING_COLUMNS
 from tests.harness.run_slot import RunSlot
-from tests.support.access_model import manageable, readable
+from tests.support.access_model import readable
 from tests.support.isolation import canonical_world, write_world
 
 
@@ -132,7 +132,7 @@ async def test_everyone_who_may_read_keeps_notes_of_their_own_that_nobody_else_s
 
 
 @pytest.mark.isolation(resource="meeting")
-async def test_participants_change_only_for_those_who_may_manage(
+async def test_participants_change_only_for_those_who_may_read_the_meeting(
     library_bench: LibraryBench, run_slot: RunSlot
 ) -> None:
     canon = canonical_world(MEETING_RESOURCE.kind)
@@ -148,4 +148,4 @@ async def test_participants_change_only_for_those_who_may_manage(
             )
             if added.status_code == HTTPStatus.CREATED:
                 people.add(row.id)
-        assert people == manageable(canon.world, MEETING_RESOURCE.kind, person), name
+        assert people == readable(canon.world, MEETING_RESOURCE.kind, person), name

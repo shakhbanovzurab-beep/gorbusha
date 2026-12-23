@@ -1,15 +1,11 @@
 """The isolation kit: every read path of a shareable resource is checked against §7 (§14 rule 12).
 
 A slice writes its resource's rows through `write_world` and checks a read path with
-`assert_isolated`: the kit builds the canonical world — two workspaces, a member of both,
+`assert_isolated`: the kit builds the canonical world — two accounts, a member of both,
 a guest, a private team, a removed member, a hidden owner, personal rows shared and not —
 and compares what the read path returns to each person with the reference model. Mark
 the test `@pytest.mark.isolation(resource="<kind>")`; the gate refuses a declared
-resource without one.
-
-A resource with a parent or a named reader (ADR 0059) is checked in a world that also holds
-its parent kind's rows, written to the parent's own table with its own columns
-(`parents`), and rows naming readers; `extra` may compute a row's other columns from it.
+resource without one. `extra` may compute a row's other columns from it.
 """
 
 import uuid
@@ -26,10 +22,8 @@ from tests.support.isolation_world import Canon, canonical_world
 __all__ = ["Canon", "assert_isolated", "canonical_world", "write_world"]
 
 type ReadPath = Callable[[Viewer], Awaitable[set[uuid.UUID]]]
-# Остальные колонки строки: одни для всех или по самой строке (задаче встречи — её источник).
+# Остальные колонки строки: одни для всех или по самой строке.
 type Extra = Mapping[str, object] | Callable[[ResourceRow], Mapping[str, object]]
-# Ресурсы родителей по виду, с их обязательными колонками.
-type Parents = Mapping[str, tuple[ShareableResource, Mapping[str, object]]]
 
 
 async def write_world(
@@ -37,12 +31,8 @@ async def write_world(
     resource: ShareableResource,
     world: World,
     extra: Extra | None = None,
-    parents: Parents | None = None,
 ) -> None:
-    """Write the world in one transaction of the tables' owner; `extra` fills other columns.
-
-    Rows of another kind go to their parent resource's table with its columns.
-    """
+    """Write the world in one transaction of the tables' owner; `extra` fills other columns."""
     async with connection.transaction():
         for workspace in world.workspaces:
             await connection.execute(
@@ -85,11 +75,7 @@ async def write_world(
                     (team, person, org_id),
                 )
         for row in world.rows:
-            if parents and row.kind in parents:
-                parent, columns = parents[row.kind]
-                await _insert_row(connection, parent, row, columns)
-            else:
-                await _insert_row(connection, resource, row, _columns_of(row, extra))
+            await _insert_row(connection, resource, row, _columns_of(row, extra))
         for share in world.shares:
             await _insert_share(connection, share)
         for grant in world.grants:
@@ -130,10 +116,6 @@ async def _insert_row(
         resource.access: row.access,
         **extra,
     }
-    if resource.reader is not None:
-        values[resource.reader] = row.reader
-    if resource.parent is not None:
-        values[resource.parent[1]] = row.parent
     statement = sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
         sql.Identifier(resource.table.name),
         sql.SQL(", ").join(sql.Identifier(name) for name in values),
@@ -163,14 +145,10 @@ async def assert_isolated(
     resource: ShareableResource,
     read_path: ReadPath,
     extra: Extra | None = None,
-    parents: Parents | None = None,
 ) -> Canon:
     """Write the canonical world and check that the read path shows each person what §7 allows."""
-    parent_kind = resource.parent[0] if resource.parent is not None else None
-    canon = canonical_world(
-        resource.kind, parent_kind=parent_kind, reader=resource.reader is not None
-    )
-    await write_world(connection, resource, canon.world, extra, parents)
+    canon = canonical_world(resource.kind)
+    await write_world(connection, resource, canon.world, extra)
     for name, user_id in canon.people.items():
         expected = readable(canon.world, resource.kind, user_id)
         seen = await read_path(Viewer(user_id))
@@ -187,8 +165,6 @@ def _describe(canon: Canon, ids: set[uuid.UUID]) -> list[str]:
     return sorted(
         f"{names[row.owner]}:{labels.get(row.org_id, 'personal') if row.org_id else 'personal'}"
         f":{row.access or 'shared to ' + shared.get(row.id, 'nobody')}"
-        f"{':reader ' + names[row.reader] if row.reader else ''}"
-        f"{':child' if row.parent else ''}"
         for row in canon.world.rows
         if row.id in ids
     )

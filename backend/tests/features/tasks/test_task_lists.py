@@ -9,7 +9,7 @@ import pytest
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.board_helpers import code_of
-from tests.features.tasks.task_bench import PARENTS, TaskBench, task_columns
+from tests.features.tasks.task_bench import TASK_COLUMNS, TaskBench
 from tests.harness.run_slot import RunSlot
 from tests.support.access_model import MemberRow, ResourceRow, WorkspaceRow, World
 from tests.support.isolation import assert_isolated, write_world
@@ -36,7 +36,7 @@ async def test_the_list_shows_each_person_exactly_the_tasks_they_may_read(
     async def path(viewer: Viewer) -> set[uuid.UUID]:
         return {uuid.UUID(str(item["id"])) for item in await listed(task_bench, viewer.user_id)}
 
-    await assert_isolated(run_slot.claimed.connection, TASK_RESOURCE, path, task_columns, PARENTS)
+    await assert_isolated(run_slot.claimed.connection, TASK_RESOURCE, path, TASK_COLUMNS)
 
 
 @pytest.mark.isolation(resource="task")
@@ -55,9 +55,9 @@ async def test_a_task_opens_to_exactly_those_who_may_read_it(
 
     def columns(row: ResourceRow) -> dict[str, object]:
         ids.append(row.id)
-        return task_columns(row)
+        return TASK_COLUMNS
 
-    await assert_isolated(run_slot.claimed.connection, TASK_RESOURCE, path, columns, PARENTS)
+    await assert_isolated(run_slot.claimed.connection, TASK_RESOURCE, path, columns)
 
 
 async def test_today_holds_the_persons_overdue_and_due_tasks_and_those_done_that_day(

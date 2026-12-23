@@ -20,8 +20,7 @@ class Viewer:
 
     `within` narrows a workspace screen to that workspace; it is not a boundary. Leo never
     sets it: the access policy alone bounds what a person reads (ADR 0053 point 8).
-    `account_id` and `permissions` are the Gorbusha account the request acts in; the
-    account policy reads them, the retained workspace policy ignores them.
+    `account_id` and `permissions` are the Gorbusha account the request acts in.
     """
 
     user_id: UUID

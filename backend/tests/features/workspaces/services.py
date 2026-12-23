@@ -1,4 +1,4 @@
-"""Workspaces' services over the run's slot, with billing's seats played by a double."""
+"""Workspaces' services over the run's slot, and the rows other tests build on."""
 
 import uuid
 from dataclasses import dataclass, field
@@ -9,12 +9,13 @@ from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.workspaces.application.admission import Admission
 from gorbusha.features.workspaces.application.lifecycle import CreatedWorkspace, Lifecycle
 from gorbusha.features.workspaces.application.members import Members
-from gorbusha.features.workspaces.application.teams import Teams
 from gorbusha.features.workspaces.contracts import SEAT_ALLOWANCE, PaidSeats
+from gorbusha.features.workspaces.domain.accounts import job_title_of
+from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
+from gorbusha.features.workspaces.infrastructure.organization_records import Membership
 from gorbusha.features.workspaces.module import WORKSPACES
 from tests.harness.connections import Connection, fetch_rows
 from tests.harness.database_access import DatabaseAccess
@@ -39,9 +40,7 @@ class FixedSeats:
 @dataclass(frozen=True, slots=True)
 class Services:
     lifecycle: Lifecycle
-    admission: Admission
     members: Members
-    teams: Teams
 
 
 def ports_with(seats: FixedSeats | None) -> PortDirectory:
@@ -59,15 +58,60 @@ def services(db: DatabaseAccess, seats: FixedSeats | None) -> Services:
     )
     return Services(
         Lifecycle(db.transactions, outbox, audit, ports),
-        Admission(db.transactions, outbox, audit, ports),
         Members(db.transactions, outbox, audit),
-        Teams(db.transactions, outbox, audit),
     )
 
 
 async def created(found: Services, owner: uuid.UUID, name: str = "Acme") -> CreatedWorkspace:
     """A workspace the owner created in."""
     return await found.lifecycle.create(TenancyScope(owner), name, seats=5)
+
+
+async def join(
+    db: DatabaseAccess,
+    org_id: uuid.UUID,
+    person: uuid.UUID,
+    role: WorkspaceRole = WorkspaceRole.MEMBER,
+) -> uuid.UUID:
+    """An active membership of the workspace, written as the database keeps it."""
+    membership_id = uuid.uuid4()
+    async with db.transactions.begin(TenancyScope(person, org_id)) as session:
+        session.add(
+            Membership(
+                id=membership_id,
+                org_id=org_id,
+                user_id=person,
+                role=role.value,
+                job_title=job_title_of(role).value,
+            )
+        )
+    return membership_id
+
+
+async def share(
+    connection: Connection, org_id: uuid.UUID, file_id: uuid.UUID, sharer: uuid.UUID, access: str
+) -> uuid.UUID:
+    """A personal item of the file in the workspace, with the grant of whoever added it."""
+    item = uuid.uuid4()
+    await connection.execute(
+        "INSERT INTO workspace_knowledge_items"
+        " (id, org_id, source_kind, file_id, access, added_by_membership_id)"
+        " VALUES (%s, %s, 'personal', %s, %s, %s)",
+        (item, org_id, file_id, access, sharer),
+    )
+    await grant(connection, org_id, item, "member", sharer)
+    return item
+
+
+async def grant(
+    connection: Connection, org_id: uuid.UUID, item: uuid.UUID, kind: str, grantee: uuid.UUID
+) -> None:
+    """Grant a knowledge item to a member or a team."""
+    await connection.execute(
+        "INSERT INTO resource_grants (org_id, resource_kind, resource_id, grantee_kind, grantee_id)"
+        " VALUES (%s, 'knowledge_item', %s, %s, %s)",
+        (org_id, item, kind, grantee),
+    )
 
 
 async def audit_actions(connection: Connection) -> list[str]:

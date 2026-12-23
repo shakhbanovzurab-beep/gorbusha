@@ -2860,6 +2860,60 @@
         }
       }
     },
+    "/v1/admin/accounts/{account_id}/payment-received": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Confirm Account Payment",
+        "description": "Open an account that awaited its payment, taken in cash; a repeat changes nothing.",
+        "operationId": "confirm_account_payment_v1_admin_accounts__account_id__payment_received_post",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "gorbusha_admin",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gorbusha Admin"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error. The body is the error envelope; see `ErrorResponse`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/accounts/{account_id}/block": {
       "post": {
         "tags": [

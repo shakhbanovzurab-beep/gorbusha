@@ -32,6 +32,12 @@
     "title": "Non hai accesso",
     "description": "Non hai l’autorizzazione per visualizzare questa pagina. Se pensi che sia un errore, contatta l’amministratore."
   },
+  "awaitingPayment": {
+    "metaTitle": "In attesa di pagamento",
+    "title": "Il tuo account è in attesa di pagamento",
+    "description": "Il pagamento viene ricevuto dall’amministratore della piattaforma. L’account si aprirà appena lo avrà confermato.",
+    "recheck": "Controlla di nuovo"
+  },
   "error": {
     "title": "Questa pagina non si è caricata",
     "description": "Qualcosa è andato storto da parte nostra. Ricarica la pagina o riprova tra poco.",

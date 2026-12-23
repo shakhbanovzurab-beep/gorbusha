@@ -12,6 +12,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
 from gorbusha.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.application.account_visibility import (
     AccountEvent,
     apply_account_event,
@@ -23,7 +24,6 @@ from gorbusha.features.workspaces.channels.tasks import (
 )
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.workspaces.probe_resources import NOTES
-from tests.features.workspaces.test_access_policy import policy
 from tests.harness.connections import fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -34,28 +34,34 @@ NOW = datetime(2026, 10, 17, 12, tzinfo=UTC)
 
 async def visible_to(db: DatabaseAccess, user: uuid.UUID) -> set[uuid.UUID]:
     async with db.transactions.begin(TenancyScope(user), read_only=True) as session:
-        query = sa.select(NOTES.table.c.id).where(policy().readable(NOTES, Viewer(user)))
+        query = sa.select(NOTES.table.c.id).where(
+            AccountAccessPolicy().readable(NOTES, Viewer(user))
+        )
         return set(await session.scalars(query))
 
 
-async def test_a_hidden_owner_s_shares_disappear_and_return_on_cancel(
+async def test_an_account_in_its_deletion_window_reads_nothing_until_the_cancel(
     db: DatabaseAccess, probe_resources: None, run_slot: RunSlot
 ) -> None:
     canon = canonical_world("meeting")
     connection = run_slot.claimed.connection
     await write_world(connection, NOTES, canon.world)
     alice, bob = canon.people["alice"], canon.people["bob"]
-    before = await visible_to(db, bob)
+    before, colleague = await visible_to(db, alice), await visible_to(db, bob)
 
     await apply_account_event(db.transactions, AccountEvent(alice, hidden=True, occurred_at=NOW))
-    hidden = await visible_to(db, bob)
+    hidden = await visible_to(db, alice)
     await apply_account_event(
         db.transactions,
         AccountEvent(alice, hidden=False, occurred_at=NOW + timedelta(days=1)),
     )
 
-    assert hidden < before
-    assert await visible_to(db, bob) == before
+    # Скрытому человеку остаётся личное; строки аккаунта коллега видел и видит.
+    assert hidden == {
+        row.id for row in canon.world.rows if (row.owner, row.org_id) == (alice, None)
+    }
+    assert await visible_to(db, alice) == before
+    assert await visible_to(db, bob) == colleague
     assert (
         await fetch_value(connection, "SELECT state FROM memberships WHERE user_id = %s", (alice,))
         == "active"

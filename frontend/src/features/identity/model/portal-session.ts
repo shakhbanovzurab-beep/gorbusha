@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/errors";
 import { type PortalAccess, readPortalAccess, signInWithPassword } from "../api/portal-api";
 import { portalHomeOf } from "../domain/portal-role";
 import { attempt, type Outcome } from "./outcome";
-import { portalAccess, setPortalAccess } from "./portal-access-store";
+import { closedPortalPath, portalAccess, setPortalAccess } from "./portal-access-store";
 import { accessToken, signedIn } from "./session";
 
 /**
@@ -24,7 +24,7 @@ export async function loadPortalAccess(force = false): Promise<PortalAccess | nu
     return access;
   } catch (error) {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-      setPortalAccess(null);
+      setPortalAccess(null, error.code);
       return null;
     }
     throw error;
@@ -45,6 +45,6 @@ export function signInPortal(
     const tokens = await signInWithPassword(email.trim(), password, captchaToken);
     await signedIn(tokens.access_token);
     const access = await loadPortalAccess(true);
-    return access === null ? "/unauthorized" : portalHomeOf(access.roles, next);
+    return access === null ? closedPortalPath() : portalHomeOf(access.roles, next);
   });
 }

@@ -261,10 +261,5 @@ class MeetingTaskSetRecord(ModelBase):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-# Вид ресурса для политики доступа: задача встречи видна читающим встречу и исполнителю.
-TASK_RESOURCE: Final = ShareableResource(
-    "task",
-    cast("Table", TaskRecord.__table__),
-    parent=("meeting", "source_meeting_id"),
-    reader="assignee_user_id",
-)
+# Вид ресурса для политики доступа: задача аккаунта видна его людям, личная — владельцу.
+TASK_RESOURCE: Final = ShareableResource("task", cast("Table", TaskRecord.__table__))

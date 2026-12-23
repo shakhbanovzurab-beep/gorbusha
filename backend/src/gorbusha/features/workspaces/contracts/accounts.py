@@ -96,6 +96,13 @@ class PublicAccount:
 ACCOUNT_PRIORITY: Final = (AccountKind.SUPPLIER, AccountKind.STORE)
 
 
+def closed_code(memberships: Collection[AccountMembership]) -> str:
+    """Why none of the person's accounts opens: they await the payment, or one is stopped."""
+    if all(item.status is AccountStatus.PENDING for item in memberships):
+        return "account_awaiting_payment"
+    return "account_blocked"
+
+
 def choose_account(
     memberships: Collection[AccountMembership],
     role_hint: str | None,
@@ -104,8 +111,8 @@ def choose_account(
     """The panel's account: the requested kind or the primary one, active and permitted.
 
     A person may hold both a supplier and a store account. Without a hint the supplier is
-    primary; a frozen account is refused as `account_blocked`, and a missing right as
-    `forbidden`.
+    primary; accounts that all await their payment are refused as `account_awaiting_payment`,
+    a paused or frozen one as `account_blocked`, and a missing right as `forbidden`.
     """
     wanted = None
     if role_hint is not None:
@@ -117,7 +124,7 @@ def choose_account(
         raise AppError("account_not_found", HTTPStatus.NOT_FOUND)
     usable = [item for item in allowed if item.status is AccountStatus.ACTIVE]
     if not usable:
-        raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
+        raise AppError(closed_code(allowed), HTTPStatus.FORBIDDEN)
     chosen = min(usable, key=lambda item: ACCOUNT_PRIORITY.index(item.kind))
     if permission is not None and permission not in chosen.permissions:
         raise AppError("forbidden", HTTPStatus.FORBIDDEN)
@@ -180,16 +187,7 @@ class AccountModeration(Protocol):
         ...
 
 
-class RegistrationAccounts(Protocol):
-    """Opens the pending account of a registration once its payment is made."""
-
-    async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
-        """Make the paid account active, point it at its plan and resume it."""
-        ...
-
-
 ACCOUNT_READER: Final = PortKey[AccountReader]("workspaces.account_reader")
 PUBLIC_ACCOUNT_READER: Final = PortKey[PublicAccountReader]("workspaces.public_account_reader")
 ACCOUNT_MODERATION: Final = PortKey[AccountModeration]("workspaces.account_moderation")
-REGISTRATION_ACCOUNTS: Final = PortKey[RegistrationAccounts]("workspaces.registration_accounts")
 STORE_DIRECTORY_READER: Final = PortKey[StoreDirectoryReader]("workspaces.store_directory_reader")

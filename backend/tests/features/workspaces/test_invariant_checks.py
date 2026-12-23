@@ -6,14 +6,17 @@ import sqlalchemy as sa
 from prometheus_client import CollectorRegistry
 
 from gorbusha.core.access.shareable import ShareableResource
-from gorbusha.features.workspaces.application.admission import Joining
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.application.invariant_checks import PolicySelfTest, SeatCheck
 from gorbusha.features.workspaces.contracts import Viewer
-from gorbusha.features.workspaces.contracts.events import JoinChannel
-from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 from tests.features.workspaces.probe_resources import FILES, NOTES
-from tests.features.workspaces.services import FixedSeats, created, ports_with, services
-from tests.features.workspaces.test_access_policy import policy
+from tests.features.workspaces.services import (
+    FixedSeats,
+    created,
+    join,
+    ports_with,
+    services,
+)
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 from tests.support.isolation import canonical_world, write_world
@@ -39,7 +42,9 @@ async def test_the_self_test_is_quiet_on_the_policy_and_fires_on_a_broken_one(
     quiet, loud = CollectorRegistry(), CollectorRegistry()
     resources = (NOTES, FILES)
 
-    clean = await PolicySelfTest(workers.transactions, policy(), resources, quiet).run()
+    clean = await PolicySelfTest(
+        workers.transactions, AccountAccessPolicy(), resources, quiet
+    ).run()
     found = await PolicySelfTest(workers.transactions, OpenToAll(), resources, loud).run()
 
     assert clean == 0
@@ -68,8 +73,7 @@ async def test_the_seat_check_counts_overfull_workspaces_and_waits_for_billing(
     found = services(db, seats)
     workspace = await created(found, uuid.uuid4())
     for _ in range(2):
-        joining = Joining(workspace.org_id, uuid.uuid4(), WorkspaceRole.MEMBER, JoinChannel.DOMAIN)
-        await found.admission.admit(joining)
+        await join(db, workspace.org_id, uuid.uuid4())
     registry = CollectorRegistry()
 
     def check(paid: int | None, into: CollectorRegistry) -> SeatCheck:

@@ -23,9 +23,6 @@ from gorbusha.features.workspaces.application.invariant_checks import PolicySelf
 from gorbusha.features.workspaces.application.knowledge_transfer import WorkspaceKnowledgeTransfer
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.portal import Portal
-from gorbusha.features.workspaces.application.registration_accounts import (
-    RegistrationAccountsService,
-)
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.application.team import Team as TeamService
 from gorbusha.features.workspaces.channels.agent_admin import (
@@ -46,7 +43,6 @@ from gorbusha.features.workspaces.contracts import (
     KNOWLEDGE_TRANSFER,
     MEMBERSHIP_READER,
     PUBLIC_ACCOUNT_READER,
-    REGISTRATION_ACCOUNTS,
     STORE_DIRECTORY_READER,
     WORKSPACE_READER,
 )
@@ -152,9 +148,6 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             AUDIT_LOG.bind(audit),
             KNOWLEDGE_TRANSFER.bind(WorkspaceKnowledgeTransfer(services.outbox, audit)),
             ACCOUNT_DATA_HANDLERS.bind(account_data),
-            REGISTRATION_ACCOUNTS.bind(
-                RegistrationAccountsService(services.transactions, services.outbox, audit)
-            ),
             PERSON_ACCOUNTS.bind(AccountDirectory()),
             ACCOUNT_OPENER.bind(OwnedAccounts(services.outbox, audit, services.ports)),
         ),

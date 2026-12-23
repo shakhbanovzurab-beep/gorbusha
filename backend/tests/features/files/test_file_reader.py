@@ -12,7 +12,7 @@ from gorbusha.features.files.contracts import FileUnreadableError
 from gorbusha.features.identity.contracts import AccountDeletionScheduled, Principal
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.files.file_bench import FileBench
-from tests.features.files.test_account_window import deliver, shared_file
+from tests.features.files.test_account_window import account_file, deliver, personal_file
 from tests.features.files.upload_bench import person
 from tests.harness.run_slot import RunSlot
 
@@ -37,11 +37,15 @@ async def test_the_reader_serves_what_the_viewer_may_read_and_nothing_hidden(
 ) -> None:
     owner, member = person(uuid.uuid4()), person(uuid.uuid4())
     stranger = person(uuid.uuid4())
-    file_id = await shared_file(file_bench, run_slot, owner, member)
-    key = f"u/{owner.user_id}/f/{file_id}"
-    await file_bench.uploads.objects.put(key, BODY, content_type="text/plain")
+    common = await account_file(file_bench, run_slot, owner, member)
+    file_id = await personal_file(file_bench, run_slot, owner, member)
+    for stored in (common, file_id):
+        key = f"u/{owner.user_id}/f/{stored}"
+        await file_bench.uploads.objects.put(key, BODY, content_type="text/plain")
 
-    shown = [await readable(file_bench, who, file_id) for who in (owner, member, stranger)]
+    everyone = (owner, member, stranger)
+    of_account = [await readable(file_bench, who, common) for who in everyone]
+    personal = [await readable(file_bench, who, file_id) for who in everyone]
     await file_bench.manager.delete(owner, file_id)
     deleted = [await readable(file_bench, who, file_id) for who in (owner, member)]
     await file_bench.support.restore(owner.user_id, file_id)
@@ -50,7 +54,8 @@ async def test_the_reader_serves_what_the_viewer_may_read_and_nothing_hidden(
     await deliver(file_bench, owner, scheduled, start)
     in_window = [await readable(file_bench, who, file_id) for who in (owner, member)]
 
-    assert shown == [(True, BODY), (True, BODY), (False, b"")]
+    assert of_account == [(True, BODY), (True, BODY), (False, b"")]
+    assert personal == [(True, BODY), (False, b""), (False, b"")]
     assert deleted == [(False, b""), (False, b"")]
     assert in_window == [(False, b""), (False, b"")]
 

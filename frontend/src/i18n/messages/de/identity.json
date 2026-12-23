@@ -30,10 +30,7 @@
     "password_too_short": "Das Passwort muss mindestens 8 Zeichen haben.",
     "password_too_long": "Das Passwort ist zu lang. Verwende höchstens 256 Zeichen.",
     "unknown": "Etwas ist schiefgelaufen. Versuche es gleich erneut.",
-    "requestId": "Anfrage-ID für den Support: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "Anfrage-ID für den Support: {id}"
   },
   "captcha": {
     "label": "Sicherheitsprüfung",

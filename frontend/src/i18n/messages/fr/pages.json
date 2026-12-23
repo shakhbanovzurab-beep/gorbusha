@@ -32,6 +32,12 @@
     "title": "Vous n’avez pas accès à cette page",
     "description": "Vous n’avez pas l’autorisation d’afficher cette page. Si vous pensez qu’il s’agit d’une erreur, contactez votre administrateur."
   },
+  "awaitingPayment": {
+    "metaTitle": "En attente de paiement",
+    "title": "Votre compte est en attente de paiement",
+    "description": "L’administrateur de la plateforme reçoit le paiement. Votre compte s’ouvrira dès qu’il l’aura confirmé.",
+    "recheck": "Vérifier à nouveau"
+  },
   "error": {
     "title": "Cette page ne s’est pas chargée",
     "description": "Un problème est survenu de notre côté. Rechargez la page ou réessayez dans un instant.",

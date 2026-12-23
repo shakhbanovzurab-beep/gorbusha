@@ -30,10 +30,7 @@
     "password_too_short": "Het wachtwoord moet minstens 8 tekens hebben.",
     "password_too_long": "Het wachtwoord is te lang. Gebruik maximaal 256 tekens.",
     "unknown": "Er ging iets mis. Probeer het zo opnieuw.",
-    "requestId": "Aanvraag-ID voor Ondersteuning: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "Aanvraag-ID voor Ondersteuning: {id}"
   },
   "captcha": {
     "label": "Beveiligingscontrole",

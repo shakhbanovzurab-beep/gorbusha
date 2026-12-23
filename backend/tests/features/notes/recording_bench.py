@@ -65,16 +65,14 @@ from gorbusha.features.notes.domain.runs import Stage
 from gorbusha.features.notes.infrastructure.media_tools import MediaLimits, MediaTools
 from gorbusha.features.notes.infrastructure.part_links import PartLinks, part_client
 from gorbusha.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.ai.bench import AiBench, Doubles, ai_bench, set_prices, set_rate
 from tests.core.storage.adapters import slot_storage
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.doubles.business_calendar import MOSCOW
 from tests.features.billing.entitlement_bench import Clock, EntitlementBench
 from tests.features.billing.people_bench import BearerOfTheTest
-from tests.features.notes.library_bench import OUTBOX
 from tests.features.notes.notes_bench import Consents, Sent
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.shared_services import SlotBucket
@@ -255,7 +253,7 @@ async def recording_bench(
     ports.install(
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),
-            ACCESS_POLICY.bind(WorkspaceAccessPolicy(OUTBOX, WorkspaceAuditLog())),
+            ACCESS_POLICY.bind(AccountAccessPolicy()),
             UPLOADS.bind(UploadClaims()),
             MINUTES_ALLOWANCE.bind(minutes),
             CONSENT_READER.bind(Consents(everyone=True)),

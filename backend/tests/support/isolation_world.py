@@ -1,17 +1,14 @@
-"""The canonical world of the isolation kit: two workspaces and the people that test §7's rules.
+"""The canonical world of the isolation kit: two accounts and the people that test §7's rules.
 
-For one resource kind it holds workspace rows at every level, personal rows shared and not,
-and the people each rule turns on: an owner, members, an admin of the other workspace, a
-guest, a removed member, a hidden owner and a stranger. A kind with a named reader gets
-rows naming each kind of person; a kind with a parent gets the parent kind's own world and
-a child row under each parent, plus a child in the other workspace and one whose parent is
-gone (ADR 0059).
+For one resource kind it holds the accounts' rows at every level, personal rows shared and not,
+and the people each rule turns on: an owner, members, an admin of the other account, a
+guest, a removed member, a hidden owner and a stranger. The levels, grants and share records
+open nothing any more: they are here so that a read path which still obeys them fails.
 """
 
 import uuid
 from dataclasses import dataclass, field
 
-from gorbusha.features.workspaces.infrastructure.share_records import SHARE_RECORDS
 from tests.support.access_model import (
     GrantRow,
     MemberRow,
@@ -20,6 +17,7 @@ from tests.support.access_model import (
     WorkspaceRow,
     World,
 )
+from tests.support.share_keys import SHARE_KEYS
 
 
 @dataclass(slots=True)
@@ -38,17 +36,11 @@ class Canon:
         kind: str,
         owner: str,
         place: tuple[uuid.UUID | None, str | None],
-        *,
-        reader: str | None = None,
-        parent: uuid.UUID | None = None,
     ) -> uuid.UUID:
         """Add a row of the kind in its place — a workspace and a level, or none — and its id."""
         row_id = uuid.uuid4()
         org, access = place
-        named = self.people[reader] if reader is not None else None
-        self.world.rows.append(
-            ResourceRow(row_id, kind, self.people[owner], org, access, named, parent)
-        )
+        self.world.rows.append(ResourceRow(row_id, kind, self.people[owner], org, access))
         return row_id
 
     def grant(
@@ -58,14 +50,10 @@ class Canon:
         self.world.grants.append(GrantRow(org, key[0], key[1], grantee[0], grantee[1]))
 
 
-def canonical_world(kind: str, *, parent_kind: str | None = None, reader: bool = False) -> Canon:
-    """Two workspaces and seven people covering every rule of §7 for one resource kind."""
+def canonical_world(kind: str) -> Canon:
+    """Two accounts and eight people covering every rule of §7 for one resource kind."""
     canon = _people()
     _rows_of(canon, kind)
-    if reader:
-        _reader_rows(canon, kind)
-    if parent_kind is not None:
-        _child_rows(canon, kind, parent_kind)
     return canon
 
 
@@ -105,8 +93,8 @@ def _rows_of(canon: Canon, kind: str) -> None:
     canon.row(kind, "erin", (org_a, "organization"))
     canon.row(kind, "frank", (org_b, "organization"))
     canon.row(kind, "alice", (None, None))
-    records = SHARE_RECORDS.get(kind)
-    if records is None:
+    grant_kind = SHARE_KEYS.get(kind)
+    if grant_kind is None:
         return
     for owner, org, access, grantee in (
         ("alice", org_a, "organization", None),
@@ -116,37 +104,8 @@ def _rows_of(canon: Canon, kind: str) -> None:
     ):
         shared = canon.row(kind, owner, (None, None))
         # Гранты встречи — под её id, гранты файла — под id элемента знаний.
-        key = shared if records.grant_key == records.resource else uuid.uuid4()
+        key = shared if grant_kind == kind else uuid.uuid4()
         seat = canon.seats[owner, org]
-        canon.world.shares.append(
-            ShareRow(kind, shared, org, access, seat, records.grant_kind, key)
-        )
+        canon.world.shares.append(ShareRow(kind, shared, org, access, seat, grant_kind, key))
         if grantee is not None:
-            canon.grant(org, (records.grant_kind, key), grantee)
-
-
-def _reader_rows(canon: Canon, kind: str) -> None:
-    """Rows only their owner's level opens, each naming one kind of person as its reader."""
-    org_a, org_b = canon.workspaces["a"], canon.workspaces["b"]
-    for reader in ("carol", "dan", "erin", "frank", "gina"):
-        canon.row(kind, "bob", (org_a, "owner"), reader=reader)
-    canon.row(kind, "frank", (org_b, "owner"), reader="carol")
-
-
-def _child_rows(canon: Canon, kind: str, parent_kind: str) -> None:
-    """The parent kind's world, a child under each parent, a cross-workspace and an orphan child."""
-    _rows_of(canon, parent_kind)
-    shared_into = {share.resource_id: share.org_id for share in canon.world.shares}
-    names = {user_id: name for name, user_id in canon.people.items()}
-    parents = [row for row in canon.world.rows if row.kind == parent_kind]
-    for parent in parents:
-        org = parent.org_id or shared_into.get(parent.id)
-        access = "owner" if org is not None else None
-        canon.row(kind, names[parent.owner], (org, access), parent=parent.id)
-    org_a, org_b = canon.workspaces["a"], canon.workspaces["b"]
-    open_in_a = next(
-        row.id for row in parents if row.org_id == org_a and row.access == "organization"
-    )
-    # Задача пространства B под встречей A: видна лишь участнику обоих, читающему встречу.
-    canon.row(kind, "frank", (org_b, "owner"), parent=open_in_a)
-    canon.row(kind, "bob", (org_a, "owner"), parent=uuid.uuid4())
+            canon.grant(org, (grant_kind, key), grantee)

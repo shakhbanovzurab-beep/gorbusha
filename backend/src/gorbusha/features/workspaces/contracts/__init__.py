@@ -21,7 +21,6 @@ from gorbusha.features.workspaces.contracts.accounts import (
     ACCOUNT_MODERATION,
     ACCOUNT_READER,
     PUBLIC_ACCOUNT_READER,
-    REGISTRATION_ACCOUNTS,
     STORE_DIRECTORY_READER,
     AccountFacts,
     AccountMember,
@@ -32,6 +31,7 @@ from gorbusha.features.workspaces.contracts.accounts import (
     StoreFacts,
     SupplierFacts,
     choose_account,
+    closed_code,
 )
 from gorbusha.features.workspaces.contracts.audit import AUDIT_LOG, AuditEntry, AuditLog
 from gorbusha.features.workspaces.contracts.directory import PublicStore
@@ -60,7 +60,6 @@ __all__ = [
     "KNOWLEDGE_TRANSFER",
     "MEMBERSHIP_READER",
     "PUBLIC_ACCOUNT_READER",
-    "REGISTRATION_ACCOUNTS",
     "SEAT_ALLOWANCE",
     "STORE_DIRECTORY_READER",
     "WORKSPACE_READER",
@@ -92,4 +91,5 @@ __all__ = [
     "WorkspaceFacts",
     "WorkspaceRole",
     "choose_account",
+    "closed_code",
 ]

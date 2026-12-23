@@ -1,6 +1,6 @@
 /**
- * Причины, по которым вход или оплата регистрационного взноса не удались, — коды ответа бэкенда
- * (identity, ADR 0008). Интерфейс превращает их в слова; неизвестный код — общая ошибка с номером запроса.
+ * Причины, по которым вход не удался, — коды ответа бэкенда (identity, ADR 0008). Интерфейс превращает их
+ * в слова; неизвестный код — общая ошибка с номером запроса.
  */
 export const AUTH_PROBLEMS = [
   "invalid_credentials",
@@ -13,9 +13,6 @@ export const AUTH_PROBLEMS = [
   "invalid_email",
   "password_too_short",
   "password_too_long",
-  "payments_unavailable",
-  "account_already_active",
-  "payment_not_found",
 ] as const;
 
 export type AuthProblem = (typeof AUTH_PROBLEMS)[number] | "unknown";

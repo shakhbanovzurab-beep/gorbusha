@@ -1,6 +1,7 @@
 import { type LoaderFunctionArgs, redirect } from "react-router";
 
 import { portalHomeOf } from "@/features/identity/domain/portal-role";
+import { closedPortalPath } from "@/features/identity/model/portal-access-store";
 import { loadPortalAccess } from "@/features/identity/model/portal-session";
 import { startSession } from "@/features/identity/model/session";
 
@@ -15,7 +16,7 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<LoginEntr
   const me = await startSession();
   if (me !== null) {
     const access = await loadPortalAccess(true);
-    throw redirect(access === null ? "/unauthorized" : portalHomeOf(access.roles, next));
+    throw redirect(access === null ? closedPortalPath() : portalHomeOf(access.roles, next));
   }
   return next === null ? {} : { next };
 }

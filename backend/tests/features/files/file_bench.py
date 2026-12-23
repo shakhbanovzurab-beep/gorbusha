@@ -56,7 +56,7 @@ from gorbusha.features.identity.contracts import (
     AccountProfile,
     Principal,
 )
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.application.knowledge_transfer import WorkspaceKnowledgeTransfer
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY, KNOWLEDGE_TRANSFER
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
@@ -183,7 +183,7 @@ async def file_bench(upload_bench: UploadBench) -> AsyncIterator[FileBench]:
     outbox = EventOutbox(EventTypes(events))
     registry = CollectorRegistry()
     ports = PortDirectory()
-    policy = WorkspaceAccessPolicy(outbox, WorkspaceAuditLog())
+    policy = AccountAccessPolicy()
     transfer = WorkspaceKnowledgeTransfer(outbox, WorkspaceAuditLog())
     ports.install([
         ENTITLEMENTS.bind(upload_bench.plan), ACCESS_POLICY.bind(policy),

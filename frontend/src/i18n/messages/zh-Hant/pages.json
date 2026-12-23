@@ -32,6 +32,12 @@
     "title": "你沒有存取權",
     "description": "你沒有檢視這個頁面的權限。如果你認為這是錯誤，請聯絡管理員。"
   },
+  "awaitingPayment": {
+    "metaTitle": "等待付款",
+    "title": "你的帳號正在等待付款",
+    "description": "款項由平台管理員收取。管理員確認後，你的帳號就會開通。",
+    "recheck": "再次檢查"
+  },
   "error": {
     "title": "這個頁面無法載入",
     "description": "我們這邊發生問題。請重新載入頁面，或稍後再試一次。",

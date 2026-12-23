@@ -15,7 +15,7 @@ import pytest
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from tests.features.notes.library_bench import LibraryBench, bearer
 from tests.harness.run_slot import RunSlot
-from tests.support.access_model import manageable, readable
+from tests.support.access_model import readable
 from tests.support.isolation import Canon, canonical_world, write_world
 
 MEETING_COLUMNS = {"title": "Созвон", "started_at": datetime.now(UTC)}
@@ -69,21 +69,18 @@ async def test_the_library_lists_what_each_person_may_read_and_narrows_to_a_work
 
 
 @pytest.mark.isolation(resource="meeting")
-async def test_only_those_who_may_manage_a_meeting_rename_it(
+async def test_only_those_who_may_read_a_meeting_rename_it(
     library_bench: LibraryBench, run_slot: RunSlot
 ) -> None:
     canon = await world(run_slot)
     kind = MEETING_RESOURCE.kind
 
     for name, person in canon.people.items():
-        renamed, read_only = set(), set()
+        renamed = set()
         for meeting_id in meetings(canon):
             answer = await library_bench.http.patch(
                 f"/v1/notes/{meeting_id}", json={"title": "Новое"}, headers=bearer(person)
             )
             if answer.status_code == 200:
                 renamed.add(meeting_id)
-            elif answer.json()["error"]["code"] == "meeting_read_only":
-                read_only.add(meeting_id)
-        assert renamed == manageable(canon.world, kind, person), name
-        assert read_only == readable(canon.world, kind, person) - renamed, name
+        assert renamed == readable(canon.world, kind, person), name

@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/errors";
 
-import { readPortalAccess } from "../api/portal-api";
-import { portalAccess, setPortalAccess } from "./portal-access-store";
-import { loadPortalAccess } from "./portal-session";
+import { readPortalAccess, signInWithPassword } from "../api/portal-api";
+import { closedPortalPath, portalAccess, setPortalAccess } from "./portal-access-store";
+import { loadPortalAccess, signInPortal } from "./portal-session";
 import { accessToken } from "./session";
 
 vi.mock("../api/portal-api", () => ({
@@ -43,6 +43,20 @@ describe("portal access", () => {
       expect(await loadPortalAccess(true)).toBeNull();
       expect(portalAccess()).toBeNull();
     }
+  });
+
+  it("tells a store that has not paid yet why its account is closed", async () => {
+    token.mockReturnValue("access-token");
+    vi.mocked(signInWithPassword).mockResolvedValue({ access_token: "access-token" } as never);
+    read.mockRejectedValueOnce(new ApiError("denied", 403, "account_awaiting_payment"));
+    expect(await signInPortal("shop@example.com", "password", null, null)).toEqual({
+      kind: "done",
+      value: "/unauthorized?reason=payment",
+    });
+
+    read.mockRejectedValueOnce(new ApiError("denied", 403, "account_blocked"));
+    expect(await loadPortalAccess(true)).toBeNull();
+    expect(closedPortalPath()).toBe("/unauthorized");
   });
 
   it("fails closed instead of granting both panels when the role route breaks", async () => {

@@ -34,7 +34,6 @@ from gorbusha.features.identity.contracts import (
 )
 from gorbusha.features.notes.application.meeting_reader import MeetingsFindings, MeetingsReader
 from gorbusha.features.notes.contracts import MEETING_FINDINGS, MEETING_READER
-from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from gorbusha.features.notes.module import NOTES
 from gorbusha.features.tasks.application.placements import CardSpot, place
 from gorbusha.features.tasks.infrastructure.board_records import (
@@ -44,7 +43,7 @@ from gorbusha.features.tasks.infrastructure.board_records import (
 )
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
 from gorbusha.features.tasks.module import TASKS
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import (
     ACCESS_POLICY,
     ACCOUNT_READER,
@@ -52,7 +51,6 @@ from gorbusha.features.workspaces.contracts import (
     WORKSPACE_READER,
 )
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.infrastructure.membership_reader import (
     MembershipDirectory,
     WorkspaceDirectory,
@@ -67,21 +65,15 @@ from tests.features.tasks.holding_bench import Holding, holding
 from tests.harness.connections import Connection
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
-from tests.support.access_model import MemberRow, ResourceRow, WorkspaceRow, World
+from tests.support.access_model import MemberRow, WorkspaceRow, World
 from tests.support.isolation import write_world
 
 type Json = dict[str, Any]
 OUTBOX = EventOutbox(EventTypes([*TASKS.events, *NOTES.events, *WORKSPACES.events]))
 
 
-MEETING_COLUMNS: Final = {"title": "Созвон", "started_at": datetime.now(UTC)}
-# Родитель задачи встречи для набора изоляции: сама встреча.
-PARENTS: Final = {"meeting": (MEETING_RESOURCE, MEETING_COLUMNS)}
-
-
-def task_columns(row: ResourceRow) -> dict[str, object]:
-    """A meeting's task names its source; a task without a parent is a hand-made one."""
-    return {"title": "Задача", "source": "meeting" if row.parent else "manual"}
+# Колонки задачи, которых нет среди колонок политики: рукописная задача.
+TASK_COLUMNS: Final[dict[str, object]] = {"title": "Задача", "source": "manual"}
 
 
 @dataclass
@@ -230,11 +222,7 @@ def install_ports(
             ENTITLEMENTS.bind(files.uploads.plan),
             HELD_OBJECTS.bind(files.held),
             ACCOUNT_READER.bind(AccountDirectory()),
-            ACCESS_POLICY.bind(
-                WorkspaceAccessPolicy(
-                    OUTBOX, WorkspaceAuditLog(), (MEETING_RESOURCE, TASK_RESOURCE)
-                )
-            ),
+            ACCESS_POLICY.bind(AccountAccessPolicy()),
             MEMBERSHIP_READER.bind(MembershipDirectory()),
             WORKSPACE_READER.bind(WorkspaceDirectory()),
             ACCOUNT_PROFILE_READER.bind(profiles),

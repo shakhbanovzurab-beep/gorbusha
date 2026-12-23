@@ -32,6 +32,12 @@
     "title": "Você não tem acesso",
     "description": "Você não tem permissão para ver esta página. Se acha que isso é um engano, fale com o administrador."
   },
+  "awaitingPayment": {
+    "metaTitle": "Aguardando pagamento",
+    "title": "Sua conta está aguardando o pagamento",
+    "description": "O administrador da plataforma recebe o pagamento. Sua conta será aberta assim que ele confirmar.",
+    "recheck": "Verificar de novo"
+  },
   "error": {
     "title": "Esta página não carregou",
     "description": "Algo deu errado do nosso lado. Recarregue a página ou tente novamente em instantes.",

@@ -58,10 +58,7 @@ export function findI18nProblems(): { problems: string[]; messageCount: number; 
     return rules;
   };
 
-  // Ошибки оплаты регистрационного взноса выпускаются только по-русски (решение владельца, 2026-12-01).
-  const RUSSIAN_ONLY_PROBLEMS = new Set(["payments_unavailable", "account_already_active", "payment_not_found"]);
   const russianOnly = (key: string) =>
-    (key.startsWith("identity.problems.") && RUSSIAN_ONLY_PROBLEMS.has(key.slice("identity.problems.".length))) ||
     key === "meetingRoom.join.notesHint" ||
     key === "meetingRoom.join.leave" ||
     key === "meetings.menu.copyTitle" ||

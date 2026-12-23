@@ -30,10 +30,7 @@
     "password_too_short": "पासवर्ड में कम से कम 8 अक्षर होने चाहिए।",
     "password_too_long": "पासवर्ड बहुत लंबा है। ज़्यादा से ज़्यादा 256 अक्षर इस्तेमाल करें।",
     "unknown": "कुछ गड़बड़ हो गई। थोड़ी देर में फिर से कोशिश करें।",
-    "requestId": "सहायता के लिए अनुरोध ID: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "सहायता के लिए अनुरोध ID: {id}"
   },
   "captcha": {
     "label": "सुरक्षा जाँच",

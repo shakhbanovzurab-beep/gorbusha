@@ -11,7 +11,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.tasks.application.attachment_releases import AttachmentReleases
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE, TaskRecord
 from gorbusha.features.workspaces.contracts import Viewer
-from tests.features.tasks.task_bench import PARENTS, TaskBench, task_columns
+from tests.features.tasks.task_bench import TASK_COLUMNS, TaskBench
 from tests.harness.connections import Connection
 from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
@@ -65,9 +65,9 @@ async def test_an_attachment_downloads_for_exactly_those_who_may_read_its_task(
 
     def columns(row: ResourceRow) -> dict[str, object]:
         rows.append(row)
-        return task_columns(row)
+        return TASK_COLUMNS
 
-    await assert_isolated(connection, TASK_RESOURCE, path, columns, PARENTS)
+    await assert_isolated(connection, TASK_RESOURCE, path, columns)
 
 
 async def test_a_task_deleted_past_tasks_routes_gives_its_attachments_back_by_the_tick(

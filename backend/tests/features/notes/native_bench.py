@@ -36,12 +36,10 @@ from gorbusha.features.notes.infrastructure.meeting_records import (
     TranscriptLineRecord,
 )
 from gorbusha.features.notes.infrastructure.notes_records import FindingRecord, NotesRecord
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
-from tests.features.notes.library_bench import OUTBOX
 from tests.features.notes.no_archive import NO_ARCHIVE
 from tests.harness.database_access import DatabaseAccess
 from tests.support.profiles import names_by_profile
@@ -160,7 +158,7 @@ async def native_bench(db: DatabaseAccess) -> AsyncIterator[NativeBench]:
     ports.install(
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),
-            ACCESS_POLICY.bind(WorkspaceAccessPolicy(OUTBOX, WorkspaceAuditLog())),
+            ACCESS_POLICY.bind(AccountAccessPolicy()),
             ACCOUNT_PROFILE_READER.bind(people),
         ]
     )

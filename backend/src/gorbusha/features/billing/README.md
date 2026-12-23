@@ -1,6 +1,6 @@
 # billing
 
-What a person or a company has paid for and what they may use: the plan catalogue, the `Entitlements` every slice reads, the usage meters, payments through TBank, CloudPayments and lava.top, auto-renewal, workspace seats and trials, company invoices and refunds.
+What a person or a company has paid for and what they may use: the plan catalogue, the `Entitlements` every slice reads, the usage meters, promo codes and sales inquiries. No acquirer is connected: a store pays the platform's owner in cash and the administrator opens its account in workspaces ([ADR 0123](../../../../../docs/adr/0123-stores-pay-in-cash-and-access-follows-the-account.md)).
 
 - Plan: [docs/plan/slices/billing.md](../../../../../docs/plan/slices/billing.md). Decisions: [ADR 0054](../../../../../docs/adr/0054-billing-plans-payments-trials-and-refunds.md).
 - Public surface: `contracts` (`Entitlements`, `MinutesAllowance`, `UsageTombstones`, `TokenAllowanceReader`, the `MeetingMinutes` port meetings binds, the snapshot, its types and errors) and `contracts.events` (`billing.payment.succeeded`, `.payment.refunded`, `.subscription.changed`, `.seats.changed`, `.quota.exhausted`).
@@ -11,7 +11,7 @@ What a person or a company has paid for and what they may use: the plan catalogu
 - `domain/plans.py` — the cabinet's plan: slug, audience, seats, monthly and yearly prices, limits (`None` unlimited, `0` not included), capabilities, weekly tokens per model tier; each broken rule carries its API code (`plan_*`).
 - `domain/entitlements.py` — entitlements by time alone: the plan holds until its expiry, then 7 days of grace only while auto-renewal is on; a trial ends without grace; queued plans run one after another from the expiry, without grace; past that, the Free plan; `next_change` is the next moment the plan in force may change.
 - `domain/meters.py` — the UTC month of minutes and the Monday week of tokens; minutes judged on raw seconds; a frontier request spends packs then falls back to a standard model, a standard one past its daily tokens stops.
-- `domain/promos.py`, `periods.py` — promo rules with their codes (`promo_*`), the status in the cabinet's order (disabled, expired, exhausted, scheduled, active) and discounts; the renewal key `<subscription>:<date>`; prorated seats and refunds of the unused part, rounded down.
+- `domain/promos.py` — promo rules with their codes (`promo_*`), the status in the cabinet's order (disabled, expired, exhausted, scheduled, active) and discounts.
 
 ## Catalogue (EU home only)
 
@@ -22,7 +22,7 @@ What a person or a company has paid for and what they may use: the plan catalogu
 ## Subscriptions and entitlements
 
 - `subscriptions` (one row per person; `expires_at` is the authority; `version` rises with every change) and `subscription_segments` (plans queued behind it), in each home, personal by row-level security; revision `a4c2e8f61b93`.
-- `SubscriptionLedger.record` is the one way to change what a person holds: it writes the row with its version, replaces the queue, adds `billing.subscription.changed` and raises the cache's version floor before the commit.
+- Nothing in the application writes a subscription while payment is taken in cash: the members of an account get the account's plan. A future writer has to change the row and its version, replace the queue, add `billing.subscription.changed` and raise the cache's version floor before the commit.
 - `Entitlements` (`EntitlementSnapshots`): the entry is cached in Valkey per person until the plan in force changes by time, at most 10 minutes; it is stored only when its version reaches the floor and its catalogue mark is current (one Lua script), so a reader that saw the database before a change never stores it; every committed catalogue edit changes the mark. On a miss the subscription (person's home) and the catalogue (EU) are read at once; an outage of either with no cached entry is `EntitlementsUnavailableError` (503).
 - Billing's part of the native `/v1/auth/me`: `subscription` (the draft's card of the bought plan, none without a subscription), `quota` (the month's minutes), `features` (teleprompter with a paid plan; voice switches stay the draft's defaults until the agent slice).
 
@@ -47,4 +47,4 @@ What a person or a company has paid for and what they may use: the plan catalogu
 ## Leo's tools and the inv-4 monitor
 
 - `account.get_plan` and `account.get_usage` join identity's `account` toolset: read tools over the run's person only (the tool context's scope), returning the plan's limits with this month's minutes, and this week's tokens per tier with the route of the next request; a database out of reach is `unavailable`.
-- inv-4: `UnrecordedPayment` pages on any increase of `gorbusha_billing_unrecorded_payments_total`, exported at zero by every role; reconciliation (step 8) feeds it. Runbook: `unrecorded-payment`.
+- inv-4: `UnrecordedPayment` pages on any increase of `gorbusha_billing_unrecorded_payments_total`, exported at zero by every role; nothing feeds it until an acquirer is connected. Runbook: `unrecorded-payment`.

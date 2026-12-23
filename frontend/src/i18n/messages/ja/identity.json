@@ -30,10 +30,7 @@
     "password_too_short": "パスワードは 8 文字以上にしてください。",
     "password_too_long": "パスワードが長すぎます。256 文字以内にしてください。",
     "unknown": "問題が発生しました。しばらくしてからもう一度お試しください。",
-    "requestId": "サポート用のリクエスト ID：{id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "サポート用のリクエスト ID：{id}"
   },
   "captcha": {
     "label": "セキュリティ確認",

@@ -12,7 +12,7 @@ export const STATE_LABEL: Record<AccountState, string> = {
 };
 
 export const ACCOUNT_STATUS_LABEL: Record<string, string> = {
-  pending: "Ожидает одобрения",
+  pending: "Ожидает оплаты",
   active: "Активен",
   paused: "Приостановлен",
   frozen: "Заблокирован",

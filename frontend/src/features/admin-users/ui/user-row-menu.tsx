@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { LockKeyhole, LockKeyholeOpen, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Banknote, LockKeyhole, LockKeyholeOpen, type LucideIcon, MoreVertical, Pencil, Trash2 } from "lucide-react";
 
 import { ContextMenuTrigger } from "@/components/context-menu-trigger";
 import { Button } from "@/components/ui/button";
@@ -11,18 +11,17 @@ import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-m
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
 
+import { accountActionOf } from "../domain/account-action";
 import type { AccountAction, AdminUser } from "../domain/contract";
 
 // Удалять уже нечего: аккаунт стирается или стёрт.
 const GONE: ReadonlySet<AdminUser["state"]> = new Set(["deleting", "deleted"]);
 
-/** Какое действие блокировки доступно строке: только у работающего аккаунта человека без бана и удаления. */
-function blockAction(user: AdminUser): AccountAction | null {
-  if (user.company_id === undefined || user.state !== "active") return null;
-  if (user.account_status === "active") return "block";
-  if (user.account_status === "frozen") return "unblock";
-  return null;
-}
+const ACTION_VIEW: Record<AccountAction, { label: string; Icon: LucideIcon }> = {
+  block: { label: "Заблокировать", Icon: LockKeyhole },
+  unblock: { label: "Разблокировать", Icon: LockKeyholeOpen },
+  confirmPayment: { label: "Оплата получена", Icon: Banknote },
+};
 
 type UserRowMenuProps = {
   user: AdminUser;
@@ -32,9 +31,11 @@ type UserRowMenuProps = {
   children: ReactNode;
 };
 
-/** Меню строки по правой кнопке: открыть карточку, заблокировать или разблокировать, удалить сразу. */
+/** Меню строки по правой кнопке: открыть карточку, действие с аккаунтом, удалить сразу. */
 export function UserRowMenu({ user, onEdit, onAct, onDelete, children }: UserRowMenuProps) {
-  const action = blockAction(user);
+  const action = accountActionOf(user);
+  // Недоступное действие видно серым под привычным именем блокировки.
+  const { label, Icon } = ACTION_VIEW[action ?? "block"];
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
@@ -44,8 +45,8 @@ export function UserRowMenu({ user, onEdit, onAct, onDelete, children }: UserRow
           Редактировать
         </ContextMenuItem>
         <ContextMenuItem disabled={action === null} onSelect={() => (action ? onAct(user, action) : undefined)}>
-          {action === "unblock" ? <LockKeyholeOpen /> : <LockKeyhole />}
-          {action === "unblock" ? "Разблокировать" : "Заблокировать"}
+          <Icon />
+          {label}
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive" disabled={GONE.has(user.state)} onSelect={() => onDelete(user)}>
@@ -59,7 +60,9 @@ export function UserRowMenu({ user, onEdit, onAct, onDelete, children }: UserRow
 
 /** То же меню, но кнопкой: на телефоне и планшете правого клика по строке нет. */
 export function UserRowActionsMenu({ user, onEdit, onAct, onDelete }: Omit<UserRowMenuProps, "children">) {
-  const action = blockAction(user);
+  const action = accountActionOf(user);
+  // Недоступное действие видно серым под привычным именем блокировки.
+  const { label, Icon } = ACTION_VIEW[action ?? "block"];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -79,8 +82,8 @@ export function UserRowActionsMenu({ user, onEdit, onAct, onDelete }: Omit<UserR
           Редактировать
         </DropdownMenuItem>
         <DropdownMenuItem disabled={action === null} onSelect={() => (action ? onAct(user, action) : undefined)}>
-          {action === "unblock" ? <LockKeyholeOpen /> : <LockKeyhole />}
-          {action === "unblock" ? "Разблокировать" : "Заблокировать"}
+          <Icon />
+          {label}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" disabled={GONE.has(user.state)} onSelect={() => onDelete(user)}>

@@ -32,6 +32,12 @@
     "title": "Anda tidak memiliki akses",
     "description": "Anda tidak memiliki izin untuk melihat halaman ini. Jika menurut Anda ini keliru, hubungi administrator Anda."
   },
+  "awaitingPayment": {
+    "metaTitle": "Menunggu pembayaran",
+    "title": "Akun Anda menunggu pembayaran",
+    "description": "Pembayaran diterima oleh administrator platform. Akun Anda dibuka segera setelah pembayaran dikonfirmasi.",
+    "recheck": "Periksa lagi"
+  },
   "error": {
     "title": "Halaman ini tidak termuat",
     "description": "Terjadi masalah di pihak kami. Muat ulang halaman atau coba lagi sebentar lagi.",

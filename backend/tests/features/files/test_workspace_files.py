@@ -19,8 +19,7 @@ from gorbusha.features.workspaces.contracts.events import MemberRemoved, Workspa
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.files.file_bench import FileBench
 from tests.features.files.upload_bench import person
-from tests.features.workspaces.services import FixedSeats, created, services
-from tests.features.workspaces.test_knowledge_transfer import join, share
+from tests.features.workspaces.services import FixedSeats, created, join, services, share
 from tests.harness.connections import Connection, fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -45,9 +44,9 @@ async def company(db: DatabaseAccess) -> Company:
     alice, bob, carol, frank = (person(uuid.uuid4()) for _ in range(4))
     org_a = (await created(found, alice.user_id)).org_id
     org_b = (await created(found, frank.user_id)).org_id
-    carol_in_a = await join(found, org_a, carol.user_id)
-    await join(found, org_a, bob.user_id)
-    carol_in_b = await join(found, org_b, carol.user_id)
+    carol_in_a = await join(db, org_a, carol.user_id)
+    await join(db, org_a, bob.user_id)
+    carol_in_b = await join(db, org_b, carol.user_id)
     return Company(alice, bob, carol, frank, org_a, org_b, carol_in_a, carol_in_b)
 
 

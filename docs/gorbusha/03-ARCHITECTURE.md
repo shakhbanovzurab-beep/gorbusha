@@ -212,7 +212,7 @@ memberships, not from a client-supplied id.
 | Redis cache | plane | LRU cache only; losing it is harmless |
 | S3 EU | EU | Price-list files, attachments, avatars, recordings, mail attachments, exports |
 | AI providers | external | OpenRouter (Leo), embeddings only if mail/Leo search needs them; reached from the plane |
-| Payments | external | TBank, CloudPayments, bank statement API |
+| Payments | — | None connected: stores pay the platform's owner in cash ([ADR 0123](../adr/0123-stores-pay-in-cash-and-access-follows-the-account.md)) |
 | Telegram | external | Bot API for API access and support notifications |
 | Mail providers | external | IMAP/SMTP or provider APIs through `connectors` |
 | Observability | plane | Prometheus, Loki, Tempo, Grafana, Alertmanager |

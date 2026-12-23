@@ -21,7 +21,7 @@ from gorbusha.features.files.channels.agent_write_models import DeleteFile, Move
 from gorbusha.features.files.domain.leo import LeoVia
 from gorbusha.features.identity.contracts import Principal
 from tests.features.files.file_bench import FileBench
-from tests.features.files.test_account_window import shared_file
+from tests.features.files.test_account_window import account_file
 from tests.features.files.upload_bench import person
 from tests.harness.run_slot import RunSlot
 
@@ -47,7 +47,7 @@ async def test_the_search_finds_only_readable_files_by_part_of_their_name(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
     owner, member = person(uuid.uuid4()), person(uuid.uuid4())
-    shared = await shared_file(file_bench, run_slot, owner, member)
+    shared = await account_file(file_bench, run_slot, owner, member)
     stranger = person(uuid.uuid4())
     budget = await file_bench.file(owner, "Budget 2026.txt", b"q1 " * 10)
     await file_bench.file(owner, "Отчёт 100%.md", b"text")
@@ -186,7 +186,7 @@ async def test_a_read_names_its_file_in_its_space_and_labels_whose_text_it_is(
     file_bench: FileBench, run_slot: RunSlot
 ) -> None:
     owner, member = person(uuid.uuid4()), person(uuid.uuid4())
-    shared = await shared_file(file_bench, run_slot, owner, member)
+    shared = await account_file(file_bench, run_slot, owner, member)
     own = await file_bench.file(member, "Mine.txt", b"my words")
     reads = file_bench.reads
 
@@ -198,11 +198,11 @@ async def test_a_read_names_its_file_in_its_space_and_labels_whose_text_it_is(
         (SourceKind.FILE, str(own.id), "Mine.txt", None, "my words")
     ]
     assert mine.provenance is Provenance.FILE_OWN
-    # Файл коллеги, поделённый в workspace, назван этим workspace, а его текст — чужим.
+    # Файл аккаунта назван этим аккаунтом у обоих, а текст чужой лишь тому, кто его не клал.
     [source] = found.sources
     assert (source.id, source.org_id is not None) == (str(shared), True)
     assert found.provenance is Provenance.FILE_FOREIGN
-    assert [s.org_id for s in by_owner.sources] == [None]
+    assert [s.org_id for s in by_owner.sources] == [source.org_id]
     assert by_owner.provenance is Provenance.FILE_OWN
 
 

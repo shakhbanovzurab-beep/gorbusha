@@ -1,11 +1,11 @@
 """Accounts the admin opens: a supplier or a store with an email login and a password (ADR 0095).
 
 Nobody registers on their own: the admin opens every account and hands its password over. A
-supplier opens active. A store opens active, or awaiting its registration payment, which it
-makes in the cabinet before the account works (billing step 8). The address is claimed in
-the directory first and released if the account cannot be written. The account's mailbox on
-the platform's domain gets the name the admin chose, checked before anything is written, and
-is made and connected right after the account.
+supplier opens active. A store opens active, or awaiting its payment: the platform's owner
+takes it in cash, and the admin's confirmation opens the account (ADR 0123). The address is
+claimed in the directory first and released if the account cannot be written. The account's
+mailbox on the platform's domain gets the name the admin chose, checked before anything is
+written, and is made and connected right after the account.
 """
 
 from dataclasses import dataclass
@@ -58,7 +58,7 @@ class AccountOpening:
     password: str
     full_name: str
     company_name: str
-    # Магазин платит регистрационный взнос в кабинете, прежде чем аккаунт заработает.
+    # Аккаунт магазина закрыт, пока администратор не отметит оплату наличными (ADR 0123).
     awaiting_payment: bool = False
     # Имя ящика до «@» на домене платформы; None — имя выводится из названия аккаунта.
     mailbox: str | None = None

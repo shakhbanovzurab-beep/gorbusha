@@ -119,7 +119,7 @@ function AccountForm({ onClose }: { onClose: () => void }) {
             <Label htmlFor="account-payment" className="flex flex-col items-start gap-1">
               Ожидает оплаты
               <span className="font-normal text-muted-foreground text-sm">
-                Магазин оплатит регистрационный взнос в кабинете; до оплаты аккаунт не работает.
+                Аккаунт не работает, пока вы не примете оплату и не нажмёте «Оплата получена» в его карточке.
               </span>
             </Label>
             <Switch id="account-payment" checked={awaitingPayment} onCheckedChange={setAwaitingPayment} />

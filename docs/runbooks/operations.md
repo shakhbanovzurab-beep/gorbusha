@@ -7,12 +7,13 @@ the host unless noted; the plane is `/srv/gorbusha` ([staging.md](staging.md)).
 
 Phase 1: the operator creates accounts and invites people; there is no public registration.
 
-1. Create the account (kind `supplier|store`) in the admin panel or with the admin API; it
-   starts `pending`.
-2. Invite the owner's e-mail with a job title. The one-time link works once and expires; the
-   invitation mail is `accounts.invitation`.
-3. The person accepts, sets a password and lands in the right panel. Approve the account
-   (`active`) when the profile is complete.
+1. Create the account (kind `supplier|store`) in the admin panel with the owner's e-mail and a
+   password, and hand both over ([ADR 0095](../adr/0095-accounts-opened-by-the-admin.md)).
+2. For a store that has not paid yet, switch «Ожидает оплаты» on: the account starts `pending`,
+   and its owner sees after signing in that the account awaits payment.
+3. Take the payment in cash, then press «Оплата получена» in the account's card or in its row's
+   menu: the account becomes `active` at once
+   ([ADR 0123](../adr/0123-stores-pay-in-cash-and-access-follows-the-account.md)).
 4. Pause (`paused`) stops trading and hides the account from the market; block/freeze
    (`frozen`) also ends the person's sessions for that account. The person's other account is
    unaffected. Every action writes the account audit row with its reason code.

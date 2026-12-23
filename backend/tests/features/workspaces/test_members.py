@@ -1,4 +1,4 @@
-"""Joining, roles, teams, removal and leaving (§7, §3.6 flow 3; inv-15, inv-16, inv-17)."""
+"""Roles, removal and leaving of a workspace's members (§7, §3.6 flow 3; inv-15, inv-17)."""
 
 import uuid
 
@@ -7,76 +7,40 @@ import sqlalchemy as sa
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.workspaces.application.admission import Joining
-from gorbusha.features.workspaces.application.teams import TeamDraft
-from gorbusha.features.workspaces.contracts.events import JoinChannel
 from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 from tests.features.workspaces.services import (
     FixedSeats,
-    Services,
     audit_actions,
     created,
+    join,
     services,
 )
-from tests.harness.connections import fetch_rows, fetch_value
+from tests.harness.connections import Connection, fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
-async def join(
-    found: Services, org_id: uuid.UUID, user: uuid.UUID, role: WorkspaceRole = WorkspaceRole.MEMBER
-) -> uuid.UUID:
-    return await found.admission.admit(Joining(org_id, user, role, JoinChannel.DOMAIN))
-
-
-async def test_joins_fill_the_paid_seats_and_stop_there(db: DatabaseAccess) -> None:
-    seats = FixedSeats(paid=0)
-    found = services(db, seats)
-    workspace = await created(found, uuid.uuid4())
-    seats.paid = 3
-
-    await join(found, workspace.org_id, uuid.uuid4())
-    await join(found, workspace.org_id, uuid.uuid4())
-
-    with pytest.raises(AppError, match="seats_exhausted"):
-        await join(found, workspace.org_id, uuid.uuid4())
-
-
-async def test_nobody_joins_before_billing_binds_its_seats(db: DatabaseAccess) -> None:
-    workspace = await created(services(db, FixedSeats(paid=0)), uuid.uuid4())
-
-    with pytest.raises(AppError, match="seats_unavailable"):
-        await join(services(db, None), workspace.org_id, uuid.uuid4())
-
-
-async def test_a_repeated_join_returns_the_same_membership_and_a_removed_member_comes_back(
-    db: DatabaseAccess, run_slot: RunSlot
-) -> None:
-    found, owner, person = services(db, FixedSeats(paid=0)), uuid.uuid4(), uuid.uuid4()
-    workspace = await created(found, owner)
-
-    first = await join(found, workspace.org_id, person)
-    again = await join(found, workspace.org_id, person)
-    await found.members.remove(TenancyScope(owner, workspace.org_id), first)
-    back = await join(found, workspace.org_id, person)
-
-    state = await fetch_value(
-        run_slot.claimed.connection, "SELECT state FROM memberships WHERE id = %s", (first,)
+async def team_with(connection: Connection, org_id: uuid.UUID, seat: uuid.UUID) -> None:
+    """A team of the workspace the member is placed in."""
+    team = uuid.uuid4()
+    await connection.execute(
+        "INSERT INTO teams (id, org_id, name, color) VALUES (%s, %s, 'Core', 'blue')",
+        (team, org_id),
     )
-    assert first == again == back
-    assert state == "active"
+    await connection.execute(
+        "INSERT INTO team_members (team_id, membership_id, org_id) VALUES (%s, %s, %s)",
+        (team, seat, org_id),
+    )
 
 
 async def test_roles_change_by_the_domains_rules_with_one_audit_row_each(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
-    found, owner, admin, member = (
-        services(db, FixedSeats(paid=0)),
-        *(uuid.uuid4() for _ in range(3)),
-    )
+    found = services(db, FixedSeats(paid=0))
+    owner, admin, member = (uuid.uuid4() for _ in range(3))
     workspace = await created(found, owner)
-    admin_seat = await join(found, workspace.org_id, admin)
-    member_seat = await join(found, workspace.org_id, member)
+    admin_seat = await join(db, workspace.org_id, admin)
+    member_seat = await join(db, workspace.org_id, member)
     as_owner = TenancyScope(owner, workspace.org_id)
     as_member = TenancyScope(member, workspace.org_id)
 
@@ -93,41 +57,15 @@ async def test_roles_change_by_the_domains_rules_with_one_audit_row_each(
     assert actions.count("role_changed") == 1
 
 
-async def test_a_member_joins_only_open_teams_and_an_admin_places_anyone(
-    db: DatabaseAccess,
-) -> None:
-    found, owner, member = services(db, FixedSeats(paid=0)), uuid.uuid4(), uuid.uuid4()
-    workspace = await created(found, owner)
-    seat = await join(found, workspace.org_id, member)
-    as_owner = TenancyScope(owner, workspace.org_id)
-    as_member = TenancyScope(member, workspace.org_id)
-    open_team = await found.teams.create_team(
-        as_owner, TeamDraft("Open", "", "sky", private=False, member_ids=frozenset())
-    )
-    closed = await found.teams.create_team(
-        as_owner, TeamDraft("Closed", "", "rose", private=True, member_ids=frozenset())
-    )
-
-    await found.members.set_teams(as_member, seat, {open_team})
-    with pytest.raises(AppError, match="not_allowed"):
-        await found.members.set_teams(as_member, seat, {open_team, closed})
-    await found.members.set_teams(as_owner, seat, {closed})
-    with pytest.raises(AppError, match="teams_invalid"):
-        await found.members.set_teams(as_owner, seat, {uuid.uuid4()})
-
-
 async def test_a_removed_member_loses_the_workspace_at_once_and_keeps_personal(
     db: DatabaseAccess, run_slot: RunSlot
 ) -> None:
     found, owner, member = services(db, FixedSeats(paid=0)), uuid.uuid4(), uuid.uuid4()
     workspace = await created(found, owner)
-    seat = await join(found, workspace.org_id, member)
+    seat = await join(db, workspace.org_id, member)
     connection = run_slot.claimed.connection
     teams = sa.text("SELECT count(*) FROM teams")
-    await found.teams.create_team(
-        TenancyScope(owner, workspace.org_id),
-        TeamDraft("Core", "", "blue", private=False, member_ids=frozenset({seat})),
-    )
+    await team_with(connection, workspace.org_id, seat)
 
     async with db.transactions.begin(TenancyScope(member)) as session:
         before = await session.scalar(teams)
@@ -151,7 +89,7 @@ async def test_the_owner_hands_over_before_leaving_and_a_member_just_leaves(
 ) -> None:
     found, owner, member = services(db, FixedSeats(paid=0)), uuid.uuid4(), uuid.uuid4()
     workspace = await created(found, owner)
-    await join(found, workspace.org_id, member)
+    await join(db, workspace.org_id, member)
 
     with pytest.raises(AppError, match="owner_cannot_leave"):
         await found.members.leave(TenancyScope(owner, workspace.org_id))
@@ -160,4 +98,4 @@ async def test_the_owner_hands_over_before_leaving_and_a_member_just_leaves(
         await found.members.leave(TenancyScope(member, workspace.org_id))
 
     actions = await audit_actions(run_slot.claimed.connection)
-    assert actions == ["workspace_created", "member_joined", "member_left"]
+    assert actions == ["workspace_created", "member_left"]

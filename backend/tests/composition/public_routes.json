@@ -331,6 +331,7 @@
     "PATCH /v1/whiteboards/{board_id}",
     "POST /v1/admin/accounts",
     "POST /v1/admin/accounts/{account_id}/block",
+    "POST /v1/admin/accounts/{account_id}/payment-received",
     "POST /v1/admin/accounts/{account_id}/unblock",
     "POST /v1/admin/agent/actions/{action_id}/approve",
     "POST /v1/admin/agent/actions/{action_id}/reject",

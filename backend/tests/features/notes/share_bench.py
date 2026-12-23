@@ -25,13 +25,11 @@ from gorbusha.features.notes.application.shared_pages import SharedPages
 from gorbusha.features.notes.channels.http.share_links import build_share_links_router
 from gorbusha.features.notes.channels.http.shared import build_shared_router
 from gorbusha.features.notes.infrastructure.meeting_records import ParticipantRecord
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.entitlement_bench import Clock
 from tests.features.billing.people_bench import BearerOfTheTest
-from tests.features.notes.library_bench import OUTBOX
 from tests.features.notes.native_bench import People
 from tests.features.notes.no_archive import NO_ARCHIVE
 from tests.harness.database_access import DatabaseAccess
@@ -67,7 +65,7 @@ async def share_bench(db: DatabaseAccess, valkey: Redis) -> AsyncIterator[ShareB
     ports.install(
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),
-            ACCESS_POLICY.bind(WorkspaceAccessPolicy(OUTBOX, WorkspaceAuditLog())),
+            ACCESS_POLICY.bind(AccountAccessPolicy()),
             ACCOUNT_PROFILE_READER.bind(people),
         ]
     )

@@ -1,4 +1,4 @@
-"""Seats, slugs, invitation tokens and company domains (workspaces plan §3.4, ADR 0053)."""
+"""Seats, slugs and invitation tokens (workspaces plan §3.4, ADR 0053)."""
 
 import itertools
 from datetime import UTC, datetime, timedelta
@@ -7,11 +7,6 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from gorbusha.features.workspaces.domain.domains import (
-    CompanyDomain,
-    DomainRefusal,
-    DomainRefusedError,
-)
 from gorbusha.features.workspaces.domain.invitations import (
     INVITATION_LIFETIME,
     InvalidInvitationTokenError,
@@ -115,42 +110,3 @@ def test_a_link_works_for_14_days() -> None:
     assert timedelta(days=14) == INVITATION_LIFETIME
     assert not is_expired(sent, sent + timedelta(days=14) - timedelta(seconds=1))
     assert is_expired(sent, sent + timedelta(days=14))
-
-
-@pytest.mark.parametrize(
-    ("raw", "domain"),
-    [
-        ("Acme.COM.", "acme.com"),
-        ("  mail.acme.co.uk ", "mail.acme.co.uk"),
-        ("Пример.РФ", "xn--e1afmkfd.xn--p1ai"),
-    ],
-)
-def test_a_company_domain_is_normalized_like_an_address_domain(raw: str, domain: str) -> None:
-    assert CompanyDomain.parse(raw).value == domain
-
-
-@pytest.mark.parametrize(
-    ("raw", "refusal"),
-    [
-        ("gmail.com", DomainRefusal.PUBLIC),
-        ("Yandex.RU", DomainRefusal.PUBLIC),
-        ("localhost", DomainRefusal.INVALID),
-        ("-acme.com", DomainRefusal.INVALID),
-        ("acme..com", DomainRefusal.INVALID),
-        ("acme_corp.com", DomainRefusal.INVALID),
-        ("10.0.0.1", DomainRefusal.INVALID),
-        ("a" * 64 + ".com", DomainRefusal.INVALID),
-        ("", DomainRefusal.INVALID),
-    ],
-)
-def test_public_and_malformed_domains_are_refused(raw: str, refusal: DomainRefusal) -> None:
-    with pytest.raises(DomainRefusedError) as problem:
-        CompanyDomain.parse(raw)
-
-    assert problem.value.refusal is refusal
-
-
-def test_the_txt_record_names_gorbusha_and_the_token() -> None:
-    record = CompanyDomain.parse("acme.com").verification_record("t0k3n")
-
-    assert record == "gorbusha-domain-verification=t0k3n"

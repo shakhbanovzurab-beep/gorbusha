@@ -18,7 +18,7 @@ from gorbusha.features.tasks.domain.recurrence import Every, Recurrence, recurre
 from gorbusha.features.tasks.infrastructure.task_records import TASK_RESOURCE
 from gorbusha.features.workspaces.contracts import Viewer
 from tests.features.tasks.board_helpers import board, column_ids, made
-from tests.features.tasks.task_bench import PARENTS, TaskBench, task_columns
+from tests.features.tasks.task_bench import TASK_COLUMNS, TaskBench
 from tests.harness.connections import Connection
 from tests.harness.run_slot import RunSlot
 from tests.support.access_model import ResourceRow
@@ -167,6 +167,6 @@ async def test_a_tasks_clocks_open_to_exactly_those_who_may_read_it(
 
     def columns(row: ResourceRow) -> dict[str, object]:
         rows.append(row)
-        return task_columns(row)
+        return TASK_COLUMNS
 
-    await assert_isolated(connection, TASK_RESOURCE, path, columns, PARENTS)
+    await assert_isolated(connection, TASK_RESOURCE, path, columns)

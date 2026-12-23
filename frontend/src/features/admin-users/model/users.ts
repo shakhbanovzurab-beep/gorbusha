@@ -7,13 +7,14 @@ import { liveDomains } from "@/lib/api/query-domains";
 import {
   actOnAccount,
   assignPassword,
+  confirmPayment,
   deleteUser,
   listUsers,
   openAccount,
   readUser,
   searchUsers,
 } from "../api/users-api";
-import type { AccountAction, AccountDraft, AdminUser, UsersPage } from "../domain/contract";
+import type { AccountDraft, AdminUser, BlockAction, UsersPage } from "../domain/contract";
 import { mailboxSummary, openingProblem } from "../domain/mailbox";
 import type { UserSearch } from "../domain/search";
 
@@ -56,7 +57,7 @@ export function useOpenAccount() {
     onSuccess: (opened, draft) => {
       void client.invalidateQueries({ queryKey: USERS_KEY });
       const login = draft.awaiting_payment
-        ? "Передайте email и пароль: после входа магазин оплатит взнос в кабинете."
+        ? "Когда примете оплату, нажмите «Оплата получена» в карточке: до этого магазин не сможет работать."
         : "Передайте владельцу email и пароль: вход уже подтверждён.";
       const mail = mailboxSummary(opened.mailbox);
       const notify = opened.mailbox?.error ? toast.warning : toast.success;
@@ -86,7 +87,7 @@ export function useAssignPassword(id: string) {
   });
 }
 
-const DONE: Record<AccountAction, { title: string; description: string }> = {
+const DONE: Record<BlockAction, { title: string; description: string }> = {
   block: {
     title: "Аккаунт заблокирован",
     description: "Портал и команда этого аккаунта закрыты; другое аккаунт человека не затронуто.",
@@ -94,19 +95,34 @@ const DONE: Record<AccountAction, { title: string; description: string }> = {
   unblock: { title: "Аккаунт разблокирован", description: "Человек снова может работать в этом аккаунте." },
 };
 
+function accountIdOf(user: AdminUser): string {
+  if (!user.company_id) throw new Error("account_missing");
+  return user.company_id;
+}
+
 /** Account block and unblock from the card or the list: both are re-read after the action. */
-export function useAccountAction(user: AdminUser) {
+export function useBlockAction(user: AdminUser) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ action, reasonCode }: { action: AccountAction; reasonCode: string }) => {
-      const accountId = user.company_id;
-      if (!accountId) throw new Error("account_missing");
-      await actOnAccount(accountId, action, reasonCode);
-    },
+    mutationFn: async ({ action, reasonCode }: { action: BlockAction; reasonCode: string }) =>
+      actOnAccount(accountIdOf(user), action, reasonCode),
     onSuccess: (_, { action }) => {
       void client.invalidateQueries({ queryKey: cardKey(user.id) });
       void client.invalidateQueries({ queryKey: USERS_KEY });
       toast.success(DONE[action].title, { description: DONE[action].description });
+    },
+  });
+}
+
+/** Владелец платформы принял наличные: ожидающий аккаунт открывается (ADR 0123). */
+export function useConfirmPayment(user: AdminUser) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async () => confirmPayment(accountIdOf(user)),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: cardKey(user.id) });
+      void client.invalidateQueries({ queryKey: USERS_KEY });
+      toast.success("Оплата отмечена", { description: "Аккаунт открыт: магазин может войти и работать." });
     },
   });
 }

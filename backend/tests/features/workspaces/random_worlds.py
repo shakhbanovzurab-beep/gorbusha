@@ -1,14 +1,13 @@
 """Random worlds for the policy's property test: small and dense, with every state the rules name.
 
-One or two workspaces and up to ten rows make rows of the same workspace meet: a member
-granted one row must not read the next one (a check that loses its correlation does).
+One or two accounts and up to ten rows make rows of the same account and of another meet,
+with levels, grants and share records that must open nothing.
 """
 
 import uuid
 
 from hypothesis import strategies as st
 
-from gorbusha.features.workspaces.infrastructure.share_records import SHARE_RECORDS
 from tests.support.access_model import (
     GrantRow,
     MemberRow,
@@ -17,6 +16,7 @@ from tests.support.access_model import (
     WorkspaceRow,
     World,
 )
+from tests.support.share_keys import SHARE_KEYS
 
 ROLES = ("admin", "member", "guest")
 STATES = ("active", "active", "hidden", "removed")
@@ -69,16 +69,14 @@ def _add_row(draw: st.DrawFn, world: World, kind: str, people: list[uuid.UUID]) 
                 world.grants.append(GrantRow(org, kind, row_id, *grantee))
         return
     world.rows.append(ResourceRow(row_id, kind, owner, None, None))
-    records = SHARE_RECORDS.get(kind)
+    grant_kind = SHARE_KEYS.get(kind)
     seats = [m for m in world.members if m.user_id == owner]
-    if records is None or not seats or not draw(st.booleans()):
+    if grant_kind is None or not seats or not draw(st.booleans()):
         return
     seat = draw(st.sampled_from(seats))
     access = draw(st.sampled_from(("selected", "organization")))
-    key = row_id if records.grant_key == records.resource else uuid.uuid4()
-    world.shares.append(
-        ShareRow(kind, row_id, seat.org_id, access, seat.id, records.grant_kind, key)
-    )
+    key = row_id if grant_kind == kind else uuid.uuid4()
+    world.shares.append(ShareRow(kind, row_id, seat.org_id, access, seat.id, grant_kind, key))
     if access == "selected":
         for grantee in _grantees(draw, world, seat.org_id):
-            world.grants.append(GrantRow(seat.org_id, records.grant_kind, key, *grantee))
+            world.grants.append(GrantRow(seat.org_id, grant_kind, key, *grantee))

@@ -30,10 +30,7 @@
     "password_too_short": "비밀번호는 8자 이상이어야 해요.",
     "password_too_long": "비밀번호가 너무 길어요. 256자 이하로 입력하세요.",
     "unknown": "문제가 생겼어요. 잠시 후 다시 시도하세요.",
-    "requestId": "고객 지원용 요청 ID: {id}",
-    "payments_unavailable": "Payment is briefly unavailable. Try again later.",
-    "account_already_active": "The account is already paid and active.",
-    "payment_not_found": "The invoice wasn’t found. Reload the page and try again."
+    "requestId": "고객 지원용 요청 ID: {id}"
   },
   "captcha": {
     "label": "보안 확인",

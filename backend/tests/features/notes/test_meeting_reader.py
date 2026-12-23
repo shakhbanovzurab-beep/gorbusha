@@ -7,6 +7,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from psycopg import sql
 from sqlalchemy import select, update
 
 from gorbusha.core.events.subscriptions import ReceivedEvent
@@ -27,7 +28,6 @@ from gorbusha.features.notes.domain.findings import FindingKind
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
 from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
 from gorbusha.features.workspaces.contracts import Viewer
-from gorbusha.features.workspaces.infrastructure.share_records import SHARE_RECORDS
 from tests.features.notes.library_bench import MeetingSeed, Notes, library_ports, seed_meeting
 from tests.features.notes.meeting_bench import MeetingBench
 from tests.features.notes.no_archive import NO_ARCHIVE
@@ -36,7 +36,7 @@ from tests.features.notes.test_library_isolation import meetings, world
 from tests.features.notes.test_native_lifecycle import started
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
-from tests.support.access_model import MemberRow, ShareRow, WorkspaceRow, World, readable
+from tests.support.access_model import MemberRow, WorkspaceRow, World, readable
 from tests.support.isolation import write_world
 
 START = datetime.now(UTC).replace(day=1, hour=1, minute=0, second=0, microsecond=0)
@@ -94,30 +94,35 @@ async def test_the_readers_give_each_person_exactly_what_they_may_read(
         assert opened == allowed, name
 
 
-async def shared_into_a_workspace(
+async def kept_in_an_account(
     db: DatabaseAccess, run_slot: RunSlot, owner: uuid.UUID, member: uuid.UUID
 ) -> uuid.UUID:
-    """The owner's spoken meeting with notes, shared with the whole workspace both belong to."""
+    """The owner's spoken meeting with notes, kept in the account both belong to."""
     seeded = await seed_meeting(
         db,
         MeetingSeed(owner, started_at=START, lines=LINES, notes=NOTES),
     )
     org_id, owner_seat, member_seat = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    shared = World(
+    account = World(
         workspaces=[WorkspaceRow(org_id, "active")],
         members=[
             MemberRow(owner_seat, org_id, owner, "owner", "active"),
             MemberRow(member_seat, org_id, member, "member", "active"),
         ],
-        rows=[],
-        shares=[
-            ShareRow(
-                "meeting", seeded.meeting_id, org_id, "organization", owner_seat,
-                SHARE_RECORDS["meeting"].grant_kind, uuid.uuid4(),
-            )
-        ],
-    )  # fmt: skip
-    await write_world(run_slot.claimed.connection, MEETING_RESOURCE, shared)
+    )
+    connection = run_slot.claimed.connection
+    await write_world(connection, MEETING_RESOURCE, account)
+    await connection.execute(
+        "UPDATE sessions SET org_id = %s, access = 'organization' WHERE id = %s",
+        (org_id, seeded.meeting_id),
+    )
+    for table in ("transcript_segments", "meeting_notes", "meeting_findings"):
+        await connection.execute(
+            sql.SQL("UPDATE {} SET org_id = %s WHERE session_id = %s").format(
+                sql.Identifier(table)
+            ),
+            (org_id, seeded.meeting_id),
+        )
     return seeded.meeting_id
 
 
@@ -139,44 +144,67 @@ async def deliver(
             )
 
 
-async def test_an_account_in_its_window_is_read_by_nobody_and_a_cancellation_restores_it(
-    db: DatabaseAccess, run_slot: RunSlot
-) -> None:
-    owner, member = uuid.uuid4(), uuid.uuid4()
-    meeting_id = await shared_into_a_workspace(db, run_slot, owner, member)
+async def seen_by(
+    db: DatabaseAccess, people: tuple[uuid.UUID, ...], meeting_id: uuid.UUID
+) -> list[bool]:
+    """Whether every way in agrees for each person: the reader, the transcript, Leo's tools."""
     leo = MeetingReads(db.transactions, library_ports(), NO_ARCHIVE)
+    seen = []
+    for person in people:
+        searched = await leo.search(SearchMeetings(), context(person))
+        got = await leo.get(MeetingId(meeting_id=meeting_id), context(person))
+        assert searched.output is not None
+        ways = {
+            meeting_id in await read_by(db, person, [meeting_id]),
+            await opened_by(db, person, meeting_id),
+            [m.meeting_id for m in searched.output.meetings] == [meeting_id],
+            got.error is None,
+        }
+        assert len(ways) == 1, ways
+        seen.append(ways.pop())
+    return seen
+
+
+async def test_a_person_in_their_window_hides_personal_meetings_and_a_cancellation_restores_them(
+    db: DatabaseAccess,
+) -> None:
+    owner = uuid.uuid4()
+    seeded = await seed_meeting(db, MeetingSeed(owner, started_at=START, lines=LINES, notes=NOTES))
+    meeting_id = seeded.meeting_id
     start = datetime.now(UTC)
     scheduled = AccountDeletionScheduled(user_id=owner, erase_at=start + timedelta(days=7))
 
-    async def seen() -> list[bool]:
-        """Owner and member: the reader, the transcript and findings, Leo's search and get."""
-        found = []
-        for person in (owner, member):
-            searched = await leo.search(SearchMeetings(), context(person))
-            got = await leo.get(MeetingId(meeting_id=meeting_id), context(person))
-            assert searched.output is not None
-            found += [
-                meeting_id in await read_by(db, person, [meeting_id]),
-                await opened_by(db, person, meeting_id),
-                [m.meeting_id for m in searched.output.meetings] == [meeting_id],
-                got.error is None,
-            ]
-        return found
-
-    before = await seen()
+    before = await seen_by(db, (owner,), meeting_id)
     await deliver(db, owner, scheduled, start)
-    hidden = await seen()
+    hidden = await seen_by(db, (owner,), meeting_id)
     await deliver(db, owner, AccountDeletionCancelled(user_id=owner), start + timedelta(minutes=2))
     await deliver(db, owner, scheduled, start + timedelta(minutes=1))
-    after = await seen()
+    after = await seen_by(db, (owner,), meeting_id)
 
-    assert before == [True] * 8
-    assert hidden == [False] * 8
-    assert after == [True] * 8
+    assert (before, hidden, after) == ([True], [False], [True])
     page = await MeetingsReader(db.transactions, library_ports(), NO_ARCHIVE).transcript(
-        Viewer(member), meeting_id, None, 10
+        Viewer(owner), meeting_id, None, 10
     )
     assert [line.text for line in page.lines] == [text for _, _, text in LINES]
+
+
+async def test_an_accounts_meeting_stays_with_the_account_while_its_author_leaves(
+    db: DatabaseAccess, run_slot: RunSlot
+) -> None:
+    owner, member, stranger = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    meeting_id = await kept_in_an_account(db, run_slot, owner, member)
+    start = datetime.now(UTC)
+
+    before = await seen_by(db, (member, stranger), meeting_id)
+    await deliver(
+        db,
+        owner,
+        AccountDeletionScheduled(user_id=owner, erase_at=start + timedelta(days=7)),
+        start,
+    )
+
+    assert before == [True, False]
+    assert await seen_by(db, (member, stranger), meeting_id) == before
 
 
 async def test_a_deleted_meeting_and_one_not_kept_are_read_by_nobody(db: DatabaseAccess) -> None:

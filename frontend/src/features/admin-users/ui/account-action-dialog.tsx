@@ -17,11 +17,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api/errors";
 
-import type { AccountAction, AdminUser } from "../domain/contract";
+import type { AccountAction, AdminUser, BlockAction } from "../domain/contract";
 import { BLOCK_REASONS, UNBLOCK_REASONS } from "../domain/labels";
-import { useAccountAction } from "../model/users";
+import { useBlockAction, useConfirmPayment } from "../model/users";
 
-const COPY: Record<AccountAction, { title: string; description: string; confirm: string }> = {
+const COPY: Record<BlockAction, { title: string; description: string; confirm: string }> = {
   block: {
     title: "Заблокировать аккаунт?",
     description:
@@ -44,9 +44,9 @@ function problemOf(error: unknown): string {
 }
 
 /** Смонтирован на одно открытие: причина каждый раз выбирается заново. */
-function ActionForm({ user, action, onClose }: { user: AdminUser; action: AccountAction; onClose: () => void }) {
+function BlockForm({ user, action, onClose }: { user: AdminUser; action: BlockAction; onClose: () => void }) {
   const [reason, setReason] = useState("");
-  const act = useAccountAction(user);
+  const act = useBlockAction(user);
   const copy = COPY[action];
   const reasons = action === "block" ? BLOCK_REASONS : UNBLOCK_REASONS;
 
@@ -96,6 +96,37 @@ function ActionForm({ user, action, onClose }: { user: AdminUser; action: Accoun
       </DialogFooter>
     </form>
   );
+}
+
+/** Наличные уже у владельца платформы: причина не нужна, подтверждается сам факт оплаты. */
+function PaymentForm({ user, onClose }: { user: AdminUser; onClose: () => void }) {
+  const confirm = useConfirmPayment(user);
+  return (
+    <form action={() => confirm.mutate(undefined, { onSuccess: onClose })} className="flex flex-col gap-4">
+      <DialogHeader>
+        <DialogTitle>Оплата получена?</DialogTitle>
+        <DialogDescription>
+          {user.email}. Подтвердите, что приняли оплату наличными. Аккаунт откроется сразу, а отметка об оплате
+          останется в журнале аудита.
+        </DialogDescription>
+      </DialogHeader>
+      {confirm.isError ? <FieldError role="alert">{problemOf(confirm.error)}</FieldError> : null}
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onClose}>
+          Отмена
+        </Button>
+        <Button type="submit" disabled={confirm.isPending}>
+          {confirm.isPending ? <Spinner data-icon="inline-start" /> : null}
+          Оплата получена
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function ActionForm({ user, action, onClose }: { user: AdminUser; action: AccountAction; onClose: () => void }) {
+  if (action === "confirmPayment") return <PaymentForm user={user} onClose={onClose} />;
+  return <BlockForm user={user} action={action} onClose={onClose} />;
 }
 
 export function AccountActionDialog({

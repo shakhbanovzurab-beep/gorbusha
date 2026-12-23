@@ -5,6 +5,7 @@ import { adminSignedIn } from "@/features/admin-sign-in/model/admin-guard";
 import { loginPathFor } from "@/features/identity/domain/next-path";
 import { type PortalRole, ROLE_HOME } from "@/features/identity/domain/portal-role";
 import type { Me } from "@/features/identity/domain/session";
+import { closedPortalPath } from "@/features/identity/model/portal-access-store";
 import { loadPortalAccess } from "@/features/identity/model/portal-session";
 import { startSession } from "@/features/identity/model/session";
 import { loadAppearance } from "@/features/preferences/model/appearance-actions";
@@ -31,7 +32,7 @@ function guardedBy(role: PortalRole) {
     await signedInPerson(request);
     // Внешний вид читается вместе с доступом: страница не рисуется, пока не известен режим стримера.
     const [access] = await Promise.all([loadPortalAccess(), loadAppearance()]);
-    if (access === null) throw redirect("/unauthorized");
+    if (access === null) throw redirect(closedPortalPath());
     if (!access.roles.includes(role)) throw redirect(ROLE_HOME[access.roles[0] ?? "supplier"]);
     return null;
   };

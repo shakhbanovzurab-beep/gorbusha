@@ -37,9 +37,8 @@ from gorbusha.features.notes.infrastructure.meeting_records import TranscriptLin
 from gorbusha.features.notes.infrastructure.metrics import MeetingMetrics
 from gorbusha.features.notes.infrastructure.transcript_metrics import TranscriptMetrics
 from gorbusha.features.notes.module import NOTES
-from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy
+from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY
-from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.module import WORKSPACES
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.doubles.business_calendar import MOSCOW
@@ -144,7 +143,7 @@ async def meeting_bench(
     ports.install(
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),
-            ACCESS_POLICY.bind(WorkspaceAccessPolicy(outbox, WorkspaceAuditLog())),
+            ACCESS_POLICY.bind(AccountAccessPolicy()),
             MINUTES_ALLOWANCE.bind(meter),
             USAGE_TOMBSTONES.bind(meter),
             MEETING_MINUTES.bind(count),
