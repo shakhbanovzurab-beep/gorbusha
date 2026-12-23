@@ -376,3 +376,8 @@ its slow start and end included.
 
 **Not measured:** English and the 16 languages live, turns without a tool, a continued answer and the
 4 000-token summary limit with the real model, another model. They need the provider's budget.
+
+**Released** on 2026-12-23 at 14:18 UTC as `85ca1fba`, the backend alone, without a migration. 97 health
+checks over the rollout, one every two seconds, all answered 200; no role restarted and none logged an
+error in its first minutes. While all the roles started at once, the scheduler could not queue five ticks
+in its first minute; the next ones went through. No live turn was run in production: it holds people's data.
