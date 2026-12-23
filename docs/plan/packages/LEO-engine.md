@@ -212,3 +212,57 @@ Compaction in the middle of paged writes is covered by `test_long_context_progre
 
 Caught on the way: the first version of the rule ignored a category it did not know and would have changed
 every good; its tests found it, and an unknown name now refuses the rule.
+
+## Stage 4 — accuracy (2026-12-23)
+
+Decisions: [ADR 0121](../../adr/0121-leo-s-numbers-come-counted-and-dated.md).
+
+The automatic checks stood at 47 of 47 after stage 2, so the answers were read by eye. What the reading
+found became new checks, and the kept answers of every earlier run were judged again by them.
+
+| Figure, 47 Russian scenarios, five at once | Stage 0 | Stage 1 | Stage 2 | Stage 4 | Target |
+|---|---|---|---|---|---|
+| Right, by the checks of that day | 43 | 42 | 47 | 47 | — |
+| Right, by today's stricter checks | 40 | 39 | 44 | 47 (100 %) | ≥ 95 % |
+| Right tool chosen | — | — | — | 100 % | ≥ 97 % |
+| Answers with a number no tool gave | 2 | 3 | 0 | 0 | 0 |
+| Answers where the model did its own sum | 21 | 18 | 4 | 3, all right | — |
+| Rounds: median, p95 | 4, 27 | 3, 5 | 2, 4 | 2, 4 | ≤ 3, ≤ 6 |
+| First text, one tool round: p50, p95 | 1.7 s, 2.0 s | 1.6 s, 1.9 s | 1.6 s, 2.7 s | 1.7 s, 3.6 s | ≤ 3.5 s, ≤ 6 s |
+| First text, every turn: p50, p95 | 4.1 s, 39.2 s | 3.2 s, 6.4 s | 2.4 s, 5.6 s | 2.3 s, 8.6 s ¹ | — |
+| Platform overhead without pickup: p50, p95 | 0.76 s, 2.84 s | 0.37 s, 0.85 s | 0.37 s, 0.85 s | 0.28 s, 0.65 s | p95 ≤ 0.5 s |
+| Input tokens a turn, mean | 115 168 | 40 316 | 29 399 | 27 797 | — |
+| Cost of the suite | 0.083 USD | 0.035 USD | 0.020 USD | 0.013 USD | ≤ +10 % |
+
+¹ 5 of the run's 119 model calls waited 5.8–14.8 s for their first token at the provider. Over every run of
+this package 0.6 % of 1 454 calls waited longer than 4 s; in production none did in 13 days.
+
+The full run came before the last cut of the tools' texts and before the rule for sales at a loss. After
+them seven scenarios that use those texts were asked again, 7 of 7 right, and the loss question four more
+times, 4 of 4. No model judges the answers: the judge's target is held by the checks and by reading.
+English and the other 14 languages were not asked in this stage: their runs wait for the budget.
+
+| Change | What was wrong |
+|---|---|
+| A sum only of the columns the model names | "the unsold goods are worth 159 000": prices per unit added up; the sum of a top five called the total |
+| The windows as dates in the query's result | a window of 27 or 61 days called 30 or 60 |
+| Field names that say their scope | the status counts of all time beside the figures of a month |
+| `inventory.products` counts what runs out and what does not sell | the model divided unsorted lists itself; three calls became one, 3 rounds became 2, and the list is complete |
+| Errors that name the next step | with one read broken, a full answer by another route in 2 of 12 trials before and 8 of 12 after; the other 4 say plainly what could not be read. Never "nothing found", before or after |
+| Three rules shared by text and voice | numbers from tools, facts before conclusions, a failed read is not an empty one |
+
+**A bug in the shop itself.** Sales of one SKU written in two cases were not added together, the last
+replaced the rest, and "My products" showed too much stock for such a good. Repaired in the reader the page
+and Leo share.
+
+**Tried and not taken.**
+
+- High reasoning effort, three causal questions once each: 3 of 3 right with it and without; first text
+  after 14.7 s against 4.9 s, 2.6 times the cost. The sample is small, and the direction of time and cost
+  is not in doubt.
+- A second model that checks the answer: the mistakes found were right numbers under a wrong name.
+- Stock as a table of the query: a second copy of the rules that count it.
+
+**Not measured.** Whether keeping the reasoning between tool rounds helps: it concerns only the turns where
+the person asks Leo to think longer, and the comparison waits for the budget. The
+decision policies stay off: they have no reference set, which ADR 0069 asks for first.

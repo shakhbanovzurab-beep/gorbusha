@@ -27,6 +27,8 @@ def case(name: str, place: tuple[str, str, str], words: tuple[str, str], expect:
 
 
 BIG: Final = tuple(p for p in NOW if p.store == "TechnoDom Kazan")
+# Строки заказов, посчитанные вместо самих заказов.
+LINES_AS_ORDERS: Final = (sum(len(p.lines) for p in BIG),)
 SUPPLIER_CASES: Final = (
     case("s_revenue_30d", ("analytics", "fact", DASHBOARD),
          ("Какая у нас выручка за последние 30 дней?", "What is our revenue for the last 30 days?"),
@@ -46,7 +48,7 @@ SUPPLIER_CASES: Final = (
     case("s_top_store", ("stores", "comparison", STORES),
          ("Какой магазин купил у нас больше всего за последние 30 дней?",
           "Which store bought the most from us over the last 30 days?"),
-         Expect((total(BIG),), names=(("TechnoDom",),), tools=STORE_DATA)),
+         Expect((total(BIG),), names=(("TechnoDom",),), never=LINES_AS_ORDERS, tools=STORE_DATA)),
     case("s_lost_store", ("stores", "comparison", STORES),
          ("Какие магазины покупали у нас раньше, но за последние 30 дней не сделали ни одного "
           "заказа?",

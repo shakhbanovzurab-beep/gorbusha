@@ -20,79 +20,10 @@ from gorbusha.features.inventory.channels.agent_category_specs import (
     CATEGORY,
     DELETE_CATEGORY,
 )
+from gorbusha.features.inventory.channels.agent_goods_specs import GOODS, TOOLSET, Strict
 from gorbusha.features.inventory.channels.agent_rule_specs import GoodsRule
 from gorbusha.features.inventory.channels.agent_taxonomy_specs import TAXONOMY
 from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING, REMOVE_ALL_WORDING
-
-TOOLSET: Final = "inventory"
-
-
-class Strict(BaseModel):
-    """Arguments the model sends: a field the schema lacks is refused."""
-
-    model_config = {"extra": "forbid"}
-
-
-class ListGoods(Strict):
-    query: str = Field(default="", max_length=120, description="Words of a name or SKU.")
-    stock: Literal["all", "in", "out", "negative"] = Field(
-        default="all", description="all, in stock, out of stock, or below zero."
-    )
-    category: str | None = Field(
-        default=None,
-        max_length=120,
-        description="Only goods in this exact category; an empty string lists goods without a "
-        "category; null lists every category.",
-    )
-    limit: int = Field(default=30, ge=1, le=100, description="How many goods to return.")
-    cursor: str | None = Field(
-        default=None,
-        max_length=4_000,
-        description="The next_cursor from the previous page; null for the first page.",
-    )
-    view: Literal["full", "compact"] = Field(
-        default="full",
-        description=(
-            "full pages complete goods; compact returns the whole filtered list at once as "
-            "SKU<TAB>name lines in compact (ignore limit/cursor) for classifying a large "
-            "assortment."
-        ),
-    )
-
-
-class Good(BaseModel):
-    """One good the store sells."""
-
-    id: UUID | None = Field(description="Its row: a manual item's id, or a bought good's settings.")
-    product_id: UUID | None = Field(description="The platform product a bought good comes from.")
-    sku: str = Field(description="Its SKU.")
-    name: str = Field(description="Its name.")
-    supplier: str = Field(description="Who it was bought from.")
-    source: str = Field(description="bought on the platform, or manual.")
-    category: str = Field(description="Its category; an empty string means uncategorized.")
-    purchase_price: Decimal | None = Field(description="What a unit cost the store.")
-    retail_price: Decimal | None = Field(description="What the store sells a unit at.")
-    stock: int = Field(description="Units on hand: bought − sold + correction.")
-    sold: int = Field(description="Units sold.")
-
-
-class Goods(BaseModel):
-    goods: list[Good] = Field(description="The goods, as the page lists them.")
-    compact: str | None = Field(
-        default=None,
-        description="For view=compact: all matching goods as SKU<TAB>name lines; null otherwise.",
-    )
-    total: int = Field(description="How many goods match the filters.")
-    units: int = Field(description="Units on hand of every matching good, not of this page.")
-    purchase_value: Decimal = Field(
-        description="What the stock of every matching good cost: units × purchase price."
-    )
-    retail_value: Decimal = Field(description="What that stock sells for: units × retail price.")
-    next_cursor: str | None = Field(
-        description="Pass as cursor for the next page; null at the last page."
-    )
-    markup_kind: str = Field(description="The store markup: percent or fixed.")
-    markup_value: Decimal = Field(description="Its value; it prices goods with no retail price.")
 
 
 class GoodChange(Strict):
@@ -219,25 +150,6 @@ def _write(
     )  # fmt: skip
 
 
-GOODS: Final = ToolSpec(
-    name="inventory.products",
-    toolset=TOOLSET,
-    description=(
-        "List the store's own goods (the My products page): bought on the platform and added "
-        "by hand, with SKU, supplier, category, unit cost, retail price, units sold and on "
-        "hand, and the store markup that prices goods without a retail price. Filter by words, "
-        "stock and category (empty category lists uncategorized). Pass next_cursor as cursor "
-        "until it is null to read the whole assortment; there is no page or call limit. Keep "
-        "limit at 50 or less for whole pages; for a global analysis or taxonomy call once with "
-        "view='compact'."
-    ),
-    input=ListGoods,
-    output=Goods,
-    effect=ToolEffect.READ,
-    result_budget=24_000,
-    timeout=timedelta(seconds=10),
-    step_detail="query",
-)
 EDIT: Final = _write(
     "inventory.edit",
     "Change the category, retail price or units on hand of the store's goods. When one change "

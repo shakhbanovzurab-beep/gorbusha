@@ -1,10 +1,12 @@
 """What the store's inventory may read of its paid consumer sales (G11.1).
 
 A sale line carries the SKU the external channel sent. The inventory subtracts the sold
-quantity from the matching store product; a sale without a SKU changes no stock.
+quantity from the matching store product; a sale without a SKU changes no stock. SKUs are the
+same whatever their case, so both readings answer once per SKU, in lower case.
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -21,11 +23,26 @@ class SoldLine:
     quantity: int
 
 
+@dataclass(frozen=True, slots=True)
+class SoldPace:
+    """How one SKU sells: units paid for since a moment, and when it last sold at all."""
+
+    sku: str
+    recent: int
+    last_sold_at: datetime
+
+
 class StoreSales(Protocol):
     """The paid sale lines of one store."""
 
     async def sold_lines(self, session: AsyncSession, store_org_id: UUID) -> tuple[SoldLine, ...]:
         """Paid quantities by SKU, sorted by SKU."""
+        ...
+
+    async def pace(
+        self, session: AsyncSession, store_org_id: UUID, since: datetime
+    ) -> tuple[SoldPace, ...]:
+        """How every SKU the store ever sold has been selling since the moment."""
         ...
 
 

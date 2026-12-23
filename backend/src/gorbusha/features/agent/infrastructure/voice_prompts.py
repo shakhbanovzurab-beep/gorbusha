@@ -11,7 +11,14 @@ from gorbusha.core.ai.requests import ToolSchema
 from gorbusha.core.i18n.locales import LOCALE_BY_CODE
 from gorbusha.features.agent.domain.preferences import ResponseLength
 from gorbusha.features.agent.domain.threads import MessageRole
-from gorbusha.features.agent.infrastructure.policy import DATA, HONEST_OUTCOME, IDENTITY
+from gorbusha.features.agent.infrastructure.policy import (
+    DATA,
+    FACTS_FIRST,
+    FAILED_READ,
+    HONEST_OUTCOME,
+    IDENTITY,
+    OWN_NUMBERS,
+)
 from gorbusha.features.agent.infrastructure.prompts import LENGTHS
 
 # Голос — тот же Leo, что в тексте: личность, данные, правила инструментов и честность об
@@ -26,10 +33,8 @@ VOICE_POLICY: Final = (
     "not scan unrelated toolsets. When the request could name more than one kind of object or "
     "lacks the target, call core__ask_user with a short question and concrete options before "
     "reading or changing anything; never guess.\n"
-    f"- Before you answer about {DATA}, look it up with the tools; never invent what a tool did "
-    "not return or estimate prices, stock, totals or margins. When the tools find nothing, say "
-    "so in one sentence. If a call returns an error, follow what it says and never repeat an "
-    "identical call that already ran.\n"
+    f"- Before you answer about {DATA}, look it up with the tools. {OWN_NUMBERS} {FACTS_FIRST} "
+    f"{FAILED_READ} Never repeat an identical call that already ran.\n"
     "- To create, change, move or delete something, call the tool that does it. A change that "
     "can be undone is made at once when Gorbusha allows it, and the tool says it is done. Any "
     "other change — an order sent, a letter or a message, a deletion — and any change after "

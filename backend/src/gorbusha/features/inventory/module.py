@@ -75,6 +75,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             services.transactions,
             services.ports,
             (products, categories, markups, ActionItems(services.effects, services.outbox)),
+            services.settings.calendar.business,
         ),
     )
 

@@ -144,6 +144,7 @@ class AssortmentItem:
     memory: str = ""
     color: str = ""
     country: str = ""
+    delivered_at: datetime | None = None
 
 
 def normalize_sku(sku: str | None) -> str:
@@ -242,6 +243,7 @@ def _bought(
         stock_adjustment=adjustment,
         stock=max(0, purchased - sold + adjustment),
         source=PURCHASE,
+        delivered_at=latest.delivered_at,
         updated_at=latest.delivered_at if setting is None else setting.updated_at,
     )
 

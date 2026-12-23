@@ -24,14 +24,11 @@ from gorbusha.features.inventory.channels.agent_category_specs import (
     CategorySummary,
     ListCategories,
 )
+from gorbusha.features.inventory.channels.agent_goods_specs import GOODS, Good, Goods, ListGoods
 from gorbusha.features.inventory.channels.agent_specs import (
     EDIT,
-    GOODS,
     Changed,
     EditGoods,
-    Good,
-    Goods,
-    ListGoods,
 )
 from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING
 from tests.features.agent.tool_doubles import ProbeTools, calling, saying
@@ -73,7 +70,7 @@ def _goods(total: int) -> list[Good]:
             purchase_price=Decimal("100"),
             retail_price=None,
             stock=1,
-            sold=0,
+            sold_all_time=0,
         )
         for index in range(total)
     ]
@@ -105,8 +102,8 @@ def _tools(state: InventoryState) -> tuple[AgentTool, ...]:
                 purchase_value=Decimal(0),
                 retail_value=Decimal(0),
                 next_cursor=str(end) if end < len(state.goods) else None,
-                markup_kind="percent",
-                markup_value=Decimal("0"),
+                default_markup_kind="percent",
+                default_markup_value=Decimal("0"),
             )
         )
 

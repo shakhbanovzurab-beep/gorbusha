@@ -54,7 +54,7 @@ LIST_ORDERS: Final = ToolSpec(
     description=(
         "List the account's orders, newest first: their numbers, statuses, totals, units and "
         "the store or supplier on the other side. Filter by status. Use it for questions "
-        "about orders, deliveries and what is still on its way."
+        "about orders, deliveries and what is still on its way; for sums, take analytics.query."
     ),
     input=ListOrders,
     output=FoundOrders,

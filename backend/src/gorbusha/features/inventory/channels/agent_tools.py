@@ -9,7 +9,6 @@ each good before and after; each good changes in its own transaction, and a refu
 stop the others.
 """
 
-from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
@@ -27,26 +26,24 @@ from gorbusha.core.agent_tools.results import (
 )
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.application.assortment import (
-    AssortmentFilters,
-    filter_items,
-    totals_of,
-)
 from gorbusha.features.inventory.application.categories import StoreCategories
+from gorbusha.features.inventory.application.goods_pace import GoodsPace
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.channels.agent_category_tools import category_tools
 from gorbusha.features.inventory.channels.agent_changes import (
     MissingTargetsError,
     edit_plan,
-    goods_model,
     manual_draft,
     removal_plan,
     removal_targets,
     targets_for,
 )
+from gorbusha.features.inventory.channels.agent_goods import GoodsList
+from gorbusha.features.inventory.channels.agent_goods_specs import GOODS
 from gorbusha.features.inventory.channels.agent_rule_plan import (
     NothingFitsError,
     apply_rule,
@@ -57,15 +54,12 @@ from gorbusha.features.inventory.channels.agent_scope import store_org
 from gorbusha.features.inventory.channels.agent_specs import (
     ADD,
     EDIT,
-    GOODS,
     MARKUP,
     REMOVE,
     AddGoods,
     Changed,
     Edited,
     EditGoods,
-    Goods,
-    ListGoods,
     RemoveGoods,
     SetMarkup,
 )
@@ -93,36 +87,6 @@ class _Inventory:
         self._transactions = transactions
         self._ports = ports
         self._products, self._categories, self._markups, self._items = parts
-
-    async def goods(self, arguments: ListGoods, context: ToolContext) -> ToolResult[Goods]:
-        org = await store_org(self._transactions, self._ports, context)
-        if org is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        category = (arguments.category or "").strip()
-        filters = AssortmentFilters(
-            query=arguments.query,
-            stock=arguments.stock,
-            category=category,
-            uncategorized=arguments.category is not None and not category,
-            limit=arguments.limit,
-            cursor=arguments.cursor,
-        )
-        markup = await self._markups.get(org)
-        if arguments.view == "compact":
-            if category:
-                keys = await self._categories.subtree_keys(org, category)
-                filters = replace(filters, category_keys=keys)
-            items = filter_items(await self._products.assortment(org), filters)
-            return ToolResult(goods_model(items, totals_of(items), markup, compact=True))
-        try:
-            page = await self._products.list(org, filters)
-        except AppError as error:
-            if error.code == "store_product_cursor_invalid":
-                return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="cursor")
-            raise
-        return ToolResult(
-            goods_model(page.items, page.totals, markup, next_cursor=page.next_cursor)
-        )
 
     async def plan(self, arguments: object, context: ToolContext) -> PlannedEffect | ToolError:
         """Any of the four changes frozen with each good before and after."""
@@ -280,12 +244,15 @@ def inventory_tools(
     transactions: Transactions,
     ports: PortDirectory,
     parts: tuple[StoreProducts, StoreCategories, StoreMarkups, ActionItems],
+    business: BusinessCalendar,
 ) -> tuple[AgentTool, ...]:
     """The bound goods and category tools of Leo's `inventory` toolset, for a store."""
-    products, categories, _markups, items = parts
+    products, categories, markups, items = parts
+    pace = GoodsPace(transactions, ports, business)
+    goods = GoodsList(transactions, ports, (products, categories, markups), pace)
     inventory = _Inventory(transactions, ports, parts)
     return (
-        ReadTool(GOODS, inventory.goods),
+        ReadTool(GOODS, goods.read),
         *(WriteTool(spec, inventory.plan, inventory.preview, inventory.execute)
           for spec in (EDIT, ADD, REMOVE, MARKUP)),
         *category_tools(transactions, ports, (categories, products, items)),

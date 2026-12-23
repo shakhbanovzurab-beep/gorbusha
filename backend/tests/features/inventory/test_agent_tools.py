@@ -21,12 +21,12 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
+from gorbusha.features.inventory.channels.agent_goods_specs import ListGoods
 from gorbusha.features.inventory.channels.agent_specs import (
     REMOVE,
     AddGoods,
     EditGoods,
     GoodChange,
-    ListGoods,
     NewItem,
     RemoveGoods,
     SetMarkup,
@@ -38,6 +38,7 @@ from gorbusha.features.sales.contracts.inventory import STORE_SALES
 from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from tests.doubles.business_calendar import MOSCOW
 from tests.features.catalog.catalog_seats import account, action_items
 from tests.features.inventory.test_products import products, seed
 from tests.harness.database_access import DatabaseAccess
@@ -61,7 +62,9 @@ class Tools:
             StoreMarkups(db.transactions),
             action_items(),
         )
-        self._tools = {t.spec.name: t for t in inventory_tools(db.transactions, ports, parts)}
+        self._tools = {
+            t.spec.name: t for t in inventory_tools(db.transactions, ports, parts, MOSCOW)
+        }
 
     def read(self, name: str) -> ReadTool[Any, Any]:
         tool = self._tools[name]

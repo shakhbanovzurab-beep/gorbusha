@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from gorbusha.core.agent_tools.context import ToolContext
+from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.domain.budgets import estimate_tokens
@@ -24,6 +25,8 @@ from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.features.orders.test_send import seed
 from tests.harness.database_access import DatabaseAccess
+
+MOSCOW = BusinessCalendar.named("Europe/Moscow")
 
 
 def ports() -> PortDirectory:
@@ -64,7 +67,7 @@ async def test_a_store_queries_its_assortment_and_market_views_only(
     db: DatabaseAccess,
 ) -> None:
     store, user, offers = await seed_store(db)
-    tool = query_tool(db.transactions, ports())
+    tool = query_tool(db.transactions, ports(), MOSCOW)
     store_ctx = context(store, user)
     supplier, _product = offers[0]
     supplier_ctx = context(supplier, uuid.uuid4())
@@ -160,7 +163,7 @@ async def order_line(
 async def test_an_order_shows_each_side_only_its_own_columns(db: DatabaseAccess) -> None:
     store, user, offers = await seed_store(db)
     await order_line(db, store, user, offers[0])
-    tool = query_tool(db.transactions, ports())
+    tool = query_tool(db.transactions, ports(), MOSCOW)
     store_ctx, supplier_ctx = context(store, user), context(offers[0][0], uuid.uuid4())
 
     async def ask(sql: str, side: ToolContext) -> QueryOut:
@@ -221,7 +224,7 @@ async def test_every_handbook_example_runs_on_its_side(db: DatabaseAccess) -> No
     store, user, offers = await seed_store(db)
     supplier, _product = offers[0]
     directory = ports()
-    tool = query_tool(db.transactions, directory)
+    tool = query_tool(db.transactions, directory, MOSCOW)
 
     for kind, tool_ctx in (
         (AccountKind.STORE, context(store, user)),
@@ -256,7 +259,7 @@ async def test_a_store_price_query_draws_its_chart_over_its_own_goods(
                 stock_adjustment=1,
             )
         )
-    tool = query_tool(db.transactions, ports())
+    tool = query_tool(db.transactions, ports(), MOSCOW)
     answer = await tool.run(
         QueryArgs(
             sql=(
@@ -282,7 +285,7 @@ async def test_progress_identity_follows_result_data_and_sql_errors_are_safe(
     db: DatabaseAccess,
 ) -> None:
     store, user, _offers = await seed_store(db)
-    tool = query_tool(db.transactions, ports())
+    tool = query_tool(db.transactions, ports(), MOSCOW)
     tool_ctx = context(store, user)
 
     first = await tool.run(

@@ -11,8 +11,9 @@ from pydantic import ValidationError
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.inventory.application.categories import StoreCategories
+from gorbusha.features.inventory.channels.agent_goods_specs import ListGoods
 from gorbusha.features.inventory.channels.agent_rule_specs import GoodsRule
-from gorbusha.features.inventory.channels.agent_specs import EditGoods, ListGoods
+from gorbusha.features.inventory.channels.agent_specs import EditGoods
 from gorbusha.features.inventory.domain.products import AssortmentItem
 from gorbusha.features.inventory.domain.repricing import PriceRule, PriceRuleKind
 from gorbusha.features.inventory.infrastructure.records import StoreProduct

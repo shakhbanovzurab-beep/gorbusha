@@ -1,13 +1,16 @@
 """What a trade scenario asks and what makes its answer right."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Final
 
 from gorbusha.core.ai.requests import Role, TextPart
+from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.features.agent.domain.stream import EventKind
 from tests.evals.leo.languages import written_in
-from tests.evals.leo.numbers import says, ungrounded
+from tests.evals.leo.numbers import own_arithmetic, says, states, ungrounded
+from tests.evals.leo.periods import odd_months
 from tests.evals.leo.turns import Trace
 
 STORE_SIDE: Final = "store"
@@ -15,6 +18,7 @@ SUPPLIER_SIDE: Final = "supplier"
 ANSWERED: Final = frozenset({"answered"})
 STOPPED_FOR_PERSON: Final = frozenset({"paused"})
 LOAD: Final = "core.load_toolset"
+MOSCOW: Final = BusinessCalendar.named("Europe/Moscow")
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +30,8 @@ class Expect:
     any_number: tuple[float, ...] = ()
     names: tuple[tuple[str, ...], ...] = ()
     absent: tuple[str, ...] = ()
+    # Числа, которые выглядят ответом и неверны: например, сумма цен за штуку.
+    never: tuple[float, ...] = ()
     # Хотя бы один вызов этих инструментов (или набора целиком — «analytics.»).
     tools: tuple[str, ...] = ()
     ends: frozenset[str] = ANSWERED
@@ -56,7 +62,8 @@ class Verdict:
     facts: tuple[str, ...] = ()
     ending: tuple[str, ...] = ()
     invented: tuple[str, ...] = ()
-    notes: Mapping[str, object] = field(default_factory=dict)
+    # Не ошибка сама по себе: число, которое модель посчитала вместо инструмента.
+    worked_out: tuple[str, ...] = ()
 
     @property
     def right(self) -> bool:
@@ -84,6 +91,8 @@ def judge(case: Case, asked: tuple[str, str], trace: Trace) -> Verdict:
         if not any(name.casefold() in folded for name in group)
     ]
     facts += [f"names {name}" for name in expect.absent if name.casefold() in folded]
+    facts += [f"wrong number {n:g}" for n in expect.never if states(answer, n)]
+    facts += odd_months(answer, MOSCOW.date_of(datetime.now(UTC)))
     cards = [
         str(card.get("tool"))
         for _, event in trace.kinds(EventKind.ACTION_PROPOSED)
@@ -102,8 +111,11 @@ def judge(case: Case, asked: tuple[str, str], trace: Trace) -> Verdict:
     if not answer and "paused" not in expect.ends:
         ending = (*ending, "no answer")
     head = context_of(trace)
-    invented = tuple(ungrounded(answer, (trace.read(), question, head)))
-    return Verdict(tools, tuple(facts), ending, invented)
+    sources = (trace.read(), question, head)
+    return Verdict(
+        tools, tuple(facts), ending, tuple(ungrounded(answer, sources)),
+        tuple(own_arithmetic(answer, sources)),
+    )  # fmt: skip
 
 
 def context_of(trace: Trace) -> str:

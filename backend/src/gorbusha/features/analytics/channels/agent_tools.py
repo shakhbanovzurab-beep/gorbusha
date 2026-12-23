@@ -117,7 +117,9 @@ class SummaryOutput(BaseModel):
         description="Orders that are not cancelled: a supplier's received, a store's placed."
     )
     average_order: Figure = Field(description="Money per such order.")
-    orders_by_status: dict[str, int] = Field(description="The account's orders now, by status.")
+    all_time_orders_by_status: dict[str, int] = Field(
+        description="Every order of the account by its status now, whatever the period."
+    )
     open_drafts: int | None = Field(description="A store's baskets not sent yet.")
     products: int | None = Field(description="Products in a supplier's catalogue.")
     out_of_stock: int | None = Field(description="Those of them with no stock.")
@@ -127,11 +129,10 @@ READ_SUMMARY: Final = ToolSpec(
     name="analytics.summary",
     toolset=TOOLSET,
     description=(
-        "Read the account's headline numbers for a day, week, month, quarter or year, each "
-        "with the equal window before it and the change: revenue, margin, orders, the average "
-        "order, a store's purchases and sales, and the orders by status now. One call answers "
-        "how the business is doing; use analytics.query for anything by product, partner, "
-        "channel or day."
+        "Read the account's headline numbers for a day, week, month, quarter or year with the "
+        "equal window before and the change: revenue, margin, orders, average order, a store's "
+        "purchases and sales; and all its orders by status now. One call answers how the "
+        "business is doing; by product, partner, channel or day use analytics.query."
     ),
     input=SummaryArgs,
     output=SummaryOutput,
@@ -178,7 +179,7 @@ def _summary(found: AccountSummary, kind: AccountKind) -> SummaryOutput:
         average_sale=_figure(figures["revenue"].over(figures["sales"])) if store else None,
         orders=_figure(figures["orders"]),
         average_order=_figure(ordered.over(figures["orders"])),
-        orders_by_status=dict(found.statuses),
+        all_time_orders_by_status=dict(found.statuses),
         open_drafts=found.open_drafts if store else None,
         products=None if store else found.products,
         out_of_stock=None if store else found.out_of_stock,
@@ -213,7 +214,7 @@ def analytics_tools(
     return (
         ReadTool(READ_SUMMARY, summary),
         guide_tool(transactions, ports),
-        query_tool(transactions, ports),
+        query_tool(transactions, ports, business),
         chart_tool(),
         ReadTool(DASHBOARD_TOOL, dashboard),
     )

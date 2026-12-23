@@ -55,21 +55,26 @@ SUPPLIER: Final[Columns] = {
     "vendors": "id, name",
 }
 RULES: Final = (
-    "- Rows are already limited to this account: never filter by an account id.",
+    "- Rows are this account's only: never filter by an account id.",
     "- A business day is in Moscow: today is (now() AT TIME ZONE 'Europe/Moscow')::date, a "
     "row's day is (created_at AT TIME ZONE 'Europe/Moscow')::date. The last 30 days are day > "
-    "today - 30 AND day <= today; compare them with the 30 days before. Return the first and "
-    "last day of every window.",
+    "today - 30 AND day <= today; compare them with the 30 days before. A question without a "
+    "period, or about now, is about them: an all-time figure only when asked, and called that.",
+    "- A chart or table by day shows every day: start from generate_series(0, 29) AS d, day = "
+    "today - d, LEFT JOIN the figures and coalesce to 0.",
     "- A store's revenue is sum(total) and its margin sum(margin) of sales with status 'paid'; "
     "pending is not revenue, refunded is reported apart. Its purchases are price * quantity of "
     "orders that are not cancelled. A supplier's revenue is price * quantity and its margin "
-    "(price - cost) * quantity of orders that are not cancelled.",
-    "- Join goods by lower(trim(sku)). Round money to 2 decimals and percentages to 1, and "
-    "guard a division with nullif.",
-    "- A store's stock on hand and computed retail prices are not here: read them with "
-    "inventory__products.",
-    "- Compute in the query every total, difference, share and percentage the answer will "
-    "state, and answer related questions in one query: CTEs, FILTER, GROUPING SETS, UNION ALL.",
+    "(price - cost) * quantity of orders that are not cancelled. A sale at a loss is a line with "
+    "price < cost: a good's total hides it.",
+    "- Joined to its lines an order or a sale repeats: count(DISTINCT o.id), and never sum its own "
+    "total there. A top list has the whole total in its own column: sum(sum(x)) OVER ().",
+    "- Join goods by lower(trim(sku)), round money to 2 decimals and percentages to 1, divide by "
+    "nullif.",
+    "- A store's stock on hand, computed retail prices, what runs out and what does not sell are "
+    "not here: read inventory__products.",
+    "- Compute every total, difference, share and percentage of the answer in the query, and "
+    "related questions in one: CTEs, FILTER, GROUPING SETS, UNION ALL.",
 )
 INTRO: Final = (
     "One PostgreSQL SELECT or WITH over these tables, named without a schema: no comments, "

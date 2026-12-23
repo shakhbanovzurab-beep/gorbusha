@@ -7,6 +7,7 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
+from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.analytics.channels.agent_query import QueryArgs, query_tool
@@ -62,7 +63,7 @@ async def test_store_hides_an_order_from_sql_and_detail_while_supplier_keeps_it(
             ACCOUNT_AVATAR_URLS.bind(NoAvatars()),
         ]
     )
-    query = query_tool(db.transactions, directory)
+    query = query_tool(db.transactions, directory, BusinessCalendar.named("Europe/Moscow"))
     store_sql = await query.run(QueryArgs(sql=SQL), tool_context(store, user))
     supplier_sql = await query.run(QueryArgs(sql=SQL), tool_context(supplier))
 

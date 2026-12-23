@@ -15,6 +15,11 @@ BY_REVENUE: Final = sorted(GOODS, key=lambda good: -good.recent.revenue)
 OWN: Final = tuple(p for p in PURCHASES if p.store == STORE)
 OPEN: Final = tuple(p for p in recent(OWN) if p.status != "delivered")
 STOCK_VALUE: Final = sum(good.stock * good.cost for good in GOODS) + 10 * 11000 + 6 * 41000
+# Сложенные цены за штуку непроданных товаров: сумма, которая ничего не значит.
+UNSOLD: Final = tuple(BY_SKU[sku] for sku in ("LGC5-55", "GOP13", "KND-P"))
+# Сумма пяти строк списка — не выручка магазина.
+FIVE_ROWS: Final = sum(good.recent.revenue for good in BY_REVENUE[:5])
+UNIT_PRICES_ADDED: Final = (sum(g.cost for g in UNSOLD), sum(g.retail for g in UNSOLD))
 CATEGORY_MARGIN: Final = {
     name: sum(good.recent.margin for good in GOODS if good.category == name)
     for name in {good.category for good in GOODS}
@@ -64,7 +69,7 @@ ANALYTICS: Final = (
          ("Топ-3 товара по выручке за последние 30 дней.",
           "Top 3 products by revenue over the last 30 days."),
          Expect(tuple(good.recent.revenue for good in BY_REVENUE[:3]), names=(("iPhone 17 256",),
-                ("iPhone 17 Pro",), ("Dyson V15",)), tools=SALES_DATA)),
+                ("iPhone 17 Pro",), ("Dyson V15",)), never=(FIVE_ROWS,), tools=SALES_DATA)),
     case("loss_makers", ("analytics", "cause", GOODS_PAGE),
          ("Есть ли товары, которые мы сейчас продаём в убыток?",
           "Do we sell any products at a loss right now?"),
@@ -118,12 +123,13 @@ OWN_GOODS: Final = (
     case("running_out", ("goods", "comparison", DASHBOARD),
          ("Что из моих товаров скоро закончится при текущих темпах продаж?",
           "Which of my products will run out soon at the current rate of sales?"),
-         Expect(names=(("Band 10",), ("Flip 7",)), tools=STOCK_DATA)),
+         Expect(names=(("Band 10",), ("Flip 7",)), absent=("Spigen",), tools=STOCK_DATA)),
     case("dead_stock", ("goods", "comparison", GOODS_PAGE),
          ("Какие мои товары не продавались последние 60 дней, но лежат на складе?",
           "Which of my products have not sold in the last 60 days but are still in stock?"),
-         Expect(names=(("GoPro",), ("Kindle",), ("LG OLED",)), absent=("AirPods", "iPhone 17 256"),
-                tools=STOCK_DATA)),
+         Expect(names=(("GoPro",), ("Kindle",), ("LG OLED",), ("Buds 4",)),
+                absent=("AirPods", "iPhone 17", "WH-1000XM6"),
+                never=UNIT_PRICES_ADDED, tools=STOCK_DATA)),
     case("uncategorized", ("goods", "fact", GOODS_PAGE),
          ("Какие товары у меня без категории?", "Which of my products have no category?"),
          Expect(names=(("Baseus",), ("Anker",), ("Spigen",)), tools=STOCK_DATA)),

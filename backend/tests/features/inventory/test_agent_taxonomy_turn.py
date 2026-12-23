@@ -26,6 +26,7 @@ from gorbusha.features.sales.contracts.inventory import STORE_SALES
 from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from tests.doubles.business_calendar import MOSCOW
 from tests.features.agent.tool_doubles import ProbeTools, calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.billing.people_bench import bearer
@@ -73,7 +74,7 @@ async def probe_tools(db: DatabaseAccess) -> ProbeTools:
         action_items(),
     )
     return InventoryTurnTools(
-        inventory=tuple(inventory_tools(db.transactions, ports, parts)),
+        inventory=tuple(inventory_tools(db.transactions, ports, parts, MOSCOW)),
         store=store,
         user=user,
     )
@@ -290,10 +291,8 @@ async def test_manual_edits_after_verified_are_not_progress_and_stop_the_loop(
     texts = [all_text(call) for call in turn_bench.model.calls]
     all_items = await products(turn_bench.db).assortment(tools.store)
 
-    assert events[-1][0] == "run.completed"
-    assert events[-1][2]["outcome"] == "answered"
-    assert len(turn_bench.model.calls) == 2 + STALL_STOP + 1
-    assert state["edits"] == STALL_STOP
+    assert (events[-1][0], events[-1][2]["outcome"]) == ("run.completed", "answered")
+    assert (len(turn_bench.model.calls), state["edits"]) == (2 + STALL_STOP + 1, STALL_STOP)
     assert all("Done and verified (server state" in text for text in texts[2:])
     assert any("no new data or changes were made" in text for text in texts)
     assert "tools are withheld because the turn made no progress" in texts[-1]

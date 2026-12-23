@@ -2,6 +2,8 @@
 
 - **Status:** accepted on 2026-12-23 within the owner's order for
   [the engine package](../plan/packages/LEO-engine.md), which holds every measurement.
+- **Amended by:** [ADR 0121](0121-leo-s-numbers-come-counted-and-dated.md): the query adds up only the
+  columns the model names, and a result carries the dates of its windows.
 - **Amends:** [ADR 0068](0068-leo-agent-slice.md) AG-D7 (which toolsets a turn offers), §7.3 of the
   [Leo architecture](../design/leo/ARCHITECTURE.md) (what may exceed the tools' segment) and
   [ADR 0116](0116-sql-console-closed-function-list.md) (what a query may read).

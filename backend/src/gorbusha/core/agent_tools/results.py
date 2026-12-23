@@ -42,11 +42,15 @@ class ToolErrorCode(StrEnum):
 
 
 # Модель читает эти тексты как результат инструмента: только английский (CLAUDE.md, Prompts).
+# Каждый говорит, что теперь известно и какой шаг следующий: исправить, обойти, повторить, сказать.
 TOOL_ERROR_TEXTS: Final[Mapping[ToolErrorCode, str]] = {
     ToolErrorCode.INVALID_ARGUMENTS: (
         "The arguments do not match the tool's schema. Fix the fields listed and call again."
     ),
-    ToolErrorCode.NOT_FOUND: "Nothing was found for these arguments; it may have been deleted.",
+    ToolErrorCode.NOT_FOUND: (
+        "Nothing was found for these arguments; it may have been deleted. Check the names or ids "
+        "with a list or a search before you say it does not exist."
+    ),
     ToolErrorCode.FORBIDDEN: "The user has no access to this. Do not retry; tell the user.",
     ToolErrorCode.NOT_ENTITLED: "The user's plan does not include this tool. Tell the user.",
     ToolErrorCode.LIMIT_REACHED: (
@@ -55,10 +59,24 @@ TOOL_ERROR_TEXTS: Final[Mapping[ToolErrorCode, str]] = {
     ),
     ToolErrorCode.SWITCHED_OFF: "The user turned this tool off in settings. Do not retry.",
     ToolErrorCode.CONFLICT: "The data changed since it was read. Read it again before acting.",
-    ToolErrorCode.TIMEOUT: "The tool did not answer in time. Retry once at most.",
-    ToolErrorCode.UNAVAILABLE: "The service behind this tool is unavailable. Try again later.",
-    ToolErrorCode.RATE_LIMITED: "Too many calls of this tool. Wait before calling it again.",
-    ToolErrorCode.FAILED: "The tool failed. Do not retry; tell the user it did not work.",
+    ToolErrorCode.TIMEOUT: (
+        "The tool did not answer in time, so nothing is known yet. Call it once more, for less at "
+        "a time if you can; then take another tool that holds the same data, or say that this "
+        "could not be read."
+    ),
+    ToolErrorCode.UNAVAILABLE: (
+        "The service behind this tool does not answer now, so nothing is known. Take another tool "
+        "that holds the same data, or say that this could not be read now."
+    ),
+    ToolErrorCode.RATE_LIMITED: (
+        "Too many calls of this tool just now. Go on with other tools; if only this one can "
+        "answer, say that it could not be read now."
+    ),
+    ToolErrorCode.FAILED: (
+        "The tool failed, so nothing is known: this is not an empty result. Other arguments will "
+        "not help. Take another tool that holds the same data, such as a query over it; if there "
+        "is none, say that this did not work."
+    ),
 }
 
 

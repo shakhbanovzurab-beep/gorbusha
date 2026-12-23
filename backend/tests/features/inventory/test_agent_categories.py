@@ -15,12 +15,12 @@ from gorbusha.features.inventory.channels.agent_category_specs import (
     DeleteCategory,
     ListCategories,
 )
+from gorbusha.features.inventory.channels.agent_goods_specs import ListGoods
 from gorbusha.features.inventory.channels.agent_specs import (
     EDIT,
     AddGoods,
     EditGoods,
     GoodChange,
-    ListGoods,
     NewItem,
 )
 from gorbusha.features.inventory.domain.products import ManualDraft

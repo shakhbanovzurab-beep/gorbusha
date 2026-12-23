@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.evals.leo.numbers import says, ungrounded
+from tests.evals.leo.numbers import own_arithmetic, says, states, ungrounded
 
 
 @pytest.mark.parametrize(
@@ -29,6 +29,19 @@ def test_a_share_is_not_a_date_and_a_date_is_not_a_share() -> None:
     assert not says("с 03.12 по 23.12", 3.12)
 
 
+def test_a_small_count_is_not_a_rounded_sum() -> None:
+    assert says("4,5 млн ₽", 4_466_600)
+    assert says("447 тыс. ₽", 446_660)
+    assert not says("4 заказа", 4_466_600)
+    assert not says("3 заказа", 2_621_000)
+
+
+def test_a_known_wrong_number_is_looked_for_as_it_is_written() -> None:
+    assert states("всего 2 621 000 ₽", 2_621_000)
+    assert states("3 заказа", 3)
+    assert not states("2,6 млн ₽ и 3 заказа", 2_621_000)
+
+
 def test_a_number_nobody_gave_is_named() -> None:
     read = '{"revenue": 900000, "margin": 60000, "before": 120000}'
     assert ungrounded("Margin 60 000 (6.7%), down 50% from 120 000.", [read]) == []
@@ -42,3 +55,10 @@ def test_the_total_of_a_tools_column_is_grounded() -> None:
     )
     assert ungrounded("3,565,500 in all", [read]) == []
     assert ungrounded("3,565,900 in all", [read]) == ["3,565,900"]
+
+
+def test_a_sum_the_model_made_itself_is_told_from_one_a_tool_gave() -> None:
+    read = '{"rows": [{"price": 110000}, {"price": 36000}, {"price": 13000}], "sold": 25}'
+    assert own_arithmetic("3 goods, 25 sold, 36 000 each", [read]) == []
+    assert own_arithmetic("159 000 in all", [read]) == ["159 000"]
+    assert ungrounded("159 000 in all", [read]) == []

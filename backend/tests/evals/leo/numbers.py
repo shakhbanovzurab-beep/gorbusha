@@ -33,6 +33,8 @@ YEARS: Final = range(2024, 2029)
 # Целые до 31 — дни, места в списке, длина периода: их выдумать нельзя, их считают.
 SMALL: Final = 31
 EPSILON: Final = 1e-6
+# «4,5 млн» — это 4 466 600, а «4 заказа» — нет: округление крупнее 5 % сумму не называет.
+ROUNDED: Final = 0.05
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +53,8 @@ class Token:
                 if scale > 1 and expected < scale:
                     continue
                 slack = 0.5 * scale * 10.0**-self.decimals if scale > 1 or self.decimals else 0.5
+                if scale > 1 and slack > ROUNDED * expected:
+                    continue
                 exact = scale == 1 and self.decimals == 0 and float(expected).is_integer()
                 if abs(value * scale - expected) <= (EPSILON if exact else slack + EPSILON):
                     return True
@@ -101,6 +105,11 @@ def says(text: str, expected: float) -> bool:
     )
 
 
+def states(text: str, value: float) -> bool:
+    """Whether the text writes exactly this number: the check of a known wrong one."""
+    return any(abs(found - value) < EPSILON for t in tokens_in(text) for found in t.values)
+
+
 def ungrounded(answer: str, sources: Iterable[str]) -> list[str]:
     """Numbers of the answer that neither a source gave nor one step of arithmetic makes."""
     texts = tuple(sources)
@@ -114,19 +123,36 @@ def ungrounded(answer: str, sources: Iterable[str]) -> list[str]:
     return [token.text for token in tokens_in(answer) if not _grounded(token, known)]
 
 
+def own_arithmetic(answer: str, sources: Iterable[str]) -> list[str]:
+    """Numbers of the answer no source wrote down, right or wrong: the model worked them out."""
+    texts = tuple(sources)
+    given = {
+        abs(value)
+        for text in texts
+        for token in tokens_in(text)
+        for value in (*token.values, *token.parts)
+    }
+    known = sorted(given | {float(len(rows)) for text in texts for rows in _rows_of(text)})
+    return [token.text for token in tokens_in(answer) if not _grounded(token, known, steps=0)]
+
+
 def column_totals(text: str) -> set[float]:
     """The total, count and running totals of every numeric column of a tool's rows."""
     totals: set[float] = set()
-    for line in text.splitlines():
-        if not line.startswith("{"):
-            continue
-        with contextlib.suppress(json.JSONDecodeError):
-            for rows in _tables(json.loads(line)):
-                totals.add(float(len(rows)))
-                for column in {key for row in rows for key in row}:
-                    values = [_number(row.get(column)) for row in rows]
-                    totals.update(accumulate(value for value in values if value is not None))
+    for rows in _rows_of(text):
+        totals.add(float(len(rows)))
+        for column in {key for row in rows for key in row}:
+            values = [_number(row.get(column)) for row in rows]
+            totals.update(accumulate(value for value in values if value is not None))
     return {abs(total) for total in totals}
+
+
+def _rows_of(text: str) -> Iterator[list[dict[str, object]]]:
+    """Every list of objects in the results of a text, one result a line."""
+    for line in text.splitlines():
+        if line.startswith("{"):
+            with contextlib.suppress(json.JSONDecodeError):
+                yield from _tables(json.loads(line))
 
 
 def _tables(value: object) -> Iterator[list[dict[str, object]]]:
@@ -149,7 +175,7 @@ def _number(value: object) -> float | None:
         return None
 
 
-def _grounded(token: Token, known: Sequence[float]) -> bool:
+def _grounded(token: Token, known: Sequence[float], steps: int = 1) -> bool:
     if token.parts and all(_plain(part) or _has(known, part, 0.5) for part in token.parts):
         return True
     if any(_plain(value) for value in token.values):
@@ -158,7 +184,9 @@ def _grounded(token: Token, known: Sequence[float]) -> bool:
     for value in token.values:
         for scale in SCALES:
             wide = slack * scale if scale > 1 else max(slack, 0.5 if token.decimals == 0 else 0)
-            if _has(known, value * scale, wide) or _derived(value * scale, wide, known):
+            if scale > 1 and slack > ROUNDED * value:
+                continue
+            if _has(known, value * scale, wide) or (steps and _derived(value * scale, wide, known)):
                 return True
     return False
 

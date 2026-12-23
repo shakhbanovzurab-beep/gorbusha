@@ -13,7 +13,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.taxonomy_plan import match_rules
-from gorbusha.features.inventory.channels.agent_specs import ListGoods
+from gorbusha.features.inventory.channels.agent_goods_specs import ListGoods
 from gorbusha.features.inventory.channels.agent_taxonomy_specs import (
     BuildTaxonomy,
     TaxonomyOverride,

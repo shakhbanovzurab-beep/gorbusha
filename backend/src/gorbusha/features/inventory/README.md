@@ -72,7 +72,11 @@ with its parent, subtree goods count and uncategorized goods; `inventory.product
 category (an empty category means uncategorized) and keyset-pages goods with `next_cursor`, so an
 assortment over a thousand goods is read page by page; `view="compact"` returns the whole
 filtered list at once as `SKU<TAB>name` lines in one read (`result_budget` 24 000 tokens) for
-global classification while the default `full` view stays backward compatible. `inventory.edit_category` creates
+global classification while the default `full` view stays backward compatible. With `runs_out_days`
+or `unsold_days` (ADR 0121; `domain/pace.py`, `application/goods_pace.py`) it answers what runs out
+and what does not sell: the pace is the paid sales of the last 30 business days, a good carries the
+units sold in them, whole days of stock left, its last sale and last delivery, the most pressing first,
+and the totals and `windows` cover every good found. `inventory.edit_category` creates
 (optionally under a parent), renames, reparents, moves goods (including to uncategorized), sets
 markup or stock for every good in a category and its subcategories — the bulk actions freeze the
 exact goods at planning; `inventory.delete_category` deletes one category with `name` or a batch
