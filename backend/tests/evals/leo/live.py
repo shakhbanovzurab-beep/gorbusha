@@ -13,7 +13,7 @@ import logging
 import os
 import sys
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from decimal import Decimal
@@ -69,10 +69,10 @@ async def claimed_slot(settings: HarnessSettings) -> AsyncIterator[RunSlot]:
 
 @asynccontextmanager
 async def trading(
-    slot: RunSlot, settings: HarnessSettings
+    slot: RunSlot, settings: HarnessSettings, overrides: Mapping[str, str]
 ) -> AsyncIterator[tuple[LeoBench, Seeded]]:
-    """The bench with the world seeded and its analytics projected."""
-    overrides = {name: value for name in PASSED_ON if (value := os.environ.get(name))}
+    """The bench with the world seeded and its analytics projected; the caller names the model
+    and its key, so that a test never reads a real one."""
     async with leo_bench(slot, settings, overrides) as bench:
         services = bench.platform.services
         seeded = await seed_world(services.transactions)
@@ -138,7 +138,11 @@ async def main() -> int:
         for language in languages
         if language in case.questions
     ]
-    async with claimed_slot(settings) as slot, trading(slot, settings) as (bench, seeded):
+    real = {name: value for name in PASSED_ON if (value := os.environ.get(name))}
+    async with (
+        claimed_slot(settings) as slot,
+        trading(slot, settings, real) as (bench, seeded),
+    ):
         async with httpx.AsyncClient() as client:
             # Без цены модели порт ИИ вызов не пропускает: цены — из публичного списка.
             prices = price_sync_handler(bench.platform.services.transactions, client)
