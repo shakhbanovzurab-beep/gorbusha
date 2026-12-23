@@ -6,6 +6,10 @@
 #   scripts/load/stand.sh up       создать базу gorbusha_load, мигрировать и заполнить
 #   scripts/load/stand.sh api      запустить api на 127.0.0.1:18080 (Ctrl+C останавливает)
 #   scripts/load/stand.sh workers QUEUE | scheduler
+#   scripts/load/stand.sh leo …    нагрузка ходами Leo (leo_load.py); роли запускаются с
+#                                  LOAD_MODEL_URL — адресом двойника модели (leo_model.py)
+#   scripts/load/stand.sh run …    любая команда бэкенда на базе стенда, например
+#                                  «run agent eval --scripted»
 #   scripts/load/stand.sh pooler   PgBouncer с пулом production перед прокси отказов (failures.py),
 #                                  на 127.0.0.1:26432; для ролей — LOAD_PGBOUNCER_PORT=26432
 #   scripts/load/stand.sh check    инварианты торговли в базе стенда (invariants.sql)
@@ -43,6 +47,10 @@ environment() {
   HTTP_PORT="${LOAD_HTTP_PORT:-18080}"
   OPS_PORT="${LOAD_OPS_PORT:-19180}"
   LOG_LEVEL="${LOAD_LOG_LEVEL:-WARNING}"
+  # Модель стенда — только двойник на loopback: настоящий ключ сюда не попадает.
+  if [[ -n "${LOAD_MODEL_URL:-}" ]]; then
+    OPENROUTER_BASE_URL="${LOAD_MODEL_URL}" OPENROUTER_API_KEY="load-stand"
+  fi
   set +a
 }
 
@@ -54,6 +62,14 @@ role() {
   exec systemd-run --scope --quiet --collect \
     -p "MemoryMax=${MEMORY}" -p MemorySwapMax=0 -p "CPUQuota=${CPU}" \
     "${ROOT}/backend/.venv/bin/python" -c "from gorbusha.entrypoints.cli import main; raise SystemExit(main())" "$@"
+}
+
+# Клиент ходов читает строки ходов и счётчики базы от суперпользователя локального сервера.
+leo() {
+  environment
+  export LOAD_ADMIN_URL="postgresql://postgres:${LOCAL_POSTGRES_PASSWORD}@127.0.0.1:${LOCAL_POSTGRES_PORT}/${DATABASE}"
+  cd "${BACKEND_DIR}"
+  PYTHONPATH="${BACKEND_DIR}/src" exec "${ROOT}/backend/.venv/bin/python" "${ROOT}/scripts/load/leo_load.py" "$@"
 }
 
 # Настройки пула — из конфигурации production; без TLS: обе стороны на loopback.
@@ -103,8 +119,10 @@ case "${1:-}" in
   api) role api ;;
   scheduler) role scheduler ;;
   workers) role workers --queue "${2:?очередь не указана}" ;;
+  leo) shift; leo "$@" ;;
+  run) shift; role "$@" ;;
   pooler) pooler ;;
   check) database -d "${DATABASE}" < "${ROOT}/scripts/load/invariants.sql" ;;
   psql) shift; database -d "${DATABASE}" "$@" ;;
-  *) sed -n '2,20p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  *) sed -n '2,21p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac

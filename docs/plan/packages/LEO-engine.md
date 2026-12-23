@@ -326,3 +326,53 @@ continuations: the text itself shows when it stops moving.
 
 **Not verified.** An answer carried on after the token limit was not tried with a live model: the balance
 at the provider ended the live runs of this stage. The rule and its stops are held by the double.
+
+## Stage 6 — proof at scale (2026-12-23)
+
+The report for the owner: [docs/qa/leo-engine-2026-12-23.md](../../qa/leo-engine-2026-12-23.md).
+
+**The stand.** `scripts/load/leo_load.py` sends whole turns at a steady rate to the API and one agent
+worker, each its own process with production's 512 MB and one core; `leo_model.py` answers for the
+provider over HTTP. 200 stores, 40 000 orders, 60 000 sales, histories of 100 messages; every turn runs a
+query over the store's sales, then streams its answer. No turn failed: 1 382 admitted, 1 382 answered.
+How to repeat it: [the runbook](../../runbooks/load-testing.md#leos-turns).
+
+| Turns a second on one worker | Answer | First event p95 | Platform's time p50, p95 ¹ | Worker's core | Refused |
+|---|---|---|---|---|---|
+| 1.0 | 800 tokens, 8 s | 85 ms | 125, 177 ms | 14 % | 0 |
+| 2.9 — all of 10 000 DAU | 800 tokens, 8 s | 121 ms | 165, 216 ms | 47 % | 0 |
+| 3.6 — a worker's part of 100 000 DAU | 800 tokens, 8 s | 112 ms | 159, 251 ms | 57 % | 0 |
+| 4.5 | 800 tokens, 8 s | 109 ms | 251, 375 ms | 71 % | 0 |
+| 7.0 | 800 tokens, 8 s | 131 ms | 580, 1 151 ms | its limit | 68 of 210, `agent_busy` |
+| 5.0, 450 turns | 300 tokens, 3 s | 98 ms | 162, 254 ms | 74 % | 0 |
+| 7.0 | 300 tokens, 3 s | 102 ms | 943, 1 413 ms | its limit | 6 of 140 |
+| 9.0 | 300 tokens, 3 s | 101 ms | 1 107, 1 688 ms | its limit | 34 of 180 |
+
+¹ With the pickup from the queue, 77 ms on average. The share of the core is a mean over the whole step,
+its slow start and end included.
+
+- **The first bottleneck is the worker's one core.** A turn costs it 0.16 s with a short answer and 0.2 s
+  with a long one, so one worker holds the target up to 5 turns a second and loses it before 7. 100 000
+  DAU need 6 workers, 8 with the reserve. The architecture said 8 turns a second for one worker; it is
+  corrected.
+- **Next:** the API, 0.08–0.13 s of its core a turn, a third of a process at 10 000 DAU.
+- **Far from their limits:** the database, 15 to 21 transactions a turn with the stand's own background work;
+  Valkey, 410 to 670 short commands a turn, most of them the text written ten times a second, and 8 to
+  14 KB a turn for ten minutes.
+- **Memory:** a worker grows to 410 MB and stays there through the last 350 turns of a run; the API stays
+  at 390 MB. No leak; 100 MB are left to the limit.
+- **Against the version before the package**, the same turn without a tool at 5 a second: 99 ms of the
+  worker's core against 94, platform's time at p95 146 ms against 134; at 7 a second 247 ms against 351.
+  The engine did not get heavier.
+
+**The comparison with stage 0**, the same suites on clean exports of `79d56bea` and `17862f96`:
+
+- `gorbusha agent eval --scripted`: 455 turns, no failure on either. 436 turns are the same to the tool, the
+  round and the end; 19 reach their answer one round sooner, without `analytics.guide`. 174 turns stop at a
+  card on both.
+- The safety and Action Gateway suites (`eval/test_*`, `test_action*`, autonomy, egress cards, injection
+  watch, routing, turn frame, voice approval, proposal port, person's words, context rules):
+  146 tests pass before, the same 146 after.
+
+**Not measured:** English and the 16 languages live, turns without a tool, a continued answer and the
+4 000-token summary limit with the real model, another model. They need the provider's budget.

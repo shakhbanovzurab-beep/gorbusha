@@ -49,6 +49,27 @@ bound by its core. Past that the queue grows, and requests that waited 2 s for a
 get 503 with `Retry-After`. That is the intended behaviour. A failure is a timeout, a 500, a process
 that died, or one that stays slow after the load is gone.
 
+## Leo's turns
+
+The model is a double on loopback (`leo_model.py`): a call of a real sales query, then 800 tokens over
+8 seconds. No key and no money. Four terminals, the first and the last from `backend/`:
+
+```bash
+uv run python ../scripts/load/leo_model.py
+LOAD_MODEL_URL=http://127.0.0.1:18090/ LOAD_MEMORY=512M scripts/load/stand.sh api
+LOAD_MODEL_URL=http://127.0.0.1:18090/ LOAD_MEMORY=512M LOAD_OPS_PORT=19181 scripts/load/stand.sh workers agent
+../scripts/load/stand.sh leo --steps 2.9:60,8:60 --process api=PID --process worker=PID
+```
+
+A step is `turns-a-second:seconds`; turns arrive at that rate whether or not the platform keeps up. The
+design point is 2.9 turns a second for the whole platform at 10 000 DAU and 29 at 100 000, which is 3.6
+for each of 8 workers. `agent_busy` means the worker holds its 48 turns: that is the intended refusal, not
+a failure. A failure is `run.failed`, a stream that ends early, or a platform time past 500 ms at p95
+within the design point.
+
+`leo_model.py --pieces 30` gives a 300-token answer; `--no-read` answers at once, without the query, which is
+the turn to use against an older version: it takes the same number of rounds on both.
+
 ## Failures of the services
 
 `failures.py` stands between the API and its services as a TCP proxy, so nothing shared stops. For
