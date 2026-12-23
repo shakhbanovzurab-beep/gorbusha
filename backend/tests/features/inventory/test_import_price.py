@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.markup import StoreMarkups
+from tests.features.inventory.products_world import store_ports
 from tests.features.inventory.test_imports import services
 from tests.features.inventory.test_products import seed
 from tests.harness.database_access import DatabaseAccess
@@ -14,7 +15,7 @@ async def test_an_import_that_changes_purchase_price_recalculates_retail_with_ma
 ) -> None:
     store, _, _ = await seed(db)
     imports, products = services(db)
-    await StoreMarkups(db.transactions).set(store, "percent", Decimal("3"))
+    await StoreMarkups(db.transactions, store_ports()).set(store, "percent", Decimal("3"))
     await imports.import_bytes(
         store,
         "price.csv",

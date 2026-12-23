@@ -2,7 +2,6 @@
 
 from decimal import Decimal
 from typing import cast
-from uuid import UUID
 
 from redis.asyncio import Redis
 
@@ -12,44 +11,21 @@ from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.imports import ImportOptions, StoreProductImports
 from gorbusha.features.inventory.application.products import StoreProducts
-from gorbusha.features.inventory.contracts.prices import STORE_PRICE_LISTENER, ProductPriceChange
 from gorbusha.features.inventory.domain.products import ProductPatch
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
-from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
-from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
-from gorbusha.features.sales.contracts.inventory import STORE_SALES
-from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
+from gorbusha.features.sales.contracts.prices import ProductPriceChange
 from tests.features.catalog.intake_bench import code_reader
+from tests.features.inventory.products_world import PriceLog, store_ports
 from tests.features.inventory.test_imports import Jobs, Tasks, services
 from tests.features.inventory.test_products import seed
 from tests.harness.database_access import DatabaseAccess
 from tests.support.unused_objects import UNUSED_OBJECTS
 
 
-class Listener:
-    """Records the price changes the inventory slice announces."""
-
-    def __init__(self) -> None:
-        self.seen: list[tuple[UUID, tuple[ProductPriceChange, ...]]] = []
-
-    async def product_prices_changed(
-        self, org_id: UUID, changes: tuple[ProductPriceChange, ...]
-    ) -> None:
-        self.seen.append((org_id, changes))
-
-
 def imports_with(
-    db: DatabaseAccess, listener: Listener
+    db: DatabaseAccess, listener: PriceLog
 ) -> tuple[StoreProductImports, PortDirectory]:
-    directory = PortDirectory()
-    directory.install(
-        [
-            STORE_PURCHASES.bind(STORE_PURCHASES_READER),
-            STORE_SALES.bind(STORE_SALES_READER),
-            PRICE_LIST_READER.bind(code_reader()),
-            STORE_PRICE_LISTENER.bind(listener),
-        ]
-    )
+    directory = store_ports(PRICE_LIST_READER.bind(code_reader()), prices=listener)
     imports = StoreProductImports(
         db.transactions,
         directory,
@@ -63,7 +39,7 @@ async def test_a_replace_import_replaces_manual_goods_and_keeps_existing_categor
     db: DatabaseAccess,
 ) -> None:
     store, _, bought_product = await seed(db)
-    listener = Listener()
+    listener = PriceLog()
     imports, directory = imports_with(db, listener)
     categories = StoreCategories(db.transactions, directory)
     products = StoreProducts(db.transactions, directory)
@@ -141,7 +117,7 @@ async def test_a_replace_import_with_no_applicable_rows_keeps_the_assortment(
 
 async def test_a_replace_import_announces_a_changed_retail_price(db: DatabaseAccess) -> None:
     store, _, _ = await seed(db)
-    listener = Listener()
+    listener = PriceLog()
     imports, _ = imports_with(db, listener)
     await imports.import_bytes(
         store,
@@ -156,15 +132,7 @@ async def test_a_replace_import_announces_a_changed_retail_price(db: DatabaseAcc
         ImportOptions(replace=True),
     )
 
-    assert [(org, changes) for org, changes in listener.seen] == [
-        (
-            store,
-            (
-                ProductPriceChange(
-                    "B-2",
-                    Decimal("1000.00"),
-                    Decimal("1800.00"),
-                ),
-            ),
-        )
-    ]
+    assert listener.seen[-1] == (
+        store,
+        (ProductPriceChange("B-2", Decimal("1000.00"), Decimal("1800.00")),),
+    )

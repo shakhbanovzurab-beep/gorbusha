@@ -174,7 +174,7 @@ def price_column(raw: str, position: int) -> PriceColumn | None:
     if "%" in raw or any(word.startswith(NOT_PRICE) for word in words):
         return None
     meaning = next(
-        (kind for kind, stems in PRICE_WORDS if _says(key, words, stems)),
+        (kind for kind, stems in PRICE_WORDS if says_meaning(key, stems)),
         None,
     )
     priced = any(word in PRICE_MARKERS for word in words) or currency_in(raw) is not None
@@ -187,8 +187,9 @@ def price_column(raw: str, position: int) -> PriceColumn | None:
     return PriceColumn(column=position, price_type=meaning, currency=currency_in(raw))
 
 
-def _says(key: str, words: list[str], stems: tuple[str, ...]) -> bool:
-    """Whether a header says a price meaning: a word starts with a stem, or a phrase is in it."""
+def says_meaning(key: str, stems: tuple[str, ...]) -> bool:
+    """Whether a compact text says a price meaning: a word starts with a stem or a phrase is in."""
+    words = key.split()
     return any(
         f" {stem} " in f" {key} " if " " in stem else any(word.startswith(stem) for word in words)
         for stem in stems

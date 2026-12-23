@@ -13,17 +13,12 @@ import pytest_asyncio
 from gorbusha.core.agent_tools.bindings import AgentTool
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
-from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.application.run_progress_state import STALL_STOP, STALL_WARN
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.channels.agent_tools import inventory_tools
-from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
-from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
-from gorbusha.features.sales.contracts.inventory import STORE_SALES
-from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.doubles.business_calendar import MOSCOW
@@ -31,6 +26,7 @@ from tests.features.agent.tool_doubles import ProbeTools, calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 from tests.features.billing.people_bench import bearer
 from tests.features.catalog.catalog_seats import action_items
+from tests.features.inventory.products_world import store_ports
 from tests.features.inventory.test_agent_taxonomy import rules_of, seed_goods
 from tests.features.inventory.test_products import category_service, products, seed
 from tests.harness.database_access import DatabaseAccess
@@ -59,18 +55,11 @@ async def probe_tools(db: DatabaseAccess) -> ProbeTools:
     """A seeded store with 1306 goods and the real inventory toolset bound to it."""
     store, user, _ = await seed(db)
     await seed_goods(db, store)
-    ports = PortDirectory()
-    ports.install(
-        [
-            ACCOUNT_READER.bind(AccountDirectory()),
-            STORE_PURCHASES.bind(STORE_PURCHASES_READER),
-            STORE_SALES.bind(STORE_SALES_READER),
-        ]
-    )
+    ports = store_ports(ACCOUNT_READER.bind(AccountDirectory()))
     parts = (
         products(db),
         StoreCategories(db.transactions, ports),
-        StoreMarkups(db.transactions),
+        StoreMarkups(db.transactions, ports),
         action_items(),
     )
     return InventoryTurnTools(

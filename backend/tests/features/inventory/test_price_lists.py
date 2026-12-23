@@ -11,7 +11,6 @@ import pytest
 from redis.asyncio import Redis
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.ports.keys import PortBinding
 from gorbusha.core.storage.port import ObjectInfo, ObjectStorage, ObjectStream
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
@@ -20,14 +19,10 @@ from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.imports import StoreProductImports
 from gorbusha.features.inventory.application.products import StoreProducts
-from gorbusha.features.inventory.contracts.prices import STORE_PRICE_LISTENER, ProductPriceChange
 from gorbusha.features.inventory.domain.products import ProductPatch
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
-from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
-from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
-from gorbusha.features.sales.contracts.inventory import STORE_SALES
-from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from tests.features.catalog.intake_bench import code_reader
+from tests.features.inventory.products_world import PriceLog, store_ports
 from tests.features.inventory.test_imports import Jobs, Tasks
 from tests.features.inventory.test_products import seed
 from tests.harness.database_access import DatabaseAccess
@@ -89,29 +84,14 @@ class _Stream:
         yield self.data
 
 
-class Listener:
-    def __init__(self) -> None:
-        self.seen: list[tuple[uuid.UUID, tuple[ProductPriceChange, ...]]] = []
-
-    async def product_prices_changed(
-        self, org_id: uuid.UUID, changes: tuple[ProductPriceChange, ...]
-    ) -> None:
-        self.seen.append((org_id, changes))
-
-
 def service(
-    db: DatabaseAccess, uploads: Uploads, listener: Listener | None = None
+    db: DatabaseAccess, uploads: Uploads, listener: PriceLog | None = None
 ) -> tuple[StoreProductImports, StoreProducts, StoreCategories, Tasks]:
-    directory = PortDirectory()
-    bindings = [
-        STORE_PURCHASES.bind(STORE_PURCHASES_READER),
-        STORE_SALES.bind(STORE_SALES_READER),
+    directory = store_ports(
         PRICE_LIST_READER.bind(code_reader()),
         cast("PortBinding[object]", UPLOADS.bind(uploads)),
-    ]
-    if listener is not None:
-        bindings.append(STORE_PRICE_LISTENER.bind(listener))
-    directory.install(bindings)
+        prices=listener,
+    )
     tasks = Tasks()
     imports = StoreProductImports(
         db.transactions,
@@ -132,7 +112,7 @@ async def test_a_stored_price_list_imports_replaces_and_opens_its_goods(
 ) -> None:
     store, _, _ = await seed(db)
     uploads = Uploads()
-    listener = Listener()
+    listener = PriceLog()
     imports, products, categories, tasks = service(db, uploads, listener)
     await categories.create(store, "Смартфоны")
     await categories.create(store, "Премиум")

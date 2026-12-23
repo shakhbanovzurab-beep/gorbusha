@@ -64,6 +64,8 @@ def apply_manual(row: StoreProduct, patch: ProductPatch) -> None:
         row.country = (patch.country or "").strip()[:80]
     if "purchase_price" in patch.provided:
         row.purchase_price = patch.purchase_price
+    if "retail_price" in patch.provided:
+        row.retail_price = patch.retail_price
 
 
 def check_sku(

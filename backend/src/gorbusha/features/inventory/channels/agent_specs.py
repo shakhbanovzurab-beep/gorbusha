@@ -144,7 +144,8 @@ def _write(
 ) -> ToolSpec[BaseModel, BaseModel]:  # fmt: skip
     return ToolSpec(
         name=name, toolset=TOOLSET, description=description, input=models[0], output=models[1],
-        effect=ToolEffect.WRITE, reversibility=reversibility, invalidates=("inventory",),
+        effect=ToolEffect.WRITE, reversibility=reversibility,
+        invalidates=("inventory", "sales", "analytics"),
         result_budget=800, timeout=timedelta(seconds=30), previews=previews,
         changed_field="changed",
     )  # fmt: skip

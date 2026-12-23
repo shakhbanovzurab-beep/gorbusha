@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.trade_lock import lock_account_trade
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
@@ -19,8 +20,8 @@ from gorbusha.features.inventory.application.import_write import (
     known_categories,
     unique_rows,
 )
-from gorbusha.features.inventory.application.markup import read_markup
-from gorbusha.features.inventory.application.price_changes import notify_price_changes
+from gorbusha.features.inventory.application.markup_row import read_markup
+from gorbusha.features.inventory.application.price_changes import announce_prices
 from gorbusha.features.inventory.domain.imports import ImportRow, RowProblem
 from gorbusha.features.inventory.domain.products import normalize_sku
 from gorbusha.features.inventory.infrastructure.records import StorePriceList, StoreProduct
@@ -58,15 +59,16 @@ async def apply_import_rows(
     org_id: UUID,
     batch: ImportBatch,
 ) -> ImportSummary:
-    """Upsert the file's rows; with `replace`, refresh the goods of the replacing list."""
+    """Upsert the file's rows; with `replace`, refresh the goods of the replacing list.
+
+    The sales awaiting payment take the new prices in the same transaction.
+    """
     now = datetime.now(UTC)
     state = ImportWriteState(list(batch.problems), batch.skipped)
     unique = unique_rows(batch.rows, state.problems)
     state.skipped += len(batch.rows) - len(unique)
     async with transactions.begin(TenancyScope(org_id=org_id)) as session:
-        await session.execute(
-            text("SELECT pg_advisory_xact_lock(hashtext(:org))"), {"org": str(org_id)}
-        )
+        await lock_account_trade(session, org_id)
         record = None
         if batch.price_list_id is not None:
             record = await session.get(StorePriceList, batch.price_list_id, with_for_update=True)
@@ -99,8 +101,8 @@ async def apply_import_rows(
             record.processed_at = now
         elif batch.replace and state.applied > 0:
             removed = await _remove_absent(session, org_id, stored, state.kept)
-        await session.flush()
-    await notify_price_changes(ports, org_id, state.changes)
+        # Вместе с товарами: импорт, чьи продажи остались при старых ценах, готовым не станет.
+        await announce_prices(session, ports, org_id)
     return ImportSummary(
         state.created,
         state.updated,

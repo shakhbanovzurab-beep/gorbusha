@@ -1,5 +1,6 @@
 """The showcase's catalogue: a supplier's listings or a store's own assortment."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from uuid import UUID
 
@@ -177,6 +178,17 @@ class ShopCatalog:
         if item is None:
             return None
         return _storefront(item)
+
+    async def live(
+        self, account_id: UUID, kind: AccountKind, refs: Sequence[str]
+    ) -> dict[str, ShopProduct]:
+        """The named goods that are on offer now, by reference; a store's come in one read."""
+        wanted = set(refs)
+        if kind is AccountKind.STORE:
+            products = await self._all(account_id, kind)
+            return {item.ref: item for item in products if item.ref in wanted}
+        found = {ref: await self.product(account_id, kind, ref) for ref in wanted}
+        return {ref: item for ref, item in found.items() if item is not None}
 
     async def country_product(
         self,

@@ -1,17 +1,54 @@
-"""Seed data for the store assortment tests."""
+"""Seed data and ports for the store assortment tests."""
 
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.core.ports.keys import PortBinding
+from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
+from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
 from gorbusha.features.orders.infrastructure.records import Order, OrderItem
+from gorbusha.features.sales.contracts.inventory import STORE_SALES
+from gorbusha.features.sales.contracts.prices import PENDING_SALE_PRICES, ProductPriceChange
+from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from gorbusha.features.sales.infrastructure.records import Sale, SaleItem
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
 from tests.harness.database_access import DatabaseAccess
+
+
+class PriceLog:
+    """The sales slice's place: records the prices the inventory announces."""
+
+    def __init__(self) -> None:
+        self.seen: list[tuple[uuid.UUID, tuple[ProductPriceChange, ...]]] = []
+
+    async def product_prices_changed(
+        self, session: AsyncSession, org_id: uuid.UUID, changes: tuple[ProductPriceChange, ...]
+    ) -> None:
+        del session
+        self.seen.append((org_id, changes))
+
+
+def store_ports(*extra: PortBinding[Any], prices: PriceLog | None = None) -> PortDirectory:
+    """The ports every inventory service needs, with the test's own beside them."""
+    directory = PortDirectory()
+    directory.install(
+        [
+            STORE_PURCHASES.bind(STORE_PURCHASES_READER),
+            STORE_SALES.bind(STORE_SALES_READER),
+            PENDING_SALE_PRICES.bind(prices or PriceLog()),
+            *extra,
+        ]
+    )
+    return directory
 
 
 async def seed(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:

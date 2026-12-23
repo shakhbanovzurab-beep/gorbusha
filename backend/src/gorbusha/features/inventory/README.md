@@ -34,10 +34,15 @@ markup rounds the final retail price up to the nearest 50 roubles (ending in 00 
 fixed markup adds the sum and rounds half up to a whole rouble. An explicit retail price — set
 on the product or by the bulk "Наценка, %" edit — replaces the global markup and is not
 marked up again; the bulk percentage uses the same rounding up to 50 roubles. Clearing the
-explicit retail price returns the good to the global markup. Editing a manual item's purchase
-price (or importing a changed purchase price) recalculates its retail price from the store's
-markup and notifies the bound price listener (`STORE_PRICE_LISTENER`), so open Telegram requests
-and their pending sales are repriced.
+explicit retail price returns the good to the global markup. A good keeps an
+explicit price only when it differs from what the markup gives, so saving a card with the price it
+showed does not freeze it, and a new purchase price returns a manual item to the markup.
+
+Every writer of a price — the markup, an edit of a good, an import — takes the account's trade lock
+and announces the effective prices to `PENDING_SALE_PRICES` in its own transaction, so the sales
+awaiting payment change together with the prices or not at all. `STORE_PRICES` gives another slice
+the same prices inside its transaction
+([ADR 0124](../../../../../docs/adr/0124-pending-sales-follow-the-store-s-prices.md)).
 
 ## Categories
 
@@ -133,7 +138,7 @@ background task on the bulk queue (`inventory.import_price_list`). Stored price 
 /v1/store/products/price-lists/{price_list_id}` removes it. `store_price_list_products` links each
 list to the manual goods it brought or updated. Replacing or deleting a list removes only goods no
 other list links; matched goods keep their existing category, the category tree stays intact, and
-every changed price reaches the bound listener so open Telegram requests and their pending sales are
-repriced. A replace import that applies no rows removes nothing. Rows are upserted by SKU; a row
+the store's prices reach its pending sales in the import's transaction. A list with a single price
+that nothing labels as retail gives the purchase price, and the markup makes the retail one. A replace import that applies no rows removes nothing. Rows are upserted by SKU; a row
 without one gets a stable `AUTO-…` SKU from its name. The legacy `POST /v1/store/products/import`
 still answers a job at `GET /v1/store/products/imports/{job_id}`, kept a day in Valkey.

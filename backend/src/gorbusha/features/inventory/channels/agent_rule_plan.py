@@ -9,9 +9,12 @@ from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode
+from gorbusha.core.db.trade_lock import lock_account_trade
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters, filter_items
 from gorbusha.features.inventory.application.category_tree import key_of
 from gorbusha.features.inventory.application.frozen_goods import write_frozen_goods
+from gorbusha.features.inventory.application.price_changes import announce_prices
 from gorbusha.features.inventory.channels.agent_rule_specs import GoodsRule
 from gorbusha.features.inventory.channels.agent_specs import Edited, RuleFigures
 from gorbusha.features.inventory.domain.products import ZERO, AssortmentItem
@@ -132,11 +135,16 @@ def rule_plan(
     }  # fmt: skip
 
 
-async def apply_rule(session: AsyncSession, org: UUID, plan: Mapping[str, JsonValue]) -> Edited:
+async def apply_rule(
+    session: AsyncSession, ports: PortDirectory, org: UUID, plan: Mapping[str, JsonValue]
+) -> Edited:
     """Write the frozen values of every good at once; the figures are the plan's own."""
+    await lock_account_trade(session, org)
     raw = plan.get("entries")
     entries = [entry for entry in raw if isinstance(entry, dict)] if isinstance(raw, list) else []
     _found, changed = await write_frozen_goods(session, org, entries, datetime.now(UTC))
+    if any("retail_price" in entry for entry in entries):
+        await announce_prices(session, ports, org)
     figures = RuleFigures.model_validate(plan["figures"])
     return Edited(done=changed, refused=[], changed=changed > 0, rule=figures)
 

@@ -33,6 +33,7 @@ from gorbusha.features.sales.channels.agent_tools import sales_tools
 from gorbusha.features.sales.channels.agent_words import SALE_STATUS
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
 from gorbusha.features.sales.domain.sales import SaleChannel, SaleDraft, SaleLine, SaleStatus
+from tests.features.sales.sale_ports import no_origins
 from tests.harness.database_access import DatabaseAccess
 
 
@@ -57,7 +58,7 @@ def tools(
     db: DatabaseAccess,
 ) -> tuple[ReadTool[SalesArgs, SalesOutput], WriteTool[ChangeSaleStatus, SaleStatusOut]]:
     outbox = EventOutbox(EventTypes([*SALES_EVENTS, ActionItemExecuted]))
-    manage = SalesManage(db.transactions, outbox)
+    manage = SalesManage(db.transactions, outbox, no_origins())
     items = ActionItems(EffectLedger(EffectKeyMetrics(CollectorRegistry())), outbox)
     bound = {tool.spec.name: tool for tool in sales_tools(db.transactions, manage, items)}
     report, status = bound["sales.report"], bound["sales.change_status"]

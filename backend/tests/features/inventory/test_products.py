@@ -10,7 +10,6 @@ from sqlalchemy import exc
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
@@ -18,38 +17,23 @@ from gorbusha.features.inventory.application.products import PurchaseSettings, S
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
 from gorbusha.features.inventory.domain.products import ManualDraft, ProductPatch
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
-from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
-from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
 from gorbusha.features.orders.infrastructure.records import Order
-from gorbusha.features.sales.contracts.inventory import STORE_SALES
-from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
-from tests.features.inventory.products_world import seed
+from tests.features.inventory.products_world import seed, store_ports
 from tests.harness.database_access import DatabaseAccess
 
 __all__ = ["seed"]
 
 
 def markups(db: DatabaseAccess) -> StoreMarkups:
-    return StoreMarkups(db.transactions)
-
-
-def ports() -> PortDirectory:
-    directory = PortDirectory()
-    directory.install(
-        [
-            STORE_PURCHASES.bind(STORE_PURCHASES_READER),
-            STORE_SALES.bind(STORE_SALES_READER),
-        ]
-    )
-    return directory
+    return StoreMarkups(db.transactions, store_ports())
 
 
 def products(db: DatabaseAccess) -> StoreProducts:
-    return StoreProducts(db.transactions, ports())
+    return StoreProducts(db.transactions, store_ports())
 
 
 def category_service(db: DatabaseAccess) -> StoreCategories:
-    return StoreCategories(db.transactions, ports())
+    return StoreCategories(db.transactions, store_ports())
 
 
 async def test_the_bought_product_carries_stock_cost_and_the_latest_purchase(

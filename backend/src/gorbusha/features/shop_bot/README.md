@@ -109,10 +109,12 @@ commands keep working.
   manager's Telegram username (not a chat id); «Связаться» shows that username with a
   «Написать @username» button opening `https://t.me/<username>`. Old purchase-order
   mirrors are hidden from `/store/orders` by migration `957e29dbd828`.
-- When the store edits a product's purchase price in «Мои товары» (or imports a new price
-  list), its retail price is recalculated from the store's markup — a percentage markup
-  rounds up to 50 roubles — and open Telegram requests and their `pending` sales are
-  repriced by SKU (`STORE_PRICE_LISTENER` bound to `OrderPriceSync`).
+- When the store's markup, price list or a good's price changes, the sales slice reprices the
+  `pending` sales and `RequestOrigin` (`SALE_ORIGINS`) gives their requests the same prices in
+  the same transaction. Deleting a sale deletes its request with it. A request is placed at the
+  prices of its own transaction (`STORE_PRICES`), and a store's basket and favorites show the
+  current prices ([ADR 0124](../../../../../docs/adr/0124-pending-sales-follow-the-store-s-prices.md)).
+- The last line of a product card is «Предзаказ» for a good in stock and «Нет в наличии» otherwise.
 - **After confirming a request** the checkout card is replaced in place by the request
   status message with a «В меню» button beneath it; no duplicate confirmation stays
   above. That message deletes itself after 10 minutes (`ACCEPTED_DELETE_SECONDS`), unless

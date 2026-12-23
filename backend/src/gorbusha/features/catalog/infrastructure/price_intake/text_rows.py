@@ -7,6 +7,7 @@ from typing import Any
 from gorbusha.features.catalog.domain.price_intake.compose import RowSpec, make_row
 from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType
 from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow
+from gorbusha.features.catalog.domain.price_intake.price_meaning import lone_price_type
 from gorbusha.features.catalog.infrastructure.price_intake.text_schema import ExtractedOffer
 
 
@@ -26,16 +27,26 @@ def items_of(answer: dict[str, Any]) -> dict[int, ExtractedOffer]:
 
 
 def rows_of(
-    item: ExtractedOffer, line: str, sheet: str, *, preorder: bool
+    item: ExtractedOffer, line: str, sheet: str, stated: frozenset[PriceType], *, preorder: bool
 ) -> tuple[CanonicalRow, ...]:
     """The model's reading as canonical rows, one per price the line states.
 
-    A file named as a pre-order list makes every offer a pre-order, whatever a line says.
+    A line's only price means what the document's texts state, not what the model guessed. A
+    file named as a pre-order list makes every offer a pre-order, whatever a line says.
     """
     availability = Availability.PREORDER if preorder else item.availability
     stock = None if availability is Availability.PREORDER else item.stock_qty
+    lone = len(item.prices) == 1
+
+    def meaning(read: PriceType) -> PriceType:
+        return lone_price_type(read, stated) if lone else read
+
     prices: list[tuple[Decimal | None, PriceType, str]] = [
-        (price.amount, PriceType.PREORDER if preorder else price.price_type, price.currency)
+        (
+            price.amount,
+            PriceType.PREORDER if preorder else meaning(price.price_type),
+            price.currency,
+        )
         for price in item.prices
     ] or [(None, PriceType.PREORDER if preorder else PriceType.BASE, "RUB")]
     spec = RowSpec(

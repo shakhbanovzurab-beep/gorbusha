@@ -17,7 +17,6 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
 from gorbusha.core.agent_tools.spec import Reversibility
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.markup import StoreMarkups
@@ -32,14 +31,11 @@ from gorbusha.features.inventory.channels.agent_specs import (
     SetMarkup,
 )
 from gorbusha.features.inventory.channels.agent_tools import inventory_tools
-from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
-from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
-from gorbusha.features.sales.contracts.inventory import STORE_SALES
-from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.doubles.business_calendar import MOSCOW
 from tests.features.catalog.catalog_seats import account, action_items
+from tests.features.inventory.products_world import store_ports
 from tests.features.inventory.test_products import products, seed
 from tests.harness.database_access import DatabaseAccess
 
@@ -48,18 +44,11 @@ class Tools:
     """The store's inventory tools, by name."""
 
     def __init__(self, db: DatabaseAccess) -> None:
-        ports = PortDirectory()
-        ports.install(
-            [
-                ACCOUNT_READER.bind(AccountDirectory()),
-                STORE_PURCHASES.bind(STORE_PURCHASES_READER),
-                STORE_SALES.bind(STORE_SALES_READER),
-            ]
-        )
+        ports = store_ports(ACCOUNT_READER.bind(AccountDirectory()))
         parts = (
             products(db),
             StoreCategories(db.transactions, ports),
-            StoreMarkups(db.transactions),
+            StoreMarkups(db.transactions, ports),
             action_items(),
         )
         self._tools = {
@@ -122,7 +111,7 @@ async def test_leo_prices_counts_adds_marks_up_and_removes_the_store_s_goods(
     assert "stock 1 → 5" in str(card.params["lines"])
     assert (goods["A-1"].retail_price, goods["A-1"].stock) == (Decimal(1500), 5)
     assert goods["M-1"].stock == 4
-    assert (await StoreMarkups(db.transactions).get(store)).value == Decimal(20)
+    assert (await StoreMarkups(db.transactions, store_ports()).get(store)).value == Decimal(20)
     assert removed.done == 1
     assert [item.sku for item in after.items] == ["A-1"]
 

@@ -1,30 +1,20 @@
-"""What inventory tells other slices when a store product's price changes."""
+"""The store's current prices for a slice that writes a sale at them."""
 
-from dataclasses import dataclass
-from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from gorbusha.core.ports.keys import PortKey
+from gorbusha.features.sales.contracts.prices import ProductPriceChange
 
 
-@dataclass(frozen=True, slots=True)
-class ProductPriceChange:
-    """The SKU and effective prices of a store product after an edit."""
+class StorePrices(Protocol):
+    """The store's effective retail prices as they stand in a transaction."""
 
-    sku: str
-    purchase_price: Decimal
-    retail_price: Decimal
-
-
-class ProductPriceListener(Protocol):
-    """A slice that updates its open orders and sales after a store price edit."""
-
-    async def product_prices_changed(
-        self, org_id: UUID, changes: tuple[ProductPriceChange, ...]
-    ) -> None:
-        """Apply the new prices to pending orders and their sales."""
+    async def current(self, session: AsyncSession, org_id: UUID) -> tuple[ProductPriceChange, ...]:
+        """Every priced good of the assortment, one per SKU."""
         ...
 
 
-STORE_PRICE_LISTENER: PortKey[ProductPriceListener] = PortKey("inventory.price_listener")
+STORE_PRICES: PortKey[StorePrices] = PortKey("inventory.store_prices")

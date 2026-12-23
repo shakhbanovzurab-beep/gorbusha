@@ -32,6 +32,7 @@ from gorbusha.features.catalog.domain.price_intake.ports import (
     TextExtractor,
     WorkbookReader,
 )
+from gorbusha.features.catalog.domain.price_intake.price_meaning import with_stated_price
 from gorbusha.features.catalog.domain.price_intake.routing import classify_sheet
 from gorbusha.features.catalog.domain.price_intake.sheet_plan import SheetPlan
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData
@@ -88,6 +89,8 @@ class PriceIntakePipeline:
             try:
                 mapping = await self._mapper.plan_for(sheet, heuristic, context)
                 plan, source = mapping.plan, mapping.source
+                if plan is not None:
+                    plan = with_stated_price(plan, sheet, context.filename)
             except Exception as error:  # сбой модели не роняет лист
                 log.exception(
                     "Модель не разобрала лист прайса",

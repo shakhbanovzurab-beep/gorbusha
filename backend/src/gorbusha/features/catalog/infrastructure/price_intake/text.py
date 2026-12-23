@@ -8,6 +8,7 @@ deterministic reading of the line stands, or the line stays in quarantine with i
 import asyncio
 import hashlib
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Final
 
 import structlog
@@ -21,6 +22,7 @@ from gorbusha.features.catalog.domain.price_intake.ports import (
     TextExtractor,
     TextOutcome,
 )
+from gorbusha.features.catalog.domain.price_intake.price_meaning import stated_meanings
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, text_of
 from gorbusha.features.catalog.infrastructure.price_intake.cache import IntakeCache
 from gorbusha.features.catalog.infrastructure.price_intake.llm import (
@@ -40,6 +42,15 @@ from gorbusha.features.catalog.infrastructure.price_intake.text_schema import Ex
 log = structlog.stdlib.get_logger(__name__)
 PREORDER_WORDS: Final = ("предзаказ", "preorder", "pre-order")
 type Lines = tuple[tuple[int, str], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _Scope:
+    """Which lines to read as offers and what the document says about its prices."""
+
+    own: frozenset[int]
+    stated: frozenset[PriceType]
+    preorder: bool
 
 
 class LlmTextExtractor(TextExtractor):
@@ -85,8 +96,10 @@ class LlmTextExtractor(TextExtractor):
         self._budget -= allowed
         kept = frozenset(sorted(wanted)[:allowed])
         batches = _batches(lines, kept, self._batch)
+        stated = stated_meanings((context.filename, sheet, *(text for _, text in lines)))
+        scope = _Scope(kept, stated, is_preorder_file(context.filename))
         outcomes = await asyncio.gather(
-            *(self._read(sheet, batch, context, kept) for batch in batches)
+            *(self._read(sheet, batch, context, scope) for batch in batches)
         )
         return TextOutcome(
             tuple(row for outcome in outcomes for row in outcome.rows),
@@ -96,13 +109,13 @@ class LlmTextExtractor(TextExtractor):
         )
 
     async def _read(
-        self, sheet: str, batch: Lines, context: SupplierContext, own: frozenset[int]
+        self, sheet: str, batch: Lines, context: SupplierContext, scope: _Scope
     ) -> TextOutcome:
         key = _cache_key(batch, sheet)
         cached = await self._cache.read("text", key)
         if cached is not None:
             items = items_of(cached)
-            return TextOutcome(_rows(items, batch, sheet, (context, own)), cache_hit=True)
+            return TextOutcome(_rows(items, batch, sheet, scope), cache_hit=True)
         async with self._gate:
             try:
                 answer = await self._client.complete_json(
@@ -119,7 +132,7 @@ class LlmTextExtractor(TextExtractor):
         await self._cache.write(
             "text", key, {"items": [item.model_dump(mode="json") for item in items.values()]}
         )
-        return TextOutcome(_rows(items, batch, sheet, (context, own)), used_llm=True)
+        return TextOutcome(_rows(items, batch, sheet, scope), used_llm=True)
 
 
 def lines_of(sheet: RawSheet) -> Lines:
@@ -158,16 +171,14 @@ def _rows(
     items: dict[int, ExtractedOffer],
     batch: Lines,
     sheet: str,
-    scope: tuple[SupplierContext, frozenset[int]],
+    scope: _Scope,
 ) -> tuple[CanonicalRow, ...]:
-    context, own = scope
-    preorder = is_preorder_file(context.filename)
     texts = dict(batch)
     return tuple(
         row
         for item in items.values()
-        if item.row in texts and item.row in own
-        for row in rows_of(item, texts[item.row], sheet, preorder=preorder)
+        if item.row in texts and item.row in scope.own
+        for row in rows_of(item, texts[item.row], sheet, scope.stated, preorder=scope.preorder)
     )
 
 

@@ -3,6 +3,7 @@
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
+from gorbusha.features.shop_bot.application.live_prices import live_products
 from gorbusha.features.shop_bot.application.reply import reply
 from gorbusha.features.shop_bot.application.screens import favorites as favorites_screen
 from gorbusha.features.shop_bot.application.screens import product_card
@@ -17,7 +18,8 @@ class FavoriteFlow:
 
     async def show(self, turn: Turn, data: str) -> None:
         del data
-        products = await self._favorites.list(turn.account_id, turn.customer.id)
+        saved = await self._favorites.list(turn.account_id, turn.customer.id)
+        products = await live_products(self._catalog, turn.account_id, turn.kind, saved)
         text, keyboard = favorites_screen(products)
         await reply(turn, text, keyboard)
 

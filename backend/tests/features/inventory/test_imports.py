@@ -21,11 +21,8 @@ from gorbusha.features.inventory.application.imports import StoreProductImports
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.application.tasks import ImportPriceListPayload
 from gorbusha.features.inventory.infrastructure.import_jobs import ImportJobs
-from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
-from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
-from gorbusha.features.sales.contracts.inventory import STORE_SALES
-from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from tests.features.catalog.intake_bench import code_reader
+from tests.features.inventory.products_world import store_ports
 from tests.features.inventory.test_products import seed
 from tests.harness.database_access import DatabaseAccess
 from tests.support.unused_objects import UNUSED_OBJECTS
@@ -59,16 +56,7 @@ class Tasks:
 
 
 def directory_of(*extra: PortBinding[object]) -> PortDirectory:
-    directory = PortDirectory()
-    directory.install(
-        [
-            STORE_PURCHASES.bind(STORE_PURCHASES_READER),
-            STORE_SALES.bind(STORE_SALES_READER),
-            PRICE_LIST_READER.bind(code_reader()),
-            *extra,
-        ]
-    )
-    return directory
+    return store_ports(PRICE_LIST_READER.bind(code_reader()), *extra)
 
 
 def services(db: DatabaseAccess) -> tuple[StoreProductImports, StoreProducts]:

@@ -172,7 +172,7 @@ CATEGORY: Final = ToolSpec(
     output=CategoryChanged,
     effect=ToolEffect.WRITE,
     reversibility=Reversibility.REVERSIBLE,
-    invalidates=("inventory",),
+    invalidates=("inventory", "sales", "analytics"),
     result_budget=500,
     timeout=timedelta(seconds=60),
     previews=(CATEGORY_WORDING,),

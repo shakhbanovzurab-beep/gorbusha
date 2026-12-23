@@ -38,7 +38,7 @@ def card_lines(product: ShopProduct, selected_country: str | None) -> list[str]:
     if product.sku:
         lines.append(f"Артикул: <code>{escape(product.sku)}</code>")
     lines.append(f"Цена: <b>{money(product.price)} ₽</b>")
-    lines.append("В наличии" if product.stock > 0 else "Нет в наличии")
+    lines.append("Предзаказ" if product.stock > 0 else "Нет в наличии")
     return lines
 
 

@@ -8,8 +8,8 @@ describe("changedDomains", () => {
     expect(changedDomains("POST", "/v1/drafts/7/send")).toEqual(["orders", "analytics"]);
     expect(changedDomains("PATCH", "/v1/sales/3/status")).toEqual(["sales", "inventory", "analytics"]);
     expect(changedDomains("PATCH", "/v1/catalog/offers/9")).toEqual(["catalog", "analytics"]);
-    expect(changedDomains("PUT", "/v1/store/markup")).toEqual(["catalog"]);
-    expect(changedDomains("DELETE", "/v1/store/products/5")).toEqual(["inventory", "analytics"]);
+    expect(changedDomains("PUT", "/v1/store/markup")).toEqual(["catalog", "inventory", "sales", "analytics"]);
+    expect(changedDomains("DELETE", "/v1/store/products/5")).toEqual(["inventory", "sales", "analytics"]);
     expect(changedDomains("POST", "/v1/conversations/1/read")).toEqual(["messages"]);
     expect(changedDomains("patch", "/v1/boards/1/cards/2/")).toEqual(["tasks"]);
   });

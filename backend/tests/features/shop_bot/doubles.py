@@ -16,6 +16,7 @@ from gorbusha.features.inventory.contracts.assortment import (
     StorefrontPage,
     StorefrontProduct,
 )
+from gorbusha.features.sales.contracts.prices import ProductPriceChange
 from gorbusha.features.shop_bot.application.store_categories import subtree_names
 from gorbusha.features.shop_bot.contracts.bot import BotDocument, BotKeyboard, BotTarget, BotUser
 
@@ -150,6 +151,11 @@ class Assortment:
     async def all_products(self, org_id: object) -> tuple[StorefrontProduct, ...]:
         del org_id
         return self.products
+
+    async def current(self, session: object, org_id: object) -> tuple[ProductPriceChange, ...]:
+        """The same goods as the store's prices inside a transaction."""
+        del session, org_id
+        return tuple(ProductPriceChange(item.sku, item.cost, item.price) for item in self.products)
 
     async def by_ref(self, org_id: object, ref: str) -> StorefrontProduct | None:
         del org_id

@@ -7,8 +7,9 @@ from typing import Final
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.inventory.contracts.assortment import STORE_ASSORTMENT
-from gorbusha.features.inventory.contracts.prices import STORE_PRICE_LISTENER
+from gorbusha.features.inventory.contracts.prices import STORE_PRICES
 from gorbusha.features.sales.contracts.open import OPEN_SALES
+from gorbusha.features.sales.contracts.origin import SALE_ORIGINS
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
@@ -17,7 +18,7 @@ from gorbusha.features.shop_bot.application.customers import ShopCustomers
 from gorbusha.features.shop_bot.application.families import FamilyClassifier
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.handler import ShopHandler
-from gorbusha.features.shop_bot.application.order_prices import OrderPriceSync
+from gorbusha.features.shop_bot.application.order_origin import RequestOrigin
 from gorbusha.features.shop_bot.application.orders import ShopOrders
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.settings import ShopSettingsService
@@ -64,7 +65,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         ),
         provides=(
             SHOP_BOT.bind(handler),
-            STORE_PRICE_LISTENER.bind(OrderPriceSync(services.transactions, services.ports)),
+            SALE_ORIGINS.bind(RequestOrigin()),
         ),
     )
 
@@ -78,6 +79,7 @@ SHOP_BOT_FEATURE: Final = FeatureModule(
     requires=(
         OPEN_CATALOG,
         STORE_ASSORTMENT,
+        STORE_PRICES,
         BOT_SENDER,
         PUBLIC_ACCOUNT_READER,
         OPEN_SALES,

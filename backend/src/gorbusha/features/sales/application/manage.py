@@ -7,12 +7,15 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.db.trade_lock import lock_account_trade
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.sales.application.reads import SaleFacts, sale_facts
 from gorbusha.features.sales.contracts.events import SaleDeleted, SaleRecorded
+from gorbusha.features.sales.contracts.origin import SALE_ORIGINS
 from gorbusha.features.sales.domain.sales import SaleStatus
 from gorbusha.features.sales.infrastructure.records import Sale
 
@@ -22,9 +25,12 @@ MAX_REASON = 300
 class SalesManage:
     """Writes one store's sale status and removes sales recorded by mistake."""
 
-    def __init__(self, transactions: Transactions, outbox: EventOutbox) -> None:
+    def __init__(
+        self, transactions: Transactions, outbox: EventOutbox, ports: PortDirectory
+    ) -> None:
         self._transactions = transactions
         self._outbox = outbox
+        self._ports = ports
 
     async def change_status(
         self,
@@ -111,18 +117,21 @@ class SalesManage:
         return changed, len(sales) - changed
 
     async def delete(self, org_id: UUID, sale_id: UUID) -> None:
-        """Delete the sale and its lines; consumers rebuild the day it belonged to."""
-        async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            sale = await _sale_or_404(session, org_id, sale_id)
-            await self._delete_sale(session, org_id, sale)
-            await session.flush()
+        """Delete the sale for good: its lines and the request it was written from go with it."""
+        if await self.delete_many(org_id, (sale_id,)) == 0:
+            raise AppError("sale_not_found", HTTPStatus.NOT_FOUND)
 
     async def delete_many(self, org_id: UUID, sale_ids: tuple[UUID, ...]) -> int:
-        """Delete every found selected sale and its lines."""
+        """Delete every found selected sale for good, with its lines and its origin's record.
+
+        The origin deletes its record in this transaction: a later change of prices or of the
+        record itself has nothing left to write the sale from.
+        """
         ids = tuple(dict.fromkeys(sale_ids))
         if not ids:
             return 0
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            await lock_account_trade(session, org_id)
             sales = list(
                 await session.scalars(
                     select(Sale)
@@ -134,6 +143,9 @@ class SalesManage:
             for sale in sales:
                 await self._delete_sale(session, org_id, sale)
             await session.flush()
+            names = tuple(sale.external_id for sale in sales if sale.external_id)
+            for origin in self._ports.all(SALE_ORIGINS):
+                await origin.sales_deleted(session, org_id, names)
             return len(sales)
 
     async def _delete_sale(self, session: AsyncSession, org_id: UUID, sale: Sale) -> None:

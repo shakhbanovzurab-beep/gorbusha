@@ -10,6 +10,7 @@ from gorbusha.features.sales.application.ingest import SalesIngest
 from gorbusha.features.sales.application.manage import SalesManage
 from gorbusha.features.sales.application.open_sales import OpenSaleService
 from gorbusha.features.sales.application.reads import SalesReads
+from gorbusha.features.sales.application.repricing import PendingSalePrices
 from gorbusha.features.sales.channels.agent_specs import SALES_TOOLS
 from gorbusha.features.sales.channels.agent_tools import sales_tools
 from gorbusha.features.sales.channels.http.ingest import build_ingest_router
@@ -18,6 +19,7 @@ from gorbusha.features.sales.contracts.analytics import SALES_ANALYTICS
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
 from gorbusha.features.sales.contracts.inventory import STORE_SALES
 from gorbusha.features.sales.contracts.open import OPEN_SALES
+from gorbusha.features.sales.contracts.prices import PENDING_SALE_PRICES
 from gorbusha.features.sales.infrastructure.analytics_reader import SALES_ANALYTICS_READER
 from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
 from gorbusha.features.sales.infrastructure.records import SALES_MODELS
@@ -27,7 +29,7 @@ from gorbusha.features.sales.infrastructure.records import SALES_MODELS
 async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     """Routes and ingestion arrive in steps 2 and 3."""
     ingest = SalesIngest(services.transactions, services.outbox)
-    manage = SalesManage(services.transactions, services.outbox)
+    manage = SalesManage(services.transactions, services.outbox, services.ports)
     yield FeatureParts(
         http_routers=(
             build_sales_router(
@@ -48,6 +50,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             OPEN_SALES.bind(OpenSaleService(services.transactions, services.outbox)),
             SALES_ANALYTICS.bind(SALES_ANALYTICS_READER),
             STORE_SALES.bind(STORE_SALES_READER),
+            PENDING_SALE_PRICES.bind(PendingSalePrices(services.outbox, services.ports)),
         ),
     )
 

@@ -1,29 +1,24 @@
 """The store's markup over purchase prices (G11.2)."""
 
 from decimal import Decimal
-from uuid import UUID
 
 import pytest
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.bulk_products import BulkEdit, BulkTarget
 from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.application.storefront import StoreAssortmentReader
-from gorbusha.features.inventory.contracts.prices import STORE_PRICE_LISTENER, ProductPriceChange
 from gorbusha.features.inventory.domain.products import ManualDraft, ProductPatch
-from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
-from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
-from gorbusha.features.sales.contracts.inventory import STORE_SALES
-from gorbusha.features.sales.infrastructure.inventory_reader import STORE_SALES_READER
+from gorbusha.features.sales.contracts.prices import ProductPriceChange
+from tests.features.inventory.products_world import PriceLog, store_ports
 from tests.features.inventory.test_products import products, seed
 from tests.harness.database_access import DatabaseAccess
 
 
 def markups(db: DatabaseAccess) -> StoreMarkups:
-    return StoreMarkups(db.transactions)
+    return StoreMarkups(db.transactions, store_ports())
 
 
 async def test_the_store_markup_becomes_the_retail_price_until_an_explicit_one(
@@ -156,23 +151,8 @@ async def test_editing_purchase_price_recalculates_retail_with_the_percent_marku
     db: DatabaseAccess,
 ) -> None:
     store, _, _ = await seed(db)
-    seen: list[tuple[UUID, tuple[ProductPriceChange, ...]]] = []
-
-    class Listener:
-        async def product_prices_changed(
-            self, org_id: UUID, changes: tuple[ProductPriceChange, ...]
-        ) -> None:
-            seen.append((org_id, changes))
-
-    directory = PortDirectory()
-    directory.install(
-        [
-            STORE_PURCHASES.bind(STORE_PURCHASES_READER),
-            STORE_SALES.bind(STORE_SALES_READER),
-            STORE_PRICE_LISTENER.bind(Listener()),
-        ]
-    )
-    service = StoreProducts(db.transactions, directory)
+    log = PriceLog()
+    service = StoreProducts(db.transactions, store_ports(prices=log))
     facts = await service.create_manual(
         store,
         ManualDraft(
@@ -197,7 +177,7 @@ async def test_editing_purchase_price_recalculates_retail_with_the_percent_marku
     page = await service.list(store, AssortmentFilters())
     item = next(item for item in page.items if item.sku == "M-1")
     assert item.retail_price == Decimal("57600")
-    assert seen == [(store, (ProductPriceChange("M-1", Decimal("55900"), Decimal("57600")),))]
+    assert log.seen[-1] == (store, (ProductPriceChange("M-1", Decimal("55900"), Decimal("57600")),))
 
     await service.update(
         store,

@@ -9,43 +9,14 @@ and starts from its own stock. Nothing here touches a framework or a driver.
 
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
-from enum import StrEnum
+from decimal import Decimal
 from uuid import UUID
+
+from gorbusha.features.inventory.domain.markup import StoreMarkup, price_with_markup
 
 PURCHASE = "purchase"
 MANUAL = "manual"
 ZERO = Decimal("0")
-WHOLE = Decimal("1")
-PRICE_STEP = Decimal("50")
-
-
-class MarkupKind(StrEnum):
-    """How the store marks a purchase up: a share or a fixed sum."""
-
-    PERCENT = "percent"
-    FIXED = "fixed"
-
-
-@dataclass(frozen=True, slots=True)
-class StoreMarkup:
-    """The store's own markup over the purchase price, before the retail price."""
-
-    kind: MarkupKind
-    value: Decimal
-
-
-def price_with_markup(purchase: Decimal, markup: StoreMarkup) -> Decimal:
-    """The retail price: percent rounds up to 50 roubles, fixed is a whole non-negative rouble."""
-    if markup.kind is MarkupKind.PERCENT:
-        raw = purchase * (Decimal("1") + markup.value / Decimal("100"))
-        if markup.value > ZERO:
-            rounded = (raw / PRICE_STEP).to_integral_value(rounding=ROUND_CEILING) * PRICE_STEP
-        else:
-            rounded = raw.quantize(WHOLE, rounding=ROUND_HALF_UP)
-    else:
-        rounded = (purchase + markup.value).quantize(WHOLE, rounding=ROUND_HALF_UP)
-    return max(ZERO, rounded)
 
 
 @dataclass(frozen=True, slots=True)

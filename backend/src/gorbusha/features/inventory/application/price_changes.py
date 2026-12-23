@@ -1,60 +1,66 @@
-"""Recalculating a retail price from a purchase price and notifying price listeners."""
+"""Announcing the store's effective prices to the sales that still wait for payment."""
 
-from decimal import Decimal
+from collections.abc import Collection, Iterable
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.application.markup import read_markup
-from gorbusha.features.inventory.contracts.prices import STORE_PRICE_LISTENER, ProductPriceChange
-from gorbusha.features.inventory.domain.products import StoreMarkup, price_with_markup
-from gorbusha.features.inventory.infrastructure.records import StoreProduct
+from gorbusha.features.inventory.application.assortment_read import read_assortment
+from gorbusha.features.inventory.domain.products import AssortmentItem
+from gorbusha.features.sales.contracts.prices import (
+    PENDING_SALE_PRICES,
+    ProductPriceChange,
+    price_key,
+)
 
 
-def repriced_retail(
-    purchase: Decimal | None, markup: StoreMarkup | None, fallback: Decimal | None
-) -> Decimal | None:
-    """The new retail price when the purchase price changed and a markup is set."""
-    if purchase is not None and markup is not None:
-        return price_with_markup(purchase, markup)
-    return fallback
-
-
-async def recalculate_retail(
+async def announce_prices(
     session: AsyncSession,
+    ports: PortDirectory,
     org_id: UUID,
-    row: StoreProduct,
-    old_purchase: Decimal | None,
-) -> ProductPriceChange | None:
-    """Recalculate a manual item's retail price after its purchase price changed."""
-    if not row.manual or row.purchase_price == old_purchase:
-        return None
-    markup = await read_markup(session, org_id)
-    row.retail_price = repriced_retail(row.purchase_price, markup, row.retail_price)
-    return price_change_of(row)
+    only: Collection[UUID] | None = None,
+) -> None:
+    """Bring the store's pending sales to its current prices, in the writer's transaction.
+
+    The prices and the sales commit together: a crash between them cannot leave a sale at an
+    old price. `only` narrows the goods to these rows or bought products; without it every
+    good is announced, which also mends a sale an earlier failure left behind. The caller
+    takes the account's trade lock before its first write.
+    """
+    await session.flush()
+    goods = await read_assortment(session, ports, org_id)
+    if only is not None:
+        wanted = frozenset(only)
+        goods = tuple(item for item in goods if item.id in wanted or item.product_id in wanted)
+    changes = price_changes(goods)
+    if changes:
+        await ports.get(PENDING_SALE_PRICES).product_prices_changed(session, org_id, changes)
 
 
-def price_change_of(row: StoreProduct) -> ProductPriceChange | None:
-    """The change to announce for a saved product row, when it has a SKU and retail price."""
-    sku = (row.sku or "").strip()
-    if not sku or row.retail_price is None:
-        return None
-    return ProductPriceChange(
-        sku=sku,
-        purchase_price=row.purchase_price or Decimal("0"),
-        retail_price=row.retail_price,
+def price_changes(goods: Iterable[AssortmentItem]) -> tuple[ProductPriceChange, ...]:
+    """One effective price per SKU; a good in stock wins over a sold-out one of the same SKU."""
+    chosen: dict[str, AssortmentItem] = {}
+    for item in goods:
+        key = price_key(item.sku)
+        if not key or item.retail_price is None:
+            continue
+        known = chosen.get(key)
+        if known is None or (known.stock <= 0 < item.stock):
+            chosen[key] = item
+    return tuple(
+        ProductPriceChange(item.sku, item.purchase_price, item.retail_price)
+        for item in chosen.values()
+        if item.retail_price is not None
     )
 
 
-async def notify_price_changes(
-    ports: PortDirectory, org_id: UUID, changes: list[ProductPriceChange]
-) -> None:
-    """Tell the bound listener about committed price changes; direct tests may omit it."""
-    if not changes:
-        return
-    try:
-        listener = ports.get(STORE_PRICE_LISTENER)
-    except LookupError:
-        return
-    await listener.product_prices_changed(org_id, tuple(changes))
+class StorePriceReader:
+    """The store's effective prices for a slice that writes a sale at them."""
+
+    def __init__(self, ports: PortDirectory) -> None:
+        self._ports = ports
+
+    async def current(self, session: AsyncSession, org_id: UUID) -> tuple[ProductPriceChange, ...]:
+        """Every priced good of the assortment, read in the caller's transaction."""
+        return price_changes(await read_assortment(session, self._ports, org_id))

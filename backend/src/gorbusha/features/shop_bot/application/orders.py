@@ -10,6 +10,7 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy import select
 
+from gorbusha.core.db.trade_lock import lock_account_trade
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -29,7 +30,7 @@ from gorbusha.features.shop_bot.application.order_reads import (
     order_facts,
     order_of,
 )
-from gorbusha.features.shop_bot.application.order_write import write_order
+from gorbusha.features.shop_bot.application.order_write import at_current_prices, write_order
 from gorbusha.features.shop_bot.application.sale_sync import SaleSync
 from gorbusha.features.shop_bot.contracts.events import ShopOrderCreated, ShopOrderStatusChanged
 from gorbusha.features.shop_bot.domain.products import ShopProduct
@@ -52,6 +53,7 @@ class ShopOrders:
     ) -> None:
         self._transactions = transactions
         self._outbox = outbox
+        self._ports = ports
         self._sales = SaleSync(ports)
 
     async def place(
@@ -65,6 +67,8 @@ class ShopOrders:
     ) -> OrderFacts:
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
+            await lock_account_trade(session, account_id)
+            products = await at_current_prices(session, self._ports, account_id, products)
             order, _ = await write_order(
                 session,
                 account_id,
@@ -154,6 +158,7 @@ class ShopOrders:
         if target not in {item.value for item in OrderStatus}:
             raise AppError("shop_order_status_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         async with self._transactions.begin(TenancyScope(org_id=account_id)) as session:
+            await lock_account_trade(session, account_id)
             row = await session.get(ShopOrder, order_id, with_for_update=True)
             if row is None or row.account_id != account_id:
                 raise AppError("shop_order_not_found", HTTPStatus.NOT_FOUND)

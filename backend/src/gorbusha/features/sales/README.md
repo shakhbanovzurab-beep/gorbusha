@@ -36,6 +36,14 @@ inline PDF with the store card, buyer contacts, lines and total.
 remove one or several mistaken sales and their lines, or change several statuses at once,
 publishing `sales.sale.deleted` or `sales.sale.recorded` per sale.
 
+A deletion is final: in the same transaction every slice bound to `SALE_ORIGINS` deletes the record
+the sale was written from, such as a Telegram request, so nothing can write the sale again.
+
+`PendingSalePrices` keeps the sales with the status `pending`, of every channel, at the store's
+current prices when the inventory announces them. It only updates existing sales; paid and refunded
+ones never change
+([ADR 0124](../../../../../docs/adr/0124-pending-sales-follow-the-store-s-prices.md)).
+
 ## Frontend
 
 `features/store-sales` reads the list and maps the API rows to its existing table and sheet.

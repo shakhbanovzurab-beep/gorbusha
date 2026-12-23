@@ -8,6 +8,7 @@ from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.customers import CustomerFacts, ShopCustomers
 from gorbusha.features.shop_bot.application.expiring import schedule_delete
+from gorbusha.features.shop_bot.application.live_prices import live_lines
 from gorbusha.features.shop_bot.application.order_screens import cart as cart_screen
 from gorbusha.features.shop_bot.application.order_screens import confirm
 from gorbusha.features.shop_bot.application.orders import Checkout, ShopOrders
@@ -246,9 +247,11 @@ class CheckoutFlow:
         self, turn: Turn, lines: tuple[CartLine, ...]
     ) -> tuple[tuple[CartLine, ...], dict[str, ShopProduct], str | None]:
         updated: list[CartLine] = []
-        products: dict[str, ShopProduct] = {}
+        products = await self._catalog.live(
+            turn.account_id, turn.kind, [line.ref for line in lines]
+        )
         for line in lines:
-            product = await self._catalog.product(turn.account_id, turn.kind, line.ref)
+            product = products.get(line.ref)
             if product is None:
                 return (), {}, f"Товар «{line.name}» больше не доступен."
             if product.stock <= 0:
@@ -260,7 +263,6 @@ class CheckoutFlow:
                     f"Товар «{product.name}»: доступно {product.stock} шт. "
                     "Уменьшите количество в корзине.",
                 )
-            products[line.ref] = product
             updated.append(
                 CartLine(
                     line.id,
@@ -274,7 +276,8 @@ class CheckoutFlow:
         return tuple(updated), products, None
 
     async def _show_cart(self, turn: Turn) -> None:
-        lines = await self._carts.lines(turn.account_id, turn.customer.id)
+        saved = await self._carts.lines(turn.account_id, turn.customer.id)
+        lines = await live_lines(self._catalog, turn.account_id, turn.kind, saved)
         min_order = await self._catalog.min_order(turn.account_id, turn.kind)
         text, keyboard = cart_screen(lines, cart_total(lines), min_order=min_order)
         await reply(turn, text, keyboard)

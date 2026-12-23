@@ -7,8 +7,9 @@ from datetime import UTC, datetime, timedelta
 
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.features.inventory.application.import_recovery import ImportRecovery
+from tests.features.inventory.products_world import PriceLog
 from tests.features.inventory.test_imports import Tasks
-from tests.features.inventory.test_price_lists import Listener, Uploads, service
+from tests.features.inventory.test_price_lists import Uploads, service
 from tests.features.inventory.test_products import seed
 from tests.harness.database_access import (
     DatabaseAccess,
@@ -40,7 +41,7 @@ async def test_a_lost_import_is_sent_again_and_replaces_as_the_first_would(
 ) -> None:
     store, _, _ = await seed(db)
     uploads = Uploads()
-    imports, _, _, tasks = service(db, uploads, Listener())
+    imports, _, _, tasks = service(db, uploads, PriceLog())
     created = await imports.create_price_list(
         store, uuid.uuid4(), uploads.add("1.csv", HEADER + PHONE + CASE)
     )
@@ -76,7 +77,7 @@ async def test_a_list_nobody_finishes_is_marked_failed(
 ) -> None:
     store, _, _ = await seed(db)
     uploads, lost = Uploads(), Tasks()
-    imports, _, _, _ = service(db, uploads, Listener())
+    imports, _, _, _ = service(db, uploads, PriceLog())
     await imports.create_price_list(store, uuid.uuid4(), uploads.add("1.csv", HEADER + PHONE))
 
     async with recovery(run_slot, lost, 46) as last:
@@ -93,7 +94,7 @@ async def test_a_repeated_delivery_of_a_finished_import_changes_nothing(
     del run_slot
     store, _, _ = await seed(db)
     uploads = Uploads()
-    imports, _, _, tasks = service(db, uploads, Listener())
+    imports, _, _, tasks = service(db, uploads, PriceLog())
     upload = uploads.add("1.csv", HEADER + PHONE)
     await imports.create_price_list(store, uuid.uuid4(), upload)
     await imports.run(tasks.sent[-1])

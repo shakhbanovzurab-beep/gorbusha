@@ -14,6 +14,7 @@ from gorbusha.features.sales.application.manage import SalesManage
 from gorbusha.features.sales.application.reads import SalesQuery, SalesReads
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
 from gorbusha.features.sales.domain.sales import SaleChannel, SaleDraft, SaleLine, SaleStatus
+from tests.features.sales.sale_ports import no_origins
 from tests.harness.connections import fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -37,7 +38,7 @@ def services(db: DatabaseAccess) -> tuple[SalesIngest, SalesManage]:
     outbox = EventOutbox(EventTypes(SALES_EVENTS))
     return (
         SalesIngest(db.transactions, outbox),
-        SalesManage(db.transactions, outbox),
+        SalesManage(db.transactions, outbox, no_origins()),
     )
 
 

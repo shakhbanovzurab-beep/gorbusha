@@ -10,12 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.inventory.application.product_rows import hidden_purchase_row, mark_hidden
-from gorbusha.features.inventory.domain.products import (
+from gorbusha.features.inventory.domain.markup import (
     MarkupKind,
     StoreMarkup,
-    normalize_sku,
     price_with_markup,
 )
+from gorbusha.features.inventory.domain.products import normalize_sku
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.orders.contracts.inventory import PurchaseLine
 from gorbusha.features.sales.contracts.inventory import SoldLine

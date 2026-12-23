@@ -6,12 +6,14 @@ from decimal import Decimal
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
+from gorbusha.core.db.trade_lock import lock_account_trade
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.inventory.domain.products import MarkupKind, StoreMarkup
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.inventory.application.markup_row import read_markup
+from gorbusha.features.inventory.application.price_changes import announce_prices
+from gorbusha.features.inventory.domain.markup import MarkupKind
 from gorbusha.features.inventory.infrastructure.records import StoreMarkup as StoreMarkupRecord
 
 
@@ -23,19 +25,12 @@ class MarkupFacts:
     value: Decimal
 
 
-async def read_markup(session: AsyncSession, org_id: UUID) -> StoreMarkup | None:
-    """The store's markup row as the domain sees it, or None before the first change."""
-    row = await session.get(StoreMarkupRecord, org_id)
-    if row is None:
-        return None
-    return StoreMarkup(MarkupKind(row.kind), row.value)
-
-
 class StoreMarkups:
-    """Reads and writes the store's markup; every bought good without a retail price follows it."""
+    """Reads and writes the markup every good without a retail price of its own follows."""
 
-    def __init__(self, transactions: Transactions) -> None:
+    def __init__(self, transactions: Transactions, ports: PortDirectory) -> None:
         self._transactions = transactions
+        self._ports = ports
 
     async def get(self, org_id: UUID) -> MarkupFacts:
         """The store's markup; a store without a row has no markup yet."""
@@ -46,7 +41,10 @@ class StoreMarkups:
         return MarkupFacts(found.kind.value, found.value)
 
     async def set(self, org_id: UUID, kind: str, value: Decimal) -> MarkupFacts:
-        """Set the store's markup; the Telegram showcase and the cabinet read the same value."""
+        """Set the store's markup and bring the sales awaiting payment to the prices it gives.
+
+        The Telegram showcase and the cabinet read the same value, so both change at once.
+        """
         try:
             parsed = MarkupKind(kind)
         except ValueError as error:
@@ -55,6 +53,7 @@ class StoreMarkups:
             raise AppError("store_markup_value_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
+            await lock_account_trade(session, org_id)
             row = await session.get(StoreMarkupRecord, org_id, with_for_update=True)
             if row is None:
                 row = StoreMarkupRecord(
@@ -63,5 +62,5 @@ class StoreMarkups:
                 session.add(row)
             else:
                 row.kind, row.value, row.updated_at = parsed.value, value, now
-            await session.flush()
+            await announce_prices(session, self._ports, org_id)
         return MarkupFacts(parsed.value, value)

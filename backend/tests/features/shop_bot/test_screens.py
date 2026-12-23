@@ -149,7 +149,7 @@ def test_a_store_product_card_names_the_country_after_its_name_and_in_its_field(
         "Страна: 🇦🇪 ОАЭ",
         "Артикул: <code>MD4A4 AB/A</code>",
         "Цена: <b>43 155 ₽</b>",
-        "В наличии",
+        "Предзаказ",
     ]
     _, catalog_keyboard = catalog_page("Apple iPad", (product,), has_next=False)
     assert "Apple iPad 11 A16 128Gb Blue Wi-Fi 🇦🇪 — 43 155 ₽" in _labels(catalog_keyboard)

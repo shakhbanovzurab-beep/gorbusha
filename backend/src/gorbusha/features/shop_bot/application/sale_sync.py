@@ -1,6 +1,8 @@
 """Mirroring showcase requests into the store's sales section."""
 
 from decimal import Decimal
+from typing import Final
+from uuid import UUID
 
 import structlog
 from sqlalchemy import select
@@ -19,6 +21,8 @@ from gorbusha.features.sales.contracts.open import OPEN_SALES, OpenSales
 from gorbusha.features.shop_bot.infrastructure.records import ShopOrder, ShopOrderItem
 
 log = structlog.stdlib.get_logger(__name__)
+# Имя продажи заявки во внешнем ключе: по нему продажа и находит свою заявку.
+EXTERNAL_PREFIX: Final = "shop-order:"
 SALE_STATUS = {
     "new": SaleStatus.PENDING,
     "confirmed": SaleStatus.PENDING,
@@ -54,7 +58,7 @@ class SaleSync:
             .order_by(ShopOrderItem.created_at, ShopOrderItem.id)
         )
         draft = _draft(order, tuple(items))
-        key = f"shop-order:{order.id}:{draft.status.value}:{request_hash(draft)[:16]}"
+        key = f"{EXTERNAL_PREFIX}{order.id}:{draft.status.value}:{request_hash(draft)[:16]}"
         try:
             await sales.record(order.account_id, draft, key, session=session)
         except AppError as error:
@@ -69,9 +73,21 @@ class SaleSync:
             return None
 
 
+def request_ids(external_ids: tuple[str, ...]) -> tuple[UUID, ...]:
+    """The requests these sales were written from; sales of other channels are left out."""
+    found: list[UUID] = []
+    for name in external_ids:
+        if name.startswith(EXTERNAL_PREFIX):
+            try:
+                found.append(UUID(name.removeprefix(EXTERNAL_PREFIX)))
+            except ValueError:
+                continue
+    return tuple(found)
+
+
 def _draft(order: ShopOrder, items: tuple[ShopOrderItem, ...]) -> SaleDraft:
     return SaleDraft(
-        external_id=f"shop-order:{order.id}",
+        external_id=f"{EXTERNAL_PREFIX}{order.id}",
         channel=SaleChannel.TELEGRAM,
         status=SALE_STATUS.get(order.status, SaleStatus.PENDING),
         customer=order.customer_name[:200],

@@ -174,8 +174,9 @@ class _Inventory:
         async with self._transactions.begin(context.scope) as session:
             if "figures" in planned.data:
                 item = (key, "inventory.edit", len(entries))
+                ports, data = self._ports, planned.data
                 written = await self._items.once(
-                    session, item, Edited, lambda: apply_rule(session, org, planned.data)
+                    session, item, Edited, lambda: apply_rule(session, ports, org, data)
                 )
                 return ToolResult(written)
 

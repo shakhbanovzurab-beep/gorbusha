@@ -15,6 +15,7 @@ from gorbusha.features.inventory.contracts.assortment import (
     StorefrontCategory,
     StorefrontProduct,
 )
+from gorbusha.features.inventory.contracts.prices import STORE_PRICES
 from gorbusha.features.sales.application.open_sales import OpenSaleService
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
 from gorbusha.features.sales.contracts.open import OPEN_SALES
@@ -128,7 +129,7 @@ async def showcase(  # noqa: PLR0913 — the test names every switch of the show
     open_sales = None
     if kind is AccountKind.STORE:
         assortment = Assortment(products, categories)
-        bindings.append(STORE_ASSORTMENT.bind(assortment))
+        bindings.extend((STORE_ASSORTMENT.bind(assortment), STORE_PRICES.bind(assortment)))
         if with_sales:
             open_sales = OpenSaleService(db.transactions, EventOutbox(EventTypes(SALES_EVENTS)))
             bindings.append(OPEN_SALES.bind(open_sales))

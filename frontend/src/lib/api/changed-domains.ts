@@ -29,8 +29,8 @@ const QUIET_WRITES: readonly RegExp[] = [
 const RULES: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^\/v1\/(orders|drafts)(\/|$)/, ["orders", "analytics"]],
   [/^\/v1\/sales(\/|$)/, ["sales", "inventory", "analytics"]],
-  [/^\/v1\/store\/markup$/, ["catalog"]],
-  [/^\/v1\/store\/(products|product-categories)(\/|$)/, ["inventory", "analytics"]],
+  [/^\/v1\/store\/markup$/, ["catalog", "inventory", "sales", "analytics"]],
+  [/^\/v1\/store\/(products|product-categories)(\/|$)/, ["inventory", "sales", "analytics"]],
   [/^\/v1\/catalog(\/|$)/, ["catalog", "analytics"]],
   [/^\/v1\/conversations(\/|$)/, ["messages"]],
   [/^\/v1\/mail(\/|$)/, ["mail"]],

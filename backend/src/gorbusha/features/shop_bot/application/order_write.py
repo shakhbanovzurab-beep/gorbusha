@@ -1,6 +1,7 @@
 """Turning an open basket into a showcase request with current product data."""
 
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
 from http import HTTPStatus
@@ -11,6 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
+from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.inventory.contracts.prices import STORE_PRICES
+from gorbusha.features.sales.contracts.prices import price_key
 from gorbusha.features.shop_bot.application.customers import CustomerFacts
 from gorbusha.features.shop_bot.application.order_facts import Checkout
 from gorbusha.features.shop_bot.application.order_reads import order_number
@@ -21,6 +25,39 @@ from gorbusha.features.shop_bot.infrastructure.records import (
     ShopOrder,
     ShopOrderItem,
 )
+
+
+async def at_current_prices(
+    session: AsyncSession,
+    ports: PortDirectory | None,
+    account_id: UUID,
+    products: Mapping[str, ShopProduct] | None,
+) -> Mapping[str, ShopProduct] | None:
+    """The basket's products at the store's prices as this transaction sees them.
+
+    The products were read before the transaction. A markup or a price list committed since
+    then found no request to reprice, so the request takes the new price here. The caller
+    holds the account's trade lock, so the prices stay until the request is written.
+    """
+    if ports is None or not products:
+        return products
+    current = {
+        price_key(item.sku): item
+        for item in await ports.get(STORE_PRICES).current(session, account_id)
+    }
+    fresh: dict[str, ShopProduct] = {}
+    for ref, product in products.items():
+        price = current.get(price_key(product.sku))
+        fresh[ref] = (
+            product
+            if price is None
+            else replace(
+                product,
+                price=price.retail_price,
+                cost=product.cost if price.purchase_price is None else price.purchase_price,
+            )
+        )
+    return fresh
 
 
 async def write_order(  # noqa: PLR0913 — the order, its buyer, checkout and live products

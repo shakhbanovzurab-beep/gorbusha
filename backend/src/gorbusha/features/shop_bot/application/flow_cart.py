@@ -7,12 +7,13 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.shop_bot.application.carts import Carts
 from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
+from gorbusha.features.shop_bot.application.live_prices import live_lines
 from gorbusha.features.shop_bot.application.menu_screens import main_menu
 from gorbusha.features.shop_bot.application.order_screens import cart as cart_screen
 from gorbusha.features.shop_bot.application.reply import notify, reply
 from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget
-from gorbusha.features.shop_bot.domain.shop import cart_total
+from gorbusha.features.shop_bot.domain.shop import CartLine, cart_total
 from gorbusha.features.workspaces.contracts import AccountKind
 
 NOTICE_SECONDS = 0.5
@@ -101,7 +102,7 @@ class CartFlow:
     ) -> None:
         account_id, customer_id, kind, page = ids
         await asyncio.sleep(NOTICE_SECONDS)
-        lines = await self._carts.lines(account_id, customer_id)
+        lines = await self._lines(account_id, customer_id, kind)
         min_order = await self._catalog.min_order(account_id, kind)
         text, keyboard = cart_screen(lines, cart_total(lines), min_order=min_order, page=page)
         await sender.edit(target, message_id, text, keyboard)
@@ -119,12 +120,18 @@ class CartFlow:
         await reply(turn, text, keyboard)
 
     async def show(self, turn: Turn, notice: tuple[str, str] | None = None, page: int = 0) -> None:
-        lines = await self._carts.lines(turn.account_id, turn.customer.id)
+        lines = await self._lines(turn.account_id, turn.customer.id, turn.kind)
         min_order = await self._catalog.min_order(turn.account_id, turn.kind)
         text, keyboard = cart_screen(
             lines, cart_total(lines), min_order=min_order, notice=notice, page=page
         )
         await reply(turn, text, keyboard)
+
+    async def _lines(
+        self, account_id: UUID, customer_id: UUID, kind: AccountKind
+    ) -> tuple[CartLine, ...]:
+        lines = await self._carts.lines(account_id, customer_id)
+        return await live_lines(self._catalog, account_id, kind, lines)
 
 
 def _page_of(parts: list[str]) -> int:
