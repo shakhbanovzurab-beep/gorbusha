@@ -7,17 +7,17 @@ import httpx
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
 from gorbusha.core.ai.calls import PlatformAccount
+from gorbusha.core.ai.costs.micro_usd import micro_usd
 from gorbusha.core.ai.limits import MEGABYTE, InputCaps
 from gorbusha.core.ai.port import UserGuards
 from gorbusha.core.ai.resilience.streams import StreamCap
-from gorbusha.core.ai.spend.counters import micro_usd
 from gorbusha.core.ai.spend.guard import Ceilings, SpendGuard, SpendMetrics
 from gorbusha.core.ai.spend.kill_switch import KillSwitch
 from gorbusha.core.ai.spend.operator import SpendOperator
 from gorbusha.core.ai.spend.reports import SpendReports
 from gorbusha.core.ai.spend.standing import OpenRouterCredits, SpendStanding, management_client
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.sections import AiGuardSettings, AiSettings, SpendSettings
 from gorbusha.core.db.transactions import Transactions

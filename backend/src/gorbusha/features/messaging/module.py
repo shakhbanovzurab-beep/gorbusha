@@ -17,9 +17,7 @@ from gorbusha.features.messaging.application.account_data import (
     MESSAGING_ACCOUNT_DATA,
     MessagingAccountData,
 )
-from gorbusha.features.messaging.application.attachment_releases import (
-    MessageAttachmentReleases,
-)
+from gorbusha.features.messaging.application.attachment_releases import MessageAttachmentReleases
 from gorbusha.features.messaging.application.calls import Calls
 from gorbusha.features.messaging.application.conversations import Conversations
 from gorbusha.features.messaging.application.message_changes import MessageChanges
@@ -54,10 +52,7 @@ from gorbusha.features.messaging.channels.http.tickets import build_tickets_rout
 from gorbusha.features.messaging.channels.http.transcripts import build_transcripts_router
 from gorbusha.features.messaging.channels.tasks import DUE_SOURCES, PERIODIC_JOBS, task_handlers
 from gorbusha.features.messaging.channels.ws import build_ws_router
-from gorbusha.features.messaging.channels.ws_session import (
-    MessagingSessions,
-    SessionParts,
-)
+from gorbusha.features.messaging.channels.ws_session import MessagingSessions, SessionParts
 from gorbusha.features.messaging.contracts.call_alerts import CALL_ALERTS
 from gorbusha.features.messaging.contracts.events import MESSAGING_EVENTS
 from gorbusha.features.messaging.infrastructure.call_records import MESSENGER_MODELS

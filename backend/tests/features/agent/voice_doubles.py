@@ -15,7 +15,8 @@ from gorbusha.features.agent.application.action_cards import ActionCards
 from gorbusha.features.agent.application.action_decisions import ActionDecisions
 from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.voice_approval import VoiceApproval
-from gorbusha.features.agent.application.voice_turns import AgentVoiceTurns, VoiceParts
+from gorbusha.features.agent.application.voice_talk import VoiceParts
+from gorbusha.features.agent.application.voice_turns import AgentVoiceTurns
 from gorbusha.features.agent.contracts.voice import (
     VOICE_APPROVAL_JUDGE,
     HeardPhrase,

@@ -22,7 +22,8 @@ from gorbusha.core.search import search_terms
 from gorbusha.features.catalog.application.market_query import MARKET
 from gorbusha.features.catalog.contracts.market_offers import MarketOffer
 from gorbusha.features.catalog.domain.sameness import color_of, sameness_key
-from gorbusha.features.catalog.infrastructure.records import MarketListing, ProductOffer
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import ProductOffer
 
 WORDS_MAX: Final = 12
 COUNTRY: Final = "country"

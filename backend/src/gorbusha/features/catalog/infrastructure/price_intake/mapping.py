@@ -5,11 +5,6 @@ from typing import Any, Final
 
 import structlog
 
-from gorbusha.features.catalog.application.price_intake.contracts import (
-    MappingOutcome,
-    SheetMapper,
-    SupplierContext,
-)
 from gorbusha.features.catalog.domain.price_intake.amounts import currency_in
 from gorbusha.features.catalog.domain.price_intake.columns import parse_table
 from gorbusha.features.catalog.domain.price_intake.enums import PriceType, SheetKind
@@ -18,6 +13,11 @@ from gorbusha.features.catalog.domain.price_intake.headers import (
     KNOWN_FIELDS,
     ColumnPlan,
     PriceColumn,
+)
+from gorbusha.features.catalog.domain.price_intake.ports import (
+    MappingOutcome,
+    SheetMapper,
+    SupplierContext,
 )
 from gorbusha.features.catalog.domain.price_intake.sheet_plan import SheetPlan
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet

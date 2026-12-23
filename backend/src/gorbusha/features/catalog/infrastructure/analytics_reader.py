@@ -13,12 +13,8 @@ from gorbusha.features.catalog.contracts.analytics import (
     MarketSnapshot,
     SupplierCatalogSnapshot,
 )
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
-    MarketListing,
-    PriceList,
-    ProductOffer,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct, PriceList, ProductOffer
 
 
 class CatalogAnalyticsReader(CatalogAnalytics):

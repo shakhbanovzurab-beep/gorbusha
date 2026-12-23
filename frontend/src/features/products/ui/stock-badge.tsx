@@ -1,6 +1,6 @@
 import { cn } from "cn";
 
-import { integer } from "./format";
+import { integer } from "../model/format";
 
 const FEW_LEFT = 3;
 

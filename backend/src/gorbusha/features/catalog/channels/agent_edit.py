@@ -29,12 +29,13 @@ from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.application.catalog_reads import CatalogDetailFacts, CatalogReads
+from gorbusha.features.catalog.application.catalog_facts import CatalogDetailFacts
+from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.product_edits import ProductEdits
+from gorbusha.features.catalog.channels.agent_account import account_kind
 from gorbusha.features.catalog.channels.agent_edit_words import EDIT_WORDING
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.workspaces.contracts import AccountKind
 
 TOOL: Final = "catalog.edit_products"
 FIELDS: Final = ("name", "brand", "category", "storage", "color", "purchase", "sale", "stock")
@@ -129,9 +130,8 @@ class _Edits:
         org = context.scope.org_id
         if org is None:
             return None
-        async with self._transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-            facts = await self._ports.get(ACCOUNT_READER).account(session, org)
-        return org if facts is not None and facts.kind is AccountKind.SUPPLIER else None
+        kind = await account_kind(self._transactions, self._ports, org)
+        return org if kind is AccountKind.SUPPLIER else None
 
     async def plan(
         self, arguments: EditProducts, context: ToolContext

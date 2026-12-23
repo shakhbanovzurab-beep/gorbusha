@@ -10,7 +10,8 @@ from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.application.account_rooms import AccountRooms
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
-from tests.features.meetings.room_bench import NOW, RoomsBench
+from tests.features.meetings.room_bench import RoomsBench
+from tests.features.meetings.sfu_double import NOW
 from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
 

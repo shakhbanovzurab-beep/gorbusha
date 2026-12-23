@@ -11,8 +11,6 @@ import type { HotkeyBindings } from "./hotkeys";
 
 /** How much Leo says by default, in the order the picker shows them. */
 export const RESPONSE_LENGTHS = ["concise", "balanced", "detailed"] as const;
-export type ResponseLength = (typeof RESPONSE_LENGTHS)[number];
-
 /**
  * The preferences still served by mocks: capture's hotkeys. Settings › Leo is agent's (`/v1/agent/settings`,
  * see docs/leo-api.md), memory's switch is memory's (`/v1/agent/memory/settings`, see docs/memory-api.md);
@@ -33,8 +31,3 @@ export type SettingsPatch = Partial<UserSettings>;
 
 /** The browser crops to a square and scales to this many pixels a side before uploading. */
 export const AVATAR_SIZE = 256;
-/** Largest upload the server accepts, after the browser has scaled it. */
-export const AVATAR_MAX_BYTES = 1024 * 1024;
-export const AVATAR_TYPES = ["image/webp", "image/jpeg", "image/png"] as const;
-
-export const NAME_MAX = 80;

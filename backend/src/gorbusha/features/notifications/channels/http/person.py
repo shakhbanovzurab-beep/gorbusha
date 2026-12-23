@@ -15,15 +15,9 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.rate_limit import RateLimitSubject, rate_limited
-from gorbusha.features.identity.contracts import (
-    ACCOUNT_PROFILE_READER,
-    Principal,
-    bearer_principal,
-)
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, Principal, bearer_principal
 from gorbusha.features.notifications.application.models import NotificationSettingsView
-from gorbusha.features.notifications.application.preferences import (
-    NotificationPreferencesService,
-)
+from gorbusha.features.notifications.application.preferences import NotificationPreferencesService
 from gorbusha.features.notifications.application.queue import PushQueue
 from gorbusha.features.notifications.application.subscriptions import PushSubscriptions
 from gorbusha.features.notifications.channels.http.views import (

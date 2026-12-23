@@ -31,7 +31,6 @@ from gorbusha.core.pagination.page import PageRequest
 from gorbusha.features.identity.contracts import Principal as Person
 from gorbusha.features.meetings.application.room_reads import owned_room
 from gorbusha.features.meetings.application.rooms import RoomBook, close_room, open_room
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.channels import agent_words as words
 from gorbusha.features.meetings.channels.agent_specs import (
     END_CALL,
@@ -48,6 +47,7 @@ from gorbusha.features.meetings.channels.agent_specs import (
 from gorbusha.features.meetings.domain.invites import room_link
 from gorbusha.features.meetings.domain.principals import principal_of
 from gorbusha.features.meetings.domain.rooms import RoomRuleError, checked_title
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 
 # Своих звонков одновременно у человека немного; модели — не больше страницы.
 LIVE_SHOWN = 20

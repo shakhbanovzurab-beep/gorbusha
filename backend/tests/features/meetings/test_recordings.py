@@ -77,7 +77,7 @@ def test_a_start_with_every_check_passed_may_start() -> None:
     ],
 )
 def test_the_checks_run_in_order(fixed: dict[str, bool | int], refusal: RecordingRefusal) -> None:
-    assert start_refusal(replace(EVERYTHING_WRONG, **fixed)) is refusal  # type: ignore[arg-type]
+    assert start_refusal(replace(EVERYTHING_WRONG, **fixed)) is refusal  # type: ignore[arg-type]  # поля задаёт таблица теста
 
 
 def test_the_active_states_are_those_before_an_end() -> None:

@@ -8,25 +8,15 @@ from pydantic import ValidationError
 
 from gorbusha.features.catalog.domain.price_intake.compose import RowSpec, make_row
 from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType
-from gorbusha.features.catalog.domain.price_intake.models import (
-    CanonicalRow,
-    QuarantineEntry,
-)
+from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow, QuarantineEntry
 from gorbusha.features.catalog.domain.price_intake.products import looks_like_sku
 from gorbusha.features.catalog.domain.price_intake.regions import (
     RegionHint,
     detect_region,
     strip_region,
 )
-from gorbusha.features.catalog.domain.price_intake.sheets import (
-    RawSheet,
-    clean_text,
-    text_of,
-)
-from gorbusha.features.catalog.domain.price_intake.values import (
-    split_date_prefix,
-    trailing_amount,
-)
+from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, clean_text, text_of
+from gorbusha.features.catalog.domain.price_intake.values import split_date_prefix, trailing_amount
 
 
 @dataclass(frozen=True, slots=True)

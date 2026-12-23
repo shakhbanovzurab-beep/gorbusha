@@ -23,10 +23,7 @@ from gorbusha.features.inventory.application.markup import read_markup
 from gorbusha.features.inventory.application.price_changes import notify_price_changes
 from gorbusha.features.inventory.domain.imports import ImportRow, RowProblem
 from gorbusha.features.inventory.domain.products import normalize_sku
-from gorbusha.features.inventory.infrastructure.records import (
-    StorePriceList,
-    StoreProduct,
-)
+from gorbusha.features.inventory.infrastructure.records import StorePriceList, StoreProduct
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
 
 MAX_REPORTED_PROBLEMS = 50

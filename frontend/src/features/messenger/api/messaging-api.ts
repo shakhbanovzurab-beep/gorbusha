@@ -9,7 +9,6 @@ export type ConversationPage = components["schemas"]["ConversationPageOut"];
 export type MessageRow = components["schemas"]["ConversationMessageOut"];
 export type MessagePage = components["schemas"]["MessagePageOut"];
 export type MessageChanges = components["schemas"]["MessageChangesOut"];
-export type Ticket = components["schemas"]["TicketOut"];
 export type CreateMessageBody = components["schemas"]["MessageCreateIn"];
 
 export async function currentAccount(): Promise<{ account_id: string }> {

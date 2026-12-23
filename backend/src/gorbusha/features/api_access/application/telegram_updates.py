@@ -2,12 +2,7 @@
 
 from typing import Any
 
-from gorbusha.features.shop_bot.contracts.bot import (
-    BotDocument,
-    BotKeyboard,
-    BotUpdate,
-    BotUser,
-)
+from gorbusha.features.shop_bot.contracts.bot import BotDocument, BotKeyboard, BotUpdate, BotUser
 
 
 def bot_update(update: dict[str, Any], bot_username: str | None = None) -> BotUpdate | None:

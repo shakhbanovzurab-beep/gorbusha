@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 
+import type { CountryCode } from "libphonenumber-js";
 import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -9,7 +10,6 @@ import { PhoneCountryList } from "@/components/phone-country-list";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  type CountryCode,
   callingCodeFor,
   countryForCode,
   DEFAULT_COUNTRY,

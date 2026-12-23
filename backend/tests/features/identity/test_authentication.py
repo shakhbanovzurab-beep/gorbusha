@@ -14,12 +14,7 @@ from gorbusha.features.identity.domain.tokens import AccessClaims
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
 from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
 from gorbusha.features.identity.settings import TokenKey
-from tests.features.identity.account_bench import (
-    BenchOptions,
-    OnlyOk,
-    account_bench,
-    open_account,
-)
+from tests.features.identity.account_bench import BenchOptions, OnlyOk, account_bench, open_account
 from tests.features.identity.test_sign_in import EMAIL, PASSWORD, account
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot

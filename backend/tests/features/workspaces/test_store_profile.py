@@ -7,6 +7,7 @@ from typing import cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.access.accounts import AccountKind, JobTitle
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -20,7 +21,6 @@ from gorbusha.features.workspaces.application.account_profiles import (
 from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.team import Team
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
-from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.infrastructure.organization_records import (

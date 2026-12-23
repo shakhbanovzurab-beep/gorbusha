@@ -33,13 +33,13 @@ from gorbusha.core.db.sql_writes import SqlWrites
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.action_items import ActionItems
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.markup_events import announce_markup
 from gorbusha.features.catalog.application.sql_query import catalog_writes
+from gorbusha.features.catalog.channels.agent_account import account_kind
 from gorbusha.features.catalog.channels.agent_rows_words import ROWS_WORDING
 from gorbusha.features.catalog.domain.markup import MarkupScope
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.workspaces.contracts import AccountKind
 
 log = structlog.stdlib.get_logger(__name__)
 TOOL: Final = "catalog.change_rows"
@@ -163,9 +163,8 @@ class _Rows:
         return ToolResult(outcome)
 
     async def _supplier(self, org: UUID) -> bool:
-        async with self._transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-            facts = await self._ports.get(ACCOUNT_READER).account(session, org)
-        return facts is not None and facts.kind is AccountKind.SUPPLIER
+        kind = await account_kind(self._transactions, self._ports, org)
+        return kind is AccountKind.SUPPLIER
 
 
 def rows_tool(

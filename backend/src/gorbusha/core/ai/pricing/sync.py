@@ -28,10 +28,10 @@ import structlog
 from sqlalchemy import func, insert, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
 from gorbusha.core.ai.calls import Provider
 from gorbusha.core.ai.pricing.records import ProviderPrice
 from gorbusha.core.ai.results import Unit
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope

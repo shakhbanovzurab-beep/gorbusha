@@ -1,7 +1,8 @@
 import { MessageSquare } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { CATEGORY_LABELS, money, placeLabel, shortDate, stockLabel } from "@/features/products/ui/format";
+import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
+import { money, placeLabel, shortDate, stockLabel } from "@/features/products/model/format";
 import { integer } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 

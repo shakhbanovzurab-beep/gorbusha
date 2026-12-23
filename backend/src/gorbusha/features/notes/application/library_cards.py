@@ -22,10 +22,7 @@ from gorbusha.features.notes.domain.meetings import MeetingSource, MeetingStatus
 from gorbusha.features.notes.domain.reading import NotesState, notes_state, shown_folder
 from gorbusha.features.notes.domain.runs import RunState
 from gorbusha.features.notes.domain.templates import SectionKind
-from gorbusha.features.notes.infrastructure.meeting_records import (
-    MeetingRecord,
-    ParticipantRecord,
-)
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord, ParticipantRecord
 from gorbusha.features.notes.infrastructure.notes_records import FindingRecord, NotesRecord
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
 

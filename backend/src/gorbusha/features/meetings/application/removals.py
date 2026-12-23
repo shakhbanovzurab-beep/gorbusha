@@ -20,9 +20,9 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.contracts import Principal as Person
 from gorbusha.features.meetings.application.room_reads import owned_room, room_of
-from gorbusha.features.meetings.application.video_server import VideoServer
 from gorbusha.features.meetings.domain.joining import may_remove
 from gorbusha.features.meetings.domain.principals import Principal, principal_of
+from gorbusha.features.meetings.domain.video_server import VideoServer
 from gorbusha.features.meetings.domain.wire import HAND
 from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
 from gorbusha.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord

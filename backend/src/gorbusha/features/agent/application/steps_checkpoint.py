@@ -124,10 +124,13 @@ async def save_round_checkpoint(
     recalled: RecalledState | None,
 ) -> None:
     """Write the round's rows and its checkpoint in one transaction."""
-    work = run.work
-    checkpoint = lambda: checkpoint_of(run, recalled=recalled)  # noqa: E731
     if not await save_round(
-        parts.transactions, run.payload, data, work, checkpoint, segment=segment
+        parts.transactions,
+        run.payload,
+        data,
+        run.work,
+        lambda: checkpoint_of(run, recalled=recalled),
+        segment=segment,
     ):
         raise RunOwnershipLostError
 

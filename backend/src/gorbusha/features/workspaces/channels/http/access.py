@@ -11,11 +11,11 @@ from typing import Annotated
 
 from fastapi import Depends, Header
 
+from gorbusha.core.access.accounts import Permission
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.workspaces.application.team import Team
 from gorbusha.features.workspaces.contracts import Viewer
-from gorbusha.features.workspaces.domain.accounts import Permission
 
 AccountDependency = Callable[..., Awaitable[Viewer]]
 

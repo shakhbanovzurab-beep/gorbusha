@@ -9,11 +9,8 @@ import sqlalchemy as sa
 
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.domain.imports import ParseResult
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogAlias,
-    MarketListing,
-    ProductOffer,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import CatalogAlias, ProductOffer
 from gorbusha.features.orders.application.drafts import AddLine
 from gorbusha.features.orders.infrastructure.records import OrderDraft
 from tests.features.catalog.test_import_writer import importer, row, seed_list

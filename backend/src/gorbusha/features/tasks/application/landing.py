@@ -12,6 +12,7 @@ next stays; realigning a card never acts on its stopwatch.
 
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
@@ -25,10 +26,7 @@ from gorbusha.features.tasks.domain.boards import BOARD_OPEN_CARDS_MAX
 from gorbusha.features.tasks.domain.clocks import starts_on_arrival
 from gorbusha.features.tasks.domain.placement import BoardColumn, first_column_of, spot_for
 from gorbusha.features.tasks.domain.tasks import TaskStatus
-from gorbusha.features.tasks.infrastructure.board_records import (
-    BoardRecord,
-    TaskPlacementRecord,
-)
+from gorbusha.features.tasks.infrastructure.board_records import BoardRecord, TaskPlacementRecord
 from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
 
 PLACED = TaskPlacementRecord
@@ -56,20 +54,27 @@ def waiting_for(viewer: UUID, account_id: UUID | None = None) -> ColumnElement[b
 type Sitting = Sequence[tuple[UUID, UUID, TaskStatus]]
 
 
-async def reconcile(  # noqa: PLR0913, PLR0917
+@dataclass(frozen=True, slots=True)
+class Landing:
+    """The board to set right: whether incoming work lands on it, what may be read, and when."""
+
+    board_id: UUID
+    incoming: bool
+    readable: ColumnElement[bool]
+    now: datetime
+    account_id: UUID | None = None
+
+
+async def reconcile(
     session: AsyncSession,
     viewer: UUID,
-    board: tuple[UUID, bool],
-    rules: tuple[ColumnElement[bool], datetime],
+    landing: Landing,
     known: tuple[Sequence[BoardColumn], Sitting] | None = None,
-    account_id: UUID | None = None,
 ) -> bool:
     """Align the board's cards with their statuses and land what waits on the incoming board;
-    whether anything moved. The caller holds the board's lock; `rules` is the readable
-    predicate and the moment; `known` the columns and the cards with their statuses when the
-    caller has just read them."""
-    board_id, incoming = board
-    readable, now = rules
+    whether anything moved. The caller holds the board's lock; `known` are the columns and the
+    cards with their statuses when the caller has just read them."""
+    board_id, readable, now = landing.board_id, landing.readable, landing.now
     columns, sitting = (
         known if known is not None else await _read(session, viewer, board_id, readable)
     )
@@ -79,10 +84,10 @@ async def reconcile(  # noqa: PLR0913, PLR0917
         if spot.to_top:
             tops[spot.column_id].append(task_id)
     landed: list[tuple[UUID, UUID]] = []
-    if incoming:
+    if landing.incoming:
         waiting = await session.execute(
             select(TaskRecord.id, TaskRecord.status)
-            .where(readable, waiting_for(viewer, account_id))
+            .where(readable, waiting_for(viewer, landing.account_id))
             .order_by(TaskRecord.created_at.desc(), TaskRecord.id)
             .limit(BOARD_OPEN_CARDS_MAX)
         )

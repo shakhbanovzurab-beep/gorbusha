@@ -32,7 +32,7 @@ def test_params_cannot_be_changed_after_the_error_is_raised() -> None:
     error = AppError("item_locked", HTTPStatus.CONFLICT, params={"item_id": 7})
 
     with pytest.raises(TypeError):
-        error.params["item_id"] = 8  # type: ignore[index]
+        error.params["item_id"] = 8  # type: ignore[index]  # запись в неизменяемое
 
 
 @pytest.mark.parametrize("code", ["Item_locked", "item-locked", "item.locked", "", "x" * 65])

@@ -22,11 +22,7 @@ from gorbusha.core.pagination.page import Page, PageParameters
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.notes.application.deletion import MeetingDeletion
-from gorbusha.features.notes.application.library import (
-    LibraryFilter,
-    MeetingChange,
-    MeetingLibrary,
-)
+from gorbusha.features.notes.application.library import LibraryFilter, MeetingChange, MeetingLibrary
 from gorbusha.features.notes.channels.http.meeting_models import (
     MeetingCardOut,
     MeetingChangeIn,

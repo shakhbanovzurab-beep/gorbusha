@@ -14,6 +14,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.payloads import TaskPayload
+from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.infrastructure.records import CatalogProduct
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
@@ -42,6 +43,11 @@ def account_ports() -> PortDirectory:
     ports = PortDirectory()
     ports.install([ACCOUNT_READER.bind(AccountDirectory())])
     return ports
+
+
+def catalog_outbox() -> EventOutbox:
+    """The outbox that knows the catalogue's events."""
+    return EventOutbox(EventTypes(CATALOG_EVENTS))
 
 
 def action_items() -> ActionItems:

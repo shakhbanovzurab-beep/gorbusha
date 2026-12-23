@@ -11,10 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing, MarkupOverride
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
-    MarketListing,
-    MarkupOverride,
     PriceList,
     ProductOffer,
     Vendor,

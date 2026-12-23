@@ -144,7 +144,9 @@ Decision records: [ADR 0076](../adr/0076-gorbusha-accounts-and-portal-roles.md),
   `POST /v1/account/ownership/transfer` resolve the active account by `X-Portal-Role` or the primary
   membership and enforce the `team` permission. The owner can hand the account to an active member; the previous
   owner becomes a head admin.
-- **G0.5c (invitations) is implemented in the working tree.** `POST/GET/DELETE /v1/account/team/invitations`
+- **G0.5c (invitations) was built and later taken out of the API** with self-registration of staff: its routes and
+  the accept page are gone, and the code still in `features/workspaces/` is listed as `UNWIRED` in
+  `backend/tests/architecture/test_reachable_modules.py` until the owner decides on it. As it was built: `POST/GET/DELETE /v1/account/team/invitations`
   create, list and revoke one-time invitations; `POST /v1/account/invitations/{token}/accept` accepts the
   invitation addressed to the signed-in person. The link is mailed through the `accounts.invitation` template in
   all 16 languages; the database keeps only its SHA-256. The cabinet's accept page `/app/invitations/{token}` is

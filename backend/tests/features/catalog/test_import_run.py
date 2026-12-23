@@ -15,12 +15,8 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import ObjectInfo, ObjectStorage, ObjectStream
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
-from gorbusha.features.catalog.infrastructure.records import (
-    MarketListing,
-    PriceList,
-    ProductOffer,
-    Vendor,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import PriceList, ProductOffer, Vendor
 from tests.features.catalog.intake_bench import code_reader
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot

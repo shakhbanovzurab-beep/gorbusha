@@ -10,13 +10,13 @@ import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdow
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { CatalogFilters, CatalogSort } from "@/features/prices/domain/catalog-view";
 
-import type { SavedView } from "../model/views-store";
+import { SORT_LABELS } from "../model/format";
+import type { SavedView } from "../model/views-api";
 import { ActiveFilters } from "./active-filters";
 import { CatalogFiltersPanel } from "./catalog-filters";
 import { CatalogViewsMenu } from "./catalog-views-menu";
 import type { ColumnKey } from "./columns";
 import { ColumnsMenu } from "./columns-menu";
-import { SORT_LABELS } from "./format";
 
 export type CatalogMode = "table" | "excel";
 

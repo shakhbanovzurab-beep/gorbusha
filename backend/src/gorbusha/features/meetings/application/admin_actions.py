@@ -30,10 +30,10 @@ from gorbusha.features.meetings.application.removals import (
     ban,
     disconnect,
 )
-from gorbusha.features.meetings.application.video_server import VideoServer
 from gorbusha.features.meetings.contracts import RoomNotFoundError
 from gorbusha.features.meetings.domain.principals import Principal, principal_of
 from gorbusha.features.meetings.domain.rooms import ClosedBy, RoomState
+from gorbusha.features.meetings.domain.video_server import VideoServer
 from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
 from gorbusha.features.meetings.infrastructure.room_records import BANNED_BY_ADMIN, RoomRecord
 

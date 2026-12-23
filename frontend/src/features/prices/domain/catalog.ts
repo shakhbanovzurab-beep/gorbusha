@@ -1,6 +1,4 @@
-import { categoryOf, type ProductCategory } from "./categories";
-import type { PriceList, PriceProduct, Supplier } from "./contracts";
-
+import type { ProductCategory } from "./categories";
 /** One supplier's offer inside the unified catalogue: the same product can come from several price lists. */
 export interface CatalogOffer {
   id: string;
@@ -39,75 +37,4 @@ export interface CatalogProduct {
   offers: CatalogOffer[];
   best: CatalogOffer;
   updatedAt: string;
-}
-
-/** Brand and name, case- and space-insensitive: how the same product from two suppliers is matched. */
-export function catalogKey(product: PriceProduct): string {
-  return `${product.brand}|${product.name.trim().toLocaleLowerCase().replace(/\s+/g, " ")}`;
-}
-
-export function buildCatalog(
-  lists: PriceList[],
-  products: Record<string, PriceProduct[]>,
-  suppliers: Supplier[],
-): CatalogProduct[] {
-  const supplierName = new Map(suppliers.map((supplier) => [supplier.id, supplier.name]));
-  const grouped = new Map<
-    string,
-    {
-      name: string;
-      brand: string;
-      category: ProductCategory;
-      countryPreferences: Record<string, string | null>;
-      offers: CatalogOffer[];
-      updatedAt: string;
-    }
-  >();
-
-  for (const list of lists) {
-    for (const product of products[list.id] ?? []) {
-      const key = catalogKey(product);
-      let item = grouped.get(key);
-      if (!item) {
-        item = {
-          name: product.name,
-          brand: product.brand,
-          category: categoryOf(product),
-          countryPreferences: {},
-          offers: [],
-          updatedAt: list.uploaded_at,
-        };
-        grouped.set(key, item);
-      }
-      for (const offer of product.offers) {
-        item.offers.push({
-          id: `${list.id}:${offer.id}`,
-          priceListId: list.id,
-          supplierId: list.supplier_id,
-          supplierName: supplierName.get(list.supplier_id) ?? "",
-          country: offer.place?.kind === "country" ? offer.place.code : null,
-          categoryEmoji: offer.place?.kind === "category" ? offer.place.emoji : null,
-          price: offer.price,
-          stock: offer.stock,
-          sku: offer.sku,
-          uploadedAt: list.uploaded_at,
-        });
-      }
-      if (list.uploaded_at > item.updatedAt) item.updatedAt = list.uploaded_at;
-    }
-  }
-
-  return [...grouped.entries()]
-    .filter(([, item]) => item.offers.length > 0)
-    .map(([key, item]) => {
-      item.offers.sort((left, right) => left.price - right.price);
-      return { key, ...item, best: item.offers[0] };
-    })
-    .sort((left, right) => left.name.localeCompare(right.name));
-}
-
-/** Stock across every offer; null when no supplier reported a quantity. */
-export function stockOf(product: CatalogProduct): number | null {
-  const known = product.offers.filter((offer) => offer.stock !== null);
-  return known.length === 0 ? null : known.reduce((sum, offer) => sum + (offer.stock ?? 0), 0);
 }

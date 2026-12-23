@@ -4,7 +4,7 @@ import uuid
 
 import pytest
 
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from tests.features.agent.action_bench import ActionBench
 from tests.features.agent.tool_doubles import ProbeTools, calling, saying
 from tests.features.agent.turn_bench import stream_of

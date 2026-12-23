@@ -19,7 +19,7 @@ from typing import Final
 
 from gorbusha.core.ai.admission import Admission
 from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute
-from gorbusha.core.ai.errors import AiCallError, AiFailure, PaidCallError
+from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.recording import CallRecorder
 from gorbusha.core.ai.resilience.breakers import Gate
 from gorbusha.core.ai.resilience.operations import (
@@ -33,7 +33,7 @@ from gorbusha.core.ai.resilience.operations import (
     replay,
     standard_of,
 )
-from gorbusha.core.ai.results import ChatDelta
+from gorbusha.core.ai.results import ChatDelta, PaidCallError
 from gorbusha.core.ai.spend.guard import SpendGuard
 from gorbusha.core.ai.telemetry import INTERRUPTED, OK, CallTelemetry, CallWatch
 

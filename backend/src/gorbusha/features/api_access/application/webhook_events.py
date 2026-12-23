@@ -23,11 +23,7 @@ from gorbusha.features.api_access.infrastructure.records import (
     WebhookDeliveryRecord,
     WebhookEndpointRecord,
 )
-from gorbusha.features.catalog.contracts.events import (
-    PriceChanged,
-    PriceListUpdated,
-    StockChanged,
-)
+from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated, StockChanged
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.events import OrderCreated, OrderStatusChanged
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS

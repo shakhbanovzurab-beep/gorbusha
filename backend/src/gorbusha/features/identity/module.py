@@ -42,7 +42,9 @@ from gorbusha.features.identity.contracts import (
     CONSENT_READER,
     IDENTITY_EVENTS,
 )
+from gorbusha.features.identity.contracts.account_opening import ACCOUNT_OPENER
 from gorbusha.features.identity.contracts.avatars import AVATAR_URLS
+from gorbusha.features.identity.contracts.person_accounts import PERSON_ACCOUNTS
 from gorbusha.features.identity.deletion_wiring import deletion_parts
 from gorbusha.features.identity.domain.export import EXPORT_PREFIX
 from gorbusha.features.identity.export_wiring import export_parts
@@ -61,7 +63,6 @@ from gorbusha.features.identity.infrastructure.session_records import SESSION_MO
 from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
 from gorbusha.features.identity.objectives import IDENTITY_MONITORS, SIGN_IN_OBJECTIVES
 from gorbusha.features.identity.settings import IdentitySettings, identity_secrets_safe
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, REGISTRATION_ACCOUNTS
 
 # Что identity хранит о человеке и что с этим делает стирание (§14 п. 7, ADR 0045 п. 7).
 IDENTITY_ACCOUNT_DATA: Final = AccountDataSpec(
@@ -221,5 +222,5 @@ IDENTITY: Final = FeatureModule(
     agent_tools=(*ACCOUNT_TOOLS, *ADMIN_PEOPLE_TOOLS),
     objectives=SIGN_IN_OBJECTIVES,
     monitors=IDENTITY_MONITORS,
-    requires=(ACCOUNT_READER, REGISTRATION_ACCOUNTS),
+    requires=(ACCOUNT_OPENER, PERSON_ACCOUNTS),
 )

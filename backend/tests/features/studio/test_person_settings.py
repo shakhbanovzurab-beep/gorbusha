@@ -9,8 +9,8 @@ import httpx
 from gorbusha.core.events.subscriptions import ReceivedEvent
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.agent.channels.skill_removal import skill_removal
 from gorbusha.features.agent.contracts.events import SkillRemoved
-from gorbusha.features.studio.channels.subscriptions import skill_removed
 from gorbusha.features.studio.domain.roles import Tier
 from tests.features.billing.people_bench import bearer
 from tests.features.studio.catalogue_bench import entry, openrouter_list
@@ -156,7 +156,7 @@ async def test_an_uninstalled_skill_leaves_every_prompt_in_one_delivery(
     for _ in range(2):
         async with person_bench.db.transactions.begin(scope) as session:
             received = ReceivedEvent(event, new_id(), 1, datetime.now(UTC), scope)
-            await skill_removed(session, received)
+            await skill_removal(person_bench.ports).handle(session, received)
     prompts = (await person_bench.http.get("/v1/studio/prompts", headers=bearer(person))).json()
 
     assert [prompt["skill_ids"] for prompt in prompts["prompts"]] == [[str(kept)], [str(kept)]]

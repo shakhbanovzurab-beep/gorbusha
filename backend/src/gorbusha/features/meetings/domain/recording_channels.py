@@ -6,7 +6,7 @@ recording numbers the people behind the channels by their first channel and give
 channel of one person the same speaker number.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Final
@@ -52,6 +52,16 @@ class Channel:
     def ready(self) -> bool:
         """The file is written and may be transcribed."""
         return self.state is ChannelState.READY and self.duration_seconds > 0
+
+    def failed(self) -> Channel:
+        """The channel marked failed, keeping whatever its egress wrote before it stopped."""
+        return replace(self, state=ChannelState.FAILED)
+
+    def elapsed_seconds(self, now: datetime) -> int:
+        """How long the channel ran, when the SFU's report does not say."""
+        if self.started_at is None:
+            return 0
+        return max(0, int((now - self.started_at).total_seconds()))
 
     def as_json(self) -> dict[str, Any]:
         """The channel as JSONB keeps it."""
@@ -107,18 +117,4 @@ def numbered(channels: list[Channel]) -> list[Channel]:
     for channel in sorted(channels, key=lambda item: item.started_at or latest):
         if channel.identity not in order:
             order[channel.identity] = len(order)
-    return [
-        Channel(
-            track_sid=channel.track_sid,
-            identity=channel.identity,
-            name=channel.name,
-            key=channel.key,
-            state=channel.state,
-            egress_id=channel.egress_id,
-            started_at=channel.started_at,
-            duration_seconds=channel.duration_seconds,
-            size_bytes=channel.size_bytes,
-            speaker=order.get(channel.identity, 0),
-        )
-        for channel in channels
-    ]
+    return [replace(channel, speaker=order.get(channel.identity, 0)) for channel in channels]

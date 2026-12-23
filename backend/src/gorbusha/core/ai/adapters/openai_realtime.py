@@ -25,7 +25,6 @@ import structlog
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus, WebSocketException
 
-from gorbusha.core.ai.adapters.http_calls import failure_of
 from gorbusha.core.ai.calls import ModelRef
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import LiveTranscriptionSetup
@@ -39,6 +38,7 @@ from gorbusha.core.ai.results import (
     Unit,
     Usage,
 )
+from gorbusha.core.ai.transport.http_calls import failure_of
 
 OPENAI_REALTIME: Final = "wss://api.openai.com/v1/realtime?intent=transcription"
 INPUT_RATE: Final = 24_000

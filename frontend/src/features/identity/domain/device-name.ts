@@ -1,3 +1,8 @@
+import type { components } from "@/lib/api/generated/schema";
+
+/** Устройство, на котором открыт аккаунт. */
+export type Device = components["schemas"]["DeviceView"];
+
 /**
  * Понятное название устройства из строки клиента, которую сервер хранит как подпись сессии: «Chrome · macOS»,
  * «Gorbusha · Windows». Названия браузеров и систем — собственные имена, они не переводятся. Неузнанная строка —

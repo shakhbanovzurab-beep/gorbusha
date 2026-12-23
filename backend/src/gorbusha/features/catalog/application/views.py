@@ -12,7 +12,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.catalog.infrastructure.records import CatalogView
+from gorbusha.features.catalog.infrastructure.work_records import CatalogView
 
 
 @dataclass(frozen=True, slots=True)

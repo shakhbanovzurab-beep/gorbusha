@@ -36,11 +36,8 @@ from gorbusha.features.catalog.domain.markup import (
     resolve_markup,
 )
 from gorbusha.features.catalog.domain.places import OfferPlace, PlaceCategory, PlaceKind
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
-    MarketListing,
-    ProductOffer,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct, ProductOffer
 
 # Оператор PostgreSQL принимает не больше 65 535 параметров, а у строки листинга их 13.
 WRITE_BATCH: Final = 1000
@@ -104,10 +101,10 @@ async def recompute_listings(
     session: AsyncSession,
     org_id: UUID,
     product_ids: set[UUID],
+    outbox: EventOutbox,
     now: datetime | None = None,
-    outbox: EventOutbox | None = None,
 ) -> None:
-    """Rebuild the listings of these products in the caller's transaction."""
+    """Rebuild the listings of these products and announce every price that moved."""
     if not product_ids:
         return
     await lock_catalogue(session, org_id)
@@ -156,8 +153,7 @@ async def recompute_listings(
     )
     await _write_listings(session, listings)
     await withdraw_listings(session, org_id, without, moment)
-    if outbox is not None:
-        await outbox.add_all(session, _price_changes(org_id, listings, existing))
+    await outbox.add_all(session, _price_changes(org_id, listings, existing))
 
 
 def _price_changes(

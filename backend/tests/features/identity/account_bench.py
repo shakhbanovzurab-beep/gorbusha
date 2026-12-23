@@ -11,7 +11,9 @@ from fastapi import FastAPI
 from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.access.accounts import AccountKind
 from gorbusha.core.cache.metrics import CacheMetrics
 from gorbusha.core.cache.redis_cache import RedisCache
 from gorbusha.core.config.sections import WebSettings
@@ -48,6 +50,13 @@ from gorbusha.features.identity.channels.http.me import build_me_router
 from gorbusha.features.identity.channels.http.passwords import build_password_router
 from gorbusha.features.identity.channels.http.sessions import SessionRoutes, build_session_router
 from gorbusha.features.identity.contracts import ADMIN_GATE, AUTHENTICATOR, IDENTITY_EVENTS
+from gorbusha.features.identity.contracts.account_opening import (
+    ACCOUNT_OPENER,
+    AccountDraft,
+    CreatedAccount,
+    MailboxOutcome,
+)
+from gorbusha.features.identity.contracts.person_accounts import PERSON_ACCOUNTS
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
 from gorbusha.features.identity.infrastructure.captcha import Captcha, CaptchaAction, CaptchaOff
 from gorbusha.features.identity.infrastructure.consents import ConsentJournal
@@ -55,18 +64,9 @@ from gorbusha.features.identity.infrastructure.desktop_codes import DesktopCodes
 from gorbusha.features.identity.infrastructure.directory import Directory
 from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 from gorbusha.features.identity.infrastructure.token_codec import TokenCodec
-from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER, MailboxProvisioner
-from gorbusha.features.workspaces.application.registration_accounts import (
-    RegistrationAccountsService,
-)
-from gorbusha.features.workspaces.contracts import (
-    ACCOUNT_READER,
-    REGISTRATION_ACCOUNTS,
-    AccountKind,
-    CompanyDetails,
-    CreatedAccount,
-)
+from gorbusha.features.workspaces.application.account_opening import OwnedAccounts
 from gorbusha.features.workspaces.contracts.events import MemberJoined, WorkspaceCreated
+from gorbusha.features.workspaces.contracts.mailboxes import MAILBOX_PROVISIONER, MailboxProvisioner
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.email.bench import mail_bench
@@ -99,33 +99,25 @@ class AccountBench:
     erasures: list[UUID]
 
 
-class NoopRegistrationAccounts:
-    """Accounts without workspaces tables; identity's tests only need the port."""
+class NoAccounts:
+    """Accounts without workspaces tables; most of identity's tests only need the port."""
 
-    async def create(  # noqa: PLR0913, PLR0917 — the port's signature
-        self,
-        session: object,
-        user_id: UUID,
-        account_id: UUID,
-        kind: AccountKind,
-        company: CompanyDetails,
-        status: str = "pending",
-    ) -> CreatedAccount:
-        del session, user_id, kind, company, status
-        return CreatedAccount(account_id, "company")
+    async def vet_mailbox(self, name: str) -> str | None:
+        """Every name is free."""
+        del name
+        return None
+
+    async def create(self, session: AsyncSession, draft: AccountDraft) -> CreatedAccount:
+        """Name the account without writing it."""
+        del session
+        return CreatedAccount(draft.account_id, "company")
 
     async def provision(
-        self,
-        account: CreatedAccount,
-        user_id: UUID,
-        name: str,
-        kind: AccountKind,
-        mailbox: str | None = None,
-    ) -> None:
-        del account, user_id, name, kind, mailbox
-
-    async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
-        del user_id, account_id, plan_id
+        self, account: CreatedAccount, draft: AccountDraft, mailbox: str | None = None
+    ) -> MailboxOutcome | None:
+        """The bench has no mail."""
+        del account, draft, mailbox
+        return None
 
 
 class OnlyOk:
@@ -197,16 +189,14 @@ async def account_bench(
     erasures: list[UUID] = []
     admin = await admin_access(valkey, hasher, (limiter, captcha or CaptchaOff()))
     accounts = (
-        RegistrationAccountsService(transactions, outbox, WorkspaceAuditLog(), ports)
-        if chosen.create_account
-        else NoopRegistrationAccounts()
+        OwnedAccounts(outbox, WorkspaceAuditLog(), ports) if chosen.create_account else NoAccounts()
     )
     ports.install(
         [
             AUTHENTICATOR.bind(TokenAuthenticator(codec, markers)),
             ADMIN_GATE.bind(admin),
-            ACCOUNT_READER.bind(AccountDirectory()),
-            REGISTRATION_ACCOUNTS.bind(accounts),
+            PERSON_ACCOUNTS.bind(AccountDirectory()),
+            ACCOUNT_OPENER.bind(accounts),
             *([MAILBOX_PROVISIONER.bind(chosen.mailboxes)] if chosen.mailboxes else []),
         ]
     )

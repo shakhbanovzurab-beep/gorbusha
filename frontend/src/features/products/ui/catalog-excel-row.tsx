@@ -5,9 +5,9 @@ import { catalogCategoryCode, productCategoryOf } from "@/features/prices/domain
 import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
 
 import { updateCatalogOffer, updateCatalogProduct } from "../model/catalog-api";
+import { shortDate } from "../model/format";
 import { CountryCodeCell, EditableNumber, EditableText, SaveMark } from "./catalog-excel-cells";
 import { CELL } from "./catalog-excel-styles";
-import { shortDate } from "./format";
 
 export interface ExcelLine {
   row: CatalogRow;

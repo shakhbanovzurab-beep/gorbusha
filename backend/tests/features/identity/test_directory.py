@@ -21,10 +21,7 @@ from gorbusha.features.identity.infrastructure.directory import (
     Directory,
     DirectoryRecord,
 )
-from gorbusha.features.identity.infrastructure.records import (
-    DirectoryEntry,
-    User,
-)
+from gorbusha.features.identity.infrastructure.records import DirectoryEntry, User
 from tests.features.identity.account_bench import DirectoryUnreachable
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess

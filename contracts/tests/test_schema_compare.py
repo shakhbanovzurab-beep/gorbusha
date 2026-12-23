@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from gorbusha_contracts.jsonvalue import Json, JsonObject
+from gorbusha_contracts.jsonvalue import ContractInputError, Json, JsonObject
 from gorbusha_contracts.schema_compare import DocumentPair
 from gorbusha_contracts.schema_rules import Direction
 from gorbusha_contracts.schema_shape import SchemaDocument
@@ -163,8 +163,6 @@ def test_untyped_draft_response_is_not_compared_and_untyped_candidate_is_risky()
 
 
 def test_unknown_reference_is_an_input_error() -> None:
-    from gorbusha_contracts.jsonvalue import ContractInputError  # noqa: PLC0415
-
     with pytest.raises(ContractInputError, match="unresolvable reference"):
         rules({"$ref": "#/components/schemas/Missing"}, STRING, RESPONSE)
 

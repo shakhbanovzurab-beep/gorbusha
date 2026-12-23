@@ -23,12 +23,9 @@ from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatResult
 from gorbusha.core.i18n.locales import LOCALE_BY_CODE
 from gorbusha.core.kernel.ids import new_id
-from gorbusha.features.agent.application.eval_world import (
-    MEETING_STARTED,
-    PERSON_NAME,
-    TIME_ZONE,
-)
-from gorbusha.features.agent.application.run_context import text_message
+from gorbusha.features.agent.application.eval_records import MEETING_STARTED
+from gorbusha.features.agent.application.eval_world import PERSON_NAME, TIME_ZONE
+from gorbusha.features.agent.application.plain_messages import text_message
 from gorbusha.features.agent.domain.eval_cases import EvalScenario
 from gorbusha.features.agent.domain.eval_checks import Observed
 from gorbusha.features.agent.domain.eval_report import JudgeGrade

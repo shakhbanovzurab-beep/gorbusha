@@ -24,6 +24,7 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 
 from gorbusha.core.account_data.handlers import AccountDataHandler, AccountRef
+from gorbusha.core.agent_tools.bindings import AgentTool
 from gorbusha.core.agent_tools.catalog import AgentToolCatalog
 from gorbusha.core.agent_tools.spec import ToolSpec
 from gorbusha.core.ai.calls import ModelRoute
@@ -46,9 +47,10 @@ from gorbusha.features.agent.application.eval_studio import StudioWords
 from gorbusha.features.agent.application.eval_world import world_bindings
 from gorbusha.features.agent.application.fleet_presence import present_in_fleet
 from gorbusha.features.agent.application.model_stream import DEFAULT_PACE, Pace
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.application.run_attachments import AttachmentReader
-from gorbusha.features.agent.application.run_context import ContextBuilder, text_of
+from gorbusha.features.agent.application.run_context import ContextBuilder
 from gorbusha.features.agent.application.run_engine import RunEngine
 from gorbusha.features.agent.application.run_engine_parts import EngineParts, ModelStreams
 from gorbusha.features.agent.application.run_progress import RunProgressStore
@@ -58,12 +60,12 @@ from gorbusha.features.agent.application.run_telemetry import RunTelemetry, Turn
 from gorbusha.features.agent.application.surface_digest import Subject, SubjectKind
 from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.tool_offer import TurnRouting
+from gorbusha.features.agent.application.tool_parts import ToolParts
 from gorbusha.features.agent.application.tool_registry import ToolRegistry
-from gorbusha.features.agent.application.tool_round import ToolParts
 from gorbusha.features.agent.application.turn_commit import TurnParts
-from gorbusha.features.agent.application.turn_start import Page, TurnRequest, TurnStarter
+from gorbusha.features.agent.application.turn_request import Page, TurnRequest
+from gorbusha.features.agent.application.turn_start import TurnStarter
 from gorbusha.features.agent.application.turn_task import TurnPayload
-from gorbusha.features.agent.channels.agent_tools import core_tools
 from gorbusha.features.agent.domain.budgets import Segment
 from gorbusha.features.agent.domain.determinism import TEMPERATURE
 from gorbusha.features.agent.domain.endings import Ending
@@ -88,8 +90,8 @@ class EvalDataError(ValueError):
 @dataclass(frozen=True, slots=True)
 class EvalServices:
     """What the evaluation runs on: the database, the bucket, Valkey, effect keys, the outbox,
-    the slices' tools, the erasure handlers that take the made-up people away again, and the
-    run's Studio words."""
+    the slices' tools and Leo's own, the erasure handlers that take the made-up people away
+    again, and the run's Studio words."""
 
     transactions: Transactions
     objects: ObjectStorage
@@ -99,6 +101,8 @@ class EvalServices:
     outbox: EventOutbox
     erasers: tuple[AccountDataHandler, ...]
     specs: tuple[ToolSpec[Any, Any], ...]
+    # Собственные инструменты Leo, как их собирает воркер: канал агента выше этого слоя.
+    core_tools: Callable[[ResultPages], tuple[AgentTool, ...]]
     pace: Pace = DEFAULT_PACE
     studio: StudioWords = field(default_factory=StudioWords)
     # Вызовов инструментов разом: ниже пула соединений процесса, как у воркера.
@@ -156,7 +160,7 @@ class EvalRunner:
         transactions, valkey = services.transactions, services.valkey
         pages = ResultPages(transactions, ports)
         catalog = AgentToolCatalog()
-        catalog.install([*core_tools(pages), *EvalTools(self._stage).bind(services.specs)])
+        catalog.install([*services.core_tools(pages), *EvalTools(self._stage).bind(services.specs)])
         self._tools = {
             tool.spec.name: tool for name in catalog.toolsets() for tool in catalog.toolset(name)
         }

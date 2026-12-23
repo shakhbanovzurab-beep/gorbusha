@@ -24,6 +24,7 @@ from gorbusha.features.agent.application.account_data import AgentAccountData
 from gorbusha.features.agent.application.eval_model import SCRIPTED_ROUTE
 from gorbusha.features.agent.application.eval_runner import EvalRunner, EvalServices
 from gorbusha.features.agent.application.eval_stage import answered_specs
+from gorbusha.features.agent.channels.agent_tools import core_tools
 from gorbusha.features.agent.module import AGENT
 from tests.harness.database_access import DatabaseAccess
 from tests.support.unused_objects import UNUSED_OBJECTS
@@ -46,6 +47,7 @@ def eval_services(db: DatabaseAccess, valkey: Redis) -> EvalServices:
         outbox=EventOutbox(EventTypes([*AGENT.events])),
         erasers=(AgentAccountData(db.transactions, valkey), CoreAccountData(db.transactions)),
         specs=slice_specs(),
+        core_tools=core_tools,
     )
 
 

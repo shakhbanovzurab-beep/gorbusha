@@ -13,7 +13,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.api_access.channels.http.access import ApiAccess
+from gorbusha.features.api_access.application.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import WebhookEvent
 from gorbusha.features.api_access.infrastructure.records import (
     WebhookDeliveryRecord,

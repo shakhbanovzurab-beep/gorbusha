@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
-from gorbusha.features.meetings.application.sfu_metrics import LoadSample
-from gorbusha.features.meetings.application.video_server import SfuTrack
+from gorbusha.features.meetings.domain.sfu_metrics import LoadSample
+from gorbusha.features.meetings.domain.video_server import SfuTrack
 
 
 class LiveKitHealth(StrEnum):

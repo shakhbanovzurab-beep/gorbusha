@@ -2,8 +2,9 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
 from uuid import UUID
+
+from gorbusha.features.support.domain.tickets import Author, MessageKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,9 +22,9 @@ class MessageFacts:
     """One message or internal note in a ticket thread."""
 
     id: UUID
-    author: Literal["you", "support", "system"]
+    author: Author
     author_name: str | None
-    kind: Literal["reply", "note"]
+    kind: MessageKind
     event: str | None
     body: str
     attachments: tuple[AttachmentFacts, ...]

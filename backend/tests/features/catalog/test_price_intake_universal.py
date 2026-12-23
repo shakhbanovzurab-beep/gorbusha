@@ -4,20 +4,16 @@ from datetime import date
 from decimal import Decimal
 
 from gorbusha.core.documents.extraction import DocumentReader
-from gorbusha.features.catalog.application.price_intake.contracts import (
+from gorbusha.features.catalog.application.price_intake.pipeline import PriceIntakePipeline
+from gorbusha.features.catalog.domain.price_intake.blocks import BlockContext, parse_blocks
+from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType, SheetKind
+from gorbusha.features.catalog.domain.price_intake.headers import PriceColumn
+from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
+from gorbusha.features.catalog.domain.price_intake.ports import (
     MappingOutcome,
     SupplierContext,
     TextOutcome,
 )
-from gorbusha.features.catalog.application.price_intake.pipeline import PriceIntakePipeline
-from gorbusha.features.catalog.domain.price_intake.blocks import BlockContext, parse_blocks
-from gorbusha.features.catalog.domain.price_intake.enums import (
-    Availability,
-    PriceType,
-    SheetKind,
-)
-from gorbusha.features.catalog.domain.price_intake.headers import PriceColumn
-from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
 from gorbusha.features.catalog.domain.price_intake.routing import classify_sheet
 from gorbusha.features.catalog.domain.price_intake.sheet_plan import SheetPlan
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData

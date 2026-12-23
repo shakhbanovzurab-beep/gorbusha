@@ -15,10 +15,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.messaging.application import message_store as store
 from gorbusha.features.messaging.application.attachment_releases import MessageAttachmentReleases
-from gorbusha.features.messaging.application.conversation_facts import (
-    find_conversation,
-    parties_of,
-)
+from gorbusha.features.messaging.application.conversation_facts import find_conversation, parties_of
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.message_removals import kept_by
 from gorbusha.features.messaging.application.parts import MessagingParts

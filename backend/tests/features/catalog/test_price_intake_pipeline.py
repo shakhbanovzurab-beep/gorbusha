@@ -10,19 +10,16 @@ import pytest
 
 from gorbusha.core.cache.port import CacheKey
 from gorbusha.core.documents.extraction import DocumentReader
-from gorbusha.features.catalog.application.price_intake.contracts import (
-    MappingOutcome,
-    SupplierContext,
-    TextOutcome,
-)
-from gorbusha.features.catalog.application.price_intake.pipeline import (
-    PriceIntakePipeline,
-    year_of,
-)
+from gorbusha.features.catalog.application.price_intake.pipeline import PriceIntakePipeline, year_of
 from gorbusha.features.catalog.domain.price_intake.columns import ColumnPlan, heuristic_plan
 from gorbusha.features.catalog.domain.price_intake.fingerprint import structure_fingerprint
 from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
 from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow
+from gorbusha.features.catalog.domain.price_intake.ports import (
+    MappingOutcome,
+    SupplierContext,
+    TextOutcome,
+)
 from gorbusha.features.catalog.domain.price_intake.sheet_plan import SheetPlan
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData
 from gorbusha.features.catalog.infrastructure.price_intake.cache import IntakeCache

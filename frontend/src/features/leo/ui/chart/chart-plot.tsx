@@ -1,7 +1,5 @@
 "use client";
 
-// Модуль грузится только лениво (lazyComponent в leo-artifacts): recharts — в отдельном чанке.
-// react-doctor-disable-next-line react-doctor/prefer-dynamic-import
 import type { ReactNode } from "react";
 
 import type { ChartSpec, ChartType } from "../../domain/artifacts";

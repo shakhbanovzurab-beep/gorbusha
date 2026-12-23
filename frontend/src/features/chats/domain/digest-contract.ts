@@ -55,9 +55,6 @@ export type DigestSection = "decisions" | "questions" | "promises";
 /** Адрес дайджеста: артефакт `chat_digest` в ответе Leo несёт ровно это. */
 export type DigestRef = { workspaceId: string; chatId: string; digestId: string };
 
-/** «Сделать задачей»: пункты дайджеста в одну карточку одобрения `tasks.create` (CF-D5). */
-export type TaskProposalsCreate = { item_ids: string[] };
-
 export const DIGEST_ITEMS_PER_PROPOSAL = 20;
 export const DIGEST_MESSAGES_READ_MAX = 5_000;
 

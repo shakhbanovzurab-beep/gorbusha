@@ -18,18 +18,15 @@ from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.application.catalog_reads import CatalogDetailFacts, CatalogReads
+from gorbusha.features.catalog.application.catalog_facts import CatalogDetailFacts
+from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.market_reads import MarketDetailFacts, MarketReads
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.catalog.channels.agent_account import Strict, account_kind
+from gorbusha.features.workspaces.contracts import AccountKind
 
 TOOLSET: Final = "catalog"
 BUDGET: Final = 4_000
-
-
-class Strict(BaseModel):
-    model_config = {"extra": "forbid"}
 
 
 class ProductArgs(Strict):
@@ -102,12 +99,6 @@ PRODUCT: Final = ToolSpec(
     result_budget=BUDGET,
     timeout=timedelta(seconds=5),
 )
-
-
-async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
-    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-        facts = await ports.get(ACCOUNT_READER).account(session, org)
-    return None if facts is None else facts.kind
 
 
 def _own_detail(found: CatalogDetailFacts) -> ProductDetail:
@@ -188,7 +179,7 @@ def product_tool(
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, org)
+        kind = await account_kind(transactions, ports, org)
         try:
             if kind is AccountKind.SUPPLIER and arguments.key:
                 return ToolResult(_own_detail(await own_reads.product(org, arguments.key)))

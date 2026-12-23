@@ -1,15 +1,12 @@
 """Invoice links: a snapshot opens by its token for three days, then it is gone."""
 
 import uuid
-from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
-import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.features.invoices.application.links import InvoiceLinkStore
@@ -19,12 +16,7 @@ from gorbusha.features.invoices.domain.links import LINK_LIFETIME, clean_filenam
 from tests.core.storage.adapters import slot_storage
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.harness.connections import fetch_value
-from tests.harness.database_access import (
-    DatabaseAccess,
-    ProcessShape,
-    open_database_access,
-    slot_url,
-)
+from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 from tests.harness.shared_services import SlotBucket
 
@@ -34,16 +26,6 @@ EXPIRE = (
     "UPDATE invoice_links SET created_at = now() - interval '4 days',"
     " expires_at = now() - interval '1 day'"
 )
-
-
-@pytest_asyncio.fixture
-async def workers(run_slot: RunSlot) -> AsyncIterator[DatabaseAccess]:
-    """A worker's database access: the sweep runs there."""
-    async with open_database_access(
-        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
-    ) as access:
-        await access.gate.verify_at_start()
-        yield access
 
 
 def invoice(org: uuid.UUID, user: uuid.UUID) -> SharedInvoice:

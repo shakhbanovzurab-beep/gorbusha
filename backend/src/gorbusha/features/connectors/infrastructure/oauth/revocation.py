@@ -11,8 +11,8 @@ import httpx
 from pydantic import SecretStr
 
 from gorbusha.features.connectors.domain.descriptors import ProviderDescriptor
+from gorbusha.features.connectors.infrastructure.oauth.errors import RevocationFailedError
 from gorbusha.features.connectors.infrastructure.oauth.tokens import ClientCredentials, form_of
-from gorbusha.features.connectors.infrastructure.providers.base import RevocationFailedError
 
 HTTP_OK: Final = range(200, 300)
 # Токен, которого провайдер уже не знает, — отозван (RFC 7009 §2.2).

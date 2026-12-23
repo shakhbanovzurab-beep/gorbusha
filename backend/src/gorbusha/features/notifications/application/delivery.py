@@ -11,16 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.crypto.key_ring import UndecryptableCiphertextError
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.notifications.application.delivery_models import (
-    ClaimedDelivery,
-    PreparedAttempt,
-    PushGateway,
-    options_of,
-)
-from gorbusha.features.notifications.application.delivery_rules import (
-    outcome_label,
-    values_for,
-)
+from gorbusha.features.notifications.application.delivery_rules import outcome_label, values_for
 from gorbusha.features.notifications.domain.categories import NotificationCategory
 from gorbusha.features.notifications.domain.delivery import (
     SENDING_LEASE,
@@ -30,6 +21,12 @@ from gorbusha.features.notifications.domain.delivery import (
 )
 from gorbusha.features.notifications.domain.errors import NotificationRuleError
 from gorbusha.features.notifications.domain.message import NotificationMessage
+from gorbusha.features.notifications.infrastructure.delivery_models import (
+    ClaimedDelivery,
+    PreparedAttempt,
+    PushGateway,
+    options_of,
+)
 from gorbusha.features.notifications.infrastructure.metrics import NotificationMetrics
 from gorbusha.features.notifications.infrastructure.records import (
     PushDeliveryRecord,

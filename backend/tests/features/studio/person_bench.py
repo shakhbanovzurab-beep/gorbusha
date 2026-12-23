@@ -15,7 +15,6 @@ from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.installed_skills import InstalledSkills
-from gorbusha.features.agent.contracts import SKILL_READER
 from gorbusha.features.agent.infrastructure.person_records import AgentSkillRecord
 from gorbusha.features.billing.contracts import (
     ENTITLEMENTS,
@@ -29,7 +28,9 @@ from gorbusha.features.billing.contracts import (
 from gorbusha.features.identity.contracts import AUTHENTICATOR
 from gorbusha.features.studio.application.person_prompts import PersonPrompts
 from gorbusha.features.studio.application.person_settings import PersonSettings
+from gorbusha.features.studio.application.prompt_skills import PersonPromptSkills
 from gorbusha.features.studio.channels.http.studio_routes import build_studio_router
+from gorbusha.features.studio.contracts.skills import PROMPT_SKILLS, SKILL_READER
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest, bearer
 from tests.features.studio.catalogue_bench import CatalogueBench, catalogue_bench
@@ -66,6 +67,7 @@ class PersonBench:
     catalogue: CatalogueBench
     plans: Plans
     db: DatabaseAccess
+    ports: PortDirectory
 
     async def install(self, person: Person, name: str, body: str = "Do it well.") -> UUID:
         """A skill the person installed, as agent keeps it."""
@@ -103,6 +105,7 @@ async def person_bench(db: DatabaseAccess) -> AsyncIterator[PersonBench]:
         [
             AUTHENTICATOR.bind(BearerOfTheTest()),
             SKILL_READER.bind(InstalledSkills()),
+            PROMPT_SKILLS.bind(PersonPromptSkills()),
             ENTITLEMENTS.bind(plans),
         ]
     )
@@ -112,4 +115,4 @@ async def person_bench(db: DatabaseAccess) -> AsyncIterator[PersonBench]:
     )
     app = build_probe_app(extra=(build_studio_router(services, ports),)).app
     async with client_of(app) as http:
-        yield PersonBench(http, catalogue, plans, db)
+        yield PersonBench(http, catalogue, plans, db, ports)

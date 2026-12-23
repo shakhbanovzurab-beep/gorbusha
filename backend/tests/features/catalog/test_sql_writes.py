@@ -30,12 +30,12 @@ async def test_writes_are_allowed_but_schema_changes_are_refused(
 
     inserted = await runner.run(
         org,
-        f"INSERT INTO vendors (id, org_id, name, normalized_name) "  # noqa: S608  # nosec B608
+        f"INSERT INTO vendors (id, org_id, name, normalized_name) "  # noqa: S608  # nosec B608 — id фикстуры
         f"VALUES ('{vendor}', '{org}', 'Writable', 'writable')",
     )
     updated = await runner.run(
         org,
-        f"UPDATE vendors SET name = 'Writable 2', normalized_name = 'writable 2' "  # noqa: S608  # nosec B608
+        f"UPDATE vendors SET name = 'Writable 2', normalized_name = 'writable 2' "  # noqa: S608  # nosec B608 — id фикстуры
         f"WHERE id = '{vendor}'",
     )
     deleted = await runner.run(

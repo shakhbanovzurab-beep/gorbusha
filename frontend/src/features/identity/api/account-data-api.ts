@@ -3,7 +3,6 @@ import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
 
 export type DevicePage = components["schemas"]["Page_DeviceView_"];
-export type Device = components["schemas"]["DeviceView"];
 export type ExportJob = components["schemas"]["ExportJob"];
 export type DeletionScheduled = components["schemas"]["DeletionScheduled"];
 

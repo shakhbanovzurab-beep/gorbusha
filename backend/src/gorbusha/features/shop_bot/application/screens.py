@@ -4,7 +4,6 @@ from html import escape
 from typing import Final
 
 from gorbusha.features.shop_bot.application.ai_text import telegram_text
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.orders import OrderFacts
 from gorbusha.features.shop_bot.application.product_card import (
     card_lines,
@@ -14,10 +13,8 @@ from gorbusha.features.shop_bot.application.product_card import (
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
 from gorbusha.features.shop_bot.contracts.bot import BotButton, BotKeyboard
 from gorbusha.features.shop_bot.domain.countries import country_flag as _domain_country_flag
-from gorbusha.features.shop_bot.domain.shop import (
-    money,
-    status_label,
-)
+from gorbusha.features.shop_bot.domain.products import ShopProduct
+from gorbusha.features.shop_bot.domain.shop import money, status_label
 
 BACK: Final = BotButton("← Назад", data="menu")
 ORDER_ACCEPTED_KEYBOARD: Final = ((BotButton("В меню", data="menu"),),)

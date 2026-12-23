@@ -24,23 +24,9 @@ export const COLORS = [
 ] as const satisfies readonly Color[];
 
 export type SystemStickerId = Schemas["SystemSticker"];
-export const SYSTEM_STICKERS = [
-  "assignee",
-  "due",
-  "priority",
-  "recurrence",
-  "stopwatch",
-  "timer",
-  "time_tracking",
-] as const satisfies readonly SystemStickerId[];
-
 export type CustomKind = Schemas["StickerKind"];
 export const CUSTOM_KINDS = ["states", "number", "text"] as const satisfies readonly CustomKind[];
 export type StickerKind = SystemStickerId | CustomKind;
-
-export type StickerState = Schemas["StickerStateOut"];
-
-export type StickerOwner = Schemas["PersonOwner"] | Schemas["WorkspaceOwner"];
 
 export type SystemSticker = Omit<Schemas["SystemStickerOut"], "visible">;
 export type CustomSticker = Schemas["CustomStickerOut"];
@@ -61,8 +47,6 @@ export type OwnedSticker = Schemas["OwnedStickerOut"];
 export type StickersResponse = Schemas["StickersOut"];
 
 export type NewStateDraft = Omit<Schemas["StateBody"], "id">;
-export type NewSticker = Schemas["PlaceNewBody"];
-
 export type PlaceSticker = Schemas["PlaceExistingBody"] | Schemas["PlaceNewBody"];
 
 export type StickerPatch = Schemas["StickerPatchBody"];
@@ -72,27 +56,12 @@ export const STICKER_NAME_MAX = 40;
 export const STATE_NAME_MAX = 40;
 export const STATES_MAX = 20;
 export const BOARD_STICKERS_MAX = 20;
-export const STICKERS_MAX = 100;
 export const STICKER_TEXT_MAX = 200;
 /** Модуль числа строго меньше; дробная часть — не больше двух знаков. */
 export const STICKER_NUMBER_LIMIT = 1e12;
 
 /** Своё поле (не системное): у него есть имя и владелец. */
 export const isCustomSticker = <T extends Sticker>(sticker: T): sticker is T & CustomSticker => sticker.name !== null;
-
-export const isSystemSticker = (id: string): id is SystemStickerId =>
-  (SYSTEM_STICKERS as readonly string[]).includes(id);
-
-/** Какие системные поля видны на новой доске: тихая доска — исполнитель, срок и приоритет. */
-export const NEW_BOARD_SYSTEM_VISIBILITY: Record<SystemStickerId, boolean> = {
-  assignee: true,
-  due: true,
-  priority: true,
-  recurrence: false,
-  stopwatch: false,
-  timer: false,
-  time_tracking: false,
-};
 
 /** Поля времени задачи: их нет на доске Jira (KG-D8). */
 export const TIME_STICKERS = ["stopwatch", "timer", "time_tracking"] as const satisfies readonly SystemStickerId[];

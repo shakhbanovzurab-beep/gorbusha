@@ -15,8 +15,6 @@ export const xKey = (spec: ChartSpec): string => spec.x ?? "x";
 /** The column of a special chart role (open, source, start…) or the role's own name. */
 export const field = (spec: ChartSpec, role: string, fallback = role): string => spec.fields?.[role] ?? fallback;
 
-export const series = (spec: ChartSpec) => spec.series;
-
 export const sortedValues = (values: number[]): number[] => [...values].sort((a, b) => a - b);
 
 /** Whether every series value of the row is an integer, for an axis without decimals. */

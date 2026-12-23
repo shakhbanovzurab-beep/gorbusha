@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.keys import PortKey
-from gorbusha.features.workspaces.contracts import PublicAccount
+from gorbusha.features.workspaces.contracts.accounts import PublicAccount
 
 
 class PublicAccountsReader(Protocol):

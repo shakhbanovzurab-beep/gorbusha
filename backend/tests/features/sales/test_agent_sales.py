@@ -32,12 +32,7 @@ from gorbusha.features.sales.channels.agent_specs import (
 from gorbusha.features.sales.channels.agent_tools import sales_tools
 from gorbusha.features.sales.channels.agent_words import SALE_STATUS
 from gorbusha.features.sales.contracts.events import SALES_EVENTS
-from gorbusha.features.sales.domain.sales import (
-    SaleChannel,
-    SaleDraft,
-    SaleLine,
-    SaleStatus,
-)
+from gorbusha.features.sales.domain.sales import SaleChannel, SaleDraft, SaleLine, SaleStatus
 from tests.harness.database_access import DatabaseAccess
 
 

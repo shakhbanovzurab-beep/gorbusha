@@ -17,10 +17,7 @@ from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.notifications.application.errors import invalid
 from gorbusha.features.notifications.application.preferences import allowed_in_session
 from gorbusha.features.notifications.domain.errors import NotificationRuleError
-from gorbusha.features.notifications.domain.message import (
-    NotificationMessage,
-    validate_dedupe_key,
-)
+from gorbusha.features.notifications.domain.message import NotificationMessage, validate_dedupe_key
 from gorbusha.features.notifications.infrastructure.records import (
     NotificationPreferenceRecord,
     PushDeliveryRecord,

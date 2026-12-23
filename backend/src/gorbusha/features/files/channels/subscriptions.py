@@ -11,7 +11,10 @@ files from everyone, a cancellation shows them again (ADR 0045 point 6). Both ev
 written in the person's scope, so each is applied in its delivery's own transaction.
 
 And files follows workspaces (step 8a): a departed member's workspace files pass to the
-owner `member.removed` names, and a deleted workspace's files are erased.
+owner `member.removed` names, and a deleted workspace's files are erased. A person's deleted
+file leaves every workspace it was shared in through workspaces' `KnowledgeTransfer`: the
+owner's deletion, and the removal after FL-D2's 90 days, write `files.file.deleted` in the
+owner's scope. Support's restore brings a file back shared nowhere, so nothing follows it.
 """
 
 from datetime import timedelta
@@ -21,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
+from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.features.billing.contracts.events import SubscriptionChanged
 from gorbusha.features.files.application.account_window import apply_account_window
@@ -30,14 +34,16 @@ from gorbusha.features.files.application.workspace_files import (
     erase_workspace_files,
     pass_to_successor,
 )
+from gorbusha.features.files.contracts.events import FileDeleted
 from gorbusha.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
+from gorbusha.features.workspaces.contracts import KNOWLEDGE_TRANSFER
 from gorbusha.features.workspaces.contracts.events import MemberRemoved, WorkspaceDeleted
 
 DEADLINE: Final = timedelta(seconds=30)
 
 
 def subscriptions(
-    watches: tuple[QuotaWatch, LeoWatch], outbox: EventOutbox
+    watches: tuple[QuotaWatch, LeoWatch], outbox: EventOutbox, ports: PortDirectory
 ) -> tuple[EventSubscription[Any], ...]:
     """Files' consumers of other slices' events."""
     watch, leo_watch = watches
@@ -102,6 +108,30 @@ def subscriptions(
             handle=show_with_account,
         ),
         *workspace_subscriptions(outbox),
+        deleted_files(ports),
+    )
+
+
+def deleted_files(ports: PortDirectory) -> EventSubscription[FileDeleted]:
+    """Files' consumer of its own deletion, answered in workspaces.
+
+    The consumer keeps the name it had when workspaces held it: a renamed consumer would
+    apply recent events again.
+    """
+
+    async def withdraw(session: AsyncSession, received: ReceivedEvent[FileDeleted]) -> None:
+        event = received.event
+        # Элементы файла пространства — его собственные: они уходят вместе с ним.
+        if event.user_id is None or event.org_id is not None:
+            return
+        await ports.get(KNOWLEDGE_TRANSFER).withdraw(session, event.file_id, event.user_id)
+
+    return EventSubscription(
+        consumer="workspaces.withdraw_deleted_file",
+        event=FileDeleted,
+        queue=TaskQueue.DEFAULT,
+        deadline=DEADLINE,
+        handle=withdraw,
     )
 
 

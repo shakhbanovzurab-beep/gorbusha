@@ -7,10 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.features.inventory.infrastructure.records import (
-    StorePriceListProduct,
-    StoreProduct,
-)
+from gorbusha.features.inventory.infrastructure.records import StorePriceListProduct, StoreProduct
 
 
 async def sync_price_list_products(

@@ -45,6 +45,7 @@ from gorbusha.features.connectors.domain.descriptors import (
     TokenAuth,
 )
 from gorbusha.features.connectors.domain.flows import FlowError, ReturnKind, ReturnTarget
+from gorbusha.features.connectors.infrastructure.oauth.errors import RevocationFailedError
 from gorbusha.features.connectors.infrastructure.oauth.flow_store import FlowStore
 from gorbusha.features.connectors.infrastructure.oauth.tokens import (
     ClientCredentials,
@@ -56,7 +57,6 @@ from gorbusha.features.connectors.infrastructure.providers.base import (
     ConfiguredClient,
     HeldTokens,
     ProviderRegistry,
-    RevocationFailedError,
 )
 from gorbusha.features.identity.contracts import AUTHENTICATOR
 from gorbusha.features.workspaces.contracts import (

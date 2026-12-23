@@ -1,5 +1,6 @@
 "use client";
 
+// Модуль грузится только лениво (lazyComponent в leo-artifacts): recharts — в отдельном чанке.
 // react-doctor-disable-next-line react-doctor/prefer-dynamic-import
 import { Treemap, type TreemapNode } from "recharts";
 import { useLocale } from "use-intl";

@@ -50,7 +50,6 @@ from gorbusha.core.db.database_checks import DatabaseGate, DatabaseState
 from gorbusha.core.db.engines import Databases
 from gorbusha.core.db.metrics import DatabaseMetrics, register_pool_occupancy
 from gorbusha.core.db.migrations import MigrationHistory
-from gorbusha.core.db.partitions.system import partition_task_handlers
 from gorbusha.core.db.partitions.upkeep import PartitionMetrics
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.system import email_task_handlers
@@ -72,6 +71,7 @@ from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.schedule.jobs import PeriodicJob
+from gorbusha.core.schedule.partition_upkeep import partition_task_handlers
 from gorbusha.core.storage.metrics import StorageMetrics
 from gorbusha.core.storage.port import MultipartUploads, ObjectStorage
 from gorbusha.core.storage.s3_client import S3Calls, open_s3_client

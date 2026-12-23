@@ -73,9 +73,6 @@ export const subscribeMinute = minutes.subscribe;
 /** Сейчас по серверу с точностью до минуты; перерисовывает только того, кто спросил, раз в минуту. */
 export const useServerMinute = () => useSyncExternalStore(minutes.subscribe, minutes.snapshot, minutes.snapshot);
 
-/** Сейчас по серверу с точностью до секунды — для часов открытой панели. */
-export const useServerSecond = () => useSyncExternalStore(seconds.subscribe, seconds.snapshot, seconds.snapshot);
-
 // Подписка без такта: отписываться не от чего.
 const unsubscribed = () => undefined;
 const idle = () => unsubscribed;

@@ -7,7 +7,7 @@ from typing import Any
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.domain.budgets import SOFT_ROUNDS
 from gorbusha.features.agent.infrastructure.prompts import CONCLUDE
 from tests.features.agent.tool_doubles import calling, saying

@@ -58,8 +58,8 @@ from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.title_backfill import TitleBackfill
 from gorbusha.features.agent.application.title_models import TitleModels
 from gorbusha.features.agent.application.tool_offer import TurnRouting
+from gorbusha.features.agent.application.tool_parts import ToolParts
 from gorbusha.features.agent.application.tool_registry import ToolRegistry
-from gorbusha.features.agent.application.tool_round import ToolParts
 from gorbusha.features.agent.application.turn_commit import TurnParts
 from gorbusha.features.agent.application.turn_start import TurnStarter
 from gorbusha.features.agent.assembly import (
@@ -86,10 +86,11 @@ from gorbusha.features.agent.channels.http.turns import build_turns_router
 from gorbusha.features.agent.channels.image_specs import IMAGE_TOOLS
 from gorbusha.features.agent.channels.oversight_tools import OVERSIGHT_TOOLS
 from gorbusha.features.agent.channels.platform_specs import PLATFORM_TOOLS
+from gorbusha.features.agent.channels.skill_removal import skill_removal
 from gorbusha.features.agent.channels.subscriptions import subscriptions
 from gorbusha.features.agent.channels.tasks import PERIODIC_JOBS, Handlers, task_handlers
 from gorbusha.features.agent.channels.web_tools import WEB_TOOLS
-from gorbusha.features.agent.contracts import ACTION_PROPOSALS, SKILL_READER
+from gorbusha.features.agent.contracts import ACTION_PROPOSALS
 from gorbusha.features.agent.contracts.events import SkillRemoved, TurnCompleted
 from gorbusha.features.agent.contracts.memory import PERSON_WORDS
 from gorbusha.features.agent.contracts.voice import VOICE_TURNS
@@ -113,6 +114,7 @@ from gorbusha.features.agent.infrastructure.turn_saver import TurnSaver
 from gorbusha.features.agent.objectives import AGENT_MONITORS, AGENT_OBJECTIVES, AGENT_TRACKED
 from gorbusha.features.agent.settings import AgentSettings, agent_model_set
 from gorbusha.features.identity.contracts import ME_CONTRIBUTIONS
+from gorbusha.features.studio.contracts.skills import SKILL_READER
 
 # Трассировщик среза: спаны хода Leo (agent.run, agent.context) без единого слова разговора.
 TRACER_NAME = "gorbusha.agent"
@@ -234,7 +236,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
                 build_images_router(images, operator_mount(ports)),
             ),
             task_handlers=task_handlers(upkeep),
-            subscriptions=subscriptions(departures, AfterTurn(services.tasks)),
+            subscriptions=(
+                *subscriptions(departures, AfterTurn(services.tasks)),
+                skill_removal(services.ports),
+            ),
             periodic_jobs=PERIODIC_JOBS,
             agent_tools=own_tools(services, pages, (settings, images)),
             queue_companions=(QueueCompanion(TaskQueue.AGENT, lambda: present_in_fleet(fleet)),),

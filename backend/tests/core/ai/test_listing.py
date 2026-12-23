@@ -5,13 +5,13 @@ import asyncio
 import httpx
 import pytest
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
 from gorbusha.core.ai.listing import (
     ListedModel,
     ModelListUnavailableError,
     OpenRouterModels,
     listed_models,
 )
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 from tests.doubles.openrouter import ScriptedOpenRouter
 
 GOOD = {

@@ -8,12 +8,8 @@ import sqlalchemy as sa
 from sqlalchemy import exc
 
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
-    MarketListing,
-    PriceList,
-    Vendor,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct, PriceList, Vendor
 from tests.harness.connections import fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot

@@ -39,7 +39,6 @@ from gorbusha.features.mail.channels.http.mailbox import build_mailbox_router
 from gorbusha.features.mail.channels.http.messages import build_mail_router
 from gorbusha.features.mail.channels.http.organizing import build_organizing_router
 from gorbusha.features.mail.channels.tasks import PERIODIC_JOBS, enqueuer, task_handlers
-from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER
 from gorbusha.features.mail.infrastructure.client_records import (
     Draft,
     DraftAttachment,
@@ -55,6 +54,7 @@ from gorbusha.features.mail.infrastructure.reading_records import (
 )
 from gorbusha.features.mail.infrastructure.records import Mailbox
 from gorbusha.features.mail.settings import TimewebMailSettings
+from gorbusha.features.workspaces.contracts.mailboxes import MAILBOX_PROVISIONER
 
 
 def services_of(

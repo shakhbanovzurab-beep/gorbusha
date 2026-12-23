@@ -11,10 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.messaging.application.conversation_facts import (
-    find_conversation,
-    parties_of,
-)
+from gorbusha.features.messaging.application.conversation_facts import find_conversation, parties_of
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.contracts.events import MessageRead

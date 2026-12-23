@@ -10,10 +10,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.channels.agent_goods_specs import ListGoods
-from gorbusha.features.inventory.channels.agent_taxonomy_specs import (
-    BuildTaxonomy,
-    TaxonomyRule,
-)
+from gorbusha.features.inventory.channels.agent_taxonomy_specs import BuildTaxonomy, TaxonomyRule
 from gorbusha.features.inventory.channels.agent_taxonomy_words import TAXONOMY_WORDING
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from tests.features.inventory.test_agent_tools import Tools, context

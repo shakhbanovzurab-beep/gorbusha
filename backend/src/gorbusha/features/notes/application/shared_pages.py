@@ -26,11 +26,7 @@ from gorbusha.features.notes.application.shared_links import SharedLinks
 from gorbusha.features.notes.application.stored_findings import findings_of
 from gorbusha.features.notes.domain.findings import Finding
 from gorbusha.features.notes.domain.redaction import Person
-from gorbusha.features.notes.domain.sharing import (
-    COMMENTS_SHOWN,
-    CommentRuleError,
-    checked_comment,
-)
+from gorbusha.features.notes.domain.sharing import COMMENTS_SHOWN, CommentRuleError, checked_comment
 from gorbusha.features.notes.domain.transcript_archive import TranscriptLine, spoken_order
 from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
@@ -39,10 +35,7 @@ from gorbusha.features.notes.infrastructure.meeting_records import (
     TranscriptLineRecord,
 )
 from gorbusha.features.notes.infrastructure.notes_records import NotesRecord
-from gorbusha.features.notes.infrastructure.share_records import (
-    ShareCommentRecord,
-    ShareLinkRecord,
-)
+from gorbusha.features.notes.infrastructure.share_records import ShareCommentRecord, ShareLinkRecord
 from gorbusha.features.notes.infrastructure.transcript_archive import TranscriptArchive
 
 LINES_SHOWN: Final = 3000

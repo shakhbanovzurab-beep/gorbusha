@@ -24,10 +24,10 @@ from tests.features.notifications.bench import (
     notifications_bench,
     subscription_payload,
 )
-from tests.features.notifications.test_delivery import delivery_row, worker_delivery, workers
+from tests.features.notifications.test_delivery import delivery_row, worker_delivery
 from tests.harness.database_access import DatabaseAccess
 
-__all__ = ["notifications_bench", "workers"]
+__all__ = ["notifications_bench"]
 
 
 class Queue:
@@ -79,7 +79,7 @@ async def test_the_phases_of_a_call_share_one_card_on_the_device(
     bench, call_id = notifications_bench, uuid.uuid4()
     org, person = await subscriber(bench)
     queue = Queue()
-    calls = CallPush(queue, Fanout(workers.transactions, bench.ports, bench.queue))  # type: ignore[arg-type]
+    calls = CallPush(queue, Fanout(workers.transactions, bench.ports, bench.queue))  # type: ignore[arg-type]  # очередь-дублёр
     delivery = worker_delivery(workers, bench)
     for phase in ("ringing", "missed"):
         await calls.notify(alert(org, phase, call_id, "Т" * 400))
@@ -107,7 +107,7 @@ async def test_a_ring_that_missed_its_minute_is_never_sent(
 ) -> None:
     bench = notifications_bench
     org, person = await subscriber(bench)
-    calls = CallPush(Queue(), Fanout(workers.transactions, bench.ports, bench.queue))  # type: ignore[arg-type]
+    calls = CallPush(Queue(), Fanout(workers.transactions, bench.ports, bench.queue))  # type: ignore[arg-type]  # очередь-дублёр
     fields = {
         "org_id": org,
         "recipient_org_id": org,
@@ -144,10 +144,10 @@ async def test_calls_switched_off_and_a_queue_that_is_down_cost_only_the_push(
     )
     queue = Queue()
     fanout = Fanout(workers.transactions, bench.ports, bench.queue)
-    calls = CallPush(queue, fanout)  # type: ignore[arg-type]
+    calls = CallPush(queue, fanout)  # type: ignore[arg-type]  # очередь-дублёр
     await calls.notify(alert(org, "ringing", uuid.uuid4()))
     assert await calls.run(queue.sent[0]) == 0
-    await CallPush(Queue(down=True), fanout).notify(  # type: ignore[arg-type]
+    await CallPush(Queue(down=True), fanout).notify(  # type: ignore[arg-type]  # очередь-дублёр
         alert(org, "ringing", uuid.uuid4())
     )
 
@@ -177,7 +177,7 @@ async def test_a_message_push_names_the_company_and_opens_its_chat(
     queue = Queue()
     [consumer] = [
         item
-        for item in subscriptions(bench.queue, queue, bench.ports)  # type: ignore[arg-type]
+        for item in subscriptions(bench.queue, queue, bench.ports)  # type: ignore[arg-type]  # очередь-дублёр
         if item.event is MessageSent
     ]
     async with bench.transactions.begin(TenancyScope()) as session:

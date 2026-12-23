@@ -7,7 +7,7 @@ from typing import Any, cast
 from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
 from gorbusha.core.ai.requests import ChatMessage
 from gorbusha.core.i18n.locales import LOCALES
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.domain.spaces import PERSONAL_SPACE, personal_space
 from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE
 from tests.features.agent.test_tool_loop import unwrapped

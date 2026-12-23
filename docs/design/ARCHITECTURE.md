@@ -140,32 +140,44 @@
 - **Two web applications** beside it ([ADR 0021](../adr/0021-public-site-on-nextjs-cabinet-on-vite.md)): the cabinet in `frontend/` (Vite SPA, static files served by the edge) and the public site in `site/` (Next.js, its own image and process). Both follow the same feature-first layout; neither owns an API — the backend is FastAPI only.
 - **Feature First** (vertical slices): `core/`, `features/<domain>/`, `composition/`, `entrypoints/`. A feature owns its data, application services, channels (HTTP, WS, tasks, consumers) and its README.
 - A feature depends on another only through its `contracts`. Boundaries are enforced by import-linter contracts in CI.
-- Domains this design places responsibilities on. Each is one feature slice, named for what it does in Gorbusha; its scope, owned data, routes, dependencies and Leo tools are in the [slice map](../plan/SLICE_MAP.md) §4 ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md)):
-  - `identity` — accounts, sessions, directory, operator accounts, the export and deletion registry;
-  - `workspaces` — workspaces (a company's shared space), memberships, teams, roles, seats, projects, share records, access policy, audit;
-  - `billing` — plans, entitlements, usage meters, subscriptions, acquirers, seats, company invoices;
-  - `files` — files and folders, uploads, storage quota: the one path for bytes;
-  - `notes` — recorded meetings: sessions, transcript storage, post-meeting pipeline, notes, share links (named `meetings` until ADR 0057);
-  - `capture` — live capture, in-meeting answers, voice translation, Leo's voice mode (the WS gateway role, [ADR 0070](../adr/0070-leo-voice-on-gemini-live.md));
-  - `meetings` — Gorbusha video meetings: LiveKit rooms, recording, track ingest, broadcasts, room whiteboard; the cabinet's Meetings section (named `rooms` until ADR 0057);
-  - `knowledge` — sources, indexing, search;
-  - `commitments` — people, decisions, promises and open topics across meetings;
-  - `hubs` — personal containers per client or piece of work that watch what is unresolved;
-  - `tasks` — the one task store: boards, action items, workspace tasks, Jira;
-  - `calendar` — calendars and events, two-way sync;
-  - `mail` — mailboxes over connectors, Leo's triage and drafts;
-  - `connectors` — the registry of connected services and their grants, on Gorbusha's own OAuth core ([ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md));
-  - `agent` — Leo;
-  - `errands` — delayed Leo actions;
-  - `decisions` — Leo's Decision Layer: versioned policies over Jev, also used by other domains;
-  - `memory` — Leo's long-term memory and personalization;
-  - `proactive` — Leo's initiative: signals, suggestions, delivery, Web Push;
-  - `studio` — model catalogue, defaults and role assignments, platform and user prompts, personal context;
-  - `mcp` — Gorbusha as an MCP server; external MCP servers for Leo;
-  - `support` — tickets and newsletters between operators and users;
-  - `releases` — desktop builds, staged rollout, downloads;
-  - `telemetry` — client errors, product events, satisfaction survey;
-  - `alerting` — business events to the monitoring chat through Alertmanager, without personal data ([ADR 0052](../adr/0052-business-events-to-the-monitoring-chat-through-alertmanager.md)).
+- **Dependencies point one way** ([ADR 0119](../adr/0119-dependency-direction-is-enforced-everywhere.md)). Inside a slice: `module` → `channels` → `application` → `infrastructure` → `contracts` → `domain`; a lower layer that needs an upper one declares a port. No package or module takes part in an import cycle, in the backend and in the cabinet alike. import-linter and the cabinet's architecture test enforce it.
+- **Every module is reached from a process.** A test walks the imports from the entrypoints and names each exception with its reason ([test_reachable_modules.py](../../backend/tests/architecture/test_reachable_modules.py)).
+- The feature slices, each named for what it does in Gorbusha. A test keeps this list equal to `backend/src/gorbusha/features/`; a slice's README holds its scope, owned data, routes and Leo tools. The capabilities a later slice may bring are in the [slice map](../plan/SLICE_MAP.md) §4 ([ADR 0038](../adr/0038-feature-slices-derived-from-the-product.md)).
+  - Accounts and access:
+    - `identity` — accounts, sessions, directory, operator accounts, the export and deletion registry;
+    - `workspaces` — supplier and store accounts with their profiles, members, positions and invitations, the access policies, audit;
+    - `billing` — plans, entitlements, usage meters, subscriptions, acquirers, refunds.
+  - Trade:
+    - `catalog` — the suppliers' price lists, the merged catalogue, markup rules and the store market;
+    - `orders` — a store's draft and the purchase order both sides see;
+    - `sales` — a store's consumer sales by channel;
+    - `inventory` — a store's own goods, stock and retail prices;
+    - `invoices` — shareable links to order and sale invoices ([ADR 0111](../adr/0111-shareable-invoice-links.md));
+    - `analytics` — the dashboards of a supplier, a store and the operator, from a daily projection;
+    - `api_access` — API keys, the open API, webhooks and the Telegram bot ([ADR 0079](../adr/0079-gorbusha-api-access.md));
+    - `shop_bot` — the public Telegram showcase of an account ([ADR 0081](../adr/0081-telegram-shop-bot.md)).
+  - Communication and trust:
+    - `messaging` — store–supplier conversations and calls in real time;
+    - `notifications` — Web Push subscriptions, switches and the delivery queue ([ADR 0107](../adr/0107-pwa-and-web-push-notifications.md));
+    - `support` — tickets between a person and the operator;
+    - `complaints` — complaints about a supplier or a store, with evidence and sanctions.
+  - Work tools:
+    - `files` — files and folders, uploads, storage quota: the one path for bytes;
+    - `notes` — recorded meetings: sessions, transcript storage, post-meeting pipeline, notes, share links (named `meetings` until ADR 0057);
+    - `meetings` — Gorbusha video meetings: LiveKit rooms, recording, track ingest, broadcasts (named `rooms` until ADR 0057);
+    - `tasks` — the one task store: boards, action items, Jira;
+    - `calendar` — the account's events, series and reminders;
+    - `mail` — the account's mailbox and Leo's reading of it ([ADR 0100](../adr/0100-mail-client-and-leo-reading.md));
+    - `whiteboards` — boards drawn on together;
+    - `connectors` — the registry of connected services and their grants, on Gorbusha's own OAuth core ([ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md)).
+  - Leo:
+    - `agent` — Leo's threads, runs, tools and Action Gateway;
+    - `decisions` — Leo's Decision Layer: versioned policies over Jev, also used by other domains;
+    - `memory` — Leo's long-term memory and personalization;
+    - `capture` — Leo's voice mode (the WS gateway role, [ADR 0070](../adr/0070-leo-voice-on-gemini-live.md));
+    - `studio` — model catalogue, defaults and role assignments, platform and user prompts, personal context.
+  - Operations:
+    - `alerting` — business events to the monitoring chat through Alertmanager, without personal data ([ADR 0052](../adr/0052-business-events-to-the-monitoring-chat-through-alertmanager.md)).
 
 ## 6. Data placement and residency
 
@@ -454,7 +466,8 @@
     - every container has log rotation;
     - disk alert at 80%;
     - the release removes old images and keeps the previous one for rollback.
-12. **Architecture tests:** import-linter contracts, the route and WS frame snapshots and the isolation test per read path are CI gates.
+12. **Architecture tests:** import-linter contracts (features meet through contracts, slice layers, no cycles), the reachability of every module, the cabinet's architecture test, the route and WS frame snapshots and the isolation test per read path are CI gates.
+    A suppressed rule states its reason beside it; [check_repository.py](../../scripts/ci/check_repository.py) rejects one without.
 13. **Telemetry:**
     - trace context crosses every boundary: HTTP, WS, tasks, outbox events, egress;
     - telemetry never blocks a request;

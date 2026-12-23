@@ -26,11 +26,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversation_models import Actor, ConversationQuery
 from gorbusha.features.messaging.application.conversations import Conversations
-from gorbusha.features.messaging.application.messages import (
-    IncomingMessage,
-    MessagePage,
-    Messages,
-)
+from gorbusha.features.messaging.application.messages import IncomingMessage, MessagePage, Messages
 from gorbusha.features.messaging.channels import agent_previews as words
 from gorbusha.features.messaging.channels.agent_specs import (
     CONVERSATIONS,

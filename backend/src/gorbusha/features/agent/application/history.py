@@ -31,9 +31,7 @@ from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.domain.attachments import attached_of
 from gorbusha.features.agent.domain.feedback import Rating
 from gorbusha.features.agent.domain.threads import AnswerStatus, HistoryRole
-from gorbusha.features.agent.infrastructure.clarification_records import (
-    AgentClarificationRecord,
-)
+from gorbusha.features.agent.infrastructure.clarification_records import AgentClarificationRecord
 from gorbusha.features.agent.infrastructure.person_records import AgentFeedbackRecord
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
 from gorbusha.features.agent.infrastructure.thread_records import SPOKEN, AgentMessageRecord

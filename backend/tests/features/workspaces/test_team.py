@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.access.accounts import AccountKind, JobTitle, Permission
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -18,7 +19,6 @@ from gorbusha.features.workspaces.application.members import Members
 from gorbusha.features.workspaces.application.team import Team
 from gorbusha.features.workspaces.channels.http.access import require
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
-from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle, Permission
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.infrastructure.organization_records import (
@@ -247,7 +247,9 @@ async def test_the_supplier_head_sets_the_minimum_order(db: DatabaseAccess) -> N
     assert account.supplier is not None
     assert account.supplier.min_order == 50_000
     async with db.transactions.begin(TenancyScope(owner, org), read_only=True) as session:
-        assert (await session.get(SupplierProfile, org)).min_order == 50_000  # type: ignore[union-attr]
+        profile = await session.get(SupplierProfile, org)
+        assert profile is not None
+        assert profile.min_order == 50_000
 
 
 async def test_tool_modules_are_shared_by_the_account(

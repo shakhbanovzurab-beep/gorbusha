@@ -15,9 +15,7 @@ from gorbusha.features.agent.domain.action_items import ActionItem, ItemState
 from gorbusha.features.agent.domain.actions import ActionEvent, ActionStatus
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
-from gorbusha.features.inventory.channels.agent_category_bulk_words import (
-    DELETE_CATEGORIES_WORDING,
-)
+from gorbusha.features.inventory.channels.agent_category_bulk_words import DELETE_CATEGORIES_WORDING
 from gorbusha.features.inventory.channels.agent_category_specs import DeleteCategory
 from gorbusha.features.inventory.domain.products import ManualDraft
 from tests.features.inventory.test_agent_tools import Tools, context

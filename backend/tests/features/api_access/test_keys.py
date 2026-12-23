@@ -9,9 +9,9 @@ import pytest
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.api_access.application.access import ApiAccess
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
 from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft, KeyPatch
-from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import ApiEnvironment, ApiScope, issue_secret
 from gorbusha.features.api_access.infrastructure.records import ApiKeyRecord
 from gorbusha.features.workspaces.contracts import (

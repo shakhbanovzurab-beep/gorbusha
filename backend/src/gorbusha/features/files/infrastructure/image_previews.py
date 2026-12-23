@@ -10,11 +10,7 @@ from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from gorbusha.features.files.domain.previews import (
-    PREVIEW_HEIGHT,
-    PREVIEW_WIDTH,
-    SOURCE_MAX_PIXELS,
-)
+from gorbusha.features.files.domain.previews import PREVIEW_HEIGHT, PREVIEW_WIDTH, SOURCE_MAX_PIXELS
 
 WEBP_QUALITY = 80
 

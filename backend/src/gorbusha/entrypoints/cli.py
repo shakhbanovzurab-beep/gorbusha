@@ -53,8 +53,8 @@ from gorbusha.composition.process import run_process
 from gorbusha.composition.roles import api_role, scheduler_role, workers_role, ws_role
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.i18n.locales import SUPPORTED_LANGUAGES
+from gorbusha.core.kv.debug_switches import LONGEST
 from gorbusha.core.observability.debug_logs import DebugScope
-from gorbusha.core.observability.debug_switches import LONGEST
 from gorbusha.core.tasks.queues import TaskQueue
 
 PROGRAM = "gorbusha"

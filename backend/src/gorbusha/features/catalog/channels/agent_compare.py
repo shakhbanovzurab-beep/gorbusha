@@ -19,11 +19,11 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import Transactions
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.market_offer_search import MarketOfferSearch
+from gorbusha.features.catalog.channels.agent_account import account_kind
 from gorbusha.features.catalog.contracts.market_offers import MarketOffer
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.workspaces.contracts import AccountKind
 
 OFFERS_LIMIT: Final = 400
 
@@ -127,9 +127,7 @@ def compare_tool(
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-            facts = await ports.get(ACCOUNT_READER).account(session, org)
-        if facts is None or facts.kind is not AccountKind.STORE:
+        if await account_kind(transactions, ports, org) is not AccountKind.STORE:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         country = arguments.country.upper() if arguments.country else None
         groups: dict[str, list[MarketOffer]] = {}

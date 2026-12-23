@@ -4,11 +4,7 @@ import pytest
 from redis.asyncio import Redis
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.features.mail.application.organizing import (
-    FolderChange,
-    FolderWanted,
-    MailOrganizing,
-)
+from gorbusha.features.mail.application.organizing import FolderChange, FolderWanted, MailOrganizing
 from gorbusha.features.mail.application.reads import MailReads
 from gorbusha.features.mail.application.sync import MailSync
 from gorbusha.features.mail.application.sync_store import SyncStore

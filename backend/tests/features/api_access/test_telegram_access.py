@@ -9,9 +9,10 @@ from redis.asyncio import Redis
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.api_access.application.telegram import Telegram, TelegramDraft, TelegramParts
+from gorbusha.features.api_access.application.access import ApiAccess
+from gorbusha.features.api_access.application.telegram import Telegram, TelegramDraft
 from gorbusha.features.api_access.application.telegram_commands import TelegramCommands
-from gorbusha.features.api_access.channels.http.access import ApiAccess
+from gorbusha.features.api_access.application.telegram_sender import TelegramParts
 from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS

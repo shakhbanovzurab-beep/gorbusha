@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from gorbusha.features.analytics.channels.agent_query import QueryArgs, query_tool
 from gorbusha.features.analytics.channels.agent_query_card import CARD, TABLES_NAMED
 from gorbusha.features.workspaces.contracts import AccountKind
-from tests.features.analytics.test_agent_query import MOSCOW, context, ports, seed_store
+from tests.features.analytics.query_bench import MOSCOW, context, ports, seed_store
 from tests.harness.database_access import DatabaseAccess
 
 

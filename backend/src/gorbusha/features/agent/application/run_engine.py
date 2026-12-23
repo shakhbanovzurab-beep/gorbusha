@@ -22,9 +22,7 @@ import structlog
 
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.kv.connection import REDIS_FAILURES
-from gorbusha.features.agent.application.clarification_resumption import (
-    ClarificationResumption,
-)
+from gorbusha.features.agent.application.clarification_resumption import ClarificationResumption
 from gorbusha.features.agent.application.clarifications import ClarificationPayload
 from gorbusha.features.agent.application.injection_watch import injection_watch
 from gorbusha.features.agent.application.model_stream import (
@@ -66,13 +64,7 @@ from gorbusha.features.agent.application.steps_checkpoint import (
 )
 from gorbusha.features.agent.application.turn_route import turn_model_route
 from gorbusha.features.agent.application.turn_task import RunEmitter, TurnPayload
-from gorbusha.features.agent.domain.endings import (
-    Ending,
-    answered,
-    cancelled,
-    failed,
-    stopped,
-)
+from gorbusha.features.agent.domain.endings import Ending, answered, cancelled, failed, stopped
 from gorbusha.features.agent.domain.pauses import PauseKind, PauseRef
 from gorbusha.features.agent.domain.runs import SEGMENT_HARD, RunFailure
 from gorbusha.features.agent.infrastructure.steady_log import SteadyLog

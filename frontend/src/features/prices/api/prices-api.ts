@@ -58,28 +58,6 @@ export async function createVendor(name: string): Promise<Supplier> {
   return { id: vendor.id, name: vendor.name };
 }
 
-/** A supplier with the weight it carries: how many files and offers came from it. */
-export interface SupplierStats extends Supplier {
-  priceLists: number;
-  offers: number;
-  lastUploadedAt: string | null;
-}
-
-function statsOf(vendor: VendorOut): SupplierStats {
-  return {
-    id: vendor.id,
-    name: vendor.name,
-    priceLists: vendor.price_lists,
-    offers: vendor.offers,
-    lastUploadedAt: vendor.last_uploaded_at,
-  };
-}
-
-export async function listSupplierStats(): Promise<SupplierStats[]> {
-  const page = await dataOf(apiClient.GET("/v1/catalog/vendors"));
-  return page.items.map(statsOf);
-}
-
 export async function renameVendor(id: string, name: string): Promise<Supplier> {
   const vendor = await dataOf(
     apiClient.PATCH("/v1/catalog/vendors/{vendor_id}", {

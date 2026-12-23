@@ -21,7 +21,7 @@ from sqlalchemy.orm import aliased
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.account_markup import account_markup
-from gorbusha.features.catalog.application.catalog_reads import (
+from gorbusha.features.catalog.application.catalog_facts import (
     BestOfferFacts,
     CatalogFacets,
     CatalogPageFacts,
@@ -44,12 +44,8 @@ from gorbusha.features.catalog.domain.markup import (
     resolve_markup,
 )
 from gorbusha.features.catalog.domain.places import PlaceKind, stored_place_key
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
-    MarketListing,
-    ProductOffer,
-    Vendor,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct, ProductOffer, Vendor
 
 
 @dataclass(frozen=True, slots=True)

@@ -13,41 +13,26 @@ stage says so in its log. A redelivered stage that finds the raw transcript name
 nothing again.
 """
 
-import asyncio
 import json
-from datetime import timedelta
-from pathlib import Path
-from typing import Any, Final
+from typing import Final
 from uuid import UUID
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute
+from gorbusha.core.ai.calls import ModelRoute
 from gorbusha.core.ai.port import AiProviders
-from gorbusha.core.ai.requests import AudioFile, TranscriptionRequest
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.storage.port import ObjectStorage
 from gorbusha.features.billing.contracts import ENTITLEMENTS
 from gorbusha.features.notes.application.enhance_stage import EnhanceStage
 from gorbusha.features.notes.application.pipeline import StageFailedError, StageWork
-from gorbusha.features.notes.application.scratch import fetched, scratch
 from gorbusha.features.notes.application.stage_reads import cross_border, present_meeting
-from gorbusha.features.notes.domain.recordings import (
-    ChannelAudio,
-    Part,
-    channel_audios,
-    parts_of,
-    readable,
-)
-from gorbusha.features.notes.domain.runs import effect_key
-from gorbusha.features.notes.infrastructure.media_tools import (
-    PART_MEDIA_TYPE,
-    UNREADABLE,
-    MediaError,
-    MediaTools,
-)
+from gorbusha.features.notes.application.transcribe_parts import Answer, Ask
+from gorbusha.features.notes.application.transcribe_sources import SoundSources
+from gorbusha.features.notes.domain.recordings import channel_audios
+from gorbusha.features.notes.infrastructure.media_tools import UNREADABLE, MediaTools
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from gorbusha.features.studio.contracts import (
     MODEL_ROUTES,
@@ -56,10 +41,7 @@ from gorbusha.features.studio.contracts import (
     RoutePerson,
 )
 
-PARTS_AT_ONCE: Final = 4
 TRANSCRIPT_EMPTY: Final = "transcript_empty"
-# 90 минут записи Scribe отвечает примерно за 75 с; запас — на отправку и очередь провайдера.
-CALL_DEADLINE: Final = timedelta(minutes=5)
 log = structlog.stdlib.get_logger(__name__)
 
 
@@ -79,8 +61,9 @@ class TranscribeStage:
         enhancer: EnhanceStage | None = None,
     ) -> None:
         self._transactions = transactions
-        self._ports, self._storage, self._tools = collaborators
-        self._ai, self._fallback = model
+        self._ports, self._storage, tools = collaborators
+        ai, self._fallback = model
+        self._sources = SoundSources(self._storage, tools, ai)
         self._enhancer = enhancer
 
     async def run(self, work: StageWork) -> None:
@@ -98,8 +81,8 @@ class TranscribeStage:
             return
         if route is None:
             raise StageFailedError("model_role_unconfigured")
-        parts, channelized = await self._parts(
-            work, (run.audio_key, run.audio_duration_ms), consent=consent, route=route
+        parts, channelized = await self._heard(
+            Ask(work, consent, route), run, run.audio_duration_ms
         )
         key = raw_key(work.run_id)
         body = json.dumps({"channelized": channelized, "parts": parts}, ensure_ascii=False).encode()
@@ -120,28 +103,14 @@ class TranscribeStage:
         if segments and not voiced:
             log.warning("Запись расшифрована без говорящих", run_id=str(work.run_id))
 
-    async def _parts(
-        self,
-        work: StageWork,
-        recording: tuple[str | None, int],
-        *,
-        consent: bool,
-        route: ModelRoute,
-    ) -> tuple[list[dict[str, Any]], bool]:
-        """The transcript's parts and whether they came from the voices' own channels."""
-        async with self._transactions.begin(work.scope, read_only=True) as session:
-            run = await session.get(RunRecord, work.run_id)
-        channels = channel_audios(run.channels) if run is not None else []
-        if channels:
-            parts = await self._transcribed_channels(work, channels, consent=consent, route=route)
-            if parts is not None:
-                return parts, True
-        key, duration_ms = recording
-        if key is None:
+    async def _heard(self, ask: Ask, run: RunRecord, duration_ms: int) -> tuple[list[Answer], bool]:
+        """The transcript's parts and whether they came from the speakers' own channels."""
+        channels = channel_audios(run.channels)
+        if channels and (parts := await self._sources.channels(ask, channels)):
+            return parts, True
+        if run.audio_key is None:
             raise StageFailedError(TRANSCRIPT_EMPTY)
-        return await self._transcribed(
-            work, (key, duration_ms), consent=consent, route=route
-        ), False
+        return await self._sources.recording(ask, run.audio_key, duration_ms), False
 
     async def _route(
         self, session: AsyncSession, work: StageWork, user_id: UUID
@@ -158,188 +127,3 @@ class TranscribeStage:
             except ModelRoleUnconfiguredError:
                 log.warning("У роли транскрибации нет модели: беру NOTES_TRANSCRIBE_MODEL")
         return self._fallback
-
-    async def _transcribed(
-        self,
-        work: StageWork,
-        recording: tuple[str, int],
-        *,
-        consent: bool,
-        route: ModelRoute,
-    ) -> list[dict[str, Any]]:
-        """The recording's parts with their timed segments, in order."""
-        key, duration_ms = recording
-        try:
-            async with scratch() as directory:
-                path = await fetched(self._storage, key, directory)
-                cuts = parts_of(duration_ms, await self._tools.silences(path))
-                heard = [part.heard(duration_ms) for part in cuts]
-                files = [
-                    await self._tools.cut(path, span, directory / f"part-{n}.ogg")
-                    for n, span in enumerate(heard)
-                ]
-                gate = asyncio.Semaphore(PARTS_AT_ONCE)
-                asked = await asyncio.gather(
-                    *(
-                        self._part(work, (n, part, span, file), gate, consent=consent, route=route)
-                        for n, (part, span, file) in enumerate(zip(cuts, heard, files, strict=True))
-                    ),
-                    return_exceptions=True,
-                )
-        except MediaError as error:
-            raise StageFailedError(error.code) from error
-        answers: list[dict[str, Any]] = []
-        for answer in asked:
-            if isinstance(answer, BaseException):
-                raise answer
-            answers.append(answer)
-        return answers
-
-    async def _transcribed_channels(
-        self,
-        work: StageWork,
-        channels: list[ChannelAudio],
-        *,
-        consent: bool,
-        route: ModelRoute,
-    ) -> list[dict[str, Any]] | None:
-        """Each channel heard alone, its segments placed on the meeting's timeline.
-
-        A channel whose media cannot be read is left out; when no channel has speech, None
-        asks the caller to transcribe the composite recording instead. Other failures
-        propagate, so a transient fault is retried rather than called unreadable media.
-        """
-        gate = asyncio.Semaphore(PARTS_AT_ONCE)
-        async with scratch() as directory:
-            heard = await asyncio.gather(
-                *(
-                    self._channel(
-                        work, channel, number, directory, gate, consent=consent, route=route
-                    )
-                    for number, channel in enumerate(channels)
-                ),
-                return_exceptions=True,
-            )
-        for part in heard:
-            if isinstance(part, BaseException):
-                raise part
-        parts = [part for part in heard if isinstance(part, dict) and part["segments"]]
-        return parts or None
-
-    async def _channel(  # noqa: PLR0913
-        self,
-        work: StageWork,
-        channel: ChannelAudio,
-        number: int,
-        directory: Path,
-        gate: asyncio.Semaphore,
-        *,
-        consent: bool,
-        route: ModelRoute,
-    ) -> dict[str, Any] | None:
-        """One channel's speech as a single part, already moved to the meeting's time."""
-        place = directory / f"channel-{number}"
-        try:
-            place.mkdir()
-            path = await fetched(self._storage, channel.object_key, place)
-            facts = await self._tools.probe(path)
-            if not readable(facts) or facts.duration_ms <= 0:
-                log.warning(
-                    "Дорожка участника не читается", run_id=str(work.run_id), channel=number
-                )
-                return None
-            cuts = parts_of(facts.duration_ms, await self._tools.silences(path))
-            heard = [part.heard(facts.duration_ms) for part in cuts]
-            files = [
-                await self._tools.cut(path, span, place / f"part-{index}.ogg")
-                for index, span in enumerate(heard)
-            ]
-            asked = await asyncio.gather(
-                *(
-                    self._part(
-                        work,
-                        (index, part, span, file),
-                        gate,
-                        consent=consent,
-                        route=route,
-                        speakers=False,
-                        speaker=channel.speaker,
-                        offset_ms=channel.start_ms,
-                    )
-                    for index, (part, span, file) in enumerate(zip(cuts, heard, files, strict=True))
-                ),
-            )
-        except MediaError as error:
-            log.warning(
-                "Дорожка участника не прочитана",
-                run_id=str(work.run_id),
-                channel=number,
-                code=error.code,
-            )
-            return None
-        segments: list[dict[str, Any]] = []
-        for index, answer in enumerate(asked):
-            low = channel.start_ms + (cuts[index].start_ms if index > 0 else 0)
-            high = channel.start_ms + (
-                cuts[index].end_ms if index < len(cuts) - 1 else facts.duration_ms
-            )
-            segments.extend(
-                segment
-                for segment in answer["segments"]
-                if low <= (segment["start_ms"] + segment["end_ms"]) // 2 < high
-            )
-        if not segments:
-            return None
-        return {
-            "start_ms": channel.start_ms,
-            "end_ms": channel.start_ms + facts.duration_ms,
-            "segments": sorted(segments, key=lambda item: (item["start_ms"], item["end_ms"])),
-        }
-
-    async def _part(  # noqa: PLR0913
-        self,
-        work: StageWork,
-        cut: tuple[int, Part, Part, Path],
-        gate: asyncio.Semaphore,
-        *,
-        consent: bool,
-        route: ModelRoute,
-        speakers: bool = True,
-        speaker: int | None = None,
-        offset_ms: int = 0,
-    ) -> dict[str, Any]:
-        number, part, heard, file = cut
-        context = CallContext(
-            effect_key=effect_key(work.run_id, work.stage, number), feature="notes.transcribe",
-            call_class=CallClass.ESSENTIAL, origin=CallOrigin.BACKGROUND, scope=work.scope,
-            cross_border_consent=consent, deadline=CALL_DEADLINE,
-        )  # fmt: skip
-        data = await asyncio.to_thread(file.read_bytes)
-        audio = AudioFile(data, PART_MEDIA_TYPE, heard.duration_ms / 1000)
-        request = TranscriptionRequest(audio, timestamps=True, speakers=speakers)
-        async with gate:
-            answer = await self._ai.transcribe(context, route, request)
-        segments = [
-            {
-                "start_ms": offset_ms + heard.start_ms + s.start_ms,
-                "end_ms": offset_ms + heard.start_ms + s.end_ms,
-                "text": s.text,
-                "speaker": speaker if speaker is not None else s.speaker,
-            }
-            for s in answer.segments
-            if s.text.strip()
-        ]
-        if not segments and answer.text.strip():
-            segments = [
-                {
-                    "start_ms": offset_ms + heard.start_ms,
-                    "end_ms": offset_ms + heard.end_ms,
-                    "text": answer.text,
-                    "speaker": speaker,
-                }
-            ]
-        return {
-            "start_ms": offset_ms + part.start_ms,
-            "end_ms": offset_ms + part.end_ms,
-            "segments": segments,
-        }

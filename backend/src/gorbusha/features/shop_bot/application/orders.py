@@ -15,7 +15,6 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.customers import CustomerFacts
 from gorbusha.features.shop_bot.application.order_facts import (
     Checkout,
@@ -33,6 +32,7 @@ from gorbusha.features.shop_bot.application.order_reads import (
 from gorbusha.features.shop_bot.application.order_write import write_order
 from gorbusha.features.shop_bot.application.sale_sync import SaleSync
 from gorbusha.features.shop_bot.contracts.events import ShopOrderCreated, ShopOrderStatusChanged
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.shop_bot.domain.shop import OrderStatus, may_cancel, next_status
 from gorbusha.features.shop_bot.infrastructure.records import ShopOrder
 

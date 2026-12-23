@@ -28,10 +28,10 @@ from gorbusha.features.billing.application.entitlement_build import (
     UnknownPlanError,
     build_entry,
 )
-from gorbusha.features.billing.application.entitlement_entries import EntitlementEntry
 from gorbusha.features.billing.contracts import EntitlementSnapshot, EntitlementsUnavailableError
 from gorbusha.features.billing.domain.plans import BillingPeriod, Plan
 from gorbusha.features.billing.infrastructure.catalogue_rows import plan_of
+from gorbusha.features.billing.infrastructure.entitlement_entries import EntitlementEntry
 from gorbusha.features.billing.infrastructure.plan_records import TariffRecord
 from gorbusha.features.billing.infrastructure.subscription_records import (
     SubscriptionRecord,

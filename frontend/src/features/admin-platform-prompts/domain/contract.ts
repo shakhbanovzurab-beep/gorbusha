@@ -26,7 +26,6 @@ export const RULE_ID_MAX = 64;
 export const RULES_LIMIT = 50;
 export const TOPIC_MAX = 80;
 export const TOPICS_LIMIT = 100;
-export const COMMENT_MAX = 280;
 /** Бюджет слоя платформы: системный промт, включённые правила и темы вместе. */
 export const LAYER_TOKENS = 1_000;
 /** Бюджет дополнения одной функции. */

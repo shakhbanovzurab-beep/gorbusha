@@ -9,7 +9,7 @@ one — the new baseline to copy into `eval_data/`.
 import json
 from collections.abc import Mapping
 from dataclasses import asdict
-from importlib.resources import files  # nosemgrep
+from importlib.resources import files  # nosemgrep — ниже Python 3.7 код не работает
 from pathlib import Path
 from typing import Final
 

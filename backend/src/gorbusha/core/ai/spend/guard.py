@@ -31,6 +31,7 @@ from redis.asyncio import Redis
 from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin
 from gorbusha.core.ai.costs.amounts import cost_of
 from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.costs.micro_usd import micro_usd
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.recording import MeteredCall
 from gorbusha.core.ai.results import Usage
@@ -43,7 +44,6 @@ from gorbusha.core.ai.spend.counters import (
     Counter,
     Payer,
     counters_of,
-    micro_usd,
     pending_entry,
 )
 from gorbusha.core.ai.spend.kill_switch import KILL_SWITCH_KEY, KillSwitch

@@ -16,7 +16,7 @@ from gorbusha.features.catalog.application.market_stock import MarketStockServic
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
-from gorbusha.features.catalog.infrastructure.records import MarketListing
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.orders.application.open_orders import OpenOrderService
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.contracts.open import (

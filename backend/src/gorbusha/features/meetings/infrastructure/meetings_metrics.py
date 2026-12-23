@@ -9,9 +9,9 @@ the failure's code (`start_refused`, `egress_failed`, `egress_aborted`, `egress_
 
 from prometheus_client import CollectorRegistry, Counter
 
-from gorbusha.features.meetings.application.video_server import WebhookKind
 from gorbusha.features.meetings.domain.idle import SweepVerdict
 from gorbusha.features.meetings.domain.recordings import RecordingFailure
+from gorbusha.features.meetings.domain.video_server import WebhookKind
 
 # Исход записи без сбоя; остальные исходы — коды RecordingFailure.
 COMPLETE_OUTCOME = "complete"

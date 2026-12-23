@@ -3,7 +3,7 @@
 from typing import Final
 
 from gorbusha.features.catalog.contracts.brands import brand_in_name
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 OTHER_BRAND: Final = "Другое"
 

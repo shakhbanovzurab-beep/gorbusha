@@ -99,5 +99,3 @@ export function clockActions(id: string, store: BoardStore | null, words: TaskWo
       })),
   };
 }
-
-export type ClockActions = ReturnType<typeof clockActions>;

@@ -31,14 +31,9 @@ import {
 } from "@/features/prices/domain/export";
 import { toXlsx } from "@/features/prices/domain/xlsx";
 
+import { DEFAULT_STORE_EXPORT_FIELDS, STORE_EXPORT_FIELDS, type StoreExportField } from "../domain/export-fields";
 import type { StoreMarkup } from "../domain/markup";
-import {
-  buildStoreExportTable,
-  DEFAULT_STORE_EXPORT_FIELDS,
-  STORE_EXPORT_FIELDS,
-  type StoreExportField,
-  storePdfRows,
-} from "../model/export-table";
+import { buildStoreExportTable, storePdfRows } from "../model/export-table";
 import { exportStorePdf } from "../model/pdf-api";
 import type { StoreProductRow } from "../model/products";
 

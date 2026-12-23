@@ -1,4 +1,4 @@
-"""Stack-independent repository checks: file length and secrets in git.
+"""Stack-independent repository checks: file length, explained suppressions, secrets in git.
 
 The rules are in `.claude/CLAUDE.md` (the Architecture and Security sections). The script
 looks only at files tracked by git, so `node_modules/`, `.venv/` and other ignored
@@ -6,18 +6,14 @@ directories are not checked.
 
 Run from the repository root: `python3 scripts/ci/check_repository.py`.
 Exit code 1 means violations were found, 0 means everything is clean.
-
-`file-length-baseline.txt` is the migration baseline: files already over the limit when
-the rule began to be enforced may stay at their recorded size, but may not grow and no new
-file may cross the limit.
 """
 
 import subprocess
 import sys
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 
-BASELINE = Path(__file__).with_name("file-length-baseline.txt")
+from suppressions import unexplained
 
 
 @dataclass(frozen=True)
@@ -38,9 +34,12 @@ LENGTH_LIMITS = (
     ),
     # Стенд визуального паритета (D2): TypeScript — по лимиту фронтенда,
     # засев черновика на Python — по лимиту бэкенда.
+    LengthLimit("site", frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".css"}), 200),
     LengthLimit("parity", frozenset({".ts", ".js", ".mjs"}), 200),
     LengthLimit("parity", frozenset({".py"}), 300),
 )
+
+SOURCE_SUFFIXES = frozenset().union(*(limit.suffixes for limit in LENGTH_LIMITS))
 
 # Сгенерированный код под лимит не попадает: каталоги генераторов и миграции Alembic.
 GENERATED_DIRECTORIES = frozenset({"generated", "__generated__"})
@@ -49,18 +48,6 @@ GENERATED_MARKER = "@generated"
 MARKER_SEARCH_LINES = 5
 
 ALLOWED_ENV_FILES = frozenset({".env.example"})
-
-
-def read_baseline() -> dict[str, int]:
-    """The recorded size of each grandfathered over-limit file."""
-    if not BASELINE.exists():
-        return {}
-    found: dict[str, int] = {}
-    for line in BASELINE.read_text(encoding="utf-8").splitlines():
-        path, _, count = line.rpartition(":")
-        if path and count.isdigit():
-            found[path] = int(count)
-    return found
 
 
 def tracked_files() -> list[PurePosixPath]:
@@ -84,24 +71,26 @@ def is_generated(path: PurePosixPath, lines: list[str]) -> bool:
     return any(GENERATED_MARKER in line for line in lines[:MARKER_SEARCH_LINES])
 
 
-def length_violation(path: PurePosixPath, baseline: dict[str, int]) -> str | None:
+def length_violation(path: PurePosixPath, lines: list[str]) -> str | None:
     """Returns a description of the line limit violation, or None."""
     for limit in LENGTH_LIMITS:
         if path.parts[0] != limit.zone or path.suffix not in limit.suffixes:
             continue
-        with open(path, encoding="utf-8", errors="replace") as source:
-            lines = source.readlines()
-        if len(lines) <= limit.max_lines or is_generated(path, lines):
-            continue
-        allowed = baseline.get(path.as_posix())
-        if allowed is not None and len(lines) <= allowed:
-            continue
-        detail = f", baseline {allowed}" if allowed is not None else ""
-        return (
-            f"{path}: {len(lines)} lines, limit for {limit.zone}/ is "
-            f"{limit.max_lines}{detail}"
-        )
+        if len(lines) > limit.max_lines and not is_generated(path, lines):
+            return f"{path}: {len(lines)} lines, limit for {limit.zone}/ is {limit.max_lines}"
     return None
+
+
+def source_violations(path: PurePosixPath) -> list[str]:
+    """The violations inside a hand-written source file: its length and silent suppressions."""
+    if path.suffix not in SOURCE_SUFFIXES:
+        return []
+    with open(path, encoding="utf-8", errors="replace") as source:
+        lines = source.read().splitlines()
+    length = length_violation(path, lines)
+    return ([length] if length else []) + [
+        f"{path}:{number}: a suppression without a reason" for number in unexplained(path, lines)
+    ]
 
 
 def env_violation(path: PurePosixPath) -> str | None:
@@ -115,13 +104,11 @@ def env_violation(path: PurePosixPath) -> str | None:
 
 def main() -> int:
     """Checks all tracked files and prints the violations in the GitHub Actions format."""
-    baseline = read_baseline()
     violations: list[str] = []
     for path in tracked_files():
-        for check in (env_violation, lambda item: length_violation(item, baseline)):
-            violation = check(path)
-            if violation is not None:
-                violations.append(violation)
+        environment = env_violation(path)
+        violations += [environment] if environment else []
+        violations += source_violations(path)
     for violation in violations:
         print(f"::error::{violation}")
     if violations:

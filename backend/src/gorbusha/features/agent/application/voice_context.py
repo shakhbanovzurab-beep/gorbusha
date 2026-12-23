@@ -20,15 +20,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.agent.application.context_parts import (
-    UTC_ZONE,
-    cap,
-    person_of,
-    zone_info,
-)
+from gorbusha.features.agent.application.context_parts import UTC_ZONE, cap, person_of, zone_info
 from gorbusha.features.agent.application.memory_context import MemoryContext
+from gorbusha.features.agent.application.prepared_context import summary_text
 from gorbusha.features.agent.application.profile_segment import account_of
-from gorbusha.features.agent.application.run_context import summary_text
 from gorbusha.features.agent.application.thread_window import recent_messages
 from gorbusha.features.agent.application.turn_task import TurnPayload
 from gorbusha.features.agent.domain.context import (

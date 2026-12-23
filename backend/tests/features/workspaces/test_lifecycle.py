@@ -10,15 +10,15 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.mail.contracts import (
-    MAILBOX_PROVISIONER,
-    MailboxOutcome,
-    MailboxProvisioner,
-    MailboxRequest,
-)
+from gorbusha.features.identity.contracts.account_opening import MailboxOutcome
 from gorbusha.features.workspaces.application.lifecycle import Lifecycle
 from gorbusha.features.workspaces.contracts import SEAT_ALLOWANCE, AccountKind
 from gorbusha.features.workspaces.contracts.events import SuspensionSource
+from gorbusha.features.workspaces.contracts.mailboxes import (
+    MAILBOX_PROVISIONER,
+    MailboxProvisioner,
+    MailboxRequest,
+)
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.module import WORKSPACES
 from tests.features.workspaces.services import (

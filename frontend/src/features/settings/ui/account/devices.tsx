@@ -7,8 +7,7 @@ import { useFormatter, useTranslations } from "use-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import type { Device } from "@/features/identity/api/account-data-api";
-import { deviceName } from "@/features/identity/domain/device-name";
+import { type Device, deviceName } from "@/features/identity/domain/device-name";
 import { useDeviceSignOut, useDevices } from "@/features/identity/model/devices";
 import { apiErrorDescription } from "@/lib/api/error-description";
 

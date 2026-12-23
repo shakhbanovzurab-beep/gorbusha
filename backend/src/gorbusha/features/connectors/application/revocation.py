@@ -27,11 +27,8 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.domain.catalogue import Provider
 from gorbusha.features.connectors.domain.states import GrantStatus
 from gorbusha.features.connectors.infrastructure.metrics import ConnectorsMetrics
-from gorbusha.features.connectors.infrastructure.providers.base import (
-    HeldTokens,
-    ProviderRegistry,
-    RevocationFailedError,
-)
+from gorbusha.features.connectors.infrastructure.oauth.errors import RevocationFailedError
+from gorbusha.features.connectors.infrastructure.providers.base import HeldTokens, ProviderRegistry
 from gorbusha.features.connectors.infrastructure.store.records import (
     ConnectionRecord,
     GrantRecord,

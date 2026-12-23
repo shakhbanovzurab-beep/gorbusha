@@ -10,13 +10,13 @@ from typing import Final
 
 from gorbusha.core.ai.costs.reconciliation import RECONCILE_COSTS_JOB
 from gorbusha.core.ai.pricing.sync import SYNC_PRICES_JOB
-from gorbusha.core.db.partitions.system import MAINTAIN_EVERY, MAINTAIN_PARTITIONS
 from gorbusha.core.email.system import PURGE_EMAIL_JOB
 from gorbusha.core.events.system import PURGE_EVERY, PURGE_OUTBOX
 from gorbusha.core.exchange_rates.fetch import FETCH_RATES_JOB
 from gorbusha.core.features import FeatureParts
 from gorbusha.core.idempotency.system import PURGE_EFFECT_KEYS, PURGE_KEYS_EVERY
 from gorbusha.core.schedule.jobs import PeriodicJob
+from gorbusha.core.schedule.partition_upkeep import MAINTAIN_EVERY, MAINTAIN_PARTITIONS
 from gorbusha.core.schedule.walker import check_job_names
 from gorbusha.core.tasks.system import TaskSystem
 

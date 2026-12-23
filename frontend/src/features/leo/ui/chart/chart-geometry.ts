@@ -9,5 +9,3 @@ export const yScale = (domain: [number, number]) => (value: number) =>
 
 export const band = (count: number) => (index: number) =>
   MARGIN.left + (PLOT_WIDTH / Math.max(count, 1)) * (index + 0.5);
-
-export const barWidth = (count: number, share = 0.62) => (PLOT_WIDTH / Math.max(count, 1)) * share;

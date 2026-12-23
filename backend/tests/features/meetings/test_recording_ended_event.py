@@ -14,17 +14,17 @@ from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.meetings.application.calls import Calls
 from gorbusha.features.meetings.application.handover import CallTask
-from gorbusha.features.meetings.application.video_server import SfuWebhook, WebhookKind
 from gorbusha.features.meetings.contracts.events import (
     CallEnded,
     CallStarted,
     RecordingEnded,
     RecordingReady,
 )
+from gorbusha.features.meetings.domain.video_server import SfuWebhook, WebhookKind
 from gorbusha.features.meetings.infrastructure.call_records import RoomRecordingRecord
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
-from tests.features.meetings.room_bench import NOW
 from tests.features.meetings.room_kit import add_room, room_row
+from tests.features.meetings.sfu_double import NOW
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot

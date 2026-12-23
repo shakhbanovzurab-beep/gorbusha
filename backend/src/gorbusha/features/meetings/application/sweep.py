@@ -24,11 +24,11 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.meetings.application.calls import Calls
 from gorbusha.features.meetings.application.joining import FoundRoom
 from gorbusha.features.meetings.application.recording import Recordings
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.contracts import PENDING_EVENTS
 from gorbusha.features.meetings.domain.calls import CallState
 from gorbusha.features.meetings.domain.idle import IdleFacts, SweepVerdict, sweep_verdict
 from gorbusha.features.meetings.domain.rooms import ClosedBy, RoomState
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
 

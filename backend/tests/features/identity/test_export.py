@@ -28,9 +28,7 @@ from gorbusha.features.meetings.application.account_data import MeetingsAccountD
 from gorbusha.features.memory.application.account_data import MemoryAccountData
 from gorbusha.features.messaging.application.account_data import MessagingAccountData
 from gorbusha.features.notes.application.account_data import NotesAccountData
-from gorbusha.features.notifications.application.account_data import (
-    NotificationsAccountData,
-)
+from gorbusha.features.notifications.application.account_data import NotificationsAccountData
 from gorbusha.features.orders.application.account_data import OrdersAccountData
 from gorbusha.features.studio.application.account_data import StudioAccountData
 from gorbusha.features.tasks.application.account_data import TasksAccountData
@@ -38,11 +36,7 @@ from gorbusha.features.whiteboards.application.account_data import WhiteboardsAc
 from gorbusha.features.workspaces.application.account_data import WorkspacesAccountData
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from tests.core.storage.adapters import slot_storage
-from tests.features.identity.account_bench import (
-    AccountBench,
-    BenchOptions,
-    account_bench,
-)
+from tests.features.identity.account_bench import AccountBench, BenchOptions, account_bench
 from tests.features.identity.test_profile import bearer, png
 from tests.features.identity.test_sign_in import EMAIL, account, login
 from tests.features.messaging.bench import seal_with_test_key

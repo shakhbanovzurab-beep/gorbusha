@@ -22,10 +22,7 @@ from gorbusha.features.inventory.application.tasks import (
     ImportPriceListPayload,
     InventoryTaskSender,
 )
-from gorbusha.features.inventory.infrastructure.records import (
-    StorePriceList,
-    StorePriceListProduct,
-)
+from gorbusha.features.inventory.infrastructure.records import StorePriceList, StorePriceListProduct
 
 BATCH: Final = 200
 # Дольше всех повторов брокера и обычного разбора: задача, видимо, потеряна.

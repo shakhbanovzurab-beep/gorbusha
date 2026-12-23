@@ -7,11 +7,7 @@ table was opened to it, and both reads failed in production.
 
 from typing import Final
 
-from gorbusha.core.db.migration_scope import (
-    MigrationScope,
-    grant_to_sweeper,
-    revoke_from_sweeper,
-)
+from gorbusha.core.db.migration_scope import MigrationScope, grant_to_sweeper, revoke_from_sweeper
 
 revision: str = "3f7dc5fd58bc"
 down_revision: str | None = "8c3d5e7f9a1b"

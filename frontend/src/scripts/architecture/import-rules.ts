@@ -1,4 +1,4 @@
-import { type Layer, type Location, locate, resolveSpecifier } from "./locate";
+import { type Layer, type Location, locate, resolveSpecifier, type SharedZone } from "./locate";
 
 /** Для каждого слоя — слои того же слайса, которые он может импортировать. */
 const INNER: Record<Layer, readonly Layer[]> = {
@@ -9,11 +9,26 @@ const INNER: Record<Layer, readonly Layer[]> = {
   ui: ["domain", "data", "model", "ui"],
   mocks: ["domain", "data", "mocks"],
 };
+/** Что можно взять у другого слайса: его интерфейс — только интерфейсу, его API — только через `model`. */
+const ACROSS: Partial<Record<Layer, readonly Layer[]>> = {
+  model: ["domain", "api", "model"],
+  ui: ["domain", "model", "ui"],
+  mocks: ["domain", "data", "mocks"],
+};
+/** Для каждой папки общего кода — папки, которые она может импортировать. */
+const SHARED_ORDER: Record<SharedZone, readonly SharedZone[]> = {
+  config: ["config"],
+  lib: ["lib", "config"],
+  hooks: ["hooks", "lib", "config"],
+  i18n: ["i18n", "lib", "config"],
+  components: ["components", "hooks", "i18n", "lib", "config"],
+  other: ["other", "lib", "config"],
+};
 /** Слои бизнес-ядра и транспорта: без фреймворка, интерфейса и других слайсов. */
 const PURE: readonly Layer[] = ["domain", "data", "api"];
 /** Пакеты, привязывающие код к React, роутеру, интерфейсу или хранилищу. */
 const FRAMEWORK =
-  /^(react|react-dom|react-router|@tanstack\/react-query|use-intl|zustand|sonner|lucide-react|framer-motion|recharts|radix-ui|cmdk|vaul)(\/|$)/;
+  /^(react|react-dom|react-router|@tanstack\/react-query|use-intl|zustand|sonner|lucide-react|framer-motion|recharts|radix-ui|cmdk)(\/|$)/;
 const PURE_BANNED =
   /^@\/(components|hooks|app)\/|^@\/lib\/(polling-resource|copy-text|navigation|lazy-component|.*\.client)$/;
 /** Next.js ушёл из кабинета с переходом на Vite (ADR 0021). */
@@ -37,6 +52,8 @@ export function checkImport(file: string, specifier: string, report: Report, edg
   const from = locate(file);
   const targetPath = resolveSpecifier(file, specifier);
   if (targetPath === null) return checkPackage(file, from, specifier, report);
+  // Файл проекта вне src (package.json): не модуль кабинета, правил слоёв у него нет.
+  if (!targetPath.startsWith("src/")) return;
   const target = locate(targetPath);
   const pure = from.kind === "feature" && from.layer !== null && PURE.includes(from.layer);
   if (pure && PURE_BANNED.test(specifier))
@@ -52,6 +69,8 @@ export function checkImport(file: string, specifier: string, report: Report, edg
     return report(`imports the mock API (${specifier}) outside the mocks`);
   if (from.kind === "shared" && target.kind === "feature")
     return report(`shared code must not import features (${specifier})`);
+  if (from.kind === "shared" && target.kind === "shared" && !SHARED_ORDER[from.zone].includes(target.zone))
+    return report(`${from.zone} must not import ${target.zone} (${specifier})`);
   if (from.kind === "feature" && from.layer === null) return report("is outside the slice layers");
   if (target.kind !== "feature") {
     if (
@@ -73,6 +92,8 @@ export function checkImport(file: string, specifier: string, report: Report, edg
   if (from.slice !== target.slice) {
     if (pure) return report(`${from.layer} must not import other slices (${specifier})`);
     if (from.layer !== "mocks") edge(target.slice);
+    if (from.layer && !ACROSS[from.layer]?.includes(target.layer))
+      report(`${from.layer} must not import another slice's ${target.layer} (${specifier})`);
     return;
   }
   if (!from.layer || !INNER[from.layer].includes(target.layer))

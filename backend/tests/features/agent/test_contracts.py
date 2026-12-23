@@ -47,7 +47,6 @@ def test_the_ports_are_named_for_the_slice() -> None:
         "agent.memory_recall",
         "agent.profile_facts",
         "agent.person_words",
-        "agent.skill_reader",
     }
 
 

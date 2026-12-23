@@ -4,6 +4,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any, cast
 
+from gorbusha.core.access.accounts import JobTitle
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -29,7 +30,6 @@ from gorbusha.features.shop_bot.application.sessions import ShopSessions
 from gorbusha.features.shop_bot.application.settings import SettingsPatch, ShopSettingsService
 from gorbusha.features.shop_bot.contracts.bot import BotKeyboard, BotUpdate, BotUser
 from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER, AccountKind
-from gorbusha.features.workspaces.domain.accounts import JobTitle
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,

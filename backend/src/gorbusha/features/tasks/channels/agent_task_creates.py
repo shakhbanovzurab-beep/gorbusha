@@ -31,8 +31,9 @@ from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.tasks.application.leo_writes import LeoBatch, checked_batch, make_batch
 from gorbusha.features.tasks.application.scoping import scope_in
+from gorbusha.features.tasks.application.task_drafts import NewTask
 from gorbusha.features.tasks.application.task_reads import TaskReads
-from gorbusha.features.tasks.application.task_writes import NewTask, TaskWrites
+from gorbusha.features.tasks.application.task_writes import TaskWrites
 from gorbusha.features.tasks.channels import agent_previews as words
 from gorbusha.features.tasks.channels.agent_tool_errors import person, tool_error
 from gorbusha.features.tasks.channels.agent_write_tools import (

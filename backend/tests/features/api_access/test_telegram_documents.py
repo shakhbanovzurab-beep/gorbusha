@@ -6,12 +6,9 @@ import httpx
 from redis.asyncio import Redis
 
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.api_access.application.telegram import (
-    Telegram,
-    TelegramDraft,
-    TelegramParts,
-)
+from gorbusha.features.api_access.application.telegram import Telegram, TelegramDraft
 from gorbusha.features.api_access.application.telegram_commands import TelegramCommands
+from gorbusha.features.api_access.application.telegram_sender import TelegramParts
 from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
 from gorbusha.features.api_access.infrastructure.telegram import TelegramHttp
 from gorbusha.features.shop_bot.contracts.bot import BotTarget
@@ -49,11 +46,16 @@ async def test_the_connected_bot_sends_and_downloads_documents(
     )
     bot.files["file-1"] = b"workbook"
 
-    assert await service.send_document(BotTarget(supplier, 42), "order.xlsx", b"book", "Файл")
-    assert await service.download_document(supplier, "file-1") == b"workbook"
-    assert await service.download_document(supplier, "missing") == b""
-    assert await service.send_document(BotTarget(uuid.uuid4(), 42), "order.xlsx", b"book") is False
-    await service.delete(BotTarget(supplier, 42), 77)
+    assert await service.sender.send_document(
+        BotTarget(supplier, 42), "order.xlsx", b"book", "Файл"
+    )
+    assert await service.sender.download_document(supplier, "file-1") == b"workbook"
+    assert await service.sender.download_document(supplier, "missing") == b""
+    assert (
+        await service.sender.send_document(BotTarget(uuid.uuid4(), 42), "order.xlsx", b"book")
+        is False
+    )
+    await service.sender.delete(BotTarget(supplier, 42), 77)
     assert bot.deleted_messages == [(TOKEN, "42", 77)]
     token, chat_id, filename, content, caption = bot.documents[-1]
     assert (token, chat_id, filename, content, caption) == (

@@ -25,10 +25,7 @@ from gorbusha.features.studio.channels.http.admin_role_views import (
     leo_default_of,
 )
 from gorbusha.features.studio.domain.catalogue import CatalogueModel
-from gorbusha.features.studio.domain.roles import (
-    ModelCapability,
-    Tier,
-)
+from gorbusha.features.studio.domain.roles import ModelCapability, Tier
 
 
 class AdminCredits(BaseModel):

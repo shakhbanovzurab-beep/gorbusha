@@ -90,9 +90,7 @@ from gorbusha.features.notes.channels.http.my_notes import build_my_notes_router
 from gorbusha.features.notes.channels.http.native_audio import build_native_audio_router
 from gorbusha.features.notes.channels.http.native_import import build_native_import_router
 from gorbusha.features.notes.channels.http.native_library import build_native_library_router
-from gorbusha.features.notes.channels.http.native_me_sessions import (
-    build_native_me_sessions_router,
-)
+from gorbusha.features.notes.channels.http.native_me_sessions import build_native_me_sessions_router
 from gorbusha.features.notes.channels.http.native_sessions import build_native_sessions_router
 from gorbusha.features.notes.channels.http.native_words import NativeWords, load_native_words
 from gorbusha.features.notes.channels.http.runs import build_runs_router
@@ -137,10 +135,7 @@ from gorbusha.features.notes.infrastructure.part_links import PartLinks, part_cl
 from gorbusha.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
 from gorbusha.features.notes.infrastructure.run_objects import RunObjects
 from gorbusha.features.notes.infrastructure.run_records import ObjectDeletionRecord, RunRecord
-from gorbusha.features.notes.infrastructure.share_records import (
-    ShareCommentRecord,
-    ShareLinkRecord,
-)
+from gorbusha.features.notes.infrastructure.share_records import ShareCommentRecord, ShareLinkRecord
 from gorbusha.features.notes.infrastructure.transcript_archive import TranscriptArchive
 from gorbusha.features.notes.infrastructure.transcript_metrics import TranscriptMetrics
 from gorbusha.features.notes.objectives import NOTES_MONITORS, NOTES_OBJECTIVES

@@ -18,8 +18,8 @@ from gorbusha.features.catalog.application.price_lists import PriceListDraft, Pr
 from gorbusha.features.catalog.application.tasks import ParsePriceListPayload
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult, PriceListKind
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.catalog.infrastructure.records import (
-    MarketListing,
     PriceList,
     PriceListImport,
     ProductOffer,
@@ -27,6 +27,7 @@ from gorbusha.features.catalog.infrastructure.records import (
 )
 from gorbusha.features.files.contracts import UPLOADS, ClaimedObject
 from gorbusha.features.files.domain.purposes import UploadPurpose
+from tests.features.catalog.catalog_seats import catalog_outbox
 from tests.features.catalog.intake_bench import code_reader
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -75,7 +76,7 @@ async def seed_vendor(db: DatabaseAccess) -> tuple[uuid.UUID, uuid.UUID, uuid.UU
 def service(db: DatabaseAccess, tasks: Tasks, uploads: Uploads) -> PriceLists:
     ports = PortDirectory()
     ports.install([UPLOADS.bind(uploads)])
-    return PriceLists(db.transactions, ports, tasks)
+    return PriceLists(db.transactions, ports, tasks, catalog_outbox())
 
 
 async def test_a_price_list_is_created_and_its_parse_queued(

@@ -35,9 +35,9 @@ from gorbusha.features.identity.contracts import Principal as Person
 from gorbusha.features.meetings.application.broadcast_reads import broadcast_missing, push
 from gorbusha.features.meetings.application.joining import JoinDesk
 from gorbusha.features.meetings.application.rooms import close_room, open_room, rule_failure
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.domain.broadcasts import BroadcastState, StageRole, may_move
 from gorbusha.features.meetings.domain.rooms import RoomRuleError, checked_title
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
 from gorbusha.features.meetings.infrastructure.stream_records import (
     StreamMemberRecord,

@@ -3,8 +3,9 @@ import { VirtualCell } from "@/components/virtual-table";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 import { countryName } from "@/features/prices/domain/places";
 
+import { CATEGORY_LABELS } from "../model/category-labels";
+import { countryFlag, integer, money, shortDate } from "../model/format";
 import type { ColumnKey } from "./columns";
-import { CATEGORY_LABELS, countryFlag, integer, money, shortDate } from "./format";
 import { StockBadge } from "./stock-badge";
 
 const SHOWN_COUNTRIES = 5;

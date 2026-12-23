@@ -15,8 +15,8 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from gorbusha.core.documents.spreadsheets import append_row
 from gorbusha.features.shop_bot.application.brands import brand_of
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.domain.countries import country_label
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 HEADERS: Final = (
     "Выбрать (✓/✕)",

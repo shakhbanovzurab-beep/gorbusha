@@ -17,6 +17,7 @@ import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { CatalogFilters, CatalogRow, CatalogSort } from "@/features/prices/domain/catalog-view";
 import { downloadBlob } from "@/features/prices/domain/export";
 
+import { CATEGORY_LABELS } from "../model/category-labels";
 import {
   createCatalogExport,
   type ExportFormat,
@@ -24,11 +25,9 @@ import {
   openExport,
   waitForCatalogExport,
 } from "../model/exports-api";
+import { shortDate } from "../model/format";
 import { exportCatalogPdf } from "../model/pdf-api";
 import { type ExportFieldKey, EXPORT_FIELDS as FIELDS } from "./export-fields";
-import { CATEGORY_LABELS, shortDate } from "./format";
-
-export type { ExportFormat, ExportScope };
 
 function rowsForScope(
   scope: ExportScope,

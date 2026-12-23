@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Final
+from urllib.parse import quote
 from uuid import UUID
 
 from sqlalchemy import select
@@ -40,6 +41,15 @@ class LinkFacts:
 
 
 @dataclass(frozen=True, slots=True)
+class LinkTarget:
+    """The platform object an event names; a room belongs to the event's author."""
+
+    type: str
+    id: UUID
+    room_owner_id: UUID
+
+
+@dataclass(frozen=True, slots=True)
 class _LinkQuery:
     """One link resolution: the viewer's space and the object the event names."""
 
@@ -49,7 +59,7 @@ class _LinkQuery:
     account_kind: AccountKind
     linked_type: str
     linked_id: UUID
-    room_owner_id: UUID | None
+    room_owner_id: UUID
 
     @property
     def portal(self) -> str:
@@ -62,54 +72,28 @@ class CalendarLinks:
     def __init__(self, ports: PortDirectory) -> None:
         self._ports = ports
 
-    async def resolve(  # noqa: PLR0913, PLR0917 — the event's link and the viewer's space
-        self,
-        session: AsyncSession,
-        viewer: Viewer,
-        account_id: UUID,
-        account_kind: AccountKind,
-        linked_type: str | None,
-        linked_id: UUID | None,
-        *,
-        strict: bool,
-        room_owner_id: UUID | None = None,
-    ) -> LinkFacts | None:
-        """The link's title and route, or None; `strict` raises for a missing/foreign one."""
-        if linked_type is None or linked_id is None:
-            return None
-        if linked_type not in LINK_TYPES:
-            return self._refuse(
-                "calendar_link_type_invalid",
-                HTTPStatus.UNPROCESSABLE_ENTITY,
-                strict=strict,
-            )
-        found = await self._found(
-            session,
-            viewer,
-            account_id,
-            account_kind,
-            linked_type,
-            linked_id,
-            room_owner_id,
-        )
+    async def required(
+        self, session: AsyncSession, viewer: Viewer, target: LinkTarget
+    ) -> LinkFacts:
+        """The link's title and route; an unknown type or a missing object is refused."""
+        if target.type not in LINK_TYPES:
+            raise AppError("calendar_link_type_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+        found = await self.find(session, viewer, target)
         if found is None:
-            return self._refuse("calendar_link_not_found", HTTPStatus.NOT_FOUND, strict=strict)
+            raise AppError("calendar_link_not_found", HTTPStatus.NOT_FOUND)
         return found
 
-    async def _found(  # noqa: PLR0913, PLR0917 — the viewer's link and space
-        self,
-        session: AsyncSession,
-        viewer: Viewer,
-        account_id: UUID,
-        account_kind: AccountKind,
-        linked_type: str,
-        linked_id: UUID,
-        room_owner_id: UUID | None,
+    async def find(
+        self, session: AsyncSession, viewer: Viewer, target: LinkTarget
     ) -> LinkFacts | None:
-        query = _LinkQuery(
-            session, viewer, account_id, account_kind, linked_type, linked_id, room_owner_id
-        )
-        resolvers = {
+        """The link's title and route, or none when the viewer cannot open the object."""
+        account_id = viewer.account_id
+        if account_id is None:
+            raise AppError("calendar_account_not_found", HTTPStatus.NOT_FOUND)
+        account = await self._ports.get(ACCOUNT_READER).account(session, account_id)
+        if account is None:
+            raise AppError("calendar_account_not_found", HTTPStatus.NOT_FOUND)
+        resolver = {
             "room": self._found_room,
             "meeting": self._found_meeting,
             "note": self._found_meeting,
@@ -119,14 +103,33 @@ class CalendarLinks:
             "store": self._found_account,
             "user": self._found_user,
             "event": self._found_event,
-        }
-        resolver = resolvers.get(linked_type)
-        return None if resolver is None else await resolver(query)
+        }.get(target.type)
+        if resolver is None:
+            return None
+        return await resolver(
+            _LinkQuery(
+                session,
+                viewer,
+                account_id,
+                account.kind,
+                target.type,
+                target.id,
+                target.room_owner_id,
+            )
+        )
+
+    async def open_room(self, session: AsyncSession, row: Event, owner_id: UUID) -> LinkFacts:
+        """The event's new video room, made once and kept by its id."""
+        room = await self._ports.get(ROOM_LINKS).open_for_event(
+            session, owner_id, row.account_id, str(row.id), row.title
+        )
+        row.linked_type, row.linked_id = "room", room.room_id
+        return LinkFacts("room", room.room_id, row.title, room.url)
 
     async def _found_room(self, query: _LinkQuery) -> LinkFacts | None:
         try:
             room = await self._ports.get(ROOM_LINKS).link(
-                query.session, query.room_owner_id or query.viewer.user_id, query.linked_id
+                query.session, query.room_owner_id, query.linked_id
             )
         except RoomNotFoundError:
             return None
@@ -177,12 +180,9 @@ class CalendarLinks:
         expected = AccountKind.SUPPLIER if query.linked_type == "supplier" else AccountKind.STORE
         if account is None or account.kind is not expected:
             return None
-        page = "/app/stores" if query.linked_type == "store" else "/app/products?tab=sources"
+        page = "/app/stores" if query.linked_type == "store" else "/store/suppliers"
         return LinkFacts(
-            query.linked_type,
-            query.linked_id,
-            account.name,
-            f"{page}&{query.linked_type}={query.linked_id}",
+            query.linked_type, query.linked_id, account.name, f"{page}?q={quote(account.name)}"
         )
 
     async def _found_user(self, query: _LinkQuery) -> LinkFacts | None:
@@ -221,8 +221,3 @@ class CalendarLinks:
             row.title,
             f"/{query.portal}/calendar?event={query.linked_id}",
         )
-
-    @staticmethod
-    def _refuse(code: str, status: HTTPStatus, *, strict: bool) -> None:
-        if strict:
-            raise AppError(code, status)

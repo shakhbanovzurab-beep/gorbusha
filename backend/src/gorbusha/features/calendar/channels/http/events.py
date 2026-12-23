@@ -9,14 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.calendar.application.events import (
-    CalendarEvents,
-    EventDraft,
-    EventFacts,
-    RecurrenceDraft,
-    RecurrenceFacts,
-)
+from gorbusha.features.calendar.application.event_facts import EventFacts, RecurrenceFacts
+from gorbusha.features.calendar.application.events import CalendarEvents
 from gorbusha.features.calendar.channels.http.access import CalendarAccess, require_calendar
+from gorbusha.features.calendar.domain.events import EventDraft, RecurrenceDraft
 
 
 class RecurrenceIn(BaseModel):

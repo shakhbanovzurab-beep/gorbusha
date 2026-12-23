@@ -21,12 +21,7 @@ from taskiq import TaskiqMessage
 
 from gorbusha.core.observability.redaction import redact_value
 from gorbusha.core.tasks.declaration import TaskDeclaration
-from gorbusha.core.tasks.messages import (
-    PAYLOAD_ARGUMENT,
-    REQUEST_ID_LABEL,
-    label_text,
-    trace_id_of,
-)
+from gorbusha.core.tasks.messages import PAYLOAD_ARGUMENT, REQUEST_ID_LABEL, label_text, trace_id_of
 from gorbusha.core.tasks.payloads import MASK_SECRETS
 from gorbusha.core.tasks.queues import TaskQueue
 

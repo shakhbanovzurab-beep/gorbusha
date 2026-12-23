@@ -29,11 +29,8 @@ from gorbusha.features.catalog.application.tasks import (
     CatalogTaskSender,
     ParsePriceListPayload,
 )
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogExport,
-    PriceList,
-    PriceListImport,
-)
+from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport
+from gorbusha.features.catalog.infrastructure.work_records import CatalogExport
 
 BATCH: Final = 200
 # Дольше всех повторов брокера и обычного разбора: задача, видимо, потеряна.

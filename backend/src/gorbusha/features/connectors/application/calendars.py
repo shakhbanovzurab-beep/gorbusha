@@ -10,9 +10,7 @@ from uuid import UUID
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.connectors.application.capability_sessions import CapabilitySessions
 from gorbusha.features.connectors.application.provider_access import ConnectorProviderAccess
-from gorbusha.features.connectors.contracts.calendar_errors import (
-    CalendarUnsupportedError,
-)
+from gorbusha.features.connectors.contracts.calendar_errors import CalendarUnsupportedError
 from gorbusha.features.connectors.contracts.calendars import (
     CalendarNotification,
     ChangesQuery,

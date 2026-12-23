@@ -3,7 +3,8 @@
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { CatalogFilters, CatalogRow, CatalogSort } from "@/features/prices/domain/catalog-view";
 
-import { ExportForm, type ExportScope } from "./export-form";
+import type { ExportScope } from "../model/exports-api";
+import { ExportForm } from "./export-form";
 
 interface ExportDialogProps {
   open: boolean;

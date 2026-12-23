@@ -1,14 +1,11 @@
 """The inv-14 self-test and the inv-16 seat check set their gauges (§16.4)."""
 
 import uuid
-from collections.abc import AsyncIterator
 
-import pytest_asyncio
 import sqlalchemy as sa
 from prometheus_client import CollectorRegistry
 
 from gorbusha.core.access.shareable import ShareableResource
-from gorbusha.core.config.roles import ProcessRole
 from gorbusha.features.workspaces.application.admission import Joining
 from gorbusha.features.workspaces.application.invariant_checks import PolicySelfTest, SeatCheck
 from gorbusha.features.workspaces.contracts import Viewer
@@ -17,24 +14,9 @@ from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 from tests.features.workspaces.probe_resources import FILES, NOTES
 from tests.features.workspaces.services import FixedSeats, created, ports_with, services
 from tests.features.workspaces.test_access_policy import policy
-from tests.harness.database_access import (
-    DatabaseAccess,
-    ProcessShape,
-    open_database_access,
-    slot_url,
-)
+from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 from tests.support.isolation import canonical_world, write_world
-
-
-@pytest_asyncio.fixture
-async def workers(run_slot: RunSlot) -> AsyncIterator[DatabaseAccess]:
-    """The database access of a workers process: it may open sweeps."""
-    async with open_database_access(
-        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
-    ) as access:
-        await access.gate.verify_at_start()
-        yield access
 
 
 class OpenToAll:

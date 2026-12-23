@@ -1,145 +1,28 @@
-"""Accounts born from a legal-entity registration: pending until their subscription is paid."""
+"""An account whose registration payment was made: it opens and goes to its plan."""
 
 from datetime import UTC, datetime
 from uuid import UUID
 
 import structlog
-from sqlalchemy import insert, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import update
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER, MailboxOutcome, MailboxRequest
-from gorbusha.features.workspaces.application.lifecycle import claim_slug
-from gorbusha.features.workspaces.contracts import (
-    AccountKind,
-    AuditAction,
-    AuditEntry,
-    AuditLog,
-    CompanyDetails,
-    CreatedAccount,
-)
-from gorbusha.features.workspaces.contracts.events import (
-    JoinChannel,
-    MemberJoined,
-    WorkspaceCreated,
-    WorkspaceResumed,
-)
-from gorbusha.features.workspaces.domain.accounts import job_title_of
-from gorbusha.features.workspaces.domain.roles import WorkspaceRole
-from gorbusha.features.workspaces.infrastructure.organization_records import (
-    Membership,
-    Organization,
-    StoreProfile,
-    SupplierProfile,
-)
+from gorbusha.features.workspaces.contracts import AuditAction, AuditEntry, AuditLog
+from gorbusha.features.workspaces.contracts.events import WorkspaceResumed
+from gorbusha.features.workspaces.infrastructure.organization_records import Organization
 
 log = structlog.stdlib.get_logger(__name__)
 
 
 class RegistrationAccountsService:
-    """Creates the pending account of a registration and activates it after payment."""
+    """Activates the pending account of a registration after its payment."""
 
-    def __init__(
-        self,
-        transactions: Transactions,
-        outbox: EventOutbox,
-        audit: AuditLog,
-        ports: PortDirectory,
-    ) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox, audit: AuditLog) -> None:
         self._transactions = transactions
         self._outbox = outbox
         self._audit = audit
-        self._ports = ports
-
-    async def create(  # noqa: PLR0913, PLR0917 — the registration and the operator share it
-        self,
-        session: AsyncSession,
-        user_id: UUID,
-        account_id: UUID,
-        kind: AccountKind,
-        company: CompanyDetails,
-        status: str = "pending",
-    ) -> CreatedAccount:
-        """Write the account, its owner membership and its kind profile in the caller's session."""
-        membership_id = new_id()
-        now = datetime.now(UTC)
-        slug = await claim_slug(session, account_id, company.name, user_id, kind)
-        await session.execute(
-            update(Organization)
-            .where(Organization.id == account_id)
-            .values(
-                status=status,
-                legal_name=company.legal_name,
-                inn=company.inn,
-                kpp=company.kpp,
-                ogrn=company.ogrn,
-                address=company.address,
-                city=company.city,
-                contact_name=company.contact_name,
-                phone=company.phone,
-                email=company.email,
-                updated_at=now,
-            )
-        )
-        await session.execute(
-            insert(Membership).values(
-                id=membership_id,
-                org_id=account_id,
-                user_id=user_id,
-                role=WorkspaceRole.OWNER,
-                job_title=job_title_of(WorkspaceRole.OWNER).value,
-            )
-        )
-        if kind is AccountKind.SUPPLIER:
-            session.add(SupplierProfile(org_id=account_id, directory_status="new"))
-        else:
-            session.add(StoreProfile(org_id=account_id, profile=""))
-        entry = AuditEntry(
-            account_id, AuditAction.WORKSPACE_CREATED, membership_id, "workspace", account_id
-        )
-        await self._audit.record(session, entry)
-        await self._outbox.add(session, WorkspaceCreated(org_id=account_id, owner_user_id=user_id))
-        await self._outbox.add(
-            session,
-            MemberJoined(
-                org_id=account_id,
-                user_id=user_id,
-                membership_id=membership_id,
-                via=JoinChannel.CREATED,
-            ),
-        )
-        return CreatedAccount(account_id, slug)
-
-    async def provision(
-        self,
-        account: CreatedAccount,
-        user_id: UUID,
-        name: str,
-        kind: AccountKind,
-        mailbox: str | None = None,
-    ) -> MailboxOutcome | None:
-        """Give the committed account its mailbox; a mail failure never undoes the account."""
-        provisioners = self._ports.all(MAILBOX_PROVISIONER)
-        if not provisioners:
-            return None
-        try:
-            return await provisioners[0].provision(
-                MailboxRequest(
-                    org_id=account.account_id,
-                    user_id=user_id,
-                    slug=account.slug,
-                    name=name,
-                    kind=kind.value,
-                    local_part=mailbox,
-                )
-            )
-        except Exception:
-            log.exception("Почта аккаунта не создана", org_id=str(account.account_id))
-            return MailboxOutcome(None, "failed", "provision_failed")
 
     async def activate(self, user_id: UUID, account_id: UUID, plan_id: UUID) -> None:
         """Open a paid account, point it at its plan and tell billing's consumers."""

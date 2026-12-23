@@ -6,12 +6,12 @@ A supplier's or a store's team works on the account's plan: the entry of a membe
 
 import uuid
 
+from gorbusha.core.access.accounts import AccountKind, JobTitle
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.entitlement_snapshots import EntitlementSnapshots
 from gorbusha.features.billing.contracts import EntitlementSource
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
-from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,

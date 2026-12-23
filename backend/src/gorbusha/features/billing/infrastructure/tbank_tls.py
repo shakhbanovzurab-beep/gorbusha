@@ -6,7 +6,7 @@ talks to — mail, webhooks, the model providers; here it vouches only for the a
 """
 
 import ssl
-from importlib.resources import files  # nosemgrep
+from importlib.resources import files  # nosemgrep — ниже Python 3.7 код не работает
 from typing import Final
 
 PACKAGE: Final = "gorbusha.features.billing.infrastructure"

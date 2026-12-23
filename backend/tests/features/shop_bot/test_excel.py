@@ -10,18 +10,12 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from gorbusha.features.inventory.contracts.assortment import StorefrontProduct
 from gorbusha.features.shop_bot.application.brands import brand_of
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.excel_export import HEADERS, build_export_workbook
 from gorbusha.features.shop_bot.application.excel_import import parse_workbook
 from gorbusha.features.shop_bot.contracts.bot import BotDocument, BotUser
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from tests.features.shop_bot.excel_books import find_row, mark, save, skus_by_sheet
-from tests.features.shop_bot.support import (
-    Step,
-    labels,
-    onboard,
-    showcase,
-    submit,
-)
+from tests.features.shop_bot.support import Step, labels, onboard, showcase, submit
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 

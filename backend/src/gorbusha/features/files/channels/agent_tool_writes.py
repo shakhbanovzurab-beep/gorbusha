@@ -30,11 +30,8 @@ from gorbusha.features.files.application.file_edits import FileChanges, FileEdit
 from gorbusha.features.files.application.folders import Folders
 from gorbusha.features.files.application.leo_use import LeoUse, own_folders
 from gorbusha.features.files.channels import agent_previews as words
-from gorbusha.features.files.channels.agent_tools import (
-    DELETE,
-    MOVE,
-    RENAME,
-    SET_LEO_USE,
+from gorbusha.features.files.channels.agent_tools import DELETE, MOVE, RENAME, SET_LEO_USE
+from gorbusha.features.files.channels.agent_write_models import (
     DeletedFile,
     DeleteFile,
     FileMoved,

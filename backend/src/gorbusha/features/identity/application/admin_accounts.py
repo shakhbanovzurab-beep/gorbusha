@@ -15,6 +15,7 @@ from uuid import UUID
 
 import structlog
 
+from gorbusha.core.access.accounts import AccountKind, AccountStatus
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
@@ -23,6 +24,13 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.application import form_errors as errors
 from gorbusha.features.identity.contracts import AccountRegistered, OperatorActed, OperatorAction
+from gorbusha.features.identity.contracts.account_opening import (
+    ACCOUNT_OPENER,
+    AccountDraft,
+    CompanyDetails,
+    CreatedAccount,
+    MailboxOutcome,
+)
 from gorbusha.features.identity.domain.consents import CONSENT_VERSION, ConsentKind
 from gorbusha.features.identity.domain.directory import email_hmac
 from gorbusha.features.identity.domain.emails import InvalidEmailError, normalize_email
@@ -30,13 +38,6 @@ from gorbusha.features.identity.domain.passwords import new_password_problem
 from gorbusha.features.identity.infrastructure.directory import ClaimOutcome, Directory
 from gorbusha.features.identity.infrastructure.password_hasher import PasswordHasher
 from gorbusha.features.identity.infrastructure.records import User, UserConsent
-from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER, MailboxOutcome
-from gorbusha.features.workspaces.contracts import (
-    REGISTRATION_ACCOUNTS,
-    AccountKind,
-    CompanyDetails,
-    CreatedAccount,
-)
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -105,19 +106,17 @@ class AdminAccounts:
             raise errors.invalid("email_invalid") from error
         if opening.mailbox is not None:
             await self._vet_mailbox(opening.mailbox)
-        user_id, account_id = new_id(), new_id()
+        draft = _draft_of(opening, address.value)
         address_hmac = email_hmac(self._directory_key, address)
-        if await self._directory.claim(address_hmac, user_id) is ClaimOutcome.TAKEN:
+        if await self._directory.claim(address_hmac, draft.owner_id) is ClaimOutcome.TAKEN:
             raise AppError("email_registered", HTTPStatus.CONFLICT)
         try:
-            created = await self._write(user_id, account_id, address.value, opening)
+            created = await self._write(draft, opening)
         except Exception:
-            await self._directory.release(address_hmac, user_id)
+            await self._directory.release(address_hmac, draft.owner_id)
             raise
-        await self._directory.activate(address_hmac, user_id)
-        mailbox = await self._ports.get(REGISTRATION_ACCOUNTS).provision(
-            created, user_id, opening.company_name, opening.kind, opening.mailbox
-        )
+        await self._directory.activate(address_hmac, draft.owner_id)
+        mailbox = await self._ports.get(ACCOUNT_OPENER).provision(created, draft, opening.mailbox)
         log.info(
             "Администратор открыл аккаунт",
             account_id=str(created.account_id),
@@ -126,32 +125,27 @@ class AdminAccounts:
             mailbox_status=mailbox.status if mailbox else None,
             mailbox_error=mailbox.error if mailbox else None,
         )
-        return OpenedAccount(user_id, created, mailbox)
+        return OpenedAccount(draft.owner_id, created, mailbox)
 
     async def _vet_mailbox(self, name: str) -> None:
         """Refuse the form before anything is written when the chosen mailbox cannot be made."""
-        provisioners = self._ports.all(MAILBOX_PROVISIONER)
-        if not provisioners:
-            raise AppError("mailbox_provider_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
-        problem = await provisioners[0].vet(name)
+        problem = await self._ports.get(ACCOUNT_OPENER).vet_mailbox(name)
         if problem in {"mailbox_invalid", "mailbox_reserved"}:
             raise errors.invalid(problem)
         if problem == "mailbox_taken":
             raise AppError(problem, HTTPStatus.CONFLICT)
         if problem is not None:
-            log.warning("Почтовый провайдер не ответил на проверку имени", problem=problem)
+            log.warning("Имя ящика проверить не удалось: почта недоступна", problem=problem)
             raise AppError("mailbox_provider_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
 
-    async def _write(
-        self, user_id: UUID, account_id: UUID, email: str, opening: AccountOpening
-    ) -> CreatedAccount:
-        now = datetime.now(UTC)
+    async def _write(self, draft: AccountDraft, opening: AccountOpening) -> CreatedAccount:
+        now, user_id = datetime.now(UTC), draft.owner_id
         password_hash = await self._hasher.hash(opening.password)
-        async with self._transactions.begin(TenancyScope(user_id, account_id)) as session:
+        async with self._transactions.begin(TenancyScope(user_id, draft.account_id)) as session:
             session.add(
                 User(
                     id=user_id,
-                    email=email,
+                    email=draft.company.email,
                     password_hash=password_hash,
                     full_name=opening.full_name,
                     country=None,
@@ -180,11 +174,14 @@ class AdminAccounts:
                     reason_code=opening.kind.value,
                 ),
             )
-            company = CompanyDetails(
-                name=opening.company_name, legal_name="", inn="", kpp="", ogrn="", address="",
-                city="", phone="", email=email, contact_name=opening.full_name,
-            )  # fmt: skip
-            status = "pending" if opening.awaiting_payment else "active"
-            return await self._ports.get(REGISTRATION_ACCOUNTS).create(
-                session, user_id, account_id, opening.kind, company, status=status
-            )
+            return await self._ports.get(ACCOUNT_OPENER).create(session, draft)
+
+
+def _draft_of(opening: AccountOpening, email: str) -> AccountDraft:
+    """The account of the form: new ids, the company's name and the owner as its contact."""
+    company = CompanyDetails(
+        name=opening.company_name, legal_name="", inn="", kpp="", ogrn="", address="",
+        city="", phone="", email=email, contact_name=opening.full_name,
+    )  # fmt: skip
+    status = AccountStatus.PENDING if opening.awaiting_payment else AccountStatus.ACTIVE
+    return AccountDraft(new_id(), new_id(), opening.kind, company, status)

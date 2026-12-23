@@ -1,37 +1,12 @@
 import type { ExportTable } from "@/features/prices/domain/export";
-import { CATEGORY_LABELS, money } from "@/features/products/ui/format";
+import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
+import { money } from "@/features/products/model/format";
 import { integer } from "@/features/store-portal/domain/format";
 
+import { STORE_EXPORT_FIELDS, type StoreExportField } from "../domain/export-fields";
 import { priceWithMarkup, type StoreMarkup } from "../domain/markup";
 import type { PdfRowDraft } from "./pdf-api";
 import type { StoreProductRow } from "./products";
-
-export type StoreExportField =
-  | "sku"
-  | "name"
-  | "brand"
-  | "category"
-  | "supplier"
-  | "country"
-  | "purchase"
-  | "markup"
-  | "sale"
-  | "stock";
-
-export const STORE_EXPORT_FIELDS: { key: StoreExportField; label: string }[] = [
-  { key: "sku", label: "Артикул" },
-  { key: "name", label: "Товар" },
-  { key: "brand", label: "Бренд" },
-  { key: "category", label: "Категория" },
-  { key: "supplier", label: "Поставщик" },
-  { key: "country", label: "Страна" },
-  { key: "purchase", label: "Закупка" },
-  { key: "markup", label: "Наценка" },
-  { key: "sale", label: "Продажа" },
-  { key: "stock", label: "Остаток" },
-];
-
-export const DEFAULT_STORE_EXPORT_FIELDS: StoreExportField[] = ["sku", "name", "brand", "category", "country", "sale"];
 
 const LABELS = Object.fromEntries(STORE_EXPORT_FIELDS.map(({ key, label }) => [key, label])) as Record<
   StoreExportField,

@@ -14,7 +14,7 @@ from gorbusha.core.agent_tools.bindings import AgentTool
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.application.run_progress_state import STALL_STOP, STALL_WARN
 from gorbusha.features.inventory.application.assortment import AssortmentFilters
 from gorbusha.features.inventory.application.categories import StoreCategories
@@ -106,15 +106,8 @@ async def test_a_real_turn_files_1306_goods_in_three_calls_and_under_180_seconds
     tools = turn_bench.tools
     assert isinstance(tools, InventoryTurnTools)
     assert tools.store is not None
-    assert tools.user is not None
-    store, user = tools.store, tools.user
-    thread_response = await turn_bench.http.post(
-        "/v1/agent/threads",
-        json={"scope": {"kind": "workspace", "workspace_id": str(store)}},
-        headers=bearer(user) | {"Idempotency-Key": uuid.uuid4().hex},
-    )
-    assert thread_response.status_code == 201, thread_response.text
-    thread = str(thread_response.json()["id"])
+    store = tools.store
+    user, thread = await new_store_thread(turn_bench)
     turn_bench.model.scripts = [taxonomy_script(turn_bench)]
 
     started = time.monotonic()

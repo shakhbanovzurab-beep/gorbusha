@@ -155,9 +155,9 @@ def test_a_result_is_output_or_error_and_an_error_reads_its_registered_text() ->
 
 def test_a_read_and_a_write_bind_only_to_their_kind_of_spec() -> None:
     with pytest.raises(ValueError, match="WriteTool"):
-        ReadTool(ARCHIVE, search)  # type: ignore[arg-type]
+        ReadTool(ARCHIVE, search)  # type: ignore[arg-type]  # заведомо неверный тип
     with pytest.raises(ValueError, match="только для записи"):
-        WriteTool(SEARCH, *(lambda *_: None,) * 3)  # type: ignore[arg-type]
+        WriteTool(SEARCH, *(lambda *_: None,) * 3)  # type: ignore[arg-type]  # заведомо неверный тип
 
 
 def test_a_call_acts_for_a_person_until_an_aware_deadline() -> None:

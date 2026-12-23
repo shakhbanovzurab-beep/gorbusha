@@ -147,7 +147,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         ),
         task_handlers=task_handlers(jobs),
         periodic_jobs=PERIODIC_JOBS,
-        subscriptions=subscriptions((watch, leo_watch), services.outbox),
+        subscriptions=subscriptions((watch, leo_watch), services.outbox, services.ports),
         email_templates=(STORAGE_OVER_LIMIT, LEO_OVER_LIMIT),
         agent_tools=tools,
         provides=(

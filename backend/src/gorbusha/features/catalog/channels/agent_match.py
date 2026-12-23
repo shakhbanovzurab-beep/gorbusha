@@ -9,7 +9,6 @@ from collections.abc import Sequence
 from datetime import timedelta
 from decimal import Decimal
 from typing import Final
-from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -18,19 +17,16 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import Transactions
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.catalog.application.catalog_facts import CatalogRowFacts
 from gorbusha.features.catalog.application.catalog_query import CatalogFilters
-from gorbusha.features.catalog.application.catalog_reads import CatalogReads, CatalogRowFacts
+from gorbusha.features.catalog.application.catalog_reads import CatalogReads
+from gorbusha.features.catalog.channels.agent_account import Strict, account_kind
 from gorbusha.features.catalog.domain.matching import compare, identity
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.workspaces.contracts import AccountKind
 
 TOOLSET: Final = "catalog"
 BUDGET: Final = 3_500
-
-
-class Strict(BaseModel):
-    model_config = {"extra": "forbid"}
 
 
 class MatchArgs(Strict):
@@ -73,12 +69,6 @@ MATCH: Final = ToolSpec(
 )
 
 
-async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
-    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-        facts = await ports.get(ACCOUNT_READER).account(session, org)
-    return None if facts is None else facts.kind
-
-
 def _closest(arguments: MatchArgs, rows: Sequence[CatalogRowFacts]) -> list[Candidate]:
     """The products the line may mean, best score first."""
     wanted = identity(arguments.name, arguments.brand)
@@ -114,7 +104,7 @@ def match_tool(
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, org)
+        kind = await account_kind(transactions, ports, org)
         if kind is not AccountKind.SUPPLIER:
             return ToolResult.failed(ToolErrorCode.NOT_FOUND)
         rows = await reads.all_rows(org, CatalogFilters(), limit=10_000)

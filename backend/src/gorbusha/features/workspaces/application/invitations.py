@@ -1,4 +1,4 @@
-"""Account invitations: create, list, revoke and accept (G0.5c, ADR 0076).
+"""Account invitations: create, list and revoke (G0.5c, ADR 0076).
 
 An invitation is one-time and bound to the address it names. The link's secret exists only
 in the mail; the database keeps its SHA-256. The invited person may read and accept only
@@ -12,9 +12,10 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.access.accounts import JobTitle, Permission
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.messages import ADDRESS, EmailKind, OutgoingEmail
 from gorbusha.core.email.port import EmailPort
@@ -31,26 +32,16 @@ from gorbusha.features.workspaces.contracts import (
     AuditEntry,
     AuditLog,
 )
-from gorbusha.features.workspaces.contracts.events import JoinChannel, MemberJoined
-from gorbusha.features.workspaces.domain.accounts import (
-    JOB_TITLE_LABELS,
-    AccountStatus,
-    JobTitle,
-    Permission,
-)
+from gorbusha.features.workspaces.domain.accounts import JOB_TITLE_LABELS
 from gorbusha.features.workspaces.domain.invitations import (
     INVITATION_LIFETIME,
-    InvalidInvitationTokenError,
     InvitationToken,
     expires_at,
 )
-from gorbusha.features.workspaces.domain.memberships import STANDING, MembershipState
+from gorbusha.features.workspaces.domain.memberships import STANDING
 from gorbusha.features.workspaces.emails.invitation import INVITATION_MAIL_KEY
 from gorbusha.features.workspaces.infrastructure.access_records import Invitation
-from gorbusha.features.workspaces.infrastructure.organization_records import (
-    Membership,
-    Organization,
-)
+from gorbusha.features.workspaces.infrastructure.organization_records import Membership
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,15 +53,6 @@ class InvitationFacts:
     job_title: JobTitle
     sent_at: datetime
     expires_at: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class AcceptedInvitation:
-    """The membership an accepted invitation produced."""
-
-    org_id: UUID
-    membership_id: UUID
-    job_title: JobTitle
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,13 +86,12 @@ class _InvitationDraft:
 
 
 class Invitations:
-    """Creates, lists, revokes and accepts account invitations."""
+    """Creates, lists and revokes account invitations."""
 
     def __init__(self, wiring: InvitationWiring) -> None:
         self._transactions = wiring.transactions
         self._team = wiring.team
         self._ports = wiring.ports
-        self._outbox = wiring.outbox
         self._audit = wiring.audit
         self._email = wiring.email
         self._base_url = wiring.base_url.rstrip("/")
@@ -130,7 +111,7 @@ class Invitations:
         membership = await self._team.current(principal, role_hint)
         _require_team(membership.permissions)
         facts = await self._team.read(principal, role_hint)
-        profile = await self._profile(principal)
+        profile = await profile_of(self._transactions, self._ports, principal)
         now = datetime.now(UTC)
         draft = _InvitationDraft(
             org_id=membership.org_id,
@@ -291,152 +272,18 @@ class Invitations:
                 ),
             )
 
-    async def accept(self, principal: Principal, token_text: str) -> AcceptedInvitation:
-        """Accept the invitation addressed to the signed-in person."""
-        try:
-            token = InvitationToken.parse(token_text)
-        except InvalidInvitationTokenError as error:
-            raise AppError("invitation_not_found", HTTPStatus.NOT_FOUND) from error
-        profile = await self._profile(principal)
-        if profile is None or profile.email is None:
-            raise AppError("forbidden", HTTPStatus.FORBIDDEN)
-        async with self._transactions.begin(
-            TenancyScope(principal.user_id), read_only=True
-        ) as session:
-            invitation = await session.scalar(
-                select(Invitation).where(Invitation.token_sha256 == token.digest())
-            )
-        if invitation is None:
-            raise AppError("invitation_not_found", HTTPStatus.NOT_FOUND)
-        if invitation.email.casefold() != profile.email.casefold():
-            raise AppError("invitation_email_mismatch", HTTPStatus.FORBIDDEN)
-        if invitation.accepted_at is not None:
-            raise AppError("invitation_used", HTTPStatus.CONFLICT)
-        if invitation.expires_at <= datetime.now(UTC):
-            raise AppError("invitation_expired", HTTPStatus.GONE)
-        await self._require_active(principal, invitation.org_id)
-        job_title = JobTitle(invitation.job_title)
-        membership_id = await self._accept_membership(principal, invitation)
-        return AcceptedInvitation(
-            org_id=invitation.org_id, membership_id=membership_id, job_title=job_title
-        )
 
-    async def _accept_membership(self, principal: Principal, invitation: Invitation) -> UUID:
-        """Lock the invitation, create or restore the membership and mark it accepted."""
-        now = datetime.now(UTC)
-        org_id = invitation.org_id
-        async with self._transactions.begin(TenancyScope(principal.user_id, org_id)) as session:
-            locked = await session.scalar(
-                select(Invitation).where(Invitation.id == invitation.id).with_for_update()
-            )
-            if locked is None or locked.accepted_at is not None:
-                raise AppError("invitation_used", HTTPStatus.CONFLICT)
-            if locked.expires_at <= now:
-                raise AppError("invitation_expired", HTTPStatus.GONE)
-            membership_id = await _membership_for(session, principal, org_id, locked, now)
-            await session.execute(
-                update(Invitation)
-                .where(Invitation.id == invitation.id)
-                .values(accepted_at=now, accepted_membership_id=membership_id)
-            )
-            await self._audit.record(
-                session,
-                AuditEntry(
-                    org_id,
-                    AuditAction.MEMBER_JOINED,
-                    membership_id,
-                    "membership",
-                    membership_id,
-                    JoinChannel.INVITATION,
-                ),
-            )
-            await self._outbox.add(
-                session,
-                MemberJoined(
-                    org_id=org_id,
-                    user_id=principal.user_id,
-                    membership_id=membership_id,
-                    via=JoinChannel.INVITATION,
-                ),
-            )
-        return membership_id
-
-    async def _profile(self, principal: Principal) -> AccountProfile | None:
-        async with self._transactions.begin(
-            TenancyScope(principal.user_id), read_only=True
-        ) as session:
-            return await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, principal.user_id)
-
-    async def _require_active(self, principal: Principal, org_id: UUID) -> None:
-        """A frozen or pending account accepts no new member."""
-        async with self._transactions.begin(
-            TenancyScope(principal.user_id, org_id), read_only=True
-        ) as session:
-            status = await session.scalar(
-                select(Organization.status).where(Organization.id == org_id)
-            )
-        if status is None:
-            raise AppError("invitation_not_found", HTTPStatus.NOT_FOUND)
-        if AccountStatus(status) is not AccountStatus.ACTIVE:
-            raise AppError("account_blocked", HTTPStatus.FORBIDDEN)
+async def profile_of(
+    transactions: Transactions, ports: PortDirectory, principal: Principal
+) -> AccountProfile | None:
+    """The signed-in person's profile."""
+    async with transactions.begin(TenancyScope(principal.user_id), read_only=True) as session:
+        return await ports.get(ACCOUNT_PROFILE_READER).profile(session, principal.user_id)
 
 
 def _require_team(permissions: frozenset[Permission]) -> None:
     if Permission.TEAM not in permissions:
         raise AppError("forbidden", HTTPStatus.FORBIDDEN)
-
-
-async def _membership_for(
-    session: AsyncSession,
-    principal: Principal,
-    org_id: UUID,
-    invitation: Invitation,
-    now: datetime,
-) -> UUID:
-    """Create the membership, or bring a removed one back; an active one conflicts."""
-    job_title = JobTitle(invitation.job_title)
-    permissions = invitation.permissions
-    role = "admin" if job_title is JobTitle.HEAD else "member"
-    existing = (
-        await session.execute(
-            select(Membership.id, Membership.state).where(
-                Membership.org_id == org_id, Membership.user_id == principal.user_id
-            )
-        )
-    ).first()
-    if existing is not None and existing[1] in {
-        MembershipState.ACTIVE,
-        MembershipState.HIDDEN,
-    }:
-        raise AppError("membership_conflict", HTTPStatus.CONFLICT)
-    if existing is not None:
-        membership_id = existing[0]
-        await session.execute(
-            update(Membership)
-            .where(Membership.id == membership_id)
-            .values(
-                state=MembershipState.ACTIVE,
-                role=role,
-                job_title=job_title.value,
-                permissions=permissions,
-                joined_at=now,
-                removed_at=None,
-                removal_reason=None,
-            )
-        )
-        return membership_id
-    membership_id = new_id()
-    await session.execute(
-        insert(Membership).values(
-            id=membership_id,
-            org_id=org_id,
-            user_id=principal.user_id,
-            role=role,
-            job_title=job_title.value,
-            permissions=permissions,
-        )
-    )
-    return membership_id
 
 
 def _facts(invitation: Invitation) -> InvitationFacts:

@@ -14,15 +14,15 @@ from typing import Final, Protocol
 from uuid import UUID
 
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
-from gorbusha.features.billing.application.entitlement_entries import (
-    EntitlementEntry,
-    SubscriptionCard,
-)
 from gorbusha.features.billing.application.entitlement_snapshots import EntitlementSnapshots
 from gorbusha.features.billing.domain.entitlements import days_left
 from gorbusha.features.billing.domain.meters import SECONDS_IN_MINUTE, MinutesLeft
 from gorbusha.features.billing.domain.money import Currency
 from gorbusha.features.billing.domain.plans import BillingPeriod
+from gorbusha.features.billing.infrastructure.entitlement_entries import (
+    EntitlementEntry,
+    SubscriptionCard,
+)
 from gorbusha.features.identity.contracts import Principal
 
 # Сроки тарифов черновика в днях: клиенты показывают их как есть.

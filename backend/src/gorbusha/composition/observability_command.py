@@ -22,8 +22,8 @@ from gorbusha.composition.features import FEATURES
 from gorbusha.composition.startup import load_process_settings
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.kv.connection import REDIS_FAILURES, connect_redis
+from gorbusha.core.kv.debug_switches import DebugSwitches
 from gorbusha.core.observability.debug_logs import DebugScope
-from gorbusha.core.observability.debug_switches import DebugSwitches
 from gorbusha.core.observability.logs import configure_logging
 from gorbusha.core.observability.metrics import ObservabilityMetrics, build_metrics_registry
 

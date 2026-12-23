@@ -1,20 +1,14 @@
 import type { ReactNode } from "react";
 
 import { cn } from "cn";
-import { ArrowRight, X } from "lucide-react";
-import { useLocale, useTranslations } from "use-intl";
-
-import { Button } from "@/components/ui/button";
-import { formatBytes } from "@/i18n/format-units";
+import { ArrowRight } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import type { MeetingCard } from "../domain/library";
-import { recordingTitle } from "../domain/recordings";
 import type { NoteFolder } from "../domain/types";
-import type { RecordingUpload } from "../model/recording-uploads";
-import { CardSummary, PendingLine } from "./card-summary";
+import { CardSummary } from "./card-summary";
 import { keyed } from "./keyed";
 import { CARD_CLASSES, CardTitleLink, Duration, FolderBadge, MeetingStart, OpenItems, Participants } from "./note-card";
-import { RecordingStatus } from "./recording-status";
 
 /*
  * Слот «последней встречи» в сетке. Загружаемая запись занимает его сразу, а когда она становится встречей, в том же
@@ -98,59 +92,6 @@ export function FeaturedNoteCard({ note, folder }: FeaturedNoteCardProps) {
         </>
       }
       aside={aside}
-    />
-  );
-}
-
-interface FeaturedRecordingCardProps {
-  readonly recording: RecordingUpload;
-  readonly onRemove: (id: string) => void;
-}
-
-/** Запись, которая загружается, в слоте последней встречи: под тем названием, что получит её встреча. */
-export function FeaturedRecordingCard({ recording, onRemove }: FeaturedRecordingCardProps) {
-  const t = useTranslations("notes");
-  const locale = useLocale();
-  // Кнопка в углу, а не в строке: при отказе высота карточки не меняется.
-  const corner =
-    recording.failed === null ? undefined : (
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        className="absolute end-4 top-4 text-muted-foreground"
-        aria-label={t("remove", { name: recording.name })}
-        onClick={() => onRemove(recording.id)}
-      >
-        <X />
-      </Button>
-    );
-  return (
-    <FeaturedFrame
-      className="relative flex flex-col overflow-hidden rounded-2xl border border-dashed bg-card/50 text-card-foreground"
-      corner={corner}
-      label={
-        <>
-          <span className={LABEL}>{t("recordings.uploading")}</span>
-          <FolderBadge folder={undefined} />
-        </>
-      }
-      title={<span dir="auto">{recordingTitle(recording.name)}</span>}
-      status={
-        recording.failed === null ? (
-          <PendingLine>
-            <RecordingStatus recording={recording} />
-          </PendingLine>
-        ) : (
-          <p className="text-sm" role="status">
-            <RecordingStatus recording={recording} />
-          </p>
-        )
-      }
-      meta={
-        <span className="font-mono text-muted-foreground text-xs tabular-nums">
-          {formatBytes(locale, recording.size)}
-        </span>
-      }
     />
   );
 }

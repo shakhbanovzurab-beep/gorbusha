@@ -14,11 +14,7 @@ from typing import Any, Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.events.subscriptions import (
-    EventHandler,
-    EventSubscription,
-    ReceivedEvent,
-)
+from gorbusha.core.events.subscriptions import EventHandler, EventSubscription, ReceivedEvent
 from gorbusha.core.tasks.queues import TaskQueue
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled

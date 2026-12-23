@@ -92,3 +92,12 @@ async def db(run_slot: RunSlot, database_access: DatabaseAccess) -> AsyncIterato
         yield database_access
     finally:
         await clear_database(run_slot.claimed)
+
+
+@pytest_asyncio.fixture
+async def workers(run_slot: RunSlot) -> AsyncIterator[DatabaseAccess]:
+    """A worker's database access: only its role may open sweeps over every account."""
+    shape = ProcessShape(role=ProcessRole.WORKERS)
+    async with open_database_access(slot_url(run_slot), shape) as access:
+        await access.gate.verify_at_start()
+        yield access

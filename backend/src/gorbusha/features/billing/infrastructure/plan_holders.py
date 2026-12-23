@@ -15,7 +15,7 @@ from sqlalchemy.types import Uuid
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.billing.application.catalogue import PlanHolding
+from gorbusha.features.billing.domain.plan_holding import PlanHolding
 
 HOLDERS_SQL: Final = text(
     "SELECT plan_id, current_holders, referencing_rows FROM billing_plan_holders(:plans)"

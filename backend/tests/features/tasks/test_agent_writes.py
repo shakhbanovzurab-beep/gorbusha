@@ -1,31 +1,13 @@
 """Leo's write tools over tasks (step 8): planned whole, approved, applied once on the plan."""
 
 import uuid
-from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
-from typing import cast
+from datetime import UTC, date, datetime
 
 import pytest
-from prometheus_client import CollectorRegistry
 from pydantic import ValidationError
-from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from gorbusha.core.agent_tools.context import ToolContext
-from gorbusha.core.agent_tools.events import ActionItemExecuted
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolErrorCode
-from gorbusha.core.events.catalog import EventTypes
-from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.idempotency.action_items import ActionItems
-from gorbusha.core.idempotency.ledger import EffectLedger
-from gorbusha.core.idempotency.metrics import EffectKeyMetrics
-from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.notes.module import NOTES
-from gorbusha.features.tasks.application.task_edits import TaskEdits
-from gorbusha.features.tasks.application.task_reads import TaskReads
-from gorbusha.features.tasks.application.task_writes import TaskWrites
-from gorbusha.features.tasks.channels.agent_task_changes import TaskChanges
-from gorbusha.features.tasks.channels.agent_task_creates import TaskCreates
 from gorbusha.features.tasks.channels.agent_write_tools import (
     WRITE_TOOLS,
     CompleteTask,
@@ -35,62 +17,9 @@ from gorbusha.features.tasks.channels.agent_write_tools import (
 )
 from gorbusha.features.tasks.contracts import ChatOrigin, Messenger
 from gorbusha.features.tasks.domain.tasks import Priority
-from gorbusha.features.tasks.infrastructure.board_records import TaskPlacementRecord
-from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
-from gorbusha.features.tasks.module import TASKS
-from gorbusha.features.workspaces.module import WORKSPACES
 from tests.features.tasks.board_helpers import board, cards_of, column_ids, made
 from tests.features.tasks.task_bench import TaskBench
-
-OUTBOX = EventOutbox(
-    EventTypes([*TASKS.events, *NOTES.events, *WORKSPACES.events, ActionItemExecuted])
-)
-
-
-@dataclass(frozen=True, slots=True)
-class Writes:
-    """The toolset's writes over the bench."""
-
-    creates: TaskCreates
-    changes: TaskChanges
-
-
-def writes(bench: TaskBench) -> Writes:
-    """The write tools' handlers on the bench's database and ports."""
-    transactions = bench.db.transactions
-    ledger = EffectLedger(EffectKeyMetrics(CollectorRegistry()))
-    items = ActionItems(ledger, OUTBOX)
-    task_writes = TaskWrites(transactions, bench.ports, (OUTBOX, ledger), bench.clock)
-    edits = TaskEdits(transactions, bench.ports, OUTBOX, bench.clock)
-    return Writes(
-        TaskCreates(
-            transactions,
-            (task_writes, items, TaskReads(transactions, bench.ports)),
-            bench.clock,
-        ),
-        TaskChanges(transactions, bench.ports, (edits, items), bench.clock),
-    )
-
-
-def context(who: uuid.UUID) -> ToolContext:
-    """A call of the person's run."""
-    return ToolContext(TenancyScope(who), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30))
-
-
-def planned(result: object) -> PlannedEffect:
-    """The plan, which the test expects to be one."""
-    assert isinstance(result, PlannedEffect), result
-    return result
-
-
-async def rows(bench: TaskBench, who: uuid.UUID, org: uuid.UUID | None = None) -> list[TaskRecord]:
-    """The person's tasks in the space, oldest first."""
-    async with bench.db.transactions.begin(TenancyScope(who, org), read_only=True) as s:
-        return list(
-            await s.scalars(
-                select(TaskRecord).where(TaskRecord.user_id == who).order_by(TaskRecord.created_at)
-            )
-        )
+from tests.features.tasks.write_bench import context, planned, rows, writes
 
 
 def test_the_toolset_holds_its_four_writes() -> None:
@@ -241,151 +170,6 @@ async def test_a_jira_card_and_a_task_out_of_reach_are_refused(task_bench: TaskB
     assert (on_jira.code, on_jira.params) == (ToolErrorCode.FAILED, {"reason": "jira_unsupported"})
     assert not isinstance(out_of_reach, PlannedEffect)
     assert out_of_reach.code is ToolErrorCode.NOT_FOUND
-
-
-async def test_a_workspace_batch_names_only_its_members(task_bench: TaskBench) -> None:
-    me, org = uuid.uuid4(), uuid.uuid4()
-    await task_bench.workspace(org, me)
-    stranger = str(uuid.uuid4())
-    args = CreateTasks.model_validate(
-        {"tasks": [{"title": "Кому-то", "assignee_id": stranger}], "workspace_id": str(org)}
-    )
-    outside = CreateTasks.model_validate(
-        {"tasks": [{"title": "Чужое"}], "workspace_id": str(uuid.uuid4())}
-    )
-
-    refused = await writes(task_bench).creates.plan(args, context(me))
-    elsewhere = await writes(task_bench).creates.plan(outside, context(me))
-
-    assert not isinstance(refused, PlannedEffect)
-    assert refused.code is ToolErrorCode.INVALID_ARGUMENTS
-    assert not isinstance(elsewhere, PlannedEffect)
-    assert elsewhere.code is ToolErrorCode.NOT_FOUND
-
-
-async def test_an_account_board_brings_its_workspace_into_the_batch(task_bench: TaskBench) -> None:
-    """A personal call on an account board makes a workspace task in that account's scope."""
-    me, org = uuid.uuid4(), uuid.uuid4()
-    await task_bench.workspace(org, me)
-    board = await task_bench.board(me, org=org)
-    args = CreateTasks.model_validate(
-        {"tasks": [{"title": "Задача на аккаунтной доске"}], "board_id": str(board[0])}
-    )
-    tools = writes(task_bench)
-
-    plan = planned(await tools.creates.plan(args, context(me)))
-    assert plan.org_id == org
-    assert plan.data["workspace_id"] == str(org)
-    tasks = cast(list[dict[str, str]], plan.data["tasks"])
-    assert tasks[0]["column_id"] == str(board[1])
-
-    result = await tools.creates.execute(plan, context(me), "account-item-1")
-
-    assert result.output is not None
-    made = await rows(task_bench, me, org)
-    (task,) = made
-    assert (task.org_id, task.title) == (org, "Задача на аккаунтной доске")
-    async with task_bench.db.transactions.begin(TenancyScope(me, org), read_only=True) as session:
-        placement = await session.scalar(
-            select(TaskPlacementRecord).where(TaskPlacementRecord.task_id == task.id)
-        )
-    assert placement is not None
-    assert (placement.org_id, placement.board_id, placement.column_id) == (
-        org,
-        board[0],
-        board[1],
-    )
-
-    move = planned(
-        await tools.changes.plan_move(
-            MoveTask(task_id=task.id, board_id=board[0], column_id=board[2]), context(me)
-        )
-    )
-    moved = await tools.changes.execute_move(move, context(me), "account-move-1")
-    assert moved.output is not None
-    assert (moved.output.status, moved.output.column_id) == ("done", board[2])
-
-
-async def test_a_board_and_a_column_decide_each_task_column(task_bench: TaskBench) -> None:
-    """A batch may put tasks into the requested columns, and their status follows the kind."""
-    me = uuid.uuid4()
-    board = await task_bench.board(me, kinds=("todo", "in_progress", "done"))
-    args = CreateTasks.model_validate(
-        {
-            "tasks": [
-                {"title": "В бэклоге", "column_id": str(board[1])},
-                {"title": "В работе", "column_id": str(board[2])},
-                {"title": "Готово", "column_id": str(board[3])},
-            ],
-            "board_id": str(board[0]),
-        }
-    )
-    tools = writes(task_bench)
-
-    plan = planned(await tools.creates.plan(args, context(me)))
-    result = await tools.creates.execute(plan, context(me), "columns-item-1")
-
-    assert result.output is not None
-    by_title = {task.title: task for task in await rows(task_bench, me)}
-    assert {title: task.status for title, task in by_title.items()} == {
-        "В бэклоге": "todo",
-        "В работе": "in_progress",
-        "Готово": "done",
-    }
-    async with task_bench.db.transactions.begin(TenancyScope(me), read_only=True) as s:
-        placed = list(
-            await s.scalars(
-                select(TaskPlacementRecord).where(
-                    TaskPlacementRecord.task_id.in_([task.id for task in by_title.values()])
-                )
-            )
-        )
-    by_task = {row.task_id: row for row in placed}
-    assert {title: by_task[task.id].column_id for title, task in by_title.items()} == {
-        "В бэклоге": board[1],
-        "В работе": board[2],
-        "Готово": board[3],
-    }
-
-
-async def test_a_foreign_workspace_is_refused_before_a_card(task_bench: TaskBench) -> None:
-    me, mine, theirs = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    await task_bench.workspace(mine, me)
-    await task_bench.workspace(theirs, me)
-    board = await task_bench.board(me, org=mine)
-    args = CreateTasks.model_validate(
-        {
-            "tasks": [{"title": "Не туда"}],
-            "board_id": str(board[0]),
-            "workspace_id": str(theirs),
-        }
-    )
-
-    refused = await writes(task_bench).creates.plan(args, context(me))
-
-    assert not isinstance(refused, PlannedEffect)
-    assert (refused.code, refused.params) == (
-        ToolErrorCode.INVALID_ARGUMENTS,
-        {"reason": "board_scope_mismatch"},
-    )
-    assert await rows(task_bench, me, mine) == []
-    assert await rows(task_bench, me, theirs) == []
-
-
-async def test_a_board_without_a_todo_column_is_refused(task_bench: TaskBench) -> None:
-    me = uuid.uuid4()
-    board = await task_bench.board(me, kinds=("in_progress", "done"))
-    args = CreateTasks.model_validate(
-        {"tasks": [{"title": "Без колонки"}], "board_id": str(board[0])}
-    )
-
-    refused = await writes(task_bench).creates.plan(args, context(me))
-
-    assert not isinstance(refused, PlannedEffect)
-    assert (refused.code, refused.params) == (
-        ToolErrorCode.INVALID_ARGUMENTS,
-        {"reason": "board_column_missing"},
-    )
 
 
 async def test_twenty_tasks_are_one_batch(task_bench: TaskBench) -> None:

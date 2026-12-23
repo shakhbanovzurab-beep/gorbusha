@@ -17,12 +17,7 @@ from gorbusha.features.inventory.contracts.assortment import (
     StorefrontProduct,
 )
 from gorbusha.features.shop_bot.application.store_categories import subtree_names
-from gorbusha.features.shop_bot.contracts.bot import (
-    BotDocument,
-    BotKeyboard,
-    BotTarget,
-    BotUser,
-)
+from gorbusha.features.shop_bot.contracts.bot import BotDocument, BotKeyboard, BotTarget, BotUser
 
 MANAGER_CHAT = 999_000_001
 PRODUCT = StorefrontProduct("p1", "A-1", "Phone", "phones", Decimal("1000"), 5, Decimal("700"))

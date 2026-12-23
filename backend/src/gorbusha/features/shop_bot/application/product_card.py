@@ -2,13 +2,9 @@
 
 from html import escape
 
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.contracts.bot import BotButton
-from gorbusha.features.shop_bot.domain.countries import (
-    country_code,
-    country_flag,
-    country_label,
-)
+from gorbusha.features.shop_bot.domain.countries import country_code, country_flag, country_label
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.shop_bot.domain.shop import money
 
 

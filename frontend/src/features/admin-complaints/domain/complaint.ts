@@ -5,8 +5,6 @@ type Schemas = components["schemas"];
 export type ComplaintRow = Schemas["ComplaintOut"];
 export type ComplaintPage = Schemas["ComplaintPageOut"];
 export type ComplaintDetail = Schemas["AdminComplaintDetailOut"];
-export type ComplaintEvent = Schemas["ComplaintEventOut"];
-
 export type ComplaintStatus = "new" | "reviewing" | "confirmed" | "rejected" | "closed";
 export type ComplaintFilter = ComplaintStatus | "all";
 export type TargetFilter = "supplier" | "store" | "all";

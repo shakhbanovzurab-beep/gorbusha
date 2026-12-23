@@ -44,7 +44,7 @@ from gorbusha.features.catalog.domain.price_intake.values import (
     ],
 )
 def test_parse_amount(value: object, expected: Decimal | None) -> None:
-    assert parse_amount(value) == expected  # type: ignore[arg-type]
+    assert parse_amount(value) == expected  # type: ignore[arg-type]  # сырое значение ячейки
 
 
 def test_trailing_amount_keeps_the_product_prefix() -> None:
@@ -66,7 +66,7 @@ def test_trailing_amount_keeps_the_product_prefix() -> None:
     ],
 )
 def test_parse_stock(value: object, quantity: int | None, hint: StockHint) -> None:
-    stock = parse_stock(value)  # type: ignore[arg-type]
+    stock = parse_stock(value)  # type: ignore[arg-type]  # сырое значение ячейки
     assert (stock.quantity, stock.hint) == (quantity, hint)
 
 
@@ -77,10 +77,16 @@ def test_parse_date_uses_the_workbook_year() -> None:
     assert parse_date("128GB", 2026) is None
 
 
+def code_of(text: str) -> str | None:
+    """The code of the region the text names, or None when it names none."""
+    region = detect_region(text)
+    return None if region is None else region.code
+
+
 def test_regions_come_from_flags_names_and_standalone_codes() -> None:
-    assert detect_region("🇮🇳 IN").code == "IN"  # type: ignore[union-attr]
-    assert detect_region("🇪🇺").code == "EU"  # type: ignore[union-attr]
-    assert detect_region("Индия").code == "IN"  # type: ignore[union-attr]
+    assert code_of("🇮🇳 IN") == "IN"
+    assert code_of("🇪🇺") == "EU"
+    assert code_of("Индия") == "IN"
     assert detect_region("512GB") is None
     assert strip_region("15 128GB Black 🇮🇳") == "15 128GB Black"
 

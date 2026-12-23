@@ -10,7 +10,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Date,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -18,38 +17,17 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
-    false,
-    func,
     text,
-    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, trigram_index
+from gorbusha.features.catalog.infrastructure.columns import moment, org_id
 
 KINDS = "'price', 'preorder', 'stock'"
 STATUSES = "'processing', 'ready', 'failed'"
 PLACE_KINDS = "'country', 'category'"
-MARKUP_SCOPES = "'all', 'category', 'vendor', 'product'"
-MARKUP_KINDS = "'percent', 'fixed'"
-EXPORT_STATES = "'queued', 'running', 'ready', 'failed'"
-EXPORT_FORMATS = "'csv', 'xlsx', 'md'"
-EXPORT_SCOPES = "'all', 'filtered', 'selected'"
-
-
-def org_id() -> Mapped[UUID]:
-    """The account of a row. G0.2b renames the column, not the API."""
-    return mapped_column(Uuid)
-
-
-def moment(*, default_now: bool = False, nullable: bool = False) -> Mapped[datetime]:
-    """A timestamp with a time zone, optionally defaulting to now."""
-    return mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now() if default_now else None,
-        nullable=nullable,
-    )
 
 
 class Vendor(ModelBase):
@@ -242,196 +220,3 @@ class CatalogAlias(ModelBase):
     method: Mapped[str] = mapped_column(Text)
     confidence: Mapped[Decimal] = mapped_column(Numeric(5, 4))
     created_at: Mapped[datetime] = moment(default_now=True)
-
-
-class MarkupRule(ModelBase):
-    """A rule that turns the best purchase price into a sale price."""
-
-    __tablename__ = "markup_rules"
-    __table_args__ = (
-        CheckConstraint(f"scope IN ({MARKUP_SCOPES})", name="scope_known"),
-        CheckConstraint(f"kind IN ({MARKUP_KINDS})", name="kind_known"),
-        CheckConstraint("value >= 0", name="value_not_negative"),
-        CheckConstraint("priority >= 0", name="priority_not_negative"),
-        Index("ix_markup_rules_org_scope_target", "org_id", "scope", "target"),
-    )
-
-    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    org_id: Mapped[UUID] = org_id()
-    scope: Mapped[str] = mapped_column(Text)
-    target: Mapped[str] = mapped_column(Text)
-    kind: Mapped[str] = mapped_column(Text)
-    value: Mapped[Decimal] = mapped_column(Numeric(14, 2))
-    active: Mapped[bool] = mapped_column(Boolean, server_default=true())
-    priority: Mapped[int] = mapped_column(Integer, server_default="0")
-
-
-class MarkupOverride(ModelBase):
-    """A product's own markup. It beats every rule."""
-
-    __tablename__ = "markup_overrides"
-    __table_args__ = (
-        CheckConstraint(f"kind IN ({MARKUP_KINDS})", name="kind_known"),
-        CheckConstraint("value >= 0", name="value_not_negative"),
-    )
-
-    org_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    product_id: Mapped[UUID] = mapped_column(
-        Uuid, ForeignKey("catalog_products.id", ondelete="CASCADE"), primary_key=True
-    )
-    kind: Mapped[str] = mapped_column(Text)
-    value: Mapped[Decimal] = mapped_column(Numeric(14, 2))
-    updated_at: Mapped[datetime] = moment(default_now=True)
-
-
-class MarketListing(ModelBase):
-    """The row a store reads: the best purchase, the sale price and the stock."""
-
-    __tablename__ = "market_listings"
-    __table_args__ = (
-        CheckConstraint("purchase_price >= 0", name="purchase_not_negative"),
-        CheckConstraint("sale_price >= 0", name="sale_not_negative"),
-        CheckConstraint("stock IS NULL OR stock >= 0", name="stock_not_negative"),
-        CheckConstraint("reserved_stock >= 0", name="reserved_not_negative"),
-        CheckConstraint("length(currency) = 3", name="currency_length"),
-        UniqueConstraint("org_id", "product_id", name="uq_market_listings_org_product"),
-        Index("ix_market_listings_category_sale", "category", "sale_price"),
-        Index(
-            "ix_market_listings_name_trgm",
-            "name",
-            postgresql_using="gin",
-            postgresql_ops={"name": "gin_trgm_ops"},
-        ),
-        Index(
-            "ix_market_listings_brand_trgm",
-            "brand",
-            postgresql_using="gin",
-            postgresql_ops={"brand": "gin_trgm_ops"},
-        ),
-        Index("ix_market_listings_product", "product_id"),
-        trigram_index("ix_market_listings_sku_trgm", "sku"),
-        Index("ix_market_listings_sale_id", "sale_price", "id"),
-        Index("ix_market_listings_stock_id", "stock", "id"),
-        Index("ix_market_listings_updated_id", "updated_at", "id"),
-    )
-
-    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    org_id: Mapped[UUID] = org_id()
-    product_id: Mapped[UUID] = mapped_column(
-        Uuid, ForeignKey("catalog_products.id", ondelete="CASCADE")
-    )
-    best_offer_id: Mapped[UUID] = mapped_column(Uuid)
-    name: Mapped[str] = mapped_column(Text)
-    brand: Mapped[str] = mapped_column(Text)
-    purchase_price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
-    sale_price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
-    stock: Mapped[int | None] = mapped_column(Integer)
-    reserved_stock: Mapped[int] = mapped_column(Integer, server_default="0")
-    sku: Mapped[str | None] = mapped_column(Text)
-    category: Mapped[str] = mapped_column(Text)
-    currency: Mapped[str] = mapped_column(Text, server_default="RUB")
-    updated_at: Mapped[datetime] = moment(default_now=True)
-
-
-class CatalogView(ModelBase):
-    """A saved catalogue filter and order, personal to one member."""
-
-    __tablename__ = "catalog_views"
-    __table_args__ = (
-        CheckConstraint("length(name) BETWEEN 1 AND 120", name="name_length"),
-        UniqueConstraint("org_id", "user_id", "name", name="uq_catalog_views_org_user_name"),
-    )
-
-    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    org_id: Mapped[UUID] = org_id()
-    user_id: Mapped[UUID] = mapped_column(Uuid)
-    name: Mapped[str] = mapped_column(Text)
-    filters: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
-    sort: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
-    system: Mapped[bool] = mapped_column(Boolean, server_default=false())
-    created_at: Mapped[datetime] = moment(default_now=True)
-    updated_at: Mapped[datetime] = moment(default_now=True)
-
-
-class CatalogExport(ModelBase):
-    """A server-built catalogue file: its request, its object and its state."""
-
-    __tablename__ = "catalog_exports"
-    __table_args__ = (
-        CheckConstraint(f"state IN ({EXPORT_STATES})", name="state_known"),
-        CheckConstraint(f"format IN ({EXPORT_FORMATS})", name="format_known"),
-        CheckConstraint(f"scope IN ({EXPORT_SCOPES})", name="scope_known"),
-        CheckConstraint("size_bytes IS NULL OR size_bytes >= 0", name="size_not_negative"),
-        Index("ix_catalog_exports_org_user", "org_id", "user_id", "created_at"),
-    )
-
-    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    org_id: Mapped[UUID] = org_id()
-    user_id: Mapped[UUID] = mapped_column(Uuid)
-    state: Mapped[str] = mapped_column(Text, server_default="queued")
-    format: Mapped[str] = mapped_column(Text)
-    scope: Mapped[str] = mapped_column(Text, server_default="all")
-    filters: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
-    keys: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
-    fields: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
-    object_key: Mapped[str | None] = mapped_column(Text)
-    size_bytes: Mapped[int | None] = mapped_column(Integer)
-    error_code: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = moment(default_now=True)
-    finished_at: Mapped[datetime | None] = moment(nullable=True)
-    expires_at: Mapped[datetime | None] = moment(nullable=True)
-
-
-class CatalogAutomation(ModelBase):
-    """An account's manual recalculation settings and notifications."""
-
-    __tablename__ = "catalog_automation"
-    __table_args__ = (
-        CheckConstraint("threshold BETWEEN 0 AND 100", name="threshold_range"),
-        CheckConstraint("length(schedule) <= 32", name="schedule_length"),
-    )
-
-    org_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    auto_update: Mapped[bool] = mapped_column(Boolean, server_default=false())
-    schedule: Mapped[str] = mapped_column(Text, server_default="off")
-    recalc: Mapped[bool] = mapped_column(Boolean, server_default=true())
-    new_items: Mapped[bool] = mapped_column(Boolean, server_default=true())
-    notify: Mapped[bool] = mapped_column(Boolean, server_default=false())
-    threshold: Mapped[int] = mapped_column(Integer, server_default="0")
-    notify_new_vendors: Mapped[bool] = mapped_column(Boolean, server_default=false())
-    updated_at: Mapped[datetime] = moment(default_now=True)
-
-
-class CatalogRun(ModelBase):
-    """One manual recalculation and how it ended."""
-
-    __tablename__ = "catalog_runs"
-    __table_args__ = (
-        CheckConstraint("length(action) BETWEEN 1 AND 32", name="action_length"),
-        CheckConstraint("detail IS NULL OR length(detail) <= 500", name="detail_length"),
-        Index("ix_catalog_runs_org_at", "org_id", "at"),
-    )
-
-    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    org_id: Mapped[UUID] = org_id()
-    at: Mapped[datetime] = moment(default_now=True)
-    action: Mapped[str] = mapped_column(Text, server_default="recalculate")
-    ok: Mapped[bool] = mapped_column(Boolean, server_default=true())
-    detail: Mapped[str | None] = mapped_column(Text)
-
-
-CATALOG_MODELS = (
-    Vendor,
-    PriceList,
-    PriceListImport,
-    CatalogProduct,
-    CatalogAlias,
-    ProductOffer,
-    MarkupRule,
-    MarkupOverride,
-    MarketListing,
-    CatalogView,
-    CatalogExport,
-    CatalogAutomation,
-    CatalogRun,
-)

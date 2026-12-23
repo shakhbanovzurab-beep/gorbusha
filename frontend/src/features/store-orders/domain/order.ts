@@ -130,8 +130,6 @@ export function storeOrderSupplierLabel(order: StoreOrder) {
   return `${names.length} ${suppliersWord(names.length)}`;
 }
 
-export const isMixedOrder = (order: StoreOrder) => storeOrderSupplierNames(order).length > 1;
-
 type SentStatus = Exclude<StoreOrderStatus, "draft">;
 
 /** Стадии вкладки: список сужает сервер, счётчики вкладок — сумма этих стадий. Черновики живут отдельно. */
@@ -155,8 +153,6 @@ const orderSearchFields = (order: StoreOrder) => [
   order.comment,
   ...order.items.flatMap((item) => [item.name, item.sku, item.supplierName]),
 ];
-
-export const storeOrderSearchScore = (order: StoreOrder, query: string) => searchScore(query, orderSearchFields(order));
 
 export const matchesStoreOrderQuery = (order: StoreOrder, query: string) =>
   matchesSearch(query, orderSearchFields(order));

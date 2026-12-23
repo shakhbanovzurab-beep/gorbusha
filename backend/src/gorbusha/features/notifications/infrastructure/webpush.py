@@ -3,14 +3,14 @@
 import asyncio
 from typing import Final
 
-from pywebpush import WebPushException, webpush  # type: ignore[import-untyped]
+from pywebpush import WebPushException, webpush
 
-from gorbusha.features.notifications.application.delivery_models import PushOptions
 from gorbusha.features.notifications.domain.delivery import (
     OutcomeKind,
     PushOutcome,
     outcome_of_status,
 )
+from gorbusha.features.notifications.infrastructure.delivery_models import PushOptions
 from gorbusha.features.notifications.infrastructure.sealing import PushCredentials
 
 REQUEST_TIMEOUT_SECONDS: Final = 10.0

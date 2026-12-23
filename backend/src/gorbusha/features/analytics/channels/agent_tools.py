@@ -27,12 +27,7 @@ from gorbusha.features.analytics.application.account_summary import (
 )
 from gorbusha.features.analytics.channels.agent_account import account_kind
 from gorbusha.features.analytics.channels.agent_data_chart import CHART, chart_tool
-from gorbusha.features.analytics.channels.agent_query import (
-    GUIDE,
-    QUERY,
-    guide_tool,
-    query_tool,
-)
+from gorbusha.features.analytics.channels.agent_query import GUIDE, QUERY, guide_tool, query_tool
 from gorbusha.features.workspaces.contracts import AccountKind
 
 TOOLSET: Final = "analytics"

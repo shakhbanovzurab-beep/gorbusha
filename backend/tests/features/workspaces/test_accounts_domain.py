@@ -1,10 +1,7 @@
 """The account model's pure rules: kinds, job titles and permissions (G0.2)."""
 
+from gorbusha.core.access.accounts import AccountKind, AccountStatus, JobTitle, Permission
 from gorbusha.features.workspaces.domain.accounts import (
-    AccountKind,
-    AccountStatus,
-    JobTitle,
-    Permission,
     job_title_of,
     may_trade,
     permissions_of,

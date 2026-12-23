@@ -4,10 +4,7 @@ from decimal import Decimal
 
 from gorbusha.core.agent_tools.results import PlannedEffect
 from gorbusha.features.inventory.channels.agent_category_specs import CategoryArgs, DeleteCategory
-from gorbusha.features.inventory.channels.agent_taxonomy_specs import (
-    BuildTaxonomy,
-    TaxonomyRule,
-)
+from gorbusha.features.inventory.channels.agent_taxonomy_specs import BuildTaxonomy, TaxonomyRule
 from gorbusha.features.inventory.domain.products import ManualDraft
 from tests.features.inventory.test_agent_tools import Tools, context
 from tests.features.inventory.test_products import category_service, products, seed

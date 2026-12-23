@@ -5,7 +5,8 @@ from dataclasses import dataclass, field
 import pytest
 from redis.asyncio import Redis
 
-from gorbusha.features.mail.contracts import MailboxOutcome, MailboxRequest
+from gorbusha.features.identity.contracts.account_opening import MailboxOutcome
+from gorbusha.features.workspaces.contracts.mailboxes import MailboxRequest
 from tests.features.identity.account_bench import BenchOptions, account_bench
 from tests.features.identity.admin_bench import sign_in_admin
 from tests.harness.connections import fetch_rows

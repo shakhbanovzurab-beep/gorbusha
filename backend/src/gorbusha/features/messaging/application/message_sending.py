@@ -13,10 +13,7 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.files.contracts.held_objects import HeldObject
 from gorbusha.features.messaging.application import message_store as store
-from gorbusha.features.messaging.application.conversation_facts import (
-    find_conversation,
-    parties_of,
-)
+from gorbusha.features.messaging.application.conversation_facts import find_conversation, parties_of
 from gorbusha.features.messaging.application.conversation_models import Actor, Parties
 from gorbusha.features.messaging.application.facts import MessageFacts
 from gorbusha.features.messaging.application.message_files import AttachmentSource, MessageFiles

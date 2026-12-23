@@ -1,6 +1,5 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
-import type { LanguageCode } from "@/lib/language";
 
 import type { Me, Tokens } from "../domain/session";
 
@@ -21,10 +20,4 @@ export async function endSession(csrf: string | null): Promise<void> {
 /** Вошедший человек: профиль, согласия, роли оператора. */
 export function readMe(): Promise<Me> {
   return dataOf(apiClient.GET("/v1/me"));
-}
-
-/** Сохранить язык интерфейса в профиле: письма и другие устройства говорят на нём же. */
-export function saveLanguage(language: LanguageCode): Promise<Me> {
-  // Смена языка ничего не отзывает: предупреждение об отзыве согласия здесь не нужно.
-  return dataOf(apiClient.PATCH("/v1/me", { body: { language, cross_border_warning_confirmed: false } }));
 }

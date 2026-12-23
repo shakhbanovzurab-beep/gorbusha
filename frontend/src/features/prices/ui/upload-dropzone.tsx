@@ -24,7 +24,8 @@ export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }
   };
 
   return (
-    <div
+    <section
+      aria-label={t("uploadDialog.drop")}
       onDragEnter={(event) => {
         event.preventDefault();
         depth.current += 1;
@@ -63,6 +64,6 @@ export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }
           event.target.value = "";
         }}
       />
-    </div>
+    </section>
   );
 }

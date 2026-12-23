@@ -20,10 +20,7 @@ from pydantic import BaseModel, ValidationError
 from gorbusha.core.ai.calls import CallContext, CallOrigin, ModelRoute
 from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ReasoningEffort, Role, TextPart
-from gorbusha.features.notes.application.notes_studio import (
-    MODEL_ROLE_UNCONFIGURED,
-    NotesStudio,
-)
+from gorbusha.features.notes.application.notes_studio import MODEL_ROLE_UNCONFIGURED, NotesStudio
 from gorbusha.features.notes.application.pipeline import StageFailedError, StageWork
 from gorbusha.features.notes.domain.runs import effect_key
 from gorbusha.features.notes.infrastructure.notes_metrics import (

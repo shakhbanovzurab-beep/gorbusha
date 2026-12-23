@@ -1,12 +1,6 @@
 /** Russian number, money and date formatting for Admin › AI-модели. Money is in USD. */
 
 const usd = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
-const usdPrice = new Intl.NumberFormat("ru-RU", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
-});
 const compact = new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 });
 const integer = new Intl.NumberFormat("ru-RU");
 const percent = new Intl.NumberFormat("ru-RU", { style: "percent", maximumFractionDigits: 0 });
@@ -15,7 +9,6 @@ const longDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long
 const times = new Map<string, Intl.DateTimeFormat>();
 
 export const formatUsd = (value: number) => usd.format(value);
-export const formatPrice = (value: number) => usdPrice.format(value);
 export const formatCompact = (value: number) => compact.format(value);
 export const formatInteger = (value: number) => integer.format(value);
 export const formatPercent = (value: number) => percent.format(value);

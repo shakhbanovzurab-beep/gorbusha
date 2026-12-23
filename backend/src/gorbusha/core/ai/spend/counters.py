@@ -19,7 +19,6 @@ whole-hour zone. Whose counters a call fills:
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from decimal import ROUND_CEILING, Decimal
 from typing import Final
 from uuid import UUID
 
@@ -27,7 +26,6 @@ from gorbusha.core.ai.calls import CallClass, CallOrigin, SpendPeriod
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kv.keys import build_key
 
-MICRO: Final = Decimal(1_000_000)
 TTLS: Final = {
     "hour": timedelta(hours=2),
     "day": timedelta(days=2),
@@ -108,11 +106,6 @@ if redis.call('EXISTS', KEYS[1]) == 1 then
 end
 return 1
 """
-
-
-def micro_usd(amount: Decimal) -> int:
-    """Whole micro-USD, rounded up: a reservation never under-counts."""
-    return int((amount * MICRO).to_integral_value(rounding=ROUND_CEILING))
 
 
 @dataclass(frozen=True, slots=True)

@@ -97,16 +97,10 @@ export type ShareDownload = { url: string; expires_at: string };
 export type FileUpdate = { name?: string; folder_id?: string | null; starred?: boolean; leo?: boolean };
 export type FolderUpdate = { name?: string; leo?: boolean };
 
-export const NAME_MAX = 120;
 export const MAX_FILES_PER_UPLOAD = 20;
 export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
 
-/** What Leo reads: these types, up to 50 MB each. */
-export const LEO_EXTENSIONS = [".pdf", ".docx", ".pptx", ".xlsx", ".csv", ".txt", ".md", ".html", ".json"] as const;
 export const LEO_MAX_FILE_BYTES = 50 * 1024 ** 2;
-
-export const isLeoReadable = (name: string, size: number) =>
-  size <= LEO_MAX_FILE_BYTES && LEO_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
 
 export const IN_PROGRESS: ReadonlySet<IndexStatus> = new Set(["queued", "parsing", "chunking", "embedding"]);
 /** The steps knowledge is working through now; a queued file only waits for it. */

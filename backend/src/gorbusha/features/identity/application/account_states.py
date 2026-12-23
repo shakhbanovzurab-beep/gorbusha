@@ -26,11 +26,7 @@ from gorbusha.features.identity.contracts import (
     OperatorAction,
     SessionsRevoked,
 )
-from gorbusha.features.identity.domain.account_actions import (
-    TRANSITIONS,
-    AccountAction,
-    Transition,
-)
+from gorbusha.features.identity.domain.account_actions import TRANSITIONS, AccountAction, Transition
 from gorbusha.features.identity.domain.accounts import AccountState
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarker, AccountMarkers
 from gorbusha.features.identity.infrastructure.directory import Directory

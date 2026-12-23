@@ -14,12 +14,10 @@ sees each call as a step, each growth of sources and each artifact by its refere
 import asyncio
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 import structlog
-from opentelemetry.trace import Tracer
 from pydantic import BaseModel, JsonValue
 
 from gorbusha.core.agent_tools.arguments import parse_arguments
@@ -28,14 +26,8 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.ai.requests import ChatMessage, ToolCall
-from gorbusha.features.agent.application.action_proposal import ActionProposer
-from gorbusha.features.agent.application.clarifications import Clarifications
-from gorbusha.features.agent.application.result_pages import ResultPages
-from gorbusha.features.agent.application.run_progress_state import (
-    read_error,
-    read_progress_key,
-)
-from gorbusha.features.agent.application.run_sources import RunSources, listed
+from gorbusha.features.agent.application.run_progress_state import read_error, read_progress_key
+from gorbusha.features.agent.application.run_sources import listed
 from gorbusha.features.agent.application.run_work import CallAnswer, Round, RunWork, Step
 from gorbusha.features.agent.application.tool_answers import (
     duplicate_content,
@@ -43,12 +35,10 @@ from gorbusha.features.agent.application.tool_answers import (
     step_detail,
 )
 from gorbusha.features.agent.application.tool_artifacts import artifact_of
-from gorbusha.features.agent.application.tool_clarification import (
-    ask_index_of,
-    clarification_round,
-)
+from gorbusha.features.agent.application.tool_clarification import ask_index_of, clarification_round
 from gorbusha.features.agent.application.tool_follow import follow
 from gorbusha.features.agent.application.tool_offer import TurnOffer
+from gorbusha.features.agent.application.tool_parts import ToolParts
 from gorbusha.features.agent.application.tool_read_back import ResultReader
 from gorbusha.features.agent.application.tool_registry import OfferedTool
 from gorbusha.features.agent.application.tool_round_helpers import (
@@ -68,25 +58,10 @@ from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.stream import EventKind
 from gorbusha.features.agent.domain.threads import StepStatus
-from gorbusha.features.agent.infrastructure.tool_metrics import ToolMetrics
 from gorbusha.features.agent.infrastructure.turn_graph import LENGTH_FINISH, ModelAnswer
 
 log = structlog.stdlib.get_logger(__name__)
 OK = "ok"
-
-
-@dataclass(frozen=True, slots=True)
-class ToolParts:
-    """What a round works with: kept results, the run's sources, the bulkhead, numbers and
-    spans, and the proposer of writes."""
-
-    pages: ResultPages
-    sources: RunSources
-    bulkhead: asyncio.Semaphore
-    metrics: ToolMetrics
-    tracer: Tracer
-    proposer: ActionProposer
-    clarifications: Clarifications
 
 
 class ToolRound:

@@ -13,12 +13,6 @@ from typing import Final
 
 import structlog
 
-from gorbusha.features.catalog.application.price_intake.contracts import (
-    SheetMapper,
-    SupplierContext,
-    TextExtractor,
-    WorkbookReader,
-)
 from gorbusha.features.catalog.application.price_intake.file_result import FileResult
 from gorbusha.features.catalog.application.price_intake.repair import repaired
 from gorbusha.features.catalog.domain.price_intake.blocks import BlockContext, parse_blocks
@@ -28,16 +22,15 @@ from gorbusha.features.catalog.domain.price_intake.blocks_plan import (
 )
 from gorbusha.features.catalog.domain.price_intake.brands import sheet_brand, sheet_category
 from gorbusha.features.catalog.domain.price_intake.columns import heuristic_plan, parse_table
-from gorbusha.features.catalog.domain.price_intake.enums import (
-    Availability,
-    PriceType,
-    SheetKind,
-)
+from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType, SheetKind
 from gorbusha.features.catalog.domain.price_intake.headers import ColumnPlan
 from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
-from gorbusha.features.catalog.domain.price_intake.models import (
-    QuarantineEntry,
-    SheetResult,
+from gorbusha.features.catalog.domain.price_intake.models import QuarantineEntry, SheetResult
+from gorbusha.features.catalog.domain.price_intake.ports import (
+    SheetMapper,
+    SupplierContext,
+    TextExtractor,
+    WorkbookReader,
 )
 from gorbusha.features.catalog.domain.price_intake.routing import classify_sheet
 from gorbusha.features.catalog.domain.price_intake.sheet_plan import SheetPlan

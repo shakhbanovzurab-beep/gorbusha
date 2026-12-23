@@ -9,6 +9,7 @@ from typing import Final
 
 from pydantic import BaseModel, Field
 
+from gorbusha.core.access.accounts import AccountStatus
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
@@ -18,7 +19,6 @@ from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
-from gorbusha.features.workspaces.domain.accounts import AccountStatus
 
 TOOLSET: Final = "stores"
 BUDGET: Final = 4_000

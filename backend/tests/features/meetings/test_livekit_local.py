@@ -20,13 +20,6 @@ from livekit.protocol.rtc import SignalResponse
 from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 
-from gorbusha.features.meetings.application.video_server import (
-    PassRequest,
-    RoomSpec,
-    SessionPass,
-    VideoServer,
-    VideoUnavailableError,
-)
 from gorbusha.features.meetings.domain.broadcasts import (
     AUDIENCE,
     ON_STAGE,
@@ -35,8 +28,15 @@ from gorbusha.features.meetings.domain.broadcasts import (
 )
 from gorbusha.features.meetings.domain.joining import IN_CALL, Grants
 from gorbusha.features.meetings.domain.principals import Principal, new_identity
+from gorbusha.features.meetings.domain.video_server import (
+    PassRequest,
+    RoomSpec,
+    SessionPass,
+    VideoServer,
+    VideoUnavailableError,
+)
 from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
-from gorbusha.features.meetings.infrastructure.livekit_server import open_video_server
+from gorbusha.features.meetings.infrastructure.livekit_opening import open_video_server
 from gorbusha.features.meetings.settings import LiveKitSettings
 
 VARIABLES: Final = ("TEST_LIVEKIT_URL", "TEST_LIVEKIT_API_URL", "TEST_LIVEKIT_API_KEY")
@@ -48,8 +48,8 @@ def local_settings() -> LiveKitSettings:
     if not all(os.environ.get(name) for name in (*VARIABLES, SECRET_VARIABLE)):
         pytest.skip("локальный LiveKit не задан: TEST_LIVEKIT_* (.env.example, раздел 3)")
     return LiveKitSettings(
-        livekit_url=os.environ["TEST_LIVEKIT_URL"],  # type: ignore[arg-type]
-        livekit_api_url=os.environ["TEST_LIVEKIT_API_URL"],  # type: ignore[arg-type]
+        livekit_url=os.environ["TEST_LIVEKIT_URL"],  # type: ignore[arg-type]  # адрес разбирает pydantic
+        livekit_api_url=os.environ["TEST_LIVEKIT_API_URL"],  # type: ignore[arg-type]  # адрес разбирает pydantic
         livekit_api_key=os.environ["TEST_LIVEKIT_API_KEY"],
         livekit_api_secret=SecretStr(os.environ[SECRET_VARIABLE]),
     )

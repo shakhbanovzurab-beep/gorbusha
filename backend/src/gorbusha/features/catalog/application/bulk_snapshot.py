@@ -36,11 +36,8 @@ from gorbusha.features.catalog.application.bulk_market_queries import (
     market_fingerprint,
     market_source,
 )
-from gorbusha.features.catalog.application.bulk_queries import (
-    supplier_fingerprint,
-    supplier_source,
-)
-from gorbusha.features.catalog.application.catalog_reads import CatalogPageFacts
+from gorbusha.features.catalog.application.bulk_queries import supplier_fingerprint, supplier_source
+from gorbusha.features.catalog.application.catalog_facts import CatalogPageFacts
 from gorbusha.features.catalog.application.market_reads import MarketPageFacts
 from gorbusha.features.catalog.application.snapshot_codec import (
     Snapshot,

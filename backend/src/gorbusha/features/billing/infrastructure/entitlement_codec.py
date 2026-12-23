@@ -9,10 +9,6 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from gorbusha.features.billing.application.entitlement_entries import (
-    EntitlementEntry,
-    SubscriptionCard,
-)
 from gorbusha.features.billing.contracts import EntitlementSnapshot, EntitlementSource
 from gorbusha.features.billing.domain.money import Currency
 from gorbusha.features.billing.domain.plans import (
@@ -21,6 +17,10 @@ from gorbusha.features.billing.domain.plans import (
     Capability,
     ModelTier,
     PlanLimits,
+)
+from gorbusha.features.billing.infrastructure.entitlement_entries import (
+    EntitlementEntry,
+    SubscriptionCard,
 )
 
 

@@ -29,7 +29,9 @@ class FakeSocket {
     FakeSocket.opened.push(this);
   }
 
-  send() {}
+  send() {
+    // Отправленное сцене эти проверки не читают.
+  }
 
   close() {
     this.readyState = 3;

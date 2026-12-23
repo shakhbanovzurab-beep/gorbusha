@@ -13,7 +13,11 @@ from gorbusha.core.events.subscriptions import ReceivedEvent
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.cursor import InvalidCursorError
 from gorbusha.features.identity.contracts import AccountDeletionCancelled, AccountDeletionScheduled
-from gorbusha.features.notes.application.import_rows import RecordingObject, open_import
+from gorbusha.features.notes.application.import_rows import (
+    ImportSource,
+    RecordingObject,
+    open_import,
+)
 from gorbusha.features.notes.application.meeting_reader import MeetingsFindings, MeetingsReader
 from gorbusha.features.notes.channels.agent_tool_reads import MeetingReads
 from gorbusha.features.notes.channels.agent_tools import MeetingId, SearchMeetings
@@ -256,7 +260,7 @@ async def test_a_meeting_made_while_the_window_runs_is_hidden_with_the_account(
     live = uuid.UUID(await started(meeting_bench, person))
     recording = RecordingObject(uuid.uuid4(), "transient/import/x", "audio/mpeg", 10, "call.mp3")
     async with meeting_bench.db.transactions.begin(own) as session:
-        imported = await open_import(session, person, recording, datetime.now(UTC))
+        imported = await open_import(session, person, ImportSource(recording), datetime.now(UTC))
         marks = await session.execute(
             select(MeetingRecord.id, MeetingRecord.account_hidden).where(
                 MeetingRecord.user_id == person

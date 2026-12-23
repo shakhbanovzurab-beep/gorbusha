@@ -15,7 +15,7 @@ import structlog
 from gorbusha.core.ai.calls import CallContext, ModelRoute
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role, ToolSchema
-from gorbusha.features.agent.application.run_context import text_message
+from gorbusha.features.agent.application.plain_messages import text_message
 from gorbusha.features.agent.application.run_context_window import FitStage, fit_context
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_steps_types import RunState

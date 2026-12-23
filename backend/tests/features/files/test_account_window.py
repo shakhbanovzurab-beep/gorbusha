@@ -97,7 +97,7 @@ async def deliver(
     consumer = "files.hide_with_account" if hidden(event) else "files.show_with_account"
     [subscription] = [
         s
-        for s in subscriptions((bench.watch, bench.leo_watch), bench.outbox)
+        for s in subscriptions((bench.watch, bench.leo_watch), bench.outbox, bench.ports)
         if s.consumer == consumer
     ]
     async with bench.uploads.transactions.begin(who.scope()) as session:

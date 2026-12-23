@@ -14,8 +14,8 @@ from gorbusha.core.ai.calls import EFFECT_KEY_MAX_LENGTH, CallContext, ModelRef
 from gorbusha.core.ai.costs.amounts import CostSource, cost_of
 from gorbusha.core.ai.costs.billing import BillingMarks
 from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.costs.metrics import AiMetrics
 from gorbusha.core.ai.costs.writer import CostWriter
-from gorbusha.core.ai.metrics import AiMetrics
 from gorbusha.core.ai.pricing.prices import ModelPrices
 from gorbusha.core.ai.results import Usage
 from gorbusha.core.db.errors import DatabaseUnavailableError

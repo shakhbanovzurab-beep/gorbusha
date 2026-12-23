@@ -2,17 +2,15 @@
 
 import json
 import uuid
-from collections.abc import AsyncIterator, Collection
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, cast
 
-import pytest
 from prometheus_client import CollectorRegistry
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.config.sections import StorageSettings
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
@@ -25,7 +23,6 @@ from gorbusha.features.meetings.application.handover import CallTask
 from gorbusha.features.meetings.application.recording import Recordings
 from gorbusha.features.meetings.application.recording_rules import RecordingLimits
 from gorbusha.features.meetings.application.sweep import Sweep
-from gorbusha.features.meetings.application.video_server import RoomSpec, SfuWebhook, WebhookKind
 from gorbusha.features.meetings.channels.http.webhook import build_webhook_router
 from gorbusha.features.meetings.contracts import PENDING_EVENTS
 from gorbusha.features.meetings.contracts.events import (
@@ -34,21 +31,17 @@ from gorbusha.features.meetings.contracts.events import (
     RecordingEnded,
     RecordingReady,
 )
+from gorbusha.features.meetings.domain.video_server import RoomSpec, SfuWebhook, WebhookKind
 from gorbusha.features.meetings.infrastructure.call_records import RoomChatMessageRecord
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
 from tests.core.web.probe_app import build_probe_app, client_of
-from tests.features.meetings.room_bench import NOW, SfuDouble
 from tests.features.meetings.room_kit import add_room, room_row
+from tests.features.meetings.sfu_double import NOW, SfuDouble
 from tests.features.meetings.test_livekit_adapter import server as adapter_server
 from tests.features.meetings.test_livekit_adapter import signed
 from tests.harness.connections import fetch_rows
-from tests.harness.database_access import (
-    DatabaseAccess,
-    ProcessShape,
-    open_database_access,
-    slot_url,
-)
+from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 SID = "RM_live000001"
@@ -89,15 +82,6 @@ def webhook(
         id=f"EV_{uuid.uuid4().hex[:8]}", kind=kind, created_at=NOW + timedelta(minutes=minute),
         room_name=room.lk_room_name, room_sid=SID, ceiling=4, participants=participants,
     )  # fmt: skip
-
-
-@pytest.fixture
-async def workers(run_slot: RunSlot) -> AsyncIterator[DatabaseAccess]:
-    async with open_database_access(
-        slot_url(run_slot), ProcessShape(ProcessRole.WORKERS)
-    ) as access:
-        await access.gate.verify_at_start()
-        yield access
 
 
 LIMITS = RecordingLimits(

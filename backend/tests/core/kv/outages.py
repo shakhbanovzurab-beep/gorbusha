@@ -73,12 +73,12 @@ class LateAnswerValkey(Redis):
     that outage for code that sets a key under a deadline (tick markers, locks).
     """
 
-    async def set(self, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+    async def set(self, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401 — подпись метода redis-py
         """Apply the SET, then lose its answer."""
         await super().set(*args, **kwargs)
         raise TimeoutError
 
-    async def evalsha(self, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+    async def evalsha(self, *args: Any, **kwargs: Any) -> Any:  # noqa: ANN401 — подпись метода redis-py
         """Run the script, then lose its answer."""
         await super().evalsha(*args, **kwargs)
         raise TimeoutError

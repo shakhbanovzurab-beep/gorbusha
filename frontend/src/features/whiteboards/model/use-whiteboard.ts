@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { liveDomains } from "@/lib/api/query-domains";
 
 import { whiteboardsApi } from "../api/whiteboards-api";
-import type { Scene, Whiteboard } from "../domain/contract";
+import type { Scene } from "../domain/contract";
 import { WhiteboardSession } from "./session";
 
 export function useWhiteboards() {
@@ -15,14 +15,6 @@ export function useWhiteboards() {
     queryKey: ["whiteboards", "list"],
     queryFn: whiteboardsApi.list,
     meta: liveDomains("whiteboards"),
-  });
-}
-
-export function useWhiteboard(id: string | null) {
-  return useQuery({
-    queryKey: ["whiteboards", "board", id],
-    queryFn: () => whiteboardsApi.scene(id as string),
-    enabled: false,
   });
 }
 
@@ -50,5 +42,3 @@ export function useWhiteboardSession(boardId: string, accountId: string | null) 
 
   return { session, state, initial, error };
 }
-
-export type { Whiteboard };

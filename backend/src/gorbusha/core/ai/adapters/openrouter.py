@@ -16,12 +16,6 @@ from typing import Final
 import httpx
 import structlog
 
-from gorbusha.core.ai.adapters.http_calls import (
-    Json,
-    ReasoningMandatoryError,
-    call_json,
-    failed,
-)
 from gorbusha.core.ai.adapters.openrouter_audio import (
     segments_of,
     speaker_segments,
@@ -50,7 +44,7 @@ from gorbusha.core.ai.adapters.openrouter_wire import (
 )
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.ai.decisions import Decision, DecisionRequest
-from gorbusha.core.ai.errors import AiCallError, AiFailure, PaidCallError
+from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import (
     ChatRequest,
     EmbeddingRequest,
@@ -63,13 +57,15 @@ from gorbusha.core.ai.results import (
     ChatResult,
     Embeddings,
     GeneratedImage,
+    PaidCallError,
     RankedDocument,
     Ranking,
     Transcript,
     Unit,
 )
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
+from gorbusha.core.ai.transport.http_calls import Json, ReasoningMandatoryError, call_json, failed
 
-OPENROUTER_API: Final = "https://openrouter.ai/api/v1"
 CALL_TIMEOUT: Final = httpx.Timeout(connect=10.0, read=120.0, write=30.0, pool=5.0)
 # В потоке ждём не ответа целиком, а следующего куска: 45 с тишины — обрыв (§4.3).
 STREAM_TIMEOUT: Final = httpx.Timeout(connect=10.0, read=45.0, write=30.0, pool=5.0)

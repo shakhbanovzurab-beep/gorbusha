@@ -6,9 +6,10 @@ row; a row keeps the key's name after the key is deleted.
 """
 
 import time
-from collections.abc import Awaitable, Callable
-from contextlib import suppress
+from collections.abc import Callable, Coroutine
+from typing import Any
 
+import structlog
 from fastapi import HTTPException, Request, Response
 from fastapi.routing import APIRoute
 
@@ -16,14 +17,14 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.observability.log_context import bound_request_id
 from gorbusha.features.api_access.application.logs import ApiLogs, LogEntry
 
+log = structlog.stdlib.get_logger(__name__)
+
 
 def logged_route(logs: ApiLogs) -> type[APIRoute]:
     """The route class of the open API: it logs the key's answer and duration."""
 
     class LoggedRoute(APIRoute):
-        def get_route_handler(  # type: ignore[override]
-            self,
-        ) -> Callable[[Request], Awaitable[Response]]:
+        def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
             original = super().get_route_handler()
 
             async def handler(request: Request) -> Response:
@@ -48,25 +49,33 @@ def logged_route(logs: ApiLogs) -> type[APIRoute]:
                         response_status = (
                             answer.status_code if answer is not None else failure_status
                         )
-                        with suppress(Exception):
-                            await logs.record(
-                                LogEntry(
-                                    account_id=principal.account_id,
-                                    key_id=principal.key_id,
-                                    key_name=_name(request),
-                                    method=request.method,
-                                    path=request.url.path,
-                                    status=response_status,
-                                    duration_ms=round((time.perf_counter() - started) * 1000),
-                                    error_code=code,
-                                    request_id=bound_request_id(),
-                                    ip=request.client.host if request.client else None,
-                                )
-                            )
+                        await _recorded(
+                            logs,
+                            LogEntry(
+                                account_id=principal.account_id,
+                                key_id=principal.key_id,
+                                key_name=_name(request),
+                                method=request.method,
+                                path=request.url.path,
+                                status=response_status,
+                                duration_ms=round((time.perf_counter() - started) * 1000),
+                                error_code=code,
+                                request_id=bound_request_id(),
+                                ip=request.client.host if request.client else None,
+                            ),
+                        )
 
             return handler
 
     return LoggedRoute
+
+
+async def _recorded(logs: ApiLogs, entry: LogEntry) -> None:
+    """Write the row; a failure is logged and never changes the call's answer."""
+    try:
+        await logs.record(entry)
+    except Exception:
+        log.warning("Строка журнала API не записана", path=entry.path, exc_info=True)
 
 
 def _name(request: Request) -> str:

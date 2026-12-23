@@ -5,12 +5,7 @@ from uuid import UUID, uuid4
 import httpx
 
 from gorbusha.features.billing.domain.plans import FREE_PLAN_ID
-from tests.features.billing.catalogue_bench import (
-    CatalogueBench,
-    created,
-    plan_draft,
-    promo_draft,
-)
+from tests.features.billing.catalogue_bench import CatalogueBench, created, plan_draft, promo_draft
 from tests.harness.connections import fetch_value
 from tests.harness.run_slot import RunSlot
 

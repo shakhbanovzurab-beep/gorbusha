@@ -4,12 +4,7 @@ from uuid import UUID
 
 import httpx
 
-from tests.features.billing.catalogue_bench import (
-    CatalogueBench,
-    created,
-    plan_draft,
-    promo_draft,
-)
+from tests.features.billing.catalogue_bench import CatalogueBench, created, plan_draft, promo_draft
 from tests.harness.run_slot import RunSlot
 
 PLANS = "/v1/admin/plans"

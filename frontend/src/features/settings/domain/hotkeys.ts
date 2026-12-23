@@ -34,8 +34,6 @@ export const HOTKEY_COMMANDS: readonly { id: HotkeyId; default: string }[] = [
   { id: "prompter", default: "Mod+Alt+T" },
 ];
 
-export const isHotkeyId = (id: string): id is HotkeyId => (HOTKEY_IDS as readonly string[]).includes(id);
-
 /** System shortcuts the desktop app can't take over. */
 const RESERVED = new Set(["Mod+Space", "Mod+Tab", "Mod+Q", "Mod+W", "Mod+Alt+Escape", "Mod+Shift+Tab"]);
 
@@ -55,29 +53,9 @@ const NAMED_KEYS = [
   "Space",
 ];
 const KEY = `(?:[A-Z]|[0-9]|F(?:[1-9]|1[0-2])|${NAMED_KEYS.join("|")})`;
-const KEY_PATTERN = new RegExp(`^${KEY}$`);
 const COMBO_PATTERN = new RegExp(`^(?:Mod\\+)?(?:Alt\\+)?(?:Shift\\+)?${KEY}$`);
 
 export const isValidCombo = (combo: string) => COMBO_PATTERN.test(combo);
-
-/** The key part of a combo from `KeyboardEvent.code`: KeyZ → "Z", Digit1 → "1", Space → "Space". */
-function keyOf(code: string) {
-  if (code.startsWith("Key")) return code.slice(3);
-  if (code.startsWith("Digit")) return code.slice(5);
-  return KEY_PATTERN.test(code) ? code : null;
-}
-
-type KeyEventLike = Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">;
-
-/** The combo a key press makes, or null for a lone modifier or an unsupported key. */
-export function comboFromEvent(event: KeyEventLike, isMac: boolean) {
-  const key = keyOf(event.code);
-  if (!key) return null;
-  // Ctrl on a Mac and the Windows key elsewhere aren't part of any combo here.
-  if (isMac ? event.ctrlKey : event.metaKey) return null;
-  const mod = isMac ? event.metaKey : event.ctrlKey;
-  return [mod && "Mod", event.altKey && "Alt", event.shiftKey && "Shift", key].filter(Boolean).join("+");
-}
 
 /** Every command's combo: the user's choice where there is one, otherwise the default. */
 export function effectiveBindings(saved: HotkeyBindings): Record<HotkeyId, string | null> {
@@ -102,29 +80,4 @@ export function comboProblem(
   if (RESERVED.has(combo)) return { code: "reserved" };
   const owner = HOTKEY_COMMANDS.find((c) => c.id !== id && bindings[c.id] === combo);
   return owner ? { code: "taken", owner: owner.id } : null;
-}
-
-const KEY_LABELS: Record<string, string> = {
-  Comma: ",",
-  Period: ".",
-  Slash: "/",
-  Semicolon: ";",
-  Quote: "'",
-  BracketLeft: "[",
-  BracketRight: "]",
-  Backslash: "\\",
-  Minus: "-",
-  Equal: "=",
-  Backquote: "`",
-};
-
-/** The keys to draw: ["⌥", "⌘", "Z"] on a Mac (its own order: ⌥ ⇧ ⌘), ["Ctrl", "Alt", "Z"] elsewhere. */
-export function comboKeys(combo: string, isMac: boolean) {
-  const parts = combo.split("+");
-  const key = parts.at(-1) ?? "";
-  const has = (modifier: string) => parts.includes(modifier);
-  const modifiers = isMac
-    ? [has("Alt") && "⌥", has("Shift") && "⇧", has("Mod") && "⌘"]
-    : [has("Mod") && "Ctrl", has("Alt") && "Alt", has("Shift") && "Shift"];
-  return [...modifiers.filter((m): m is string => Boolean(m)), KEY_LABELS[key] ?? key];
 }

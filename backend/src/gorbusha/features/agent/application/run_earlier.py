@@ -19,7 +19,7 @@ from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.sources import SourceKind, SourceRef
 from gorbusha.core.ai.requests import ChatMessage, Role, TextPart, ToolCall
 from gorbusha.features.agent.application.history_text import said
-from gorbusha.features.agent.application.run_context import text_message, text_of
+from gorbusha.features.agent.application.plain_messages import text_message, text_of
 from gorbusha.features.agent.application.run_work import EarlierWork, Step
 from gorbusha.features.agent.application.tool_answers import answer_refused
 from gorbusha.features.agent.application.turn_task import TurnPayload

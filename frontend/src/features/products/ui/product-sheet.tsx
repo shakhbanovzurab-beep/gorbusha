@@ -6,7 +6,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
 import { readCatalogProduct } from "../model/catalog-api";
-import { CATEGORY_LABELS, money, shortDate } from "./format";
+import { CATEGORY_LABELS } from "../model/category-labels";
+import { money, shortDate } from "../model/format";
 import { ProductOffers } from "./product-offers";
 
 interface ProductSheetProps {

@@ -7,7 +7,7 @@ import pytest
 import sqlalchemy as sa
 
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.catalog.infrastructure.records import MarketListing
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.orders.application.drafts import AddLine
 from gorbusha.features.orders.application.send import DraftSender
 from gorbusha.features.orders.infrastructure.records import Order, OrderDraft

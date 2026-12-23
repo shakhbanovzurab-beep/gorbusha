@@ -7,25 +7,8 @@ import { formatBytes } from "@/i18n/format-units";
 import { apiErrorDescription } from "@/lib/api/error-description";
 import { errorMessage } from "@/lib/errors";
 
-import { settingsApi } from "../api/settings-api";
-import type { SettingsPatch, UserSettings } from "../domain/settings-contract";
 import { AVATAR_INPUT_MAX_BYTES, AvatarError, scaleAvatar } from "./scale-avatar";
-import { settingsResource } from "./settings-resources";
 import type { SettingsWords } from "./words";
-
-/** Saves preference fields right away: shows the change at once and rolls back if the server refuses it. */
-export async function saveSettings(patch: SettingsPatch, t: SettingsWords) {
-  const before = settingsResource.getSnapshot();
-  settingsResource.update((data) => ({ ...data, ...patch }));
-  try {
-    const saved: UserSettings = await settingsApi.patch(patch);
-    settingsResource.update(() => saved);
-  } catch (error) {
-    if (before.status === "ready") settingsResource.update(() => before.data);
-    toast.error(t("saveFailed"), { description: apiErrorDescription(error) });
-    throw error;
-  }
-}
 
 /** Why the browser couldn't prepare the photo, in the interface language; the server's own words otherwise. */
 export function avatarProblem(error: unknown, t: SettingsWords, locale: string) {

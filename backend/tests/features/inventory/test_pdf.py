@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from gorbusha.features.inventory.application.pdf_export import PdfRow, build_catalog_pdf
+from gorbusha.core.pdf.catalog_pdf import PdfRow, build_catalog_pdf
 
 
 def test_the_pdf_is_rendered_with_the_bundled_cyrillic_font() -> None:

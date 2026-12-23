@@ -15,15 +15,9 @@ from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErro
 from gorbusha.core.agent_tools.sources import SourceKind
 from gorbusha.core.events.records import OutboxMessage
 from gorbusha.features.files.application.file_edits import FileChanges
+from gorbusha.features.files.channels.agent_read_models import ExcerptGap, ListFolders, ReadFile
 from gorbusha.features.files.channels.agent_search_args import SearchFiles
-from gorbusha.features.files.channels.agent_tools import (
-    DeleteFile,
-    ExcerptGap,
-    ListFolders,
-    MoveFile,
-    ReadFile,
-    SetLeoUse,
-)
+from gorbusha.features.files.channels.agent_write_models import DeleteFile, MoveFile, SetLeoUse
 from gorbusha.features.files.domain.leo import LeoVia
 from gorbusha.features.identity.contracts import Principal
 from tests.features.files.file_bench import FileBench

@@ -26,11 +26,11 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.meetings.application.handover import HAND_OVER_CALL, CallTask
 from gorbusha.features.meetings.application.joining import FoundRoom
-from gorbusha.features.meetings.application.video_server import SfuWebhook, WebhookKind
 from gorbusha.features.meetings.contracts.events import CallEnded, CallStarted, RecordingEnded
 from gorbusha.features.meetings.domain.calls import CallState
 from gorbusha.features.meetings.domain.recordings import ACTIVE_STATES
 from gorbusha.features.meetings.domain.rooms import CEILING_MIN
+from gorbusha.features.meetings.domain.video_server import SfuWebhook, WebhookKind
 from gorbusha.features.meetings.infrastructure.call_records import (
     RoomChatMessageRecord,
     RoomRecordingRecord,

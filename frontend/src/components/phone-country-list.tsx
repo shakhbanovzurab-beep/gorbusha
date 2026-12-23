@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 
+import type { CountryCode } from "libphonenumber-js";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { type CountryCode, matchCountries, phoneCountries } from "@/lib/phone";
+import { matchCountries, phoneCountries } from "@/lib/phone";
 
 /** Страны с флагом и телефонным кодом; ищет по названию на языке интерфейса, буквенному и телефонному коду. */
 export function PhoneCountryList({

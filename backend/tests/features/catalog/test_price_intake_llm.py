@@ -12,12 +12,12 @@ from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.ai.requests import ChatRequest
 from gorbusha.core.ai.results import ChatResult, Usage
-from gorbusha.features.catalog.application.price_intake.contracts import SupplierContext
+from gorbusha.features.catalog.application.price_intake.build import fallback_route
 from gorbusha.features.catalog.application.price_intake.repair import repaired
 from gorbusha.features.catalog.domain.price_intake.columns import heuristic_plan, parse_table
 from gorbusha.features.catalog.domain.price_intake.enums import PriceType
+from gorbusha.features.catalog.domain.price_intake.ports import SupplierContext
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet
-from gorbusha.features.catalog.infrastructure.price_intake.build import fallback_route
 from gorbusha.features.catalog.infrastructure.price_intake.cache import IntakeCache
 from gorbusha.features.catalog.infrastructure.price_intake.llm import (
     FEATURE,

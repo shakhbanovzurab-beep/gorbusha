@@ -1,6 +1,6 @@
 """The admin's complaint queue (moderation plan)."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Any
@@ -15,26 +15,24 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.core.storage.port import Disposition, ObjectStorage
-from gorbusha.features.complaints.application.complaints import _attachments_of, not_found
+from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.complaints.application.complaint_facts import (
+    complaint_facts,
+    event_facts,
+    not_found,
+)
+from gorbusha.features.complaints.application.evidence import ComplaintFiles, attachments_of
 from gorbusha.features.complaints.application.facts import (
     AdminQuery,
-    AttachmentFacts,
     ComplaintDetailFacts,
-    ComplaintFacts,
     ComplaintPage,
-    EventFacts,
     HistoryEntry,
     Sanction,
     StatusChange,
 )
 from gorbusha.features.complaints.application.notify import ComplaintNotifier
 from gorbusha.features.complaints.domain.complaints import EventKind, Status, reference
-from gorbusha.features.complaints.infrastructure.records import (
-    Complaint,
-    ComplaintAttachment,
-    ComplaintEvent,
-)
+from gorbusha.features.complaints.infrastructure.records import Complaint, ComplaintEvent
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_MODERATION,
     ACCOUNT_READER,
@@ -60,7 +58,7 @@ class AdminComplaints:
     ) -> None:
         self._transactions = transactions
         self._ports = ports
-        self._objects = objects
+        self._files = ComplaintFiles(objects)
         self._notifier = notifier
 
     async def list(self, query: AdminQuery) -> ComplaintPage:
@@ -91,7 +89,7 @@ class AdminComplaints:
                     or 0
                 )
         return ComplaintPage(
-            items=tuple(_facts(row) for row in rows[:LIMIT]),
+            items=tuple(complaint_facts(row) for row in rows[:LIMIT]),
             counts=counts,
         )
 
@@ -104,7 +102,7 @@ class AdminComplaints:
             row = await session.get(Complaint, complaint_id)
             if row is None:
                 raise not_found()
-            attachments = await _attachments_of(session, [row.id])
+            attachments = await attachments_of(session, [row.id])
             events = list(
                 await session.scalars(
                     select(ComplaintEvent)
@@ -126,13 +124,13 @@ class AdminComplaints:
                     .limit(PAST)
                 )
             )
-        urls = await self._urls(attachments)
+        urls = await self._files.links(attachments)
         return ComplaintDetailFacts(
-            complaint=_facts(row, attachments.get(row.id, ()), urls),
-            events=tuple(_event(event) for event in events),
+            complaint=complaint_facts(row, attachments.get(row.id, ()), urls),
+            events=tuple(event_facts(event) for event in events),
             target_status=None if target is None else target.status.value,
             target_owner_id=_owner(members),
-            target_history=tuple(_facts(item) for item in past),
+            target_history=tuple(complaint_facts(item) for item in past),
         )
 
     async def change_status(self, complaint_id: UUID, change: StatusChange) -> ComplaintDetailFacts:
@@ -148,7 +146,7 @@ class AdminComplaints:
             if change.resolution is not None:
                 row.resolution = resolution
             row.updated_at = datetime.now(UTC)
-            _append(session, row, EventKind.STATUS, status.value, internal=False)
+            _append(session, row, EventKind.STATUS, status.value, row.updated_at)
             await self._notifier.status_changed(
                 session,
                 row.submitted_by,
@@ -170,7 +168,7 @@ class AdminComplaints:
                 raise not_found()
             now = datetime.now(UTC)
             kind = EventKind(entry.kind)
-            _append(session, row, kind, body, internal=kind is EventKind.COMMENT, now=now)
+            _append(session, row, kind, body, now)
             row.updated_at = now
             if kind is EventKind.REQUEST_INFO:
                 row.status = Status.REVIEWING.value
@@ -204,7 +202,7 @@ class AdminComplaints:
             if row is None:
                 raise not_found()
             now = datetime.now(UTC)
-            _append(session, row, EventKind(sanction.kind), reason, internal=False, now=now)
+            _append(session, row, EventKind(sanction.kind), reason, now)
             row.updated_at = now
             await self._warn_target(session, row, reason)
         return await self.detail(complaint_id)
@@ -249,19 +247,6 @@ class AdminComplaints:
                 body,
             )
 
-    async def _urls(
-        self, attachments: Mapping[UUID, Sequence[ComplaintAttachment]]
-    ) -> dict[UUID, str]:
-        links: dict[UUID, str] = {}
-        for rows in attachments.values():
-            for row in rows:
-                links[row.id] = (
-                    await self._objects.presign_get(
-                        row.object_key, filename=row.name, disposition=Disposition.ATTACHMENT
-                    )
-                ).url
-        return links
-
 
 def _checked_status(value: str) -> Status:
     try:
@@ -270,15 +255,10 @@ def _checked_status(value: str) -> Status:
         raise AppError("complaint_status_invalid", HTTPStatus.UNPROCESSABLE_ENTITY) from error
 
 
-def _append(  # noqa: PLR0913 — the event's fields, each named
-    session: AsyncSession,
-    row: Complaint,
-    kind: EventKind,
-    body: str,
-    *,
-    internal: bool,
-    now: datetime | None = None,
+def _append(
+    session: AsyncSession, row: Complaint, kind: EventKind, body: str, now: datetime
 ) -> None:
+    """Keep a step of the history; the admin's own notes stay hidden from the reporter."""
     session.add(
         ComplaintEvent(
             id=new_id(),
@@ -288,8 +268,8 @@ def _append(  # noqa: PLR0913 — the event's fields, each named
             actor_name=ACTOR,
             kind=kind.value,
             body=body[:5000],
-            internal=internal,
-            created_at=now or datetime.now(UTC),
+            internal=kind is EventKind.COMMENT,
+            created_at=now,
         )
     )
 
@@ -299,49 +279,3 @@ def _owner(members: Sequence[AccountMember]) -> UUID | None:
         if member.is_owner:
             return member.user_id
     return members[0].user_id if members else None
-
-
-def _facts(
-    row: Complaint,
-    attachments: Sequence[ComplaintAttachment] = (),
-    urls: Mapping[UUID, str] | None = None,
-) -> ComplaintFacts:
-    return ComplaintFacts(
-        id=row.id,
-        reference=reference(row.number),
-        number=row.number,
-        account_id=row.account_id,
-        submitted_by=row.submitted_by,
-        reporter_name=row.reporter_name,
-        reporter_email=row.reporter_email,
-        target_type=row.target_type,
-        target_id=row.target_id,
-        target_name=row.target_name,
-        reason=row.reason,
-        description=row.description,
-        status=row.status,
-        resolution=row.resolution,
-        attachments=tuple(
-            AttachmentFacts(
-                id=item.id,
-                name=item.name,
-                size_bytes=item.size_bytes,
-                content_type=item.content_type,
-                url=None if urls is None else urls.get(item.id),
-            )
-            for item in attachments
-        ),
-        created_at=row.created_at,
-        updated_at=row.updated_at,
-    )
-
-
-def _event(row: ComplaintEvent) -> EventFacts:
-    return EventFacts(
-        id=row.id,
-        kind=row.kind,
-        body=row.body,
-        internal=row.internal,
-        actor_name=row.actor_name,
-        created_at=row.created_at,
-    )

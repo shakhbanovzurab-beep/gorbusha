@@ -8,13 +8,7 @@ from typing import Final
 from hypothesis import given
 from hypothesis import strategies as st
 
-from gorbusha.features.agent.domain.endings import (
-    answered,
-    cancelled,
-    failed,
-    recorded,
-    stopped,
-)
+from gorbusha.features.agent.domain.endings import answered, cancelled, failed, recorded, stopped
 from gorbusha.features.agent.domain.runs import RunFailure, RunStatus
 from gorbusha.features.agent.domain.stream import EventKind
 from gorbusha.features.agent.domain.threads import AnswerStatus

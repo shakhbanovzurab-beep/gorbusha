@@ -28,7 +28,7 @@ from gorbusha.features.agent.application.eval_judge import (
     RESULTS_CHARS,
     ModelChats,
 )
-from gorbusha.features.agent.application.run_context import text_message
+from gorbusha.features.agent.application.plain_messages import text_message
 from gorbusha.features.agent.domain.feedback import Rating
 from gorbusha.features.agent.infrastructure.eval_prompts import (
     COMPARE,

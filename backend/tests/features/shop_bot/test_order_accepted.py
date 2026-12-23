@@ -6,14 +6,7 @@ import pytest
 
 from gorbusha.features.shop_bot.application import flow_checkout
 from gorbusha.features.shop_bot.contracts.bot import BotUser
-from tests.features.shop_bot.support import (
-    Showcase,
-    Step,
-    labels,
-    onboard,
-    showcase,
-    submit,
-)
+from tests.features.shop_bot.support import Showcase, Step, labels, onboard, showcase, submit
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 

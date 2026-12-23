@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { countryName } from "@/features/prices/domain/places";
-import { countryFlag } from "@/features/products/ui/format";
+import { countryFlag } from "@/features/products/model/format";
 
 import type { SupplierOption } from "../domain/supplier";
 import { EMPTY_STORE_PRODUCT_FILTERS, type StockFilter, type StoreProductFilters } from "../model/products";

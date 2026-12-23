@@ -10,7 +10,7 @@ when the slice is built.
 
 import json
 from dataclasses import dataclass
-from importlib.resources import files  # nosemgrep
+from importlib.resources import files  # nosemgrep — ниже Python 3.7 код не работает
 from typing import Final
 
 from gorbusha.core.i18n.locales import normalize_language

@@ -21,11 +21,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     SupplierProfile,
 )
 from tests.core.storage.adapters import slot_storage
-from tests.features.identity.account_bench import (
-    AccountBench,
-    BenchOptions,
-    account_bench,
-)
+from tests.features.identity.account_bench import AccountBench, BenchOptions, account_bench
 from tests.features.identity.test_sign_in import account, login
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess

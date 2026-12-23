@@ -1,41 +1,44 @@
 """The operator inbox: every account's tickets in one place (G7.3)."""
 
-from collections.abc import Mapping, Sequence
-from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from http import HTTPStatus
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql import Select
 
-from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.storage.port import Disposition, ObjectStorage
+from gorbusha.core.storage.port import ObjectStorage
+from gorbusha.features.support.application.attachments import (
+    TicketFiles,
+    attach,
+    attachments_of,
+    check_files,
+)
 from gorbusha.features.support.application.facts import (
-    AttachmentFacts,
     CannedReplyFacts,
     ConversationDetailFacts,
-    ConversationFacts,
     ConversationPage,
     IncomingFile,
-    MessageFacts,
-    TicketFacts,
 )
 from gorbusha.features.support.application.notify import SupportNotifier
-from gorbusha.features.support.application.tickets import _key, not_found
+from gorbusha.features.support.application.operator_query import (
+    OperatorQuery,
+    conversation_facts,
+    filtered,
+)
+from gorbusha.features.support.application.thread import (
+    checked_body,
+    message_facts,
+    not_found,
+    system_message,
+    ticket_facts,
+)
 from gorbusha.features.support.contracts import SupportReplied, SupportResolved
 from gorbusha.features.support.domain.tickets import (
-    MAX_ATTACHMENT_BYTES,
-    MAX_ATTACHMENTS,
-    MAX_BODY,
     Author,
     Event,
     MessageKind,
@@ -43,27 +46,12 @@ from gorbusha.features.support.domain.tickets import (
     TicketStatus,
     operator_status,
 )
-from gorbusha.features.support.infrastructure.records import (
-    Attachment,
-    CannedReply,
-    Message,
-    Ticket,
-)
+from gorbusha.features.support.infrastructure.records import CannedReply, Message, Ticket
 
 OPERATOR_ID = "admin"
 OPERATOR_NAME = "Поддержка Gorbusha"
 LIMIT = 100
 PAST = 5
-
-
-@dataclass(frozen=True, slots=True)
-class OperatorQuery:
-    """The inbox filters."""
-
-    status: str = "all"
-    assignee: str | None = None
-    priority: str | None = None
-    query: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,7 +83,7 @@ class OperatorTickets:
         outbox: EventOutbox,
     ) -> None:
         self._transactions = transactions
-        self._objects = objects
+        self._files = TicketFiles(objects)
         self._notifier = notifier
         self._outbox = outbox
 
@@ -106,7 +94,7 @@ class OperatorTickets:
         async with self._transactions.begin(
             TenancyScope(), read_only=True, operator=True
         ) as session:
-            statement = self._filter(select(Ticket), query)
+            statement = filtered(select(Ticket), query)
             rows.extend(
                 await session.scalars(
                     statement.order_by(Ticket.updated_at.desc(), Ticket.id.desc()).limit(LIMIT)
@@ -115,13 +103,13 @@ class OperatorTickets:
             for status in ("open", "pending", "resolved", "all"):
                 counts[status] += int(
                     await session.scalar(
-                        self._filter(select(func.count(Ticket.id)), query, status=status)
+                        filtered(select(func.count(Ticket.id)), query, status=status)
                     )
                     or 0
                 )
         rows.sort(key=lambda row: row.updated_at, reverse=True)
         return ConversationPage(
-            items=tuple(_conversation(row) for row in rows[:LIMIT]),
+            items=tuple(conversation_facts(row) for row in rows[:LIMIT]),
             counts=counts,
         )
 
@@ -140,7 +128,7 @@ class OperatorTickets:
                     .order_by(Message.created_at, Message.id)
                 )
             )
-            attachments = await _attachments_of(session, [message.id for message in messages])
+            attachments = await attachments_of(session, [message.id for message in messages])
             past = list(
                 await session.scalars(
                     select(Ticket)
@@ -149,14 +137,22 @@ class OperatorTickets:
                     .limit(PAST)
                 )
             )
-        return await self._detail(ticket, messages, attachments, past)
+        links = await self._files.links(attachments)
+        return ConversationDetailFacts(
+            conversation=conversation_facts(ticket),
+            messages=tuple(
+                message_facts(message, attachments.get(message.id, ()), links)
+                for message in messages
+            ),
+            past=tuple(ticket_facts(row) for row in past),
+        )
 
     async def reply(self, ticket_id: UUID, operator: OperatorMessage) -> ConversationDetailFacts:
         """Send a reply to the person or keep an internal note; a reply waits on the person."""
-        body = _body(operator.body)
-        _check_files(operator.files)
+        body = checked_body(operator.body, "message_body_invalid")
+        check_files(operator.files)
         ticket = await self._ticket(ticket_id)
-        stored = await self._store(ticket, operator.files)
+        stored = await self._files.store(ticket.account_id, ticket.id, operator.files)
         try:
             async with self._transactions.begin(TenancyScope(), operator=True) as session:
                 row = await session.get(Ticket, ticket_id, with_for_update=True)
@@ -176,7 +172,7 @@ class OperatorTickets:
                 )
                 session.add(message)
                 await session.flush()
-                _attachments(session, row, message, stored)
+                attach(session, row, message, stored)
                 if not operator.internal:
                     row.status = TicketStatus.AWAITING_YOU
                     row.unread = True
@@ -198,7 +194,7 @@ class OperatorTickets:
                 if not operator.internal:
                     await session.flush()
         except Exception:
-            await self._forget(stored)
+            await self._files.forget(stored)
             raise
         return await self.detail(ticket_id)
 
@@ -222,7 +218,7 @@ class OperatorTickets:
                 row.priority = Priority(change.priority).value
             if change.assignee is not None:
                 row.assignee_id = None if change.assignee == "" else change.assignee
-                session.add(_system(row, Event.ASSIGNED, now))
+                session.add(system_message(row, Event.ASSIGNED, now))
             row.updated_at = now
         return await self.detail(ticket_id)
 
@@ -234,27 +230,6 @@ class OperatorTickets:
             rows = await session.scalars(select(CannedReply).order_by(CannedReply.title))
         return tuple(CannedReplyFacts(row.id, row.title, row.body) for row in rows)
 
-    def _filter(
-        self, statement: Select[Any], query: OperatorQuery, status: str | None = None
-    ) -> Select[Any]:
-        wanted = query.status if status is None else status
-        if wanted == "open":
-            statement = statement.where(Ticket.status == TicketStatus.OPEN)
-        elif wanted == "pending":
-            statement = statement.where(Ticket.status == TicketStatus.AWAITING_YOU)
-        elif wanted == "resolved":
-            statement = statement.where(Ticket.status == TicketStatus.RESOLVED)
-        if query.assignee is not None:
-            statement = statement.where(Ticket.assignee_id == query.assignee)
-        if query.priority is not None:
-            statement = statement.where(Ticket.priority == query.priority)
-        term = (query.query or "").strip()
-        if term:
-            statement = statement.where(
-                fields_condition([Ticket.subject, Ticket.account_name, Ticket.account_email], term)
-            )
-        return statement
-
     async def _ticket(self, ticket_id: UUID) -> Ticket:
         async with self._transactions.begin(
             TenancyScope(), read_only=True, operator=True
@@ -264,193 +239,14 @@ class OperatorTickets:
                 raise not_found()
             return ticket
 
-    async def _store(
-        self, ticket: Ticket, files: Sequence[IncomingFile]
-    ) -> tuple[tuple[str, IncomingFile], ...]:
-        stored: list[tuple[str, IncomingFile]] = []
-        for file in files:
-            key = _key(ticket.account_id, ticket.id, file.name)
-            await self._objects.put(key, file.body, content_type=file.content_type)
-            stored.append((key, file))
-        return tuple(stored)
-
-    async def _forget(self, stored: Sequence[tuple[str, IncomingFile]]) -> None:
-        for key, _ in stored:
-            with suppress(Exception):
-                await self._objects.delete(key)
-
-    async def _detail(
-        self,
-        ticket: Ticket,
-        messages: Sequence[Message],
-        attachments: Mapping[UUID, Sequence[Attachment]],
-        past: Sequence[Ticket],
-    ) -> ConversationDetailFacts:
-        urls = {}
-        for rows in attachments.values():
-            for row in rows:
-                urls[row.id] = (
-                    await self._objects.presign_get(
-                        row.object_key, filename=row.name, disposition=Disposition.ATTACHMENT
-                    )
-                ).url
-        return ConversationDetailFacts(
-            conversation=_conversation(ticket),
-            messages=tuple(
-                _message(message, attachments.get(message.id, ()), urls) for message in messages
-            ),
-            past=tuple(_ticket(row) for row in past),
-        )
-
-
-def _conversation(row: Ticket) -> ConversationFacts:
-    return ConversationFacts(
-        id=row.id,
-        number=row.number,
-        subject=row.subject,
-        user_id=row.opened_by,
-        user_name=row.account_name,
-        user_email=row.account_email,
-        user_plan=row.account_plan,
-        channel=row.channel,
-        status=_admin_status(row.status),
-        priority=row.priority,
-        assignee=row.assignee_id,
-        unread_count=_unread_count(row),
-        last_message=row.last_message,
-        last_author=row.last_author,
-        created_at=row.created_at,
-        updated_at=row.updated_at,
-    )
-
-
-def _admin_status(status: str) -> str:
-    return {
-        TicketStatus.OPEN.value: "open",
-        TicketStatus.AWAITING_YOU.value: "pending",
-        TicketStatus.RESOLVED.value: "resolved",
-    }.get(status, "open")
-
-
-def _unread_count(row: Ticket) -> int:
-    return row.operator_unread
-
-
-def _ticket(row: Ticket) -> TicketFacts:
-    return TicketFacts(
-        id=row.id,
-        number=row.number,
-        subject=row.subject,
-        category=row.category,
-        status=row.status,
-        unread=row.unread,
-        rating=row.rating,
-        last_message=row.last_message,
-        created_at=row.created_at,
-        updated_at=row.updated_at,
-    )
-
-
-def _message(
-    message: Message, attachments: Sequence[Attachment], urls: Mapping[UUID, str]
-) -> MessageFacts:
-    return MessageFacts(
-        id=message.id,
-        author=message.author,  # type: ignore[arg-type]
-        author_name=message.author_name,
-        kind=message.kind,  # type: ignore[arg-type]
-        event=message.event,
-        body=message.body,
-        attachments=tuple(
-            AttachmentFacts(
-                name=row.name,
-                size_bytes=row.size_bytes,
-                content_type=row.content_type,
-                url=urls.get(row.id),
-            )
-            for row in attachments
-        ),
-        created_at=message.created_at,
-    )
-
-
-def _system(ticket: Ticket, event: Event, now: datetime) -> Message:
-    return Message(
-        id=new_id(),
-        ticket_id=ticket.id,
-        account_id=ticket.account_id,
-        author=Author.SYSTEM.value,
-        author_user_id=None,
-        author_name=None,
-        kind=MessageKind.REPLY.value,
-        event=event.value,
-        body="",
-        created_at=now,
-    )
-
-
-def _attachments(
-    session: AsyncSession,
-    ticket: Ticket,
-    message: Message,
-    stored: Sequence[tuple[str, IncomingFile]],
-) -> None:
-    for key, file in stored:
-        session.add(
-            Attachment(
-                id=new_id(),
-                message_id=message.id,
-                ticket_id=ticket.id,
-                account_id=ticket.account_id,
-                name=file.name[:255],
-                size_bytes=len(file.body),
-                content_type=file.content_type[:255],
-                object_key=key,
-                created_at=message.created_at,
-            )
-        )
-
-
-async def _attachments_of(
-    session: AsyncSession, message_ids: Sequence[UUID]
-) -> dict[UUID, list[Attachment]]:
-    if not message_ids:
-        return {}
-    rows = list(
-        await session.scalars(
-            select(Attachment)
-            .where(Attachment.message_id.in_(list(message_ids)))
-            .order_by(Attachment.created_at, Attachment.id)
-        )
-    )
-    grouped: dict[UUID, list[Attachment]] = {}
-    for row in rows:
-        grouped.setdefault(row.message_id, []).append(row)
-    return grouped
-
 
 def _set_status(session: AsyncSession, ticket: Ticket, status: str, now: datetime) -> bool:
     wanted = operator_status(status)
     was = ticket.status
     ticket.status = wanted
     if wanted is TicketStatus.RESOLVED and was != TicketStatus.RESOLVED:
-        session.add(_system(ticket, Event.RESOLVED, now))
+        session.add(system_message(ticket, Event.RESOLVED, now))
         return True
     if wanted is not TicketStatus.RESOLVED and was == TicketStatus.RESOLVED:
-        session.add(_system(ticket, Event.REOPENED, now))
+        session.add(system_message(ticket, Event.REOPENED, now))
     return False
-
-
-def _body(value: str) -> str:
-    text = value.strip()
-    if not 1 <= len(text) <= MAX_BODY:
-        raise AppError("message_body_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-    return text
-
-
-def _check_files(files: Sequence[IncomingFile]) -> None:
-    if len(files) > MAX_ATTACHMENTS:
-        raise AppError("too_many_attachments", HTTPStatus.UNPROCESSABLE_ENTITY)
-    for file in files:
-        if not 1 <= len(file.body) <= MAX_ATTACHMENT_BYTES:
-            raise AppError("attachment_too_large", HTTPStatus.UNPROCESSABLE_ENTITY)

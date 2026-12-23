@@ -31,7 +31,7 @@ from gorbusha.features.meetings.channels.http.webhook import build_webhook_route
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
 from tests.composition.public_routes import route_snapshot
 from tests.core.web.probe_app import build_probe_app
-from tests.features.meetings.room_bench import SfuDouble
+from tests.features.meetings.sfu_double import SfuDouble
 from tests.features.meetings.test_calls_and_sweep import LIMITS, SentTasks, calls_of, outbox_of
 from tests.harness.database_access import DatabaseAccess
 

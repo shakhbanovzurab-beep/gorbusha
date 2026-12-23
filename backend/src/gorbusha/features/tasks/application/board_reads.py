@@ -35,7 +35,7 @@ from gorbusha.features.tasks.application.board_views import (
     PlacedCard,
     column_of,
 )
-from gorbusha.features.tasks.application.landing import reconcile, waiting_for
+from gorbusha.features.tasks.application.landing import Landing, reconcile, waiting_for
 from gorbusha.features.tasks.application.part_reads import counted_of
 from gorbusha.features.tasks.application.placements import lock_board
 from gorbusha.features.tasks.application.sticker_views import card_values_json, values_of
@@ -99,9 +99,13 @@ class BoardReads:
                 await reconcile(
                     session,
                     viewer,
-                    (incoming, True),
-                    (self.readable(viewer, account), now),
-                    account_id=account,
+                    Landing(
+                        incoming,
+                        incoming=True,
+                        readable=self.readable(viewer, account),
+                        now=now,
+                        account_id=account,
+                    ),
                 )
             return await self.listing(session, viewer, now, account)
 
@@ -163,8 +167,8 @@ class BoardReads:
                 [BoardColumn(c.id, TaskStatus(c.kind), c.position) for c in columns],
                 [(row.task.id, row.column_id, TaskStatus(row.task.status)) for row in rows],
             )
-            rules = (readable if account is None else self.readable(viewer), now)
-            if await reconcile(session, viewer, (board_id, landing), rules, known):
+            rule = readable if account is None else self.readable(viewer)
+            if await reconcile(session, viewer, Landing(board_id, landing, rule, now), known):
                 await session.refresh(board)
                 rows = await self._cards(session, board_id, now, readable)
             view = await self._view(session, viewer, (board, incoming, columns), (rows, now))

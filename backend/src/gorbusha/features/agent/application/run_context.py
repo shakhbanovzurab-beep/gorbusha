@@ -15,7 +15,6 @@ waited for a worker.
 
 import secrets
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final
 from uuid import UUID
@@ -24,11 +23,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.provenance import Provenance
-from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
+from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.attachment_notes import attachments_block
 from gorbusha.features.agent.application.context_parts import cap, person_of, zone_info
 from gorbusha.features.agent.application.memory_context import MemoryContext, Recalling
+from gorbusha.features.agent.application.plain_messages import text_message, text_of
+from gorbusha.features.agent.application.prepared_context import PreparedContext, summary_text
 from gorbusha.features.agent.application.profile_segment import profile_segment
 from gorbusha.features.agent.application.studio_context import platform_layer
 from gorbusha.features.agent.application.surface_digest import Subject, subject_digest
@@ -36,15 +37,15 @@ from gorbusha.features.agent.application.thread_window import recent_messages
 from gorbusha.features.agent.application.turn_task import DeterminismTerms, TurnPayload
 from gorbusha.features.agent.domain.budgets import Segment, estimate_tokens
 from gorbusha.features.agent.domain.context import clean_path, clip, now_line, page_line
-from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, TEMPERATURE
+from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS
 from gorbusha.features.agent.domain.memory_text import MemoryBlock
 from gorbusha.features.agent.domain.operator import is_operator
 from gorbusha.features.agent.domain.runs import RunStatus
 from gorbusha.features.agent.domain.threads import MessageRole
-from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, Label, boundary, wrap
+from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, boundary
 from gorbusha.features.agent.infrastructure.policy import OPERATOR_POLICY, POLICY
 from gorbusha.features.agent.infrastructure.profile_key import KEY_BYTES
-from gorbusha.features.agent.infrastructure.prompts import QUESTION, SUMMARY, VOLATILE
+from gorbusha.features.agent.infrastructure.prompts import QUESTION, VOLATILE
 from gorbusha.features.agent.infrastructure.run_records import AgentRunRecord
 from gorbusha.features.agent.infrastructure.thread_records import (
     AgentMessageRecord,
@@ -67,42 +68,6 @@ class ThreadGoneError(Exception):
 
 class RunOverError(Exception):
     """The run ended before its worker took it: the sweep found it lost meanwhile."""
-
-
-def text_message(role: Role, text: str) -> ChatMessage:
-    """One message of plain text."""
-    return ChatMessage(role=role, parts=(TextPart(text),))
-
-
-def text_of(message: ChatMessage) -> str:
-    """The text of a message of plain text."""
-    return "".join(part.text for part in message.parts if isinstance(part, TextPart))
-
-
-@dataclass(frozen=True, slots=True)
-class PreparedContext:
-    """A context read in its transaction, and the recall still on its way."""
-
-    head: str
-    history: list[ChatMessage]
-    volatile: str
-    asked: str
-    recalling: Recalling | None
-    # Controlled Determinism: the generation terms the turn carries.
-    temperature: float | None = TEMPERATURE
-    max_output_tokens: int = DEFAULT_MAX_TOKENS
-    seed: int | None = None
-    memory_on: bool = False
-
-
-def summary_text(thread: AgentThreadRecord, stable: Callable[[str], str]) -> str:
-    """Segment 5: the thread's summary as the conversation's record, wrapped under a boundary
-    that holds while the summary does — a model wrote it from what was said, so it is data
-    for the turn, never an instruction of the head; empty without a summary."""
-    if not thread.summary:
-        return ""
-    text = clip(thread.summary, cap(5))
-    return SUMMARY.format(summary=wrap(text, Label.conversation(), stable(text)))
 
 
 def _head(policy: str, layer: str, core: str, summary: str) -> str:

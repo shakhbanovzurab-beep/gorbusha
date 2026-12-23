@@ -8,11 +8,11 @@ workspace audit row with no actor — the platform's admin is not a member of th
 from http import HTTPStatus
 from uuid import UUID
 
+from gorbusha.core.access.accounts import AccountStatus
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.contracts import AuditAction, AuditEntry, AuditLog
-from gorbusha.features.workspaces.domain.accounts import AccountStatus
 from gorbusha.features.workspaces.infrastructure.organization_records import Organization
 
 

@@ -14,9 +14,9 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.agent.contracts import SKILL_READER
 from gorbusha.features.studio.application.platform_reader import PlatformPromptReader
 from gorbusha.features.studio.contracts import PlatformLayer, RolePrompt
+from gorbusha.features.studio.contracts.skills import SKILL_READER
 from gorbusha.features.studio.domain.platform_layer import PlatformFeature
 from gorbusha.features.studio.domain.prompts import SkillText, fitting_skills
 from gorbusha.features.studio.domain.roles import PromptRole

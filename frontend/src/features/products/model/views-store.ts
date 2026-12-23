@@ -12,8 +12,6 @@ interface ViewsState {
   removeView: (id: string) => Promise<void>;
 }
 
-export type { SavedView };
-
 export const useViewsStore = create<ViewsState>((set) => ({
   views: [],
   loaded: false,

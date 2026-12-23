@@ -6,11 +6,7 @@ from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from gorbusha.features.catalog.domain.price_intake.enums import (
-    Availability,
-    PriceType,
-    SheetKind,
-)
+from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType, SheetKind
 
 CURRENCY_CODE = r"^[A-Z]{3}$"
 REGION_CODE = r"^[A-Z]{2}$"

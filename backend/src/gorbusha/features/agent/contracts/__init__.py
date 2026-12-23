@@ -5,12 +5,12 @@ without a model round (AG-R2): chats makes tasks from a digest's items this way.
 ports are agent's needs, bound by the slices that answer them: `decisions` judges routing
 and friction (`TurnRouter`, `FrictionJudge`; until then agent's own rules decide, ADR 0068
 AG-D7), `memory` recalls facts and the profile core (`contracts.memory`), and agent itself
-offers studio the person's installed skills (`SkillReader`) and memory the person's words of
-a turn (`contracts.memory`). An unbound port is read as absent (`PortDirectory.all`), never as
-a failure. Events are in `contracts.events`.
+offers memory the person's words of a turn (`contracts.memory`) and studio, through studio's
+`SkillReader`, the person's installed skills. An unbound port is read as absent
+(`PortDirectory.all`), never as a failure. Events are in `contracts.events`.
 """
 
-from collections.abc import Collection, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from http import HTTPStatus
@@ -18,7 +18,6 @@ from typing import Final, Protocol
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.spec import Reversibility
@@ -32,7 +31,6 @@ __all__ = [
     "ACTION_PROPOSALS",
     "FRICTION_JUDGE",
     "INJECTION_JUDGE",
-    "SKILL_READER",
     "TURN_ROUTER",
     "ActionProposals",
     "CardEnd",
@@ -41,14 +39,12 @@ __all__ = [
     "FrictionJudge",
     "InjectionJudge",
     "InjectionPiece",
-    "InstalledSkill",
     "ProposalCard",
     "ProposalOrigin",
     "ProposalRefusedError",
     "ProposalRequest",
     "PublicStatus",
     "RouteRequest",
-    "SkillReader",
     "TurnRouter",
 ]
 
@@ -220,31 +216,7 @@ class InjectionJudge(Protocol):
         ...
 
 
-@dataclass(frozen=True, slots=True)
-class InstalledSkill:
-    """A skill the person installed, pinned to the commit it was read at."""
-
-    id: UUID
-    name: str
-    description: str
-    body: str
-    repository: str
-    path: str
-    commit: str
-
-
-class SkillReader(Protocol):
-    """The person's installed skills, for studio's prompts (ADR 0068 AG-D11)."""
-
-    async def skills(
-        self, session: AsyncSession, user_id: UUID, ids: Collection[UUID]
-    ) -> Mapping[UUID, InstalledSkill]:
-        """The skills among `ids` the person installed; others are absent."""
-        ...
-
-
 ACTION_PROPOSALS: Final = PortKey[ActionProposals]("agent.action_proposals")
 TURN_ROUTER: Final = PortKey[TurnRouter]("agent.turn_router")
 FRICTION_JUDGE: Final = PortKey[FrictionJudge]("agent.friction_judge")
 INJECTION_JUDGE: Final = PortKey[InjectionJudge]("agent.injection_judge")
-SKILL_READER: Final = PortKey[SkillReader]("agent.skill_reader")

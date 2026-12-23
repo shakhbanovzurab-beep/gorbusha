@@ -5,7 +5,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { CATEGORY_LABELS, money, shortDate } from "@/features/products/ui/format";
+import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
+import { money, shortDate } from "@/features/products/model/format";
 import { useStoreDraftsStore } from "@/features/store-orders/model/store";
 import { QuantityStepper } from "@/features/store-orders/ui/quantity-stepper";
 import { integer } from "@/features/store-portal/domain/format";

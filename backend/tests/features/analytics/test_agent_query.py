@@ -1,13 +1,9 @@
 """Leo's analytics SQL and handbook match the account's side of the market."""
 
 import uuid
-from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from gorbusha.core.agent_tools.context import ToolContext
-from gorbusha.core.kernel.business_calendar import BusinessCalendar
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.analytics.channels.agent_charts import ChartArgs
 from gorbusha.features.analytics.channels.agent_query import (
@@ -18,47 +14,10 @@ from gorbusha.features.analytics.channels.agent_query import (
     query_tool,
 )
 from gorbusha.features.analytics.channels.agent_query_tables import handbook, side_header
-from gorbusha.features.inventory.infrastructure.records import StoreMarkup, StoreProduct
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
-from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
-from tests.features.orders.test_send import seed
+from gorbusha.features.inventory.infrastructure.records import StoreProduct
+from gorbusha.features.workspaces.contracts import AccountKind
+from tests.features.analytics.query_bench import MOSCOW, context, ports, seed_store
 from tests.harness.database_access import DatabaseAccess
-
-MOSCOW = BusinessCalendar.named("Europe/Moscow")
-
-
-def ports() -> PortDirectory:
-    directory = PortDirectory()
-    directory.install([ACCOUNT_READER.bind(AccountDirectory())])
-    return directory
-
-
-def context(org: uuid.UUID, user: uuid.UUID) -> ToolContext:
-    return ToolContext(
-        TenancyScope(user, org), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
-    )
-
-
-async def seed_store(
-    db: DatabaseAccess,
-) -> tuple[uuid.UUID, uuid.UUID, list[tuple[uuid.UUID, uuid.UUID]]]:
-    store, user, offers = await seed(db)
-    async with db.transactions.begin(TenancyScope(user, store)) as session:
-        session.add(
-            StoreProduct(
-                id=uuid.uuid4(),
-                org_id=store,
-                product_id=None,
-                sku="M-1",
-                name="Manual Phone",
-                category="phones",
-                manual=True,
-                purchase_price=Decimal("1000"),
-                stock_adjustment=3,
-            )
-        )
-        session.add(StoreMarkup(org_id=store, kind="percent", value=Decimal("5")))
-    return store, user, offers
 
 
 async def test_a_store_queries_its_assortment_and_market_views_only(

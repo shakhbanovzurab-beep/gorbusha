@@ -1,10 +1,10 @@
 import { ApiError } from "@/lib/api/errors";
 
 import { type PortalAccess, readPortalAccess, signInWithPassword } from "../api/portal-api";
-import { type PortalRole, portalHomeOf } from "../domain/portal-role";
+import { portalHomeOf } from "../domain/portal-role";
 import { attempt, type Outcome } from "./outcome";
 import { portalAccess, setPortalAccess } from "./portal-access-store";
-import { accessToken, signedIn, startSession } from "./session";
+import { accessToken, signedIn } from "./session";
 
 /**
  * Роль текущей сессии; null — человек не вошёл. Отказ аутентификации — выход, а сбой маршрута ролей
@@ -29,21 +29,6 @@ export async function loadPortalAccess(force = false): Promise<PortalAccess | nu
     }
     throw error;
   }
-}
-
-/** Вошедший человек с ролью; null — сессии нет. */
-export async function enterPortal(): Promise<PortalAccess | null> {
-  const me = await startSession();
-  if (me === null) {
-    setPortalAccess(null);
-    return null;
-  }
-  return loadPortalAccess(true);
-}
-
-/** Открывает ли текущая роль адрес интерфейса. */
-export function roleOpens(access: PortalAccess, role: PortalRole): boolean {
-  return access.roles.includes(role);
 }
 
 /**

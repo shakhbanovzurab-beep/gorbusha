@@ -138,7 +138,7 @@ def test_an_event_is_frozen_and_ignores_fields_it_does_not_know() -> None:
 
     assert event == NoteWritten(record_id=record_id, state=NoteState.DRAFT)
     with pytest.raises(ValidationError):
-        event.record_id = uuid4()  # type: ignore[misc]
+        event.record_id = uuid4()  # type: ignore[misc]  # запись в неизменяемое
 
 
 @given(st.text(max_size=80))

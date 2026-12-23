@@ -7,10 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.markup import read_markup
-from gorbusha.features.inventory.contracts.prices import (
-    STORE_PRICE_LISTENER,
-    ProductPriceChange,
-)
+from gorbusha.features.inventory.contracts.prices import STORE_PRICE_LISTENER, ProductPriceChange
 from gorbusha.features.inventory.domain.products import StoreMarkup, price_with_markup
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 

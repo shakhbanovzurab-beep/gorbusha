@@ -1,11 +1,8 @@
 import type { CatalogOffer, CatalogProduct } from "@/features/prices/domain/catalog";
-import { stockOf } from "@/features/prices/domain/catalog";
 import type { ProductCategory } from "@/features/prices/domain/categories";
 import { countryName } from "@/features/prices/domain/places";
 import { matchesSearch } from "@/lib/search/match";
 import { rankBySearch } from "@/lib/search/rank";
-
-import { spreadOf } from "./market-view";
 
 export interface StoreProductRow {
   /** The row's own identity: one per supplier offer, so countries do not collapse into one position. */
@@ -74,21 +71,6 @@ export const STORE_SORT_LABELS: Record<StoreProductSort, string> = {
   "stock-desc": "Больше на складе",
   "updated-desc": "Сначала обновлённые",
 };
-
-export function buildStoreRows(catalog: CatalogProduct[]): StoreProductRow[] {
-  return catalog.map((product) => ({
-    rowKey: product.key,
-    productId: product.key,
-    product,
-    best: product.best,
-    price: product.best.price,
-    salePrice: product.best.price,
-    stock: stockOf(product),
-    supplierCount: new Set(product.offers.map((offer) => offer.supplierId)).size,
-    offersCount: product.offers.length,
-    offerSpread: spreadOf(product),
-  }));
-}
 
 function rowFields({ product, best }: StoreProductRow): (string | null | undefined)[] {
   return [

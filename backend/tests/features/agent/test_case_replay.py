@@ -16,7 +16,7 @@ from gorbusha.features.agent.application.case_replay import (
     Verdict,
     verdict_of,
 )
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.domain.feedback import Rating
 from gorbusha.features.agent.infrastructure.policy import POLICY
 from tests.features.agent.turn_doubles import Utility

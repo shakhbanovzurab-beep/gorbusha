@@ -17,12 +17,12 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
 from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import Transactions
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.market_suppliers import MarketSupplierFacts
-from gorbusha.features.catalog.application.vendors import VendorFacts, Vendors
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.catalog.application.vendor_reads import VendorFacts, VendorReads
+from gorbusha.features.catalog.channels.agent_account import account_kind
+from gorbusha.features.workspaces.contracts import AccountKind
 
 
 class SuppliersArgs(BaseModel):
@@ -140,11 +140,9 @@ def suppliers_tool(
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-            account = await ports.get(ACCOUNT_READER).account(session, org)
-        kind = None if account is None else account.kind
+        kind = await account_kind(transactions, ports, org)
         if kind is AccountKind.SUPPLIER:
-            found = [_vendor(item) for item in await Vendors(transactions).list(org)]
+            found = [_vendor(item) for item in await VendorReads(transactions).list(org)]
         elif kind is AccountKind.STORE:
             found = [_market_supplier(item) for item in await market.suppliers()]
         else:

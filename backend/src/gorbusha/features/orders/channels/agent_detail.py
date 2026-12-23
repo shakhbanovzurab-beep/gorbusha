@@ -19,11 +19,10 @@ from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.orders import OrdersView
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.orders.channels.agent_actor import actor_of
+from gorbusha.features.workspaces.contracts import AccountKind
 
 TOOLSET: Final = "orders"
 BUDGET: Final = 4_000
@@ -97,30 +96,20 @@ DETAIL: Final = ToolSpec(
 )
 
 
-async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
-    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-        facts = await ports.get(ACCOUNT_READER).account(session, org)
-    return None if facts is None else facts.kind
-
-
 def detail_tool(
     transactions: Transactions, ports: PortDirectory, outbox: EventOutbox
 ) -> ReadTool[OrderDetailArgs, OrderDetail]:
     views = OrdersView(transactions, ports, outbox)
 
     async def detail(arguments: OrderDetailArgs, context: ToolContext) -> ToolResult[OrderDetail]:
-        org, user = context.scope.org_id, context.scope.user_id
-        if org is None or user is None:
-            return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        kind = await _kind(transactions, ports, org)
-        if kind is None:
-            return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-        actor = ActorContext(org, user, kind)
+        actor = await actor_of(context, transactions, ports)
+        if isinstance(actor, ToolErrorCode):
+            return ToolResult.failed(actor)
         try:
             found = await views.get(actor, arguments.order_id)
         except AppError:
             return ToolResult.failed(ToolErrorCode.NOT_FOUND)
-        store = kind is AccountKind.STORE
+        store = actor.kind is AccountKind.STORE
         return ToolResult(
             OrderDetail(
                 id=found.id,

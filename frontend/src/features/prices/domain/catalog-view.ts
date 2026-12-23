@@ -1,15 +1,8 @@
 import { matchesSearch } from "@/lib/search/match";
 import { rankBySearch } from "@/lib/search/rank";
 
-import { type CatalogOffer, type CatalogProduct, stockOf } from "./catalog";
-import {
-  type Markup,
-  type MarkupOverrides,
-  type MarkupRule,
-  markupPercent,
-  priceWithMarkup,
-  resolveMarkup,
-} from "./markup";
+import type { CatalogOffer, CatalogProduct } from "./catalog";
+import { type Markup, markupPercent } from "./markup";
 import { countryName } from "./places";
 
 export type StockFilter = "all" | "in" | "out";
@@ -50,31 +43,6 @@ export interface CatalogRow {
   offersCount: number;
   /** How many distinct vendors offer this product in one and the same place. */
   overlapVendors?: number;
-}
-
-export function enrichCatalog(
-  products: CatalogProduct[],
-  rules: MarkupRule[],
-  overrides: MarkupOverrides,
-): CatalogRow[] {
-  return products.map((product) => {
-    const markup = resolveMarkup(product, rules, overrides);
-    const purchase = product.best.price;
-    const sale = priceWithMarkup(purchase, markup);
-    const margin = sale - purchase;
-    return {
-      product,
-      markup,
-      purchase,
-      sale,
-      margin,
-      marginPercent: purchase > 0 ? (margin / purchase) * 100 : 0,
-      markupPercent: markupPercent(purchase, markup),
-      stock: stockOf(product),
-      offersCount: product.offers.length,
-      overlapVendors: overlapVendorsOf(product.offers),
-    };
-  });
 }
 
 /** The most vendors offering the product in one place: the overlap the catalogue stands on. */

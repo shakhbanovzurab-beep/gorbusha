@@ -28,6 +28,7 @@ from gorbusha.features.files.contracts import FILE_READER
 from gorbusha.features.meetings.contracts.recordings import RECORDING_CHANNELS
 from gorbusha.features.notes.application.import_rows import (
     ImportRows,
+    ImportSource,
     MeetingsNotKeptError,
     RecordingObject,
     complete_call_import,
@@ -130,21 +131,23 @@ class CallRecordings:
                 return await complete_call_import(
                     session,
                     user_id,
-                    recording,
-                    task.occurred_at,
-                    recording_id=task.recording_id,
-                    channels=tuple(
-                        ChannelAudio(
-                            object_key=channel.object_key,
-                            content_type=channel.content_type,
-                            size_bytes=channel.size_bytes,
-                            start_ms=channel.start_ms,
-                            duration_ms=channel.duration_ms,
-                            speaker=channel.speaker,
-                        )
-                        for channel in channels
+                    ImportSource(
+                        recording=recording,
+                        channels=tuple(
+                            ChannelAudio(
+                                object_key=channel.object_key,
+                                content_type=channel.content_type,
+                                size_bytes=channel.size_bytes,
+                                start_ms=channel.start_ms,
+                                duration_ms=channel.duration_ms,
+                                speaker=channel.speaker,
+                            )
+                            for channel in channels
+                        ),
+                        recording_id=task.recording_id,
+                        keep_audio=task.file_id is not None,
                     ),
-                    keep_audio=task.file_id is not None,
+                    task.occurred_at,
                 )
             except MeetingsNotKeptError:
                 return None

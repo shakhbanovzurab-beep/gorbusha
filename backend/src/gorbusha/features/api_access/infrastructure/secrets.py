@@ -4,10 +4,7 @@ import secrets
 from http import HTTPStatus
 from typing import Final
 
-from gorbusha.core.crypto.key_ring import (
-    FernetKeyRing,
-    UndecryptableCiphertextError,
-)
+from gorbusha.core.crypto.key_ring import FernetKeyRing, UndecryptableCiphertextError
 from gorbusha.core.kernel.errors import AppError
 
 SECRET_BYTES: Final = 32

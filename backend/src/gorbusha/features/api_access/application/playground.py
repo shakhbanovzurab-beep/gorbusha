@@ -16,8 +16,8 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.observability.log_context import bound_request_id
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.api_access.application.access import ApiAccess
 from gorbusha.features.api_access.application.logs import ApiLogs, LogEntry
-from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import ApiKeyStatus, ApiScope, status_of
 from gorbusha.features.api_access.infrastructure.records import ApiKeyRecord
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG, OpenProductFilter
@@ -179,11 +179,8 @@ def _plain(value: object) -> object:
 
 
 def _container(value: object) -> object:
-    if is_dataclass(value):
-        return {
-            key: _plain(item)
-            for key, item in asdict(value).items()  # type: ignore[arg-type]
-        }
+    if is_dataclass(value) and not isinstance(value, type):
+        return {key: _plain(item) for key, item in asdict(value).items()}
     if isinstance(value, dict):
         return {str(key): _plain(item) for key, item in value.items()}
     if isinstance(value, list | tuple):

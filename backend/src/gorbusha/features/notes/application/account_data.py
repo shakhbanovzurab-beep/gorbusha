@@ -49,15 +49,9 @@ from gorbusha.features.notes.infrastructure.run_objects import (
     run_keys,
 )
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
-from gorbusha.features.notes.infrastructure.share_records import (
-    ShareCommentRecord,
-    ShareLinkRecord,
-)
+from gorbusha.features.notes.infrastructure.share_records import ShareCommentRecord, ShareLinkRecord
 from gorbusha.features.notes.infrastructure.transcript_archive import TranscriptArchive
-from gorbusha.features.notes.infrastructure.transcript_rows import (
-    person_meetings,
-    transcript_lines,
-)
+from gorbusha.features.notes.infrastructure.transcript_rows import person_meetings, transcript_lines
 
 OWNER: Final = "notes"
 # В порядке ссылок: папки раньше встреч, встречи раньше их строк, ссылка раньше комментариев.

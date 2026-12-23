@@ -21,8 +21,8 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.ledger import EffectKey, EffectLedger, EffectScope
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.agent.contracts import SKILL_READER
 from gorbusha.features.identity.contracts import Principal
+from gorbusha.features.studio.contracts.skills import SKILL_READER
 from gorbusha.features.studio.domain.errors import StudioRule, StudioRuleError
 from gorbusha.features.studio.domain.prompts import (
     PROMPTS_MAX,

@@ -95,7 +95,6 @@
     "temporal-polyfill": "^1.0.5",
     "thinking-orbs": "^0.3.2",
     "use-intl": "4.14.8",
-    "vaul": "^1.1.2",
     "workbox-core": "7.4.1",
     "workbox-expiration": "7.4.1",
     "workbox-precaching": "7.4.1",

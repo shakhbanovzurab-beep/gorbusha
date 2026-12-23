@@ -1,6 +1,6 @@
 import { useTranslations } from "use-intl";
 
-import { searchValue } from "@/app/pages/search-record";
+import { searchValue } from "@/app/pages/search-value";
 import { PageMeta } from "@/app/root/page-meta";
 import { parseMeetingsView } from "@/features/meetings/domain/meeting";
 import { MeetingsScreen } from "@/features/meetings/ui/meetings-screen";

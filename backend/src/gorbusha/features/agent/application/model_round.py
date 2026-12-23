@@ -28,7 +28,7 @@ from gorbusha.features.agent.application.model_stream import (
     EmptyAnswerError,
     ModelStalledError,
 )
-from gorbusha.features.agent.application.run_context import text_message
+from gorbusha.features.agent.application.plain_messages import text_message
 from gorbusha.features.agent.infrastructure.prompts import EMPTY_ANSWER
 from gorbusha.features.agent.infrastructure.turn_graph import ModelAnswer
 

@@ -22,7 +22,7 @@ from livekit.protocol.egress import (
 )
 from livekit.protocol.models import AudioCodec, VideoCodec
 
-from gorbusha.features.meetings.application.video_server import BucketTarget, EgressReport
+from gorbusha.features.meetings.domain.video_server import BucketTarget, EgressReport
 
 NANOSECONDS: Final = 1_000_000_000
 LAYOUT: Final = "speaker"

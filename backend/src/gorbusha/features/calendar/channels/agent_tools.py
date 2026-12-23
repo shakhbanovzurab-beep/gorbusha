@@ -5,13 +5,12 @@ its id — when the card is proposed and run only through the Action Gateway, on
 key: the card shows the action, the title and the time before the person approves it.
 """
 
-import re
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Final, Literal
+from typing import Final
 from uuid import UUID
 
-from pydantic import BaseModel, Field, JsonValue
+from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.bindings import ReadTool, WriteTool
 from gorbusha.core.agent_tools.context import ToolContext
@@ -22,111 +21,44 @@ from gorbusha.core.agent_tools.results import (
     ToolErrorCode,
     ToolResult,
 )
-from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.action_items import ActionItems
-from gorbusha.features.calendar.application.events import (
-    CalendarEvents,
-    EventDraft,
-    RecurrenceDraft,
-)
+from gorbusha.core.kernel.errors import AppError
+from gorbusha.features.calendar.application.event_facts import EventFacts
+from gorbusha.features.calendar.application.events import CalendarEvents
 from gorbusha.features.calendar.channels import agent_previews as words
+from gorbusha.features.calendar.channels.agent_event_specs import (
+    CREATE,
+    DELETE,
+    READ_EVENTS,
+    UPDATE,
+    CreateEvent,
+    DeleteEvent,
+    EventChanged,
+    EventDeleted,
+    EventFields,
+    EventItem,
+    EventsArgs,
+    EventsOutput,
+    UpdateEvent,
+)
+from gorbusha.features.calendar.domain.events import EventDraft, RecurrenceDraft, checked
 
-TOOLSET: Final = "calendar"
-BUDGET: Final = 3_500
-CALENDAR_DOMAIN: Final = ("calendar",)
-_COLOR: Final = re.compile(r"^#[0-9A-Fa-f]{6}$")
-
-
-class Strict(BaseModel):
-    model_config = {"extra": "forbid"}
-
-
-class EventsArgs(Strict):
-    days_ahead: int = Field(default=14, ge=1, le=90, description="How many days from now to read.")
-
-
-class EventItem(BaseModel):
-    id: str = Field(description="The event's id.")
-    title: str = Field(description="The event's title.")
-    description: str = Field(description="Its description.")
-    starts_at: datetime = Field(description="When it starts.")
-    ends_at: datetime | None = Field(description="When it ends; null when open-ended.")
-    all_day: bool = Field(description="Whether it is an all-day event.")
-    category_id: UUID | None = Field(default=None, description="Its category's id, if any.")
-    category_name: str | None = Field(default=None, description="Its category's name, if any.")
-    priority: str = Field(default="none", description="none, low, medium or high.")
-
-
-class EventsOutput(BaseModel):
-    events: list[EventItem] = Field(description="Events in the window, earliest first.")
-
-
-class RecurrenceFields(Strict):
-    frequency: Literal["daily", "weekly", "monthly", "yearly"] = Field(
-        description="How often it repeats."
-    )
-    interval: int = Field(default=1, ge=1, le=365, description="Every this many periods.")
-    until: datetime | None = Field(default=None, description="The last moment it may start.")
-    count: int | None = Field(default=None, ge=1, le=1000, description="How many occurrences.")
-
-
-class EventFields(Strict):
-    title: str = Field(min_length=1, max_length=200, description="The event's title.")
-    starts_at: datetime = Field(description="When it starts, with the time zone.")
-    ends_at: datetime | None = Field(
-        default=None, description="When it ends; null for an open-ended event."
-    )
-    all_day: bool = Field(default=False, description="Whether it lasts the whole day.")
-    description: str = Field(default="", max_length=10_000, description="Its details.")
-    display: Literal["auto", "background"] = Field(
-        default="auto", description="auto for a normal event, background for a busy block."
-    )
-    color: str | None = Field(default=None, description="Its colour, #RRGGBB.")
-    category_id: UUID | None = Field(default=None, description="A category id to file it under.")
-    priority: Literal["none", "low", "medium", "high"] = Field(
-        default="none", description="How important it is."
-    )
-    reminders: list[int] = Field(
-        default_factory=list, max_length=10, description="Minutes before it to remind."
-    )
-    recurrence: RecurrenceFields | None = Field(
-        default=None, description="How it repeats; null for a single event."
-    )
-    linked_type: (
-        Literal["room", "meeting", "task", "order", "supplier", "store", "user", "note", "event"]
-        | None
-    ) = Field(default=None, description="What platform object it points at.")
-    linked_id: UUID | None = Field(
-        default=None,
-        description="That object's id; null for a room, which the save opens.",
-    )
-
-
-class CreateEvent(EventFields):
-    """One event to create."""
-
-
-class UpdateEvent(EventFields):
-    event_id: UUID = Field(description="The id of an event the account may read.")
-
-
-class DeleteEvent(Strict):
-    event_id: UUID = Field(description="The id of an event the account may read.")
-
-
-class EventChanged(BaseModel):
-    event_id: UUID = Field(description="The event's id.")
-    title: str = Field(description="Its title.")
-    starts_at: datetime = Field(description="When it starts.")
-    ends_at: datetime | None = Field(description="When it ends; null when open-ended.")
-
-
-class EventDeleted(BaseModel):
-    event_id: UUID = Field(description="The event that is gone.")
+# Поле инструмента, которое нарушило правило календаря: модель исправляет его, а не гадает.
+FIELD_OF: Final = {
+    "event_title_invalid": "title",
+    "event_display_invalid": "display",
+    "event_time_invalid": "ends_at",
+    "event_color_invalid": "color",
+    "event_priority_invalid": "priority",
+    "event_reminder_invalid": "reminders",
+    "event_link_invalid": "linked_id",
+    "event_recurrence_invalid": "recurrence",
+}
 
 
 def _draft(fields: EventFields) -> EventDraft:
+    repeat = fields.recurrence
     return EventDraft(
         title=fields.title,
         starts_at=fields.starts_at,
@@ -140,168 +72,58 @@ def _draft(fields: EventFields) -> EventDraft:
         reminders=tuple(sorted(set(fields.reminders))),
         recurrence=(
             None
-            if fields.recurrence is None
-            else RecurrenceDraft(
-                fields.recurrence.frequency,
-                fields.recurrence.interval,
-                fields.recurrence.until,
-                fields.recurrence.count,
-            )
+            if repeat is None
+            else RecurrenceDraft(repeat.frequency, repeat.interval, repeat.until, repeat.count)
         ),
         linked_type=fields.linked_type,
         linked_id=fields.linked_id,
     )
 
 
-def _check(draft: EventDraft) -> str | None:  # noqa: PLR0911 — one code per field
-    if not 1 <= len(draft.title.strip()) <= 200:
-        return "title"
-    if draft.ends_at is not None and draft.ends_at < draft.starts_at:
-        return "ends_at"
-    if draft.display not in {"auto", "background"}:
-        return "display"
-    if draft.color is not None and not _COLOR.fullmatch(draft.color):
-        return "color"
-    if draft.priority not in {"none", "low", "medium", "high"}:
-        return "priority"
-    if (draft.linked_type is None) != (draft.linked_id is None) and not (
-        draft.linked_type == "room" and draft.linked_id is None
-    ):
-        return "linked_id"
+def _refused(fields: EventFields) -> ToolError | None:
+    """The field that breaks the calendar's rules, named for the model."""
+    try:
+        checked(_draft(fields))
+    except AppError as refused:
+        return ToolError(
+            ToolErrorCode.INVALID_ARGUMENTS, {FIELD_OF.get(refused.code, "event"): "invalid"}
+        )
     return None
 
 
 def _data(action: str, fields: EventFields, event_id: UUID | None = None) -> dict[str, JsonValue]:
+    """The frozen event of a card: its action, its id and every field."""
     return {
+        **fields.model_dump(mode="json", include=set(EventFields.model_fields)),
         "action": action,
         "event_id": None if event_id is None else str(event_id),
-        "title": fields.title,
-        "starts_at": fields.starts_at.isoformat(),
-        "ends_at": None if fields.ends_at is None else fields.ends_at.isoformat(),
-        "all_day": fields.all_day,
-        "description": fields.description,
-        "display": fields.display,
-        "color": fields.color,
-        "category_id": None if fields.category_id is None else str(fields.category_id),
-        "priority": fields.priority,
-        "reminders": list(fields.reminders),
-        "recurrence": (
-            None
-            if fields.recurrence is None
-            else {
-                "frequency": fields.recurrence.frequency,
-                "interval": fields.recurrence.interval,
-                "until": (
-                    None if fields.recurrence.until is None else fields.recurrence.until.isoformat()
-                ),
-                "count": fields.recurrence.count,
-            }
-        ),
-        "linked_type": fields.linked_type,
-        "linked_id": None if fields.linked_id is None else str(fields.linked_id),
     }
 
 
 def _fields(data: Mapping[str, JsonValue]) -> EventFields:
-    raw = data.get("reminders")
-    reminders = (
-        [int(value) for value in raw if isinstance(value, (int, str))]
-        if isinstance(raw, list)
-        else []
-    )
-    recurrence = data.get("recurrence")
-    return EventFields(
-        title=str(data["title"]),
-        starts_at=datetime.fromisoformat(str(data["starts_at"])),
-        ends_at=(
-            None if data.get("ends_at") is None else datetime.fromisoformat(str(data["ends_at"]))
-        ),
-        all_day=bool(data.get("all_day")),
-        description=str(data.get("description") or ""),
-        display=str(data.get("display") or "auto"),  # type: ignore[arg-type]
-        color=str(data["color"]) if data.get("color") else None,
-        category_id=UUID(str(data["category_id"])) if data.get("category_id") else None,
-        priority=str(data.get("priority") or "none"),  # type: ignore[arg-type]
-        reminders=reminders,
-        recurrence=(
-            None
-            if not isinstance(recurrence, Mapping)
-            else RecurrenceFields.model_validate(recurrence)
-        ),
-        linked_type=str(data["linked_type"]) if data.get("linked_type") else None,  # type: ignore[arg-type]
-        linked_id=UUID(str(data["linked_id"])) if data.get("linked_id") else None,
+    """The fields a card froze."""
+    return EventFields.model_validate(
+        {name: data[name] for name in EventFields.model_fields if name in data}
     )
 
 
-def _event_id(data: Mapping[str, JsonValue]) -> UUID | None:
-    raw = data.get("event_id")
-    return None if raw is None else UUID(str(raw))
-
-
-READ_EVENTS: Final = ToolSpec(
-    name="calendar.events",
-    toolset=TOOLSET,
-    description=(
-        "Read the account's calendar for the next days: events with their titles, times and "
-        "descriptions, earliest first. Use it for questions about the schedule, upcoming "
-        "meetings and what is planned."
-    ),
-    input=EventsArgs,
-    output=EventsOutput,
-    effect=ToolEffect.READ,
-    result_budget=BUDGET,
-    timeout=timedelta(seconds=5),
-)
-
-
-def _write[I: BaseModel, O: BaseModel](
-    name: str, description: str, models: tuple[type[I], type[O]], reversibility: Reversibility
-) -> ToolSpec[I, O]:
-    return ToolSpec(
-        name=name,
-        toolset=TOOLSET,
-        description=description,
-        input=models[0],
-        output=models[1],
-        effect=ToolEffect.WRITE,
-        reversibility=reversibility,
-        result_budget=600,
-        timeout=timedelta(seconds=10),
-        invalidates=CALENDAR_DOMAIN,
-        previews=(words.EVENT,),
+def _changed(facts: EventFacts) -> EventChanged:
+    return EventChanged(
+        event_id=facts.id, title=facts.title, starts_at=facts.starts_at, ends_at=facts.ends_at
     )
 
 
-CREATE: Final = _write(
-    "calendar.create",
-    "Create an event in the account's calendar.",
-    (CreateEvent, EventChanged),
-    Reversibility.REVERSIBLE,
-)
-UPDATE: Final = _write(
-    "calendar.update",
-    "Change an event's title, time, details or all-day flag; read the event first.",
-    (UpdateEvent, EventChanged),
-    Reversibility.REVERSIBLE,
-)
-DELETE: Final = _write(
-    "calendar.delete",
-    "Cancel an event of the account's calendar. The person approves a card with its title and "
-    "time first.",
-    (DeleteEvent, EventDeleted),
-    Reversibility.IRREVERSIBLE,
-)
-CALENDAR_TOOLS: Final = (READ_EVENTS, CREATE, UPDATE, DELETE)
+def _account(context: ToolContext) -> tuple[UUID, UUID] | None:
+    """The account and the person the call acts for; a personal chat has no calendar."""
+    org, user = context.scope.org_id, context.scope.user_id
+    return None if org is None or user is None else (org, user)
 
 
 class CalendarTools:
     """Reads, plans, previews and executes the calendar's tools."""
 
     def __init__(
-        self,
-        events: CalendarEvents,
-        transactions: Transactions,
-        items: ActionItems,
+        self, events: CalendarEvents, transactions: Transactions, items: ActionItems
     ) -> None:
         self._events = events
         self._transactions = transactions
@@ -353,59 +175,60 @@ class CalendarTools:
     async def plan_create(
         self, arguments: CreateEvent, context: ToolContext
     ) -> PlannedEffect | ToolError:
-        problem = _check(_draft(arguments))
-        if problem is not None:
-            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {problem: "invalid"})
+        """Freeze the new event's fields."""
+        refused = _refused(arguments)
+        if refused is not None:
+            return refused
         org = context.scope.org_id
         if org is None:
             return ToolError(ToolErrorCode.FORBIDDEN)
-        data = _data("create", arguments)
-        return PlannedEffect(("calendar",), data, org_id=org)
+        return PlannedEffect(("calendar",), _data("create", arguments), org_id=org)
 
     async def plan_update(
         self, arguments: UpdateEvent, context: ToolContext
     ) -> PlannedEffect | ToolError:
-        problem = _check(_draft(arguments))
-        if problem is not None:
-            return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {problem: "invalid"})
-        org = context.scope.org_id
-        if org is None:
-            return ToolError(ToolErrorCode.FORBIDDEN)
-        user = context.scope.user_id
-        if user is None:
-            return ToolError(ToolErrorCode.FORBIDDEN)
-        try:
-            await self._events.get(org, user, arguments.event_id)
-        except Exception:  # noqa: BLE001 — a missing or foreign event is the same refusal
-            return ToolError(ToolErrorCode.NOT_FOUND)
+        """Freeze the change of an event the account may read."""
+        refused = _refused(arguments)
+        if refused is not None:
+            return refused
+        found = await self._event(arguments.event_id, context)
+        if isinstance(found, ToolError):
+            return found
         data = _data("update", arguments, arguments.event_id)
-        return PlannedEffect((str(arguments.event_id),), data, org_id=org)
+        return PlannedEffect((str(arguments.event_id),), data, org_id=context.scope.org_id)
 
     async def plan_delete(
         self, arguments: DeleteEvent, context: ToolContext
     ) -> PlannedEffect | ToolError:
-        org = context.scope.org_id
-        if org is None:
-            return ToolError(ToolErrorCode.FORBIDDEN)
-        user = context.scope.user_id
-        if user is None:
-            return ToolError(ToolErrorCode.FORBIDDEN)
-        try:
-            found = await self._events.get(org, user, arguments.event_id)
-        except Exception:  # noqa: BLE001
-            return ToolError(ToolErrorCode.NOT_FOUND)
-        fields = EventFields(
-            title=found.title,
-            starts_at=found.starts_at,
-            ends_at=found.ends_at,
-            all_day=found.all_day,
-            description=found.description,
-            display=found.display,  # type: ignore[arg-type]
+        """Freeze the event to cancel, with the title and time its card shows."""
+        found = await self._event(arguments.event_id, context)
+        if isinstance(found, ToolError):
+            return found
+        fields = EventFields.model_validate(
+            {
+                "title": found.title,
+                "starts_at": found.starts_at,
+                "ends_at": found.ends_at,
+                "all_day": found.all_day,
+                "description": found.description,
+                "display": found.display,
+            }
         )
         data = _data("delete", fields, arguments.event_id)
-        return PlannedEffect((str(arguments.event_id),), data, org_id=org)
+        return PlannedEffect((str(arguments.event_id),), data, org_id=context.scope.org_id)
+
+    async def _event(self, event_id: UUID, context: ToolContext) -> EventFacts | ToolError:
+        """The event, or the one refusal for a missing and a foreign one."""
+        account = _account(context)
+        if account is None:
+            return ToolError(ToolErrorCode.FORBIDDEN)
+        try:
+            return await self._events.get(*account, event_id)
+        except AppError:
+            return ToolError(ToolErrorCode.NOT_FOUND)
 
     async def preview(self, planned: PlannedEffect, context: ToolContext) -> Preview:
+        """The card: the action, the event and its time."""
         del context
         data = dict(planned.data)
         return Preview(
@@ -420,72 +243,58 @@ class CalendarTools:
     async def execute_create(
         self, planned: PlannedEffect, context: ToolContext, key: str
     ) -> ToolResult[EventChanged]:
-        org = context.scope.org_id
-        user = context.scope.user_id
-        if org is None or user is None:
+        """Create the event once per item key."""
+        account = _account(context)
+        if account is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        data = dict(planned.data)
-        fields = _fields(data)
+        draft = _draft(_fields(planned.data))
+
+        async def effect() -> EventChanged:
+            return _changed(await self._events.create(*account, draft))
 
         async with self._transactions.begin(context.scope) as session:
-
-            async def effect() -> EventChanged:
-                made = await self._events.create(org, user, _draft(fields))
-                return EventChanged(
-                    event_id=made.id,
-                    title=made.title,
-                    starts_at=made.starts_at,
-                    ends_at=made.ends_at,
-                )
-
             outcome = await self._items.once(session, (key, CREATE.name, 1), EventChanged, effect)
         return ToolResult(outcome)
 
     async def execute_update(
         self, planned: PlannedEffect, context: ToolContext, key: str
     ) -> ToolResult[EventChanged]:
-        org = context.scope.org_id
-        user = context.scope.user_id
-        if org is None or user is None:
+        """Change the event once per item key."""
+        account = _account(context)
+        if account is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        data = dict(planned.data)
-        fields = _fields(data)
-        event_id = _event_id(data)
+        event_id = _event_id(planned.data)
         if event_id is None:
             return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS)
+        draft = _draft(_fields(planned.data))
+
+        async def effect() -> EventChanged:
+            return _changed(await self._events.update(*account, event_id, draft))
+
         async with self._transactions.begin(context.scope) as session:
-
-            async def effect() -> EventChanged:
-                changed = await self._events.update(
-                    org,
-                    user,
-                    event_id,
-                    _draft(fields),
-                )
-                return EventChanged(
-                    event_id=changed.id,
-                    title=changed.title,
-                    starts_at=changed.starts_at,
-                    ends_at=changed.ends_at,
-                )
-
             outcome = await self._items.once(session, (key, UPDATE.name, 1), EventChanged, effect)
         return ToolResult(outcome)
 
     async def execute_delete(
         self, planned: PlannedEffect, context: ToolContext, key: str
     ) -> ToolResult[EventDeleted]:
+        """Cancel the event once per item key."""
         org = context.scope.org_id
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        event_id = _event_id(dict(planned.data))
+        event_id = _event_id(planned.data)
         if event_id is None:
             return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS)
+
+        async def effect() -> EventDeleted:
+            await self._events.delete(org, event_id)
+            return EventDeleted(event_id=event_id)
+
         async with self._transactions.begin(context.scope) as session:
-
-            async def effect() -> EventDeleted:
-                await self._events.delete(org, event_id)
-                return EventDeleted(event_id=event_id)
-
             outcome = await self._items.once(session, (key, DELETE.name, 1), EventDeleted, effect)
         return ToolResult(outcome)
+
+
+def _event_id(data: Mapping[str, JsonValue]) -> UUID | None:
+    raw = data.get("event_id")
+    return None if raw is None else UUID(str(raw))

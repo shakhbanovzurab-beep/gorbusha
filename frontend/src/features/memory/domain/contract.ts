@@ -11,16 +11,11 @@ type Schemas = components["schemas"];
 export const MEMORY_KINDS = ["preference", "fact", "relationship", "goal", "procedure"] as const;
 export type MemoryKind = Schemas["FactKind"];
 
-/** Откуда факт: чат с Leo, встреча, командный чат, настройки, правка человека, прежняя память. */
-export type SourceKind = Schemas["MemorySource"];
-
 /** Факт или кандидат; `statement` — данные человека, показываются как написаны (`dir="auto"`). */
 export type MemoryFact = Schemas["MemoryFactOut"];
 
 /** Страница фактов: кандидаты первыми, потом факты, новые сверху; счётчики — по всей памяти. */
 export type FactsPage = Schemas["FactsPageOut"];
-export type MemoryCounts = Schemas["MemoryCountsOut"];
-
 /** Новый текст (заменяет факт: у ответа новый id) или закрепление. */
 export type FactUpdate = Schemas["FactPatch"];
 

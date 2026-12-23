@@ -11,8 +11,6 @@ import { chatsProblemOf } from "../domain/problems";
  * который их вызывает, передаёт свои переводчики.
  */
 
-export type ChatsWords = ReturnType<typeof useTranslations<"chats">>;
-export type ConnectWords = ReturnType<typeof useTranslations<"chatsConnect">>;
 export type ApiWords = ReturnType<typeof useTranslations<"chatsApi">>;
 
 /** Отказ, как его читает человек: известный код — словами кабинета, иначе текст сервера и id запроса. */

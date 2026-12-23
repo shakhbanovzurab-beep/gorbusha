@@ -12,9 +12,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.domain.broadcasts import TOPIC, StageRole
 from gorbusha.features.meetings.domain.principals import principal_of
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.infrastructure.stream_records import (
     StreamMemberRecord,
     StreamRecord,

@@ -14,9 +14,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from gorbusha.core.agent_tools.bulk import BulkResult
 from gorbusha.core.agent_tools.spec import Reversibility, ToolEffect, ToolSpec
-from gorbusha.features.inventory.channels.agent_category_bulk_words import (
-    DELETE_CATEGORIES_WORDING,
-)
+from gorbusha.features.inventory.channels.agent_category_bulk_words import DELETE_CATEGORIES_WORDING
 from gorbusha.features.inventory.channels.agent_category_words import (
     CATEGORY_WORDING,
     DELETE_WORDING,

@@ -9,13 +9,8 @@ from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.pdf.catalog_pdf import DEFAULT_FIELDS, PdfField, PdfRow, build_catalog_pdf
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.inventory.application.pdf_export import (
-    DEFAULT_FIELDS,
-    PdfField,
-    PdfRow,
-    build_catalog_pdf,
-)
 from gorbusha.features.inventory.channels.http.access import StoreAccess, require_store
 
 

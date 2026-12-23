@@ -14,7 +14,6 @@ from typing import Final, Protocol
 import structlog
 
 from gorbusha.core.exchange_rates.rates import CurrencyPair, ExchangeRates
-from gorbusha.features.catalog.application.price_intake.contracts import WorkbookReadError
 from gorbusha.features.catalog.application.price_intake.pipeline import (
     FileResult,
     PriceIntakePipeline,
@@ -22,6 +21,7 @@ from gorbusha.features.catalog.application.price_intake.pipeline import (
 from gorbusha.features.catalog.contracts.price_lists import ReadOffer, ReadPriceList, ReadProblem
 from gorbusha.features.catalog.domain.price_intake.enums import Availability
 from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow
+from gorbusha.features.catalog.domain.price_intake.ports import WorkbookReadError
 
 log = structlog.stdlib.get_logger(__name__)
 KOPECK: Final = Decimal("0.01")

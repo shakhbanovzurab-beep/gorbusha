@@ -28,7 +28,7 @@ from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRout
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role
 from gorbusha.core.ai.results import ChatResult, Citation
-from gorbusha.features.agent.application.run_context import text_message
+from gorbusha.features.agent.application.plain_messages import text_message
 from gorbusha.features.agent.domain.preferences import Switch
 from gorbusha.features.agent.infrastructure.prompts import WEB_SEARCH
 

@@ -16,7 +16,7 @@ import structlog
 from livekit.api.access_token import TokenVerifier
 from pydantic import ValidationError
 
-from gorbusha.features.meetings.application.video_server import SfuWebhook, WebhookRejectedError
+from gorbusha.features.meetings.domain.video_server import SfuWebhook, WebhookRejectedError
 from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
 from gorbusha.features.meetings.infrastructure.livekit_wire import webhook_of
 

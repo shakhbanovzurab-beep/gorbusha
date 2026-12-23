@@ -16,7 +16,7 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
-from typing import Final
+from typing import Final, Protocol
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -25,7 +25,6 @@ from opentelemetry.trace import Tracer
 from pydantic import SecretStr
 
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.connectors.application.grant_tokens import GrantTokens
 from gorbusha.features.connectors.contracts import ConnectionView, NeedsReconnectError
 from gorbusha.features.connectors.contracts.provider import (
     ProviderBusyError,
@@ -50,11 +49,25 @@ MAX_WAIT: Final = timedelta(hours=1)
 RETRY_JITTER: Final = (0.1, 0.4)
 
 
+class SessionTokens(Protocol):
+    """The access tokens of a grant, as a session needs them; the application keeps them."""
+
+    async def access(
+        self, scope: TenancyScope, grant_id: UUID, *, refused: SecretStr | None = None
+    ) -> SecretStr:
+        """The grant's live access token; `refused` is one the provider just answered 401 to."""
+        ...
+
+    async def revoked_at_provider(self, scope: TenancyScope, grant_id: UUID) -> None:
+        """A fresh token was refused: the grant is gone at the provider."""
+        ...
+
+
 @dataclass(frozen=True, slots=True)
 class SessionParts:
     """What every session of the process shares."""
 
-    tokens: GrantTokens
+    tokens: SessionTokens
     guards: ProviderGuards
     http: httpx.AsyncClient
     metrics: ConnectorsMetrics

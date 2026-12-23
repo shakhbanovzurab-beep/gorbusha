@@ -7,11 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from gorbusha.features.orders.application.facts import (
-    OrderEventFacts,
-    OrderFacts,
-    OrderItemFacts,
-)
+from gorbusha.features.orders.application.facts import OrderEventFacts, OrderFacts, OrderItemFacts
 from gorbusha.features.orders.application.order_list import OrderSummary
 from gorbusha.features.orders.domain.orders import OrderStatus
 

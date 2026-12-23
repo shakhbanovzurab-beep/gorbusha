@@ -3,7 +3,7 @@
 import { toast } from "sonner";
 
 import { boardsApi } from "../api/boards-api";
-import type { BoardCreate, BoardPatch, BoardSummary, JiraConnect } from "../domain/boards-contract";
+import type { BoardCreate, BoardPatch, BoardSummary } from "../domain/boards-contract";
 import { boardResource, boardsResource, receiveSummary } from "./boards-resource";
 import { type ApiWords, type BoardWords, describeProblem } from "./words";
 
@@ -24,17 +24,6 @@ export async function createBoard(request: BoardCreate, { t, ta }: BoardsWords):
     return board;
   } catch (error) {
     return failed(t("toasts.createFailed"), error, ta);
-  }
-}
-
-/** Начинает двустороннюю синхронизацию с доской Jira; новая доска синхронизируется в фоне. */
-export async function connectJiraBoard(request: JiraConnect, { t, ta }: BoardsWords): Promise<BoardSummary | null> {
-  try {
-    const board = await boardsApi.connectJira(request);
-    receiveSummary(board);
-    return board;
-  } catch (error) {
-    return failed(t("toasts.connectFailed"), error, ta);
   }
 }
 

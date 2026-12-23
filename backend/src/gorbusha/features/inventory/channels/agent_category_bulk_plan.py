@@ -12,9 +12,7 @@ from gorbusha.features.inventory.application.categories import (
     StoreCategories,
 )
 from gorbusha.features.inventory.application.category_tree import CategoryNode, subtree_ids
-from gorbusha.features.inventory.channels.agent_category_bulk_words import (
-    DELETE_CATEGORIES_WORDING,
-)
+from gorbusha.features.inventory.channels.agent_category_bulk_words import DELETE_CATEGORIES_WORDING
 from gorbusha.features.inventory.channels.agent_category_specs import DeleteCategory
 
 

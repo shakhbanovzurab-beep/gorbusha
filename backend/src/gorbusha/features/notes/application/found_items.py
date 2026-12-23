@@ -13,11 +13,7 @@ from typing import Final
 
 from gorbusha.features.notes.domain.findings import Finding, FindingKind, RawFinding
 from gorbusha.features.notes.domain.transcript_text import SpokenLine, span
-from gorbusha.features.notes.infrastructure.prompts import (
-    FINDINGS_HEADER,
-    NO_FINDINGS,
-    FoundItem,
-)
+from gorbusha.features.notes.infrastructure.prompts import FINDINGS_HEADER, NO_FINDINGS, FoundItem
 
 SPEAKER_LABEL: Final = re.compile(r"\s*S(\d{1,2})\s*")
 

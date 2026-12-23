@@ -1,7 +1,6 @@
 """The showcase's catalogue: a supplier's listings or a store's own assortment."""
 
 from dataclasses import dataclass, replace
-from decimal import Decimal
 from uuid import UUID
 
 from gorbusha.core.ports.directory import PortDirectory
@@ -23,25 +22,8 @@ from gorbusha.features.shop_bot.application.families import (
 )
 from gorbusha.features.shop_bot.application.search_plan import parse_search_plan
 from gorbusha.features.shop_bot.application.search_rank import search_products
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.workspaces.contracts import AccountKind
-
-
-@dataclass(frozen=True, slots=True)
-class ShopProduct:
-    ref: str
-    name: str
-    sku: str
-    brand: str
-    category: str
-    price: Decimal
-    stock: int
-    currency: str
-    model: str = ""
-    storage: str = ""
-    color: str = ""
-    country: str = ""
-    countries: tuple[str, ...] = ()
-    cost: Decimal = Decimal("0")
 
 
 @dataclass(frozen=True, slots=True)

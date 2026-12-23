@@ -109,8 +109,3 @@ export function dropCard(id: string) {
 export function refreshLibraries() {
   for (const resource of libraries.values()) void resource.refresh();
 }
-
-/** Все открытые библиотеки, прочитанные заново уже после изменения: в них есть только что созданная встреча. */
-export async function reloadLibraries() {
-  await Promise.all([...libraries.values()].map((resource) => resource.reload()));
-}

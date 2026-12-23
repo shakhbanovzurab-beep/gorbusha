@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.domain.memberships import MembershipState
 from gorbusha.features.workspaces.domain.roles import Actor, WorkspaceRole
 from gorbusha.features.workspaces.infrastructure.organization_records import (
@@ -69,3 +70,11 @@ async def acting_member(
         raise AppError("workspace_not_found", HTTPStatus.NOT_FOUND)
     membership_id, role, members_can_invite = row
     return Acting(Actor(membership_id, WorkspaceRole(role)), members_can_invite)
+
+
+def org_and_user(scope: TenancyScope) -> tuple[UUID, UUID]:
+    """The workspace and the person of a member's action; both are required."""
+    if scope.org_id is None or scope.user_id is None:
+        message = "действие участника идёт в скоупе пространства и человека"
+        raise ValueError(message)
+    return scope.org_id, scope.user_id

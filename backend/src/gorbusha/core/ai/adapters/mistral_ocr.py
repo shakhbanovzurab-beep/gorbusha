@@ -18,11 +18,11 @@ from typing import Final
 
 import httpx
 
-from gorbusha.core.ai.adapters.http_calls import Json, call_json
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.ai.documents import OcrPage, OcrPages, OcrRequest
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.results import Unit, Usage
+from gorbusha.core.ai.transport.http_calls import Json, call_json
 
 MISTRAL_API: Final = "https://api.mistral.ai/v1"
 # Скан в сотню страниц читается минутами (черновик: 180 с хватало).

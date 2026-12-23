@@ -19,11 +19,8 @@ from sqlalchemy import ColumnElement, Select, exists, func, or_, select
 from gorbusha.core.db.search import search_condition, term_condition
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
-    MarketListing,
-    ProductOffer,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct, ProductOffer
 
 
 class StockFilter(StrEnum):

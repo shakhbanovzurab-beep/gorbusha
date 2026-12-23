@@ -6,10 +6,7 @@ from uuid import UUID
 
 from gorbusha.core.i18n.locales import LOCALE_BY_CODE
 from gorbusha.features.notifications.domain.categories import NotificationCategory
-from gorbusha.features.notifications.domain.message import (
-    MAX_TITLE_LENGTH,
-    NotificationMessage,
-)
+from gorbusha.features.notifications.domain.message import MAX_TITLE_LENGTH, NotificationMessage
 
 _EN: Final[dict[str, dict[str, str]]] = {
     "test": {

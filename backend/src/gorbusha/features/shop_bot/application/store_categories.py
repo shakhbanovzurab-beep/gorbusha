@@ -5,9 +5,9 @@ from html import escape
 from uuid import UUID
 
 from gorbusha.features.inventory.contracts.assortment import StorefrontCategory
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.product_card import product_button_label
 from gorbusha.features.shop_bot.contracts.bot import BotButton, BotKeyboard
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 
 def find_category(

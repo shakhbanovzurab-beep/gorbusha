@@ -19,7 +19,7 @@ import httpx
 import structlog
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, ValidationError
 
-from gorbusha.features.meetings.application.sfu_metrics import (
+from gorbusha.features.meetings.domain.sfu_metrics import (
     HISTORY_SPAN,
     HISTORY_STEP,
     LoadNow,

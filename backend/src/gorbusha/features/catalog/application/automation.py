@@ -6,6 +6,7 @@ from http import HTTPStatus
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
@@ -17,7 +18,7 @@ from gorbusha.features.catalog.application.tasks import (
     CatalogTaskSender,
     RecomputePayload,
 )
-from gorbusha.features.catalog.infrastructure.records import CatalogAutomation, CatalogRun
+from gorbusha.features.catalog.infrastructure.work_records import CatalogAutomation, CatalogRun
 
 SCHEDULES = frozenset({"off", "hourly", "daily", "weekly"})
 
@@ -59,6 +60,46 @@ class RunFacts:
     detail: str | None
 
 
+async def change_automation(
+    session: AsyncSession, org_id: UUID, patch: AutomationPatch
+) -> AutomationFacts:
+    """Change the settings in the caller's transaction; auto-update without a source is refused."""
+    if patch.auto_update:
+        raise AppError("auto_update_unavailable", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if patch.schedule is not None and patch.schedule not in SCHEDULES:
+        raise AppError("schedule_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    if patch.threshold is not None and not 0 <= patch.threshold <= 100:
+        raise AppError("threshold_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
+    row = await session.get(CatalogAutomation, org_id, with_for_update=True)
+    if row is None:
+        row = CatalogAutomation(
+            org_id=org_id,
+            auto_update=False,
+            schedule="off",
+            recalc=True,
+            new_items=True,
+            notify=False,
+            threshold=0,
+            notify_new_vendors=False,
+            updated_at=datetime.now(UTC),
+        )
+        session.add(row)
+    for field in (
+        "schedule",
+        "recalc",
+        "new_items",
+        "notify",
+        "threshold",
+        "notify_new_vendors",
+    ):
+        value = getattr(patch, field)
+        if value is not None:
+            setattr(row, field, value)
+    row.auto_update = False
+    row.updated_at = datetime.now(UTC)
+    return _facts(row)
+
+
 class Automation:
     """Reads and writes the settings, and queues a manual recalculation."""
 
@@ -74,41 +115,8 @@ class Automation:
 
     async def update(self, org_id: UUID, patch: AutomationPatch) -> AutomationFacts:
         """Change the settings; auto-update without a source is refused."""
-        if patch.auto_update:
-            raise AppError("auto_update_unavailable", HTTPStatus.UNPROCESSABLE_ENTITY)
-        if patch.schedule is not None and patch.schedule not in SCHEDULES:
-            raise AppError("schedule_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        if patch.threshold is not None and not 0 <= patch.threshold <= 100:
-            raise AppError("threshold_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
-            row = await session.get(CatalogAutomation, org_id, with_for_update=True)
-            if row is None:
-                row = CatalogAutomation(
-                    org_id=org_id,
-                    auto_update=False,
-                    schedule="off",
-                    recalc=True,
-                    new_items=True,
-                    notify=False,
-                    threshold=0,
-                    notify_new_vendors=False,
-                    updated_at=datetime.now(UTC),
-                )
-                session.add(row)
-            for field in (
-                "schedule",
-                "recalc",
-                "new_items",
-                "notify",
-                "threshold",
-                "notify_new_vendors",
-            ):
-                value = getattr(patch, field)
-                if value is not None:
-                    setattr(row, field, value)
-            row.auto_update = False
-            row.updated_at = datetime.now(UTC)
-        return _facts(row)
+            return await change_automation(session, org_id, patch)
 
     async def run(self, org_id: UUID, user_id: UUID) -> RunFacts:
         """Queue a full recalculation and record the run; a repeat is idempotent."""

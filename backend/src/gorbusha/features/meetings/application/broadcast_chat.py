@@ -31,7 +31,6 @@ from gorbusha.features.meetings.application.broadcast_reads import (
     stage_of,
     stream_of_room,
 )
-from gorbusha.features.meetings.application.video_server import VideoServer
 from gorbusha.features.meetings.domain.broadcasts import (
     CHAT_BURST_AUDIENCE,
     CHAT_BURST_STAGE,
@@ -44,6 +43,7 @@ from gorbusha.features.meetings.domain.chat import (
     checked_text,
     next_seq,
 )
+from gorbusha.features.meetings.domain.video_server import VideoServer
 from gorbusha.features.meetings.infrastructure.room_passes import PassHolder
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
 from gorbusha.features.meetings.infrastructure.stream_records import StreamChatMessageRecord

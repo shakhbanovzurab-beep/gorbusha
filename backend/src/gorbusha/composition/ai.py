@@ -23,21 +23,17 @@ from gorbusha.composition.ai_spend import spend_control, user_guards
 from gorbusha.core.ai.adapters.gemini_live import GEMINI_API, GeminiLive
 from gorbusha.core.ai.adapters.mistral_ocr import MISTRAL_API, MistralOcr, mistral_client
 from gorbusha.core.ai.adapters.openai_realtime import OPENAI_REALTIME, OpenAiRealtime
-from gorbusha.core.ai.adapters.openrouter import (
-    OPENROUTER_API,
-    KeyProvider,
-    OpenRouter,
-    openrouter_client,
-)
+from gorbusha.core.ai.adapters.openrouter import KeyProvider, OpenRouter, openrouter_client
 from gorbusha.core.ai.admission import Admission, AiClients
 from gorbusha.core.ai.calls import Provider
 from gorbusha.core.ai.costs.billing import BillingMarks
+from gorbusha.core.ai.costs.metrics import AiMetrics
+from gorbusha.core.ai.costs.micro_usd import micro_usd
 from gorbusha.core.ai.costs.reconciliation import CostReconciliation, reconcile_costs_handler
 from gorbusha.core.ai.costs.settlement import CostSettlements
 from gorbusha.core.ai.costs.writer import CostWriter, WorkSender, record_cost_handler
 from gorbusha.core.ai.keys import ProviderKeyStore
 from gorbusha.core.ai.listing import ModelListing, OpenRouterModels
-from gorbusha.core.ai.metrics import AiMetrics
 from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.ai.pricing.prices import PriceBook
 from gorbusha.core.ai.pricing.sync import price_sync_handler
@@ -51,9 +47,9 @@ from gorbusha.core.ai.resilience.slots import ProviderSlots
 from gorbusha.core.ai.sessions.live import LiveSessions
 from gorbusha.core.ai.sessions.minutes import MinuteRows
 from gorbusha.core.ai.spend.alert import SpendAlert
-from gorbusha.core.ai.spend.counters import micro_usd
 from gorbusha.core.ai.spend.operator import SpendOperator
 from gorbusha.core.ai.telemetry import CallTelemetry
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 from gorbusha.core.config.loading import Settings
 from gorbusha.core.config.sections import AiSettings
 from gorbusha.core.crypto.key_ring import FernetKeyRing

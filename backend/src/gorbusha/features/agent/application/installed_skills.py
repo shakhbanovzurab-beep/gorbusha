@@ -11,8 +11,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.features.agent.contracts import InstalledSkill
 from gorbusha.features.agent.infrastructure.person_records import AgentSkillRecord
+from gorbusha.features.studio.contracts.skills import InstalledSkill
 
 SKILL = AgentSkillRecord
 

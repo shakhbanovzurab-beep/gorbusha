@@ -17,16 +17,6 @@ export const ROLE_AREA: Record<PortalRole, string> = {
   admin: "/admin",
 };
 
-export const ROLE_LABEL: Record<PortalRole, string> = {
-  supplier: "Поставщик",
-  store: "Магазин",
-  admin: "Администратор",
-};
-
-export function isPortalRole(value: unknown): value is PortalRole {
-  return typeof value === "string" && PORTAL_ROLES.includes(value as PortalRole);
-}
-
 /** Роль, которой принадлежит адрес, или null для страниц входа и чужих адресов. */
 export function roleAreaOf(path: string): PortalRole | null {
   const pathname = path.split(/[?#]/, 1)[0] ?? "";

@@ -93,5 +93,3 @@ export function createLongPress({
     },
   };
 }
-
-export type LongPress = ReturnType<typeof createLongPress>;

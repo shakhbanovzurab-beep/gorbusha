@@ -37,7 +37,8 @@ from gorbusha.features.files.application.file_content import (
 )
 from gorbusha.features.files.channels import agent_previews as words
 from gorbusha.features.files.channels.agent_tool_writes import person, tool_error
-from gorbusha.features.files.channels.agent_tools import WRITE, TextFile, WriteText
+from gorbusha.features.files.channels.agent_tools import WRITE
+from gorbusha.features.files.channels.agent_write_models import TextFile, WriteText
 from gorbusha.features.files.domain.kinds import plain_text
 from gorbusha.features.files.domain.names import NameRuleError, checked_name
 from gorbusha.features.identity.contracts import Principal

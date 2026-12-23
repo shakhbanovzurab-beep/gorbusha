@@ -12,15 +12,15 @@ from typing import Final
 
 import structlog
 
-from gorbusha.features.catalog.application.price_intake.contracts import (
-    SupplierContext,
-    TextExtractor,
-    TextOutcome,
-)
 from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType
 from gorbusha.features.catalog.domain.price_intake.fingerprint import text_fingerprint
 from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
 from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow
+from gorbusha.features.catalog.domain.price_intake.ports import (
+    SupplierContext,
+    TextExtractor,
+    TextOutcome,
+)
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, text_of
 from gorbusha.features.catalog.infrastructure.price_intake.cache import IntakeCache
 from gorbusha.features.catalog.infrastructure.price_intake.llm import (

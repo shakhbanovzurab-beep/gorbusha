@@ -37,9 +37,12 @@ def answer(payload: dict[str, object]) -> int:
 def main(argv: list[str]) -> int:
     """Read the document from standard input and print its text or why not."""
     limited()
-    # Разборщики грузятся только после ограничений.
-    from gorbusha.core.documents.formats import DocumentFormat  # noqa: PLC0415
-    from gorbusha.core.documents.readers import READERS, UnreadableError, collected  # noqa: PLC0415
+    from gorbusha.core.documents.formats import DocumentFormat  # noqa: PLC0415 — после ограничений
+    from gorbusha.core.documents.readers import (  # noqa: PLC0415 — разборщики после ограничений
+        READERS,
+        UnreadableError,
+        collected,
+    )
 
     document, limit = DocumentFormat(argv[1]), int(argv[2])
     data = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
@@ -51,8 +54,7 @@ def main(argv: list[str]) -> int:
         return answer({"error": error.code})
     except MemoryError:
         return answer({"error": "too_large"})
-    # Недоверенный файл: любой сбой разборщика — его ответ «битый файл», а не падение процесса.
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:  # noqa: BLE001 — недоверенный файл: любой сбой значит «битый»
         sys.stderr.write(type(error).__name__ + "\n")
         return answer({"error": "malformed"})
     return answer({"text": text, "truncated": truncated})

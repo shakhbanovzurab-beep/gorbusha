@@ -22,17 +22,18 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.listing_rebuild import lock_catalogue, recompute_listings
 from gorbusha.features.catalog.application.offer_values import OFFER_FIELDS, apply_offer_changes
-from gorbusha.features.catalog.domain.categories import ProductCategory
+from gorbusha.features.catalog.application.product_values import (
+    checked_category,
+    country_preferences,
+    money,
+    stock,
+    text_or_none,
+)
 from gorbusha.features.catalog.domain.markup import MarkupKind
 from gorbusha.features.catalog.domain.places import stored_place_key
 from gorbusha.features.catalog.domain.products import product_key
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
-    MarketListing,
-    MarkupOverride,
-    PriceList,
-    ProductOffer,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing, MarkupOverride
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct, PriceList, ProductOffer
 
 # What the editor may write: the product's columns, its best offer's price and stock, its sale.
 EDITABLE: frozenset[str] = frozenset(
@@ -57,13 +58,11 @@ BRAND_MAX = 120
 class ProductEdits:
     """A catalogue product's own columns, written by the supplier."""
 
-    def __init__(self, transactions: Transactions, outbox: EventOutbox | None = None) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox) -> None:
         self._transactions = transactions
         self._outbox = outbox
 
-    async def update(  # noqa: C901 — one branch per editable field of the product
-        self, org_id: UUID, key: str, changes: dict[str, object]
-    ) -> None:
+    async def update(self, org_id: UUID, key: str, changes: dict[str, object]) -> None:
         """Write the given fields of the product; `product_not_found` for another's or none."""
         unknown = set(changes) - EDITABLE
         if unknown:
@@ -79,34 +78,15 @@ class ProductEdits:
             )
             if product is None:
                 raise AppError("product_not_found", HTTPStatus.NOT_FOUND)
-            renamed = "name" in changes or "brand" in changes
-            if renamed:
-                await _renamed(session, org_id, product, changes)
-            if "category" in changes:
-                product.category = checked_category(changes["category"])
-            for field in ("storage", "color"):
-                if field in changes:
-                    setattr(product, field, text_or_none(changes[field], field))
-            if "country_preferences" in changes:
-                product.country_preferences = _country_preferences(changes["country_preferences"])
-            if "preferred_price_list_id" in changes:
-                chosen = await preferred_list(
-                    session,
-                    org_id,
-                    product,
-                    changes["preferred_price_list_id"],
-                    changes.get("preferred_place"),
-                )
-                product.preferred_price_list_id = chosen[0] if chosen else None
-                product.preferred_place = chosen[1] if chosen else None
+            await _own_fields(session, org_id, product, changes)
             product.updated_at = now
             await session.flush()
             if "purchase" in changes or "stock" in changes:
                 await _offer_edited(session, org_id, product, changes)
-            await recompute_listings(session, org_id, {product.id}, now, self._outbox)
+            await recompute_listings(session, org_id, {product.id}, self._outbox, now)
             if "sale" in changes:
                 await _sale_edited(session, org_id, product, changes, now)
-                await recompute_listings(session, org_id, {product.id}, now, self._outbox)
+                await recompute_listings(session, org_id, {product.id}, self._outbox, now)
 
     async def update_offer(self, org_id: UUID, offer_id: UUID, changes: dict[str, object]) -> str:
         """Change one offer's country, supplier, price, stock or SKU and rebuild its listing."""
@@ -135,29 +115,33 @@ class ProductEdits:
             product.updated_at = now
             key = product.key
             await session.flush()
-            await recompute_listings(session, org_id, {product.id}, now, self._outbox)
+            await recompute_listings(session, org_id, {product.id}, self._outbox, now)
         return key
 
 
-def _country_preferences(value: object) -> dict[str, str | None]:
-    """The chosen price list of each country, with a two-letter code as the key."""
-    if value is None:
-        return {}
-    if not isinstance(value, dict):
-        raise AppError("country_preferences_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-    found: dict[str, str | None] = {}
-    for raw_country, raw_list in value.items():
-        country = str(raw_country).strip().upper()
-        if len(country) != 2 or not country.isalpha():
-            raise AppError("country_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
-        if raw_list is None:
-            found[country] = None
-            continue
-        try:
-            found[country] = str(UUID(str(raw_list)))
-        except ValueError as error:
-            raise AppError("price_list_invalid", HTTPStatus.UNPROCESSABLE_ENTITY) from error
-    return found
+async def _own_fields(
+    session: AsyncSession, org_id: UUID, product: CatalogProduct, changes: dict[str, object]
+) -> None:
+    """The product's own columns, each written only when the edit names it."""
+    if "name" in changes or "brand" in changes:
+        await _renamed(session, org_id, product, changes)
+    if "category" in changes:
+        product.category = checked_category(changes["category"])
+    for field in ("storage", "color"):
+        if field in changes:
+            setattr(product, field, text_or_none(changes[field], field))
+    if "country_preferences" in changes:
+        product.country_preferences = country_preferences(changes["country_preferences"])
+    if "preferred_price_list_id" in changes:
+        chosen = await preferred_list(
+            session,
+            org_id,
+            product,
+            changes["preferred_price_list_id"],
+            changes.get("preferred_place"),
+        )
+        product.preferred_price_list_id = chosen[0] if chosen else None
+        product.preferred_place = chosen[1] if chosen else None
 
 
 async def _renamed(
@@ -278,42 +262,3 @@ async def preferred_list(
     if chosen_place not in keys:
         raise AppError("price_list_has_no_offer", HTTPStatus.UNPROCESSABLE_CONTENT)
     return price_list_id, chosen_place
-
-
-def checked_category(value: object) -> str:
-    """The category as its column keeps it."""
-    try:
-        return ProductCategory(str(value)).value
-    except ValueError as error:
-        raise AppError("category_unknown", HTTPStatus.UNPROCESSABLE_CONTENT) from error
-
-
-def text_or_none(value: object, field: str) -> str | None:
-    """A trimmed text or none; an overlong one is refused."""
-    limit = 32 if field == "storage" else 60
-    text = "" if value is None else str(value).strip()
-    if len(text) > limit:
-        raise AppError("product_text_too_long", HTTPStatus.UNPROCESSABLE_CONTENT)
-    return text or None
-
-
-def money(value: object) -> Decimal:
-    """A non-negative price with kopecks."""
-    try:
-        amount = Decimal(str(value)).quantize(Decimal("0.01"))
-    except (ArithmeticError, ValueError) as error:
-        raise AppError("product_money_invalid", HTTPStatus.UNPROCESSABLE_CONTENT) from error
-    if amount < 0:
-        raise AppError("product_money_invalid", HTTPStatus.UNPROCESSABLE_CONTENT)
-    return amount
-
-
-def stock(value: object) -> int:
-    """A non-negative whole quantity."""
-    try:
-        amount = int(str(value))
-    except ValueError as error:
-        raise AppError("product_stock_invalid", HTTPStatus.UNPROCESSABLE_CONTENT) from error
-    if amount < 0:
-        raise AppError("product_stock_invalid", HTTPStatus.UNPROCESSABLE_CONTENT)
-    return amount

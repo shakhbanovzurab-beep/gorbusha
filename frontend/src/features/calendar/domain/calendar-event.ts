@@ -63,7 +63,7 @@ export const shiftEvent = (event: CalendarEvent, days: number): CalendarEvent =>
 });
 
 /** The event's own colour, then its category's, then the platform accent. */
-export const eventColor = (event: CalendarEvent): string => event.color || event.categoryColor || "var(--primary)";
+export const eventColor = (event: CalendarEvent): string => event.color ?? event.categoryColor ?? "var(--primary)";
 
 /** Black or white text that reads on a hex colour. */
 export const contrastOn = (color: string): string => {

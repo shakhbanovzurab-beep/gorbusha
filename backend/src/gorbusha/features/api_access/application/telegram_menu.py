@@ -4,10 +4,7 @@ from uuid import UUID
 
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.telegram_commands import staff_commands
-from gorbusha.features.api_access.infrastructure.telegram import (
-    TelegramBot,
-    TelegramRefusedError,
-)
+from gorbusha.features.api_access.infrastructure.telegram import TelegramBot, TelegramRefusedError
 from gorbusha.features.shop_bot.contracts.bot import SHOP_BOT, BotCommand
 from gorbusha.features.workspaces.contracts import AccountKind
 

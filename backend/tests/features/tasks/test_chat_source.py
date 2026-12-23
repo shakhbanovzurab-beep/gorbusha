@@ -14,7 +14,8 @@ from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.identity.contracts import Principal
-from gorbusha.features.tasks.application.task_writes import NewTask, TaskWrites
+from gorbusha.features.tasks.application.task_drafts import NewTask
+from gorbusha.features.tasks.application.task_writes import TaskWrites
 from gorbusha.features.tasks.contracts import ChatOrigin, Messenger
 from gorbusha.features.tasks.domain.tasks import Assignee
 from tests.features.tasks.board_helpers import board, code_of, column_ids, made

@@ -15,11 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.messaging.application.conversation_models import Actor
-from gorbusha.features.messaging.application.facts import (
-    MessageFacts,
-    message_facts,
-    message_scope,
-)
+from gorbusha.features.messaging.application.facts import MessageFacts, message_facts, message_scope
 from gorbusha.features.messaging.application.message_removals import kept_by
 from gorbusha.features.messaging.domain.messages import MessageContent, MessageKind
 from gorbusha.features.messaging.infrastructure.records import (

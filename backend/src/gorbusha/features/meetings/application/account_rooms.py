@@ -16,8 +16,8 @@ from sqlalchemy import select, update
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.domain.rooms import ClosedBy, RoomState
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
 
 log = structlog.stdlib.get_logger(__name__)
@@ -51,7 +51,7 @@ class AccountRooms:
             scope = TenancyScope(user_id, org_id)
             async with self._transactions.begin(scope) as session:
                 now = self._clock()
-                done = await session.execute(
+                done = await session.scalar(
                     update(RoomRecord)
                     .where(RoomRecord.id == room_id, RoomRecord.state == RoomState.OPEN.value)
                     .values(
@@ -60,8 +60,9 @@ class AccountRooms:
                         closed_by=ClosedBy.ACCOUNT.value,
                         updated_at=now,
                     )
+                    .returning(RoomRecord.id)
                 )
-            if done.rowcount:  # type: ignore[attr-defined]
+            if done is not None:
                 closed.append(lk_room_name)
         for lk_room_name in closed:
             try:

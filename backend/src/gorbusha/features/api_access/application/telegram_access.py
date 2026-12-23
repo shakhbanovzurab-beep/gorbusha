@@ -5,11 +5,7 @@ from uuid import UUID
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.workspaces.contracts import (
-    ACCOUNT_READER,
-    AccountStatus,
-    Permission,
-)
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountStatus, Permission
 
 
 async def staff_allowed(

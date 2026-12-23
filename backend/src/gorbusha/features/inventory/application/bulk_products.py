@@ -9,10 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.ids import new_id
-from gorbusha.features.inventory.application.product_rows import (
-    hidden_purchase_row,
-    mark_hidden,
-)
+from gorbusha.features.inventory.application.product_rows import hidden_purchase_row, mark_hidden
 from gorbusha.features.inventory.domain.products import (
     MarkupKind,
     StoreMarkup,

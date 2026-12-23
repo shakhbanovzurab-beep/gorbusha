@@ -12,7 +12,8 @@ from gorbusha.features.calendar.application.categories import CalendarCategories
 from gorbusha.features.calendar.application.events import CalendarEvents
 from gorbusha.features.calendar.application.link_options import CalendarLinkOptions
 from gorbusha.features.calendar.application.reminders import CalendarReminders
-from gorbusha.features.calendar.channels.agent_tools import CALENDAR_TOOLS, CalendarTools
+from gorbusha.features.calendar.channels.agent_event_specs import CALENDAR_TOOLS
+from gorbusha.features.calendar.channels.agent_tools import CalendarTools
 from gorbusha.features.calendar.channels.http.categories import build_categories_router
 from gorbusha.features.calendar.channels.http.events import build_calendar_router
 from gorbusha.features.calendar.channels.http.links import build_links_router
@@ -20,6 +21,9 @@ from gorbusha.features.calendar.channels.http.reminders import build_reminders_r
 from gorbusha.features.calendar.channels.tasks import PERIODIC_JOBS, task_handlers
 from gorbusha.features.calendar.contracts import CALENDAR_EVENTS
 from gorbusha.features.calendar.infrastructure.records import CALENDAR_MODELS
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
+from gorbusha.features.meetings.contracts import ROOM_LINKS
+from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 
 
 @asynccontextmanager
@@ -55,4 +59,5 @@ CALENDAR: Final = FeatureModule(
     events=CALENDAR_EVENTS,
     account_data=(ACCOUNT_DATA,),
     agent_tools=CALENDAR_TOOLS,
+    requires=(ACCOUNT_READER, ACCOUNT_PROFILE_READER, ROOM_LINKS),
 )

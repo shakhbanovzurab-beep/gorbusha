@@ -9,15 +9,9 @@ import httpx
 from sqlalchemy import func, select
 
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.notes.infrastructure.meeting_records import (
-    MeetingRecord,
-    SpeakerRecord,
-)
+from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord, SpeakerRecord
 from gorbusha.features.notes.infrastructure.notes_records import SettingsRecord
-from gorbusha.features.notes.infrastructure.share_records import (
-    ShareCommentRecord,
-    ShareLinkRecord,
-)
+from gorbusha.features.notes.infrastructure.share_records import ShareCommentRecord, ShareLinkRecord
 from tests.features.billing.people_bench import bearer
 from tests.features.notes.native_bench import Written, meeting
 from tests.features.notes.share_bench import ShareBench

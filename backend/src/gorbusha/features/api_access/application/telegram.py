@@ -1,6 +1,5 @@
 """Connecting a bot and running its webhook or polling loop (G5.6)."""
 
-import asyncio
 import hmac
 import secrets
 from collections.abc import Callable
@@ -11,43 +10,16 @@ from http import HTTPStatus
 from typing import Any
 from uuid import UUID
 
-import structlog
-from sqlalchemy import text
-
-from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.api_access.application.telegram_commands import TelegramCommands
-from gorbusha.features.api_access.application.telegram_dispatch import apply_update
-from gorbusha.features.api_access.application.telegram_inbox import TelegramInbox
+from gorbusha.features.api_access.application.access import ApiAccess
+from gorbusha.features.api_access.application.telegram_dispatch import UpdateDispatch
 from gorbusha.features.api_access.application.telegram_menu import set_menu
-from gorbusha.features.api_access.application.telegram_polling import poll_bots
-from gorbusha.features.api_access.application.telegram_updates import keyboard as _keyboard
-from gorbusha.features.api_access.channels.http.access import ApiAccess
+from gorbusha.features.api_access.application.telegram_polling import BotPolling
+from gorbusha.features.api_access.application.telegram_sender import TelegramParts, TelegramSender
 from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
 from gorbusha.features.api_access.infrastructure.records import TelegramConnectionRecord
-from gorbusha.features.api_access.infrastructure.secrets import SecretBox
-from gorbusha.features.api_access.infrastructure.telegram import TelegramBot, TelegramRefusedError
-from gorbusha.features.shop_bot.contracts.bot import (
-    BotKeyboard,
-    BotTarget,
-)
-from gorbusha.features.workspaces.contracts import (
-    PUBLIC_ACCOUNT_READER,
-    AccountKind,
-    AccountStatus,
-    PublicAccount,
-)
-
-LOOKUP = text(
-    "SELECT account_id, status, bot_username, token_ciphertext, "
-    "webhook_secret_ciphertext, chat_id, events, mode, created_by, last_update_id "
-    "FROM api_access_telegram_by_account(:account_id)"
-)
-# Задачи удаления подсказок держим до конца, иначе сборщик может отменить их на полпути.
-_NOTIFICATIONS: set[asyncio.Task[None]] = set()
-log = structlog.stdlib.get_logger(__name__)
+from gorbusha.features.api_access.infrastructure.telegram import TelegramRefusedError
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,24 +43,6 @@ class TelegramFacts:
     mode: str
 
 
-@dataclass(frozen=True, slots=True)
-class _Found:
-    row: dict[str, Any]
-
-
-@dataclass(frozen=True, slots=True)
-class TelegramParts:
-    """What the Telegram service reads and calls."""
-
-    transactions: Transactions
-    bot: TelegramBot
-    secrets: SecretBox
-    commands: TelegramCommands
-    public_base: str
-    ports: PortDirectory
-    inbox: TelegramInbox
-
-
 class Telegram:
     """One bot per account, encrypted at rest and paused without disconnecting."""
 
@@ -100,12 +54,12 @@ class Telegram:
         self._transactions = parts.transactions
         self._bot = parts.bot
         self._secrets = parts.secrets
-        self._commands = parts.commands
         self._base = parts.public_base.rstrip("/")
         self._ports = parts.ports
-        self._inbox = parts.inbox
         self._clock = clock
-        self._menu_synced: set[UUID] = set()
+        self.sender = TelegramSender(parts)
+        self._dispatch = UpdateDispatch(parts, self.sender)
+        self._polling = BotPolling(parts, self.sender, self._dispatch)
 
     async def get(self, access: ApiAccess) -> TelegramFacts:
         async with self._transactions.begin(
@@ -160,7 +114,7 @@ class Telegram:
             row.last_update_at = None
             row.created_by = access.user_id
             row.updated_at = now
-        self._menu_synced.add(access.account_id)
+        self.sender.menu_set(access.account_id)
         return await self.get(access)
 
     async def pause(self, access: ApiAccess, *, paused: bool) -> TelegramFacts:
@@ -203,11 +157,10 @@ class Telegram:
     async def handle_webhook(
         self, account_id: UUID, provided_secret: str | None, update: dict[str, Any]
     ) -> None:
-        found = await self._find(account_id)
-        if found is None:
-            # Same answer as a wrong secret, so an account connection cannot be probed.
+        row = await self.sender.connection(account_id)
+        if row is None:
+            # Тот же ответ, что на неверный секрет: наличие подключения нельзя выведать.
             raise AppError("telegram_secret_invalid", HTTPStatus.UNAUTHORIZED)
-        row = found.row
         stored = row["webhook_secret_ciphertext"]
         if stored is None or provided_secret is None:
             raise AppError("telegram_secret_invalid", HTTPStatus.UNAUTHORIZED)
@@ -215,162 +168,11 @@ class Telegram:
             raise AppError("telegram_secret_invalid", HTTPStatus.UNAUTHORIZED)
         if row["status"] != "active":
             return
-        await apply_update(self, row, update)
+        await self._dispatch.apply(row, update)
 
     async def poll(self) -> int:
         """Ask Telegram for the updates of every bot connected without a webhook."""
-        return await poll_bots(self)
-
-    async def send(
-        self,
-        target: BotTarget,
-        text: str,
-        keyboard: BotKeyboard = (),
-    ) -> int | None:
-        found = await self._find(target.account_id)
-        if found is None:
-            return None
-        token = _token_from_dict(found.row, self._secrets)
-        if token is None:
-            return None
-        with suppress(TelegramRefusedError):
-            return await self._bot.send_message(
-                token, str(target.chat_id), text, _keyboard(keyboard)
-            )
-        return None
-
-    async def notify(self, target: BotTarget, text: str) -> None:
-        found = await self._find(target.account_id)
-        if found is None:
-            return
-        token = _token_from_dict(found.row, self._secrets)
-        if token is None:
-            return
-        chat_id = str(target.chat_id)
-        try:
-            message_id = await self._bot.send_message(token, chat_id, text)
-        except TelegramRefusedError:
-            return
-        if message_id is None:
-            return
-        task = asyncio.create_task(self._remove_notice(token, chat_id, message_id, seconds=1))
-        _NOTIFICATIONS.add(task)
-        task.add_done_callback(_NOTIFICATIONS.discard)
-
-    async def _remove_notice(
-        self, token: str, chat_id: str, message_id: int, *, seconds: float
-    ) -> None:
-        await asyncio.sleep(seconds)
-        with suppress(TelegramRefusedError):
-            await self._bot.delete_message(token, chat_id, message_id)
-
-    async def edit(
-        self,
-        target: BotTarget,
-        message_id: int,
-        text: str,
-        keyboard: BotKeyboard = (),
-    ) -> None:
-        found = await self._find(target.account_id)
-        if found is None:
-            return
-        token = _token_from_dict(found.row, self._secrets)
-        if token is None:
-            return
-        with suppress(TelegramRefusedError):
-            await self._bot.edit_message(
-                token, str(target.chat_id), message_id, text, _keyboard(keyboard)
-            )
-
-    async def delete(self, target: BotTarget, message_id: int) -> None:
-        found = await self._find(target.account_id)
-        if found is None:
-            return
-        token = _token_from_dict(found.row, self._secrets)
-        if token is None:
-            return
-        with suppress(TelegramRefusedError):
-            await self._bot.delete_message(token, str(target.chat_id), message_id)
-
-    async def answer(self, target: BotTarget, callback_id: str, text: str | None = None) -> None:
-        found = await self._find(target.account_id)
-        if found is None:
-            return
-        token = _token_from_dict(found.row, self._secrets)
-        if token is None:
-            return
-        with suppress(TelegramRefusedError):
-            await self._bot.answer_callback(token, callback_id, text)
-
-    async def sync_menu(self, account_id: UUID) -> None:
-        found = await self._find(account_id)
-        if found is None or found.row["status"] == "disconnected":
-            return
-        token = _token_from_dict(found.row, self._secrets)
-        if token is None:
-            return
-        kind = await self._kind(account_id)
-        if kind is None:
-            return
-        try:
-            await set_menu(self._bot, token, self._ports, account_id, kind)
-        except TelegramRefusedError:
-            log.warning("Не удалось обновить меню Telegram-бота", account_id=str(account_id))
-            return
-        self._menu_synced.add(account_id)
-
-    async def send_document(
-        self, target: BotTarget, filename: str, content: bytes, caption: str = ""
-    ) -> bool:
-        found = await self._find(target.account_id)
-        if found is None:
-            return False
-        token = _token_from_dict(found.row, self._secrets)
-        if token is None:
-            return False
-        try:
-            await self._bot.send_document(token, str(target.chat_id), filename, content, caption)
-        except TelegramRefusedError:
-            return False
-        return True
-
-    async def download_document(self, account_id: UUID, file_id: str) -> bytes | None:
-        found = await self._find(account_id)
-        if found is None:
-            return None
-        token = _token_from_dict(found.row, self._secrets)
-        if token is None:
-            return None
-        try:
-            return await self._bot.download_file(token, file_id)
-        except TelegramRefusedError:
-            return None
-
-    async def _kind(self, account_id: UUID) -> AccountKind | None:
-        """The account kind a command may act for; a frozen account gets none."""
-        async with self._transactions.begin(
-            TenancyScope(org_id=account_id), read_only=True
-        ) as session:
-            account: PublicAccount | None = await self._ports.get(
-                PUBLIC_ACCOUNT_READER
-            ).public_account(session, account_id)
-        if account is None or account.status is not AccountStatus.ACTIVE:
-            return None
-        return account.kind
-
-    async def _find(self, account_id: UUID) -> _Found | None:
-        async with self._transactions.begin(TenancyScope(), read_only=True) as session:
-            row = (
-                (await session.execute(LOOKUP, {"account_id": account_id})).mappings().one_or_none()
-            )
-        if row is not None:
-            return _Found(dict(row))
-        return None
-
-
-def _token_from_dict(row: dict[str, Any], secrets: SecretBox) -> str | None:
-    cipher = row.get("token_ciphertext")
-    return None if cipher is None else secrets.decrypt(cipher)
+        return await self._polling.round()
 
 
 def _facts(row: TelegramConnectionRecord | None, account_id: UUID, base: str) -> TelegramFacts:

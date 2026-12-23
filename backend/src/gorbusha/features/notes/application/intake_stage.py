@@ -33,12 +33,7 @@ from gorbusha.features.notes.domain.minutes import (
     recording_fits,
     seconds_between,
 )
-from gorbusha.features.notes.domain.recordings import (
-    MediaFacts,
-    channel_audios,
-    readable,
-    too_long,
-)
+from gorbusha.features.notes.domain.recordings import MediaFacts, channel_audios, readable, too_long
 from gorbusha.features.notes.domain.runs import RunSource
 from gorbusha.features.notes.infrastructure.media_tools import (
     UNREADABLE,

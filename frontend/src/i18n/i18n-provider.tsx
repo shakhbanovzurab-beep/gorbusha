@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect } from "react";
 
+import { Direction } from "radix-ui";
 import { IntlProvider } from "use-intl";
 
-import { DirectionProvider } from "@/components/ui/direction";
 import { type LanguageCode, languageDirection } from "@/lib/language";
 
 import { loadedCatalogue } from "./catalogues";
@@ -23,7 +23,7 @@ export function I18nProvider({ locale, children }: Readonly<{ locale: LanguageCo
   }, [locale, dir]);
   return (
     <IntlProvider locale={locale} messages={loadedCatalogue(locale)} formats={formats} timeZone={timeZone}>
-      <DirectionProvider dir={dir}>{children}</DirectionProvider>
+      <Direction.DirectionProvider dir={dir}>{children}</Direction.DirectionProvider>
     </IntlProvider>
   );
 }

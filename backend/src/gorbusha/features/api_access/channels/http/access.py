@@ -1,10 +1,8 @@
 """The account behind the API-access settings routes (G5.1)."""
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import Depends, Header
 
@@ -12,25 +10,14 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.api_access.application.access import ApiAccess
 from gorbusha.features.identity.contracts import Principal, bearer_principal
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
-    AccountKind,
     Permission,
     Viewer,
     choose_account,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class ApiAccess:
-    """An account whose head manages keys, webhooks and the bot."""
-
-    account_id: UUID
-    user_id: UUID
-    kind: AccountKind
-    viewer: Viewer
-
 
 ApiDependency = Callable[..., Awaitable[ApiAccess]]
 

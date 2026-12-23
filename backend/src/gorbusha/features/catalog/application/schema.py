@@ -82,7 +82,7 @@ class CatalogSchema:
                 return tuple(TableFacts(name, tuple(columns.get(name, ()))) for name in names)
             rows = await _sample(session, wanted, sample_rows)
             count = await session.scalar(
-                text(f"SELECT count(*) FROM {wanted}")  # noqa: S608  # nosec B608
+                text(f"SELECT count(*) FROM {wanted}")  # noqa: S608  # nosec B608 — имя из allowlist
             )
             return (TableFacts(wanted, tuple(columns.get(wanted, ())), int(count or 0), rows),)
 
@@ -114,12 +114,11 @@ async def _sample(
 ) -> tuple[dict[str, object], ...]:
     if sample_rows <= 0:
         return ()
-    # `table` is one of the allowlist's names, never free text: its identifier is safe here.
     rows = await session.execute(
-        text(f"SELECT * FROM {table} LIMIT :limit"),  # noqa: S608  # nosec B608
+        text(f"SELECT * FROM {table} LIMIT :limit"),  # noqa: S608  # nosec B608 — имя из allowlist
         {"limit": min(sample_rows, SAMPLE_MAX)},
     )
-    keys = [str(key) for key in rows.keys()]  # noqa: SIM118 — a SQLAlchemy keys view
+    keys = list(map(str, rows.keys()))
     return tuple(
         {column: _cell(value) for column, value in zip(keys, row, strict=True)} for row in rows
     )

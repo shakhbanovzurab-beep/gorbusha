@@ -12,7 +12,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.market_stock import MarketStockService
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
-from gorbusha.features.catalog.infrastructure.records import MarketListing
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.drafts import AddLine
 from gorbusha.features.orders.application.orders import OrdersView

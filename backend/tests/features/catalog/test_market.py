@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 import sqlalchemy as sa
 
+from gorbusha.core.access.accounts import AccountKind, JobTitle
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
@@ -17,21 +18,16 @@ from gorbusha.features.catalog.application.market_query import MarketFilters, Ma
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.channels.http.access import require_store
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
-from gorbusha.features.catalog.infrastructure.records import (
-    MarketListing,
-    MarkupRule,
-    PriceList,
-    PriceListImport,
-    Vendor,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing, MarkupRule
+from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport, Vendor
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
-from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
+from tests.features.catalog.catalog_seats import catalog_outbox
 from tests.features.catalog.intake_bench import catalog_writer
 from tests.harness.connections import fetch_rows
 from tests.harness.database_access import DatabaseAccess
@@ -180,7 +176,7 @@ async def test_every_offer_shows_its_sale_price_with_markup(
         )
         product_id = await session.scalar(sa.select(MarketListing.product_id))
         assert product_id is not None
-        await recompute_listings(session, org, {product_id}, datetime.now(UTC))
+        await recompute_listings(session, org, {product_id}, catalog_outbox())
 
     page = await MarketReads(db.transactions).rows(MarketFilters(), PageRequest(10))
 

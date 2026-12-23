@@ -13,9 +13,9 @@ from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.domain.places import OfferPlace, PlaceKind
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.catalog.infrastructure.records import (
     CatalogProduct,
-    MarketListing,
     PriceList,
     PriceListImport,
     ProductOffer,

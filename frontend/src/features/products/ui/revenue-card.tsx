@@ -5,8 +5,8 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 
+import { money } from "../model/format";
 import type { RevenuePeriod, RevenueReport } from "../model/revenue";
-import { money } from "./format";
 import { RevenueChart } from "./revenue-chart";
 
 const PERIOD_LABELS: Record<RevenuePeriod, string> = {

@@ -4,11 +4,11 @@ import asyncio
 from typing import Never
 
 import pytest
-from pywebpush import WebPushException  # type: ignore[import-untyped]
+from pywebpush import WebPushException
 
-from gorbusha.features.notifications.application.delivery_models import PushOptions
 from gorbusha.features.notifications.domain.delivery import OutcomeKind
 from gorbusha.features.notifications.infrastructure import webpush as adapter
+from gorbusha.features.notifications.infrastructure.delivery_models import PushOptions
 from gorbusha.features.notifications.infrastructure.sealing import PushCredentials
 
 CREDENTIALS = PushCredentials(

@@ -39,7 +39,7 @@ from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.features import FeatureModule
 from gorbusha.core.health.probes import DependencyProbe
 from gorbusha.core.health.readiness import Readiness
-from gorbusha.core.observability.debug_switches import following_debug_switches
+from gorbusha.core.kv.debug_switches import following_debug_switches
 from gorbusha.core.runtime.heap import freeze_startup_heap, space_out_collections
 from gorbusha.core.runtime.servers import HttpServer, server_config
 from gorbusha.core.runtime.signals import stop_on_signals

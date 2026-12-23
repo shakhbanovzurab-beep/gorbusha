@@ -1,13 +1,10 @@
 """Relevance ranking and price filtering over the visible showcase catalogue."""
 
 import re
-from typing import TYPE_CHECKING
 
 from gorbusha.features.shop_bot.application.search_lexicon import SYNONYM_GROUPS
 from gorbusha.features.shop_bot.application.search_plan import SearchPlan
-
-if TYPE_CHECKING:
-    from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 
 def search_products(

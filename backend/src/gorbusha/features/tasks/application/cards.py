@@ -43,9 +43,10 @@ from gorbusha.features.tasks.application.scoping import (
     rule_failure,
     scope_in,
 )
+from gorbusha.features.tasks.application.task_drafts import NewTask
 from gorbusha.features.tasks.application.task_edits import Edit, TaskEdits
 from gorbusha.features.tasks.application.task_reads import TaskReads
-from gorbusha.features.tasks.application.task_writes import NewTask, TaskWrites
+from gorbusha.features.tasks.application.task_writes import TaskWrites
 from gorbusha.features.tasks.application.views import TaskView
 from gorbusha.features.tasks.contracts import TaskNotFoundError
 from gorbusha.features.tasks.domain.boards import BoardRuleError, check_card_room

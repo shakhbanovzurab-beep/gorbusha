@@ -15,8 +15,8 @@ from gorbusha.core.ai.adapters.openai_realtime import OpenAiRealtime
 from gorbusha.core.ai.adapters.openrouter import OpenRouter
 from gorbusha.core.ai.calls import CallContext, ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.costs.amounts import is_priced
+from gorbusha.core.ai.costs.metrics import AiMetrics
 from gorbusha.core.ai.errors import AiCallError, AiFailure
-from gorbusha.core.ai.metrics import AiMetrics
 from gorbusha.core.ai.pricing.prices import PriceBook
 from gorbusha.core.ai.recording import MeteredCall
 from gorbusha.core.ai.results import Unit

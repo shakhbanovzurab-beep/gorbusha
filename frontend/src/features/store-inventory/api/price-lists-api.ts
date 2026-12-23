@@ -5,8 +5,6 @@ import type { components } from "@/lib/api/generated/schema";
 export type StorePriceListOut = components["schemas"]["StorePriceListOut"];
 export type StorePriceListList = components["schemas"]["StorePriceListList"];
 export type StorePriceListDetailOut = components["schemas"]["StorePriceListDetailOut"];
-export type StorePriceListProductOut = components["schemas"]["StorePriceListProductOut"];
-
 const STORE = { "X-Portal-Role": "store" } as const;
 
 export async function listStorePriceLists(): Promise<StorePriceListList> {

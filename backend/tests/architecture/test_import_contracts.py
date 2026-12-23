@@ -25,7 +25,9 @@ LIGHT_AI = "Light AI value types"
 LIGHT_TOOLS = "Light agent tool contract"
 LIGHT_CONTRACTS = "Light slice contracts"
 LANGGRAPH = "LangGraph only in the agent's turn frame"
-CONTRACT_COUNT = 9
+SLICE_LAYERS = "Slice layers"
+ACYCLIC = "No import cycles"
+CONTRACT_COUNT = 11
 BASE_TREE = {
     # The shared asset package: a layer container of the real configuration.
     "gorbusha.assets": "",
@@ -44,13 +46,19 @@ BASE_TREE = {
     "gorbusha.core.account_data.spec": "",
     # Домен опирается на ядро без фреймворков и на pydantic; адаптер среза — на домен.
     "gorbusha.features.alpha.domain.rules": "import pydantic\nimport gorbusha.core.kernel.homes\n",
-    "gorbusha.features.alpha.service": (
+    "gorbusha.features.alpha.infrastructure.records": (
         "import sqlalchemy\nimport gorbusha.features.alpha.domain.rules\n"
     ),
-    # Контракт фичи вправе опираться на её внутренности: цепочка через контракт законна.
-    "gorbusha.features.alpha.contracts": "import gorbusha.features.alpha.service\n",
-    "gorbusha.features.beta.service": "import gorbusha.features.alpha.contracts\n",
-    "gorbusha.composition.roles": "import gorbusha.features.beta.service\n",
+    # Контракт стоит над доменом среза, прикладной слой — над контрактом и адаптерами.
+    "gorbusha.features.alpha.contracts": "import gorbusha.features.alpha.domain.rules\n",
+    "gorbusha.features.alpha.application.service": (
+        "import gorbusha.features.alpha.contracts\n"
+        "import gorbusha.features.alpha.infrastructure.records\n"
+    ),
+    "gorbusha.features.alpha.channels.http": "import gorbusha.features.alpha.application.service\n",
+    "gorbusha.features.beta.contracts": "",
+    "gorbusha.features.beta.application.service": "import gorbusha.features.alpha.contracts\n",
+    "gorbusha.composition.roles": "import gorbusha.features.beta.application.service\n",
     "gorbusha.entrypoints.cli": "import gorbusha.composition.roles\n",
 }
 
@@ -94,10 +102,18 @@ def test_the_layered_tree_keeps_every_contract(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("module", "source", "broken"),
     [
-        ("gorbusha.features.beta.audit", "import gorbusha.features.alpha.service\n", FEATURES),
-        ("gorbusha.features.alpha.listener", "import gorbusha.features.beta.service\n", FEATURES),
+        (
+            "gorbusha.features.beta.application.audit",
+            "import gorbusha.features.alpha.application.service\n",
+            FEATURES,
+        ),
+        (
+            "gorbusha.features.alpha.application.listener",
+            "import gorbusha.features.beta.application.service\n",
+            FEATURES,
+        ),
         ("gorbusha.core.kernel.clock", "import gorbusha.features.alpha.contracts\n", LAYERS),
-        ("gorbusha.features.beta.cli", "import gorbusha.entrypoints.cli\n", LAYERS),
+        ("gorbusha.features.beta.channels.cli", "import gorbusha.entrypoints.cli\n", LAYERS),
         ("gorbusha.shared.helpers", "", LAYERS),
         ("gorbusha.core.kernel.clock", "import sqlalchemy\n", PURE_KERNEL),
         ("gorbusha.core.kernel.clock", "from fastapi import FastAPI\n", PURE_KERNEL),
@@ -106,12 +122,12 @@ def test_the_layered_tree_keeps_every_contract(tmp_path: Path) -> None:
         # Косвенный путь тоже ломает контракт: домен → адаптер среза → SQLAlchemy.
         (
             "gorbusha.features.alpha.domain.plans",
-            "import gorbusha.features.alpha.service\n",
+            "import gorbusha.features.alpha.application.service\n",
             PURE_DOMAIN,
         ),
         ("gorbusha.features.beta.domain.tokens", "import jwt\n", PURE_DOMAIN),
         ("gorbusha.features.beta.domain.passwords", "import bcrypt\n", PURE_DOMAIN),
-        ("gorbusha.features.beta.speech", "import openai\n", PROVIDER_SDKS),
+        ("gorbusha.features.beta.infrastructure.speech", "import openai\n", PROVIDER_SDKS),
         ("gorbusha.composition.voice", "from google import genai\n", PROVIDER_SDKS),
         ("gorbusha.core.ai.requests", "import sqlalchemy\n", LIGHT_AI),
         ("gorbusha.core.ai.calls", "import httpx\n", LIGHT_AI),
@@ -123,10 +139,33 @@ def test_the_layered_tree_keeps_every_contract(tmp_path: Path) -> None:
             "from langgraph.graph import StateGraph\n",
             LIGHT_TOOLS,
         ),
-        ("gorbusha.features.beta.service", "from langgraph.graph import StateGraph\n", LANGGRAPH),
+        (
+            "gorbusha.features.beta.application.service",
+            "from langgraph.graph import StateGraph\n",
+            LANGGRAPH,
+        ),
         ("gorbusha.composition.voice", "import langchain_core\n", LANGGRAPH),
         ("gorbusha.core.ports.directory", "import sqlalchemy\n", LIGHT_CONTRACTS),
         ("gorbusha.core.account_data.spec", "from fastapi import Depends\n", LIGHT_CONTRACTS),
+        (
+            "gorbusha.features.alpha.application.service",
+            "import gorbusha.features.alpha.channels.http\n",
+            SLICE_LAYERS,
+        ),
+        (
+            "gorbusha.features.alpha.contracts",
+            "import gorbusha.features.alpha.infrastructure.records\n",
+            SLICE_LAYERS,
+        ),
+        # Новый пакет среза без места среди слоёв: его границ никто бы не проверял.
+        ("gorbusha.features.beta.helpers", "", SLICE_LAYERS),
+        # Каждый импорт контракта законен, но beta уже стоит на alpha: вместе они — цикл.
+        (
+            "gorbusha.features.alpha.application.back",
+            "import gorbusha.features.beta.contracts\n",
+            ACYCLIC,
+        ),
+        ("gorbusha.core.ai.calls", "import gorbusha.core.ai.results\n", ACYCLIC),
     ],
 )
 def test_a_boundary_violation_breaks_its_contract(
@@ -141,15 +180,18 @@ def test_a_boundary_violation_breaks_its_contract(
 
 
 def test_a_contracts_package_is_public_with_its_submodules(tmp_path: Path) -> None:
+    rules = "import gorbusha.features.alpha.domain.rules\n"
     tree = {
         name: source
         for name, source in BASE_TREE.items()
         if name != "gorbusha.features.alpha.contracts"
     }
     tree |= {
-        "gorbusha.features.alpha.contracts.__init__": "import gorbusha.features.alpha.service\n",
-        "gorbusha.features.alpha.contracts.events": "import gorbusha.features.alpha.domain.rules\n",
-        "gorbusha.features.beta.listener": "import gorbusha.features.alpha.contracts.events\n",
+        "gorbusha.features.alpha.contracts.__init__": rules,
+        "gorbusha.features.alpha.contracts.events": rules,
+        "gorbusha.features.beta.application.listener": (
+            "import gorbusha.features.alpha.contracts.events\n"
+        ),
     }
     build_tree(tmp_path, tree)
 
@@ -161,8 +203,10 @@ def test_a_contracts_package_is_public_with_its_submodules(tmp_path: Path) -> No
 def test_a_slice_package_named_like_contracts_elsewhere_stays_private(tmp_path: Path) -> None:
     tree = {
         **BASE_TREE,
-        "gorbusha.features.alpha.service.contracts": "",
-        "gorbusha.features.beta.peek": "import gorbusha.features.alpha.service.contracts\n",
+        "gorbusha.features.alpha.application.contracts": "",
+        "gorbusha.features.beta.application.peek": (
+            "import gorbusha.features.alpha.application.contracts\n"
+        ),
     }
     build_tree(tmp_path, tree)
 

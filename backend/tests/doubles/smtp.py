@@ -26,7 +26,7 @@ class CapturedEmail:
     received: list[tuple[str, EmailMessage]] = field(default_factory=list)
     answers: deque[str] = field(default_factory=deque)
 
-    async def handle_DATA(self, _server: SMTP, _session: Session, envelope: Envelope) -> str:  # noqa: N802
+    async def handle_DATA(self, _server: SMTP, _session: Session, envelope: Envelope) -> str:  # noqa: N802 — имя задаёт aiosmtpd
         """aiosmtpd's hook: keep the message, or give the next scripted answer."""
         if self.answers:
             return self.answers.popleft()

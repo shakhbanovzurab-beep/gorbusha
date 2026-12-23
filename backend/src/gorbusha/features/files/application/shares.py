@@ -23,11 +23,7 @@ from gorbusha.core.short_links import Shortener
 from gorbusha.core.storage.port import Disposition, ObjectStorage
 from gorbusha.features.files.application.file_edits import file_gone
 from gorbusha.features.files.domain.kinds import opens_inline
-from gorbusha.features.files.domain.share import (
-    MIN_SHARE_PASSWORD_LENGTH,
-    new_token,
-    token_hash,
-)
+from gorbusha.features.files.domain.share import MIN_SHARE_PASSWORD_LENGTH, new_token, token_hash
 from gorbusha.features.files.infrastructure.download_links import edge_link
 from gorbusha.features.files.infrastructure.file_records import StorageFileRecord
 from gorbusha.features.files.infrastructure.share_passwords import hash_password, password_matches

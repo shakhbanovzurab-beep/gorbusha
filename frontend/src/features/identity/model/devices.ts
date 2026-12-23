@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { type Device, endDevice, listDevices, signOutOtherDevices } from "../api/account-data-api";
+import { endDevice, listDevices, signOutOtherDevices } from "../api/account-data-api";
+import type { Device } from "../domain/device-name";
 
 const DEVICES_KEY = ["identity", "devices"] as const;
 

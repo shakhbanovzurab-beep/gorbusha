@@ -6,7 +6,8 @@ from typing import cast
 
 from gorbusha.core.ai.adapters.openrouter_wire import chat_body
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
-from gorbusha.features.agent.application.run_context import ContextBuilder, PreparedContext
+from gorbusha.features.agent.application.prepared_context import PreparedContext
+from gorbusha.features.agent.application.run_context import ContextBuilder
 from gorbusha.features.agent.application.tool_registry import ToolRegistry
 from gorbusha.features.agent.domain.determinism import (
     POLICY_VERSION,

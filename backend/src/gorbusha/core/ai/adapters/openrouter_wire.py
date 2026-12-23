@@ -25,7 +25,6 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Final
 
-from gorbusha.core.ai.adapters.http_calls import Json, failed
 from gorbusha.core.ai.calls import Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import (
@@ -38,6 +37,7 @@ from gorbusha.core.ai.requests import (
     ToolCall,
 )
 from gorbusha.core.ai.results import Citation, Unit, Usage
+from gorbusha.core.ai.transport.http_calls import Json, failed
 
 DATA_URL: Final = re.compile(r"data:([\w.+-]+/[\w.+-]+);base64,(.*)", re.DOTALL)
 WEB_SEARCH_TOOL: Final = "openrouter:web_search"

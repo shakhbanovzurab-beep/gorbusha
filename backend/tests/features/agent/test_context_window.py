@@ -13,7 +13,7 @@ from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatRequest
 from gorbusha.core.ai.results import ChatDelta
 from gorbusha.features.agent.application import steps_checkpoint
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.application.run_progress_note import (
     CALL,
     ProgressEntry,

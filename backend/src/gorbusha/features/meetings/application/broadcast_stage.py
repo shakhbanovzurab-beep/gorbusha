@@ -27,7 +27,6 @@ from gorbusha.features.meetings.application.broadcast_reads import (
     stage_of,
     stream_of_room,
 )
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.domain.broadcasts import (
     AUDIENCE,
     BroadcastState,
@@ -38,6 +37,7 @@ from gorbusha.features.meetings.domain.broadcasts import (
 )
 from gorbusha.features.meetings.domain.joining import Grants
 from gorbusha.features.meetings.domain.principals import principal_of
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.infrastructure.broadcast_queues import BroadcastQueues, Hand, Knock
 from gorbusha.features.meetings.infrastructure.room_passes import PassHolder
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord

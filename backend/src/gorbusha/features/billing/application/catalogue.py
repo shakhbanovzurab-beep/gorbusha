@@ -9,7 +9,7 @@ archived instead of deleted. After a change commits, cached entitlement snapshot
 on the old catalogue stop being read.
 """
 
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -26,6 +26,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.billing.domain.plan_holding import NOBODY, PlanSubscribers
 from gorbusha.features.billing.domain.plans import FREE_PLAN_ID, Audience, Plan
 from gorbusha.features.billing.infrastructure.catalogue_rows import (
     plan_of,
@@ -40,25 +41,6 @@ SLUG_INDEX: Final = "uq_tariffs_slug"
 FREE_SLUG: Final = "free"
 
 log = structlog.stdlib.get_logger(__name__)
-
-
-@dataclass(frozen=True, slots=True)
-class PlanHolding:
-    """Who holds a plan: subscribers now, and every subscription record naming it."""
-
-    current: int
-    referenced: int
-
-
-NOBODY: Final = PlanHolding(0, 0)
-
-
-class PlanSubscribers(Protocol):
-    """How many hold each plan."""
-
-    async def counts(self, plan_ids: Collection[UUID]) -> Mapping[UUID, PlanHolding]:
-        """The holding per plan; a plan nobody holds may be absent."""
-        ...
 
 
 class CatalogueWatcher(Protocol):

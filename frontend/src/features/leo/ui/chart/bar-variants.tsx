@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+// Модуль грузится только лениво (lazyComponent в leo-artifacts): recharts — в отдельном чанке.
 // react-doctor-disable-next-line react-doctor/prefer-dynamic-import
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 

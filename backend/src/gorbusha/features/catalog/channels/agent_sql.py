@@ -21,7 +21,6 @@ from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.core.db.sql_query import SqlAnswer
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.schema import CatalogSchema, TableFacts
 from gorbusha.features.catalog.application.sql_query import (
@@ -31,6 +30,7 @@ from gorbusha.features.catalog.application.sql_query import (
     SqlRunner,
     StoreSqlRunner,
 )
+from gorbusha.features.catalog.channels.agent_account import account_kind
 from gorbusha.features.catalog.channels.agent_sql_models import (
     ProductQueryOut,
     QueryProducts,
@@ -41,7 +41,7 @@ from gorbusha.features.catalog.channels.agent_sql_models import (
     TableSchema,
 )
 from gorbusha.features.catalog.domain.sql_style import format_sql
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind
+from gorbusha.features.workspaces.contracts import AccountKind
 
 TOOLSET: Final = "catalog_sql"
 BUDGET: Final = 4_000
@@ -96,12 +96,6 @@ SQL_EDITOR: Final = ToolSpec(
 SQL_TOOLS: Final = (QUERY, SCHEMA, SQL_EDITOR)
 
 
-async def _kind(transactions: Transactions, ports: PortDirectory, org: UUID) -> AccountKind | None:
-    async with transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
-        facts = await ports.get(ACCOUNT_READER).account(session, org)
-    return None if facts is None else facts.kind
-
-
 def _rows(answer: SqlAnswer) -> list[dict[str, JsonValue]]:
     return [
         {column: cast(JsonValue, value) for column, value in zip(answer.columns, row, strict=True)}
@@ -118,7 +112,7 @@ class _SqlReads:
 
     async def answer(self, org: UUID, sql: str, max_rows: int | None = None) -> SqlAnswer | None:
         """The statement's rows as the account reads them; None outside a supplier or a store."""
-        kind = await _kind(self._transactions, self._ports, org)
+        kind = await account_kind(self._transactions, self._ports, org)
         limit = MAX_ROWS if max_rows is None else max_rows
         if kind is AccountKind.SUPPLIER:
             return await SqlRunner(self._transactions, max_rows=limit).run(org, sql)
@@ -144,7 +138,7 @@ class _SqlReads:
 
     async def schema(self, arguments: SchemaArgs, context: ToolContext) -> ToolResult[SchemaOutput]:
         org = context.scope.org_id
-        kind = None if org is None else await _kind(self._transactions, self._ports, org)
+        kind = None if org is None else await account_kind(self._transactions, self._ports, org)
         if org is None or kind is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
         allowed = STORE_ALLOWED_TABLES if kind is AccountKind.STORE else ALLOWED_TABLES

@@ -13,6 +13,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from gorbusha.core.access.accounts import JobTitle, Permission
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -38,12 +39,7 @@ from gorbusha.features.workspaces.contracts import (
     AccountMembership,
     choose_account,
 )
-from gorbusha.features.workspaces.domain.accounts import (
-    POSITION_ACCESS,
-    JobTitle,
-    Permission,
-    permissions_of,
-)
+from gorbusha.features.workspaces.domain.accounts import POSITION_ACCESS, permissions_of
 from gorbusha.features.workspaces.domain.memberships import MembershipState
 from gorbusha.features.workspaces.domain.tools import normalize_tool_modules
 from gorbusha.features.workspaces.infrastructure.organization_records import Membership
@@ -247,7 +243,7 @@ class Team:
         """The head changes a member's job title and, optionally, their rights."""
         membership = await self.current(principal, role_hint)
         _require(membership, Permission.TEAM)
-        await self._members.change_job_title(
+        await self._members.positions.change_job_title(
             TenancyScope(principal.user_id, membership.org_id),
             target_id,
             job_title,
@@ -268,7 +264,7 @@ class Team:
         _require(membership, Permission.TEAM)
         if not membership.is_owner:
             raise AppError("forbidden", HTTPStatus.FORBIDDEN)
-        await self._members.transfer_ownership(
+        await self._members.positions.transfer_ownership(
             TenancyScope(principal.user_id, membership.org_id), target_id
         )
 

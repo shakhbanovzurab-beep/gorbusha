@@ -38,6 +38,7 @@ from gorbusha.features.agent.application.eval_suites import (
     scripted_languages,
     scripted_trajectory,
 )
+from gorbusha.features.agent.channels.agent_tools import core_tools
 from gorbusha.features.agent.domain.determinism import TEMPERATURE
 from gorbusha.features.agent.domain.eval_cases import EvalScenario
 from gorbusha.features.agent.domain.eval_checks import CostLine, cost_regressions
@@ -143,6 +144,7 @@ async def evaluate(platform: Platform, command: AgentEvalCommand) -> int:
             effects=services.effects,
             limiter=services.rate_limiter, outbox=services.outbox,
             erasers=services.ports.all(ACCOUNT_DATA_HANDLERS), specs=specs,
+            core_tools=core_tools,
             tool_calls_at_once=max(pool - 1, 1),
             studio=StudioWords(command.platform_layer, command.about),
             model_providers=services.settings.ai.ai_model_providers,

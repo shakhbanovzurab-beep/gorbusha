@@ -10,10 +10,7 @@ from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.contracts.market_offers import MARKET_OFFERS
-from gorbusha.features.orders.application.account_data import (
-    ORDERS_ACCOUNT_DATA,
-    OrdersAccountData,
-)
+from gorbusha.features.orders.application.account_data import ORDERS_ACCOUNT_DATA, OrdersAccountData
 from gorbusha.features.orders.application.drafts import Drafts
 from gorbusha.features.orders.application.expiry import ExpireReservations
 from gorbusha.features.orders.application.open_orders import OpenOrderService
@@ -27,7 +24,8 @@ from gorbusha.features.orders.channels.agent_marketplace import (
 )
 from gorbusha.features.orders.channels.agent_purchase import purchase_tools
 from gorbusha.features.orders.channels.agent_purchase_specs import PURCHASE_TOOLS
-from gorbusha.features.orders.channels.agent_tools import ORDERS_TOOLS, order_tools
+from gorbusha.features.orders.channels.agent_specs import ORDERS_TOOLS
+from gorbusha.features.orders.channels.agent_tools import order_tools
 from gorbusha.features.orders.channels.http.drafts import build_drafts_router
 from gorbusha.features.orders.channels.http.orders import build_orders_router
 from gorbusha.features.orders.channels.tasks import PERIODIC_JOBS, task_handlers
@@ -35,17 +33,10 @@ from gorbusha.features.orders.contracts.analytics import ORDERS_ANALYTICS
 from gorbusha.features.orders.contracts.events import ORDERS_EVENTS
 from gorbusha.features.orders.contracts.inventory import STORE_PURCHASES
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS
-from gorbusha.features.orders.infrastructure.analytics_reader import (
-    ORDERS_ANALYTICS_READER,
-)
-from gorbusha.features.orders.infrastructure.inventory_reader import (
-    STORE_PURCHASES_READER,
-)
+from gorbusha.features.orders.infrastructure.analytics_reader import ORDERS_ANALYTICS_READER
+from gorbusha.features.orders.infrastructure.inventory_reader import STORE_PURCHASES_READER
 from gorbusha.features.orders.infrastructure.records import ORDERS_MODELS
-from gorbusha.features.workspaces.contracts.batches import (
-    ACCOUNT_AVATAR_URLS,
-    PUBLIC_ACCOUNTS,
-)
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
 
 
 @asynccontextmanager

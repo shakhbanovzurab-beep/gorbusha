@@ -9,17 +9,15 @@ from sqlalchemy import func, select
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.catalog.application.vendor_reads import VendorReads
 from gorbusha.features.catalog.application.vendors import Vendors
-from gorbusha.features.catalog.infrastructure.records import (
-    CatalogProduct,
-    MarketListing,
-    PriceList,
-    ProductOffer,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct, PriceList, ProductOffer
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
+from tests.features.catalog.catalog_seats import catalog_outbox
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
@@ -54,12 +52,14 @@ async def test_a_vendor_is_created_with_a_clean_name_and_listed(
 ) -> None:
     del run_slot
     _, org = await seed(db)
-    vendors = Vendors(db.transactions)
+    vendors = Vendors(db.transactions, catalog_outbox())
 
     created = await vendors.create(org, "  ТехноЛайн   Плюс ")
 
     assert created.name == "ТехноЛайн Плюс"
-    assert [item.name for item in await vendors.list(org)] == ["ТехноЛайн Плюс"]
+    assert [item.name for item in await VendorReads(db.transactions).list(org)] == [
+        "ТехноЛайн Плюс"
+    ]
 
 
 async def test_a_duplicate_normalized_name_is_a_conflict(
@@ -67,7 +67,7 @@ async def test_a_duplicate_normalized_name_is_a_conflict(
 ) -> None:
     del run_slot
     _, org = await seed(db)
-    vendors = Vendors(db.transactions)
+    vendors = Vendors(db.transactions, catalog_outbox())
     await vendors.create(org, "ТехноЛайн")
 
     with pytest.raises(AppError) as raised:
@@ -81,7 +81,7 @@ async def test_a_vendor_is_renamed_and_the_new_name_must_stay_unique(
 ) -> None:
     del run_slot
     _, org = await seed(db)
-    vendors = Vendors(db.transactions)
+    vendors = Vendors(db.transactions, catalog_outbox())
     first = await vendors.create(org, "ТехноЛайн")
     await vendors.create(org, "Аква")
 
@@ -98,7 +98,7 @@ async def test_deleting_a_vendor_takes_its_price_lists_and_keeps_shared_products
 ) -> None:
     del run_slot
     _, org = await seed(db)
-    vendors = Vendors(db.transactions)
+    vendors = Vendors(db.transactions, catalog_outbox())
     first = await vendors.create(org, "ТехноЛайн")
     second = await vendors.create(org, "Аква")
     now = datetime.now(UTC)
@@ -151,13 +151,13 @@ async def test_deleting_a_vendor_takes_its_price_lists_and_keeps_shared_products
                 )
             )
 
-    found = {item.name: item for item in await vendors.list(org)}
+    found = {item.name: item for item in await VendorReads(db.transactions).list(org)}
     assert (found["ТехноЛайн"].price_lists, found["ТехноЛайн"].products) == (1, 2)
     assert (found["ТехноЛайн"].offers, found["ТехноЛайн"].last_uploaded_at) == (2, now)
 
     await vendors.delete(org, first.id)
 
-    assert [item.name for item in await vendors.list(org)] == ["Аква"]
+    assert [item.name for item in await VendorReads(db.transactions).list(org)] == ["Аква"]
     async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         assert await session.get(CatalogProduct, only_first) is None
         assert await session.get(CatalogProduct, shared) is not None

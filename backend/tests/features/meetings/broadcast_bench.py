@@ -30,7 +30,8 @@ from gorbusha.features.meetings.infrastructure.broadcast_queues import Broadcast
 from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
-from tests.features.meetings.room_bench import NOW, ORIGIN, PLATFORM_CEILING, People, SfuDouble
+from tests.features.meetings.room_bench import ORIGIN, PLATFORM_CEILING, People
+from tests.features.meetings.sfu_double import NOW, SfuDouble
 from tests.harness.database_access import DatabaseAccess
 
 

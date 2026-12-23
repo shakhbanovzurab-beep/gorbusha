@@ -71,5 +71,3 @@ export const NAMESPACES = [
   "workspace",
   "workspaceApi",
 ] as const;
-
-export type Namespace = (typeof NAMESPACES)[number];

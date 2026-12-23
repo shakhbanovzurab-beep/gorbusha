@@ -1,7 +1,6 @@
 """Rebuilding market listings after a markup change (G1.4)."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import Select, select
@@ -22,7 +21,7 @@ class RecomputeListings:
     """Applies one markup scope to the listings in batches."""
 
     transactions: Transactions
-    outbox: EventOutbox | None = None
+    outbox: EventOutbox
 
     async def run(self, payload: RecomputePayload) -> None:
         """Rebuild the affected products; an unknown scope or product changes nothing."""
@@ -35,7 +34,7 @@ class RecomputeListings:
             batch = set(ids[start : start + BATCH])
             async with self.transactions.begin(TenancyScope(org_id=org_id)) as session:
                 await lock_catalogue(session, org_id)
-                await recompute_listings(session, org_id, batch, datetime.now(UTC), self.outbox)
+                await recompute_listings(session, org_id, batch, self.outbox)
 
 
 async def _product_ids(

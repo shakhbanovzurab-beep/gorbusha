@@ -15,9 +15,9 @@ from gorbusha.features.support.application.operator import (
     OPERATOR_ID,
     OperatorChange,
     OperatorMessage,
-    OperatorQuery,
     OperatorTickets,
 )
+from gorbusha.features.support.application.operator_query import OperatorQuery
 from gorbusha.features.support.channels.http.forms import operator_body
 from gorbusha.features.support.channels.http.operator_views import (
     SupportCannedRepliesOut,

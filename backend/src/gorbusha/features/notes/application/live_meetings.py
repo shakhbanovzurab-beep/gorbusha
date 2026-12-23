@@ -13,10 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.notes.contracts import LiveMeeting, MeetingNotFoundError
 from gorbusha.features.notes.domain.meetings import MeetingStatus, ends_by
-from gorbusha.features.notes.infrastructure.meeting_records import (
-    MEETING_RESOURCE,
-    MeetingRecord,
-)
+from gorbusha.features.notes.infrastructure.meeting_records import MEETING_RESOURCE, MeetingRecord
 from gorbusha.features.workspaces.contracts import ACCESS_POLICY, Viewer
 
 

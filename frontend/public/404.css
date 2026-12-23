@@ -25,11 +25,6 @@
   box-sizing: border-box;
 }
 
-html,
-body {
-  min-height: 100%;
-}
-
 body {
   margin: 0;
   min-height: 100svh;
@@ -75,7 +70,7 @@ main {
 }
 
 header {
-  padding: 22px 32px;
+  padding: clamp(18px, 4vw, 22px) clamp(20px, 6vw, 32px);
 }
 
 .brand {
@@ -106,7 +101,7 @@ main {
   flex: 1;
   width: min(100% - 40px, 640px);
   margin: 0 auto;
-  padding: 40px 0 96px;
+  padding: 40px 0 clamp(72px, 18vw, 96px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -188,26 +183,12 @@ h1 {
 }
 
 footer {
-  padding: 16px 32px;
+  padding: clamp(14px, 3vw, 16px) clamp(20px, 6vw, 32px);
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-}
-
-@media (max-width: 520px) {
-  header {
-    padding: 18px 20px;
-  }
-
-  main {
-    padding-bottom: 72px;
-  }
-
-  footer {
-    padding: 14px 20px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

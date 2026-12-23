@@ -11,7 +11,6 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
 
 import structlog
 
@@ -27,12 +26,10 @@ from gorbusha.features.agent.application.card_proposals import (
 from gorbusha.features.agent.application.run_work import CallAnswer, RunWork
 from gorbusha.features.agent.application.tool_answers import error_content
 from gorbusha.features.agent.application.tool_offer import TurnOffer
+from gorbusha.features.agent.application.tool_parts import ToolParts
 from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.application.write_schedule import run_independent
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
-
-if TYPE_CHECKING:
-    from gorbusha.features.agent.application.tool_round import ToolParts
 
 log = structlog.stdlib.get_logger(__name__)
 

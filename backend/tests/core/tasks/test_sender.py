@@ -58,7 +58,7 @@ async def test_a_payload_of_another_model_is_refused(valkey: Redis) -> None:
     bench = workbench(valkey, HANDLERS)
 
     with pytest.raises(TypeError):
-        await bench.system.sender.send(REPORT, object())  # type: ignore[type-var]
+        await bench.system.sender.send(REPORT, object())  # type: ignore[type-var]  # заведомо неверный тип
 
 
 async def test_ticks_and_work_go_through_their_own_methods(valkey: Redis) -> None:

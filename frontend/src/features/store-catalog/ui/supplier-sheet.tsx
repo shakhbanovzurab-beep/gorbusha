@@ -1,18 +1,9 @@
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import type { CATEGORY_LABELS } from "@/features/products/ui/format";
 
 import type { SupplierProfile } from "../domain/supplier";
+import type { SupplierSheetProduct } from "../model/supplier-products";
 import { SupplierActions } from "./supplier-actions";
 import { SupplierDetails, SupplierHeader, SupplierProducts } from "./supplier-sheet-sections";
-
-export interface SupplierSheetProduct {
-  key: string;
-  name: string;
-  category: keyof typeof CATEGORY_LABELS;
-  price: number;
-  stock: number | null;
-  sku: string | null;
-}
 
 /** The partner card behind a directory card: contacts and the goods they currently offer. */
 export function SupplierSheet({

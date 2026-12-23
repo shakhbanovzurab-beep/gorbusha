@@ -17,7 +17,8 @@ type Rows = list[list[object]]
 
 def _book(*sheets: tuple[str, Rows]) -> bytes:
     workbook = Workbook()
-    workbook.remove(workbook.active)  # type: ignore[arg-type]
+    for sheet in workbook.worksheets:
+        workbook.remove(sheet)
     for name, rows in sheets:
         sheet = workbook.create_sheet(name)
         for row in rows:

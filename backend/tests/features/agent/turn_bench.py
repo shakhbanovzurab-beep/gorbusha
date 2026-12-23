@@ -49,8 +49,8 @@ from gorbusha.features.agent.application.run_streams import RunStreams
 from gorbusha.features.agent.application.run_telemetry import RunTelemetry
 from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.tool_offer import TurnRouting
+from gorbusha.features.agent.application.tool_parts import ToolParts
 from gorbusha.features.agent.application.tool_registry import ToolRegistry
-from gorbusha.features.agent.application.tool_round import ToolParts
 from gorbusha.features.agent.application.turn_commit import TurnParts
 from gorbusha.features.agent.application.turn_start import TurnStarter
 from gorbusha.features.agent.channels.agent_tools import core_tools

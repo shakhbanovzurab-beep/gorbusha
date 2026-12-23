@@ -4,13 +4,13 @@ import uuid
 
 import pytest
 
+from gorbusha.core.access.accounts import AccountKind, JobTitle
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.channels.http.access import require_prices
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
-from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,

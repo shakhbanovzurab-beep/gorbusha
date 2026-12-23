@@ -1,6 +1,7 @@
 """The elements Leo's whiteboard write appends (agent G8.13)."""
 
-from gorbusha.features.whiteboards.channels.agent_draw import DrawEdge, DrawNode, diagram_elements
+from gorbusha.features.whiteboards.channels.agent_board_specs import DrawEdge, DrawNode
+from gorbusha.features.whiteboards.channels.agent_diagram import diagram_elements
 
 
 def test_two_boxes_and_an_arrow_bind_to_each_other() -> None:

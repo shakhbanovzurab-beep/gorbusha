@@ -6,9 +6,9 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.features.catalog.application.importer import PriceListImporter
+from gorbusha.features.catalog.application.price_intake.build import PriceIntake
 from gorbusha.features.catalog.application.price_reading import PriceListReading
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
-from gorbusha.features.catalog.infrastructure.price_intake.build import PriceIntake
 from tests.support.unused_objects import UNUSED_OBJECTS
 
 RATES = {"USD": Decimal(90), "EUR": Decimal(100)}

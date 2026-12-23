@@ -30,7 +30,8 @@ from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord
 from tests.core.storage.adapters import slot_storage
 from tests.core.web.probe_app import build_probe_app, client_of
-from tests.features.meetings.room_bench import NOW, RoomsBench
+from tests.features.meetings.room_bench import RoomsBench
+from tests.features.meetings.sfu_double import NOW
 from tests.features.meetings.test_chat_api import call_with_two, code_of
 from tests.harness.shared_services import SlotBucket
 

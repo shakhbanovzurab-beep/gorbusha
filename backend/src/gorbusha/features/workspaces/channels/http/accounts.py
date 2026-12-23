@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header
 from starlette.requests import Request
 
+from gorbusha.core.access.accounts import Permission
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.media.avatars import MAX_AVATAR_BYTES
 from gorbusha.core.ports.directory import PortDirectory
@@ -27,12 +28,9 @@ from gorbusha.features.workspaces.channels.http.account_bodies import (
     ToolModulesView,
 )
 from gorbusha.features.workspaces.channels.http.account_views import AccountView, account_view
-from gorbusha.features.workspaces.channels.http.store_directory_routes import (
-    store_directory_routes,
-)
+from gorbusha.features.workspaces.channels.http.store_directory_routes import store_directory_routes
 from gorbusha.features.workspaces.contracts import AccountFacts
 from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATARS
-from gorbusha.features.workspaces.domain.accounts import Permission
 
 PortalRoleHeader = Annotated[str | None, Header(alias="X-Portal-Role")]
 

@@ -19,12 +19,7 @@ from gorbusha.features.mail.application.facts import (
     SearchFilter,
 )
 from gorbusha.features.mail.application.message_details import details, facts_many
-from gorbusha.features.mail.application.queries import (
-    HIDDEN_ROLES,
-    encode_cursor,
-    listing,
-    page_of,
-)
+from gorbusha.features.mail.application.queries import HIDDEN_ROLES, encode_cursor, listing, page_of
 from gorbusha.features.mail.infrastructure.client_records import Label, MessageLabel
 from gorbusha.features.mail.infrastructure.message_records import Attachment, Folder, Message
 

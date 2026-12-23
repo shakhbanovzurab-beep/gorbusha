@@ -17,6 +17,18 @@ class TbankError(Exception):
 
 
 @dataclass(frozen=True, slots=True)
+class Invoice:
+    """What the payer is asked to pay, and where the provider answers and returns them."""
+
+    order_id: str
+    amount_minor: int
+    description: str
+    notification_url: str
+    success_url: str
+    fail_url: str
+
+
+@dataclass(frozen=True, slots=True)
 class TbankPayment:
     """The provider's payment id and the page the payer opens."""
 
@@ -56,25 +68,16 @@ class TbankClient:
         self._password = password
         self._api_url = api_url.rstrip("/")
 
-    async def init(  # noqa: PLR0913
-        self,
-        order_id: str,
-        amount_minor: int,
-        description: str,
-        *,
-        notification_url: str,
-        success_url: str,
-        fail_url: str,
-    ) -> TbankPayment:
+    async def init(self, invoice: Invoice) -> TbankPayment:
         """Create a payment page for the invoice."""
         payload: dict[str, Any] = {
             "TerminalKey": self._terminal_key,
-            "Amount": amount_minor,
-            "OrderId": order_id,
-            "Description": description,
-            "NotificationURL": notification_url,
-            "SuccessURL": success_url,
-            "FailURL": fail_url,
+            "Amount": invoice.amount_minor,
+            "OrderId": invoice.order_id,
+            "Description": invoice.description,
+            "NotificationURL": invoice.notification_url,
+            "SuccessURL": invoice.success_url,
+            "FailURL": invoice.fail_url,
         }
         payload["Token"] = token_of(payload, self._password)
         try:

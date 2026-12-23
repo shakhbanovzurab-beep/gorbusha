@@ -28,12 +28,8 @@ from pydantic import Field, model_validator
 from gorbusha.core.idempotency.http import IdempotencyKeyHeader
 from gorbusha.features.agent.application.run_streams import RunStreams
 from gorbusha.features.agent.application.surface_digest import Subject, SubjectKind
-from gorbusha.features.agent.application.turn_start import (
-    Page,
-    Replacement,
-    TurnRequest,
-    TurnStarter,
-)
+from gorbusha.features.agent.application.turn_request import Page, Replacement, TurnRequest
+from gorbusha.features.agent.application.turn_start import TurnStarter
 from gorbusha.features.agent.channels.http.callers import Mount
 from gorbusha.features.agent.channels.http.shapes import Strict
 from gorbusha.features.agent.domain.attachments import MAX_ATTACHMENTS

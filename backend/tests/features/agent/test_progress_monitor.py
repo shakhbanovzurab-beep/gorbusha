@@ -13,10 +13,7 @@ from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.limits import InputCaps
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
-from gorbusha.features.agent.application.run_context import (
-    text_message,
-    text_of,
-)
+from gorbusha.features.agent.application.plain_messages import text_message, text_of
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_progress_state import (
     STALL_STOP,

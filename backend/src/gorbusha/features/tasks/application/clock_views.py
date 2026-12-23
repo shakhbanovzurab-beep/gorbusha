@@ -7,12 +7,7 @@ answer.
 """
 
 from gorbusha.features.tasks.application.task_parts import ClockFacts
-from gorbusha.features.tasks.domain.clocks import (
-    Stopwatch,
-    TaskClocks,
-    Timer,
-    tracking_of,
-)
+from gorbusha.features.tasks.domain.clocks import Stopwatch, TaskClocks, Timer, tracking_of
 
 
 def clocks_of(record: ClockFacts) -> TaskClocks:

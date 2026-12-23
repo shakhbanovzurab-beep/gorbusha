@@ -47,4 +47,17 @@ describe("checkImport", () => {
     expect(problemsOf("src/features/notes/model/a.ts", "../ui/b").problems).toHaveLength(1);
     expect(problemsOf("src/features/notes/ui/a.tsx", "../api/b").problems).toHaveLength(1);
   });
+
+  it("gives another slice's screens to screens only and its API to models only", () => {
+    expect(problemsOf("src/features/notes/model/a.ts", "@/features/hub/ui/chip").problems).toHaveLength(1);
+    expect(problemsOf("src/features/notes/ui/a.tsx", "@/features/hub/api/hub-api").problems).toHaveLength(1);
+    expect(problemsOf("src/features/notes/model/a.ts", "@/features/hub/api/hub-api").problems).toEqual([]);
+  });
+
+  it("keeps the shared folders in one order, and lets any code read a file outside src", () => {
+    expect(problemsOf("src/i18n/a.tsx", "@/components/ui/direction").problems).toHaveLength(1);
+    expect(problemsOf("src/lib/a.ts", "@/hooks/b").problems).toHaveLength(1);
+    expect(problemsOf("src/components/a.tsx", "@/hooks/b").problems).toEqual([]);
+    expect(problemsOf("src/config/a.ts", "../../package.json").problems).toEqual([]);
+  });
 });

@@ -3,12 +3,13 @@
 import asyncio
 
 from gorbusha.features.shop_bot.application.carts import Carts
-from gorbusha.features.shop_bot.application.catalog import ShopCatalog, ShopProduct
+from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.favorites import Favorites
 from gorbusha.features.shop_bot.application.reply import notify, reply
 from gorbusha.features.shop_bot.application.screens import product_card
 from gorbusha.features.shop_bot.contracts.bot import BotSender, BotTarget
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 ADDED_SECONDS = 0.5
 # Задачи возврата кнопки держим до конца, иначе сборщик может отменить их на полпути.

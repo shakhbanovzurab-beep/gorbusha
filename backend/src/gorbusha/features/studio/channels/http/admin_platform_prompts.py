@@ -18,11 +18,7 @@ from gorbusha.core.idempotency.ledger import EffectKey, fingerprint_of
 from gorbusha.core.pagination.page import Page, PageRequest, page_parameters
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import require_admin
-from gorbusha.features.studio.application.platform_prompts import (
-    PUBLISH,
-    RESTORE,
-    PlatformPrompts,
-)
+from gorbusha.features.studio.application.platform_prompts import PUBLISH, RESTORE, PlatformPrompts
 from gorbusha.features.studio.channels.http.admin_platform_prompts_views import (
     AdminPlatformDraft,
     AdminPlatformDraftPatch,

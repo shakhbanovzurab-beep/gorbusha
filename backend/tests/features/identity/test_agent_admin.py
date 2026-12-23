@@ -31,9 +31,9 @@ from gorbusha.features.identity.channels.agent_admin import (
     admin_people_tools,
 )
 from gorbusha.features.identity.contracts import IDENTITY_EVENTS
+from gorbusha.features.identity.contracts.person_accounts import PERSON_ACCOUNTS
 from gorbusha.features.identity.infrastructure.account_markers import AccountMarkers
 from gorbusha.features.identity.infrastructure.directory import Directory
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.doubles.business_calendar import MOSCOW
 from tests.features.catalog.catalog_seats import action_items
@@ -53,7 +53,7 @@ def context_of(user: uuid.UUID) -> ToolContext:
 def tools(db: DatabaseAccess, valkey: Redis, cache: Redis) -> tuple[Any, ...]:
     """The operator's search, block and return over the slot."""
     ports = PortDirectory()
-    ports.install([ACCOUNT_READER.bind(AccountDirectory())])
+    ports.install([PERSON_ACCOUNTS.bind(AccountDirectory())])
     directory = Directory(db.transactions, RedisCache(cache, CacheMetrics(CollectorRegistry())))
     users = AdminUsers(
         db.transactions, (directory, DIRECTORY_KEY), SpendReports(db.transactions, MOSCOW), ports

@@ -4,11 +4,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { ProductCategory } from "@/features/prices/domain/categories";
-import { CATEGORY_LABELS, money, shortDate, stockLabel } from "@/features/products/ui/format";
+import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
+import { money, shortDate, stockLabel } from "@/features/products/model/format";
 import { initials, integer } from "@/features/store-portal/domain/format";
 
 import { SUPPLIER_STATUS_LABELS, SUPPLIER_STATUS_STYLE, type SupplierProfile } from "../domain/supplier";
-import type { SupplierSheetProduct } from "./supplier-sheet";
+import type { SupplierSheetProduct } from "../model/supplier-products";
 
 /** The partner's name, status, rating and city. */
 export function SupplierHeader({ supplier }: { supplier: SupplierProfile }) {

@@ -93,8 +93,6 @@ export type ShareRecordingRequest = {
   transcript_shared: boolean;
 };
 
-export type MeetingShareRequest = { visibility?: Visibility; transcript_shared?: boolean; project_id?: string | null };
-
 export type Decision = {
   id: string;
   text: string;
@@ -140,21 +138,6 @@ export type Task = {
 export type TasksResponse = { tasks: Task[] };
 
 export const TASK_TITLE_MAX = 200;
-
-export type TaskCreate = {
-  title: string;
-  assignee_id: string | null;
-  due_on: string | null;
-  project_id: string | null;
-};
-
-export type TaskUpdate = {
-  title?: string;
-  status?: TaskStatus;
-  assignee_id?: string | null;
-  due_on?: string | null;
-  project_id?: string | null;
-};
 
 export type MemberUsage = { member_id: string; meetings: number; minutes: number };
 

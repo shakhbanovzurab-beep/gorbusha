@@ -24,11 +24,7 @@ from gorbusha.features.identity.application.erasure import Erasure
 from gorbusha.features.identity.contracts import IDENTITY_EVENTS
 from gorbusha.features.identity.infrastructure.deletion_metrics import DeletionMetrics
 from tests.core.storage.adapters import slot_storage
-from tests.features.identity.account_bench import (
-    AccountBench,
-    BenchOptions,
-    account_bench,
-)
+from tests.features.identity.account_bench import AccountBench, BenchOptions, account_bench
 from tests.features.identity.test_deletion import ask, events
 from tests.features.identity.test_profile import bearer, png
 from tests.features.identity.test_sign_in import EMAIL, PASSWORD, account, login

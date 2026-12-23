@@ -2,12 +2,13 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Final
+from typing import Any, Final
 
 from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.agent_tools.bindings import AgentTool
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.core.ports.keys import PortBinding
 from gorbusha.features.catalog.application.account_data import (
     CATALOG_ACCOUNT_DATA,
     CatalogAccountData,
@@ -22,7 +23,9 @@ from gorbusha.features.catalog.application.market_offer_search import MarketOffe
 from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.market_stock import MarketStockService
 from gorbusha.features.catalog.application.markup import Markup
+from gorbusha.features.catalog.application.markup_rules import MarkupRules
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
+from gorbusha.features.catalog.application.price_intake.build import PriceIntake
 from gorbusha.features.catalog.application.price_lists import PriceLists
 from gorbusha.features.catalog.application.price_reading import PriceListReading, rouble_rate
 from gorbusha.features.catalog.application.product_edits import ProductEdits
@@ -40,7 +43,7 @@ from gorbusha.features.catalog.channels.agent_rows import rows_tool
 from gorbusha.features.catalog.channels.agent_tools import CATALOG_TOOLS, catalog_tools
 from gorbusha.features.catalog.channels.http.automation import build_automation_router
 from gorbusha.features.catalog.channels.http.bulk import HttpBulkSerializer, build_bulk_router
-from gorbusha.features.catalog.channels.http.catalog import build_catalog_router
+from gorbusha.features.catalog.channels.http.catalog import CatalogWrites, build_catalog_router
 from gorbusha.features.catalog.channels.http.exports import build_exports_router
 from gorbusha.features.catalog.channels.http.market import build_market_router
 from gorbusha.features.catalog.channels.http.markup import build_markup_router
@@ -58,11 +61,8 @@ from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.contracts.market_offers import MARKET_OFFERS
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.catalog.contracts.price_lists import PRICE_LIST_READER
-from gorbusha.features.catalog.infrastructure.analytics_reader import (
-    CATALOG_ANALYTICS_READER,
-)
-from gorbusha.features.catalog.infrastructure.price_intake.build import PriceIntake
-from gorbusha.features.catalog.infrastructure.records import CATALOG_MODELS
+from gorbusha.features.catalog.infrastructure.analytics_reader import CATALOG_ANALYTICS_READER
+from gorbusha.features.catalog.infrastructure.models import CATALOG_MODELS
 from gorbusha.features.catalog.infrastructure.snapshot_metrics import SnapshotMetrics
 from gorbusha.features.files.contracts import UPLOADS
 from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS
@@ -116,10 +116,14 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_catalog_pdf_router(services.transactions, services.ports),
             build_automation_router(automation, services.transactions, services.ports),
             build_catalog_router(
-                Vendors(services.transactions),
-                PriceLists(services.transactions, services.ports, services.tasks),
                 reads,
-                ProductEdits(services.transactions, services.outbox),
+                CatalogWrites(
+                    Vendors(services.transactions, services.outbox),
+                    PriceLists(
+                        services.transactions, services.ports, services.tasks, services.outbox
+                    ),
+                    ProductEdits(services.transactions, services.outbox),
+                ),
                 services.transactions,
                 services.ports,
             ),
@@ -133,25 +137,28 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         ),
         periodic_jobs=PERIODIC_JOBS,
         subscriptions=subscriptions(services.tasks),
-        agent_tools=_agent_tools(services, markup, automation),
-        provides=(
-            ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
-            MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),
-            MARKET_OFFERS.bind(MarketOfferSearch(services.transactions)),
-            OPEN_CATALOG.bind(OpenCatalogService(services.transactions)),
-            CATALOG_ANALYTICS.bind(CATALOG_ANALYTICS_READER),
-            PRICE_LIST_READER.bind(reader),
-        ),
+        agent_tools=_agent_tools(services),
+        provides=_provided(services, reader),
     )
 
 
-def _agent_tools(
-    services: CoreServices, markup: Markup, automation: Automation
-) -> tuple[AgentTool, ...]:
+def _provided(services: CoreServices, reader: PriceListReading) -> tuple[PortBinding[Any], ...]:
+    """The ports other slices reach the catalogue through."""
+    return (
+        ACCOUNT_DATA_HANDLERS.bind(CatalogAccountData(services.transactions, services.objects)),
+        MARKET_STOCK.bind(MarketStockService(services.transactions, services.ports)),
+        MARKET_OFFERS.bind(MarketOfferSearch(services.transactions)),
+        OPEN_CATALOG.bind(OpenCatalogService(services.transactions, services.outbox)),
+        CATALOG_ANALYTICS.bind(CATALOG_ANALYTICS_READER),
+        PRICE_LIST_READER.bind(reader),
+    )
+
+
+def _agent_tools(services: CoreServices) -> tuple[AgentTool, ...]:
     """Leo's `catalog` and `catalog_sql` toolsets, bound (ADR 0098 LO-D4, LO-D7)."""
     items = ActionItems(services.effects, services.outbox)
     return (
-        *catalog_tools(services.transactions, services.ports, markup, automation, items),
+        *catalog_tools(services.transactions, services.ports, MarkupRules(services.outbox), items),
         rows_tool(services.transactions, services.ports, (items, services.outbox)),
         compare_tool(services.transactions, services.ports),
         edit_tool(

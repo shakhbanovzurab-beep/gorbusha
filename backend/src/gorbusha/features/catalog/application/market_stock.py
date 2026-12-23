@@ -19,7 +19,8 @@ from gorbusha.features.catalog.application.listing_rebuild import (
     withdraw_listings,
 )
 from gorbusha.features.catalog.contracts.market import MarketQuote
-from gorbusha.features.catalog.infrastructure.records import MarketListing, ProductOffer
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import ProductOffer
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountFacts
 
 

@@ -21,19 +21,15 @@ from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.domain.places import OfferPlace, PlaceKind
-from gorbusha.features.catalog.infrastructure.records import (
-    MarkupRule,
-    PriceList,
-    PriceListImport,
-    Vendor,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarkupRule
+from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport, Vendor
 from tests.features.catalog.intake_bench import code_reader
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 from tests.support.unused_objects import UNUSED_OBJECTS
 
 
-def row(  # noqa: PLR0913, PLR0917
+def row(  # noqa: PLR0913, PLR0917 — one argument per column of the fixture
     name: str,
     brand: str,
     price: str,

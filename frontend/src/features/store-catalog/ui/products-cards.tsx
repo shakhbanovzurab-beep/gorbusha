@@ -3,7 +3,8 @@ import { ShoppingCart } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CATEGORY_LABELS, money, placeLabel } from "@/features/products/ui/format";
+import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
+import { money, placeLabel } from "@/features/products/model/format";
 import { StockBadge } from "@/features/products/ui/stock-badge";
 import { QuantityStepper } from "@/features/store-orders/ui/quantity-stepper";
 

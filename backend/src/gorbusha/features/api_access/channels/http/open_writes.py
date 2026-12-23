@@ -19,23 +19,24 @@ from gorbusha.features.api_access.application.authentication import ApiKeyPrinci
 from gorbusha.features.api_access.application.idempotency import IdempotentWrite, OpenIdempotency
 from gorbusha.features.api_access.channels.http.logging import logged_route
 from gorbusha.features.api_access.channels.http.open_access import OpenGuard, require_scope
-from gorbusha.features.api_access.channels.http.open_reads import (
+from gorbusha.features.api_access.channels.http.open_models import (
     OpenOrderOut,
     OpenSaleOut,
     PriceOut,
     StockOut,
+    order_out,
+    sale_out,
 )
 from gorbusha.features.api_access.domain.keys import ApiScope
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG
 from gorbusha.features.orders.contracts.open import (
     OPEN_ORDERS,
-    OpenOrder,
     OpenOrderChange,
     OpenOrderDraft,
     OpenOrderLine,
 )
 from gorbusha.features.sales.contracts import SaleChannel, SaleDraft, SaleLine, SaleStatus
-from gorbusha.features.sales.contracts.open import OPEN_SALES, OpenSale
+from gorbusha.features.sales.contracts.open import OPEN_SALES
 
 
 class PriceIn(BaseModel):
@@ -84,32 +85,6 @@ class SaleCreateIn(BaseModel):
     customer: Annotated[str, Field(max_length=200)] = ""
     items: Annotated[list[OpenSaleLineIn], Field(min_length=1, max_length=100)]
     status: SaleStatus = SaleStatus.PAID
-
-
-def _order_out(facts: OpenOrder) -> OpenOrderOut:
-    return OpenOrderOut(
-        id=facts.id,
-        number=facts.number,
-        store_id=facts.store_id,
-        supplier_id=facts.supplier_id,
-        status=facts.status,
-        total=facts.total,
-        currency=facts.currency,
-        created_at=facts.created_at,
-        updated_at=facts.updated_at,
-    )
-
-
-def _sale_out(facts: OpenSale) -> OpenSaleOut:
-    return OpenSaleOut(
-        id=facts.id,
-        number=facts.number,
-        store_id=facts.store_id,
-        channel=facts.channel,
-        status=facts.status,
-        total=facts.total,
-        occurred_at=facts.occurred_at,
-    )
 
 
 def build_open_price_writes(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
@@ -188,7 +163,7 @@ def build_open_order_writes(
                 request_hash,
             ),
         )
-        answer = _order_out(order).model_dump(mode="json")
+        answer = order_out(order).model_dump(mode="json")
         await idempotency.put(
             IdempotentWrite(
                 key.account_id,
@@ -209,7 +184,7 @@ def build_open_order_writes(
             key.created_by,
             OpenOrderChange(order_id, body.status),
         )
-        return _order_out(order)
+        return order_out(order)
 
     return router
 
@@ -242,6 +217,6 @@ def build_open_sale_writes(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
             ),
             idempotency_key,
         )
-        return _sale_out(sale)
+        return sale_out(sale)
 
     return router

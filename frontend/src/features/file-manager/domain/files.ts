@@ -1,37 +1,12 @@
-import { type FileFolder, type FileItem, type FileKind, LEO_MAX_FILE_BYTES } from "./contract";
+import { type FileFolder, type FileItem, LEO_MAX_FILE_BYTES } from "./contract";
 
 export type FileManagerView = "grid" | "list";
-
-const KIND_BY_EXTENSION: Record<string, FileKind> = {
-  pdf: "pdf",
-  doc: "document",
-  docx: "document",
-  xls: "spreadsheet",
-  xlsx: "spreadsheet",
-  csv: "spreadsheet",
-  ppt: "presentation",
-  pptx: "presentation",
-  md: "text",
-  txt: "text",
-  html: "text",
-  json: "text",
-  fig: "design",
-  sketch: "design",
-  png: "image",
-  jpg: "image",
-  jpeg: "image",
-  svg: "image",
-  zip: "archive",
-  rar: "archive",
-};
 
 /** ".FIG" for "Prototype.fig"; empty without an extension. */
 export const extensionOf = (name: string) => {
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 };
-
-export const kindOf = (name: string): FileKind => KIND_BY_EXTENSION[extensionOf(name)] ?? "other";
 
 /** Why Leo can't use a file, as a code the UI words: too large, an extension it can't read, or no extension. */
 export type LeoBlocker =
@@ -70,9 +45,3 @@ export function folderStats(folder: FileFolder, files: FileItem[]) {
   }
   return { count, bytes, updated };
 }
-
-/** "Report.pdf" → "Report copy.pdf": `copyOf` words the base name ("Report" → "Report copy"), the extension stays. */
-export const copyName = (name: string, copyOf: (base: string) => string) => {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? `${copyOf(name.slice(0, dot))}${name.slice(dot)}` : copyOf(name);
-};

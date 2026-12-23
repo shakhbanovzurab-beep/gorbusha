@@ -9,6 +9,9 @@ one `knowledge_item.removed` each, and one `file_transferred` audit row is writt
 The file's items are locked first, in one order, so two transfers of one file into two
 workspaces never deadlock: the second waits, finds its item gone and is refused like a
 file never shared there.
+
+A personal file its owner deletes leaves every workspace the same way: files tells the port,
+in the owner's scope (§3.6).
 """
 
 from http import HTTPStatus
@@ -35,10 +38,7 @@ from gorbusha.features.workspaces.contracts import (
     TransferredFile,
 )
 from gorbusha.features.workspaces.infrastructure.access_records import ResourceGrant
-from gorbusha.features.workspaces.infrastructure.share_records import (
-    FILE_KIND,
-    KNOWLEDGE_ITEM_KIND,
-)
+from gorbusha.features.workspaces.infrastructure.share_records import FILE_KIND, KNOWLEDGE_ITEM_KIND
 
 
 class TransferScopeMismatchError(ValueError):
@@ -76,6 +76,11 @@ class WorkspaceKnowledgeTransfer:
         )
         await self._audit.record(session, entry)
         return transferred
+
+    async def withdraw(self, session: AsyncSession, file_id: UUID, owner_id: UUID) -> None:
+        """Take the owner's deleted personal file out of every workspace it was shared in."""
+        items = await locked_items(session, file_id, owner_id)
+        await withdraw_items(session, self._outbox, items)
 
 
 async def _adopt(session: AsyncSession, org_id: UUID, item_id: UUID, file_id: UUID) -> None:

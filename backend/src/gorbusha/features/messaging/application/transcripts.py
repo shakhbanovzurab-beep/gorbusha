@@ -22,17 +22,11 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS
 from gorbusha.features.identity.contracts import CONSENT_READER
-from gorbusha.features.messaging.application.conversation_facts import (
-    find_conversation,
-)
+from gorbusha.features.messaging.application.conversation_facts import find_conversation
 from gorbusha.features.messaging.application.conversation_models import Actor
 from gorbusha.features.messaging.application.message_files import MessageFiles
 from gorbusha.features.messaging.application.message_removals import readers_of
-from gorbusha.features.messaging.application.message_store import (
-    fact_of,
-    live_message,
-    write_body,
-)
+from gorbusha.features.messaging.application.message_store import fact_of, live_message, write_body
 from gorbusha.features.messaging.application.parts import MessagingParts
 from gorbusha.features.messaging.domain.messages import MessageKind
 from gorbusha.features.messaging.infrastructure.records import Message, MessageAttachment

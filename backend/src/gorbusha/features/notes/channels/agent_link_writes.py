@@ -34,10 +34,7 @@ from gorbusha.features.notes.channels.agent_write_tools import (
 )
 from gorbusha.features.notes.domain.meetings import PRIVATE_MEETING
 from gorbusha.features.notes.domain.sharing import ShareExpiry, ShareSettings
-from gorbusha.features.notes.infrastructure.share_records import (
-    ShareCommentRecord,
-    ShareLinkRecord,
-)
+from gorbusha.features.notes.infrastructure.share_records import ShareCommentRecord, ShareLinkRecord
 
 
 def settings_planned(planned: PlannedEffect) -> ShareSettings:

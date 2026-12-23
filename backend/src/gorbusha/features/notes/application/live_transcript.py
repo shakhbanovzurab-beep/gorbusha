@@ -38,10 +38,7 @@ from gorbusha.features.notes.infrastructure.meeting_records import (
     MeetingRecord,
     TranscriptLineRecord,
 )
-from gorbusha.features.notes.infrastructure.transcript_metrics import (
-    LineOutcome,
-    TranscriptMetrics,
-)
+from gorbusha.features.notes.infrastructure.transcript_metrics import LineOutcome, TranscriptMetrics
 
 FACTS_SQL: Final = text(
     "SELECT id, org_id, started_at, kept, status, gone FROM meetings_live_facts(:ids)"

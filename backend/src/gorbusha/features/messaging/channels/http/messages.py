@@ -18,10 +18,7 @@ from gorbusha.features.messaging.application.message_files import (
     FromUpload,
 )
 from gorbusha.features.messaging.application.message_sending import IncomingMessage
-from gorbusha.features.messaging.application.messages import (
-    MessagePage,
-    Messages,
-)
+from gorbusha.features.messaging.application.messages import MessagePage, Messages
 from gorbusha.features.messaging.channels.http.access import MessagingAccess, require_member
 from gorbusha.features.messaging.channels.http.out import (
     ConversationMessageOut,

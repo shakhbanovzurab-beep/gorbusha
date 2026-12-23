@@ -4,7 +4,7 @@ One sign-in for the web and the desktop in the person's data home; profile and p
 
 ## Public surface
 
-`contracts.py` is the only module other slices import:
+`contracts/` is the only package other slices import:
 
 - `Principal` and its tenancy scope;
 - the port keys `AUTHENTICATOR`, `CONSENT_READER`, `ACCOUNT_PROFILE_READER` and `ADMIN_GATE`, with their protocols;

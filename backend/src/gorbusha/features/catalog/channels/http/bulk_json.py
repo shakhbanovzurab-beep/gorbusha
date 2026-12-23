@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any, Final
 from uuid import UUID
 
-from gorbusha.features.catalog.application.catalog_reads import (
+from gorbusha.features.catalog.application.catalog_facts import (
     BestOfferFacts,
     CatalogPageFacts,
     CatalogRowFacts,

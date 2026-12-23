@@ -4,10 +4,8 @@ import base64
 import binascii
 import json
 from decimal import Decimal, InvalidOperation
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 MAX_CURSORS = 20
 MAX_CURSOR_CHARS = 5000

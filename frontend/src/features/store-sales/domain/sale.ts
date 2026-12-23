@@ -30,11 +30,6 @@ export interface StoreSale {
   customerAddress?: string;
 }
 
-export const SALE_CHANNELS: { key: SaleChannel; label: string }[] = [
-  { key: "telegram", label: "Telegram-бот" },
-  { key: "manual", label: "Вручную" },
-];
-
 export const SALE_CHANNEL_LABELS: Record<SaleChannel, string> = {
   telegram: "Telegram-бот",
   manual: "Вручную",

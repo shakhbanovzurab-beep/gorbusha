@@ -22,7 +22,7 @@ from gorbusha.features.agent.application.run_progress import RunProgressStore
 from gorbusha.features.agent.application.run_registry import RunRegistry
 from gorbusha.features.agent.application.run_telemetry import RunTelemetry
 from gorbusha.features.agent.application.tool_offer import TurnRouting
-from gorbusha.features.agent.application.tool_round import ToolParts
+from gorbusha.features.agent.application.tool_parts import ToolParts
 from gorbusha.features.agent.infrastructure.fleet import Fleet
 from gorbusha.features.agent.infrastructure.run_log import RunLog
 from gorbusha.features.agent.infrastructure.thread_lease import ThreadLeases

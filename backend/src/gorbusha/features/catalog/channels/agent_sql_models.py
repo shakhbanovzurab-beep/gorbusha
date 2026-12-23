@@ -4,11 +4,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, Field, JsonValue, model_validator
 
-
-class Strict(BaseModel):
-    """Arguments the model sends: a field the schema lacks is refused."""
-
-    model_config = {"extra": "forbid"}
+from gorbusha.features.catalog.channels.agent_account import Strict
 
 
 class SchemaArgs(Strict):

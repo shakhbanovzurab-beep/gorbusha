@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.shop_bot.infrastructure.records import ShopFavorite
 
 

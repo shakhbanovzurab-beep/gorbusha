@@ -46,7 +46,6 @@ from gorbusha.features.meetings.application.recording_rules import RecordingLimi
 from gorbusha.features.meetings.application.removals import Removals
 from gorbusha.features.meetings.application.rooms import RoomBook
 from gorbusha.features.meetings.application.sweep import Sweep
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.channels.agent_specs import SPECS
 from gorbusha.features.meetings.channels.agent_tools import MeetingTools
 from gorbusha.features.meetings.channels.http.admin_livekit import build_admin_livekit_router
@@ -69,10 +68,11 @@ from gorbusha.features.meetings.contracts.events import (
 )
 from gorbusha.features.meetings.contracts.recordings import RECORDING_CHANNELS
 from gorbusha.features.meetings.contracts.relay_servers import RELAY_SERVERS
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.infrastructure.broadcast_queues import BroadcastQueues
 from gorbusha.features.meetings.infrastructure.livekit_load import PrometheusLoad, open_sfu_metrics
 from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
-from gorbusha.features.meetings.infrastructure.livekit_server import open_video_server
+from gorbusha.features.meetings.infrastructure.livekit_opening import open_video_server
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
 from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
 from gorbusha.features.meetings.infrastructure.turn_access import LiveKitRelay

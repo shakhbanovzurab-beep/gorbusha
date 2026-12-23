@@ -1,7 +1,7 @@
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 
-import type { StoreExportField } from "./export-table";
+import type { StoreExportField } from "../domain/export-fields";
 
 export interface PdfRowDraft {
   sku: string;

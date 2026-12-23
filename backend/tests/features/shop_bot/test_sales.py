@@ -10,10 +10,10 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.inventory.contracts.prices import ProductPriceChange
 from gorbusha.features.orders.infrastructure.records import Order as PurchaseOrder
 from gorbusha.features.sales.application.reads import SalesQuery, SalesReads
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.order_facts import Checkout
 from gorbusha.features.shop_bot.application.order_prices import OrderPriceSync
 from gorbusha.features.shop_bot.contracts.bot import BotUser
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.shop_bot.infrastructure.records import ShopOrder, ShopOrderItem
 from gorbusha.features.workspaces.contracts import AccountKind
 from tests.features.shop_bot.support import Step, onboard, showcase, submit

@@ -34,6 +34,7 @@ from gorbusha.core.storage.port import (
 from gorbusha.features.billing.contracts import MINUTES_ALLOWANCE
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.notes.application.import_rows import (
+    ImportSource,
     MeetingsNotKeptError,
     RecordingObject,
     open_import,
@@ -106,7 +107,9 @@ class NativeImports:
         """The meeting and run of the stored recording; the object goes when they cannot."""
         try:
             async with self._transactions.begin(principal.scope()) as session:
-                rows = await open_import(session, principal.user_id, recording, self._clock())
+                rows = await open_import(
+                    session, principal.user_id, ImportSource(recording), self._clock()
+                )
         except MeetingsNotKeptError:
             await self._discard(recording.object_key)
             raise AppError(NO_LOGS, HTTPStatus.UNPROCESSABLE_ENTITY) from None

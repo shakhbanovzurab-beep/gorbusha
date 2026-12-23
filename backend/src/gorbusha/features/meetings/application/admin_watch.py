@@ -26,8 +26,10 @@ from gorbusha.features.meetings.application.admin_views import (
     ServerView,
     SessionView,
 )
-from gorbusha.features.meetings.application.sfu_metrics import LoadNow, SfuMetrics
-from gorbusha.features.meetings.application.video_server import (
+from gorbusha.features.meetings.contracts import RoomNotFoundError
+from gorbusha.features.meetings.domain import wire
+from gorbusha.features.meetings.domain.sfu_metrics import LoadNow, SfuMetrics
+from gorbusha.features.meetings.domain.video_server import (
     EgressReport,
     SfuParticipant,
     SfuRoom,
@@ -36,8 +38,6 @@ from gorbusha.features.meetings.application.video_server import (
     VideoServer,
     VideoUnavailableError,
 )
-from gorbusha.features.meetings.contracts import RoomNotFoundError
-from gorbusha.features.meetings.domain import wire
 
 # Сколько последних задач egress показывает экран.
 EGRESS_SHOWN: Final = 50

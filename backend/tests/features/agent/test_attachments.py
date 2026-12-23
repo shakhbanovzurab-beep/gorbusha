@@ -6,7 +6,7 @@ import uuid
 
 from gorbusha.core.ai.requests import ChatRequest, ImagePart, TextPart
 from gorbusha.core.ai.results import ChatDelta
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.domain.attachments import DIGEST_CHARS
 from tests.features.agent.tool_doubles import calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of

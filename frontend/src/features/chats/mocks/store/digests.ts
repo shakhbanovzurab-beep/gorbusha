@@ -1,4 +1,4 @@
-import { type ChatDigest, type DigestItem, digestItems } from "../../domain/digest-contract";
+import type { ChatDigest } from "../../domain/digest-contract";
 import { fail, type Outcome, ok } from "./outcome";
 import { demo } from "./state";
 
@@ -17,15 +17,4 @@ export function digestOf(workspaceId: string, chatId: string, digestId: string):
 export function eraseDigestsOf(chatId: string) {
   const digests = demo().digests;
   for (const [id, digest] of digests) if (digest.chat.id === chatId) digests.delete(id);
-}
-
-/** Пункты по ид, все или ни одного. */
-export function itemsOf(digest: ChatDigest, ids: readonly string[]): Outcome<DigestItem[]> {
-  const byId = new Map(digestItems(digest).map((item) => [item.id, item]));
-  const items = ids.map((id) => byId.get(id));
-  return items.every((item) => item !== undefined) ? ok(items) : fail("item_not_found");
-}
-
-export function markProposed(items: readonly DigestItem[], proposalId: string) {
-  for (const item of items) item.proposal_id = proposalId;
 }

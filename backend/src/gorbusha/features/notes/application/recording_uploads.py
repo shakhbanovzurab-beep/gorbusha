@@ -28,11 +28,7 @@ from gorbusha.core.storage.port import MultipartUpload, MultipartUploads, Object
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.notes.application.import_rows import AUDIO_KEPT_FOR
 from gorbusha.features.notes.application.lifecycle import RunStarter
-from gorbusha.features.notes.application.recording_storage import (
-    abort_quietly,
-    assembled,
-    listed,
-)
+from gorbusha.features.notes.application.recording_storage import abort_quietly, assembled, listed
 from gorbusha.features.notes.application.run_rows import ensure_run
 from gorbusha.features.notes.application.visibility import meeting_scope
 from gorbusha.features.notes.contracts import MeetingNotFoundError

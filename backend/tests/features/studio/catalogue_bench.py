@@ -10,10 +10,10 @@ from typing import Any
 import httpx
 from prometheus_client import CollectorRegistry
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.ai.listing import ModelListing, OpenRouterModels
 from gorbusha.core.ai.pricing.prices import PriceBook
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 from gorbusha.core.events.catalog import EventTypes
 from gorbusha.core.events.domain_event import DomainEvent
 from gorbusha.core.events.outbox import EventOutbox

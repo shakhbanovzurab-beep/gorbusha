@@ -21,8 +21,8 @@ from gorbusha.features.identity.application.client_facts import ClientFacts
 from gorbusha.features.identity.application.profile import ProfileChange, Profiles, ProfileView
 from gorbusha.features.identity.channels.http.client_facts import client_facts
 from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.identity.contracts.person_accounts import AccountBrief
 from gorbusha.features.identity.domain.consents import ConsentKind
-from gorbusha.features.workspaces.contracts import AccountBrief
 
 AVATAR_BODY: Final = {
     "requestBody": {

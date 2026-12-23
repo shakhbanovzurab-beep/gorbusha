@@ -30,22 +30,12 @@ from gorbusha.features.agent.application.thread_lines import opening, unfolded
 from gorbusha.features.agent.application.title_models import ModelCall, TitleModels
 from gorbusha.features.agent.domain.budgets import SEGMENT_CAPS, Segment
 from gorbusha.features.agent.domain.context import clip
-from gorbusha.features.agent.domain.folding import (
-    PORTION_TOKENS,
-    SPEAKERS,
-    portion,
-    to_fold,
-)
+from gorbusha.features.agent.domain.folding import PORTION_TOKENS, SPEAKERS, portion, to_fold
 from gorbusha.features.agent.domain.operator import payer_of
-from gorbusha.features.agent.domain.threads import (
-    ThreadRuleError,
-    clean_title,
-)
+from gorbusha.features.agent.domain.threads import ThreadRuleError, clean_title
 from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, Label, boundary, wrap
 from gorbusha.features.agent.infrastructure.prompts import FIRST_QUESTION, SUMMARY_TASK, TITLE_TASK
-from gorbusha.features.agent.infrastructure.thread_records import (
-    AgentThreadRecord,
-)
+from gorbusha.features.agent.infrastructure.thread_records import AgentThreadRecord
 from gorbusha.features.agent.infrastructure.turn_graph import LENGTH_FINISH, REFUSED_FINISH
 from gorbusha.features.identity.contracts import CONSENT_READER
 

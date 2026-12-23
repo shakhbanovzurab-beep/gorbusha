@@ -3,13 +3,13 @@
 import uuid
 from collections.abc import Collection
 
+from gorbusha.core.access.accounts import AccountKind, AccountStatus, JobTitle
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.workspaces.application.store_directory import StoreDirectory
 from gorbusha.features.workspaces.contracts import STORE_DIRECTORY_READER
 from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS
-from gorbusha.features.workspaces.domain.accounts import AccountKind, AccountStatus, JobTitle
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,

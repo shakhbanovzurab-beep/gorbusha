@@ -31,9 +31,7 @@ from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.category_delete_batch import delete_many
 from gorbusha.features.inventory.application.products import StoreProducts
 from gorbusha.features.inventory.channels.agent_category_bulk_plan import plan_delete_many
-from gorbusha.features.inventory.channels.agent_category_cards import (
-    failure,
-)
+from gorbusha.features.inventory.channels.agent_category_cards import failure
 from gorbusha.features.inventory.channels.agent_category_cards import (
     preview_delete as category_preview_delete,
 )
@@ -43,9 +41,7 @@ from gorbusha.features.inventory.channels.agent_category_cards import (
 from gorbusha.features.inventory.channels.agent_category_plan import (
     plan_delete as plan_category_delete,
 )
-from gorbusha.features.inventory.channels.agent_category_plan import (
-    plan_edit as plan_category_edit,
-)
+from gorbusha.features.inventory.channels.agent_category_plan import plan_edit as plan_category_edit
 from gorbusha.features.inventory.channels.agent_category_plan import target_count, targets
 from gorbusha.features.inventory.channels.agent_category_specs import (
     CATEGORIES,

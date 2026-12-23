@@ -14,10 +14,7 @@ from gorbusha.features.notifications.application.payloads import FanoutPayload
 from gorbusha.features.notifications.application.queue import PushQueue
 from gorbusha.features.notifications.domain.categories import NotificationCategory
 from gorbusha.features.notifications.domain.message import NotificationMessage
-from gorbusha.features.notifications.domain.texts import (
-    message_received,
-    order_status_message,
-)
+from gorbusha.features.notifications.domain.texts import message_received, order_status_message
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS
 

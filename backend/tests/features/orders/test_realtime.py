@@ -119,7 +119,7 @@ async def test_an_unwatched_account_still_publishes_without_breaking(
             if message is not None:
                 break
     finally:
-        await pubsub.aclose()  # type: ignore[no-untyped-call]
+        await pubsub.aclose()
     assert message is not None
     assert b'"status": "delivered"' in message["data"]
 

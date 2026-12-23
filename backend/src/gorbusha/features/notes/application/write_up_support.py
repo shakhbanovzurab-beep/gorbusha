@@ -12,11 +12,7 @@ from gorbusha.features.notes.domain.templates import SectionKind
 from gorbusha.features.notes.domain.write_up import SectionPlan
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.notes_records import NotesRecord
-from gorbusha.features.notes.infrastructure.prompts import (
-    OWN_FOCUS,
-    SUMMARY_FOCUS,
-    SummaryAnswer,
-)
+from gorbusha.features.notes.infrastructure.prompts import OWN_FOCUS, SUMMARY_FOCUS, SummaryAnswer
 
 SUMMARY_MAX: Final = 4_000
 

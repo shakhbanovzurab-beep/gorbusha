@@ -2,14 +2,11 @@
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import cast
 
-import pytest
 from prometheus_client import CollectorRegistry
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,31 +15,23 @@ from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.events.subscriptions import ReceivedEvent
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.core.storage.errors import StorageUnavailableError
-from gorbusha.core.storage.port import ObjectStream
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.meetings.contracts.events import RecordingEnded, RecordingReady
-from gorbusha.features.meetings.contracts.recordings import (
-    RECORDING_CHANNELS,
-    RecordingChannel,
-)
+from gorbusha.features.meetings.contracts.recordings import RECORDING_CHANNELS, RecordingChannel
 from gorbusha.features.notes.application.call_recordings import (
     IMPORT_CALL_RECORDING,
     CallRecordings,
     CallRecordingTask,
 )
-from gorbusha.features.notes.application.import_rows import open_import, reserve_call_import
+from gorbusha.features.notes.application.import_rows import reserve_call_import
 from gorbusha.features.notes.application.run_recovery import RunRecovery
 from gorbusha.features.notes.channels.subscriptions import subscriptions
-from gorbusha.features.notes.domain.recordings import ChannelAudio
-from gorbusha.features.notes.domain.runs import RunState, Stage
+from gorbusha.features.notes.domain.runs import Stage
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.pipeline_metrics import PipelineMetrics
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
 from tests.features.notes.recording_bench import RecordingBench, ffmpeg
-from tests.features.notes.scribe_answers import scribe
-from tests.features.notes.test_imports import TRANSCRIPTIONS
 from tests.harness.database_access import ProcessShape, open_database_access, slot_url
 from tests.harness.run_slot import RunSlot
 
@@ -90,13 +79,6 @@ def ogg(path: Path) -> bytes:
         "-c:a", "libopus", "-b:a", "24k", "-f", "ogg", str(path),
     )  # fmt: skip
     return path.read_bytes()
-
-
-def channel_of(key: str, size: int) -> ChannelAudio:
-    return ChannelAudio(
-        object_key=key, content_type="audio/ogg", size_bytes=size,
-        start_ms=0, duration_ms=2_000, speaker=0,
-    )  # fmt: skip
 
 
 def ready_channel(key: str, size: int) -> RecordingChannel:
@@ -201,51 +183,6 @@ async def test_a_ready_event_racing_the_reservation_binds_the_one_meeting_and_ru
     assert [channel["object_key"] for channel in runs[0].channels] == [key]
     assert runs[0].audio_expires_at is not None
     assert [(call[1], call[2]) for call in kicks.calls] == [(reserved.run_id, Stage.INTAKE)]
-
-
-async def test_a_channel_is_transcribed_and_a_broken_storage_read_is_retried(
-    recording_bench: RecordingBench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    owner, recording_id = uuid.uuid4(), uuid.uuid4()
-    body = ogg(tmp_path / "channel.ogg")
-    key = f"transient/meetings/{recording_id}/channels/TR_call.ogg"
-    await recording_bench.storage.put(key, body, content_type="audio/ogg")
-    recording_bench.ai.openrouter.answer(
-        TRANSCRIPTIONS, scribe((0.0, 1.0, 0, "Hello, team."), seconds=2.0)
-    )
-    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
-        rows = await open_import(
-            session,
-            owner,
-            None,
-            recording_bench.clock.now,
-            recording_id=recording_id,
-            channels=(channel_of(key, len(body)),),
-        )
-    original = recording_bench.storage.open
-    remaining = [1]
-
-    @asynccontextmanager
-    async def flaky_open(name: str) -> AsyncIterator[ObjectStream]:
-        if remaining[0]:
-            remaining[0] -= 1
-            raise StorageUnavailableError
-        async with original(name) as stream:
-            yield stream
-
-    monkeypatch.setattr(recording_bench.storage, "open", flaky_open)
-    await recording_bench.engine.kick(TenancyScope(owner), rows.run_id, Stage.INTAKE)
-
-    ran = await recording_bench.drive()
-
-    async with recording_bench.db.transactions.begin(TenancyScope(owner)) as session:
-        run = await session.get(RunRecord, rows.run_id)
-        assert run is not None
-        assert RunState(run.state) is RunState.SUCCEEDED
-    assert ran == [
-        Stage.INTAKE, Stage.TRANSCRIBE, Stage.TRANSCRIBE, Stage.ALIGN,
-        Stage.FINDINGS, Stage.WRITE_UP,
-    ]  # fmt: skip
 
 
 async def test_both_recording_events_queue_one_idempotent_import_task() -> None:

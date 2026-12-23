@@ -30,5 +30,3 @@ export function useEventWhen() {
     time: (date: Date) => format.dateTime(date, { hour: "numeric", minute: "2-digit", timeZone: viewerTimeZone() }),
   };
 }
-
-export type EventWhen = ReturnType<typeof useEventWhen>;

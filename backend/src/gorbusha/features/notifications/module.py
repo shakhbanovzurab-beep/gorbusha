@@ -15,9 +15,7 @@ from gorbusha.features.notifications.application.account_data import (
 from gorbusha.features.notifications.application.call_push import CallPush
 from gorbusha.features.notifications.application.delivery import PushDelivery
 from gorbusha.features.notifications.application.fanout import Fanout
-from gorbusha.features.notifications.application.preferences import (
-    NotificationPreferencesService,
-)
+from gorbusha.features.notifications.application.preferences import NotificationPreferencesService
 from gorbusha.features.notifications.application.queue import PushQueue
 from gorbusha.features.notifications.application.subscriptions import PushSubscriptions
 from gorbusha.features.notifications.channels.http.admin import build_admin_router
@@ -25,11 +23,7 @@ from gorbusha.features.notifications.channels.http.person import PersonParts, bu
 from gorbusha.features.notifications.channels.subscriptions import (
     subscriptions as event_subscriptions,
 )
-from gorbusha.features.notifications.channels.tasks import (
-    DUE_SOURCES,
-    PERIODIC_JOBS,
-    task_handlers,
-)
+from gorbusha.features.notifications.channels.tasks import DUE_SOURCES, PERIODIC_JOBS, task_handlers
 from gorbusha.features.notifications.infrastructure.metrics import NotificationMetrics
 from gorbusha.features.notifications.infrastructure.records import NOTIFICATION_MODELS
 from gorbusha.features.notifications.infrastructure.sealing import PushSealer

@@ -1,6 +1,7 @@
 # 0087 — File-length debt has a migration baseline
 
-- **Status:** accepted by the owner on 2026-12-05.
+- **Status:** superseded by [ADR 0119](0119-dependency-direction-is-enforced-everywhere.md) on 2026-12-23: every recorded file
+  is under its limit and the baseline is gone. Accepted by the owner on 2026-12-05.
 - **Context:** the file-length rule (300 lines in `backend/`, 200 in `frontend/` and `site/`)
   is older than many files that crossed it. The repository job failed on every push because
   of that historical debt, so a real new violation was invisible in the noise.

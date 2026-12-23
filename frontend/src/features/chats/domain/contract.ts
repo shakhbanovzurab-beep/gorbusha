@@ -67,4 +67,3 @@ export type ChatConnectionPatch = { project_id?: string | null; mode?: ChatMode;
 
 export const CONNECTIONS_MAX = 50;
 export const CONNECT_CODE_TTL_MS = 30 * 60_000;
-export const POLL_INTERVAL_MS = 2_000;

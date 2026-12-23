@@ -8,8 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.api_access.application.access import ApiAccess
 from gorbusha.features.api_access.application.playground import Playground
-from gorbusha.features.api_access.channels.http.access import ApiAccess, require_team
+from gorbusha.features.api_access.channels.http.access import require_team
 
 
 class PlaygroundIn(BaseModel):

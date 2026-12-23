@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 
 type Json = dict[str, Any]
 

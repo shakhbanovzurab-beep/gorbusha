@@ -15,7 +15,3 @@ export const meetingNotes: MeetingNote[] = [
   ...romashkaLateNotes,
   ...hubNotes,
 ].map((note) => (sampleMyNotes[note.id] ? { ...note, myNotes: sampleMyNotes[note.id] } : note));
-
-export function findMeetingNote(id: string) {
-  return meetingNotes.find((n) => n.id === id);
-}

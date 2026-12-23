@@ -193,7 +193,7 @@ class NarrowedSqlRunner(SqlRunner):
 async def _written(session: AsyncSession, statement: str) -> tuple[list[str], list[Any]]:
     result = await session.execute(literal(statement))
     if re.search(r"\breturning\b", mask(statement).casefold()):
-        return [str(key) for key in result.keys()], list(result.all())  # noqa: SIM118
+        return list(map(str, result.keys())), list(result.all())
     return ["affected"], [[max(0, getattr(result, "rowcount", 0))]]
 
 
@@ -212,7 +212,7 @@ async def _read(
     before = f"{narrowed}, " if narrowed else ""
     result = await session.execute(
         literal(
-            f"WITH {before}answer_rows AS MATERIALIZED "  # noqa: S608  # nosec B608
+            f"WITH {before}answer_rows AS MATERIALIZED "  # noqa: S608  # nosec B608 — проверен guard
             f"(SELECT * FROM ({statement}) AS q LIMIT {limit}), "
             "answer_size AS (SELECT count(*) AS total, "
             "coalesce(sum(octet_length((answer_rows.*)::text)), 0) AS bytes FROM answer_rows) "
@@ -220,7 +220,7 @@ async def _read(
             f"LEFT JOIN answer_rows ON answer_size.bytes <= {MAX_ANSWER_BYTES}"
         )
     )
-    keys = [str(key) for key in result.keys()][2:]  # noqa: SIM118
+    keys = list(map(str, result.keys()))[2:]
     rows = list(result.all())
     total, size = rows[0][0], rows[0][1]
     if size > MAX_ANSWER_BYTES:

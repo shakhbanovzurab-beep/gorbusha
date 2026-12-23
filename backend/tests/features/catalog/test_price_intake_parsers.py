@@ -8,11 +8,7 @@ import pytest
 from gorbusha.features.catalog.domain.categories import ProductCategory, category_of
 from gorbusha.features.catalog.domain.price_intake.blocks import BlockContext, parse_blocks
 from gorbusha.features.catalog.domain.price_intake.columns import heuristic_plan, parse_table
-from gorbusha.features.catalog.domain.price_intake.enums import (
-    Availability,
-    PriceType,
-    SheetKind,
-)
+from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType, SheetKind
 from gorbusha.features.catalog.domain.price_intake.inline import TextContext, parse_text_sheet
 from gorbusha.features.catalog.domain.price_intake.routing import classify_sheet
 from gorbusha.features.catalog.domain.price_intake.sheets import WorkbookData

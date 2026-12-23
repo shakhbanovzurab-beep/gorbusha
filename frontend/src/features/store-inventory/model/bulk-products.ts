@@ -1,11 +1,6 @@
 import { bulkDeleteProducts, bulkUpdateProducts } from "../api/products-api";
 import type { StoreProduct } from "../domain/product";
 
-export interface BulkProductRef {
-  id?: string;
-  productId?: string;
-}
-
 export interface BulkEditInput {
   retailPriceSet: boolean;
   retailPrice: number | null;

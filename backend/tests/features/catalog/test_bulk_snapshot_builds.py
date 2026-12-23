@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.bulk_market_queries import market_fingerprint
 from gorbusha.features.catalog.application.bulk_queries import supplier_fingerprint
-from gorbusha.features.catalog.infrastructure.records import MarketListing
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.workspaces.infrastructure.organization_records import SupplierProfile
 from tests.features.catalog.test_bulk_snapshot import add_list, seed, snapshots
 from tests.harness.database_access import DatabaseAccess

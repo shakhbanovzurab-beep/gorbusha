@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.shop_bot.application.carts import Carts
-from gorbusha.features.shop_bot.application.catalog import ShopCatalog, ShopProduct
+from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.customers import CustomerFacts, ShopCustomers
 from gorbusha.features.shop_bot.application.expiring import schedule_delete
@@ -22,6 +22,7 @@ from gorbusha.features.shop_bot.application.screens import (
 )
 from gorbusha.features.shop_bot.application.sessions import SessionFacts, ShopSessions
 from gorbusha.features.shop_bot.contracts.bot import BotTarget
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.shop_bot.domain.shop import (
     CartLine,
     cart_total,

@@ -17,14 +17,12 @@ switches the person left on travel with the turn, memory's among them while it i
 import asyncio
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from typing import Final
 from uuid import UUID
 
 import structlog
-from pydantic import BaseModel
 
 from gorbusha.core.idempotency.ledger import EffectKey, EffectScope, account_key, fingerprint_of
 from gorbusha.core.kernel.errors import AppError
@@ -35,13 +33,13 @@ from gorbusha.core.tasks.errors import TaskQueueUnavailableError
 from gorbusha.core.web.rate_limit import RateLimitedError
 from gorbusha.features.agent.application.memory_context import memory_switches
 from gorbusha.features.agent.application.preferences import preferences_of
-from gorbusha.features.agent.application.surface_digest import Subject
 from gorbusha.features.agent.application.turn_commit import (
     TurnMade,
     TurnParts,
     abandon_turn,
     commit_turn,
 )
+from gorbusha.features.agent.application.turn_request import Page, TurnPrint, TurnRequest
 from gorbusha.features.agent.application.turn_route import TurnRoute, leo_route
 from gorbusha.features.agent.application.turn_task import (
     RUN_TURN,
@@ -52,7 +50,7 @@ from gorbusha.features.agent.application.turn_task import (
 from gorbusha.features.agent.domain.determinism import DEFAULT_MAX_TOKENS, seed_of
 from gorbusha.features.agent.domain.operator import OPERATOR_LANGUAGE, is_operator
 from gorbusha.features.agent.domain.preferences import Preferences, Switch, answer_language
-from gorbusha.features.agent.domain.threads import ThreadRuleError, TurnKind, check_question
+from gorbusha.features.agent.domain.threads import ThreadRuleError, check_question
 from gorbusha.features.agent.infrastructure.fleet import Admission
 from gorbusha.features.agent.infrastructure.person_records import AgentSettingsRecord
 from gorbusha.features.agent.infrastructure.thread_records import AgentThreadRecord
@@ -68,48 +66,6 @@ SUPERSEDE_POLL: Final = timedelta(milliseconds=100)
 # Через сколько секунд предлагать повтор, когда заняты ходы человека или воркеры.
 BUSY_RETRY_SECONDS: Final = 5
 log = structlog.stdlib.get_logger(__name__)
-
-
-@dataclass(frozen=True, slots=True)
-class Page:
-    """The cabinet page the person is on and what it shows."""
-
-    path: str | None
-    subject: Subject | None
-
-
-@dataclass(frozen=True, slots=True)
-class Replacement:
-    """A new question, or the thread's last one answered again (regenerate) or rewritten (edit)."""
-
-    kind: TurnKind
-    question_id: UUID | None
-
-
-@dataclass(frozen=True, slots=True)
-class TurnRequest:
-    """What the person sent: the question, the interface's language, whether it supersedes
-    the answer still being written, the page they are on, and the question it answers again."""
-
-    text: str
-    locale: str | None
-    supersede: bool
-    page: Page = field(default_factory=lambda: Page(None, None))
-    again: Replacement = field(default_factory=lambda: Replacement(TurnKind.NEW, None))
-    # Готовые загрузки `leo_attachment` нового вопроса.
-    attachments: tuple[UUID, ...] = ()
-    # Человек попросил подумать дольше: модель ответа рассуждает в полную силу.
-    think_longer: bool = False
-
-
-class TurnPrint(BaseModel):
-    """What a turn asked: the same key with another question is a reused key."""
-
-    thread_id: UUID
-    question: str
-    kind: TurnKind
-    question_id: UUID | None
-    attachments: list[UUID] = []
 
 
 def unavailable() -> AppError:

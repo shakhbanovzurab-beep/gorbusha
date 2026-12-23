@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from sqlalchemy import Row, Select, Table, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.access.accounts import AccountKind
 from gorbusha.core.ai.spend.reports import SpendReports, UserSpend
 from gorbusha.core.db.search import fields_condition
 from gorbusha.core.db.transactions import Transactions
@@ -26,13 +27,13 @@ from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
 from gorbusha.core.pagination.page import Page, PageRequest, page_of
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.identity.contracts.person_accounts import PERSON_ACCOUNTS, AccountBrief
 from gorbusha.features.identity.domain.accounts import AccountState
 from gorbusha.features.identity.domain.directory import NOT_ACCOUNTS, email_hmac
 from gorbusha.features.identity.domain.emails import InvalidEmailError, normalize_email
 from gorbusha.features.identity.infrastructure.directory import Directory
 from gorbusha.features.identity.infrastructure.records import User
 from gorbusha.features.identity.infrastructure.session_records import LoginEvent, RefreshSession
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountBrief, AccountKind
 
 CARD_ROWS: Final = 20
 USERS: Final = cast("Table", User.__table__)
@@ -154,7 +155,7 @@ class AdminUsers:
 
     async def _primary_in(self, session: AsyncSession, user_id: UUID) -> AccountBrief | None:
         """The person's primary account read in an already scoped session."""
-        found = await self._ports.get(ACCOUNT_READER).accounts_of(session, [user_id])
+        found = await self._ports.get(PERSON_ACCOUNTS).accounts_of(session, [user_id])
         return _primary(found.get(user_id, ()))
 
     async def _enriched(self, summary: UserSummary) -> UserSummary:

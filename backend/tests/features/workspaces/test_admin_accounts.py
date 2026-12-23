@@ -7,13 +7,13 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from gorbusha.core.access.accounts import AccountKind, AccountStatus, JobTitle
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ADMIN_GATE
 from gorbusha.features.workspaces.application.admin_accounts import AdminAccounts
 from gorbusha.features.workspaces.channels.http.admin_accounts import build_admin_accounts_router
-from gorbusha.features.workspaces.domain.accounts import AccountKind, AccountStatus, JobTitle
 from gorbusha.features.workspaces.infrastructure.audit_log import WorkspaceAuditLog
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,

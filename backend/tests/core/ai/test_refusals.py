@@ -8,10 +8,10 @@ import pytest
 from structlog.testing import capture_logs
 
 from gorbusha.core.ai.adapters.openrouter import OpenRouter
-from gorbusha.core.ai.adapters.refusals import refusal_facts
 from gorbusha.core.ai.calls import ModelRef, Provider
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, ReasoningEffort, Role, TextPart
+from gorbusha.core.ai.transport.refusals import refusal_facts
 from tests.doubles.openrouter import ScriptedOpenRouter, chat_answer, stream_answer, usage
 
 MODEL = ModelRef(Provider.OPENROUTER, "google/gemini-3.8-flash")

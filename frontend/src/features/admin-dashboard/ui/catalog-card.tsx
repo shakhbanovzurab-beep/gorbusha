@@ -1,5 +1,5 @@
 import { Card } from "@/components/ui/card";
-import { CATEGORY_LABELS } from "@/features/products/ui/format";
+import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
 import { compactMoney, integer } from "@/features/store-portal/domain/format";
 
 import type { EcosystemReport } from "../model/ecosystem-types";

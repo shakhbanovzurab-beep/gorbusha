@@ -124,7 +124,7 @@ class ChannelHub:
         finally:
             if pubsub is not None:
                 with contextlib.suppress(*REDIS_FAILURES):
-                    await pubsub.aclose()  # type: ignore[no-untyped-call]
+                    await pubsub.aclose()
 
     async def _sync(self, pubsub: PubSub, subscribed: set[str]) -> set[str]:
         desired = set(self._listeners)

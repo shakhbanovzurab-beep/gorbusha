@@ -7,11 +7,7 @@ from gorbusha.features.agent.application.eval_observe import answer_of, preamble
 from gorbusha.features.agent.application.eval_runner import EvalRunner
 from gorbusha.features.agent.application.eval_suites import scripted_trajectory
 from gorbusha.features.agent.domain.eval_cases import EvalCall, EvalExpectation, EvalRound
-from gorbusha.features.agent.domain.eval_checks import (
-    Observed,
-    ToolRun,
-    preamble_problems,
-)
+from gorbusha.features.agent.domain.eval_checks import Observed, ToolRun, preamble_problems
 from gorbusha.features.agent.domain.stream import EventKind, StreamEvent
 from gorbusha.features.agent.infrastructure.eval_files import load_scenarios
 

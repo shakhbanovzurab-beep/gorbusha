@@ -5,7 +5,7 @@ from uuid import UUID
 import pytest
 
 from tests.features.billing.entitlement_bench import EntitlementBench
-from tests.features.billing.test_registration_payments import (
+from tests.features.billing.registration_bench import (
     ACCOUNT,
     USER,
     bench_of,

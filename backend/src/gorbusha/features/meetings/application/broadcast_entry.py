@@ -30,7 +30,6 @@ from gorbusha.features.meetings.application.joining import (
     JoinDesk,
     JoinRefusedError,
 )
-from gorbusha.features.meetings.application.video_server import PassRequest, RoomSpec, VideoServer
 from gorbusha.features.meetings.domain.broadcasts import (
     ON_STAGE,
     SPEAKERS_MAX,
@@ -44,6 +43,7 @@ from gorbusha.features.meetings.domain.broadcasts import (
 )
 from gorbusha.features.meetings.domain.joining import JoinRefusal
 from gorbusha.features.meetings.domain.principals import Principal, new_identity, principal_of
+from gorbusha.features.meetings.domain.video_server import PassRequest, RoomSpec, VideoServer
 from gorbusha.features.meetings.domain.wire import RoomMarks, room_metadata
 from gorbusha.features.meetings.infrastructure.broadcast_queues import BroadcastQueues, KnockState
 from gorbusha.features.meetings.infrastructure.room_passes import PassHolder, RoomPasses

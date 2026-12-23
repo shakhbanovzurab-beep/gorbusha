@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { countryName } from "@/features/prices/domain/places";
-import { countryFlag, money } from "@/features/products/ui/format";
+import { countryFlag, money } from "@/features/products/model/format";
 import { integer } from "@/features/store-portal/domain/format";
 
 import { type Overlap, type OverlapSort, overlapsOf, visibleOverlaps } from "../model/overlaps";

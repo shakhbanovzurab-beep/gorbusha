@@ -9,9 +9,9 @@ from sqlalchemy import insert
 
 from gorbusha.core.ai.costs.billing import BillingMarks
 from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.costs.metrics import AiMetrics
 from gorbusha.core.ai.costs.settlement import CostSettlements
 from gorbusha.core.ai.costs.writer import CostWriter
-from gorbusha.core.ai.metrics import AiMetrics
 from gorbusha.core.idempotency.batch import EffectBatch
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics

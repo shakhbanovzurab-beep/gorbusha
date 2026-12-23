@@ -7,12 +7,9 @@ the model reads leaves the quarantine; one it cannot read keeps its reason.
 
 from dataclasses import dataclass
 
-from gorbusha.features.catalog.application.price_intake.contracts import (
-    SupplierContext,
-    TextExtractor,
-)
 from gorbusha.features.catalog.domain.price_intake.headers import ColumnPlan
 from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow, QuarantineEntry
+from gorbusha.features.catalog.domain.price_intake.ports import SupplierContext, TextExtractor
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, text_of
 
 type Parsed = tuple[tuple[CanonicalRow, ...], tuple[QuarantineEntry, ...]]

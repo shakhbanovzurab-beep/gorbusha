@@ -11,17 +11,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role
-from gorbusha.features.agent.application.run_context import text_message
-from gorbusha.features.agent.application.thinking import (
-    THINK_LONGER_NOTE,
-    answer_tokens,
-    shaped,
-)
-from gorbusha.features.agent.domain.budgets import (
-    DEEP_SOFT_ROUNDS,
-    SOFT_ROUNDS,
-    round_policy,
-)
+from gorbusha.features.agent.application.plain_messages import text_message
+from gorbusha.features.agent.application.thinking import THINK_LONGER_NOTE, answer_tokens, shaped
+from gorbusha.features.agent.domain.budgets import DEEP_SOFT_ROUNDS, SOFT_ROUNDS, round_policy
 
 REQUEST = ChatRequest(
     messages=(text_message(Role.USER, "Plan my purchase"),), max_output_tokens=4_096

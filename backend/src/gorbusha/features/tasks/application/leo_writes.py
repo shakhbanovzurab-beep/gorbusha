@@ -31,8 +31,9 @@ from gorbusha.features.tasks.application.placements import (
     place,
 )
 from gorbusha.features.tasks.application.scoping import raise_revisions, rule_failure
+from gorbusha.features.tasks.application.task_drafts import NewTask, checked_draft
 from gorbusha.features.tasks.application.task_edits import Edit, TaskEdits
-from gorbusha.features.tasks.application.task_writes import NewTask, TaskWrites, checked_draft
+from gorbusha.features.tasks.application.task_writes import TaskWrites
 from gorbusha.features.tasks.domain.boards import BOARD_OPEN_CARDS_MAX
 from gorbusha.features.tasks.domain.changes import UNSET, TaskChange
 from gorbusha.features.tasks.domain.chat_source import ChatOrigin

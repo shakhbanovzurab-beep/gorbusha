@@ -8,12 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from gorbusha.features.catalog.domain.matching import (
-    compare,
-    edit_distance,
-    identity,
-    same_product,
-)
+from gorbusha.features.catalog.domain.matching import compare, edit_distance, identity, same_product
 
 
 def matched(left: str, right: str, brand: str | None = None) -> bool:

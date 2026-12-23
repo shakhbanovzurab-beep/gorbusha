@@ -9,11 +9,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.results import ToolErrorCode
-from gorbusha.features.inventory.application.category_tree import (
-    CategoryNode,
-    key_of,
-    subtree_ids,
-)
+from gorbusha.features.inventory.application.category_tree import CategoryNode, key_of, subtree_ids
 from gorbusha.features.inventory.infrastructure.records import StoreProduct, StoreProductCategory
 
 

@@ -7,18 +7,10 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from gorbusha.features.analytics.application.projection_lists import (
-    average as _average,
-)
-from gorbusha.features.analytics.application.projection_lists import (
-    categories as _categories,
-)
-from gorbusha.features.analytics.application.projection_lists import (
-    products as _products,
-)
-from gorbusha.features.analytics.application.projection_lists import (
-    top as _top,
-)
+from gorbusha.features.analytics.application.projection_lists import average as _average
+from gorbusha.features.analytics.application.projection_lists import categories as _categories
+from gorbusha.features.analytics.application.projection_lists import products as _products
+from gorbusha.features.analytics.application.projection_lists import top as _top
 from gorbusha.features.analytics.infrastructure.records import (
     AccountDaily,
     CatalogHealth,

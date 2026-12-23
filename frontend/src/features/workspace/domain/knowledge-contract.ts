@@ -43,8 +43,6 @@ export type KnowledgeItem = {
 
 export type KnowledgeResponse = { items: KnowledgeItem[] };
 
-export type KnowledgeUpdate = { access?: KnowledgeAccess; project_id?: string | null };
-
 export type ShareFileRequest = {
   file_id: string;
   name: string;

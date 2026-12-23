@@ -23,12 +23,7 @@ from enum import StrEnum
 from typing import Final
 from uuid import UUID
 
-from gorbusha.features.memory.domain.facts import (
-    SPOKEN_SOURCES,
-    Fact,
-    FactKind,
-    MemorySource,
-)
+from gorbusha.features.memory.domain.facts import SPOKEN_SOURCES, Fact, FactKind, MemorySource
 from gorbusha.features.memory.domain.lifetimes import leaves_trace, refusal_remembered
 
 # Ближе этого два разных факта не подходят ни на одном из 16 языков (замер, план §1.4).

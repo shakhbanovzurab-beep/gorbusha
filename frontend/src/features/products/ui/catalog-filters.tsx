@@ -9,7 +9,7 @@ import type { CatalogFilters, StockFilter } from "@/features/prices/domain/catal
 import type { ProductCategory } from "@/features/prices/domain/categories";
 import { usePricesStore } from "@/features/prices/model/prices-store";
 
-import { CATEGORY_LABELS } from "./format";
+import { CATEGORY_LABELS } from "../model/category-labels";
 
 interface CatalogFiltersPanelProps {
   filters: CatalogFilters;

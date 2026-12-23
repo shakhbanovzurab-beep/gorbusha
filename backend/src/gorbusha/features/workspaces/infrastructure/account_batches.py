@@ -6,8 +6,8 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.access.accounts import AccountKind, AccountStatus
 from gorbusha.features.workspaces.contracts import PublicAccount
-from gorbusha.features.workspaces.domain.accounts import AccountKind, AccountStatus
 
 
 async def public_account_by_id(session: AsyncSession, org_id: UUID) -> PublicAccount | None:

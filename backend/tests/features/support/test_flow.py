@@ -21,11 +21,8 @@ from gorbusha.features.support.application.facts import (
     TicketUpdate,
 )
 from gorbusha.features.support.application.notify import SupportNotifier
-from gorbusha.features.support.application.operator import (
-    OperatorMessage,
-    OperatorQuery,
-    OperatorTickets,
-)
+from gorbusha.features.support.application.operator import OperatorMessage, OperatorTickets
+from gorbusha.features.support.application.operator_query import OperatorQuery
 from gorbusha.features.support.application.tickets import Tickets
 from gorbusha.features.support.contracts import SUPPORT_EVENTS
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
@@ -94,7 +91,7 @@ def ports() -> PortDirectory:
 def services(db: DatabaseAccess) -> tuple[Tickets, OperatorTickets, MemoryObjects, MailSink]:
     objects = MemoryObjects()
     mail = MailSink()
-    notifier = SupportNotifier(mail, ports())  # type: ignore[arg-type]
+    notifier = SupportNotifier(mail, ports())  # type: ignore[arg-type]  # почта-дублёр
     outbox = EventOutbox(EventTypes(SUPPORT_EVENTS))
     storage = cast("ObjectStorage", objects)
     return (

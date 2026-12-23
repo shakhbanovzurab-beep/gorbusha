@@ -152,15 +152,6 @@ export async function cancelOrder(orderId: string): Promise<OrderOut> {
   );
 }
 
-export async function deleteOrder(orderId: string): Promise<void> {
-  await dataOf(
-    apiClient.DELETE("/v1/orders/{order_id}", {
-      headers: STORE,
-      params: { path: { order_id: orderId } },
-    }),
-  );
-}
-
 export async function deleteOrders(ids: string[]): Promise<{ deleted: number }> {
   return dataOf(apiClient.POST("/v1/orders/bulk/delete", { headers: STORE, body: { ids } }));
 }

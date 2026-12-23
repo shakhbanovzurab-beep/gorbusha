@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu-items";
 
-import type { SavedView } from "../model/views-store";
+import type { SavedView } from "../model/views-api";
 
 /** Saved catalogue views: pick one, save the current filters or delete a custom one. */
 export function CatalogViewsMenu({

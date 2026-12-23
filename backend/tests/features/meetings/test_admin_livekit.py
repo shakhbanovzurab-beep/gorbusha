@@ -32,13 +32,6 @@ from gorbusha.features.meetings.application.admin_actions import AdminRoomAction
 from gorbusha.features.meetings.application.admin_views import ServerFacts
 from gorbusha.features.meetings.application.admin_watch import LiveKitWatch
 from gorbusha.features.meetings.application.calls import Calls
-from gorbusha.features.meetings.application.sfu_metrics import LoadNow, LoadSample, NodeLoad
-from gorbusha.features.meetings.application.video_server import (
-    EgressReport,
-    SfuParticipant,
-    SfuTrack,
-    TrackKind,
-)
 from gorbusha.features.meetings.channels.http.admin_livekit import build_admin_livekit_router
 from gorbusha.features.meetings.contracts.events import (
     CallEnded,
@@ -46,11 +39,19 @@ from gorbusha.features.meetings.contracts.events import (
     RecordingEnded,
     RecordingReady,
 )
+from gorbusha.features.meetings.domain.sfu_metrics import LoadNow, LoadSample, NodeLoad
+from gorbusha.features.meetings.domain.video_server import (
+    EgressReport,
+    SfuParticipant,
+    SfuTrack,
+    TrackKind,
+)
 from gorbusha.features.meetings.infrastructure.room_passes import RoomPasses
 from gorbusha.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.catalogue_bench import ADMIN_SESSION, BenchGate
-from tests.features.meetings.room_bench import NOW, RoomsBench
+from tests.features.meetings.room_bench import RoomsBench
+from tests.features.meetings.sfu_double import NOW
 from tests.features.meetings.test_removals import code_of, open_room
 from tests.harness.connections import fetch_rows
 from tests.harness.run_slot import RunSlot

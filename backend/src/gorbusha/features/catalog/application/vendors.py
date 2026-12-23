@@ -1,15 +1,13 @@
 """Vendors of a supplier's catalogue (G1.2)."""
 
-from dataclasses import dataclass
-from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import ScalarSelect, delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -18,32 +16,18 @@ from gorbusha.features.catalog.application.listing_rebuild import (
     lock_catalogue,
     recompute_listings,
 )
+from gorbusha.features.catalog.application.vendor_reads import VendorFacts, vendor_facts
 from gorbusha.features.catalog.domain.products import normalized_name
-from gorbusha.features.catalog.infrastructure.records import (
-    MarkupRule,
-    PriceList,
-    ProductOffer,
-    Vendor,
-)
-
-
-@dataclass(frozen=True, slots=True)
-class VendorFacts:
-    """A vendor with the weight it carries in the catalogue."""
-
-    id: UUID
-    name: str
-    price_lists: int
-    products: int
-    offers: int
-    last_uploaded_at: datetime | None
+from gorbusha.features.catalog.infrastructure.market_records import MarkupRule
+from gorbusha.features.catalog.infrastructure.records import PriceList, ProductOffer, Vendor
 
 
 class Vendors:
-    """Creates, lists, renames and deletes the account's upstream vendors."""
+    """Creates, renames and deletes the account's upstream vendors."""
 
-    def __init__(self, transactions: Transactions) -> None:
+    def __init__(self, transactions: Transactions, outbox: EventOutbox) -> None:
         self._transactions = transactions
+        self._outbox = outbox
 
     async def create(self, org_id: UUID, name: str) -> VendorFacts:
         """A vendor unique by normalized name inside the account."""
@@ -70,14 +54,13 @@ class Vendors:
                 vendor.name = clean
                 vendor.normalized_name = normalized_name(clean)
                 await session.flush()
-                facts = await _facts(session, org_id, vendor)
+                facts = await vendor_facts(session, org_id, vendor)
         except IntegrityError as error:
             raise AppError("vendor_exists", HTTPStatus.CONFLICT) from error
         return facts
 
     async def delete(self, org_id: UUID, vendor_id: UUID) -> None:
         """Remove a vendor with its price lists, offers and listings; shared products stay."""
-        now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             await lock_catalogue(session, org_id)
             vendor = await session.get(Vendor, vendor_id, with_for_update=True)
@@ -104,75 +87,10 @@ class Vendors:
                 )
             )
             await drop_orphan_products(session, org_id, product_ids)
-            await recompute_listings(session, org_id, product_ids, now)
+            await recompute_listings(session, org_id, product_ids, self._outbox)
             await session.execute(
                 delete(Vendor).where(Vendor.id == vendor_id, Vendor.org_id == org_id)
             )
-
-    async def list(self, org_id: UUID) -> tuple[VendorFacts, ...]:
-        """The account's vendors, by name, with their price lists and offers."""
-        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
-            rows = await session.execute(
-                select(
-                    Vendor,
-                    _price_lists_count(org_id),
-                    _products_count(org_id),
-                    _offers_count(org_id),
-                    _last_upload(org_id),
-                )
-                .where(Vendor.org_id == org_id)
-                .order_by(Vendor.name)
-            )
-            return tuple(
-                VendorFacts(vendor.id, vendor.name, lists, products, offers, uploaded)
-                for vendor, lists, products, offers, uploaded in rows
-            )
-
-
-async def _facts(session: AsyncSession, org_id: UUID, vendor: Vendor) -> VendorFacts:
-    lists, products, offers, uploaded = (
-        await session.execute(
-            select(
-                _price_lists_count(org_id),
-                _products_count(org_id),
-                _offers_count(org_id),
-                _last_upload(org_id),
-            ).where(Vendor.id == vendor.id)
-        )
-    ).one()
-    return VendorFacts(vendor.id, vendor.name, lists, products, offers, uploaded)
-
-
-def _price_lists_count(org_id: UUID) -> ScalarSelect[int]:
-    return (
-        select(func.count(PriceList.id))
-        .where(PriceList.vendor_id == Vendor.id, PriceList.org_id == org_id)
-        .scalar_subquery()
-    )
-
-
-def _products_count(org_id: UUID) -> ScalarSelect[int]:
-    return (
-        select(func.count(func.distinct(ProductOffer.product_id)))
-        .where(ProductOffer.vendor_id == Vendor.id, ProductOffer.org_id == org_id)
-        .scalar_subquery()
-    )
-
-
-def _offers_count(org_id: UUID) -> ScalarSelect[int]:
-    return (
-        select(func.count(ProductOffer.id))
-        .where(ProductOffer.vendor_id == Vendor.id, ProductOffer.org_id == org_id)
-        .scalar_subquery()
-    )
-
-
-def _last_upload(org_id: UUID) -> ScalarSelect[datetime]:
-    return (
-        select(func.max(PriceList.uploaded_at))
-        .where(PriceList.vendor_id == Vendor.id, PriceList.org_id == org_id)
-        .scalar_subquery()
-    )
 
 
 def _clean_name(name: str) -> str:
@@ -180,13 +98,3 @@ def _clean_name(name: str) -> str:
     if not 1 <= len(clean) <= 120:
         raise AppError("vendor_name_invalid", HTTPStatus.UNPROCESSABLE_ENTITY)
     return clean
-
-
-async def vendor_name(session: AsyncSession, org_id: UUID, vendor_id: UUID) -> str:
-    """The vendor's name, or 404 when it does not belong to the account."""
-    name = await session.scalar(
-        select(Vendor.name).where(Vendor.id == vendor_id, Vendor.org_id == org_id)
-    )
-    if name is None:
-        raise AppError("vendor_not_found", HTTPStatus.NOT_FOUND)
-    return name

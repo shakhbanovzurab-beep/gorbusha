@@ -1,4 +1,4 @@
-"""Uploading and reading a supplier's price lists (G1.2)."""
+"""Uploading, replacing and removing a supplier's price lists (G1.2)."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy import delete, select, update
 
 from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -18,18 +19,18 @@ from gorbusha.features.catalog.application.listing_rebuild import (
     lock_catalogue,
     recompute_listings,
 )
+from gorbusha.features.catalog.application.price_list_reads import PriceListFacts, price_list_facts
 from gorbusha.features.catalog.application.tasks import (
     PARSE_PRICE_LIST,
     ParsePriceListPayload,
     ParseTaskSender,
 )
-from gorbusha.features.catalog.application.vendors import vendor_name
+from gorbusha.features.catalog.application.vendor_reads import vendor_name
 from gorbusha.features.catalog.domain.imports import PriceListKind
 from gorbusha.features.catalog.infrastructure.records import (
     PriceList,
     PriceListImport,
     ProductOffer,
-    Vendor,
 )
 from gorbusha.features.files.contracts import UPLOADS, UploadPurpose
 
@@ -44,52 +45,20 @@ class PriceListDraft:
     comment: str = ""
 
 
-@dataclass(frozen=True, slots=True)
-class ImportFacts:
-    """One parse run of a price list."""
-
-    status: str
-    stats: dict[str, object]
-    errors: list[dict[str, object]]
-    started_at: datetime
-    finished_at: datetime | None
-
-
-@dataclass(frozen=True, slots=True)
-class PriceListFacts:
-    """A price list as the supplier's screen lists it."""
-
-    id: UUID
-    vendor_id: UUID
-    vendor_name: str
-    kind: str
-    file_name: str
-    file_size: int
-    comment: str
-    status: str
-    items_count: int
-    error_code: str | None
-    uploaded_at: datetime
-    processed_at: datetime | None
-
-
-@dataclass(frozen=True, slots=True)
-class PriceListDetail:
-    """The list and its recent parse runs."""
-
-    price_list: PriceListFacts
-    imports: tuple[ImportFacts, ...]
-
-
 class PriceLists:
-    """Creates, replaces, lists and deletes the account's price lists."""
+    """Creates, replaces, reassigns and deletes the account's price lists."""
 
     def __init__(
-        self, transactions: Transactions, ports: PortDirectory, tasks: ParseTaskSender
+        self,
+        transactions: Transactions,
+        ports: PortDirectory,
+        tasks: ParseTaskSender,
+        outbox: EventOutbox,
     ) -> None:
         self._transactions = transactions
         self._ports = ports
         self._tasks = tasks
+        self._outbox = outbox
 
     async def create(self, org_id: UUID, user_id: UUID, draft: PriceListDraft) -> PriceListFacts:
         """Claim the upload and queue its parse; the list waits in `processing`."""
@@ -119,7 +88,7 @@ class PriceLists:
                     id=new_id(), org_id=org_id, price_list_id=price_id, status="processing"
                 )
             )
-            facts = _facts(record, name)
+            facts = price_list_facts(record, name)
         await self._enqueue(org_id, user_id, price_id, claimed.object_key)
         return facts
 
@@ -154,7 +123,7 @@ class PriceLists:
                     status="processing",
                 )
             )
-            facts = _facts(record, name)
+            facts = price_list_facts(record, name)
         await self._enqueue(org_id, user_id, price_list_id, claimed.object_key)
         return facts
 
@@ -166,7 +135,6 @@ class PriceLists:
         vendor_id: UUID,
     ) -> PriceListFacts:
         """Move the list and its offers to another vendor; a running import is refused."""
-        now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(user_id, org_id)) as session:
             await lock_catalogue(session, org_id)
             record = await session.get(PriceList, price_list_id, with_for_update=True)
@@ -193,8 +161,8 @@ class PriceLists:
                     )
                     .values(vendor_id=vendor_id)
                 )
-                await recompute_listings(session, org_id, product_ids, now)
-            return _facts(record, name)
+                await recompute_listings(session, org_id, product_ids, self._outbox)
+            return price_list_facts(record, name)
 
     async def refresh(self, org_id: UUID, user_id: UUID, price_list_id: UUID) -> PriceListFacts:
         """Parse the stored file again; the current offers stay until the new run succeeds."""
@@ -217,74 +185,13 @@ class PriceLists:
                     status="processing",
                 )
             )
-            facts = _facts(record, name)
+            facts = price_list_facts(record, name)
             file_key = record.file_key
         await self._enqueue(org_id, user_id, price_list_id, file_key)
         return facts
 
-    async def list(
-        self,
-        org_id: UUID,
-        *,
-        kind: str | None = None,
-        vendor_id: UUID | None = None,
-        status: str | None = None,
-    ) -> tuple[PriceListFacts, ...]:
-        """The account's price lists, newest first, with optional filters."""
-        query = (
-            select(PriceList, Vendor.name)
-            .join(Vendor, Vendor.id == PriceList.vendor_id)
-            .where(PriceList.org_id == org_id)
-            .order_by(PriceList.uploaded_at.desc())
-        )
-        if kind is not None:
-            query = query.where(PriceList.kind == kind)
-        if vendor_id is not None:
-            query = query.where(PriceList.vendor_id == vendor_id)
-        if status is not None:
-            query = query.where(PriceList.status == status)
-        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
-            rows = await session.execute(query)
-            return tuple(_facts(record, name) for record, name in rows)
-
-    async def detail(self, org_id: UUID, price_list_id: UUID) -> PriceListDetail:
-        """The list and its five latest parse runs."""
-        async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
-            row = (
-                await session.execute(
-                    select(PriceList, Vendor.name)
-                    .join(Vendor, Vendor.id == PriceList.vendor_id)
-                    .where(PriceList.id == price_list_id, PriceList.org_id == org_id)
-                )
-            ).one_or_none()
-            if row is None:
-                raise AppError("price_list_not_found", HTTPStatus.NOT_FOUND)
-            imports = await session.scalars(
-                select(PriceListImport)
-                .where(
-                    PriceListImport.org_id == org_id,
-                    PriceListImport.price_list_id == price_list_id,
-                )
-                .order_by(PriceListImport.started_at.desc())
-                .limit(5)
-            )
-            return PriceListDetail(
-                _facts(row[0], row[1]),
-                tuple(
-                    ImportFacts(
-                        item.status,
-                        dict(item.stats),
-                        list(item.errors),
-                        item.started_at,
-                        item.finished_at,
-                    )
-                    for item in imports
-                ),
-            )
-
     async def delete(self, org_id: UUID, price_list_id: UUID) -> None:
         """Remove the list, its offers and listings; products left without offers go too."""
-        now = datetime.now(UTC)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             await lock_catalogue(session, org_id)
             record = await session.get(PriceList, price_list_id, with_for_update=True)
@@ -302,7 +209,7 @@ class PriceLists:
                 delete(PriceList).where(PriceList.id == price_list_id, PriceList.org_id == org_id)
             )
             await drop_orphan_products(session, org_id, product_ids)
-            await recompute_listings(session, org_id, product_ids, now)
+            await recompute_listings(session, org_id, product_ids, self._outbox)
 
     async def _enqueue(
         self,
@@ -345,20 +252,3 @@ class PriceLists:
             if current is not None:
                 current.status = "failed"
                 current.finished_at = now
-
-
-def _facts(record: PriceList, name: str) -> PriceListFacts:
-    return PriceListFacts(
-        id=record.id,
-        vendor_id=record.vendor_id,
-        vendor_name=name,
-        kind=record.kind,
-        file_name=record.file_name,
-        file_size=record.file_size,
-        comment=record.comment,
-        status=record.status,
-        items_count=record.items_count,
-        error_code=record.error_code,
-        uploaded_at=record.uploaded_at,
-        processed_at=record.processed_at,
-    )

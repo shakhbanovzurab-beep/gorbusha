@@ -60,11 +60,7 @@ from gorbusha.features.agent.infrastructure.proxy_metrics import (
     ProxyOutcome,
     ProxyRoute,
 )
-from gorbusha.features.identity.contracts import (
-    ACCOUNT_PROFILE_READER,
-    CONSENT_READER,
-    Principal,
-)
+from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, CONSENT_READER, Principal
 from gorbusha.features.studio.contracts import ModelRole, PromptRole, ResolvedRoute
 
 PROXY_LIMIT: Final = RateLimit("agent.proxy", 30, timedelta(minutes=1), 10)

@@ -36,8 +36,6 @@ export const MEMBER_ROLES = ["owner", "admin", "member"] as const;
 export type MemberRole = (typeof MEMBER_ROLES)[number];
 /** The roles an invitation or a role change can give: ownership is never handed out that way. */
 export type AssignableRole = Exclude<MemberRole, "owner">;
-export const ASSIGNABLE_ROLES: readonly AssignableRole[] = ["admin", "member"];
-
 export type WorkspaceSummary = WorkspaceRef & {
   role: MemberRole;
   member_count: number;
@@ -153,20 +151,7 @@ export const WORKSPACE_NAME_MAX = 60;
 export const SEATS_MIN = 2;
 export const SEATS_MAX = 100;
 
-export type CreateWorkspaceRequest = { name: string; seats: number };
-
-/** Sending `sharing`, even unchanged, confirms the sharing rules. */
-export type UpdateWorkspaceRequest = {
-  name?: string;
-  join_domain?: string | null;
-  sharing?: Partial<SharingPolicy>;
-};
-
 export const INVITES_PER_REQUEST = 20;
-
-export type InviteRequest = { emails: string[]; role: AssignableRole; team_ids: string[] };
-
-export type UpdateMemberRequest = { role?: AssignableRole; team_ids?: string[] };
 
 export const TEAM_NAME_MAX = 40;
 export const TEAM_DESCRIPTION_MAX = 140;
@@ -180,12 +165,3 @@ export type TeamInput = {
 };
 
 export const PROJECT_NAME_MAX = 60;
-
-export type ProjectInput = {
-  name: string;
-  description: string;
-  status: ProjectStatus;
-  lead_id: string | null;
-  team_id: string | null;
-  target_date: string | null;
-};

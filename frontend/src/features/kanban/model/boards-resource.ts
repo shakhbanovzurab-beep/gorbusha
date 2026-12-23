@@ -59,8 +59,3 @@ export function adjustTaskCount(id: string, by: number) {
     items: data.items.map((b) => (b.id === id ? { ...b, task_count: Math.max(0, b.task_count + by) } : b)),
   }));
 }
-
-/** Доски Jira, которые видит подключение; перечитываются при каждом открытии выбора. */
-export const jiraBoardsResource = createPollingResource(boardsApi.jiraAvailable);
-
-export const useJiraBoards = () => usePollingResource(jiraBoardsResource);

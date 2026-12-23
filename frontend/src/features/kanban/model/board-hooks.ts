@@ -27,7 +27,6 @@ export function useBoardSelector<T>(select: (snapshot: BoardSnapshot) => T): T {
 
 const NO_CARDS: string[] = [];
 
-export const useSummary = () => useBoardSelector((s) => s.summary);
 export const useColumnOrder = () => useBoardSelector((s) => s.columnOrder);
 export const useColumn = (id: string) => useBoardSelector((s) => s.columns[id]);
 export const useCardIds = (columnId: string) => useBoardSelector((s) => s.cardIds[columnId] ?? NO_CARDS);

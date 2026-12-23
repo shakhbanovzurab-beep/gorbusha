@@ -2,42 +2,26 @@
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-import pytest_asyncio
 from redis.asyncio import Redis
 
-from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.api_access.application.telegram import (
-    Telegram,
-    TelegramDraft,
-    TelegramParts,
-)
+from gorbusha.features.api_access.application.telegram import Telegram, TelegramDraft
 from gorbusha.features.api_access.application.telegram_commands import TelegramCommands
 from gorbusha.features.api_access.application.telegram_inbox import polling_offset
+from gorbusha.features.api_access.application.telegram_sender import TelegramParts
 from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
-from gorbusha.features.shop_bot.contracts.bot import (
-    SHOP_BOT,
-    BotCommand,
-    BotSender,
-    BotUpdate,
-)
+from gorbusha.features.shop_bot.contracts.bot import SHOP_BOT, BotCommand, BotSender, BotUpdate
 from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from tests.features.api_access.test_telegram import TOKEN, Bot, access, box, inbox
 from tests.features.catalog.test_market import row, seed_supplier
-from tests.harness.database_access import (
-    DatabaseAccess,
-    ProcessShape,
-    open_database_access,
-    slot_url,
-)
+from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
 
@@ -176,15 +160,6 @@ async def test_a_broken_update_is_skipped_and_one_the_database_refused_comes_aga
     await service.handle_webhook(account, secret, message(2, "повторится"))
 
     assert shop.texts == ["повторится"]
-
-
-@pytest_asyncio.fixture
-async def workers(run_slot: RunSlot) -> AsyncIterator[DatabaseAccess]:
-    """A worker's database access: only its role reads the bots of every account."""
-    shape = ProcessShape(role=ProcessRole.WORKERS)
-    async with open_database_access(slot_url(run_slot), shape) as found:
-        await found.gate.verify_at_start()
-        yield found
 
 
 async def test_one_broken_bot_does_not_stop_the_polling_of_the_others(

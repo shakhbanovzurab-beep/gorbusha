@@ -47,6 +47,30 @@ class RecordingObject:
 
 
 @dataclass(frozen=True, slots=True)
+class ImportSource:
+    """What an import is made from: a file, a call's channels, or both.
+
+    A room recorded for notes has no file of its own: `recording_id` then names the row the
+    channels belong to, so a repeat answers the same run.
+    """
+
+    recording: RecordingObject | None = None
+    channels: Sequence[ChannelAudio] = ()
+    recording_id: UUID | None = None
+    keep_audio: bool = False
+
+    @property
+    def object_id(self) -> UUID:
+        """What the import is unique by: the recording's row, else its file."""
+        if self.recording_id is not None:
+            return self.recording_id
+        if self.recording is None:
+            message = "импорту нужна запись или её файл"
+            raise ValueError(message)
+        return self.recording.object_id
+
+
+@dataclass(frozen=True, slots=True)
 class ImportRows:
     """The meeting and the run an import made, and whether this call made them."""
 
@@ -70,51 +94,18 @@ async def existing_import(
     return None if found is None else ImportRows(found[0], found[1], created=False)
 
 
-async def open_import(  # noqa: PLR0913
-    session: AsyncSession,
-    user_id: UUID,
-    recording: RecordingObject | None,
-    now: datetime,
-    *,
-    keep_audio: bool = False,
-    channels: Sequence[ChannelAudio] = (),
-    recording_id: UUID | None = None,
+async def open_import(
+    session: AsyncSession, user_id: UUID, source: ImportSource, now: datetime
 ) -> ImportRows:
-    """The meeting and run of the recording, made once; `MeetingsNotKeptError` otherwise.
-
-    A room recorded for notes has no file of its own: `recording` is none and `recording_id`
-    names the row the channels belong to, so a repeat answers the same run.
-    """
+    """The meeting and run of the recording, made once; `MeetingsNotKeptError` otherwise."""
     await hold_import_lock(session, user_id)
-    return await _open_import(
-        session,
-        user_id,
-        recording,
-        now,
-        keep_audio=keep_audio,
-        channels=channels,
-        recording_id=recording_id,
-    )
+    return await _open_import(session, user_id, source, now)
 
 
-async def _open_import(  # noqa: PLR0913
-    session: AsyncSession,
-    user_id: UUID,
-    recording: RecordingObject | None,
-    now: datetime,
-    *,
-    keep_audio: bool,
-    channels: Sequence[ChannelAudio],
-    recording_id: UUID | None,
+async def _open_import(
+    session: AsyncSession, user_id: UUID, source: ImportSource, now: datetime
 ) -> ImportRows:
-    object_id = (
-        recording_id
-        if recording_id is not None
-        else (recording.object_id if recording is not None else None)
-    )
-    if object_id is None:
-        message = "импорту нужна запись или её файл"
-        raise ValueError(message)
+    object_id, recording = source.object_id, source.recording
     existing = await existing_import(session, user_id, object_id)
     if existing is not None:
         return existing
@@ -138,12 +129,7 @@ async def _open_import(  # noqa: PLR0913
     if run is None:
         message = "прогон импорта не создан"
         raise RuntimeError(message)
-    if recording is not None:
-        run.audio_key, run.audio_content_type = recording.object_key, recording.content_type
-        run.audio_size_bytes = recording.size_bytes
-    run.audio_expires_at = now + AUDIO_KEPT_FOR
-    run.keep_audio = keep_audio
-    run.channels = [channel.as_json() for channel in channels]
+    _bind_audio(run, source, now)
     run.source_filename = filename or title
     meeting.latest_run_id = run_id
     return ImportRows(meeting.id, run_id, created=True)
@@ -189,41 +175,32 @@ async def reserve_call_import(
     return ImportRows(meeting.id, run_id, created=True)
 
 
-async def complete_call_import(  # noqa: PLR0913
-    session: AsyncSession,
-    user_id: UUID,
-    recording: RecordingObject | None,
-    now: datetime,
-    *,
-    recording_id: UUID,
-    channels: Sequence[ChannelAudio],
-    keep_audio: bool,
+async def complete_call_import(
+    session: AsyncSession, user_id: UUID, source: ImportSource, now: datetime
 ) -> ImportRows:
     """Bind a finished call's audio to its meeting, or open both when the card is absent."""
     await hold_import_lock(session, user_id)
-    existing = await existing_import(session, user_id, recording_id)
+    existing = await existing_import(session, user_id, source.object_id)
     if existing is None:
-        return await _open_import(
-            session,
-            user_id,
-            recording,
-            now,
-            keep_audio=keep_audio,
-            recording_id=recording_id,
-            channels=channels,
-        )
+        return await _open_import(session, user_id, source, now)
     run = await session.get(RunRecord, existing.run_id, with_for_update=True)
     if run is None:
         return existing
     if run.audio_expires_at is None:
-        if recording is not None:
-            run.audio_key, run.audio_content_type = recording.object_key, recording.content_type
-            run.audio_size_bytes = recording.size_bytes
-        run.audio_expires_at = now + AUDIO_KEPT_FOR
-        run.keep_audio = keep_audio
-        run.channels = [channel.as_json() for channel in channels]
+        _bind_audio(run, source, now)
         run.updated_at = now
         meeting = await session.get(MeetingRecord, existing.meeting_id, with_for_update=True)
         if meeting is not None:
             meeting.updated_at = now
     return existing
+
+
+def _bind_audio(run: RunRecord, source: ImportSource, now: datetime) -> None:
+    """Point the run at its audio for at most `AUDIO_KEPT_FOR`."""
+    recording = source.recording
+    if recording is not None:
+        run.audio_key, run.audio_content_type = recording.object_key, recording.content_type
+        run.audio_size_bytes = recording.size_bytes
+    run.audio_expires_at = now + AUDIO_KEPT_FOR
+    run.keep_audio = source.keep_audio
+    run.channels = [channel.as_json() for channel in source.channels]

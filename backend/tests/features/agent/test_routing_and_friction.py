@@ -5,12 +5,7 @@ from hypothesis import strategies as st
 
 from gorbusha.core.agent_tools.context import Taint
 from gorbusha.core.agent_tools.spec import Reversibility
-from gorbusha.features.agent.domain.friction import (
-    Friction,
-    combine,
-    friction_rule,
-    screen_only,
-)
+from gorbusha.features.agent.domain.friction import Friction, combine, friction_rule, screen_only
 from gorbusha.features.agent.domain.routing import (
     CORE,
     RouteFacts,

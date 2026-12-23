@@ -5,7 +5,7 @@ import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { CatalogOffer } from "@/features/prices/domain/catalog";
 
-import { money, shortDate, stockLabel } from "./format";
+import { money, shortDate, stockLabel } from "../model/format";
 
 /** Предложения одного прайс-листа на узком экране: те же поля, что в таблице, но без боковой прокрутки. */
 export function ProductOffersCards({

@@ -53,6 +53,14 @@ class SceneDraft:
     version: int
 
 
+def visible_to(access: Access) -> ColumnElement[bool]:
+    """The person's own boards, and the panel account's when they work in one."""
+    personal = and_(Whiteboard.org_id.is_(None), Whiteboard.user_id == access.user_id)
+    if access.account_id is None:
+        return personal
+    return or_(Whiteboard.org_id == access.account_id, personal)
+
+
 class Whiteboards:
     """The person's boards and the account's shared boards."""
 
@@ -67,18 +75,12 @@ class Whiteboards:
     def _scope(self, access: Access) -> TenancyScope:
         return TenancyScope(access.user_id, access.account_id)
 
-    def _visible(self, access: Access) -> tuple[ColumnElement[bool], ...]:
-        personal = and_(Whiteboard.org_id.is_(None), Whiteboard.user_id == access.user_id)
-        if access.account_id is None:
-            return (personal,)
-        return (or_(Whiteboard.org_id == access.account_id, personal),)
-
     async def list(self, access: Access) -> tuple[BoardFacts, ...]:
         async with self._transactions.begin(self._scope(access), read_only=True) as session:
             rows = list(
                 await session.scalars(
                     select(Whiteboard)
-                    .where(*self._visible(access))
+                    .where(visible_to(access))
                     .order_by(Whiteboard.updated_at.desc(), Whiteboard.id)
                 )
             )
@@ -195,14 +197,14 @@ class Whiteboards:
         async with self._transactions.begin(self._scope(access), read_only=True) as session:
             return (
                 await session.scalar(
-                    select(Whiteboard.id).where(Whiteboard.id == board_id, *self._visible(access))
+                    select(Whiteboard.id).where(Whiteboard.id == board_id, visible_to(access))
                 )
             ) is not None
 
     async def _get(
         self, session: AsyncSession, access: Access, board_id: UUID, *, lock: bool = False
     ) -> Whiteboard:
-        query = select(Whiteboard).where(Whiteboard.id == board_id, *self._visible(access))
+        query = select(Whiteboard).where(Whiteboard.id == board_id, visible_to(access))
         row = await session.scalar(query.with_for_update() if lock else query)
         if row is None:
             raise AppError("whiteboard_not_found", HTTPStatus.NOT_FOUND)

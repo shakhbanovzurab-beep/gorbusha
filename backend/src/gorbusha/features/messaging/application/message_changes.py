@@ -14,11 +14,7 @@ from sqlalchemy import select
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.messaging.application.conversation_facts import find_conversation
 from gorbusha.features.messaging.application.conversation_models import Actor
-from gorbusha.features.messaging.application.facts import (
-    MessageFacts,
-    message_facts,
-    message_scope,
-)
+from gorbusha.features.messaging.application.facts import MessageFacts, message_facts, message_scope
 from gorbusha.features.messaging.application.message_files import MessageFiles
 from gorbusha.features.messaging.application.message_removals import kept_by
 from gorbusha.features.messaging.application.parts import MessagingParts

@@ -1,49 +1,11 @@
 """An order's two sides through Leo's query: each reads its own money and never the other's."""
 
 import uuid
-from decimal import Decimal
 
 from gorbusha.core.agent_tools.context import ToolContext
-from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.analytics.channels.agent_query import (
-    QueryArgs,
-    QueryOut,
-    query_tool,
-)
-from gorbusha.features.orders.infrastructure.records import Order, OrderItem
-from tests.features.analytics.test_agent_query import MOSCOW, context, ports, seed_store
+from gorbusha.features.analytics.channels.agent_query import QueryArgs, QueryOut, query_tool
+from tests.features.analytics.query_bench import MOSCOW, context, order_line, ports, seed_store
 from tests.harness.database_access import DatabaseAccess
-
-
-async def order_line(
-    db: DatabaseAccess, store: uuid.UUID, user: uuid.UUID, offer: tuple[uuid.UUID, uuid.UUID]
-) -> None:
-    supplier, product = offer
-    async with db.transactions.begin(TenancyScope(user, store)) as session:
-        order = Order(
-            id=uuid.uuid4(),
-            number=f"T-{uuid.uuid4().hex[:8]}",
-            org_id=store,
-            supplier_org_id=supplier,
-            store_name="Store",
-            supplier_name="Supplier",
-            api_idempotency_key="caller-key",
-        )
-        session.add(order)
-        await session.flush()
-        session.add(
-            OrderItem(
-                id=uuid.uuid4(),
-                order_id=order.id,
-                org_id=store,
-                supplier_org_id=supplier,
-                product_id=product,
-                name="Phone",
-                quantity=2,
-                price=Decimal(100),
-                cost=Decimal(77),
-            )
-        )
 
 
 async def test_an_order_shows_each_side_only_its_own_columns(db: DatabaseAccess) -> None:

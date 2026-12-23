@@ -3,30 +3,25 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import Any, Final, Protocol
+from typing import Any, Final
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import Transactions
-from gorbusha.core.events.outbox import EventOutbox
-from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.billing.application.registration_payment_apply import (
+    PaymentWiring,
     apply_paid,
     load_plan,
 )
-from gorbusha.features.billing.application.subscription_ledger import SubscriptionLedger
 from gorbusha.features.billing.domain.money import Currency
 from gorbusha.features.billing.infrastructure.payment_records import PaymentRecord
 from gorbusha.features.billing.infrastructure.plan_records import TariffRecord
-from gorbusha.features.billing.infrastructure.tbank import TbankError, TbankPayment
-from gorbusha.features.billing.settings import BillingSettings
+from gorbusha.features.billing.infrastructure.tbank import Invoice, TbankError, TbankPayment
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountStatus
 
@@ -34,40 +29,6 @@ PAID_STATUSES: Final = frozenset({"CONFIRMED"})
 FAILED_STATUSES: Final = frozenset(
     {"REJECTED", "CANCELED", "DEADLINE_EXPIRED", "AUTH_FAIL", "CANCELLED"}
 )
-
-
-class PaymentProvider(Protocol):
-    """The acquirer as the registration uses it: start a page, verify a notification."""
-
-    async def init(  # noqa: PLR0913
-        self,
-        order_id: str,
-        amount_minor: int,
-        description: str,
-        *,
-        notification_url: str,
-        success_url: str,
-        fail_url: str,
-    ) -> TbankPayment:
-        """Create a payment page for the invoice."""
-        ...
-
-    def signed(self, payload: dict[str, Any]) -> bool:
-        """Whether the notification's token is the provider's over the same fields."""
-        ...
-
-
-@dataclass(frozen=True, slots=True)
-class PaymentWiring:
-    """What the registration invoice works with, built once per process."""
-
-    transactions: Transactions
-    ports: PortDirectory
-    outbox: EventOutbox
-    ledger: SubscriptionLedger
-    effects: EffectLedger
-    settings: BillingSettings
-    provider: PaymentProvider | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +68,8 @@ class RegistrationPayments:
     async def checkout(self, principal: Principal, account_id: UUID) -> Checkout:
         """Start one invoice for the owner's pending account."""
         settings = self._wiring.settings
-        if self._wiring.provider is None or settings.billing_tbank_notification_url is None:
+        notification_url = settings.billing_tbank_notification_url
+        if self._wiring.provider is None or notification_url is None:
             raise AppError("payments_unavailable", HTTPStatus.SERVICE_UNAVAILABLE)
         await self._require_pending_owner(principal, account_id)
         plan, amount = await self._plan()
@@ -126,21 +88,18 @@ class RegistrationPayments:
             session.add(payment)
         try:
             started = await self._wiring.provider.init(
-                order_id,
-                amount,
-                payment.description,
-                notification_url=str(settings.billing_tbank_notification_url),
-                success_url=_with_account(
-                    str(
-                        settings.billing_tbank_success_url
-                        or settings.billing_tbank_notification_url
+                Invoice(
+                    order_id=order_id,
+                    amount_minor=amount,
+                    description=payment.description,
+                    notification_url=str(notification_url),
+                    success_url=_with_account(
+                        str(settings.billing_tbank_success_url or notification_url), account_id
                     ),
-                    account_id,
-                ),
-                fail_url=_with_account(
-                    str(settings.billing_tbank_fail_url or settings.billing_tbank_notification_url),
-                    account_id,
-                ),
+                    fail_url=_with_account(
+                        str(settings.billing_tbank_fail_url or notification_url), account_id
+                    ),
+                )
             )
         except TbankError as error:
             await self._mark_failed(order_id)
@@ -214,20 +173,8 @@ class RegistrationPayments:
                 return
             if int(payload.get("Amount") or 0) != payment.amount_minor:
                 raise AppError("payment_amount_mismatch", HTTPStatus.CONFLICT)
-        await self._apply(payment)
+        await apply_paid(self._wiring, payment)
         await self._mark_paid(payment.id)
-
-    async def _apply(self, payment: PaymentRecord) -> None:
-        """Give the paid account its plan once per payment, safe under redelivery or retry."""
-        await apply_paid(
-            self._wiring.transactions,
-            self._wiring.ports,
-            self._wiring.outbox,
-            self._wiring.ledger,
-            self._wiring.effects,
-            self._wiring.settings,
-            payment,
-        )
 
     async def _require_pending_owner(self, principal: Principal, account_id: UUID) -> None:
         """The person owns the account and it waits for its subscription."""

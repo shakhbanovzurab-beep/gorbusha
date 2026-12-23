@@ -20,8 +20,3 @@ export function logEvent(
     value,
   });
 }
-
-/** Members and pending invitations both hold a seat. */
-export const seatsUsed = (data: WorkspaceData) => data.members.length + data.invitations.length;
-
-export const isSuspended = (data: WorkspaceData) => data.control.suspended !== null;

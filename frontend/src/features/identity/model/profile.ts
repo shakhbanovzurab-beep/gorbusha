@@ -24,16 +24,6 @@ async function optimistic(apply: (me: Me) => Me, save: () => Promise<Me>): Promi
   }
 }
 
-type ProfileFields = Pick<MePatch, "full_name" | "display_name" | "work_role">;
-
-/** Имя, обращение для Leo, род занятий — сохраняются, как только изменены. */
-export function saveProfile(change: ProfileFields): Promise<Me> {
-  return optimistic(
-    (me) => ({ ...me, ...change, full_name: change.full_name ?? me.full_name }),
-    () => patchMe({ ...change, cross_border_warning_confirmed: false }),
-  );
-}
-
 /**
  * Согласия. Отзыв трансграничной передачи останавливает ИИ для аккаунта в российском доме, поэтому сервер
  * требует подтверждённого предупреждения (`warningConfirmed`).

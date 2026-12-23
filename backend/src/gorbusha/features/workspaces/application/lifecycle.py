@@ -24,7 +24,6 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.mail.contracts import MAILBOX_PROVISIONER, MailboxRequest
 from gorbusha.features.workspaces.contracts import (
     SEAT_ALLOWANCE,
     AccountKind,
@@ -40,6 +39,7 @@ from gorbusha.features.workspaces.contracts.events import (
     WorkspaceResumed,
     WorkspaceSuspended,
 )
+from gorbusha.features.workspaces.contracts.mailboxes import MAILBOX_PROVISIONER, MailboxRequest
 from gorbusha.features.workspaces.domain.accounts import job_title_of
 from gorbusha.features.workspaces.domain.roles import WorkspaceRole
 from gorbusha.features.workspaces.domain.seats import seats_at_creation_valid

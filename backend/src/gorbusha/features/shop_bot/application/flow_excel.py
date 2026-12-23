@@ -7,7 +7,7 @@ from html import escape
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.shop_bot.application.carts import Carts
-from gorbusha.features.shop_bot.application.catalog import ShopCatalog, ShopProduct
+from gorbusha.features.shop_bot.application.catalog import ShopCatalog
 from gorbusha.features.shop_bot.application.context import Turn
 from gorbusha.features.shop_bot.application.excel_import import (
     MAX_EXCEL_BYTES,
@@ -18,6 +18,7 @@ from gorbusha.features.shop_bot.application.excel_import import (
 from gorbusha.features.shop_bot.application.excel_plan import plan_import, short_text
 from gorbusha.features.shop_bot.application.reply import reply, send
 from gorbusha.features.shop_bot.contracts.bot import BotButton, BotDocument, BotTarget
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.shop_bot.domain.shop import money
 
 EXCEL_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

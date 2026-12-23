@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Collection
 from dataclasses import replace
 
+from gorbusha.core.access.accounts import JobTitle
 from gorbusha.features.workspaces.contracts import (
     AccountFacts,
     AccountKind,
@@ -12,7 +13,6 @@ from gorbusha.features.workspaces.contracts import (
     Permission,
     PublicAccount,
 )
-from gorbusha.features.workspaces.domain.accounts import JobTitle
 
 
 class Accounts:

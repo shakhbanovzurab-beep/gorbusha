@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.composition.features import FEATURES
 from gorbusha.composition.platform import Platform
-from gorbusha.core.ai.adapters.http_calls import Json
+from gorbusha.core.ai.transport.http_calls import Json
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.kv.connection import REDIS_FAILURES

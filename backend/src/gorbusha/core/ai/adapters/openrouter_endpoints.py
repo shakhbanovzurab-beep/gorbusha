@@ -21,7 +21,7 @@ from typing import Final
 
 import httpx
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 
 FETCH_DEADLINE: Final = timedelta(seconds=30)
 

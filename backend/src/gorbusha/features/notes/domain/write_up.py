@@ -15,11 +15,7 @@ from uuid import UUID
 
 from gorbusha.features.notes.domain.findings import SECTION_FINDINGS, FindingKind
 from gorbusha.features.notes.domain.mind_map import MapNode
-from gorbusha.features.notes.domain.templates import (
-    BuiltinTemplate,
-    SectionKind,
-    TemplateSection,
-)
+from gorbusha.features.notes.domain.templates import BuiltinTemplate, SectionKind, TemplateSection
 
 DOCUMENT_VERSION: Final = 1
 

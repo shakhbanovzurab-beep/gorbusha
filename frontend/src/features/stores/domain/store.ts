@@ -1,26 +1,4 @@
 export type StoreStatus = "active" | "pending" | "paused";
-export type StorePlan = "Старт" | "Рост" | "Бизнес" | "Про";
-
-/** One shop registered on the platform: our client, with its team, plan and monthly figures. */
-export interface Store {
-  id: string;
-  name: string;
-  city: string;
-  address: string;
-  contact: string;
-  phone: string;
-  email: string;
-  plan: StorePlan;
-  orders: number;
-  revenue: number;
-  products: number;
-  registeredAt: string;
-  status: StoreStatus;
-  profile: string;
-}
-
-export const STORE_PLANS: StorePlan[] = ["Старт", "Рост", "Бизнес", "Про"];
-
 export const STORE_STATUSES: { key: StoreStatus; label: string }[] = [
   { key: "active", label: "Активные" },
   { key: "pending", label: "На модерации" },

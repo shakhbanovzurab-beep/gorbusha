@@ -14,7 +14,7 @@ from gorbusha.features.analytics.channels.agent_tools import (
 )
 from gorbusha.features.analytics.infrastructure.records import AccountDaily
 from tests.doubles.business_calendar import MOSCOW
-from tests.features.analytics.test_agent_query import context, ports, seed_store
+from tests.features.analytics.query_bench import context, ports, seed_store
 from tests.harness.database_access import DatabaseAccess
 
 

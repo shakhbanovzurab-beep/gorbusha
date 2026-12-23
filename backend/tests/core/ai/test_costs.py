@@ -7,15 +7,7 @@ import pytest
 from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, PlatformAccount
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, RerankRequest, Role, TextPart
-from tests.core.ai.bench import (
-    CHAT_MODEL,
-    ROUTE,
-    USER_ID,
-    ai_bench,
-    context,
-    set_prices,
-    set_rate,
-)
+from tests.core.ai.bench import CHAT_MODEL, ROUTE, USER_ID, ai_bench, context, set_prices, set_rate
 from tests.doubles.openrouter import chat_answer, rerank_answer, usage
 from tests.harness.connections import Connection, fetch_rows
 from tests.harness.database_access import DatabaseAccess

@@ -1,8 +1,12 @@
-"""Applying one paid registration invoice once: subscription, event and activation."""
+"""Applying one paid registration invoice once: subscription, event and activation.
 
+`PaymentWiring` is what the invoice works with, from its checkout to this step.
+"""
+
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
-from typing import Final
+from typing import Any, Final, Protocol
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -25,12 +29,38 @@ from gorbusha.features.billing.domain.money import Currency
 from gorbusha.features.billing.domain.plans import BillingPeriod
 from gorbusha.features.billing.infrastructure.payment_records import PaymentRecord
 from gorbusha.features.billing.infrastructure.plan_records import TariffRecord
+from gorbusha.features.billing.infrastructure.tbank import Invoice, TbankPayment
 from gorbusha.features.billing.settings import BillingSettings
 from gorbusha.features.workspaces.contracts import REGISTRATION_ACCOUNTS
 
 MONTH: Final = timedelta(days=30)
 PRODUCT: Final = "subscription"
 PAYMENT_EFFECT: Final = EffectScope("billing.registration_payment", timedelta(days=90))
+
+
+class PaymentProvider(Protocol):
+    """The acquirer as the registration uses it: start a page, verify a notification."""
+
+    async def init(self, invoice: Invoice) -> TbankPayment:
+        """Create a payment page for the invoice."""
+        ...
+
+    def signed(self, payload: dict[str, Any]) -> bool:
+        """Whether the notification's token is the provider's over the same fields."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentWiring:
+    """What the registration invoice works with, built once per process."""
+
+    transactions: Transactions
+    ports: PortDirectory
+    outbox: EventOutbox
+    ledger: SubscriptionLedger
+    effects: EffectLedger
+    settings: BillingSettings
+    provider: PaymentProvider | None
 
 
 class PaymentApplied(BaseModel):
@@ -53,22 +83,14 @@ async def load_plan(session: AsyncSession, settings: BillingSettings) -> tuple[T
     return plan, amount
 
 
-async def apply_paid(  # noqa: PLR0913, PLR0917 — the invoice's collaborators
-    transactions: Transactions,
-    ports: PortDirectory,
-    outbox: EventOutbox,
-    ledger: SubscriptionLedger,
-    effects: EffectLedger,
-    settings: BillingSettings,
-    payment: PaymentRecord,
-) -> None:
+async def apply_paid(wiring: PaymentWiring, payment: PaymentRecord) -> None:
     """Give the paid account its plan once per payment, safe under redelivery or retry."""
     now = datetime.now(UTC)
-    async with transactions.begin(TenancyScope(payment.user_id)) as session:
+    async with wiring.transactions.begin(TenancyScope(payment.user_id)) as session:
 
         async def record() -> PaymentApplied:
-            plan, _ = await load_plan(session, settings)
-            version = await ledger.record(
+            plan, _ = await load_plan(session, wiring.settings)
+            version = await wiring.ledger.record(
                 session,
                 payment.user_id,
                 SubscriptionTerms(
@@ -78,7 +100,7 @@ async def apply_paid(  # noqa: PLR0913, PLR0917 — the invoice's collaborators
                     expires_at=now + MONTH,
                 ),
             )
-            await outbox.add(
+            await wiring.outbox.add(
                 session,
                 PaymentSucceeded(
                     transaction_id=payment.id,
@@ -91,12 +113,12 @@ async def apply_paid(  # noqa: PLR0913, PLR0917 — the invoice's collaborators
             )
             return PaymentApplied(plan_id=plan.id, version=version)
 
-        applied = await effects.once(
+        applied = await wiring.effects.once(
             session,
             EffectKey(PAYMENT_EFFECT, str(payment.id)),
             PaymentApplied,
             record,
         )
-    await ports.get(REGISTRATION_ACCOUNTS).activate(
+    await wiring.ports.get(REGISTRATION_ACCOUNTS).activate(
         payment.user_id, payment.account_id, applied.outcome.plan_id
     )

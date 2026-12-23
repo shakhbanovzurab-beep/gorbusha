@@ -1,11 +1,9 @@
 import type * as React from "react";
 
 import { cn } from "cn";
-import { Gavel, ListChecks, X } from "lucide-react";
-import { useFormatter, useLocale, useTranslations } from "use-intl";
+import { Gavel, ListChecks } from "lucide-react";
+import { useFormatter, useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
-import { formatBytes } from "@/i18n/format-units";
 import { Link } from "@/lib/navigation";
 
 import { formatClock } from "../domain/format";
@@ -13,11 +11,9 @@ import type { MeetingCard } from "../domain/library";
 import { noteDetailHref } from "../domain/notes-href";
 import type { NoteFolder } from "../domain/types";
 import { useNotesBase } from "../model/notes-base";
-import type { RecordingUpload } from "../model/recording-uploads";
 import { CardSummary } from "./card-summary";
 import { FOLDER_DOT_CLASSES } from "./folder-color-classes";
 import { Participants } from "./note-card";
-import { RecordingStatus } from "./recording-status";
 
 const CHIP_CLASSES =
   "inline-flex items-center gap-1.5 rounded-lg border bg-card px-2.5 py-1 text-foreground/80 text-xs [&_svg]:size-3.5 [&_svg]:text-muted-foreground";
@@ -120,51 +116,5 @@ export function TimelineEntry({ note, folder }: TimelineEntryProps) {
         </span>
       </div>
     </article>
-  );
-}
-
-interface TimelineRecordingProps {
-  readonly recording: RecordingUpload;
-  readonly onRemove: (id: string) => void;
-}
-
-/** Запись, которая загружается, на ленте: ход загрузки или причина отказа. */
-export function TimelineRecording({ recording, onRemove }: TimelineRecordingProps) {
-  const t = useTranslations("notes");
-  const locale = useLocale();
-  return (
-    <li className="relative ps-7 pb-8 last:pb-2">
-      {recording.failed === null ? (
-        <span className="absolute -start-[6px] top-1.5 flex size-[11px]" aria-hidden="true">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-500 opacity-60 motion-reduce:animate-none" />
-          <span className="relative inline-flex size-[11px] rounded-full bg-amber-500 ring-4 ring-background" />
-        </span>
-      ) : (
-        <span
-          className="absolute -start-[6px] top-1.5 size-[11px] rounded-full bg-destructive ring-4 ring-background"
-          aria-hidden="true"
-        />
-      )}
-      <p className="font-mono text-muted-foreground text-xs tabular-nums">{formatBytes(locale, recording.size)}</p>
-      <div className="mt-1.5 flex items-center gap-2">
-        <h3 dir="auto" className="min-w-0 truncate font-medium text-xl tracking-tight">
-          {recording.name}
-        </h3>
-        {recording.failed === null ? null : (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            className="text-muted-foreground"
-            aria-label={t("remove", { name: recording.name })}
-            onClick={() => onRemove(recording.id)}
-          >
-            <X />
-          </Button>
-        )}
-      </div>
-      <p className="mt-1 text-muted-foreground text-sm" role="status">
-        <RecordingStatus recording={recording} />
-      </p>
-    </li>
   );
 }

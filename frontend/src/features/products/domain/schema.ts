@@ -164,26 +164,3 @@ export const CATALOG_RELATIONS: readonly SchemaRelation[] = [
   { from: "markup_rules", to: "catalog_products", kind: "many-to-many", label: "правило" },
   { from: "market_listings", to: "products", kind: "one-to-one", label: "представление", dashed: true },
 ] as const;
-
-/** Tables that belong to the catalogue but sit outside the core import/offer picture. */
-export const CATALOG_AUXILIARY = [
-  "catalog_views",
-  "catalog_exports",
-  "catalog_automation",
-  "catalog_runs",
-]; /** Mermaid `erDiagram` text for the tables and their foreign keys. */
-export function schemaEr(): string {
-  const lines = ["erDiagram"];
-  for (const table of CATALOG_SCHEMA) {
-    lines.push(`  ${table.name} {`);
-    for (const column of table.columns) {
-      lines.push(`    ${column.type} ${column.name}${column.key ? ` ${column.key}` : ""}`);
-    }
-    lines.push("  }");
-  }
-  for (const relation of CATALOG_RELATIONS) {
-    const arrow = relation.kind === "one-to-many" ? "||--o{" : relation.kind === "one-to-one" ? "||--o|" : "}o..o{";
-    lines.push(`  ${relation.from} ${arrow} ${relation.to} : "${relation.label}"`);
-  }
-  return lines.join("\n");
-}

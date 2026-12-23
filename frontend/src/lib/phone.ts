@@ -7,8 +7,6 @@ import {
   parsePhoneNumberFromString,
 } from "libphonenumber-js";
 
-export type { CountryCode };
-
 /** Страна поля, пока номер пуст: большинство магазинов и поставщиков — из России. */
 export const DEFAULT_COUNTRY: CountryCode = "RU";
 

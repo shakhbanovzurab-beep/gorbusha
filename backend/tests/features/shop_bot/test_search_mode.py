@@ -4,13 +4,7 @@ from decimal import Decimal
 
 from gorbusha.features.inventory.contracts.assortment import StorefrontProduct
 from gorbusha.features.shop_bot.contracts.bot import BotUser
-from tests.features.shop_bot.support import (
-    Step,
-    labels,
-    onboard,
-    showcase,
-    submit,
-)
+from tests.features.shop_bot.support import Step, labels, onboard, showcase, submit
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 

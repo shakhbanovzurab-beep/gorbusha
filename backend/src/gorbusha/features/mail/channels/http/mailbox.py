@@ -11,7 +11,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.mail.application.provisioning import MailboxFacts, MailboxProvisioner
 from gorbusha.features.mail.channels.http.access import MailAccess, require_mail
-from gorbusha.features.mail.contracts import MailboxRequest
+from gorbusha.features.workspaces.contracts.mailboxes import MailboxRequest
 
 
 class MailboxOut(BaseModel):

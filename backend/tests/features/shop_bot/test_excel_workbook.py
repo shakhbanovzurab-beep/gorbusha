@@ -8,9 +8,9 @@ import pytest
 from openpyxl import Workbook, load_workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.excel_export import HEADERS, build_export_workbook
 from gorbusha.features.shop_bot.application.excel_import import ExcelFileError, parse_workbook
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 
 def _save(book: Workbook) -> bytes:

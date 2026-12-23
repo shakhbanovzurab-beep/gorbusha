@@ -14,10 +14,7 @@ from gorbusha.core.web.rate_limit import rate_limited
 from gorbusha.features.identity.contracts import require_admin
 from gorbusha.features.notifications.application.errors import invalid
 from gorbusha.features.notifications.application.queue import PushQueue
-from gorbusha.features.notifications.channels.http.views import (
-    AdminMessageIn,
-    AdminQueueOut,
-)
+from gorbusha.features.notifications.channels.http.views import AdminMessageIn, AdminQueueOut
 from gorbusha.features.notifications.domain.errors import NotificationRuleError
 from gorbusha.features.notifications.domain.message import NotificationMessage
 

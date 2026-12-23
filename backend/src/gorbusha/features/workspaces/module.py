@@ -12,8 +12,11 @@ from gorbusha.core.account_data.handlers import ACCOUNT_DATA_HANDLERS
 from gorbusha.core.account_data.spec import AccountDataSpec, TableCoverage, Treatment
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.core.idempotency.action_items import ActionItems
+from gorbusha.features.identity.contracts.account_opening import ACCOUNT_OPENER
+from gorbusha.features.identity.contracts.person_accounts import PERSON_ACCOUNTS
 from gorbusha.features.workspaces.application.account_avatars import AccountAvatars
 from gorbusha.features.workspaces.application.account_data import OWNER, WorkspacesAccountData
+from gorbusha.features.workspaces.application.account_opening import OwnedAccounts
 from gorbusha.features.workspaces.application.account_policy import AccountAccessPolicy
 from gorbusha.features.workspaces.application.admin_accounts import AdminAccounts
 from gorbusha.features.workspaces.application.invariant_checks import PolicySelfTest, SeatCheck
@@ -31,7 +34,6 @@ from gorbusha.features.workspaces.channels.agent_admin import (
 )
 from gorbusha.features.workspaces.channels.agent_stores import STORES_TOOLS, stores_tools
 from gorbusha.features.workspaces.channels.consumers import AccountWindow
-from gorbusha.features.workspaces.channels.file_consumers import DeletedFiles
 from gorbusha.features.workspaces.channels.http.accounts import build_accounts_router
 from gorbusha.features.workspaces.channels.http.admin_accounts import build_admin_accounts_router
 from gorbusha.features.workspaces.channels.tasks import PERIODIC_JOBS, task_handlers
@@ -134,10 +136,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
         ),
         task_handlers=task_handlers(services.transactions, checks),
         periodic_jobs=PERIODIC_JOBS,
-        subscriptions=(
-            *AccountWindow(services.tasks).subscriptions(),
-            *DeletedFiles(services.outbox).subscriptions(),
-        ),
+        subscriptions=AccountWindow(services.tasks).subscriptions(),
         provides=(
             ACCESS_POLICY.bind(policy),
             ACCOUNT_ACCESS.bind(policy),
@@ -154,10 +153,10 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             KNOWLEDGE_TRANSFER.bind(WorkspaceKnowledgeTransfer(services.outbox, audit)),
             ACCOUNT_DATA_HANDLERS.bind(account_data),
             REGISTRATION_ACCOUNTS.bind(
-                RegistrationAccountsService(
-                    services.transactions, services.outbox, audit, services.ports
-                )
+                RegistrationAccountsService(services.transactions, services.outbox, audit)
             ),
+            PERSON_ACCOUNTS.bind(AccountDirectory()),
+            ACCOUNT_OPENER.bind(OwnedAccounts(services.outbox, audit, services.ports)),
         ),
     )
 

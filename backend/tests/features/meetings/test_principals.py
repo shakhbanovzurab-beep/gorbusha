@@ -4,11 +4,7 @@ import uuid
 
 import pytest
 
-from gorbusha.features.meetings.domain.invites import (
-    is_invite_token,
-    new_invite_token,
-    room_link,
-)
+from gorbusha.features.meetings.domain.invites import is_invite_token, new_invite_token, room_link
 from gorbusha.features.meetings.domain.principals import (
     NAME_MAX,
     NameRuleError,

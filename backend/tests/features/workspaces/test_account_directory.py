@@ -2,14 +2,9 @@
 
 import uuid
 
+from gorbusha.core.access.accounts import AccountKind, AccountStatus, JobTitle, Permission
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.workspaces.domain.accounts import (
-    AccountKind,
-    AccountStatus,
-    DirectoryStatus,
-    JobTitle,
-    Permission,
-)
+from gorbusha.features.workspaces.domain.accounts import DirectoryStatus
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,

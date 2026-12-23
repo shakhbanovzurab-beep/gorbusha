@@ -20,7 +20,7 @@ from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role
 from gorbusha.core.ai.results import ChatResult, Citation, Usage
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.channels.web_tools import (
     PAGES,
     WEB_SEARCH_SPEC,

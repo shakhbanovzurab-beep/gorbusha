@@ -9,10 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.inventory.application.category_tree import key_of
-from gorbusha.features.inventory.application.price_changes import (
-    price_change_of,
-    repriced_retail,
-)
+from gorbusha.features.inventory.application.price_changes import price_change_of, repriced_retail
 from gorbusha.features.inventory.contracts.prices import ProductPriceChange
 from gorbusha.features.inventory.domain.imports import ImportRow, RowProblem
 from gorbusha.features.inventory.domain.products import StoreMarkup, normalize_sku

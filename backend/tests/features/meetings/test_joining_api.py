@@ -9,7 +9,8 @@ from sqlalchemy import update
 
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord
-from tests.features.meetings.room_bench import NOW, PLATFORM_CEILING, RoomsBench
+from tests.features.meetings.room_bench import PLATFORM_CEILING, RoomsBench
+from tests.features.meetings.sfu_double import NOW
 
 GUEST = {"name": "Гость", "device": {"os": "linux", "client": "web", "browser": "Firefox 140"}}
 

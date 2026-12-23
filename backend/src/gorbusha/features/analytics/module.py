@@ -14,10 +14,7 @@ from gorbusha.features.analytics.application.ecosystem import EcosystemDashboard
 from gorbusha.features.analytics.application.ecosystem_projection import EcosystemProjector
 from gorbusha.features.analytics.application.maintenance import AnalyticsMaintenanceService
 from gorbusha.features.analytics.application.projection import AnalyticsProjector
-from gorbusha.features.analytics.application.reconcile import (
-    AnalyticsReconciler,
-    ReconcilerParts,
-)
+from gorbusha.features.analytics.application.reconcile import AnalyticsReconciler, ReconcilerParts
 from gorbusha.features.analytics.application.store import StoreDashboardReads
 from gorbusha.features.analytics.application.supplier import SupplierDashboardReads
 from gorbusha.features.analytics.channels.agent_tools import ANALYTICS_TOOLS, analytics_tools

@@ -1,5 +1,6 @@
 "use client";
 
+// Модуль грузится только лениво (lazyComponent в leo-artifacts): recharts — в отдельном чанке.
 // react-doctor-disable-next-line react-doctor/prefer-dynamic-import
 import { Sankey } from "recharts";
 import { useLocale } from "use-intl";

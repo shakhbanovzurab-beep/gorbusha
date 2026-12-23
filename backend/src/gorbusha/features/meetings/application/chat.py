@@ -27,7 +27,6 @@ from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.web.rate_limit import RateLimitedError
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.domain.calls import CallState
 from gorbusha.features.meetings.domain.chat import (
     HISTORY_PAGE_MAX,
@@ -40,6 +39,7 @@ from gorbusha.features.meetings.domain.chat import (
     next_seq,
     payload,
 )
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.infrastructure.call_records import RoomChatMessageRecord
 from gorbusha.features.meetings.infrastructure.room_passes import PassHolder
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord

@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.bulk_snapshot import CatalogSnapshots, Snapshot
-from gorbusha.features.catalog.application.catalog_reads import CatalogPageFacts
+from gorbusha.features.catalog.application.catalog_facts import CatalogPageFacts
 from gorbusha.features.catalog.application.market_reads import MarketPageFacts
 from gorbusha.features.catalog.channels.http.access import (
     AccountAccess,
@@ -23,7 +23,7 @@ from gorbusha.features.catalog.channels.http.access import (
     require_store,
 )
 from gorbusha.features.catalog.channels.http.bulk_json import market_body, supplier_body
-from gorbusha.features.catalog.channels.http.catalog import (
+from gorbusha.features.catalog.channels.http.catalog_rows import (
     CatalogFacetsOut,
     CatalogRowOut,
     CatalogTotalsOut,

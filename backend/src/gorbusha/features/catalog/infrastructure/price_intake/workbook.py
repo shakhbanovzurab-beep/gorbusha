@@ -8,7 +8,7 @@ from typing import Final
 
 from python_calamine import CalamineWorkbook
 
-from gorbusha.features.catalog.application.price_intake.contracts import WorkbookReadError
+from gorbusha.features.catalog.domain.price_intake.ports import WorkbookReadError
 from gorbusha.features.catalog.domain.price_intake.sheets import CellValue, RawSheet, clean_text
 
 MAX_SHEETS: Final = 64

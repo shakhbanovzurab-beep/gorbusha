@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import ClassVar
+from typing import Any, ClassVar
 from uuid import UUID
 
 from fastapi import APIRouter, WebSocket
@@ -161,11 +161,13 @@ def native_breaking_feature(
     name: str,
     events: tuple[type[DomainEvent], ...] = (),
     shareable: tuple[ShareableResource, ...] = (),
+    ports: tuple[PortKey[Any], ...] = (),
 ) -> FeatureModule:
     """A slice serving a native route with a response the shipped clients cannot decode.
 
     It declares the `events` of the slice it replaces, which other slices subscribe to, and
-    its `shareable` resources, which other slices' resources name as parents.
+    its `shareable` resources, which other slices' resources name as parents. The `ports` other
+    slices require of it are bound to nothing useful: no request reaches them.
     """
 
     @asynccontextmanager
@@ -177,7 +179,7 @@ def native_breaking_feature(
             """A response without the fields the native clients read."""
             return {"nickname": "fixture"}
 
-        yield FeatureParts(http_routers=(router,))
+        yield FeatureParts(http_routers=(router,), provides=tuple(k.bind(None) for k in ports))
 
     return FeatureModule(name=name, build=build, events=events, shareable=shareable)
 

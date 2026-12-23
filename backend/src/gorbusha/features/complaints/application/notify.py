@@ -1,5 +1,6 @@
 """The complaint letters, written in the caller's transaction (moderation plan)."""
 
+from dataclasses import asdict, dataclass
 from typing import Final
 from uuid import UUID
 
@@ -26,6 +27,16 @@ STATUS_EN: Final = {
 }
 
 
+@dataclass(frozen=True, slots=True)
+class _Letter:
+    """The letter's words: the complaint it is about, its heading, its news and a note."""
+
+    reference: str
+    heading: str
+    lead: str
+    note: str
+
+
 class ComplaintNotifier:
     """Sends the person and the reported account the letters of a complaint."""
 
@@ -37,21 +48,24 @@ class ComplaintNotifier:
         self, session: AsyncSession, user_id: UUID, reference: str, target: str
     ) -> None:
         russian = await self._russian(session, user_id)
-        await self.notice(
+        await self._send(
             session,
             user_id,
-            reference,
-            "Жалоба принята" if russian else "Complaint received",
-            (
-                f"Мы получили жалобу {reference} на {target} и проверим её."
-                if russian
-                else f"We received complaint {reference} about {target} and will review it."
-            ),
-            (
-                "Решение придёт на этот адрес. Пока жалоба рассматривается, повторно "
-                "отправлять её не нужно."
-                if russian
-                else "The decision will arrive at this address. There is no need to file it again."
+            _Letter(
+                reference,
+                "Жалоба принята" if russian else "Complaint received",
+                (
+                    f"Мы получили жалобу {reference} на {target} и проверим её."
+                    if russian
+                    else f"We received complaint {reference} about {target} and will review it."
+                ),
+                (
+                    "Решение придёт на этот адрес. Пока жалоба рассматривается, повторно "
+                    "отправлять её не нужно."
+                    if russian
+                    else "The decision will arrive at this address. "
+                    "There is no need to file it again."
+                ),
             ),
         )
 
@@ -74,58 +88,61 @@ class ComplaintNotifier:
                 else "Open the support section if you need details."
             )
         )
-        await self.notice(
+        await self._send(
             session,
             user_id,
-            reference,
-            "Решение по жалобе" if russian else "Complaint decision",
-            (f"По жалобе {reference}: {label}." if russian else f"Complaint {reference}: {label}."),
-            note,
+            _Letter(
+                reference,
+                "Решение по жалобе" if russian else "Complaint decision",
+                (
+                    f"По жалобе {reference}: {label}."
+                    if russian
+                    else f"Complaint {reference}: {label}."
+                ),
+                note,
+            ),
         )
 
     async def requested(
         self, session: AsyncSession, user_id: UUID, reference: str, body: str
     ) -> None:
         russian = await self._russian(session, user_id)
-        await self.notice(
+        await self._send(
             session,
             user_id,
-            reference,
-            "Нужны подробности" if russian else "More details needed",
-            (
-                f"По жалобе {reference} нужны дополнительные сведения."
-                if russian
-                else f"Complaint {reference} needs more information."
+            _Letter(
+                reference,
+                "Нужны подробности" if russian else "More details needed",
+                (
+                    f"По жалобе {reference} нужны дополнительные сведения."
+                    if russian
+                    else f"Complaint {reference} needs more information."
+                ),
+                body,
             ),
-            body,
         )
 
     async def warning(
         self, session: AsyncSession, user_id: UUID, reference: str, target: str, body: str
     ) -> None:
         russian = await self._russian(session, user_id)
-        await self.notice(
+        await self._send(
             session,
             user_id,
-            reference,
-            "Предупреждение" if russian else "Warning",
-            (
-                f"На аккаунт {target} поступила жалоба {reference}; нарушение зафиксировано."
-                if russian
-                else f"A complaint {reference} was filed about {target}; a violation was recorded."
+            _Letter(
+                reference,
+                "Предупреждение" if russian else "Warning",
+                (
+                    f"На аккаунт {target} поступила жалоба {reference}; нарушение зафиксировано."
+                    if russian
+                    else f"A complaint {reference} was filed about {target}; "
+                    "a violation was recorded."
+                ),
+                body,
             ),
-            body,
         )
 
-    async def notice(  # noqa: PLR0913, PLR0917 — the letter’s four fields, explicit
-        self,
-        session: AsyncSession,
-        user_id: UUID,
-        reference: str,
-        heading: str,
-        lead: str,
-        note: str,
-    ) -> None:
+    async def _send(self, session: AsyncSession, user_id: UUID, letter: _Letter) -> None:
         profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, user_id)
         if profile is None or profile.email is None:
             return
@@ -137,12 +154,7 @@ class ComplaintNotifier:
                 kind=EmailKind.NOTIFICATION,
                 template=KEY,
                 locale=locale,
-                params={
-                    "reference": reference,
-                    "heading": heading,
-                    "lead": lead,
-                    "note": note,
-                },
+                params=asdict(letter),
                 user_id=user_id,
             ),
         )

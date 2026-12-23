@@ -9,9 +9,9 @@ from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.pdf.catalog_pdf import PdfField, PdfRow, build_catalog_pdf
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.channels.http.access import AccountAccess, require_prices
-from gorbusha.features.inventory.contracts.pdf import PdfField, PdfRow, build_catalog_pdf
 
 
 class CatalogPdfRowIn(BaseModel):

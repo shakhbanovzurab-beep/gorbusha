@@ -30,9 +30,10 @@ from gorbusha.features.agent.application.result_pages import ResultPages
 from gorbusha.features.agent.application.skill_store import SkillStore
 from gorbusha.features.agent.application.threads import Threads
 from gorbusha.features.agent.application.tool_offer import TurnRouting
-from gorbusha.features.agent.application.tool_round import ToolParts
+from gorbusha.features.agent.application.tool_parts import ToolParts
 from gorbusha.features.agent.application.voice_approval import VoiceApproval
-from gorbusha.features.agent.application.voice_turns import AgentVoiceTurns, VoiceParts
+from gorbusha.features.agent.application.voice_talk import VoiceParts
+from gorbusha.features.agent.application.voice_turns import AgentVoiceTurns
 from gorbusha.features.agent.channels.agent_tools import core_tools
 from gorbusha.features.agent.channels.oversight_tools import oversight_tools
 from gorbusha.features.agent.channels.platform_reads import PlatformReads

@@ -15,12 +15,11 @@ import pytest_asyncio
 from psycopg.types.json import Jsonb
 
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.billing.application.catalogue import Catalogue, PlanHolding
+from gorbusha.features.billing.application.catalogue import Catalogue
 from gorbusha.features.billing.application.promo_codes import PromoCodes
 from gorbusha.features.billing.channels.http.admin_plans import build_admin_plans_router
-from gorbusha.features.billing.channels.http.admin_promo_codes import (
-    build_admin_promo_codes_router,
-)
+from gorbusha.features.billing.channels.http.admin_promo_codes import build_admin_promo_codes_router
+from gorbusha.features.billing.domain.plan_holding import PlanHolding
 from gorbusha.features.identity.contracts import ADMIN_COOKIE, ADMIN_GATE
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.doubles.business_calendar import MOSCOW

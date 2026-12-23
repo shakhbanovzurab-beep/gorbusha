@@ -15,8 +15,9 @@ from gorbusha.features.catalog.application.market_stock import MarketStockServic
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
 from gorbusha.features.catalog.application.price_lists import PriceLists
 from gorbusha.features.catalog.domain.imports import ParseResult
-from gorbusha.features.catalog.infrastructure.records import MarketListing, ProductOffer
-from tests.features.catalog.catalog_seats import QueuedTasks
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import ProductOffer
+from tests.features.catalog.catalog_seats import QueuedTasks, catalog_outbox
 from tests.features.catalog.test_import_writer import importer, row, seed_list
 from tests.harness.database_access import DatabaseAccess
 
@@ -46,7 +47,7 @@ async def test_a_delivered_quantity_does_not_come_back_with_a_recompute(
     assert (await listing(db, org)).stock == 7
 
     async with db.transactions.begin(TenancyScope(org_id=org)) as session:
-        await recompute_listings(session, org, {product})
+        await recompute_listings(session, org, {product}, catalog_outbox())
 
     after = await listing(db, org)
     assert (after.stock, after.reserved_stock) == (7, 0)
@@ -77,7 +78,7 @@ async def test_a_recompute_waits_for_a_running_import_and_reads_its_offers(
 
     async def import_run() -> None:
         async with db.transactions.begin(TenancyScope(org_id=org)) as session:
-            await recompute_listings(session, org, {product})
+            await recompute_listings(session, org, {product}, catalog_outbox())
             await session.execute(
                 sa.update(ProductOffer)
                 .where(ProductOffer.org_id == org)
@@ -85,12 +86,12 @@ async def test_a_recompute_waits_for_a_running_import_and_reads_its_offers(
             )
             changed.set()
             await release.wait()
-            await recompute_listings(session, org, {product})
+            await recompute_listings(session, org, {product}, catalog_outbox())
 
     async def markup_run() -> None:
         await changed.wait()
         async with db.transactions.begin(TenancyScope(org_id=org)) as session:
-            await recompute_listings(session, org, {product})
+            await recompute_listings(session, org, {product}, catalog_outbox())
 
     async with asyncio.TaskGroup() as group:
         group.create_task(import_run())
@@ -135,7 +136,9 @@ async def test_a_held_product_leaves_the_market_when_its_last_order_ends(
     product = (await listing(db, org)).product_id
     market = MarketStockService(db.transactions, PortDirectory())
     await market.reserve(org, {product: 4})
-    await PriceLists(db.transactions, PortDirectory(), QueuedTasks()).delete(org, price_id)
+    await PriceLists(db.transactions, PortDirectory(), QueuedTasks(), catalog_outbox()).delete(
+        org, price_id
+    )
     assert (await listing(db, org)).reserved_stock == 4
 
     await getattr(market, ending)(org, {product: 4})
@@ -178,7 +181,9 @@ async def test_an_sku_offered_twice_gets_the_stock_it_was_set_to(db: DatabaseAcc
         _, _, price_id = await seed_list(db, org, vendor_name=name)
         await writer._write(org, price_id, ParseResult((row("Phone", price, stock=2),), ()))
 
-    changed = await OpenCatalogService(db.transactions).set_stock(org, "sku-Phone", 7)
+    changed = await OpenCatalogService(db.transactions, catalog_outbox()).set_stock(
+        org, "sku-Phone", 7
+    )
 
     assert changed.stock == 7
     assert (await listing(db, org)).stock == 7

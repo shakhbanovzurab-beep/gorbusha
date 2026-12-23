@@ -17,13 +17,14 @@ from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.meetings.application.rooms import RoomBook
-from gorbusha.features.meetings.application.video_server import RoomSpec
 from gorbusha.features.meetings.channels.agent_specs import EndCall, NoArguments, StartCall
 from gorbusha.features.meetings.channels.agent_tools import MeetingTools
+from gorbusha.features.meetings.domain.video_server import RoomSpec
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
 from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER
-from tests.features.meetings.room_bench import NOW, ORIGIN, RoomsBench
+from tests.features.meetings.room_bench import ORIGIN, RoomsBench
 from tests.features.meetings.room_kit import add_room, room_row
+from tests.features.meetings.sfu_double import NOW
 
 
 def tools(bench: RoomsBench) -> MeetingTools:

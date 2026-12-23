@@ -11,10 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.customers import CustomerFacts
 from gorbusha.features.shop_bot.application.order_facts import Checkout
 from gorbusha.features.shop_bot.application.order_reads import order_number
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.shop_bot.infrastructure.records import (
     ShopCart,
     ShopCartItem,

@@ -29,6 +29,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,
 )
+from tests.features.catalog.catalog_seats import catalog_outbox
 from tests.features.catalog.intake_bench import code_reader
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -149,12 +150,14 @@ async def test_each_country_keeps_its_own_chosen_supplier(
     org, _user, product_id, lists = await seed(db)
     preferences = {"JP": str(lists[1]), "AE": str(lists[0])}
 
-    await ProductEdits(db.transactions).update(org, KEY, {"country_preferences": preferences})
+    await ProductEdits(db.transactions, catalog_outbox()).update(
+        org, KEY, {"country_preferences": preferences}
+    )
 
     detail = await CatalogReads(db.transactions).product(org, KEY)
     assert detail.country_preferences == preferences
 
-    catalog = OpenCatalogService(db.transactions)
+    catalog = OpenCatalogService(db.transactions, catalog_outbox())
     japan = await catalog.offer(org, product_id, "JP")
     emirates = await catalog.offer(org, product_id, "AE")
 
@@ -182,7 +185,7 @@ async def test_an_offer_can_change_its_country_and_supplier(
     assert offer_id is not None
     assert target_vendor is not None
 
-    key = await ProductEdits(db.transactions).update_offer(
+    key = await ProductEdits(db.transactions, catalog_outbox()).update_offer(
         org, offer_id, {"country": "US", "vendor_id": target_vendor}
     )
     detail = await CatalogReads(db.transactions).product(org, key)
@@ -202,7 +205,7 @@ async def test_an_offer_line_changes_its_price_stock_and_sku(
             select(ProductOffer.id).where(ProductOffer.product_id == product_id).limit(1)
         )
     assert offer_id is not None
-    edits = ProductEdits(db.transactions)
+    edits = ProductEdits(db.transactions, catalog_outbox())
 
     await edits.update_offer(org, offer_id, {"price": "777.50", "stock": 4, "sku": " MYE73 "})
     async with db.transactions.begin(TenancyScope(user, org)) as session:

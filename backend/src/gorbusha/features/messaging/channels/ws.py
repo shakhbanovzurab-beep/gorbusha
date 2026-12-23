@@ -3,10 +3,7 @@
 from fastapi import APIRouter, WebSocket
 
 from gorbusha.core.web.sockets import SocketGateway
-from gorbusha.features.messaging.channels.ws_session import (
-    ROUTE,
-    MessagingSessions,
-)
+from gorbusha.features.messaging.channels.ws_session import ROUTE, MessagingSessions
 
 
 def build_ws_router(gateway: SocketGateway, sessions: MessagingSessions) -> APIRouter:

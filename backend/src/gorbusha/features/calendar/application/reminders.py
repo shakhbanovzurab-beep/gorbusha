@@ -21,7 +21,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.calendar.application.recurrence import occurrences, zone_of
+from gorbusha.features.calendar.domain.recurrence import Occurrence, Window, occurrences, zone_of
 from gorbusha.features.calendar.infrastructure.records import (
     Calendar,
     Event,
@@ -207,12 +207,13 @@ def _due(
         starts = tuple(
             item.starts_at
             for item in occurrences(
-                event.starts_at,
-                event.ends_at,
+                Occurrence(event.starts_at, event.ends_at),
                 recurrence,
                 zone,
-                now - GRACE + timedelta(minutes=min(minutes)),
-                now + timedelta(minutes=max(minutes)) + GRACE,
+                Window(
+                    now - GRACE + timedelta(minutes=min(minutes)),
+                    now + timedelta(minutes=max(minutes)) + GRACE,
+                ),
             )
         )
     for starts_at in starts:

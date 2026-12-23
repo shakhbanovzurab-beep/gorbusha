@@ -2,8 +2,7 @@ import type { ShareRecordingRequest } from "../domain/content-contract";
 import type { KnowledgeItem, ShareFileRequest } from "../domain/knowledge-contract";
 import { sharedFileItem } from "./demo-knowledge";
 import { findRecording, recordingSeed, seedMeeting } from "./demo-seed";
-import { activeMembership, everyWorkspace } from "./demo-store";
-import { logEvent } from "./events";
+import { everyWorkspace } from "./demo-store";
 import type { StoredMeeting, StoredMember, WorkspaceData } from "./types";
 
 /*
@@ -65,27 +64,6 @@ export function shareFile(data: WorkspaceData, me: StoredMember, request: ShareF
   const entry = sharedFileItem(request, me.id);
   data.knowledge.unshift(entry);
   return entry;
-}
-
-/** A file deleted (or handed to another workspace) by its owner disappears from every workspace it was shared in. */
-export function withdrawFile(fileId: string) {
-  for (const data of everyWorkspace())
-    data.knowledge = data.knowledge.filter((k) => !(k.source.kind === "personal" && k.source.file_id === fileId));
-}
-
-/**
- * The owner hands a file they shared here over to the workspace: it becomes the workspace's own
- * upload and stays when they leave. False when the file isn't shared here by the account.
- */
-export function adoptFile(workspaceId: string, fileId: string) {
-  const found = activeMembership(workspaceId);
-  const entry = found?.data.knowledge.find(
-    (k) => k.source.kind === "personal" && k.source.file_id === fileId && k.added_by === found.me.id,
-  );
-  if (!found || !entry) return false;
-  entry.source = { kind: "upload" };
-  logEvent(found.data, "file_transferred", found.me, { target: entry.name });
-  return true;
 }
 
 /**

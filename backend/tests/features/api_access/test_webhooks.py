@@ -21,10 +21,10 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.tasks.sender import TaskSender
+from gorbusha.features.api_access.application.access import ApiAccess
 from gorbusha.features.api_access.application.deliveries import DeliveryParts, WebhookDeliveries
 from gorbusha.features.api_access.application.webhook_events import WebhookEvents
 from gorbusha.features.api_access.application.webhooks import Webhooks
-from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.domain.keys import WebhookEvent
 from gorbusha.features.api_access.infrastructure.records import WebhookDeliveryRecord
 from gorbusha.features.api_access.infrastructure.secrets import SecretBox

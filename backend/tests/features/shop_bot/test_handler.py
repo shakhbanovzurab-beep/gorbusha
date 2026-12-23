@@ -7,13 +7,7 @@ from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.features.shop_bot.application.assistant import ShopAssistant
 from gorbusha.features.shop_bot.application.settings import SettingsPatch
 from gorbusha.features.shop_bot.contracts.bot import BotUser
-from tests.features.shop_bot.support import (
-    Step,
-    labels,
-    onboard,
-    showcase,
-    submit,
-)
+from tests.features.shop_bot.support import Step, labels, onboard, showcase, submit
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 

@@ -25,12 +25,7 @@ from gorbusha.features.inventory.application.categories import StoreCategories
 from gorbusha.features.inventory.application.goods_pace import GoodsPace, PaceWindows
 from gorbusha.features.inventory.application.markup import MarkupFacts, StoreMarkups
 from gorbusha.features.inventory.application.products import StoreProducts
-from gorbusha.features.inventory.channels.agent_goods_specs import (
-    Good,
-    GoodPace,
-    Goods,
-    ListGoods,
-)
+from gorbusha.features.inventory.channels.agent_goods_specs import Good, GoodPace, Goods, ListGoods
 from gorbusha.features.inventory.channels.agent_scope import store_org
 from gorbusha.features.inventory.domain.pace import PacedItem
 from gorbusha.features.inventory.domain.products import AssortmentItem

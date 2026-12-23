@@ -35,6 +35,7 @@ export function CallSound() {
   };
   return (
     <>
+      {/* Живой звонок: субтитров у потока нет. */}
       {/* react-doctor-disable-next-line react-doctor/media-has-caption */}
       <audio ref={audio} />
       {blocked ? (

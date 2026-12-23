@@ -17,15 +17,15 @@ from livekit.api.twirp_client import ServerError
 from prometheus_client import CollectorRegistry
 from pydantic import SecretStr
 
-from gorbusha.features.meetings.application.video_server import (
+from gorbusha.features.meetings.domain.broadcasts import AUDIENCE
+from gorbusha.features.meetings.domain.joining import IN_CALL
+from gorbusha.features.meetings.domain.video_server import (
     PassRequest,
     RoomSpec,
     VideoUnavailableError,
     WebhookKind,
     WebhookRejectedError,
 )
-from gorbusha.features.meetings.domain.broadcasts import AUDIENCE
-from gorbusha.features.meetings.domain.joining import IN_CALL
 from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
 from gorbusha.features.meetings.infrastructure.livekit_server import LiveKitServer
 from gorbusha.features.meetings.infrastructure.unconfigured_server import UnconfiguredVideoServer
@@ -35,8 +35,8 @@ KEY = "APItest"
 SECRET = "test-secret-of-at-least-thirty-two-characters"
 NOW = datetime(2026, 10, 27, 12, tzinfo=UTC)
 SETTINGS = LiveKitSettings(
-    livekit_url="wss://rtc.gorbusha.tech",  # type: ignore[arg-type]
-    livekit_api_url="http://livekit:7880",  # type: ignore[arg-type]
+    livekit_url="wss://rtc.gorbusha.tech",  # type: ignore[arg-type]  # адрес разбирает pydantic
+    livekit_api_url="http://livekit:7880",  # type: ignore[arg-type]  # адрес разбирает pydantic
     livekit_api_key=KEY,
     livekit_api_secret=SecretStr(SECRET),
 )

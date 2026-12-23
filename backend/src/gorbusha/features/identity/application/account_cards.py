@@ -9,7 +9,7 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountBrief
+from gorbusha.features.identity.contracts.person_accounts import PERSON_ACCOUNTS, AccountBrief
 
 
 class AccountCards:
@@ -24,5 +24,5 @@ class AccountCards:
         async with self._transactions.begin(
             TenancyScope(principal.user_id), read_only=True
         ) as session:
-            found = await self._ports.get(ACCOUNT_READER).accounts_of(session, [principal.user_id])
+            found = await self._ports.get(PERSON_ACCOUNTS).accounts_of(session, [principal.user_id])
         return found.get(principal.user_id, ())

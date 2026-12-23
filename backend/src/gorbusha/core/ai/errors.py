@@ -3,13 +3,9 @@
 from enum import StrEnum
 from http import HTTPStatus
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import Final
 
 from gorbusha.core.kernel.errors import AppError
-
-if TYPE_CHECKING:
-    # Только для аннотации: результаты сами ссылаются на коды отказа.
-    from gorbusha.core.ai.results import Usage
 
 
 class AiFailure(StrEnum):
@@ -90,16 +86,3 @@ class AiCallError(AppError):
     def model_text(self) -> str:
         """The failure in English, for a model whose tool call it ended."""
         return MODEL_TEXTS[self.failure]
-
-
-class PaidCallError(Exception):
-    """A call that failed after the provider began to charge for it: its usage is recorded.
-
-    An answer outside the contract of an alpha API is billed all the same; the port writes
-    the row with the outcome `failed`, then raises `AiCallError` with the failure.
-    """
-
-    def __init__(self, failure: AiFailure, usage: Usage) -> None:
-        super().__init__(failure.value)
-        self.failure = failure
-        self.usage = usage

@@ -26,7 +26,8 @@ src/
 ```
 
 Code goes into the shared layer only when it is generic (knows nothing about a business capability) and is
-used by more than one slice. Shared code never imports from `features/` or `app/`.
+used by more than one slice. Shared code never imports from `features/` or `app/`. Its folders import in one
+order: `config` and `lib` at the bottom, `hooks` and `i18n` above them, `components` on top.
 
 ## A slice
 
@@ -43,8 +44,8 @@ features/<slice>/
 A slice has only the folders it needs. Files inside a slice import each other with relative paths.
 
 **No barrel files (F2-D4).** There is no `index.ts`; code imports the module that defines a symbol, by its
-path (`@/features/notes/ui/note-detail`). No module re-exports another (`export … from` is a violation). Route
-tables import page modules by path, so every page stays a chunk of its own.
+path (`@/features/notes/ui/note-detail`). No module re-exports another: neither `export … from` nor importing a
+name and exporting it again. Route tables import page modules by path, so every page stays a chunk of its own.
 
 ### Layers
 
@@ -57,8 +58,14 @@ tables import page modules by path, so every page stays a chunk of its own.
 | `ui`     | `domain`, `data`, `model`, `ui`  | `api` (go through `model`)                                             |
 | `mocks`  | `domain`, `data`, `mocks`        | —                                                                      |
 
-- Between slices: `model`, `ui` and `mocks` may import another slice's modules; `domain`, `data` and `api` may
-  not. Slices depend on each other in one direction only: a cycle fails the check.
+- Between slices: `model` may import another slice's `domain`, `api` and `model`; `ui` its `domain`, `model` and
+  `ui`; `mocks` its `domain`, `data` and `mocks`; `domain`, `data` and `api` nothing. Slices depend on each other
+  in one direction only: a cycle fails the check.
+- No two files import each other, directly or through others, types included. A shared type moves down to the
+  layer both sides may import.
+- Nothing unused stays: a module neither `src/main.tsx` nor the build reaches, and an export whose name appears
+  nowhere else in the code, fail the check. A module only its own test imports counts as unused; helpers of tests
+  are named `test-*.ts`. The shadcn library (`components/ui`, `components/calendar`) keeps its whole surface.
 - Only the mocks (`features/*/mocks`, `src/mocks`) and tests import `mocks/` or `msw`; a production build has
   no mocks (`tooling/check-dist.ts`).
 - Only `src/app/`, `src/main.tsx` and `src/mocks/` import `src/app/`.

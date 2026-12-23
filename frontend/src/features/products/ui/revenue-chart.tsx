@@ -5,8 +5,8 @@ import { cn } from "cn";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { ChartTooltipContent } from "@/components/ui/chart-tooltip";
 
+import { money } from "../model/format";
 import type { RevenuePoint } from "../model/revenue";
-import { money } from "./format";
 
 const CONFIG = {
   revenue: { label: "Выручка", color: "var(--chart-2)" },

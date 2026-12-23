@@ -8,11 +8,7 @@ from pydantic import BaseModel, ConfigDict
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import (
-    BEARER,
-    Principal,
-    bearer_principal,
-)
+from gorbusha.features.identity.contracts import BEARER, Principal, bearer_principal
 from gorbusha.features.messaging.application.tickets import (
     TICKET_TTL,
     Tickets,

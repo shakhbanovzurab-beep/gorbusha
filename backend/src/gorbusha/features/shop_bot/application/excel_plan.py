@@ -5,8 +5,8 @@ from decimal import Decimal
 from html import escape
 
 from gorbusha.features.shop_bot.application.brands import brand_of
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.excel_import import ImportRow
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 from gorbusha.features.shop_bot.domain.shop import money
 
 

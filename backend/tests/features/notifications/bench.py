@@ -17,6 +17,7 @@ from pydantic import SecretStr
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.access.accounts import AccountKind, AccountStatus, JobTitle
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kv.metrics import KeyValueMetrics
@@ -29,36 +30,23 @@ from gorbusha.features.identity.contracts import (
     AccountProfile,
 )
 from gorbusha.features.notifications.application.delivery import PushDelivery
-from gorbusha.features.notifications.application.delivery_models import PushOptions
 from gorbusha.features.notifications.application.fanout import Fanout
-from gorbusha.features.notifications.application.preferences import (
-    NotificationPreferencesService,
-)
+from gorbusha.features.notifications.application.preferences import NotificationPreferencesService
 from gorbusha.features.notifications.application.queue import PushQueue
 from gorbusha.features.notifications.application.subscriptions import PushSubscriptions
 from gorbusha.features.notifications.channels.http.admin import build_admin_router
 from gorbusha.features.notifications.channels.http.person import PersonParts, build_person_router
 from gorbusha.features.notifications.domain.delivery import OutcomeKind, PushOutcome
+from gorbusha.features.notifications.infrastructure.delivery_models import PushOptions
 from gorbusha.features.notifications.infrastructure.metrics import NotificationMetrics
-from gorbusha.features.notifications.infrastructure.sealing import (
-    PushCredentials,
-    PushSealer,
-)
+from gorbusha.features.notifications.infrastructure.sealing import PushCredentials, PushSealer
 from gorbusha.features.workspaces.contracts import (
     ACCOUNT_READER,
     AccountMember,
     AccountMembership,
     AccountReader,
 )
-from gorbusha.features.workspaces.contracts.batches import (
-    PUBLIC_ACCOUNTS,
-    PublicAccountsReader,
-)
-from gorbusha.features.workspaces.domain.accounts import (
-    AccountKind,
-    AccountStatus,
-    JobTitle,
-)
+from gorbusha.features.workspaces.contracts.batches import PUBLIC_ACCOUNTS, PublicAccountsReader
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.billing.people_bench import BearerOfTheTest
 from tests.harness.database_access import DatabaseAccess

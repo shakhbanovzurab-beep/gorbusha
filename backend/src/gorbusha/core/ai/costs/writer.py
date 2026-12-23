@@ -27,9 +27,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ai.costs.billing import BillingMarks
 from gorbusha.core.ai.costs.entries import CostEntry
+from gorbusha.core.ai.costs.metrics import AiMetrics
 from gorbusha.core.ai.costs.records import ProviderCost
 from gorbusha.core.ai.costs.settlement import CostSettlements, SettledCost
-from gorbusha.core.ai.metrics import AiMetrics
 from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.idempotency.batch import BatchKey, EffectBatch

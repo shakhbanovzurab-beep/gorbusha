@@ -22,6 +22,7 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.files.contracts import UPLOADS, UploadPurpose
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.notes.application.import_rows import (
+    ImportSource,
     MeetingsNotKeptError,
     RecordingObject,
     open_import,
@@ -64,7 +65,9 @@ class RecordingImports:
                 filename=claimed.filename,
             )  # fmt: skip
             try:
-                rows = await open_import(session, principal.user_id, recording, self._clock())
+                rows = await open_import(
+                    session, principal.user_id, ImportSource(recording), self._clock()
+                )
             except MeetingsNotKeptError:
                 raise AppError("meetings_not_kept", HTTPStatus.CONFLICT) from None
         if rows.created:

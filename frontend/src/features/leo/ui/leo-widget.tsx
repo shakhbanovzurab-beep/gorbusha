@@ -13,9 +13,9 @@ import { lazyComponent } from "@/lib/lazy-component";
 import { usePathname } from "@/lib/navigation";
 
 import { type LeoContext, PERSONAL_CONTEXT } from "../domain/context";
-import { forgetStoredConversations } from "../model/chat-store";
 import type { LeoChat } from "../model/leo-chat";
 import { useLeoQuestions } from "../model/leo-questions";
+import { forgetStoredConversations } from "../model/stored-conversations";
 import type { LeoDraft } from "./leo-panel";
 import { leoPlace } from "./leo-place";
 

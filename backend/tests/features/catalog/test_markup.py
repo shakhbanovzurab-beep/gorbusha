@@ -16,14 +16,11 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.declaration import TaskDeclaration
 from gorbusha.core.tasks.errors import TaskQueueUnavailableError
 from gorbusha.core.tasks.payloads import TaskPayload
-from gorbusha.features.catalog.application.catalog_reads import CatalogReads, CatalogRowFacts
+from gorbusha.features.catalog.application.catalog_facts import CatalogRowFacts
+from gorbusha.features.catalog.application.catalog_reads import CatalogReads
 from gorbusha.features.catalog.application.importer import PriceListImporter
-from gorbusha.features.catalog.application.markup import (
-    Markup,
-    MarkupRuleDraft,
-    MarkupRulePatch,
-    OverrideValue,
-)
+from gorbusha.features.catalog.application.markup import Markup, OverrideValue
+from gorbusha.features.catalog.application.markup_rules import MarkupRuleDraft, MarkupRulePatch
 from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.tasks import RecomputePayload
 from gorbusha.features.catalog.channels.subscriptions import subscriptions
@@ -34,12 +31,9 @@ from gorbusha.features.catalog.contracts.events import (
     PriceListUpdated,
 )
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
-from gorbusha.features.catalog.infrastructure.records import (
-    MarkupOverride,
-    PriceList,
-    PriceListImport,
-    Vendor,
-)
+from gorbusha.features.catalog.infrastructure.market_records import MarkupOverride
+from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport, Vendor
+from tests.features.catalog.catalog_seats import catalog_outbox
 from tests.features.catalog.intake_bench import code_reader
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -83,7 +77,7 @@ async def rebuild_announced(db: DatabaseAccess, org: uuid.UUID) -> RecomputePayl
     """Deliver the latest markup change the way the consumer does, and run its rebuild."""
     queue = Queue()
     await deliver(db, (await announced(db, org))[-1], queue)
-    await RecomputeListings(db.transactions).run(queue.sent[-1])
+    await RecomputeListings(db.transactions, catalog_outbox()).run(queue.sent[-1])
     return queue.sent[-1]
 
 
@@ -251,7 +245,7 @@ async def test_a_saved_rule_reaches_the_listings_after_the_queue_refused(
         await deliver(db, change, Queue(refuses=True))
     repeated = Queue()
     await deliver(db, change, repeated)
-    await RecomputeListings(db.transactions).run(repeated.sent[-1])
+    await RecomputeListings(db.transactions, catalog_outbox()).run(repeated.sent[-1])
 
     assert (await row_of(db, org, "Apple|iphone 15")).sale == Decimal("1100")
     assert (await row_of(db, org, "Apple|airpods pro")).sale == Decimal("200")

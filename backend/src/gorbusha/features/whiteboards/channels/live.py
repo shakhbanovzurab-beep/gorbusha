@@ -80,7 +80,7 @@ class WhiteboardSessions:
             with contextlib.suppress(asyncio.CancelledError):
                 await listener
             with contextlib.suppress(RedisError, OSError):
-                await pubsub.aclose()  # type: ignore[no-untyped-call]
+                await pubsub.aclose()
             await self._left(board_id, connection, principal.user_id)
             await self._presence(board_id)
 

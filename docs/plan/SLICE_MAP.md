@@ -256,6 +256,18 @@ Rules the harness cannot check stay with their owners: TLS chain and base URL (F
 
 The home screen, the Meetings overview, the Settings dialog and the admin dashboard are composition screens (§1 rule 4).
 
+#### The map and the code
+
+The map was drawn for the workspace product; the trade slices came after it with the Gorbusha packages G1–G8 ([docs/gorbusha/](../gorbusha/README.md)). The list of slices that exist is §5 of the [target architecture](../design/ARCHITECTURE.md), kept equal to the code by a test ([ADR 0119](../adr/0119-dependency-direction-is-enforced-everywhere.md)).
+
+| State | Slices |
+|---|---|
+| In the map and in the code | `identity`, `workspaces`, `billing`, `files`, `notes`, `capture` (voice mode only), `tasks`, `calendar`, `mail`, `connectors`, `agent`, `decisions`, `memory`, `studio`, `support`, `meetings` |
+| In the code, added after the map | `catalog`, `orders`, `sales`, `inventory`, `invoices`, `analytics`, `api_access`, `shop_bot`, `messaging`, `notifications`, `complaints`, `whiteboards`, `alerting` |
+| In the map, not built | `knowledge`, `commitments`, `hubs`, `proactive`, `errands`, `mcp`, `releases`, `telemetry`, `site`, `leads`, `chats` |
+
+A slice of the last row starts with its card in §4.2 and the Gorbusha decisions, not with the card alone: the product around it has changed.
+
 ### 4.2 Slice cards
 
 Each card: **Scope** · **Owns** (tables; draft sources from DATA_MAPPING) · **Routes** (native N, external E, plus the `/v1` area it designs) · **Depends on** (contracts it calls) · **Emits** (outbox events) · **Leo tools** (toolset; W = write through the Action Gateway).

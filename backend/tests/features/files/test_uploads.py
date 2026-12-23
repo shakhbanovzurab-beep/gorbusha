@@ -32,7 +32,7 @@ async def started(
     bench: UploadBench, who: object, size: int, purpose: UploadPurpose = UploadPurpose.FILE_MANAGER
 ) -> UploadView:
     request = UploadRequest(purpose, "Report.pdf", PDF, size)
-    return await bench.service.create(who, request)  # type: ignore[arg-type]
+    return await bench.service.create(who, request)  # type: ignore[arg-type]  # поля задаёт таблица теста
 
 
 async def put_part(view: UploadView, body: bytes) -> None:

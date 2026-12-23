@@ -13,9 +13,8 @@ from gorbusha.core.events.subscriptions import EventSubscription, ReceivedEvent
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.files.channels.http.files import build_files_router
-from gorbusha.features.files.channels.subscriptions import subscriptions
+from gorbusha.features.files.channels.subscriptions import deleted_files, subscriptions
 from gorbusha.features.identity.contracts import Principal
-from gorbusha.features.workspaces.channels.file_consumers import DeletedFiles
 from gorbusha.features.workspaces.contracts.events import MemberRemoved, WorkspaceDeleted
 from tests.core.web.probe_app import build_probe_app, client_of
 from tests.features.files.file_bench import FileBench
@@ -76,7 +75,7 @@ async def deliver(
 
 
 def files_consumer(bench: FileBench, name: str) -> EventSubscription[Any]:
-    found = subscriptions((bench.watch, bench.leo_watch), bench.outbox)
+    found = subscriptions((bench.watch, bench.leo_watch), bench.outbox, bench.ports)
     [subscription] = [s for s in found if s.consumer == name]
     return subscription
 
@@ -234,7 +233,7 @@ async def test_a_deleted_file_leaves_every_workspace_it_was_shared_in(
     deleted = await fetch_value(
         connection, "SELECT payload FROM outbox_messages WHERE event_type = 'files.file.deleted'"
     )
-    [consumer] = DeletedFiles(file_bench.outbox).subscriptions()
+    consumer = deleted_files(file_bench.ports)
     event = consumer.event.model_validate(deleted)
     scope = TenancyScope(people.carol.user_id)
 

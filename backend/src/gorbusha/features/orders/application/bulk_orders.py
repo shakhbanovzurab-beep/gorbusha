@@ -16,18 +16,10 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.context import ActorContext
-from gorbusha.features.orders.application.held_stock import (
-    SETTLED,
-    held_reservations,
-    settle_stock,
-)
+from gorbusha.features.orders.application.held_stock import SETTLED, held_reservations, settle_stock
 from gorbusha.features.orders.application.realtime import OrderStatusChange, OrderTopics
 from gorbusha.features.orders.contracts.events import OrderDeleted, OrderStatusChanged
-from gorbusha.features.orders.domain.orders import (
-    ActorSide,
-    OrderStatus,
-    allows,
-)
+from gorbusha.features.orders.domain.orders import ActorSide, OrderStatus, allows
 from gorbusha.features.orders.infrastructure.records import Order, OrderEvent
 from gorbusha.features.workspaces.contracts import AccountKind
 

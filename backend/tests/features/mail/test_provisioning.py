@@ -11,12 +11,13 @@ from sqlalchemy import select
 
 from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.kernel.tenancy import TenancyScope
+from gorbusha.features.identity.contracts.account_opening import MailboxOutcome
 from gorbusha.features.mail.application.provisioning import MailboxProvisioner
-from gorbusha.features.mail.contracts import MailboxOutcome, MailboxRequest
 from gorbusha.features.mail.infrastructure.connections import MailboxTransport
 from gorbusha.features.mail.infrastructure.records import Mailbox
 from gorbusha.features.mail.infrastructure.timeweb import MailProviderRefusedError, TimewebMail
 from gorbusha.features.mail.settings import TimewebMailSettings
+from gorbusha.features.workspaces.contracts.mailboxes import MailboxRequest
 from tests.features.orders.test_send import seed
 from tests.harness.database_access import DatabaseAccess
 

@@ -8,7 +8,8 @@ import httpx
 
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord
-from tests.features.meetings.room_bench import NOW, RoomsBench
+from tests.features.meetings.room_bench import RoomsBench
+from tests.features.meetings.sfu_double import NOW
 
 
 def code_of(answer: httpx.Response) -> str:

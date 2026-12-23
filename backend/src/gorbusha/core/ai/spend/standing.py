@@ -17,12 +17,13 @@ from typing import Final
 import httpx
 from redis.asyncio import Redis
 
-from gorbusha.core.ai.adapters.http_calls import call_json
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
 from gorbusha.core.ai.calls import CallClass, CallOrigin, PlatformAccount, Provider
-from gorbusha.core.ai.spend.counters import MICRO, Counter, Payer, counters_of
+from gorbusha.core.ai.costs.micro_usd import MICRO
+from gorbusha.core.ai.spend.counters import Counter, Payer, counters_of
 from gorbusha.core.ai.spend.guard import Ceilings
 from gorbusha.core.ai.spend.kill_switch import KillSwitch, KillSwitchState
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
+from gorbusha.core.ai.transport.http_calls import call_json
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
 
 VALKEY_DEADLINE: Final = 1.0

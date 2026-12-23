@@ -3,7 +3,8 @@ import { X } from "lucide-react";
 import type { CatalogFilters } from "@/features/prices/domain/catalog-view";
 import { usePricesStore } from "@/features/prices/model/prices-store";
 
-import { CATEGORY_LABELS, integer, money } from "./format";
+import { CATEGORY_LABELS } from "../model/category-labels";
+import { integer, money } from "../model/format";
 
 interface ActiveFiltersProps {
   filters: CatalogFilters;

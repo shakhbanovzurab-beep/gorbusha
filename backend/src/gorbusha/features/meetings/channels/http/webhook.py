@@ -17,11 +17,7 @@ from gorbusha.core.web.body_limit import read_body
 from gorbusha.features.meetings.application.calls import Calls
 from gorbusha.features.meetings.application.joining import FoundRoom
 from gorbusha.features.meetings.application.recording import Recordings
-from gorbusha.features.meetings.application.video_server import (
-    SfuWebhook,
-    VideoServer,
-    WebhookKind,
-)
+from gorbusha.features.meetings.domain.video_server import SfuWebhook, VideoServer, WebhookKind
 from gorbusha.features.meetings.infrastructure.meetings_metrics import MeetingsMetrics
 
 # Подпись считается по всему телу, поэтому тело читается до проверки отправителя.
@@ -40,7 +36,7 @@ class LiveKitWebhookOut(BaseModel):
 async def record_events(found: FoundRoom, webhook: SfuWebhook, recordings: Recordings) -> None:
     """The recording's part of a room's event: auto-start, channels, a finished egress."""
     if webhook.kind in AUTO_RECORDING:
-        await recordings.start_automatically(found, found.room_id)
+        await recordings.start_automatically(found)
     if webhook.kind is WebhookKind.TRACK_PUBLISHED:
         await recordings.capture_track(found, webhook)
     if webhook.kind is WebhookKind.TRACK_UNPUBLISHED and webhook.track_sid:

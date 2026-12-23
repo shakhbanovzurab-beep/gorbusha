@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.orders.infrastructure.records import Order, OrderEvent, OrderItem
+from gorbusha.features.workspaces.contracts.batches import ACCOUNT_AVATAR_URLS, PUBLIC_ACCOUNTS
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,11 +161,6 @@ async def live_orders(
     """The orders with the accounts' current names and avatars, snapshots fallback."""
     if not facts:
         return ()
-    from gorbusha.features.workspaces.contracts.batches import (  # noqa: PLC0415
-        ACCOUNT_AVATAR_URLS,
-        PUBLIC_ACCOUNTS,
-    )
-
     ids = {fact.store_id for fact in facts} | {fact.supplier_id for fact in facts}
     accounts = await ports.get(PUBLIC_ACCOUNTS).public_accounts(session, ids)
     avatars = await ports.get(ACCOUNT_AVATAR_URLS).urls(ids, session=session)

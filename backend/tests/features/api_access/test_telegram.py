@@ -20,21 +20,18 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.locks import DistributedLocks
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.api_access.application.access import ApiAccess
 from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft
 from gorbusha.features.api_access.application.logs import ApiLogs
 from gorbusha.features.api_access.application.playground import Playground
-from gorbusha.features.api_access.application.telegram import (
-    Telegram,
-    TelegramDraft,
-    TelegramParts,
-)
+from gorbusha.features.api_access.application.telegram import Telegram, TelegramDraft
 from gorbusha.features.api_access.application.telegram_commands import (
     CommandRequest,
     TelegramCommands,
     staff_commands,
 )
 from gorbusha.features.api_access.application.telegram_inbox import TelegramInbox
-from gorbusha.features.api_access.channels.http.access import ApiAccess
+from gorbusha.features.api_access.application.telegram_sender import TelegramParts
 from gorbusha.features.api_access.domain.keys import ApiScope, TelegramMode, WebhookEvent
 from gorbusha.features.api_access.infrastructure.secrets import SecretBox
 from gorbusha.features.catalog.application.open_catalog import OpenCatalogService
@@ -49,6 +46,7 @@ from gorbusha.features.workspaces.contracts import (
     Viewer,
 )
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from tests.features.catalog.catalog_seats import catalog_outbox
 from tests.features.catalog.test_market import row, seed_supplier
 from tests.harness.connections import fetch_value
 from tests.harness.database_access import DatabaseAccess
@@ -216,7 +214,7 @@ async def test_a_bot_connects_runs_a_command_and_disconnects(
         },
     )
     bot.reset_menu()
-    await service.sync_menu(supplier)
+    await service.sender.sync_menu(supplier)
     assert bot.commands is not None
     assert [command.command for command in bot.commands] == ["start", "price", "stock", "orders"]
     assert bot.menu_button is True
@@ -276,7 +274,7 @@ async def test_the_playground_runs_a_read_and_writes_the_log(
     supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     user = uuid.uuid4()
     ports = PortDirectory()
-    ports.install([OPEN_CATALOG.bind(OpenCatalogService(db.transactions))])
+    ports.install([OPEN_CATALOG.bind(OpenCatalogService(db.transactions, catalog_outbox()))])
     keys = ApiKeys(db.transactions)
     key = await keys.create(access(supplier, user), KeyDraft("ERP", [ApiScope.CATALOG_READ]))
     logs = ApiLogs(db.transactions)

@@ -6,12 +6,12 @@ from typing import Any
 import httpx
 import pytest
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.pricing.sync import listed_prices, price_sync_handler
 from gorbusha.core.ai.requests import ImageRequest
 from gorbusha.core.ai.results import Unit
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 from gorbusha.core.tasks.payloads import ScopedTaskPayload
 from tests.core.ai.bench import ai_bench, context, set_prices
 from tests.doubles.openrouter import image_answer, usage

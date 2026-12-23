@@ -1,7 +1,8 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import type { CatalogRow } from "@/features/prices/domain/catalog-view";
 
-import { CATEGORY_LABELS, integer, money, placeLabel, shortDate, stockLabel } from "./format";
+import { CATEGORY_LABELS } from "../model/category-labels";
+import { integer, money, placeLabel, shortDate, stockLabel } from "../model/format";
 
 interface CatalogCardsProps {
   rows: CatalogRow[];

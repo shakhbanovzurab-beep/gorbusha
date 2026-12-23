@@ -10,8 +10,7 @@ body's SHA-256 is compared with the token's claim in constant time.
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Collection, Mapping, Sequence
-from contextlib import asynccontextmanager
+from collections.abc import Awaitable, Collection, Mapping, Sequence
 from datetime import datetime
 from typing import Final
 
@@ -33,7 +32,9 @@ from livekit.protocol.room import (
     UpdateRoomMetadataRequest,
 )
 
-from gorbusha.features.meetings.application.video_server import (
+from gorbusha.features.meetings.domain.calls import DEPARTURE_TIMEOUT, EMPTY_TIMEOUT
+from gorbusha.features.meetings.domain.joining import LIVEKIT_TOKEN_TTL, Grants
+from gorbusha.features.meetings.domain.video_server import (
     BucketTarget,
     EgressReport,
     PassRequest,
@@ -42,24 +43,14 @@ from gorbusha.features.meetings.application.video_server import (
     SfuParticipant,
     SfuRoom,
     SfuWebhook,
-    VideoServer,
     VideoUnavailableError,
 )
-from gorbusha.features.meetings.domain.calls import DEPARTURE_TIMEOUT, EMPTY_TIMEOUT
-from gorbusha.features.meetings.domain.joining import LIVEKIT_TOKEN_TTL, Grants
 from gorbusha.features.meetings.infrastructure.livekit_egress import composite, report_of, track
 from gorbusha.features.meetings.infrastructure.livekit_metrics import LiveKitMetrics
 from gorbusha.features.meetings.infrastructure.livekit_signatures import verified_webhook
-from gorbusha.features.meetings.infrastructure.livekit_wire import (
-    participant_of,
-    room_of,
-)
-from gorbusha.features.meetings.infrastructure.unconfigured_server import (
-    UnconfiguredVideoServer,
-)
+from gorbusha.features.meetings.infrastructure.livekit_wire import participant_of, room_of
 from gorbusha.features.meetings.settings import LiveKitSettings
 
-CALL_TIMEOUT: Final = aiohttp.ClientTimeout(total=5)
 NOT_FOUND: Final = "not_found"
 # Остановка уже законченного egress: LiveKit отвечает этими кодами, это не сбой.
 OVER: Final = frozenset({NOT_FOUND, "failed_precondition"})
@@ -285,26 +276,3 @@ def _failed(
 def _since(started: float) -> float:
     """Seconds since a moment of the running loop's clock."""
     return asyncio.get_running_loop().time() - started
-
-
-@asynccontextmanager
-async def open_video_server(
-    settings: LiveKitSettings, metrics: LiveKitMetrics
-) -> AsyncIterator[VideoServer]:
-    """The SFU for the process's life: its HTTP session is closed when the process stops."""
-    if not settings.configured:
-        log.info("LiveKit не настроен: звонки отвечают 503 video_unavailable")
-        yield UnconfiguredVideoServer()
-        return
-    secret = settings.livekit_api_secret
-    client = LiveKitAPI(
-        str(settings.livekit_api_url).rstrip("/"),
-        settings.livekit_api_key,
-        secret.get_secret_value() if secret is not None else None,
-        timeout=CALL_TIMEOUT,
-        failover=False,
-    )
-    try:
-        yield LiveKitServer(client, settings, metrics)
-    finally:
-        await client.aclose()

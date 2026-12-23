@@ -11,7 +11,6 @@ import type { components } from "@/lib/api/generated/schema";
 export type Connector = components["schemas"]["ConnectorOut"];
 export type ConnectorsResponse = components["schemas"]["ConnectorsOut"];
 export type ConnectorCredentials = components["schemas"]["ConnectorCredentialsIn"];
-export type ConnectorAuth = Connector["auth"];
 export type DrivePickerSetup = components["schemas"]["ConnectorPickerOut"];
 
 /** The app whose files the person chooses for Gorbusha in Google's Picker. */
@@ -33,8 +32,6 @@ export const CONNECTOR_PROBLEMS = [
   "provider_subscription_required",
   "credentials_rejected",
 ] as const;
-export type ConnectorProblem = (typeof CONNECTOR_PROBLEMS)[number];
-
 /** Почему поток OAuth кончился ошибкой (`/oauth/callback?status=error&error=<код>`). */
 export const FLOW_ERRORS = [
   "authorization_expired",
@@ -45,8 +42,6 @@ export const FLOW_ERRORS = [
   "imap_disabled",
   "provider_subscription_required",
 ] as const;
-export type FlowError = (typeof FLOW_ERRORS)[number];
-
 /** Отказы маршрутов коннекторов, которые кабинет называет сам; остальное — текст сервера и id запроса. */
 export const CONNECTOR_REFUSALS = [
   "not_offered",
@@ -56,8 +51,6 @@ export const CONNECTOR_REFUSALS = [
   "rate_limited",
   "picker_unavailable",
 ] as const;
-export type ConnectorRefusal = (typeof CONNECTOR_REFUSALS)[number];
-
 const known =
   <T extends string>(codes: readonly T[]) =>
   (value: string | null | undefined): T | null =>

@@ -7,10 +7,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from gorbusha.features.billing.application.entitlement_entries import EntitlementEntry
 from gorbusha.features.billing.contracts import EntitlementSnapshot, EntitlementSource
 from gorbusha.features.billing.domain.plans import Audience, ModelTier, PlanLimits, PlanRuleError
 from gorbusha.features.billing.infrastructure.entitlement_codec import decode, encode
+from gorbusha.features.billing.infrastructure.entitlement_entries import EntitlementEntry
 
 
 def limits(room_participants: int | None) -> PlanLimits:

@@ -11,8 +11,8 @@ list. Step 4 Admin > AI models on `/v1/admin/ai-models*`. Step 6 the platform la
 draft, publish, versions and restore on `/v1/admin/platform-prompts*`, and the published layer
 in the snapshot. Step 8 the person's Studio on `/v1/studio/*` — the context, prompts with
 their skills, the prompt per role, the models on the plan and the role settings — and the
-consumer that takes an uninstalled skill off the prompts. Step 10 the resolution for people:
-`MODEL_ROUTES` with billing's allowance inside the route, and `PROMPT_RESOLVER` with the
+port through which agent takes an uninstalled skill off the prompts. Step 10 the resolution
+for people: `MODEL_ROUTES` with billing's allowance inside the route, and `PROMPT_RESOLVER` with the
 platform layer, a person's role prompt and their context. Step 13 Leo's `studio` toolset:
 reading the person's "About you" and rewriting it on a card, never over MCP.
 """
@@ -42,6 +42,7 @@ from gorbusha.features.studio.application.person_settings import PersonSettings
 from gorbusha.features.studio.application.platform_prompts import PlatformPrompts
 from gorbusha.features.studio.application.platform_reader import PlatformPromptReader
 from gorbusha.features.studio.application.prompt_resolver import StudioPromptResolver
+from gorbusha.features.studio.application.prompt_skills import PersonPromptSkills
 from gorbusha.features.studio.channels.agent_tool_handlers import StudioTools
 from gorbusha.features.studio.channels.agent_tools import STUDIO_TOOLS
 from gorbusha.features.studio.channels.http.admin_ai_models import build_admin_ai_models_router
@@ -50,10 +51,10 @@ from gorbusha.features.studio.channels.http.admin_platform_prompts import (
     build_admin_platform_prompts_router,
 )
 from gorbusha.features.studio.channels.http.studio_routes import build_studio_router
-from gorbusha.features.studio.channels.subscriptions import SUBSCRIPTIONS
 from gorbusha.features.studio.channels.tasks import PERIODIC_JOBS, refresh_tick
 from gorbusha.features.studio.contracts import MODEL_CATALOGUE, MODEL_ROUTES, PROMPT_RESOLVER
 from gorbusha.features.studio.contracts.events import STUDIO_EVENTS
+from gorbusha.features.studio.contracts.skills import PROMPT_SKILLS
 from gorbusha.features.studio.infrastructure.metrics import StudioMetrics
 from gorbusha.features.studio.infrastructure.person_records import PERSON_MODELS
 from gorbusha.features.studio.infrastructure.platform_records import PLATFORM_MODELS
@@ -115,7 +116,6 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             build_studio_router(person, services.ports),
         ),
         task_handlers=(refresh_tick(refresh),),
-        subscriptions=SUBSCRIPTIONS,
         agent_tools=StudioTools(
             services.transactions, ActionItems(services.effects, services.outbox)
         ).bound(),
@@ -125,6 +125,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             MODEL_CATALOGUE.bind(CatalogueOffers(snapshot)),
             MODEL_ROUTES.bind(StudioModelRoutes(snapshot, services.ports, metrics)),
             PROMPT_RESOLVER.bind(resolver),
+            PROMPT_SKILLS.bind(PersonPromptSkills()),
         ),
     )
 

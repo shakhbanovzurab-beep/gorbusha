@@ -37,12 +37,7 @@ from gorbusha.features.agent.application.action_rows import (
     store_items,
 )
 from gorbusha.features.agent.domain.action_items import ActionItem, ItemState
-from gorbusha.features.agent.domain.actions import (
-    ActionEvent,
-    ActionStatus,
-    item_key,
-    transition,
-)
+from gorbusha.features.agent.domain.actions import ActionEvent, ActionStatus, item_key, transition
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord
 
 

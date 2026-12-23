@@ -20,10 +20,7 @@ from gorbusha.features.notes.domain.sharing import ShareExpiry
 from gorbusha.features.notes.domain.templates import BUILTIN_BY_ID
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
-from gorbusha.features.notes.infrastructure.share_records import (
-    ShareCommentRecord,
-    ShareLinkRecord,
-)
+from gorbusha.features.notes.infrastructure.share_records import ShareCommentRecord, ShareLinkRecord
 from tests.features.notes.library_bench import MeetingSeed, Notes, seed_meeting
 from tests.features.notes.write_bench import WriteBench
 

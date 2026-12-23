@@ -13,12 +13,9 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kv.rate_limits import RateLimit, RateLimiter
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.web.rate_limit import client_address, rate_limited
-from gorbusha.features.api_access.application.telegram import (
-    Telegram,
-    TelegramDraft,
-    TelegramFacts,
-)
-from gorbusha.features.api_access.channels.http.access import ApiAccess, require_team
+from gorbusha.features.api_access.application.access import ApiAccess
+from gorbusha.features.api_access.application.telegram import Telegram, TelegramDraft, TelegramFacts
+from gorbusha.features.api_access.channels.http.access import require_team
 from gorbusha.features.api_access.domain.keys import TelegramMode, WebhookEvent
 
 WEBHOOK_LIMIT: Final = RateLimit("api_access.telegram_webhook", 120, timedelta(minutes=1), 120)

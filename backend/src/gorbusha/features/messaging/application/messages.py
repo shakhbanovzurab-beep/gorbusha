@@ -31,11 +31,7 @@ from gorbusha.features.messaging.application.message_marks import MessageMarks
 from gorbusha.features.messaging.application.message_removals import kept_by, readers_of
 from gorbusha.features.messaging.application.message_sending import IncomingMessage, MessageSending
 from gorbusha.features.messaging.application.parts import MessagingParts
-from gorbusha.features.messaging.domain.messages import (
-    MessageBodyError,
-    content_of,
-    editable,
-)
+from gorbusha.features.messaging.domain.messages import MessageBodyError, content_of, editable
 from gorbusha.features.messaging.infrastructure.records import Message
 
 # IncomingMessage — часть поверхности модуля: его импортируют инструменты Лео.

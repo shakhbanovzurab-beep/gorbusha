@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.tasks.application.board_access import owned_board
-from gorbusha.features.tasks.application.landing import reconcile
+from gorbusha.features.tasks.application.landing import Landing, reconcile
 from gorbusha.features.tasks.application.task_events import deleted_of
 from gorbusha.features.tasks.domain.boards import (
     TEMPLATES,
@@ -168,4 +168,8 @@ async def incoming_chosen(
         .values(incoming_board_id=board_id, updated_at=now)
     )
     if board_id is not None:
-        await reconcile(session, viewer, (board_id, True), (readable, now), account_id=account_id)
+        await reconcile(
+            session,
+            viewer,
+            Landing(board_id, incoming=True, readable=readable, now=now, account_id=account_id),
+        )

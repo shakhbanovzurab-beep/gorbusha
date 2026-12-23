@@ -12,7 +12,6 @@ from prometheus_client import CollectorRegistry
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.installed_skills import InstalledSkills
-from gorbusha.features.agent.contracts import SKILL_READER
 from gorbusha.features.agent.infrastructure.person_records import AgentSkillRecord
 from gorbusha.features.billing.contracts import (
     TOKEN_ALLOWANCE,
@@ -24,6 +23,7 @@ from gorbusha.features.studio.application.model_routes import StudioModelRoutes
 from gorbusha.features.studio.application.platform_reader import PlatformPromptReader
 from gorbusha.features.studio.application.prompt_resolver import StudioPromptResolver
 from gorbusha.features.studio.contracts import RoutePerson
+from gorbusha.features.studio.contracts.skills import SKILL_READER
 from gorbusha.features.studio.domain.roles import ModelRole, Tier
 from gorbusha.features.studio.infrastructure.person_records import (
     PromptRecord,

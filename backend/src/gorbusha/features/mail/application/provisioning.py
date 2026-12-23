@@ -21,7 +21,7 @@ from gorbusha.core.crypto.key_ring import FernetKeyRing
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.mail.contracts import MailboxOutcome, MailboxRequest
+from gorbusha.features.identity.contracts.account_opening import MailboxOutcome
 from gorbusha.features.mail.domain.addresses import (
     address_for,
     local_part,
@@ -36,6 +36,7 @@ from gorbusha.features.mail.infrastructure.connections import (
 from gorbusha.features.mail.infrastructure.records import Mailbox
 from gorbusha.features.mail.infrastructure.timeweb import MailProviderRefusedError, timeweb_mail
 from gorbusha.features.mail.settings import TimewebMailSettings
+from gorbusha.features.workspaces.contracts.mailboxes import MailboxRequest
 
 log = structlog.stdlib.get_logger(__name__)
 ADDRESS_ATTEMPTS = 3

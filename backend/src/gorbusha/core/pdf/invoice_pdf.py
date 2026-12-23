@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
-from importlib.resources import as_file, files  # nosemgrep
+from importlib.resources import as_file, files  # nosemgrep — ниже Python 3.7 код не работает
 
 from fpdf import FPDF
 

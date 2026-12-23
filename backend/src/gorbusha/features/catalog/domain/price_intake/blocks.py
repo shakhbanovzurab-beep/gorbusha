@@ -10,10 +10,7 @@ from pydantic import ValidationError
 from gorbusha.features.catalog.domain.price_intake.amounts import parse_amount
 from gorbusha.features.catalog.domain.price_intake.compose import RowSpec, make_row
 from gorbusha.features.catalog.domain.price_intake.enums import Availability, PriceType
-from gorbusha.features.catalog.domain.price_intake.models import (
-    CanonicalRow,
-    QuarantineEntry,
-)
+from gorbusha.features.catalog.domain.price_intake.models import CanonicalRow, QuarantineEntry
 from gorbusha.features.catalog.domain.price_intake.products import (
     looks_like_barcode,
     looks_like_sku,

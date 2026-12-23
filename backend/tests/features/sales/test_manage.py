@@ -1,7 +1,7 @@
 """Sale status changes and deletion of a mistaken record (2026-12-08)."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -18,6 +18,9 @@ from tests.harness.connections import fetch_rows, fetch_value
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
 
+# Список показывает продажи последних 30 дней: дата отсчитывается от дня прогона.
+SOLD_AT = datetime.now(UTC) - timedelta(days=1)
+
 
 def draft(external_id: str = "manual-test") -> SaleDraft:
     return SaleDraft(
@@ -26,7 +29,7 @@ def draft(external_id: str = "manual-test") -> SaleDraft:
         status=SaleStatus.PAID,
         customer="",
         lines=(SaleLine("A-1", "Phone", 1, Decimal("1000"), Decimal("700")),),
-        occurred_at=datetime(2026, 12, 8, 9, tzinfo=UTC),
+        occurred_at=SOLD_AT,
     )
 
 

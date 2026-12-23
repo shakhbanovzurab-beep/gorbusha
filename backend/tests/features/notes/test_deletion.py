@@ -15,10 +15,7 @@ from gorbusha.features.notes.application.minutes import MeetingMinutesCount
 from gorbusha.features.notes.channels.subscriptions import hide_with_account, show_with_account
 from gorbusha.features.notes.infrastructure.meeting_records import MeetingRecord
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
-from gorbusha.features.notes.infrastructure.share_records import (
-    ShareCommentRecord,
-    ShareLinkRecord,
-)
+from gorbusha.features.notes.infrastructure.share_records import ShareCommentRecord, ShareLinkRecord
 from tests.features.notes.deletion_bench import ADMIN, DeletionBench
 from tests.features.notes.library_bench import MeetingSeed, Seeded, bearer, seed_meeting
 from tests.harness.connections import fetch_value

@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.features.workspaces.domain.accounts import AccountStatus
+from gorbusha.core.access.accounts import AccountStatus
 
 
 @dataclass(frozen=True, slots=True)

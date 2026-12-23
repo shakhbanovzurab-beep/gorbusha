@@ -11,10 +11,7 @@ from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.importer import PriceListImporter
 from gorbusha.features.catalog.application.sql_query import SqlRunner, StoreSqlRunner
-from gorbusha.features.catalog.contracts.events import (
-    PriceChanged,
-    PriceListUpdated,
-)
+from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated
 from gorbusha.features.catalog.domain.imports import ParsedRow, ParseResult
 from gorbusha.features.catalog.infrastructure.records import PriceList, PriceListImport, Vendor
 from gorbusha.features.workspaces.infrastructure.organization_records import (
@@ -213,7 +210,7 @@ async def test_a_data_modifying_cte_is_refused_for_read_only_callers(
     leo = SqlRunner(db.transactions)
     store_write = await store.run(
         org,
-        f"WITH x AS (UPDATE organizations SET name = 'hacked' WHERE id = '{org}' RETURNING id) "  # noqa: S608  # nosec B608
+        f"WITH x AS (UPDATE organizations SET name = 'hacked' WHERE id = '{org}' RETURNING id) "  # noqa: S608  # nosec B608 — id фикстуры
         "SELECT * FROM x",
     )
     leo_write = await leo.run(
@@ -222,7 +219,7 @@ async def test_a_data_modifying_cte_is_refused_for_read_only_callers(
     )
     function = await store.run(
         org,
-        f"SELECT * FROM workspaces_public_owners(ARRAY['{org}']::uuid[])",  # noqa: S608  # nosec B608
+        f"SELECT * FROM workspaces_public_owners(ARRAY['{org}']::uuid[])",  # noqa: S608  # nosec B608 — id фикстуры
     )
     async with db.transactions.begin(TenancyScope(org_id=org), read_only=True) as session:
         name = await session.scalar(select(Organization.name).where(Organization.id == org))

@@ -28,12 +28,6 @@ from gorbusha.features.billing.contracts import ENTITLEMENTS
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from gorbusha.features.identity.contracts import Principal as Person
 from gorbusha.features.meetings.application.room_reads import recording_on, room_of
-from gorbusha.features.meetings.application.video_server import (
-    PassRequest,
-    RoomSpec,
-    SessionPass,
-    VideoServer,
-)
 from gorbusha.features.meetings.domain.invites import is_invite_token
 from gorbusha.features.meetings.domain.joining import (
     IN_CALL,
@@ -52,6 +46,12 @@ from gorbusha.features.meetings.domain.principals import (
     principal_of,
 )
 from gorbusha.features.meetings.domain.rooms import ClosedBy, Room, room_ceiling
+from gorbusha.features.meetings.domain.video_server import (
+    PassRequest,
+    RoomSpec,
+    SessionPass,
+    VideoServer,
+)
 from gorbusha.features.meetings.domain.wire import RoomMarks, device_attributes, room_metadata
 from gorbusha.features.meetings.infrastructure.room_passes import PassHolder, RoomPasses
 from gorbusha.features.meetings.infrastructure.room_records import RoomBanRecord, RoomRecord

@@ -5,7 +5,8 @@ from datetime import UTC, datetime, timedelta
 
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import PlannedEffect, ToolError, ToolErrorCode
-from gorbusha.features.files.channels.agent_tools import ReadFile, WriteText
+from gorbusha.features.files.channels.agent_read_models import ReadFile
+from gorbusha.features.files.channels.agent_write_models import WriteText
 from gorbusha.features.files.domain.keys import PersonOwner, file_key
 from gorbusha.features.identity.contracts import Principal
 from tests.features.files.file_bench import FileBench

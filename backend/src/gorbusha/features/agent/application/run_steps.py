@@ -24,9 +24,9 @@ from gorbusha.core.ai.calls import CallContext, CallOrigin
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest
 from gorbusha.features.agent.application.effort_judging import EffortJudging
 from gorbusha.features.agent.application.page_toolsets import page_section
+from gorbusha.features.agent.application.prepared_context import PreparedContext
 from gorbusha.features.agent.application.round_notes import model_tools_and_note
 from gorbusha.features.agent.application.run_checkpoint import RecalledState
-from gorbusha.features.agent.application.run_context import PreparedContext
 from gorbusha.features.agent.application.run_continuation import Attempt
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
 from gorbusha.features.agent.application.run_manifest import record_manifest
@@ -44,6 +44,7 @@ from gorbusha.features.agent.application.steps_checkpoint import (
 from gorbusha.features.agent.application.steps_model import ModelCaller, with_images
 from gorbusha.features.agent.application.steps_model_fit import answer_with_context
 from gorbusha.features.agent.application.steps_resume import (
+    ResumedRequest,
     resume_after_action,
     resume_after_clarification,
 )
@@ -162,11 +163,18 @@ class RunSteps:
 
     async def resume(self, action_id: UUID) -> None:
         """After the card's decision: rebuild the request with the action's note."""
-        await resume_after_action(self, action_id)
+        self._resumed(await resume_after_action(self._parts, self._run, action_id))
 
     async def resume_clarification(self, clarification_id: UUID) -> None:
         """After the person's answer: put it in the ask_user row and continue the task."""
-        await resume_after_clarification(self, clarification_id)
+        self._resumed(await resume_after_clarification(self._parts, self._run, clarification_id))
+
+    def _resumed(self, resumed: ResumedRequest) -> None:
+        """Go on with a rebuilt request; what memory recalled before the pause is not kept."""
+        self._recalled = None
+        self._attach(
+            resumed.request, resumed.offer, resumed.labels, resumed.messages, manifest=False
+        )
 
     def _attach(
         self,

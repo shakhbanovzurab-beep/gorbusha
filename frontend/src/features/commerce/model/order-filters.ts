@@ -1,4 +1,3 @@
-import { searchScore } from "@/lib/search/match";
 import { rankBySearch } from "@/lib/search/rank";
 
 import type { Order, OrderStatus } from "../domain/orders";
@@ -41,8 +40,6 @@ const orderSearchFields = (order: Order) => [
   order.comment,
   ...order.items.flatMap((item) => [item.name, item.sku]),
 ];
-
-export const orderSearchScore = (order: Order, query: string) => searchScore(query, orderSearchFields(order));
 
 /** Свежие заказы выше; при поиске сильнее совпавшие поднимаются перед ними. */
 export const sortOrderResults = (orders: Order[], query: string): Order[] =>

@@ -11,7 +11,7 @@ import type { CatalogOffer } from "@/features/prices/domain/catalog";
 import { countryName } from "@/features/prices/domain/places";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-import { countryFlag, money, shortDate, stockLabel } from "./format";
+import { countryFlag, money, shortDate, stockLabel } from "../model/format";
 import { ProductOffersCards } from "./product-offers-cards";
 
 /**

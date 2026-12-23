@@ -90,7 +90,7 @@ def ffmpeg(*arguments: str) -> None:
     """Run ffmpeg with the test's own arguments."""
     found = shutil.which("ffmpeg")
     assert found is not None, "для тестов записей нужен ffmpeg на пути"
-    subprocess.run([found, "-v", "error", "-y", *arguments], check=True)  # noqa: S603  # nosec B603
+    subprocess.run([found, "-v", "error", "-y", *arguments], check=True)  # noqa: S603  # nosec B603 — путь ffmpeg из which
 
 
 @pytest.fixture(scope="session")

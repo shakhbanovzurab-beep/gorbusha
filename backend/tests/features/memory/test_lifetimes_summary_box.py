@@ -16,11 +16,7 @@ from gorbusha.features.memory.domain.lifetimes import (
     purgeable,
     refusal_remembered,
 )
-from gorbusha.features.memory.domain.summary import (
-    SummaryProblem,
-    SummaryRefusedError,
-    checked,
-)
+from gorbusha.features.memory.domain.summary import SummaryProblem, SummaryRefusedError, checked
 from tests.features.memory.facts_kit import NOW, fact
 
 

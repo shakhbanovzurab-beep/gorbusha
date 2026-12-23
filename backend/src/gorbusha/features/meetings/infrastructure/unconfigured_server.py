@@ -6,7 +6,8 @@ The app starts without LiveKit; only calls are unavailable, and nothing pretends
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 
-from gorbusha.features.meetings.application.video_server import (
+from gorbusha.features.meetings.domain.joining import Grants
+from gorbusha.features.meetings.domain.video_server import (
     BucketTarget,
     EgressReport,
     PassRequest,
@@ -18,7 +19,6 @@ from gorbusha.features.meetings.application.video_server import (
     VideoUnavailableError,
     WebhookRejectedError,
 )
-from gorbusha.features.meetings.domain.joining import Grants
 
 
 class UnconfiguredVideoServer:

@@ -9,7 +9,7 @@ import pytest
 
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.domain.run_compaction import request_tokens
 from gorbusha.features.agent.infrastructure.prompts import CONTEXT_COMPACTED
 from tests.features.agent.tool_doubles import ProbeTools, calling, saying

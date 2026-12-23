@@ -22,11 +22,7 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.channels.agent_rows import ROWS, ChangeRows, rows_tool
 from gorbusha.features.catalog.contracts.events import CATALOG_EVENTS, MarkupChanged
 from gorbusha.features.catalog.infrastructure.records import CatalogProduct
-from tests.features.catalog.catalog_seats import (
-    account,
-    account_ports,
-    action_items,
-)
+from tests.features.catalog.catalog_seats import account, account_ports, action_items
 from tests.harness.database_access import DatabaseAccess
 
 OUTBOX = EventOutbox(EventTypes(CATALOG_EVENTS))

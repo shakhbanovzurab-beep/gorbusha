@@ -7,13 +7,13 @@ from uuid import UUID
 import httpx
 from redis.asyncio import Redis
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
 from gorbusha.core.ai.calls import PlatformAccount
 from gorbusha.core.ai.costs.entries import CostEntry
 from gorbusha.core.ai.spend.guard import Ceilings
 from gorbusha.core.ai.spend.kill_switch import KillSwitch
 from gorbusha.core.ai.spend.reports import ReportPeriod, SpendReports, SummaryGroup
 from gorbusha.core.ai.spend.standing import OpenRouterCredits, SpendStanding
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 from gorbusha.core.kernel.ids import new_id
 from tests.core.ai.bench import ORG_ID, USER_ID, Doubles, ai_bench
 from tests.doubles.business_calendar import MOSCOW

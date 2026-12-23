@@ -13,13 +13,7 @@ from typing import Final, Protocol
 
 import structlog
 
-from gorbusha.core.ai.calls import (
-    CallClass,
-    CallContext,
-    CallOrigin,
-    ModelRoute,
-    PlatformAccount,
-)
+from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute, PlatformAccount
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart

@@ -33,7 +33,7 @@ from gorbusha.features.catalog.application.tasks import (
     BuildExportPayload,
     CatalogTaskSender,
 )
-from gorbusha.features.catalog.infrastructure.records import CatalogExport
+from gorbusha.features.catalog.infrastructure.work_records import CatalogExport
 
 MAX_KEYS = 500
 LIFETIME = timedelta(days=1)

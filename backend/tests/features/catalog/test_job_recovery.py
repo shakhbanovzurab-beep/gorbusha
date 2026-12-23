@@ -21,15 +21,15 @@ from gorbusha.features.catalog.application.job_recovery import CatalogJobRecover
 from gorbusha.features.catalog.application.tasks import ParsePriceListPayload
 from gorbusha.features.catalog.domain.imports import ParseResult
 from gorbusha.features.catalog.infrastructure.records import (
-    CatalogExport,
     CatalogProduct,
     PriceList,
     PriceListImport,
 )
+from gorbusha.features.catalog.infrastructure.work_records import CatalogExport
 from tests.features.catalog.catalog_seats import QueuedTasks
-from tests.features.catalog.test_exports import Storage as ExportStorage
-from tests.features.catalog.test_exports import row
-from tests.features.catalog.test_exports import seed as seed_exports
+from tests.features.catalog.export_bench import Storage as ExportStorage
+from tests.features.catalog.export_bench import row
+from tests.features.catalog.export_bench import seed as seed_exports
 from tests.features.catalog.test_import_run import importer, seed
 from tests.harness.database_access import (
     DatabaseAccess,

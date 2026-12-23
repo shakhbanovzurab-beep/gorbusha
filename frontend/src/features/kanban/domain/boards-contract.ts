@@ -8,8 +8,6 @@ import type { components } from "@/lib/api/generated/schema";
 type Schemas = components["schemas"];
 
 export type ColumnHead = Schemas["ColumnHeadOut"];
-export type Column = Schemas["ColumnOut"];
-
 /** У доски, синхронной с Jira, — откуда она и как идёт синхронизация; `incoming` — сюда приходят задачи (TK-D4). */
 export type BoardSummary = Schemas["BoardSummaryOut"];
 
@@ -33,14 +31,6 @@ export type CardPatch = Schemas["CardPatchBody"];
 export type ColumnCreate = Schemas["ColumnCreateBody"];
 export type ColumnPatch = Schemas["ColumnPatchBody"];
 
-/** Доска Jira, которую видит подключение человека. */
-export type JiraBoard = Schemas["JiraBoardOut"];
 /** Без подключения Jira (Настройки › Подключения) — `connected: false` и пустой список. */
 export type JiraAvailable = Schemas["JiraAvailableOut"];
 export type JiraConnect = Schemas["JiraConnectBody"];
-
-export const BOARDS_MAX = 50;
-export const BOARD_COLUMNS_MAX = 20;
-export const BOARD_OPEN_CARDS_MAX = 1000;
-/** Закрытые карточки остаются на доске столько дней после закрытия (TK-D5). */
-export const DONE_VISIBLE_DAYS = 30;

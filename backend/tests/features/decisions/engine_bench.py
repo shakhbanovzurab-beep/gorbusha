@@ -20,12 +20,13 @@ from gorbusha.core.ai.results import Usage
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.decisions.application.asking import Asker
 from gorbusha.features.decisions.application.engine import DecisionEngine
-from gorbusha.features.decisions.application.in_force import PoliciesInForce, StoredPolicy
+from gorbusha.features.decisions.application.in_force import PoliciesInForce
 from gorbusha.features.decisions.application.recording import Recorder
 from gorbusha.features.decisions.contracts import CardFacts, CardFriction, DecisionCall
 from gorbusha.features.decisions.domain.outcomes import Subject, SubjectKind
 from gorbusha.features.decisions.domain.policies import policies_by_key
 from gorbusha.features.decisions.domain.policy import Policy
+from gorbusha.features.decisions.domain.stored_policies import StoredPolicy
 from gorbusha.features.decisions.domain.verdicts import Cut
 from gorbusha.features.decisions.infrastructure.metrics import DecisionMetrics
 

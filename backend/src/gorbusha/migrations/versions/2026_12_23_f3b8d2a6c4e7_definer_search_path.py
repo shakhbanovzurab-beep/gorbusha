@@ -57,4 +57,4 @@ def _search(schemas: str) -> None:
     for name in FUNCTIONS:
         # Имена и схемы — константы этого файла, а не данные.
         statement = f"ALTER FUNCTION public.{name} SET search_path = {schemas}"
-        op.execute(statement)  # nosemgrep
+        op.execute(statement)  # nosemgrep — постоянный текст ревизии

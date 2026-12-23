@@ -22,8 +22,9 @@ from gorbusha.features.catalog.channels.agent_edit import (
     ProductChange,
     edit_tool,
 )
-from gorbusha.features.catalog.infrastructure.records import CatalogProduct, MarketListing
-from tests.features.catalog.catalog_seats import account_ports, action_items
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct
+from tests.features.catalog.catalog_seats import account_ports, action_items, catalog_outbox
 from tests.features.catalog.test_market import row, seed_store, seed_supplier
 from tests.harness.database_access import DatabaseAccess
 
@@ -54,7 +55,9 @@ async def test_a_batch_of_products_changes_and_the_market_follows(db: DatabaseAc
     )
     found = await keys(db, org)
     tool = edit_tool(
-        db.transactions, account_ports(), (ProductEdits(db.transactions), action_items())
+        db.transactions,
+        account_ports(),
+        (ProductEdits(db.transactions, catalog_outbox()), action_items()),
     )
     changes = EditProducts(
         changes=[
@@ -89,7 +92,9 @@ async def test_a_foreign_key_an_empty_change_or_a_store_is_refused(db: DatabaseA
     _, store = await seed_store(db)
     found = await keys(db, org)
     tool = edit_tool(
-        db.transactions, account_ports(), (ProductEdits(db.transactions), action_items())
+        db.transactions,
+        account_ports(),
+        (ProductEdits(db.transactions, catalog_outbox()), action_items()),
     )
 
     missing = await tool.plan(

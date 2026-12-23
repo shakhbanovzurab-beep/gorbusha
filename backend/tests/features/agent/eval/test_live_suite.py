@@ -21,7 +21,7 @@ from gorbusha.features.agent.application.eval_judge import Judge
 from gorbusha.features.agent.application.eval_model import SCRIPTED, SCRIPTED_ROUTE, ScriptedRounds
 from gorbusha.features.agent.application.eval_runner import EvalRunner
 from gorbusha.features.agent.application.eval_suites import LiveSuite
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.domain.eval_report import (
     LiveBaseline,
     Quantiles,

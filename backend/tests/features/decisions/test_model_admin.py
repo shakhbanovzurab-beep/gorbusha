@@ -8,8 +8,8 @@ import pytest
 from prometheus_client import CollectorRegistry
 from redis.asyncio import Redis
 
-from gorbusha.core.ai.adapters.openrouter import OPENROUTER_API
 from gorbusha.core.ai.listing import OpenRouterModels
+from gorbusha.core.ai.transport.addresses import OPENROUTER_API
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.decisions.application.model_admin import DecisionModelAdmin
 from gorbusha.features.decisions.infrastructure.model_choice import DecisionModelChoice

@@ -43,7 +43,6 @@ from gorbusha.features.meetings.application.room_reads import (
     room_view,
     with_counts,
 )
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.domain.invites import new_invite_token
 from gorbusha.features.meetings.domain.rooms import (
     ClosedBy,
@@ -52,6 +51,7 @@ from gorbusha.features.meetings.domain.rooms import (
     checked_title,
     new_livekit_name,
 )
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.domain.wire import RoomMarks, room_metadata
 from gorbusha.features.meetings.infrastructure.room_records import RoomRecord
 from gorbusha.features.workspaces.contracts import MEMBERSHIP_READER

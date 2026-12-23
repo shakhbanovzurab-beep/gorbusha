@@ -44,9 +44,3 @@ export const itemsLabel = (count: number) => {
   if (count >= 2 && count <= 4) return `${count} позиции`;
   return `${count} позиций`;
 };
-
-export const unitsLabel = (count: number) => {
-  if (count === 1) return "1 товар";
-  if (count >= 2 && count <= 4) return `${count} товара`;
-  return `${count} товаров`;
-};

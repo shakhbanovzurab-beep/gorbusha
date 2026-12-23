@@ -7,16 +7,9 @@ from sqlalchemy import func, select
 
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.messaging.application.conversation_facts import (
-    find_conversation,
-    parties_of,
-)
+from gorbusha.features.messaging.application.conversation_facts import find_conversation, parties_of
 from gorbusha.features.messaging.application.conversation_models import Actor
-from gorbusha.features.messaging.application.facts import (
-    MessageFacts,
-    message_facts,
-    message_scope,
-)
+from gorbusha.features.messaging.application.facts import MessageFacts, message_facts, message_scope
 from gorbusha.features.messaging.application.message_files import MessageFiles
 from gorbusha.features.messaging.application.message_removals import kept_by, readers_of
 from gorbusha.features.messaging.application.message_store import (
@@ -26,11 +19,7 @@ from gorbusha.features.messaging.application.message_store import (
     touch,
 )
 from gorbusha.features.messaging.application.parts import MessagingParts
-from gorbusha.features.messaging.infrastructure.records import (
-    Message,
-    MessagePin,
-    MessageReaction,
-)
+from gorbusha.features.messaging.infrastructure.records import Message, MessagePin, MessageReaction
 
 MAX_PINS = 50
 

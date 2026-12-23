@@ -11,7 +11,8 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.market_stock import MarketStockService
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK
-from gorbusha.features.catalog.infrastructure.records import CatalogProduct, MarketListing
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
+from gorbusha.features.catalog.infrastructure.records import CatalogProduct
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.orders.application.drafts import AddLine, DraftPatch, Drafts
 from gorbusha.features.orders.channels.http.access import require_store

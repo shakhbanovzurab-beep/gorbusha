@@ -11,11 +11,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
+from gorbusha.core.access.accounts import AccountKind
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.application.admin_accounts import AccountOpening, AdminAccounts
 from gorbusha.features.identity.application.passwords import Passwords
 from gorbusha.features.identity.contracts import require_admin
-from gorbusha.features.workspaces.contracts import AccountKind
 
 
 class AccountOpenIn(BaseModel):

@@ -23,9 +23,6 @@ export const pricesSchema = (label: string) =>
     >,
   );
 
-/** The first problem, for an API `{ detail }` answer. */
-export const firstIssue = (error: z.ZodError, fallback: string) => error.issues[0]?.message ?? fallback;
-
 /** One message per field, keyed by dotted path (`limits.file_manager_gb`, `price_monthly.USD`), for form inputs. */
 export function issuesByField(error: z.ZodError): Record<string, string> {
   const result: Record<string, string> = {};

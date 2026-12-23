@@ -16,7 +16,7 @@ from typing import Final
 from gorbusha.core.documents.extraction import DocumentReader, ExtractionError
 from gorbusha.core.documents.formats import DocumentFormat, image_type
 from gorbusha.core.documents.readers import UnreadableError, checked_zip
-from gorbusha.features.catalog.application.price_intake.contracts import WorkbookReadError
+from gorbusha.features.catalog.domain.price_intake.ports import WorkbookReadError
 from gorbusha.features.catalog.domain.price_intake.sheets import RawSheet, WorkbookData, clean_text
 from gorbusha.features.catalog.infrastructure.price_intake.text_files import (
     decode,

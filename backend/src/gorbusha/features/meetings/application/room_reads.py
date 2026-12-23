@@ -20,11 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.pagination.cursor import CursorCodec
 from gorbusha.core.pagination.keyset import Keyset
 from gorbusha.core.pagination.page import PageRequest
-from gorbusha.features.meetings.application.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.contracts import RoomNotFoundError
 from gorbusha.features.meetings.domain.calls import CallState
 from gorbusha.features.meetings.domain.recordings import ACTIVE_STATES
 from gorbusha.features.meetings.domain.rooms import ClosedBy, Room, RoomState
+from gorbusha.features.meetings.domain.video_server import VideoServer, VideoUnavailableError
 from gorbusha.features.meetings.infrastructure.call_records import RoomRecordingRecord
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
 

@@ -1,15 +1,13 @@
 """Push delivery workers, retries, expired endpoints, event consumers and fanout."""
 
 import uuid
-from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
-import pytest_asyncio
 from prometheus_client import CollectorRegistry
 from sqlalchemy import select, update
 
-from gorbusha.core.config.roles import ProcessRole
+from gorbusha.core.access.accounts import AccountKind
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.subscriptions import ReceivedEvent
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -17,9 +15,7 @@ from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.notifications.application.delivery import PushDelivery
 from gorbusha.features.notifications.application.fanout import Fanout
 from gorbusha.features.notifications.application.payloads import FanoutPayload
-from gorbusha.features.notifications.channels.subscriptions import (
-    subscriptions as consumers,
-)
+from gorbusha.features.notifications.channels.subscriptions import subscriptions as consumers
 from gorbusha.features.notifications.domain.categories import NotificationCategory
 from gorbusha.features.notifications.domain.delivery import OutcomeKind, PushOutcome
 from gorbusha.features.notifications.infrastructure.metrics import NotificationMetrics
@@ -28,20 +24,13 @@ from gorbusha.features.notifications.infrastructure.records import (
     PushSubscriptionRecord,
 )
 from gorbusha.features.support.contracts import SupportReplied
-from gorbusha.features.workspaces.domain.accounts import AccountKind
 from tests.features.notifications.bench import (
     NotificationsBench,
     bearer,
     notifications_bench,
     subscription_payload,
 )
-from tests.harness.database_access import (
-    DatabaseAccess,
-    ProcessShape,
-    open_database_access,
-    slot_url,
-)
-from tests.harness.run_slot import RunSlot
+from tests.harness.database_access import DatabaseAccess
 
 __all__ = ["notifications_bench"]
 
@@ -51,16 +40,6 @@ class NoTasks:
 
     async def send(self, task: object, payload: object) -> str:
         raise AssertionError(f"unexpected task {task} {payload}")
-
-
-@pytest_asyncio.fixture
-async def workers(run_slot: RunSlot) -> AsyncIterator[DatabaseAccess]:
-    """A worker's database access with the sweep role allowed."""
-    async with open_database_access(
-        slot_url(run_slot), ProcessShape(role=ProcessRole.WORKERS)
-    ) as access:
-        await access.gate.verify_at_start()
-        yield access
 
 
 def worker_delivery(workers: DatabaseAccess, bench: NotificationsBench) -> PushDelivery:

@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.decisions.application.in_force import PoliciesUnreadableError, StoredPolicy
+from gorbusha.features.decisions.domain.stored_policies import PoliciesUnreadableError, StoredPolicy
 from gorbusha.features.decisions.domain.verdicts import Curve, Cut
 from gorbusha.features.decisions.infrastructure.records import PolicyStateRow, ThresholdRevisionRow
 

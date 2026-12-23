@@ -100,7 +100,7 @@ def services(
             ACCOUNT_MODERATION.bind(moderation),
         ]
     )
-    notifier = ComplaintNotifier(mail, ports)  # type: ignore[arg-type]
+    notifier = ComplaintNotifier(mail, ports)  # type: ignore[arg-type]  # почта-дублёр
     storage = cast("ObjectStorage", objects)
     return (
         Complaints(db.transactions, ports, storage, notifier),
@@ -111,7 +111,7 @@ def services(
     )
 
 
-async def test_the_whole_complaint_flow(db: DatabaseAccess) -> None:  # noqa: PLR0915
+async def test_the_whole_complaint_flow(db: DatabaseAccess) -> None:  # noqa: PLR0915 — одна история целиком
     store, user, suppliers = await seed(db)
     supplier, _ = suppliers[0]
     complaints, admin, objects, mail, moderation = services(db)

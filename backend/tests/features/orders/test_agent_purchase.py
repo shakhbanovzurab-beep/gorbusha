@@ -27,7 +27,7 @@ from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.catalog.contracts.market_offers import MARKET_OFFERS
 from gorbusha.features.catalog.domain.imports import ParsedRow
 from gorbusha.features.catalog.domain.places import OfferPlace, PlaceKind
-from gorbusha.features.catalog.infrastructure.records import MarketListing
+from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.orders.application.drafts import AddLine, Drafts
 from gorbusha.features.orders.channels.agent_purchase import purchase_tools
 from gorbusha.features.orders.channels.agent_purchase_specs import (

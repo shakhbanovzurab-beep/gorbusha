@@ -25,19 +25,15 @@ from gorbusha.features.billing.application.minutes import MinutesMeter
 from gorbusha.features.billing.application.native_me import BillingMe
 from gorbusha.features.billing.application.people_views import PeopleViews
 from gorbusha.features.billing.application.promo_codes import PromoCodes
-from gorbusha.features.billing.application.registration_payments import (
-    PaymentWiring,
-    RegistrationPayments,
-)
+from gorbusha.features.billing.application.registration_payment_apply import PaymentWiring
+from gorbusha.features.billing.application.registration_payments import RegistrationPayments
 from gorbusha.features.billing.application.sales import SalesInquiries
 from gorbusha.features.billing.application.subscription_ledger import SubscriptionLedger
 from gorbusha.features.billing.application.tokens import TokenSettlement, TokenStanding
 from gorbusha.features.billing.channels.agent_promos import PROMO_TOOLS, promo_tools
 from gorbusha.features.billing.channels.agent_tools import BILLING_TOOLS, billing_tools
 from gorbusha.features.billing.channels.http.admin_plans import build_admin_plans_router
-from gorbusha.features.billing.channels.http.admin_promo_codes import (
-    build_admin_promo_codes_router,
-)
+from gorbusha.features.billing.channels.http.admin_promo_codes import build_admin_promo_codes_router
 from gorbusha.features.billing.channels.http.plans import build_plans_router
 from gorbusha.features.billing.channels.http.usage import build_usage_router
 from gorbusha.features.billing.contracts import (

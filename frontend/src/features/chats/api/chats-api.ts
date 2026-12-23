@@ -53,5 +53,3 @@ export function chatsApi(workspaceId: string) {
       apiRequest<ChatDigest>(`${base}/${part(chatId)}/digests/${part(digestId)}`),
   };
 }
-
-export type ChatsApi = ReturnType<typeof chatsApi>;

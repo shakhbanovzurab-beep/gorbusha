@@ -25,11 +25,8 @@ from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.idempotency.operator_writes import OperatorWrite, Planned
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.features.support.application.facts import ConversationFacts
-from gorbusha.features.support.application.operator import (
-    OperatorMessage,
-    OperatorQuery,
-    OperatorTickets,
-)
+from gorbusha.features.support.application.operator import OperatorMessage, OperatorTickets
+from gorbusha.features.support.application.operator_query import OperatorQuery
 from gorbusha.features.support.domain.tickets import MAX_BODY, Priority
 
 TOOLSET: Final = "support_desk"

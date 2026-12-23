@@ -2,9 +2,9 @@
 
 from decimal import Decimal
 
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
 from gorbusha.features.shop_bot.application.search_plan import parse_search_plan
 from gorbusha.features.shop_bot.application.search_rank import search_products
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 PRODUCTS = (
     ShopProduct("p1", "Phone", "A-1", "", "phones", Decimal("1000"), 5, "RUB"),

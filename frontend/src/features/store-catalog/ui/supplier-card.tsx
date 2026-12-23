@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { ProductCategory } from "@/features/prices/domain/categories";
-import { CATEGORY_LABELS } from "@/features/products/ui/format";
+import { CATEGORY_LABELS } from "@/features/products/model/category-labels";
 import { compactMoney, initials, integer } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 

@@ -46,6 +46,19 @@ class Usage:
     reported_cost_usd: Decimal | None = None
 
 
+class PaidCallError(Exception):
+    """A call that failed after the provider began to charge for it: its usage is recorded.
+
+    An answer outside the contract of an alpha API is billed all the same; the port writes
+    the row with the outcome `failed`, then raises `AiCallError` with the failure.
+    """
+
+    def __init__(self, failure: AiFailure, usage: Usage) -> None:
+        super().__init__(failure.value)
+        self.failure = failure
+        self.usage = usage
+
+
 @dataclass(frozen=True, slots=True)
 class Citation:
     """A web page a web search answer rests on: its address, title and the passage used."""

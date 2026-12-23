@@ -17,8 +17,6 @@ export const PRIORITIES = ["high", "medium", "low"] as const satisfies readonly 
 
 /** Поля, которые Лео заполнил из встречи и человек ещё не менял (KG-D10). */
 export type LeoField = Schemas["LeoField"];
-export const LEO_FIELDS = ["assignee", "due", "priority"] as const satisfies readonly LeoField[];
-
 export type Weekday = Schemas["Weekday"];
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const satisfies readonly Weekday[];
 
@@ -30,8 +28,6 @@ export type Cover = Schemas["CoverOut"];
 /** Пространство задачи; `workspace_slug` — его адрес в кабинете (`/app/w/{slug}`). */
 export type TaskSpace = Schemas["SpaceOut"];
 export type JiraIssueRef = Schemas["JiraOut"];
-export type Person = Schemas["PersonOut"];
-
 /** Карточка в чтении доски: только то, что нужно лицу карточки. */
 export type Card = Schemas["Card"];
 export type Subtask = Schemas["SubtaskOut"];
@@ -40,9 +36,6 @@ export type Attachment = Schemas["AttachmentOut"];
 export type Comment = Schemas["CommentOut"];
 export type CommentsPage = Schemas["Page_CommentOut_"];
 
-export type TaskSourceKind = Schemas["TaskSource"];
-/** Мессенджеры командных чатов (chats §1.1). */
-export type ChatMessenger = Schemas["Messenger"];
 export type CardChatSource = Schemas["ChatLineOut"];
 /**
  * Чат и сообщение, из которых задача (TK-D13): как были при создании, поэтому строка переживает отключение
@@ -54,11 +47,6 @@ export type TaskSource = Schemas["SourceOut"];
 /** Задача в панели: карточка, описание, источник, чек-лист, вложения и момент ответа сервера (ADR 0061). */
 export type TaskDetail = Schemas["TaskDetail"];
 
-/** Строка списка Today (TK-D11): ровно то, что показывает виджет; панель и ответ создания тоже её несут. */
-export type TodayTask = Pick<
-  Schemas["TaskItem"],
-  "id" | "title" | "status" | "starts_on" | "due_on" | "recurring" | "leo_fields"
->;
 export type TodayList = Schemas["TodayOut"];
 export type TaskCreate = Schemas["TaskCreateBody"];
 
@@ -78,8 +66,5 @@ export const DESCRIPTION_MAX = 10_000;
 export const COMMENT_MAX = 5_000;
 export const SUBTASKS_MAX = 100;
 export const ATTACHMENTS_MAX = 50;
-export const ASSIGNEE_NAME_MAX = 80;
 /** Предел одной загрузки вложения; копия файла ограничена только местом. */
 export const ATTACHMENT_UPLOAD_MAX = 25 * 1024 * 1024;
-export const COMMENTS_PAGE_MAX = 100;
-export const COMMENTS_PAGE_DEFAULT = 50;

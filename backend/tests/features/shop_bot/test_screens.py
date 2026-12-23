@@ -4,7 +4,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 from gorbusha.features.inventory.contracts.assortment import StorefrontProduct
-from gorbusha.features.shop_bot.application.catalog import ShopProduct, _storefront
+from gorbusha.features.shop_bot.application.catalog import _storefront
 from gorbusha.features.shop_bot.application.families import details_of, family_of
 from gorbusha.features.shop_bot.application.menu_screens import main_menu
 from gorbusha.features.shop_bot.application.screens import (
@@ -16,6 +16,7 @@ from gorbusha.features.shop_bot.application.screens import (
 )
 from gorbusha.features.shop_bot.application.settings import SettingsFacts
 from gorbusha.features.shop_bot.contracts.bot import BotKeyboard
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 PRODUCT = ShopProduct(
     "p4",

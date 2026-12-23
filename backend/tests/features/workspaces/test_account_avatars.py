@@ -5,10 +5,10 @@ import uuid
 
 import pytest
 
+from gorbusha.core.access.accounts import AccountKind, JobTitle
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.workspaces.application.account_avatars import AccountAvatars
-from gorbusha.features.workspaces.domain.accounts import AccountKind, JobTitle
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Membership,
     Organization,

@@ -6,7 +6,6 @@ import type { CallSession } from "./call-session";
  * не публикует: чат, реакции и поднятая рука идут через маршруты сервера. Домен не знает LiveKit.
  */
 
-export const VIEWERS_MAX = 100;
 export const SPEAKERS_MAX = 10;
 
 export type BroadcastStatus = "scheduled" | "live" | "ended";

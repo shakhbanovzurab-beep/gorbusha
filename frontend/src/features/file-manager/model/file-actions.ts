@@ -80,15 +80,6 @@ export async function duplicateFile(file: FileItem, words: FileActionWords) {
   }
 }
 
-export async function reindexFile(file: FileItem, words: FileActionWords) {
-  try {
-    replaceFile(await filesApi.reindex(file.id));
-    toast.success(words.t("reindexed", { name: file.name }));
-  } catch (error) {
-    toast.error(words.t("reindexFailed"), { description: describeError(error, words) });
-  }
-}
-
 /** Saves the file through a 15-minute link on Gorbusha's address; the edge streams its bytes (FL-D9). */
 export async function downloadFile(file: FileItem, words: FileActionWords) {
   try {

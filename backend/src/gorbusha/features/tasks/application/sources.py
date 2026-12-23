@@ -9,11 +9,7 @@ from dataclasses import replace
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.notes.contracts import (
-    MEETING_FINDINGS,
-    MEETING_READER,
-    MeetingNotFoundError,
-)
+from gorbusha.features.notes.contracts import MEETING_FINDINGS, MEETING_READER, MeetingNotFoundError
 from gorbusha.features.tasks.application.views import FindingRef, MeetingRef, TaskView
 from gorbusha.features.workspaces.contracts import Viewer
 

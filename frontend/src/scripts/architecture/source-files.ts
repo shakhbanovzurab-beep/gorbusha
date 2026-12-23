@@ -14,22 +14,21 @@ export interface SourceFile {
   imports: string[];
 }
 
-/** Все исходные файлы в каталоге проекта, прочитанные один раз. */
-export function readSources(root: string, directory: string): SourceFile[] {
+/** Все исходные файлы проекта по путям от корня — каталогам или отдельным файлам, — прочитанные один раз. */
+export function readSources(root: string, ...entries: string[]): SourceFile[] {
   const files: SourceFile[] = [];
-  const walk = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (SOURCE.test(name)) {
-        const text = readFileSync(path, "utf8");
-        const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
-        const imports = [...text.matchAll(IMPORT)].map((m) => m[1] ?? m[2] ?? m[3]);
-        files.push({ path: relative(root, path), text, lines, imports });
-      }
+  const walk = (path: string) => {
+    if (statSync(path).isDirectory()) {
+      for (const name of readdirSync(path)) walk(join(path, name));
+      return;
     }
+    if (!SOURCE.test(path)) return;
+    const text = readFileSync(path, "utf8");
+    const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+    const imports = [...text.matchAll(IMPORT)].map((m) => m[1] ?? m[2] ?? m[3]);
+    files.push({ path: relative(root, path), text, lines, imports });
   };
-  walk(join(root, directory));
+  for (const entry of entries) walk(join(root, entry));
   return files;
 }
 

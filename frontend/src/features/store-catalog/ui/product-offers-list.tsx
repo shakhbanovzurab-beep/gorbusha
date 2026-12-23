@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CatalogOffer } from "@/features/prices/domain/catalog";
-import { money, placeLabel, shortDate, stockLabel } from "@/features/products/ui/format";
+import { money, placeLabel, shortDate, stockLabel } from "@/features/products/model/format";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 import { priceWithMarkup, type StoreMarkup } from "../domain/markup";

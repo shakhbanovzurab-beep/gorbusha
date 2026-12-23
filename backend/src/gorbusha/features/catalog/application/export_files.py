@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import Any
 
 from gorbusha.core.documents.spreadsheets import append_row, csv_text
-from gorbusha.features.catalog.application.catalog_reads import CatalogRowFacts, OfferFacts
+from gorbusha.features.catalog.application.catalog_facts import CatalogRowFacts, OfferFacts
 
 FIELDS: Mapping[str, str] = {
     "name": "Название",

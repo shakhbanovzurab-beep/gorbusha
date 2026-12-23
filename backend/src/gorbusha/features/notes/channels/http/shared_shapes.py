@@ -24,10 +24,7 @@ from gorbusha.features.notes.domain.redaction import (
 from gorbusha.features.notes.domain.sharing import ShareExpiry
 from gorbusha.features.notes.domain.templates import SectionKind
 from gorbusha.features.notes.domain.transcript import SIDE_SPEAKER, Side
-from gorbusha.features.notes.infrastructure.share_records import (
-    ShareCommentRecord,
-    ShareLinkRecord,
-)
+from gorbusha.features.notes.infrastructure.share_records import ShareCommentRecord, ShareLinkRecord
 
 
 class ShareLinkOut(BaseModel):

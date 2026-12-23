@@ -6,9 +6,10 @@ import uuid
 import httpx
 
 from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.meetings.application.video_server import RoomSpec
+from gorbusha.features.meetings.domain.video_server import RoomSpec
 from gorbusha.features.meetings.infrastructure.room_records import RoomCallRecord, RoomRecord
-from tests.features.meetings.room_bench import NOW, RoomsBench
+from tests.features.meetings.room_bench import RoomsBench
+from tests.features.meetings.sfu_double import NOW
 
 KEY = {"Idempotency-Key": "new-meeting-1"}
 

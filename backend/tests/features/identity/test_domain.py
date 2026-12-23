@@ -6,11 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from gorbusha.features.identity.domain.accounts import (
-    AccountState,
-    SignInRefusal,
-    sign_in_refusal,
-)
+from gorbusha.features.identity.domain.accounts import AccountState, SignInRefusal, sign_in_refusal
 from gorbusha.features.identity.domain.directory import email_hmac
 from gorbusha.features.identity.domain.emails import InvalidEmailError, normalize_email
 from gorbusha.features.identity.domain.passwords import (

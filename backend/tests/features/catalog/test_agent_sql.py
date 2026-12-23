@@ -7,6 +7,7 @@ row is refused here — Leo changes rows only through `catalog.change_rows` and 
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import sqlalchemy as sa
 
@@ -14,17 +15,13 @@ from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.channels.agent_sql import sql_tools
-from gorbusha.features.catalog.channels.agent_sql_models import (
-    QueryProducts,
-    SchemaArgs,
-    SqlInput,
-)
+from gorbusha.features.catalog.channels.agent_sql_models import QueryProducts, SchemaArgs, SqlInput
 from gorbusha.features.catalog.infrastructure.records import CatalogProduct
 from tests.features.catalog.catalog_seats import PRODUCTS, account, account_ports
 from tests.harness.database_access import DatabaseAccess
 
 
-def tool(db: DatabaseAccess, name: str) -> ReadTool:  # type: ignore[type-arg]
+def tool(db: DatabaseAccess, name: str) -> ReadTool[Any, Any]:
     found = next(
         item for item in sql_tools(db.transactions, account_ports()) if item.spec.name == name
     )

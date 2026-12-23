@@ -8,7 +8,8 @@ from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.vendors import Vendors
 from gorbusha.features.catalog.channels.agent_suppliers import SuppliersArgs, suppliers_tool
 from gorbusha.features.workspaces.infrastructure.organization_records import SupplierProfile
-from tests.features.analytics.test_agent_query import context, ports
+from tests.features.analytics.query_bench import context, ports
+from tests.features.catalog.catalog_seats import catalog_outbox
 from tests.features.orders.test_send import SUPPLIER_NAMES, seed
 from tests.harness.database_access import DatabaseAccess
 
@@ -43,7 +44,7 @@ async def test_a_supplier_reads_its_vendors_and_nobody_reads_without_an_account(
 ) -> None:
     _store, user, offers = await seed(db)
     supplier = offers[0][0]
-    await Vendors(db.transactions).create(supplier, "Upstream Trade")
+    await Vendors(db.transactions, catalog_outbox()).create(supplier, "Upstream Trade")
     tool = suppliers_tool(db.transactions, ports(), MarketReads(db.transactions))
 
     own = await tool.run(SuppliersArgs(query="upstream"), context(supplier, uuid.uuid4()))

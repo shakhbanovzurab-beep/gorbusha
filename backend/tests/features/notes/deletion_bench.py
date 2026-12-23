@@ -41,9 +41,7 @@ from gorbusha.features.notes.application.library import MeetingLibrary
 from gorbusha.features.notes.application.support_meetings import SupportMeetings
 from gorbusha.features.notes.channels.http.admin_meetings import build_admin_meetings_router
 from gorbusha.features.notes.channels.http.meetings import build_meetings_router
-from gorbusha.features.notes.channels.http.native_me_sessions import (
-    build_native_me_sessions_router,
-)
+from gorbusha.features.notes.channels.http.native_me_sessions import build_native_me_sessions_router
 from gorbusha.features.notes.infrastructure.run_objects import RunObjects
 from gorbusha.features.notes.module import NOTES
 from gorbusha.features.workspaces.application.access_policy import WorkspaceAccessPolicy

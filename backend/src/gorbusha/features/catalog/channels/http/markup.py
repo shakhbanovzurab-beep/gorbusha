@@ -11,19 +11,18 @@ from pydantic import BaseModel, ConfigDict, Field
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.application.catalog_reads import CatalogReads
-from gorbusha.features.catalog.application.markup import (
-    Markup,
+from gorbusha.features.catalog.application.markup import Markup, OverrideValue
+from gorbusha.features.catalog.application.markup_rules import (
     MarkupRuleDraft,
     MarkupRuleFacts,
     MarkupRulePatch,
-    OverrideValue,
 )
 from gorbusha.features.catalog.channels.http.access import (
     AccountAccess,
     PricesDependency,
     require_prices,
 )
-from gorbusha.features.catalog.channels.http.catalog import CatalogRowOut, row_out
+from gorbusha.features.catalog.channels.http.catalog_rows import CatalogRowOut, row_out
 from gorbusha.features.catalog.domain.markup import MarkupKind, MarkupScope
 
 

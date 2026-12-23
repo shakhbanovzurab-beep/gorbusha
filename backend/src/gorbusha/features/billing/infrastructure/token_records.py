@@ -3,16 +3,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import (
-    BigInteger,
-    CheckConstraint,
-    Date,
-    DateTime,
-    Index,
-    Text,
-    Uuid,
-    func,
-)
+from sqlalchemy import BigInteger, CheckConstraint, Date, DateTime, Index, Text, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase

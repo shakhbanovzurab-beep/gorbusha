@@ -98,9 +98,11 @@ target-version = "py314"
 select = [
     "E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF", "PL", "C90", "S", "ANN", "ASYNC",
     "BLE", "T20", "DTZ", "G", "LOG", "PIE", "PERF", "PT", "RET", "PTH", "ERA", "TID", "FBT",
+    "INP",
 ]
 # RUF001, RUF003: сообщения для инженера и комментарии пишутся по-русски; докстринги —
 # по-английски (CLAUDE.md, «Language»), их проверяет tests/architecture/test_docstrings_english.py.
+# INP: каталог без __init__.py невидим для import-linter, и его границы никто не проверяет.
 ignore = ["PLR2004", "RUF001", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
@@ -108,6 +110,8 @@ ignore = ["PLR2004", "RUF001", "RUF003"]
 "tests/**" = ["S101", "S105", "S106"]
 # S603: тест границ запускает lint-imports подпроцессом с фиксированными аргументами.
 "tests/architecture/**" = ["S603"]
+# Ревизии Alembic исполняет раннер миграций по пути к файлу; пакетом они не бывают.
+"src/gorbusha/migrations/**" = ["INP001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["gorbusha", "tests"]
@@ -126,7 +130,12 @@ warn_unreachable = true
 # SQLAlchemy 2.1 не аннотирует конструктор DDL (строка и словарь подстановок);
 # остальные вызовы SQLAlchemy проверяются строго.
 # striprtf не аннотирован: функция берёт строку RTF и возвращает текст.
-untyped_calls_exclude = ["sqlalchemy.sql.ddl.DDL", "striprtf.striprtf.rtf_to_text"]
+# redis-py не аннотирует закрытие подписки: aclose() без аргументов и без ответа.
+untyped_calls_exclude = [
+    "sqlalchemy.sql.ddl.DDL",
+    "striprtf.striprtf.rtf_to_text",
+    "redis.asyncio.client.PubSub.aclose",
+]
 enable_error_code = [
     "ignore-without-code",
     "redundant-expr",
@@ -135,6 +144,11 @@ enable_error_code = [
     "unused-awaitable",
     "exhaustive-match",
 ]
+
+[[tool.mypy.overrides]]
+# pywebpush не публикует типов: вызов один, его аргументы типизирует наш адаптер.
+module = "pywebpush"
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
@@ -195,6 +209,37 @@ ignore_imports = [
 # Пакет contracts/ есть не у каждого среза: несовпавший шаблон — не ошибка.
 unmatched_ignore_imports_alerting = "none"
 broken_contract_guidance = "A slice imports another slice only through its contracts module or package."
+
+# Направление зависимостей внутри среза (CLAUDE.md «Architecture»; ADR 0119): домен внизу,
+# модуль среза наверху, каждый слой видит только то, что ниже. Скобки — слой есть не у
+# каждого среза; exhaustive — новый пакет среза обязан занять место среди слоёв.
+[[tool.importlinter.contracts]]
+id = "slice-layers"
+name = "Slice layers"
+type = "layers"
+containers = ["gorbusha.features.*"]
+layers = [
+    "(module)",
+    "(assembly) | (admin_wiring) | (deletion_wiring) | (export_wiring) | (stage_wiring)",
+    "(channels)",
+    "(application) | (knowledge)",
+    "(objectives)",
+    "(infrastructure)",
+    "(emails) | (settings)",
+    "(contracts)",
+    "(domain)",
+]
+exhaustive = true
+broken_contract_guidance = "Dependencies point down the slice; invert the edge with a Protocol below."
+
+# Ни одного цикла ни на одном уровне: ни между срезами, ни между пакетами ядра, ни между
+# модулями одного пакета (ADR 0119). Обратное ребро разворачивается портом потребителя.
+[[tool.importlinter.contracts]]
+id = "acyclic"
+name = "No import cycles"
+type = "acyclic_siblings"
+ancestors = ["gorbusha"]
+broken_contract_guidance = "Let the lower side declare a port and the upper side bind it, or move the shared type down."
 
 [[tool.importlinter.contracts]]
 id = "pure-kernel"

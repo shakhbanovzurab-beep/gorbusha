@@ -9,16 +9,14 @@ import httpx
 from gorbusha.core.crypto.key_ring import EncryptionKeyMissingError, FernetKeyRing
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
-from gorbusha.features.api_access.application.deliveries import (
-    DeliveryParts,
-    WebhookDeliveries,
-)
+from gorbusha.features.api_access.application.deliveries import DeliveryParts, WebhookDeliveries
 from gorbusha.features.api_access.application.keys import ApiKeys
 from gorbusha.features.api_access.application.logs import ApiLogs
 from gorbusha.features.api_access.application.playground import Playground
-from gorbusha.features.api_access.application.telegram import Telegram, TelegramParts
+from gorbusha.features.api_access.application.telegram import Telegram
 from gorbusha.features.api_access.application.telegram_commands import TelegramCommands
 from gorbusha.features.api_access.application.telegram_inbox import TelegramInbox
+from gorbusha.features.api_access.application.telegram_sender import TelegramParts
 from gorbusha.features.api_access.application.webhook_events import WebhookEvents
 from gorbusha.features.api_access.application.webhooks import Webhooks
 from gorbusha.features.api_access.channels.http.keys import build_keys_router
@@ -36,9 +34,7 @@ from gorbusha.features.api_access.channels.http.open_writes import (
     build_open_price_writes,
     build_open_sale_writes,
 )
-from gorbusha.features.api_access.channels.http.playground import (
-    build_playground_router,
-)
+from gorbusha.features.api_access.channels.http.playground import build_playground_router
 from gorbusha.features.api_access.channels.http.telegram import (
     build_telegram_router,
     build_telegram_webhook_router,
@@ -109,7 +105,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
             subscriptions=events.subscriptions(),
             task_handlers=task_handlers(deliveries, telegram),
             due_sources=DUE_SOURCES,
-            provides=(BOT_SENDER.bind(telegram),),
+            provides=(BOT_SENDER.bind(telegram.sender),),
         )
 
 

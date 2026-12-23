@@ -1,36 +1,25 @@
 """The planner's categories, series, reminders and platform links (G8.5 upgrade)."""
 
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 from uuid import uuid4
 
 import pytest
 
-from gorbusha.core.events.catalog import EventTypes
-from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.calendar.application.categories import CalendarCategories
-from gorbusha.features.calendar.application.events import (
-    CalendarEvents,
-    EventDraft,
-    RecurrenceDraft,
-)
 from gorbusha.features.calendar.application.link_options import CalendarLinkOptions
-from gorbusha.features.calendar.contracts import CALENDAR_EVENTS
+from gorbusha.features.calendar.domain.events import EventDraft, RecurrenceDraft
 from gorbusha.features.calendar.infrastructure.records import Calendar, Event
 from gorbusha.features.meetings.application.event_rooms import EventRooms
 from gorbusha.features.meetings.contracts import ROOM_LINKS
-from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountKind, Viewer
+from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER, AccountKind, Viewer
 from gorbusha.features.workspaces.infrastructure.account_reader import AccountDirectory
+from tests.features.calendar.bench import calendar_events
 from tests.features.orders.test_send import seed
-from tests.harness.database_access import (
-    DatabaseAccess,
-)
-
-
-def events_of(db: DatabaseAccess, ports: PortDirectory | None = None) -> CalendarEvents:
-    return CalendarEvents(db.transactions, EventOutbox(EventTypes(CALENDAR_EVENTS)), ports)
+from tests.harness.database_access import DatabaseAccess
 
 
 async def test_categories_start_with_defaults_and_change(db: DatabaseAccess) -> None:
@@ -53,7 +42,7 @@ async def test_categories_start_with_defaults_and_change(db: DatabaseAccess) -> 
 
 async def test_an_event_carries_its_planner_fields(db: DatabaseAccess) -> None:
     store, user, _ = await seed(db)
-    events = events_of(db)
+    events = calendar_events(db)
     category = (await CalendarCategories(db.transactions).list(store))[0]
     start = datetime.now(UTC) + timedelta(days=1)
     made = await events.create(
@@ -97,7 +86,7 @@ async def test_a_series_keeps_its_wall_clock_across_dst(db: DatabaseAccess) -> N
                 is_default=True,
             )
         )
-    events = events_of(db)
+    events = calendar_events(db)
     start = datetime(2026, 3, 7, 14, 0, tzinfo=UTC)
     made = await events.create(
         store,
@@ -123,9 +112,7 @@ async def test_a_series_keeps_its_wall_clock_across_dst(db: DatabaseAccess) -> N
 
 async def test_links_resolve_to_a_real_platform_object(db: DatabaseAccess) -> None:
     store, user, _ = await seed(db)
-    ports = PortDirectory()
-    ports.install([ACCOUNT_READER.bind(AccountDirectory())])
-    events = events_of(db, ports)
+    events = calendar_events(db)
     start = datetime.now(UTC) + timedelta(days=2)
     other = await events.create(store, user, EventDraft("Созвон", start))
     linked = await events.create(
@@ -156,9 +143,28 @@ async def test_links_resolve_to_a_real_platform_object(db: DatabaseAccess) -> No
         )
 
 
+async def test_a_linked_account_opens_the_page_that_finds_it(db: DatabaseAccess) -> None:
+    store, user, offers = await seed(db)
+    supplier = offers[0][0]
+    events = calendar_events(db, PUBLIC_ACCOUNT_READER.bind(AccountDirectory()))
+    start = datetime.now(UTC) + timedelta(days=1)
+
+    to_supplier = await events.create(
+        store, user, EventDraft("Закупка", start, linked_type="supplier", linked_id=supplier)
+    )
+    to_store = await events.create(
+        store, user, EventDraft("Отгрузка", start, linked_type="store", linked_id=store)
+    )
+
+    assert to_supplier.link is not None
+    assert to_supplier.link.url == f"/store/suppliers?q={quote(to_supplier.link.title)}"
+    assert to_store.link is not None
+    assert to_store.link.url == f"/app/stores?q={quote(to_store.link.title)}"
+
+
 async def test_link_choices_name_the_objects(db: DatabaseAccess) -> None:
     store, user, _ = await seed(db)
-    events = events_of(db)
+    events = calendar_events(db)
     start = datetime.now(UTC) + timedelta(days=1)
     made = await events.create(store, user, EventDraft("Планирование", start))
     options = CalendarLinkOptions(db.transactions, PortDirectory())
@@ -189,14 +195,7 @@ async def test_link_choices_name_the_objects(db: DatabaseAccess) -> None:
 
 async def test_a_video_room_is_opened_once_for_an_event(db: DatabaseAccess) -> None:
     store, user, _ = await seed(db)
-    ports = PortDirectory()
-    ports.install(
-        [
-            ACCOUNT_READER.bind(AccountDirectory()),
-            ROOM_LINKS.bind(EventRooms("https://example.test")),
-        ]
-    )
-    events = events_of(db, ports)
+    events = calendar_events(db, ROOM_LINKS.bind(EventRooms("https://example.test")))
     start = datetime.now(UTC) + timedelta(days=1)
     made = await events.create(store, user, EventDraft("Созвон", start, linked_type="room"))
     assert made.linked_type == "room"
@@ -217,7 +216,7 @@ async def test_a_video_room_is_opened_once_for_an_event(db: DatabaseAccess) -> N
 
 async def test_a_series_is_stored_once(db: DatabaseAccess) -> None:
     store, user, _ = await seed(db)
-    events = events_of(db)
+    events = calendar_events(db)
     start = datetime.now(UTC) + timedelta(days=1)
     await events.create(
         store,

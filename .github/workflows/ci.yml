@@ -27,14 +27,14 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
-      - name: File length limits and tracked secrets
+      - name: File length limits, explained suppressions and tracked secrets
         run: uv run --no-project --python 3.14 scripts/ci/check_repository.py
       - name: High-signal secret scan
         run: python3 scripts/ci/check_secrets.py
       - name: Hardening scripts parse
         run: python3 -m py_compile scripts/ci/check_secrets.py scripts/load/cabinet_load.py
-      - name: Mandatory-skills hook tests
-        run: uv run --no-project --python 3.14 --with pytest==9.1.1 pytest -q .claude/hooks
+      - name: Mandatory-skills hook and repository check tests
+        run: uv run --no-project --python 3.14 --with pytest==9.1.1 pytest -q .claude/hooks scripts/ci
       - name: Local environment definition and deploy scripts
         run: |
           docker compose --file compose.dev.yaml config --quiet
@@ -283,6 +283,8 @@ jobs:
         run: npm ci
       - name: Type check
         run: npm run typecheck
+      - name: Lint, imports and formatting (Biome)
+        run: npm run check -- --diagnostic-level=error
       - name: Tests
         run: npm test
       - name: Build

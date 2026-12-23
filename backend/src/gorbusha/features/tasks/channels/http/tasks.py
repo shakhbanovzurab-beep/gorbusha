@@ -21,10 +21,11 @@ from gorbusha.core.pagination.cursor import CURSOR_MAX_LENGTH
 from gorbusha.core.pagination.page import Page, PageRequest
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.tasks.application.task_drafts import NewTask
 from gorbusha.features.tasks.application.task_edits import TaskEdits
 from gorbusha.features.tasks.application.task_query import StatusFilter, TaskQuery, TaskSort
 from gorbusha.features.tasks.application.task_reads import TaskReads
-from gorbusha.features.tasks.application.task_writes import NewTask, TaskWrites
+from gorbusha.features.tasks.application.task_writes import TaskWrites
 from gorbusha.features.tasks.channels.http.detail_models import TaskDetail, TaskItem, TodayOut
 from gorbusha.features.tasks.channels.http.shapes import (
     OptionalIdempotencyKey,

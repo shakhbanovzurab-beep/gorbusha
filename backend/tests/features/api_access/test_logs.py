@@ -6,10 +6,10 @@ from typing import cast
 
 from gorbusha.core.kv.rate_limits import RateDecision, RateLimit
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.api_access.application.access import ApiAccess
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
 from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft
 from gorbusha.features.api_access.application.logs import ApiLogs
-from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.channels.http.open_access import OpenGuard
 from gorbusha.features.api_access.channels.http.open_reads import build_open_catalog_router
 from gorbusha.features.api_access.domain.keys import ApiScope
@@ -24,6 +24,7 @@ from gorbusha.features.workspaces.contracts import (
     Viewer,
 )
 from tests.core.web.probe_app import build_probe_app, client_of
+from tests.features.catalog.catalog_seats import catalog_outbox
 from tests.features.catalog.test_market import row, seed_supplier
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -65,7 +66,7 @@ async def test_the_second_call_is_limited_and_both_are_logged(
     ports.install(
         [
             PUBLIC_ACCOUNT_READER.bind(cast("PublicAccountReader", accounts)),
-            OPEN_CATALOG.bind(OpenCatalogService(db.transactions)),
+            OPEN_CATALOG.bind(OpenCatalogService(db.transactions, catalog_outbox())),
         ]
     )
     keys = ApiKeys(db.transactions)

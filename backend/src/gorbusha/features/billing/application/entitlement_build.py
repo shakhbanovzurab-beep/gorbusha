@@ -9,10 +9,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from gorbusha.features.billing.application.entitlement_entries import (
-    EntitlementEntry,
-    SubscriptionCard,
-)
 from gorbusha.features.billing.contracts import EntitlementSnapshot, EntitlementSource
 from gorbusha.features.billing.domain.entitlements import (
     QueuedPlan,
@@ -21,6 +17,10 @@ from gorbusha.features.billing.domain.entitlements import (
     next_change,
 )
 from gorbusha.features.billing.domain.plans import FREE_PLAN_ID, BillingPeriod, Capability, Plan
+from gorbusha.features.billing.infrastructure.entitlement_entries import (
+    EntitlementEntry,
+    SubscriptionCard,
+)
 
 
 @dataclass(frozen=True, slots=True)

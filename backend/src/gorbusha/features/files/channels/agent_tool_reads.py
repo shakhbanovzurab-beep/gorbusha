@@ -8,21 +8,14 @@ other slice reads a file: its facts in a short transaction, then at most 16 KiB 
 plain-text file's bytes from the bucket, after that transaction ends.
 """
 
-import codecs
-import csv
-import io
-import re
 from typing import Final
 from uuid import UUID
 
-from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.bindings import ReadTool
 from gorbusha.core.agent_tools.context import ToolContext
-from gorbusha.core.agent_tools.provenance import Provenance
 from gorbusha.core.agent_tools.results import ToolErrorCode, ToolResult
-from gorbusha.core.agent_tools.sources import QUOTE_MAX, TITLE_MAX, SourceKind, SourceRef
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.documents.extraction import DocumentReader, ExtractionError
 from gorbusha.core.documents.formats import FileKind as DocumentKind
@@ -32,24 +25,27 @@ from gorbusha.core.storage.errors import ObjectNotFoundError, StorageUnavailable
 from gorbusha.features.files.application.file_reader import FilesReader
 from gorbusha.features.files.application.leo_use import leo_folders, own_folders
 from gorbusha.features.files.application.visibility import visible_files
-from gorbusha.features.files.channels.agent_search_args import SearchFiles
-from gorbusha.features.files.channels.agent_tools import (
-    FOLDERS,
-    READ,
-    SEARCH,
+from gorbusha.features.files.channels.agent_digest import (
+    EXCERPT_CHARS,
+    digest,
+    digest_text,
+    file_source,
+    found_file,
+    label_of,
+)
+from gorbusha.features.files.channels.agent_read_models import (
     ExcerptGap,
     FileDigest,
-    FoundFile,
     FoundFiles,
     FoundFolder,
     FoundFolders,
     ListFolders,
     ReadFile,
-    TableRows,
 )
+from gorbusha.features.files.channels.agent_search_args import SearchFiles
+from gorbusha.features.files.channels.agent_tools import FOLDERS, READ, SEARCH
 from gorbusha.features.files.contracts import FileFacts, FileUnreadableError
-from gorbusha.features.files.domain.kinds import kind_of, leo_readable, plain_text
-from gorbusha.features.files.domain.leo import leo_use
+from gorbusha.features.files.domain.kinds import plain_text
 from gorbusha.features.files.infrastructure.file_records import (
     FILE_RESOURCE,
     FileFolderRecord,
@@ -60,7 +56,6 @@ from gorbusha.features.workspaces.contracts import ACCESS_POLICY, Viewer
 # Сколько байт текстового файла читает инструмент и сколько символов отдаёт модели.
 EXCERPT_BYTES: Final = 16 * 1024
 DOCUMENT_BYTES: Final = 10 * 1024**2
-EXCERPT_CHARS: Final = 6_000
 
 
 class FileReads:
@@ -242,173 +237,3 @@ class FileReads:
                 if len(head) >= EXCERPT_BYTES:
                     break
         return head[:EXCERPT_BYTES]
-
-
-TABLE_ROWS: Final = 50
-TABLE_SUFFIXES: Final = (".csv", ".tsv", ".xlsx")
-INTEGER = re.compile(r"^-?\d+$")
-DECIMAL = re.compile(r"^-?\d+[.,]\d+$")
-
-
-def table_of(name: str, text: str, *, truncated: bool) -> TableRows | None:
-    """The first table of a CSV or workbook, or None for another file or no table."""
-    if not name.lower().endswith(TABLE_SUFFIXES):
-        return None
-    columns, rows, _, more = table_rows(text, None, TABLE_ROWS, text_truncated=truncated)
-    if not columns:
-        return None
-    return TableRows(columns=columns, rows=rows, truncated=more)
-
-
-def table_rows(
-    text: str, wanted: str | None, max_rows: int, *, text_truncated: bool
-) -> tuple[list[str], list[dict[str, JsonValue]], str | None, bool]:
-    """A table from tab-separated or CSV text; a workbook's sections start with `# Sheet`."""
-    for sheet, lines in _sections(text):
-        if wanted is not None and (sheet or "").casefold() != wanted.casefold():
-            continue
-        parsed = _parse(lines, max_rows)
-        if parsed is None:
-            if wanted is not None:
-                return [], [], sheet, False
-            continue
-        columns, rows, truncated = parsed
-        return columns, rows, sheet, truncated or text_truncated
-    return [], [], None, False
-
-
-def _sections(text: str) -> list[tuple[str | None, list[str]]]:
-    """Workbook sections by their `# Sheet` line; one unnamed section for a flat file."""
-    sections: list[tuple[str | None, list[str]]] = []
-    name: str | None = None
-    lines: list[str] = []
-    for line in text.splitlines():
-        if line.startswith("# "):
-            if lines or name is not None:
-                sections.append((name, lines))
-            name, lines = line[2:].strip(), []
-        else:
-            lines.append(line)
-    if lines or name is not None:
-        sections.append((name, lines))
-    return sections
-
-
-def _parse(
-    lines: list[str], max_rows: int
-) -> tuple[list[str], list[dict[str, JsonValue]], bool] | None:
-    """The header and typed rows of one section, or None when it has no table."""
-    content = [line for line in lines if line.strip()]
-    if len(content) < 2:
-        return None
-    delimiter = _delimiter(content[0])
-    reader = csv.reader(io.StringIO("\n".join(content)), delimiter=delimiter)
-    header = next(reader, None)
-    if header is None:
-        return None
-    columns = _names(header)
-    rows: list[dict[str, JsonValue]] = []
-    more = False
-    for cells in reader:
-        if not any(cell.strip() for cell in cells):
-            continue
-        if len(rows) >= max_rows:
-            more = True
-            break
-        rows.append(
-            {
-                name: _cell(cells[index] if index < len(cells) else "")
-                for index, name in enumerate(columns)
-            }
-        )
-    return columns, rows, more
-
-
-def _delimiter(line: str) -> str:
-    """The separator with the most occurrences on the header line."""
-    scores = {
-        ",": line.count(","),
-        ";": line.count(";"),
-        "\t": line.count("\t"),
-    }
-    return max(scores, key=lambda key: scores[key])
-
-
-def _names(header: list[str]) -> list[str]:
-    """Unique, non-empty headers; an unnamed column is column_N."""
-    names: list[str] = []
-    seen: dict[str, int] = {}
-    for index, raw in enumerate(header):
-        name = raw.strip().lstrip("\ufeff") or f"column_{index + 1}"
-        count = seen.get(name, 0) + 1
-        seen[name] = count
-        names.append(name if count == 1 else f"{name}_{count}")
-    return names
-
-
-def _cell(raw: str) -> JsonValue:
-    """A cell as a number when it is one, null when empty, otherwise its text."""
-    value = raw.strip()
-    if value == "":
-        return None
-    if INTEGER.fullmatch(value):
-        return int(value)
-    if DECIMAL.fullmatch(value):
-        return float(value.replace(",", "."))
-    return value
-
-
-def file_source(file_id: UUID, name: str, org_id: UUID | None, quote: str = "") -> SourceRef:
-    """A file as a source of Leo's answer, in its workspace, with the start of its text."""
-    return SourceRef(
-        kind=SourceKind.FILE, id=str(file_id), title=name[:TITLE_MAX], org_id=org_id,
-        quote=quote[:QUOTE_MAX],
-    )  # fmt: skip
-
-
-def label_of(owners: list[UUID | None], user_id: UUID) -> Provenance:
-    """The label of the files' text: the person's own when they uploaded all of it."""
-    return Provenance.FILE_OWN if owners and set(owners) == {user_id} else Provenance.FILE_FOREIGN
-
-
-def found_file(record: StorageFileRecord, user_id: UUID, in_leo: frozenset[UUID]) -> FoundFile:
-    """A search hit; the folder and Leo's use only for the person's own file."""
-    owned = record.user_id == user_id and record.org_id is None
-    via = leo_use(
-        readable=leo_readable(record.name, record.size_bytes),
-        own=record.leo_on,
-        folder=record.folder_id is not None and record.folder_id in in_leo,
-        held=record.leo_held,
-    )
-    return FoundFile(
-        file_id=record.id, name=record.name, kind=kind_of(record.name),
-        size_bytes=record.size_bytes, modified_at=record.modified_at, owned=owned,
-        folder_id=record.folder_id if owned else None, leo=via if owned else None,
-    )  # fmt: skip
-
-
-def digest_text(facts: FileFacts, excerpt: str, *, truncated: bool) -> FileDigest:
-    """A document's digest from extracted text."""
-    return FileDigest(
-        file_id=facts.file_id, name=facts.name, kind=facts.kind,
-        content_type=facts.content_type, size_bytes=facts.size_bytes,
-        leo_readable=facts.leo_readable, excerpt=excerpt,
-        excerpt_truncated=truncated, no_excerpt=None,
-        table=table_of(facts.name, excerpt, truncated=truncated),
-    )  # fmt: skip
-
-
-def digest(facts: FileFacts, head: bytes | None, gap: ExcerptGap | None) -> FileDigest:
-    """The digest of a file from its facts and the first bytes read, if any."""
-    excerpt, truncated = None, False
-    if head is not None:
-        # Неполный последний символ отбрасывается, а не превращается в замену.
-        text = codecs.getincrementaldecoder("utf-8")(errors="replace").decode(head, final=False)
-        excerpt = text[:EXCERPT_CHARS]
-        truncated = facts.size_bytes > len(head) or len(text) > EXCERPT_CHARS
-    return FileDigest(
-        file_id=facts.file_id, name=facts.name, kind=facts.kind,
-        content_type=facts.content_type, size_bytes=facts.size_bytes,
-        leo_readable=facts.leo_readable, excerpt=excerpt, excerpt_truncated=truncated,
-        no_excerpt=gap, table=table_of(facts.name, excerpt or "", truncated=truncated),
-    )  # fmt: skip

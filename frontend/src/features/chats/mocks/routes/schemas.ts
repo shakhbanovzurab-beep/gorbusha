@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { CHAT_MODES } from "../../domain/contract";
-import { DIGEST_ITEMS_PER_PROPOSAL } from "../../domain/digest-contract";
 import { SLACK_CHANNELS_PER_CONNECT } from "../../domain/slack-contract";
 
 /* Тела запросов `/v1/workspaces/{id}/chats*` (chats §1.2); сообщение проверки — код отказа кабинета. */
@@ -35,8 +34,4 @@ export const slackConnectSchema = z.object({
     .max(SLACK_CHANNELS_PER_CONNECT),
   mode,
   data_notice_accepted: notice,
-});
-
-export const taskProposalsSchema = z.object({
-  item_ids: z.array(z.string().min(1)).min(1).max(DIGEST_ITEMS_PER_PROPOSAL),
 });

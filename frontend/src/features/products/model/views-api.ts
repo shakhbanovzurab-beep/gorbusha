@@ -1,4 +1,4 @@
-import { type CatalogFilters, type CatalogSort, EMPTY_FILTERS } from "@/features/prices/domain/catalog-view";
+import type { CatalogFilters, CatalogSort } from "@/features/prices/domain/catalog-view";
 import { apiClient } from "@/lib/api/app-client";
 import { dataOf } from "@/lib/api/client";
 import type { components } from "@/lib/api/generated/schema";
@@ -80,5 +80,3 @@ export async function createSavedView(name: string, filters: CatalogFilters, sor
 export async function deleteSavedView(id: string): Promise<void> {
   await dataOf(apiClient.DELETE("/v1/catalog/views/{view_id}", { params: { path: { view_id: id } } }));
 }
-
-export { EMPTY_FILTERS };

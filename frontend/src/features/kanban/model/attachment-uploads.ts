@@ -135,6 +135,3 @@ export const cancelUpload = (rowId: string) => aborts.get(rowId)?.abort();
 
 /** Убрать строку отказа. */
 export const dismissRow = (taskId: string, rowId: string) => dropRow(taskId, rowId);
-
-/** Идёт ли эта строка ещё (загрузка или копия), а не стоит отказом. */
-export const isBusy = (row: AttachmentRow) => row.failure === null;

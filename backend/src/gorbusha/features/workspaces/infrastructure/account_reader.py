@@ -12,8 +12,9 @@ from uuid import UUID
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.access.accounts import AccountKind, AccountStatus, JobTitle
+from gorbusha.features.identity.contracts.person_accounts import AccountBrief, PersonAccounts
 from gorbusha.features.workspaces.contracts import (
-    AccountBrief,
     AccountFacts,
     AccountMember,
     AccountMembership,
@@ -23,13 +24,7 @@ from gorbusha.features.workspaces.contracts import (
     StoreFacts,
     SupplierFacts,
 )
-from gorbusha.features.workspaces.domain.accounts import (
-    AccountKind,
-    AccountStatus,
-    DirectoryStatus,
-    JobTitle,
-    permissions_of,
-)
+from gorbusha.features.workspaces.domain.accounts import DirectoryStatus, permissions_of
 from gorbusha.features.workspaces.domain.memberships import MembershipState
 from gorbusha.features.workspaces.infrastructure.account_batches import (
     owners_by_org,
@@ -44,7 +39,7 @@ from gorbusha.features.workspaces.infrastructure.organization_records import (
 )
 
 
-class AccountDirectory(AccountReader):
+class AccountDirectory(AccountReader, PersonAccounts):
     """Reads accounts and a person's memberships in the database."""
 
     async def public_account(self, session: AsyncSession, org_id: UUID) -> PublicAccount | None:

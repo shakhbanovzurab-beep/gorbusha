@@ -8,13 +8,13 @@ role. An operator's separate admin session is not this route's concern.
 from dataclasses import dataclass
 from http import HTTPStatus
 
+from gorbusha.core.access.accounts import AccountKind, AccountStatus
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
-from gorbusha.features.workspaces.domain.accounts import AccountKind, AccountStatus
 
 HOME: dict[AccountKind, str] = {
     AccountKind.SUPPLIER: "/app/dashboard",

@@ -10,10 +10,10 @@ import pytest
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.rate_limits import RateDecision, RateLimit
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.api_access.application.access import ApiAccess
 from gorbusha.features.api_access.application.authentication import ApiKeyAuthenticator
 from gorbusha.features.api_access.application.keys import ApiKeys, KeyDraft
 from gorbusha.features.api_access.application.logs import ApiLogs
-from gorbusha.features.api_access.channels.http.access import ApiAccess
 from gorbusha.features.api_access.channels.http.open_access import OpenGuard
 from gorbusha.features.api_access.channels.http.open_reads import (
     build_open_catalog_router,
@@ -31,6 +31,7 @@ from gorbusha.features.workspaces.contracts import (
     Viewer,
 )
 from tests.core.web.probe_app import build_probe_app, client_of
+from tests.features.catalog.catalog_seats import catalog_outbox
 from tests.features.catalog.test_market import row, seed_store, seed_supplier
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.run_slot import RunSlot
@@ -73,7 +74,7 @@ async def test_products_and_stock_are_scoped_by_side(db: DatabaseAccess, run_slo
         ),
     )
     _, store = await seed_store(db)
-    catalog = OpenCatalogService(db.transactions)
+    catalog = OpenCatalogService(db.transactions, catalog_outbox())
 
     for_store = await catalog.products(store, "store", OpenProductFilter())
     for_supplier = await catalog.products(supplier, "supplier", OpenProductFilter(query="Apple"))
@@ -91,7 +92,7 @@ async def test_a_store_sees_the_chosen_supplier_row_not_only_the_cheapest(
     pricey = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     cheap = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "69990", "SAM-15", 4),))
     _, store = await seed_store(db)
-    catalog = OpenCatalogService(db.transactions)
+    catalog = OpenCatalogService(db.transactions, catalog_outbox())
 
     chosen = await catalog.products(store, "store", OpenProductFilter(supplier_id=pricey))
     best = await catalog.products(store, "store", OpenProductFilter())
@@ -104,7 +105,7 @@ async def test_a_store_never_reads_purchase_prices(db: DatabaseAccess, run_slot:
     del run_slot
     supplier = await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
     _, store = await seed_store(db)
-    catalog = OpenCatalogService(db.transactions)
+    catalog = OpenCatalogService(db.transactions, catalog_outbox())
 
     with pytest.raises(AppError) as refused:
         await catalog.prices(store, "store")
@@ -116,7 +117,7 @@ async def test_a_store_never_reads_purchase_prices(db: DatabaseAccess, run_slot:
 
 async def test_a_foreign_cursor_is_a_422(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
-    catalog = OpenCatalogService(db.transactions)
+    catalog = OpenCatalogService(db.transactions, catalog_outbox())
 
     with pytest.raises(AppError) as refused:
         await catalog.products(uuid.uuid4(), "store", OpenProductFilter(cursor="@@@"))
@@ -127,7 +128,7 @@ async def test_a_foreign_cursor_is_a_422(db: DatabaseAccess, run_slot: RunSlot) 
 async def test_suppliers_are_a_keyset_page(db: DatabaseAccess, run_slot: RunSlot) -> None:
     del run_slot
     await seed_supplier(db, (row("Apple iPhone 15", "Apple", "74990", "APL-15", 12),))
-    catalog = OpenCatalogService(db.transactions)
+    catalog = OpenCatalogService(db.transactions, catalog_outbox())
 
     first, _ = await catalog.suppliers(limit=1)
 
@@ -147,7 +148,7 @@ async def test_the_route_checks_the_key_scope_and_answers_the_projection(
     ports.install(
         [
             PUBLIC_ACCOUNT_READER.bind(cast("PublicAccountReader", accounts)),
-            OPEN_CATALOG.bind(OpenCatalogService(db.transactions)),
+            OPEN_CATALOG.bind(OpenCatalogService(db.transactions, catalog_outbox())),
         ]
     )
     keys = ApiKeys(db.transactions)

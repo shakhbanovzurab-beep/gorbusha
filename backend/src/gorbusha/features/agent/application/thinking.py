@@ -14,7 +14,7 @@ from dataclasses import replace
 from typing import Final
 
 from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role
-from gorbusha.features.agent.application.run_context import text_message
+from gorbusha.features.agent.application.plain_messages import text_message
 
 ANSWER_ROOM: Final = 2
 THINK_LONGER_ROOM: Final = 4

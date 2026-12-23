@@ -26,7 +26,7 @@ from gorbusha.features.meetings.application.admin_views import (
     SessionView,
 )
 from gorbusha.features.meetings.application.admin_watch import LiveKitWatch
-from gorbusha.features.meetings.application.video_server import TrackKind
+from gorbusha.features.meetings.domain.video_server import TrackKind
 
 # Имя комнаты и identity LiveKit: без слэшей и управляющих символов.
 SEGMENT = r"^[^/\x00-\x1f\x7f]+$"

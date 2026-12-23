@@ -21,8 +21,8 @@ from redis.asyncio import Redis
 
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.kv.keys import build_key
-from gorbusha.features.billing.application.entitlement_entries import EntitlementEntry
 from gorbusha.features.billing.infrastructure.entitlement_codec import decode, encode
+from gorbusha.features.billing.infrastructure.entitlement_entries import EntitlementEntry
 
 READ_DEADLINE: Final = timedelta(milliseconds=50)
 WRITE_DEADLINE: Final = timedelta(milliseconds=200)

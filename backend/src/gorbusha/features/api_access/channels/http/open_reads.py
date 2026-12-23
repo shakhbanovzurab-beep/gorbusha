@@ -1,7 +1,6 @@
 """The read side of the open API (`/v1/open`, G5.2)."""
 
 from datetime import datetime
-from decimal import Decimal
 from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
@@ -14,15 +13,27 @@ from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.api_access.application.authentication import ApiKeyPrincipal
 from gorbusha.features.api_access.channels.http.logging import logged_route
 from gorbusha.features.api_access.channels.http.open_access import OpenGuard, require_scope
+from gorbusha.features.api_access.channels.http.open_models import (
+    OpenOrderPageOut,
+    OpenSalePageOut,
+    PartnerOut,
+    PartnerPageOut,
+    PriceOut,
+    PricePageOut,
+    ProductOut,
+    ProductPageOut,
+    StockOut,
+    StockPageOut,
+    StoreOut,
+    StorePageOut,
+    SupplierRefOut,
+    order_out,
+    sale_out,
+)
 from gorbusha.features.api_access.domain.keys import ApiScope
 from gorbusha.features.catalog.contracts.open import OPEN_CATALOG, OpenProductFilter
 from gorbusha.features.orders.contracts.open import OPEN_ORDERS, OpenOrderFilter
 from gorbusha.features.sales.contracts.open import OPEN_SALES
-
-
-class SupplierRefOut(BaseModel):
-    id: UUID
-    name: str
 
 
 class ProductQueryIn(BaseModel):
@@ -33,103 +44,6 @@ class ProductQueryIn(BaseModel):
     category: Annotated[str | None, Field(max_length=120)] = None
     limit: Annotated[int, Field(ge=1, le=200)] = 50
     cursor: Annotated[str | None, Field(max_length=256)] = None
-
-
-class ProductOut(BaseModel):
-    id: UUID
-    sku: str | None
-    name: str
-    brand: str
-    price: Decimal
-    currency: str
-    stock: int | None
-    supplier: SupplierRefOut
-    updated_at: datetime
-
-
-class ProductPageOut(BaseModel):
-    items: list[ProductOut]
-    next_cursor: str | None
-
-
-class StockOut(BaseModel):
-    sku: str | None
-    stock: int | None
-    updated_at: datetime
-
-
-class StockPageOut(BaseModel):
-    items: list[StockOut]
-
-
-class PriceOut(BaseModel):
-    sku: str | None
-    price: Decimal
-    supplier_id: UUID
-    updated_at: datetime
-
-
-class PricePageOut(BaseModel):
-    items: list[PriceOut]
-    next_cursor: str | None
-
-
-class PartnerOut(BaseModel):
-    id: UUID
-    name: str
-    city: str
-    rating: Decimal | None = None
-    min_order: int | None = None
-
-
-class PartnerPageOut(BaseModel):
-    items: list[PartnerOut]
-    next_cursor: str | None
-
-
-class StoreOut(BaseModel):
-    id: UUID
-    name: str
-    city: str
-    orders_30d: int
-    total_30d: Decimal
-
-
-class StorePageOut(BaseModel):
-    items: list[StoreOut]
-    next_cursor: str | None
-
-
-class OpenOrderOut(BaseModel):
-    id: UUID
-    number: str
-    store_id: UUID
-    supplier_id: UUID
-    status: str
-    total: Decimal
-    currency: str
-    created_at: datetime
-    updated_at: datetime
-
-
-class OpenOrderPageOut(BaseModel):
-    items: list[OpenOrderOut]
-    next_cursor: str | None
-
-
-class OpenSaleOut(BaseModel):
-    id: UUID
-    number: str
-    store_id: UUID
-    channel: str
-    status: str
-    total: Decimal
-    occurred_at: datetime
-
-
-class OpenSalePageOut(BaseModel):
-    items: list[OpenSaleOut]
-    next_cursor: str | None
 
 
 def build_open_catalog_router(guard: OpenGuard, ports: PortDirectory) -> APIRouter:
@@ -300,20 +214,7 @@ def build_open_orders_router(guard: OpenGuard, ports: PortDirectory) -> APIRoute
             OpenOrderFilter(status, since, limit, cursor),
         )
         return OpenOrderPageOut(
-            items=[
-                OpenOrderOut(
-                    id=item.id,
-                    number=item.number,
-                    store_id=item.store_id,
-                    supplier_id=item.supplier_id,
-                    status=item.status,
-                    total=item.total,
-                    currency=item.currency,
-                    created_at=item.created_at,
-                    updated_at=item.updated_at,
-                )
-                for item in page.items
-            ],
+            items=[order_out(item) for item in page.items],
             next_cursor=page.next_cursor,
         )
 
@@ -338,18 +239,7 @@ def build_open_sales_router(guard: OpenGuard, ports: PortDirectory) -> APIRouter
             key.account_id, since=since, limit=limit, cursor=cursor
         )
         return OpenSalePageOut(
-            items=[
-                OpenSaleOut(
-                    id=item.id,
-                    number=item.number,
-                    store_id=item.store_id,
-                    channel=item.channel,
-                    status=item.status,
-                    total=item.total,
-                    occurred_at=item.occurred_at,
-                )
-                for item in page.items
-            ],
+            items=[sale_out(item) for item in page.items],
             next_cursor=page.next_cursor,
         )
 

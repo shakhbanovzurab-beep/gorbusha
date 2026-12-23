@@ -15,7 +15,7 @@ from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import PlannedEffect, Preview, ToolResult
 from gorbusha.core.ai.requests import ChatRequest, Role
 from gorbusha.core.ai.results import ChatDelta
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.domain.run_compaction import request_tokens
 from gorbusha.features.agent.infrastructure.prompts import CONTEXT_COMPACTED
 from gorbusha.features.inventory.channels.agent_category_specs import (
@@ -25,11 +25,7 @@ from gorbusha.features.inventory.channels.agent_category_specs import (
     ListCategories,
 )
 from gorbusha.features.inventory.channels.agent_goods_specs import GOODS, Good, Goods, ListGoods
-from gorbusha.features.inventory.channels.agent_specs import (
-    EDIT,
-    Changed,
-    EditGoods,
-)
+from gorbusha.features.inventory.channels.agent_specs import EDIT, Changed, EditGoods
 from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING
 from tests.features.agent.tool_doubles import ProbeTools, calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of

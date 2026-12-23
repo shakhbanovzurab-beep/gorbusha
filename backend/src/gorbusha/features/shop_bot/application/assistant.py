@@ -5,17 +5,11 @@ from typing import Final
 
 import structlog
 
-from gorbusha.core.ai.calls import (
-    CallClass,
-    CallContext,
-    CallOrigin,
-    ModelRoute,
-    PlatformAccount,
-)
+from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, ModelRoute, PlatformAccount
 from gorbusha.core.ai.errors import AiCallError
 from gorbusha.core.ai.port import AiProviders
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
-from gorbusha.features.shop_bot.application.catalog import ShopProduct
+from gorbusha.features.shop_bot.domain.products import ShopProduct
 
 log = structlog.stdlib.get_logger(__name__)
 DEADLINE: Final = timedelta(seconds=20)

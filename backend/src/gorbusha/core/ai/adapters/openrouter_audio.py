@@ -24,11 +24,11 @@ from decimal import Decimal
 from typing import Final
 
 from gorbusha.core.ai.adapters.audio_formats import audio_format
-from gorbusha.core.ai.adapters.http_calls import Json
 from gorbusha.core.ai.adapters.openrouter_wire import reported_cost
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import TranscriptionRequest
 from gorbusha.core.ai.results import TranscriptSegment, Unit, Usage
+from gorbusha.core.ai.transport.http_calls import Json
 
 MAX_AUDIO_BYTES: Final = 25 * 1024 * 1024
 # Опции провайдеров, которые сами размечают говорящих: ключ — слаг провайдера в OpenRouter.

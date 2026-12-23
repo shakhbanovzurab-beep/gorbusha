@@ -31,7 +31,7 @@ from gorbusha.features.catalog.application.market_reads import MarketReads
 from gorbusha.features.catalog.application.recompute import RecomputeListings
 from gorbusha.features.catalog.application.tasks import PARSE_PRICE_LIST, ParsePriceListPayload
 from gorbusha.features.catalog.channels.http.bulk import HttpBulkSerializer
-from gorbusha.features.catalog.channels.http.catalog import page_out as catalog_page_out
+from gorbusha.features.catalog.channels.http.catalog_rows import page_out as catalog_page_out
 from gorbusha.features.catalog.channels.http.market import page_out as market_page_out
 from gorbusha.features.catalog.channels.tasks import task_handlers
 from gorbusha.features.catalog.contracts.events import PriceChanged, PriceListUpdated

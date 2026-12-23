@@ -21,7 +21,6 @@ and the contract test on a recorded answer fails the release (Leo architecture Â
 from collections.abc import Mapping
 from typing import Final
 
-from gorbusha.core.ai.adapters.http_calls import Json
 from gorbusha.core.ai.adapters.openrouter_wire import reported_cost
 from gorbusha.core.ai.calls import ModelRef
 from gorbusha.core.ai.decisions import (
@@ -37,6 +36,7 @@ from gorbusha.core.ai.decisions import (
 )
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.results import Usage
+from gorbusha.core.ai.transport.http_calls import Json
 
 DECISIONS_PATH: Final = "../alpha/decisions"
 

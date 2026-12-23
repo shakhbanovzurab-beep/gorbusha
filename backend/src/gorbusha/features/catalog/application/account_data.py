@@ -11,7 +11,7 @@ from gorbusha.core.db.person_rows import PersonRows, person_lines, tables_holdin
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.storage.port import ObjectStorage
-from gorbusha.features.catalog.infrastructure.records import CatalogExport, CatalogView
+from gorbusha.features.catalog.infrastructure.work_records import CatalogExport, CatalogView
 
 OWNER: Final = "catalog"
 VIEWS: Final = PersonRows(

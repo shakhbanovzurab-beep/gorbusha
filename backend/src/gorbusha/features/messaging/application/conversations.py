@@ -37,11 +37,7 @@ from gorbusha.features.messaging.infrastructure.records import (
     ConversationBlock,
     ConversationPin,
 )
-from gorbusha.features.workspaces.contracts import (
-    PUBLIC_ACCOUNT_READER,
-    AccountKind,
-    AccountStatus,
-)
+from gorbusha.features.workspaces.contracts import PUBLIC_ACCOUNT_READER, AccountKind, AccountStatus
 
 MAX_LIMIT = 100
 

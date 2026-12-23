@@ -20,7 +20,7 @@ import structlog
 
 from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.ai.requests import ChatMessage, ChatRequest, Role, TextPart
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.application.run_context_entries import (
     ContextPlan,
     ShrinkOp,
@@ -30,10 +30,7 @@ from gorbusha.features.agent.application.run_context_entries import (
     real_ref,
 )
 from gorbusha.features.agent.application.run_engine_parts import EngineParts
-from gorbusha.features.agent.application.run_progress_note import (
-    ProgressEntry,
-    build_progress_note,
-)
+from gorbusha.features.agent.application.run_progress_note import ProgressEntry, build_progress_note
 from gorbusha.features.agent.application.run_steps_types import RunState
 from gorbusha.features.agent.application.thinking import THINK_LONGER_NOTE
 from gorbusha.features.agent.domain.budgets import estimate_tokens

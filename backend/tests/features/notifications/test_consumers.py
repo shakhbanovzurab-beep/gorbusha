@@ -10,16 +10,11 @@ from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.tasks.sender import TaskSender
 from gorbusha.features.messaging.contracts import MessageSent
 from gorbusha.features.notifications.application.payloads import FanoutPayload
-from gorbusha.features.notifications.channels.subscriptions import (
-    subscriptions as consumers,
-)
+from gorbusha.features.notifications.channels.subscriptions import subscriptions as consumers
 from gorbusha.features.notifications.channels.tasks import FANOUT_PUSH
 from gorbusha.features.notifications.domain.categories import NotificationCategory
 from gorbusha.features.orders.contracts import OrderStatusChanged
-from tests.features.notifications.bench import (
-    NotificationsBench,
-    notifications_bench,
-)
+from tests.features.notifications.bench import NotificationsBench, notifications_bench
 
 __all__ = ["notifications_bench"]
 

@@ -12,27 +12,20 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Any, Final, Protocol
+from typing import Any, Final
 
 import structlog
 
 from gorbusha.features.decisions.domain.policy import Policy
+from gorbusha.features.decisions.domain.stored_policies import (
+    PoliciesUnreadableError,
+    StoredPolicies,
+    StoredPolicy,
+)
 from gorbusha.features.decisions.domain.verdicts import Cut
 
 FRESH_FOR: Final = timedelta(seconds=60)
 log = structlog.stdlib.get_logger(__name__)
-
-
-@dataclass(frozen=True, slots=True)
-class StoredPolicy:
-    """A version in force as stored: its state, the revision it uses and that revision's cuts."""
-
-    point: str
-    version: int
-    state: str
-    revision: int
-    digest: str
-    cuts: Mapping[str, Cut]
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,18 +43,6 @@ class PointInForce:
 
     active: InForce | None = None
     shadow: InForce | None = None
-
-
-class PoliciesUnreadableError(Exception):
-    """The store could not be read: the database is down or the read failed."""
-
-
-class StoredPolicies(Protocol):
-    """Where the versions in force are kept."""
-
-    async def in_force(self) -> Sequence[StoredPolicy]:
-        """Every version in shadow or active; `PoliciesUnreadableError` when unreadable."""
-        ...
 
 
 @dataclass(slots=True)

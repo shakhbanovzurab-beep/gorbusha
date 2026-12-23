@@ -21,10 +21,7 @@ from gorbusha.features.notes.infrastructure.notes_records import (
 )
 from gorbusha.features.notes.infrastructure.own_notes_records import OwnNotesRecord
 from gorbusha.features.notes.infrastructure.run_records import RunRecord
-from gorbusha.features.notes.infrastructure.share_records import (
-    ShareCommentRecord,
-    ShareLinkRecord,
-)
+from gorbusha.features.notes.infrastructure.share_records import ShareCommentRecord, ShareLinkRecord
 from tests.core.storage.adapters import slot_storage
 from tests.harness.database_access import DatabaseAccess
 from tests.harness.shared_services import SlotBucket

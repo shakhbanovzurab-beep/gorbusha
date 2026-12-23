@@ -129,6 +129,3 @@ export const lumenMeetings: MeetingSeed[] = [
     ],
   },
 ];
-
-/** A decision that a later meeting replaced: the kickoff's pricing idea gave way to the workshop's. */
-export const SUPERSEDED: Record<string, string> = { "pricing-kickoff--d0": "pricing-workshop--d0" };

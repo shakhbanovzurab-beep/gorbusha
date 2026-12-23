@@ -15,9 +15,7 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.pagination.page import PageRequest, page_of
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.application.market_counts import (
-    cached as cached_counts,
-)
+from gorbusha.features.catalog.application.market_counts import cached as cached_counts
 from gorbusha.features.catalog.application.market_counts import counts_of
 from gorbusha.features.catalog.application.market_counts import store as store_counts
 from gorbusha.features.catalog.application.market_facts import (

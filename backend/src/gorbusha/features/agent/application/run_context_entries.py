@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from typing import Final
 
 from gorbusha.core.ai.requests import ChatMessage, Role, TextPart
-from gorbusha.features.agent.application.run_context import text_of
+from gorbusha.features.agent.application.plain_messages import text_of
 from gorbusha.features.agent.application.run_progress_note import (
     CALL,
     EVENT,

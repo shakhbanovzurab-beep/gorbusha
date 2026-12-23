@@ -31,4 +31,4 @@ Other slices import only `contracts` (the package) and `contracts.events`:
 
 - inv-14: the hourly self-test pages on `PolicyDisagreesWithRls` when the policy would open a workspace row outside a person's workspaces; inv-16: the daily check pages on `WorkspaceOverSeats` ([runbook](../../../../../docs/runbooks/alerts.md#policy-disagrees-with-rls)).
 - Slices with shareable resources follow [docs/access.md](../../../../../docs/access.md).
-- `files.file.deleted` (consumer `workspaces.withdraw_deleted_file`, `channels/file_consumers.py`) takes a deleted personal file out of every workspace it was shared in, with its grants and one `knowledge_item.removed` each.
+- `files.file.deleted` (consumer `workspaces.withdraw_deleted_file`, subscribed by files through workspaces' port, so that workspaces does not depend on files) takes a deleted personal file out of every workspace it was shared in, with its grants and one `knowledge_item.removed` each.

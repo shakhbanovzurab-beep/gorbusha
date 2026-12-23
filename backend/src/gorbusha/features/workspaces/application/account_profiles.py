@@ -13,8 +13,8 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from gorbusha.core.access.accounts import AccountKind, Permission
 from gorbusha.core.kernel.errors import AppError
-from gorbusha.features.workspaces.domain.accounts import AccountKind, Permission
 from gorbusha.features.workspaces.infrastructure.organization_records import (
     Organization,
     StoreProfile,

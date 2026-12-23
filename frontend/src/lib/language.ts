@@ -23,7 +23,6 @@ export type LanguageCode = (typeof LANGUAGES)[number]["code"];
 /** Every code, in menu order; a non-empty tuple, so it can feed `z.enum`. */
 export const LANGUAGE_CODES = LANGUAGES.map((l) => l.code) as [LanguageCode, ...LanguageCode[]];
 
-export const LANGUAGE_COOKIE = "ui_language";
 export const DEFAULT_LANGUAGE: LanguageCode = "en";
 
 export const isLanguageCode = (value: string): value is LanguageCode => LANGUAGES.some((l) => l.code === value);

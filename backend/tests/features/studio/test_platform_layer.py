@@ -26,12 +26,7 @@ from gorbusha.features.studio.domain.platform_layer import (
     feature_text,
     layer_text,
 )
-from gorbusha.features.studio.domain.versions import (
-    Version,
-    next_number,
-    publication,
-    restoration,
-)
+from gorbusha.features.studio.domain.versions import Version, next_number, publication, restoration
 
 
 class ConfigChanges(TypedDict, total=False):

@@ -40,24 +40,48 @@
  * из globals.css вычисляются на :root без них, и шрифт наследуется от body (F2 — перенос без визуальных
  * изменений; то, что font-mono из-за этого показывает Geist, — находка для владельца, а не правка F2). */
 body {
-  --font-geist: "Geist Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-wordmark: "Bebas Neue", "Oswald", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-inter: "Inter Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-noto-sans: "Noto Sans Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-nunito-sans: "Nunito Sans Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-figtree: "Figtree Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-raleway: "Raleway Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-dm-sans: "DM Sans Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-public-sans: "Public Sans Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-outfit: "Outfit Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-geist-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", monospace;
-  --font-jetbrains-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", monospace;
-  --font-noto-serif: "Noto Serif Variable", ui-serif, Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
-  --font-roboto-slab: "Roboto Slab Variable", ui-serif, Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
+  --font-geist:
+    "Geist Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-wordmark:
+    "Bebas Neue", "Oswald", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+    sans-serif;
+  --font-inter:
+    "Inter Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-noto-sans:
+    "Noto Sans Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+    sans-serif;
+  --font-nunito-sans:
+    "Nunito Sans Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+    sans-serif;
+  --font-figtree:
+    "Figtree Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-raleway:
+    "Raleway Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-dm-sans:
+    "DM Sans Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-public-sans:
+    "Public Sans Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+    sans-serif;
+  --font-outfit:
+    "Outfit Variable", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-geist-mono:
+    "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, "Apple Color Emoji", "Segoe UI Emoji",
+    "Noto Color Emoji", monospace;
+  --font-jetbrains-mono:
+    "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, "Apple Color Emoji", "Segoe UI Emoji",
+    "Noto Color Emoji", monospace;
+  --font-noto-serif:
+    "Noto Serif Variable", ui-serif, Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
+  --font-roboto-slab:
+    "Roboto Slab Variable", ui-serif, Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
   --font-lora: "Lora Variable", ui-serif, Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
-  --font-playfair-display: "Playfair Display Variable", ui-serif, Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
-  --font-roboto: "Roboto", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-merriweather: "Merriweather", ui-serif, Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
+  --font-playfair-display:
+    "Playfair Display Variable", ui-serif, Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
+  --font-roboto:
+    "Roboto", ui-sans-serif, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-merriweather:
+    "Merriweather", ui-serif, Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
   --font-geist-pixel-square:
-    "Geist Pixel Square", "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", monospace;
+    "Geist Pixel Square", "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, "Apple Color Emoji",
+    "Segoe UI Emoji", "Noto Color Emoji", monospace;
 }

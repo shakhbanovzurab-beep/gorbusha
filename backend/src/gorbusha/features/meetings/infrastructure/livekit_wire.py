@@ -13,7 +13,7 @@ from typing import Final
 from livekit.protocol.models import ParticipantInfo, Room, TrackInfo, TrackSource, TrackType
 from pydantic import BaseModel, ConfigDict, Field
 
-from gorbusha.features.meetings.application.video_server import (
+from gorbusha.features.meetings.domain.video_server import (
     EgressReport,
     SfuParticipant,
     SfuRoom,

@@ -24,11 +24,7 @@ from gorbusha.features.mail.infrastructure.connections import (
     MailboxUnreachableError,
     check_transports,
 )
-from gorbusha.features.mail.infrastructure.imap import (
-    Credentials,
-    ImapClient,
-    ImapUnavailableError,
-)
+from gorbusha.features.mail.infrastructure.imap import Credentials, ImapClient, ImapUnavailableError
 
 HOST = "127.0.0.1"
 PASSWORD = "mailbox-password"
