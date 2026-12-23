@@ -108,16 +108,18 @@ def valkey_link_protected(settings: Settings) -> Iterator[GateViolation]:
     Task payloads, transcript lines and meeting state travel this link; outside the private
     network nothing but TLS protects them.
     """
-    parts = urlsplit(settings.shared_services.valkey_url.get_secret_value())
-    if parts.scheme == SECURE_VALKEY_SCHEME:
-        return
-    if parts.scheme == PLAIN_VALKEY_SCHEME and is_private_address(parts.hostname):
-        return
-    yield GateViolation(
-        "VALKEY_URL",
-        f"к Valkey вне разработки — {SECURE_VALKEY_SCHEME}:// "
-        f"или {PLAIN_VALKEY_SCHEME}:// на IP-адрес приватной сети",
-    )
+    services = settings.shared_services
+    links = [("VALKEY_URL", services.valkey_url)]
+    links += [("VALKEY_SENTINEL_URLS", url) for url in services.valkey_sentinel_urls]
+    for setting, url in links:
+        parts = urlsplit(url.get_secret_value())
+        plain_inside = parts.scheme == PLAIN_VALKEY_SCHEME and is_private_address(parts.hostname)
+        if parts.scheme != SECURE_VALKEY_SCHEME and not plain_inside:
+            yield GateViolation(
+                setting,
+                f"к Valkey вне разработки — {SECURE_VALKEY_SCHEME}:// "
+                f"или {PLAIN_VALKEY_SCHEME}:// на IP-адрес приватной сети",
+            )
 
 
 def is_private_address(host: str | None) -> bool:

@@ -11,6 +11,7 @@ from gorbusha.composition.metadata import application_metadata
 from gorbusha.core.db.migrations import MigrationTarget, downgrade, upgrade
 from gorbusha.core.db.model_base import is_seeded_by_migration
 from tests.harness.connections import Connection, fetch_value
+from tests.harness.migration_log import MigrationLog, recorded
 from tests.harness.slots import ClaimedSlot
 
 BASE_REVISION = "base"
@@ -24,9 +25,12 @@ def migration_targets(claimed: ClaimedSlot) -> list[MigrationTarget]:
     return [MigrationTarget(url=targets.migration.url(), application_role=targets.application.user)]
 
 
-async def migrate_slot(claimed: ClaimedSlot) -> None:
-    """Apply the whole history to the slot's database."""
-    await upgrade(migration_targets(claimed), application_metadata())
+async def migrate_slot(claimed: ClaimedSlot) -> MigrationLog:
+    """Apply the whole history to the slot's database; what each revision ran."""
+    log = MigrationLog()
+    with recorded(log):
+        await upgrade(migration_targets(claimed), application_metadata())
+    return log
 
 
 async def unmigrate_slot(claimed: ClaimedSlot) -> None:

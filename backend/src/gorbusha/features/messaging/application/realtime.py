@@ -8,6 +8,7 @@ only accelerates the live delivery. A publish that fails changes nothing: the ne
 history read returns the message anyway.
 """
 
+import asyncio
 import json
 from collections.abc import Iterable, Sequence
 from typing import Any
@@ -17,6 +18,7 @@ import structlog
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
+from gorbusha.core.kv.channels import PUBLISH_SECONDS
 from gorbusha.core.kv.keys import build_key
 from gorbusha.features.messaging.application.conversation_models import Parties
 from gorbusha.features.messaging.application.facts import MessageFacts
@@ -179,7 +181,10 @@ class MessageTopics:
             return
         payload = json.dumps(frame, ensure_ascii=False)
         try:
-            async with self._valkey.pipeline(transaction=False) as pipeline:
+            async with (
+                asyncio.timeout(PUBLISH_SECONDS),
+                self._valkey.pipeline(transaction=False) as pipeline,
+            ):
                 for topic in topics:
                     await pipeline.publish(topic, payload)
                 await pipeline.execute()

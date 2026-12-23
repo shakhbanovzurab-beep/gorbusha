@@ -33,6 +33,7 @@ from gorbusha.core.config.values import (
     Port,
     ProxyNetworks,
     RedisUrl,
+    RedisUrls,
     TimeZoneName,
 )
 from gorbusha.core.kernel.business_calendar import BusinessCalendar
@@ -93,9 +94,14 @@ class StorageSettings(SettingsSection):
 
 
 class SharedServicesSettings(SettingsSection):
-    """Services of the compute plane: Valkey for tasks, queues and locks; the LRU cache."""
+    """Services of the compute plane: Valkey for tasks, queues and locks; the LRU cache.
+
+    With `VALKEY_SENTINEL_URLS` the address in `VALKEY_URL` gives only the credentials and the
+    database number: which server is the primary is asked of the sentinels (ADR 0126).
+    """
 
     valkey_url: RedisUrl
+    valkey_sentinel_urls: RedisUrls = ()
     redis_cache_url: RedisUrl
 
 

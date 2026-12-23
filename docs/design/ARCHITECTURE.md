@@ -95,7 +95,7 @@
 | WS gateway | plane | Live capture, voice, translation, ingest of room participant tracks from LiveKit egress. Meeting resume state lives in Redis; any process can resume any meeting | 250 meetings per process; 11–13 processes |
 | Workers | plane | TaskIQ on Redis Streams, queues `critical`, `default`, `bulk`, `meeting`, `agent`: outbox relay, transcript queue drain, post-meeting pipeline, indexing, bank statement reconciliation; Leo's turns on `agent`, whose workers run at most 48 turns each and stop with a 200 s grace ([ADR 0068](../adr/0068-leo-agent-slice.md)) | processes per queue; one pool per database |
 | Scheduler | plane | One process: periodic jobs from `schedule_runs`, due rows from `errands` and `proactive_triggers`. Only enqueues tasks | 1 |
-| Valkey (managed) | EU | Task streams, transcript queue, locks, WS slots, meeting resume state, Leo run state (active and paused runs, run event logs, thread leases), circuit-breaker state. AOF every second, replica, `noeviction` | managed |
+| Valkey | plane | Task streams, transcript queue, locks, WS slots, meeting resume state, Leo run state (active and paused runs, run event logs, thread leases), circuit-breaker state. AOF every second, `noeviction`; a primary and a replica, each on its own disk, and three sentinels that promote the replica in about 6 s ([ADR 0126](../adr/0126-postgresql-and-valkey-hold-under-failure.md)) | 2 nodes + 3 sentinels |
 | Valkey cache | plane | LRU cache only, a separate container on the Valkey image (`allkeys-lru`); losing it is harmless ([ADR 0094](../adr/0094-one-database-one-bucket-no-homes.md)) | container |
 | Qdrant | plane | Vector index: knowledge chunks and per-minute meeting windows. Payload: tenant, owner, access level, grantees. Derived; rebuilt from sources | 1 node |
 | LiveKit | plane | SFU, egress (video recording; each participant's audio track to a file for the notes and live to the WS gateway), embedded TURN, which also relays the ciphertext of the messenger's one-to-one calls ([ADR 0112](../adr/0112-messenger-sync-delivery-and-server-owned-calls.md)); its own ephemeral Redis. Today on the one host with hard memory and CPU limits; the production machine is decided before launch ([ADR 0072](../adr/0072-meetings-slice.md)) | pinned versions |
@@ -386,7 +386,7 @@
 
 - The compute plane is shared by both jurisdictions; processes inside it are duplicated.
 - The database and its private-network link; losing it stops the cabinet, payments and Leo.
-- Managed Valkey (with replica): task streams, transcript queue, meeting state.
+- Valkey: task streams, transcript queue, meeting state. A failed primary is replaced by the replica; both share the plane's host ([ADR 0126](../adr/0126-postgresql-and-valkey-hold-under-failure.md)).
 - The S3 bucket: uploads and downloads.
 - EU DB as directory primary: account opening depends on it.
 - The access policy: one module for all checks, covered by isolation tests on every read path and by RLS.
@@ -594,6 +594,7 @@ Each of these counters must stay at zero; any non-zero value pages.
   - `release.sh` deploys the registry image to staging, then to the plane;
   - no build on production hosts;
   - production secrets are not available to development sessions.
+- **Migrations** let queries through: an index on a table in use is built concurrently, a constraint is added `NOT VALID` and validated later, and a refused lock is retried ([ADR 0126](../adr/0126-postgresql-and-valkey-hold-under-failure.md)); a test holds every revision to it.
 - **Order:** expand-only migrations applied by one release → task consumers → API → WS (drain with `server.shutdown`, up to 600 s).
 - **Leo's turns across a release** ([ADR 0068](../adr/0068-leo-agent-slice.md)): the agent workers are handed over without a gap — the new one takes runs before the old one gets SIGTERM — and the old one finishes its runs within a 200 s stop grace; the API keeps its 30 s, and its clients resume their streams from the run's log on the new API.
 - **Restore:** quarterly drill; runbooks written.
@@ -677,8 +678,8 @@ Versions are the latest stable releases as of 2026-09-30, the starting point for
 | Data | PostgreSQL, own machine in the EU, private network | 19 | The one database ([ADR 0094](../adr/0094-one-database-one-bucket-no-homes.md)) |
 | Data | PgBouncer | transaction mode | Connection pooler in front of each database |
 | Data | PostgreSQL row-level security | — | Second line of tenant isolation for companies |
-| Data | Valkey, managed (Netherlands) | 9.1 | The managed Redis-compatible service: task queues, transcript queue, locks, meeting state, Leo run state |
-| Data | Redis, container | 8.10.2 | Local LRU cache |
+| Data | Valkey with Sentinel | 9.1 | Task queues, transcript queue, locks, meeting state, Leo run state: two nodes and three sentinels on the plane ([ADR 0126](../adr/0126-postgresql-and-valkey-hold-under-failure.md)) |
+| Data | Valkey, container | 9.1 | Local LRU cache |
 | Data | S3 Timeweb ru-1 | — | The one private bucket; moves to an EU provider before launch ([ADR 0094](../adr/0094-one-database-one-bucket-no-homes.md)) |
 | Realtime and integrations | LiveKit server, egress, coturn | v1.13.11, v1.15.0 (meetings A2); coturn pinned when added | Video rooms, recording, per-participant tracks to the ws gateway, TURN |
 | Realtime and integrations | Own OAuth core of `connectors` (no Nango) | — | OAuth 2.0 with PKCE to every connected provider; tokens under core's Fernet key ring; refresh, revocation, provider limits, health ([ADR 0075](../adr/0075-connections-on-own-oauth-core-without-nango.md)) |

@@ -227,6 +227,22 @@ df -h /srv/gorbusha/telemetry/loki /srv/gorbusha/telemetry/tempo   # the size ca
 - **UptimeRobot alerts** (`gorbusha.tech API health`): `https://gorbusha.tech/v1/health` failed from outside — the edge, the API or the network; see «What is running».
 - The Telegram bot, the chat and the heartbeat address come from `/root/gorbusha/.env` (`MONITORING_TELEGRAM_*`, `HEARTBEAT_PING_URL`): after a change run `render-env.py`, then `sudo -u deploy docker compose up -d --force-recreate alertmanager` here.
 
+## Valkey
+
+Two nodes, `valkey` (172.30.42.10) and `valkey-2` (.11), and three sentinels ([ADR 0126](../adr/0126-postgresql-and-valkey-hold-under-failure.md)). Either node may be the primary. All commands run from `/srv/gorbusha`.
+
+```bash
+docker compose exec valkey-sentinel-1 valkey-cli -p 26379 --user locator --pass '' --no-auth-warning \
+  sentinel get-primary-addr-by-name gorbusha                              # who is the primary
+docker compose exec valkey-sentinel-1 sh /etc/gorbusha-valkey/failover.sh # change places, about a second, no write is lost
+```
+
+- **Restart a node:** the replica any time. The primary: change places first, then restart it as the replica.
+- **Change `valkey.conf`:** install the file into `deploy/valkey/`, restart the replica, change places, restart the other one.
+- **A node does not start** (`Bad file format reading the append only file`): it replaces a damaged log by itself when the other node leads and answers; its log says «журнал испорчен». If it keeps restarting, no other primary answers: start the other node first. Only if both are broken, take a copy of `valkey/node-N/appendonlydir` with the newer `*.incr.aof` and run `valkey-check-aof --fix` on **that `*.incr.aof` file alone**: given the manifest, the tool does not know the base file's format and would cut it to nothing. Everything after the damage is lost.
+- **Roll back to a release older than ADR 0126:** it knows only 172.30.42.10. If that node is not the primary, change places; then stop the sentinels (`docker compose stop valkey-sentinel-1 valkey-sentinel-2 valkey-sentinel-3`) and roll back.
+- **Failures on a stand:** `scripts/load/valkey/stand.sh up`, `test`, `down` ([load testing](load-testing.md#failures-of-valkey)).
+
 ## Disk
 
 Each release removes GHCR images other than the current and the previous one. Locally built images (`gorbusha-backend:*`, `gorbusha-edge:*` without `ghcr.io/`) are left alone; remove them by name once they are not in `.env` or `releases/previous.env`.

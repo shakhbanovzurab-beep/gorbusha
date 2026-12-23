@@ -151,6 +151,8 @@ class StorePriceListProduct(ModelBase):
     __table_args__ = (
         Index("ix_store_price_list_products_org_product", "org_id", "product_id"),
         Index("ix_store_price_list_products_org_list", "org_id", "price_list_id"),
+        # Каскад от удалённого товара ищет строки только по нему (ADR 0126).
+        Index("ix_store_price_list_products_product", "product_id"),
     )
 
     org_id: Mapped[UUID] = mapped_column(Uuid)

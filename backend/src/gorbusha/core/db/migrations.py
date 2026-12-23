@@ -3,20 +3,26 @@
 Migrations run under the migration role over a direct connection — PgBouncer is only for
 the application. A session advisory lock keeps two runs from
 interleaving, and `lock_timeout` stops a DDL statement that would queue every query of
-a busy table behind it; the first failure stops the run.
+a busy table behind it. Such a statement let the queue go and is tried again after a pause:
+each revision is its own transaction, so a new run continues at the one that was refused.
+Any other failure stops the run at once.
 """
 
+import asyncio
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final, Self
 
+import structlog
 from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
+from psycopg.errors import LockNotAvailable
 from pydantic import SecretStr
 from sqlalchemy import Connection, MetaData, NullPool, make_url, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from gorbusha.core.db.engines import CONNECT_TIMEOUT_SECONDS, DRIVER
@@ -27,8 +33,12 @@ METADATA_ATTRIBUTE: Final = "gorbusha.metadata"
 CONNECTION_ATTRIBUTE: Final = "connection"
 # «ShosaiMg» в ASCII: один ключ у всех запусков миграций базы.
 MIGRATION_LOCK_KEY: Final = 0x5368_6F73_6169_4D67
-LOCK_TIMEOUT: Final = "5s"
+# Столько запросы людей простоят в очереди за DDL в худшем случае; затем пауза и новая попытка.
+LOCK_TIMEOUT: Final = "2s"
+LOCK_RETRY_PAUSES_SECONDS: Final = (2, 5, 10, 20, 30)
 APPLICATION_NAME: Final = "gorbusha-migrate"
+
+log = structlog.stdlib.get_logger(__name__)
 
 type AlembicCommand = Callable[[Config, str], None]
 
@@ -109,6 +119,21 @@ async def current_revision(target: MigrationTarget) -> str | None:
 
 
 async def _run(
+    target: MigrationTarget, metadata: MetaData, alembic_command: AlembicCommand, revision: str
+) -> None:
+    """Run the command, again after a pause while a busy table refuses its lock."""
+    for pause in LOCK_RETRY_PAUSES_SECONDS:
+        try:
+            return await _run_once(target, metadata, alembic_command, revision)
+        except OperationalError as error:
+            if not isinstance(error.orig, LockNotAvailable):
+                raise
+            log.warning("Таблица занята, миграция повторится", pause_seconds=pause)
+        await asyncio.sleep(pause)
+    return await _run_once(target, metadata, alembic_command, revision)
+
+
+async def _run_once(
     target: MigrationTarget, metadata: MetaData, alembic_command: AlembicCommand, revision: str
 ) -> None:
     engine = _migration_engine(target)

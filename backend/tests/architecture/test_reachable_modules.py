@@ -19,10 +19,12 @@ ENTRYPOINTS: Final = f"{ROOT}.entrypoints"
 RUN_OTHERWISE: Final = {
     "gorbusha.core.documents.child": "отдельный процесс: python -m из core.documents",
     "gorbusha.core.db.migration_scope": "зовут ревизии Alembic, их исполняет раннер по пути",
+    "gorbusha.core.db.migration_indexes": "зовут ревизии Alembic, их исполняет раннер по пути",
     "gorbusha.core.observability.dashboards": "дашборды Grafana пишет в файлы тест рендера",
     "gorbusha.core.observability.grafana": "дашборды Grafana пишет в файлы тест рендера",
     "gorbusha.core.observability.tiles": "дашборды Grafana пишет в файлы тест рендера",
     "gorbusha.composition.dashboards": "дашборды Grafana пишет в файлы тест рендера",
+    "gorbusha.composition.data_dashboards": "дашборды Grafana пишет в файлы тест рендера",
     "gorbusha.composition.ai_dashboard": "дашборды Grafana пишет в файлы тест рендера",
     "gorbusha.composition.decisions_dashboard": "дашборды Grafana пишет в файлы тест рендера",
     "gorbusha.composition.objectives": "дашборды Grafana пишет в файлы тест рендера",

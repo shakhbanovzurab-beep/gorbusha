@@ -12,6 +12,7 @@ would contain the whole process environment.
 import logging
 import os
 from collections.abc import AsyncIterator, Iterator
+from dataclasses import replace
 
 import pytest
 import pytest_asyncio
@@ -131,8 +132,7 @@ async def run_slot(
         raise harness_stopped(error) from None
     pytestconfig.stash[RUN_SLOT_SUMMARY] = slot.summary()
     try:
-        await migrate_slot(slot.claimed)
-        yield slot
+        yield replace(slot, migrations=await migrate_slot(slot.claimed))
         await unmigrate_slot(slot.claimed)
         changes = await slot.catalog_changes()
         if changes:

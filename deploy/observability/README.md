@@ -46,7 +46,8 @@ The owner reads them, so everything a person sees is plain Russian: titles, desc
 | One per journey: «Вход в аккаунт», «Кабинет: скорость открытия страниц» | `journey-<name>` | each SLO a slice or core declares, and the latencies a slice tracks without a promise |
 | «Правила, которые не должны нарушаться» | `invariant-monitors` | each invariant monitor |
 | «Процессы сервера» | `process-roles` | `backend/src/gorbusha/composition/dashboards.py` |
-| «База данных» | `database` | same |
+| «База данных» | `database` | `backend/src/gorbusha/composition/data_dashboards.py` |
+| «Очереди и блокировки» | `queue-store` | same |
 | «Провайдеры ИИ» | `ai-providers` | `backend/src/gorbusha/composition/ai_dashboard.py` |
 
 - A journey shows each promise under a heading that states it: whether it holds over 3 days (a tile with its trend), the share of failures over 1 h and 5 min against the share the promise allows, events per minute and, for a latency promise, the time 95% of events stay under, where a point is a single slow or failed request that opens its trace. The alerts link to these uids.
@@ -89,6 +90,7 @@ Pages come only from SLO burn and invariant monitors (§16.3, §16.4); everythin
 
 - **Generated** — [prometheus/rules/generated](prometheus/rules/generated): the backend renders them from the objectives and monitors each slice declares on its `FeatureModule` and core declares in `backend/src/gorbusha/composition/objectives.py`. Per owner: `<owner>.recording.json` (each SLO's share of bad events over 5 m, 30 m, 1 h, 6 h and 3 d), `<owner>.alerts.json` (fast burn 14.4× over 1 h and 5 m, slow burn 6× over 6 h and 30 m — pages, or tickets for an SLO tracked, not paged; 1× over 3 d and 6 h — always a ticket; one page per monitor) and `<owner>.alerts.test.json`. Never edited by hand: `uv run --env-file ../.env.example pytest tests/composition/test_observability_rules.py --update-rules` in `backend/` rewrites them, and the same test fails while they differ from the code. Its second test starts the four roles and fails on any backend metric a rule names that no role exports.
 - **Tickets** — [prometheus/rules/tickets.yml](prometheus/rules/tickets.yml), by hand: disk and memory of the host, pools, provider slots, queue age, stalled scheduler loops, the database unreachable, telemetry drops, scrape targets down or missing, probes and the certificate, calls (their way in, LiveKit's and egress's memory, webhook signatures).
+- **Tickets about data** — [prometheus/rules/tickets-data.yml](prometheus/rules/tickets-data.yml), by hand: PostgreSQL's connections, locks, slow statements, size, indexes and vacuum; Valkey's answers, memory, disk, replica and sentinels (ADR 0126).
 - **Logs** — [loki/rules](loki/rules): the edge's 5xx and 429, evaluated by Loki's ruler (mounted for the tenant `fake`).
 - **Tests** — [prometheus/rules/tests](prometheus/rules/tests): every ticket fires and resolves; the rendered sign-in recordings compute the shares they should from raw HTTP series. With the generated tests, every alert has a promtool test.
 - **Checks** — [checks/validate-configs.sh](checks/validate-configs.sh), the CI job "Observability": each component validates its config, promtool checks and tests every rule, Alertmanager's config is checked with and without its secrets and each class must reach its receiver, every rule's runbook anchor must exist in `docs/runbooks/alerts.md`, Loki starts with its rules and must load them all.

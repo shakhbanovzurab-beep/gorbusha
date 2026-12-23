@@ -1,0 +1,306 @@
+# Каждый тикет tickets-data.yml срабатывает и снимается (promtool test rules).
+rule_files:
+  - ../tickets-data.yml
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_db_connections'
+        values: "10x5 22x20 10x20"
+      - series: 'gorbusha_db_connections_limit'
+        values: "25x45"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DatabaseConnectionsNearLimit
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "У сервера базы заканчиваются соединения"
+              description: "Занято больше 80 % соединений, которые принимает сервер базы. Когда они кончатся, не пройдёт выкатка и не подключится человек; запросы людей пока ждут в очереди."
+              runbook: docs/runbooks/alerts.md#database-connections-near-limit
+      - eval_time: 40m
+        alertname: DatabaseConnectionsNearLimit
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_db_lock_wait_seconds'
+        values: "0x5 45x20 0x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DatabaseLockWaitLong
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "Запросы к базе стоят в очереди за блокировкой"
+              description: "Кто-то ждёт чужую блокировку в базе дольше 30 секунд. Действия, которым нужны те же строки, у людей не выполняются."
+              runbook: docs/runbooks/alerts.md#database-lock-wait-long
+      - eval_time: 40m
+        alertname: DatabaseLockWaitLong
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_db_transaction_age_seconds'
+        values: "1x5 1000x20 1x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DatabaseTransactionOld
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "Транзакция в базе не закрывается"
+              description: "Одна транзакция приложения открыта дольше 15 минут. Пока она открыта, база не убирает удалённые строки и держит блокировки."
+              runbook: docs/runbooks/alerts.md#database-transaction-old
+      - eval_time: 40m
+        alertname: DatabaseTransactionOld
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_db_slow_statements_total'
+        values: "0x5 0+5x20 100x25"
+      - series: 'gorbusha_db_statement_seconds_count'
+        values: "0+100x50"
+    alert_rule_test:
+      - eval_time: 22m
+        alertname: DatabaseStatementsSlow
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "База отвечает медленно"
+              description: "Больше 1 % запросов к базе за 15 минут выполнялись дольше полусекунды. Экраны открываются медленнее обычного."
+              runbook: docs/runbooks/alerts.md#database-statements-slow
+      - eval_time: 49m
+        alertname: DatabaseStatementsSlow
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_db_deadlocks'
+        values: "0x5 5x100"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DatabaseDeadlocks
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "Операции в базе блокируют друг друга"
+              description: "За час база трижды или чаще прервала одну из двух операций, которые ждали друг друга. Прерванные повторяются или получают ошибку."
+              runbook: docs/runbooks/alerts.md#database-deadlocks
+      - eval_time: 95m
+        alertname: DatabaseDeadlocks
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_db_size_bytes'
+        values: "6e7x5 5e9x90 6e7x20"
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: DatabaseGrowing
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "База данных быстро растёт"
+              description: "База больше 4 ГБ или выросла за сутки больше чем на 1 ГБ. Когда место на её сервере кончится, она перестанет принимать записи."
+              runbook: docs/runbooks/alerts.md#database-growing
+      - eval_time: 110m
+        alertname: DatabaseGrowing
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_db_invalid_indexes'
+        values: "0x5 1x80 0x20"
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: DatabaseIndexInvalid
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "В базе остался недостроенный индекс"
+              description: "Построение индекса прервалось: он занимает место и замедляет записи, но запросы его не используют."
+              runbook: docs/runbooks/alerts.md#database-index-invalid
+      - eval_time: 100m
+        alertname: DatabaseIndexInvalid
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_db_xid_age'
+        values: "1e5x5 6e8x80 1e5x20"
+      - series: 'gorbusha_db_dead_rows'
+        values: "10x120"
+      - series: 'gorbusha_db_live_rows'
+        values: "1000x120"
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: DatabaseVacuumBehind
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "База не успевает убирать удалённые строки"
+              description: "Удалённых строк накопилось слишком много, или база давно не обновляла старые записи. Запросы замедляются, а в крайнем случае база останавливает записи."
+              runbook: docs/runbooks/alerts.md#database-vacuum-behind
+      - eval_time: 100m
+        alertname: DatabaseVacuumBehind
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_valkey_up{server="valkey"}'
+        values: "1x5 0x20 1x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ValkeyDown
+        exp_alerts:
+          - exp_labels: {severity: ticket, server: valkey}
+            exp_annotations:
+              summary: "Не отвечает сервер очередей"
+              description: "Valkey с очередями и блокировками молчит 2 минуты, и реплика его не заменила: фоновые задачи не ставятся, часть действий людей отклоняется."
+              runbook: docs/runbooks/alerts.md#valkey-down
+      - eval_time: 40m
+        alertname: ValkeyDown
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_valkey_memory_bytes{server="valkey"}'
+        values: "5x5 80x20 5x20"
+      - series: 'gorbusha_valkey_memory_limit_bytes{server="valkey"}'
+        values: "100x45"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ValkeyMemoryHigh
+        exp_alerts:
+          - exp_labels: {severity: ticket, server: valkey}
+            exp_annotations:
+              summary: "Очередям не хватает памяти"
+              description: "Valkey занял больше 70 % своей памяти. Когда она кончится, новые задачи и блокировки будут получать отказ."
+              runbook: docs/runbooks/alerts.md#valkey-memory-high
+      - eval_time: 40m
+        alertname: ValkeyMemoryHigh
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_valkey_persistence_ok{server="valkey"}'
+        values: "1x5 0x20 1x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ValkeyWritesFailing
+        exp_alerts:
+          - exp_labels: {severity: ticket, server: valkey}
+            exp_annotations:
+              summary: "Очереди не сохраняются на диск"
+              description: "Valkey не может записать свой журнал на диск. Пока это так, он отклоняет новые задачи и блокировки."
+              runbook: docs/runbooks/alerts.md#valkey-writes-failing
+      - eval_time: 40m
+        alertname: ValkeyWritesFailing
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_valkey_replicas_online{server="valkey"}'
+        values: "1x5 0x20 1x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ValkeyReplicaMissing
+        exp_alerts:
+          - exp_labels: {severity: ticket, server: valkey}
+            exp_annotations:
+              summary: "У очередей нет запасного сервера"
+              description: "Реплика Valkey отстала или остановлена. Всё работает, но если основной сервер откажет сейчас, заменить его будет некому."
+              runbook: docs/runbooks/alerts.md#valkey-replica-missing
+      - eval_time: 40m
+        alertname: ValkeyReplicaMissing
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_valkey_replica_lag_bytes{server="valkey"}'
+        values: "0x5 5e6x20 0x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ValkeyReplicaLagging
+        exp_alerts:
+          - exp_labels: {severity: ticket, server: valkey}
+            exp_annotations:
+              summary: "Запасной сервер очередей отстаёт"
+              description: "Реплика Valkey 5 минут отстаёт больше чем на 1 МБ. Если основной откажет, последние задачи могут потеряться."
+              runbook: docs/runbooks/alerts.md#valkey-replica-lagging
+      - eval_time: 40m
+        alertname: ValkeyReplicaLagging
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_valkey_sentinels_answering{server="valkey"}'
+        values: "3x5 2x20 3x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ValkeySentinelsMissing
+        exp_alerts:
+          - exp_labels: {severity: ticket, server: valkey}
+            exp_annotations:
+              summary: "Часть часовых Valkey не отвечает"
+              description: "Из трёх часовых отвечают 2. Чтобы заменить упавший сервер очередей, нужны двое: ещё один отказ — и замены не будет."
+              runbook: docs/runbooks/alerts.md#valkey-sentinels-missing
+      - eval_time: 40m
+        alertname: ValkeySentinelsMissing
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_valkey_start_time_seconds{server="valkey"}'
+        values: "1000x5 5000x60"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ValkeyPrimaryChanged
+        exp_alerts:
+          - exp_labels: {severity: ticket, server: valkey}
+            exp_annotations:
+              summary: "Сервер очередей перезапустился или сменился"
+              description: "Основной Valkey перезапущен, или часовые заменили его репликой. Очереди работают; несколько секунд задачи могли не приниматься."
+              runbook: docs/runbooks/alerts.md#valkey-primary-changed
+      - eval_time: 40m
+        alertname: ValkeyPrimaryChanged
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_valkey_rejected_connections{server="valkey"}'
+        values: "0x5 9x45"
+      - series: 'gorbusha_valkey_evicted_keys{server="valkey"}'
+        values: "0x50"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ValkeyRejecting
+        exp_alerts:
+          - exp_labels: {severity: ticket, server: valkey}
+            exp_annotations:
+              summary: "Сервер очередей отказывает в соединениях или теряет ключи"
+              description: "Valkey отклонил соединения или вытеснил ключи. Задачи или блокировки могли потеряться."
+              runbook: docs/runbooks/alerts.md#valkey-rejecting
+      - eval_time: 45m
+        alertname: ValkeyRejecting
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'gorbusha_task_send_failures_total{queue="default"}'
+        values: "0x5 0+10x20 200x25"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ValkeyCallsFailing
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations:
+              summary: "Очереди отвечают с перебоями"
+              description: "За 10 минут больше 30 обращений к Valkey не получили ответа вовремя. Часть фоновых задач откладывается, часть действий людей отклоняется."
+              runbook: docs/runbooks/alerts.md#valkey-calls-failing
+      - eval_time: 45m
+        alertname: ValkeyCallsFailing
+        exp_alerts: []

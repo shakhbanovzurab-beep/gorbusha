@@ -21,7 +21,7 @@ from gorbusha.composition.features import FEATURES
 from gorbusha.composition.startup import load_process_settings
 from gorbusha.core.ai.spend.kill_switch import KillSwitch
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kv.connection import REDIS_FAILURES, connect_redis
+from gorbusha.core.kv.connection import REDIS_FAILURES, connect_valkey
 from gorbusha.core.observability.logs import configure_logging
 from gorbusha.core.observability.metrics import ObservabilityMetrics, build_metrics_registry
 
@@ -57,7 +57,7 @@ async def run_kill_switch(environ: Mapping[str, str], command: KillSwitchCommand
     pipeline = configure_logging(
         settings.observability, role, ObservabilityMetrics(build_metrics_registry())
     )
-    valkey = connect_redis(settings.shared_services.valkey_url, "gorbusha-ai-cli")
+    valkey = connect_valkey(settings.shared_services, "gorbusha-ai-cli")
     try:
         return await _switched(kill_switch(settings.spend, valkey), command)
     finally:

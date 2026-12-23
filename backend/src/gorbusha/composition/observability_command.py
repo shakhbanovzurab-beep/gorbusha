@@ -21,7 +21,7 @@ import structlog
 from gorbusha.composition.features import FEATURES
 from gorbusha.composition.startup import load_process_settings
 from gorbusha.core.config.roles import ProcessRole
-from gorbusha.core.kv.connection import REDIS_FAILURES, connect_redis
+from gorbusha.core.kv.connection import REDIS_FAILURES, connect_valkey
 from gorbusha.core.kv.debug_switches import DebugSwitches
 from gorbusha.core.observability.debug_logs import DebugScope
 from gorbusha.core.observability.logs import configure_logging
@@ -53,7 +53,7 @@ async def run_debug_switch(environ: Mapping[str, str], command: DebugCommand) ->
     pipeline = configure_logging(
         settings.observability, role, ObservabilityMetrics(build_metrics_registry())
     )
-    valkey = connect_redis(settings.shared_services.valkey_url, "gorbusha-observability-cli")
+    valkey = connect_valkey(settings.shared_services, "gorbusha-observability-cli")
     try:
         return await switched(DebugSwitches(valkey), command, getpass.getuser())
     finally:

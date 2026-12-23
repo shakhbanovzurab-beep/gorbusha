@@ -70,6 +70,32 @@ within the design point.
 `leo_model.py --pieces 30` gives a 300-token answer; `--no-read` answers at once, without the query, which is
 the turn to use against an older version: it takes the same number of rounds on both.
 
+## Failures of Valkey
+
+The stand starts staging's own nodes and sentinels in a network of their own and breaks them one by one,
+while four writers append through the backend's client.
+
+```bash
+scripts/load/valkey/stand.sh up
+scripts/load/valkey/stand.sh test                    # every scenario, about five minutes
+scripts/load/valkey/stand.sh test primary-killed     # one of them
+scripts/load/valkey/stand.sh down
+```
+
+A line gives the longest time without a write, the refusals, the acknowledged writes that are gone and
+whether a lock survived. Expected: a planned switch or a restart about 1 s, a dead or frozen primary about 6 s, nothing lost; a primary that wakes up as it is replaced may lose up to a second. A scenario
+fails when more than one second of writes or the lock is gone.
+
+The same failure with the real roles: `api`, `scheduler` and two workers find the primary through the
+stand's sentinels, five people place and move orders, and the primary dies in the middle of it.
+
+```bash
+scripts/load/stand.sh up                             # the load database, if it is not there yet
+scripts/load/valkey/roles.sh                         # about two minutes, needs 1.2 GB of free memory
+```
+
+Expected: people see no error, and every event of the run reaches each of its consumers (exit code 0).
+
 ## Failures of the services
 
 `failures.py` stands between the API and its services as a TCP proxy, so nothing shared stops. For

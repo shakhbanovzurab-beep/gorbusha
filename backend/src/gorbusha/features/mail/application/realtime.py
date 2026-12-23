@@ -17,7 +17,7 @@ import structlog
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
-from gorbusha.core.kv.channels import ChannelHub
+from gorbusha.core.kv.channels import PUBLISH_SECONDS, ChannelHub
 from gorbusha.core.kv.keys import build_key
 
 HEARTBEAT: Final = timedelta(seconds=20)
@@ -43,7 +43,10 @@ class MailTopics:
     async def publish(self, org_id: UUID, frame: dict[str, Any]) -> None:
         """Send a frame to every open cabinet of the account; a failure only loses speed."""
         try:
-            await self._valkey.publish(account_topic(org_id), json.dumps(frame, ensure_ascii=False))
+            async with asyncio.timeout(PUBLISH_SECONDS):
+                await self._valkey.publish(
+                    account_topic(org_id), json.dumps(frame, ensure_ascii=False)
+                )
         except RedisError, TimeoutError, OSError:
             log.warning("Кадр почты не опубликован", frame_type=frame.get("type"))
 

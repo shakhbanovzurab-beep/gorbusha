@@ -1,9 +1,10 @@
 """Slot lifecycle of one run: claim, return to the prepared state, reference, final check."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from tests.harness.catalog import CatalogFingerprint, restore_prepared_state
+from tests.harness.migration_log import MigrationLog
 from tests.harness.settings import HarnessSettings
 from tests.harness.slots import ClaimedSlot, claim_slot
 
@@ -15,6 +16,7 @@ class RunSlot:
     claimed: ClaimedSlot
     references: CatalogFingerprint
     restored: list[str]
+    migrations: MigrationLog = field(default_factory=MigrationLog)
 
     async def catalog_changes(self) -> list[str]:
         """Differences from the reference; an empty list means the schema is intact."""

@@ -18,7 +18,7 @@ import structlog
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
-from gorbusha.core.kv.channels import ChannelHub
+from gorbusha.core.kv.channels import PUBLISH_SECONDS, ChannelHub
 from gorbusha.core.kv.keys import build_key
 
 HEARTBEAT: Final = timedelta(seconds=20)
@@ -64,7 +64,10 @@ class OrderTopics:
         if not changes:
             return
         try:
-            async with self._valkey.pipeline(transaction=False) as pipeline:
+            async with (
+                asyncio.timeout(PUBLISH_SECONDS),
+                self._valkey.pipeline(transaction=False) as pipeline,
+            ):
                 for change in changes:
                     frame = {
                         "type": kind,

@@ -1,0 +1,16 @@
+# Файловая система данных одного узла Valkey на staging (deploy/staging/valkey-host.sh подставляет
+# файл-образ и точку монтирования; имя юнита — путь точки монтирования).
+[Unit]
+Description=Gorbusha Valkey data (own disk)
+Before=docker.service
+
+[Mount]
+What=__IMAGE__
+Where=__WHERE__
+Type=ext4
+# Еженедельный fstrim возвращает свободное место образа общему диску: когда тот заполнится, узлу
+# будет некуда писать, хотя его файловая система пуста. Поэтому образ не обрезается.
+Options=loop,noatime,nodev,nosuid,noexec,X-fstrim.notrim
+
+[Install]
+WantedBy=multi-user.target

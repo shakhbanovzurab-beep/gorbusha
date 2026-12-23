@@ -68,6 +68,67 @@ x-backend: &backend
         memory: 384m
         # Держит хост, если служба начнёт плодить процессы без конца; обычная с потоками — меньше ста.
         pids: 512
+      reservations:
+        # Рабочая память роли: ядро отбирает её последней. Роль, ушедшая в подкачку, не успевает за
+        # 50 мс поставить задачу, и очередь выглядит недоступной, хотя Valkey жив (ADR 0126).
+        memory: 160m
+
+# Сервер Redis-протокола хранит всё в памяти: страница в файле подкачки — это пауза для всех, а
+# остановка ядром при нехватке памяти хоста — потеря очередей. Поэтому без подкачки (memswap_limit
+# равен лимиту), с памятью, которую ядро отбирает последней (mem_reservation — это memory.low, ему
+# нужен запас у system.slice: deploy/staging/valkey-host.sh), и последним в очереди на остановку.
+x-valkey-server: &valkey-server
+  <<: *service-defaults
+  image: valkey/valkey:9.1.2-alpine
+  # Пользователь valkey образа: без него вход образа начинает работу от root ради chown.
+  user: "999:1000"
+  oom_score_adj: -900
+  healthcheck:
+    test: ["CMD-SHELL", "valkey-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
+    interval: 30s
+    timeout: 3s
+    retries: 3
+    start_interval: 1s
+    start_period: 10s
+
+# Узел Valkey (ADR 0126): роль — основной или реплика — узнаёт при старте (valkey/start-node.sh).
+x-valkey-node: &valkey-node
+  <<: *valkey-server
+  entrypoint: ["/bin/sh", "/etc/gorbusha-valkey/start-node.sh"]
+  command: []
+  env_file:
+    - path: secrets/valkey-node.env
+  memswap_limit: 320m
+  deploy:
+    resources:
+      limits:
+        memory: 320m
+        pids: 512
+      reservations:
+        memory: 64m
+
+# Часовой: следит за узлами и повышает реплику, когда двое из трёх потеряли основной.
+x-valkey-sentinel: &valkey-sentinel
+  <<: *valkey-server
+  entrypoint: ["/bin/sh", "/etc/gorbusha-valkey/start-sentinel.sh"]
+  command: []
+  env_file:
+    - path: secrets/valkey-sentinel.env
+  healthcheck:
+    test: ["CMD-SHELL", "valkey-cli -p 26379 --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
+    interval: 30s
+    timeout: 3s
+    retries: 3
+    start_interval: 1s
+    start_period: 10s
+  memswap_limit: 48m
+  deploy:
+    resources:
+      limits:
+        memory: 48m
+        pids: 128
+      reservations:
+        memory: 12m
 
 x-pgbouncer: &pgbouncer
   <<: *service-defaults
@@ -160,6 +221,8 @@ services:
         limits:
           memory: 512m
           pids: 512
+        reservations:
+          memory: 160m
 
   ws:
     <<: *backend
@@ -192,6 +255,8 @@ services:
         limits:
           memory: 512m
           pids: 512
+        reservations:
+          memory: 160m
 
   scheduler:
     <<: *backend
@@ -220,47 +285,78 @@ services:
 
   # Замена управляемого Valkey до его появления (F4-D2): AOF, без вытеснения, ACL-пользователь.
   valkey:
-    <<: *service-defaults
-    image: valkey/valkey:9.1.2-alpine
-    # Пользователь valkey образа: без него вход образа начинает работу от root ради chown.
-    user: "999:1000"
-    command:
-      - valkey-server
-      - --appendonly
-      - "yes"
-      - --appendfsync
-      - everysec
-      - --maxmemory
-      - 192mb
-      - --maxmemory-policy
-      - noeviction
-      - --aclfile
-      - /run/gorbusha-acl/users.acl
+    <<: *valkey-node
+    environment:
+      NODE_ADDRESS: 172.30.42.10
+      INITIAL_PRIMARY: 172.30.42.10
+      SENTINELS: 172.30.42.21 172.30.42.22 172.30.42.23
     volumes:
-      - valkey-data:/data
+      # Свой диск узла (deploy/staging/valkey-host.sh): место кончается на общем диске — очередь пишет.
+      - ./valkey/node-1:/data
       - ./secrets/valkey.acl:/run/gorbusha-acl/users.acl:ro
+      - ./deploy/valkey:/etc/gorbusha-valkey:ro
     networks:
       plane:
         # Гейт пускает redis:// только на IP частной сети (ADR 0042).
         ipv4_address: 172.30.42.10
-    healthcheck:
-      test: ["CMD-SHELL", "valkey-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-      start_interval: 1s
-      start_period: 10s
-    deploy:
-      resources:
-        limits:
-          memory: 320m
-          pids: 512
+
+  valkey-2:
+    <<: *valkey-node
+    environment:
+      NODE_ADDRESS: 172.30.42.11
+      INITIAL_PRIMARY: 172.30.42.10
+      SENTINELS: 172.30.42.21 172.30.42.22 172.30.42.23
+    volumes:
+      # Свой диск узла (deploy/staging/valkey-host.sh): место кончается на общем диске — очередь пишет.
+      - ./valkey/node-2:/data
+      - ./secrets/valkey.acl:/run/gorbusha-acl/users.acl:ro
+      - ./deploy/valkey:/etc/gorbusha-valkey:ro
+    networks:
+      plane:
+        # Второй узел: реплика, пока часовые не повысили его.
+        ipv4_address: 172.30.42.11
+
+  valkey-sentinel-1:
+    <<: *valkey-sentinel
+    environment:
+      NODE_ADDRESS: 172.30.42.21
+      INITIAL_PRIMARY: 172.30.42.10
+    volumes:
+      - valkey-sentinel-1:/data
+      - ./secrets/valkey-sentinel.acl:/run/gorbusha-acl/users.acl:ro
+      - ./deploy/valkey:/etc/gorbusha-valkey:ro
+    networks:
+      plane:
+        ipv4_address: 172.30.42.21
+
+  valkey-sentinel-2:
+    <<: *valkey-sentinel
+    environment:
+      NODE_ADDRESS: 172.30.42.22
+      INITIAL_PRIMARY: 172.30.42.10
+    volumes:
+      - valkey-sentinel-2:/data
+      - ./secrets/valkey-sentinel.acl:/run/gorbusha-acl/users.acl:ro
+      - ./deploy/valkey:/etc/gorbusha-valkey:ro
+    networks:
+      plane:
+        ipv4_address: 172.30.42.22
+
+  valkey-sentinel-3:
+    <<: *valkey-sentinel
+    environment:
+      NODE_ADDRESS: 172.30.42.23
+      INITIAL_PRIMARY: 172.30.42.10
+    volumes:
+      - valkey-sentinel-3:/data
+      - ./secrets/valkey-sentinel.acl:/run/gorbusha-acl/users.acl:ro
+      - ./deploy/valkey:/etc/gorbusha-valkey:ro
+    networks:
+      plane:
+        ipv4_address: 172.30.42.23
 
   redis-cache:
-    <<: *service-defaults
-    image: valkey/valkey:9.1.2-alpine
-    # Пользователь valkey образа: без него вход образа начинает работу от root ради chown.
-    user: "999:1000"
+    <<: *valkey-server
     command:
       - valkey-server
       - --maxmemory
@@ -277,18 +373,14 @@ services:
       - /data
     volumes:
       - ./secrets/redis-cache.acl:/run/gorbusha-acl/users.acl:ro
-    healthcheck:
-      test: ["CMD-SHELL", "valkey-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-      start_interval: 1s
-      start_period: 10s
+    memswap_limit: 192m
     deploy:
       resources:
         limits:
           memory: 192m
           pids: 512
+        reservations:
+          memory: 64m
 
   # Видеозвонки (meetings A15, ADR 0072 MR-D14): SFU LiveKit, его Redis и egress. Снаружи — только
   # порты медиа и только по IPv4, который LiveKit объявляет клиентам: ICE/TCP 7881, ICE/UDP 7882,
@@ -331,14 +423,13 @@ services:
         limits:
           memory: 512m
           pids: 512
+        reservations:
+          memory: 160m
           cpus: "1.0"
 
   # Redis LiveKit — координатор SFU и egress, отдельный от Valkey плоскости и эфемерный.
   livekit-redis:
-    <<: *service-defaults
-    image: valkey/valkey:9.1.2-alpine
-    # Пользователь valkey образа: без него вход образа начинает работу от root ради chown.
-    user: "999:1000"
+    <<: *valkey-server
     command:
       - valkey-server
       - --save
@@ -355,13 +446,6 @@ services:
       - /data
     volumes:
       - ./secrets/livekit-redis.acl:/run/gorbusha-acl/users.acl:ro
-    healthcheck:
-      test: ["CMD-SHELL", "valkey-cli --user healthcheck --pass '' --no-auth-warning ping | grep -qx PONG"]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-      start_interval: 1s
-      start_period: 10s
     memswap_limit: 64m
     deploy:
       resources:
@@ -438,17 +522,21 @@ services:
         limits:
           memory: 512m
           pids: 512
+        reservations:
+          memory: 160m
 
 networks:
   plane:
     ipam:
       config:
-        # Динамические адреса — только из верхней половины: нижняя закреплена за edge и Valkey.
+        # Динамические адреса — только из верхней половины: нижняя закреплена за edge, узлами Valkey и часовыми.
         - subnet: 172.30.42.0/24
           ip_range: 172.30.42.128/25
 
 volumes:
   edge-buffers:
-  valkey-data:
+  valkey-sentinel-1:
+  valkey-sentinel-2:
+  valkey-sentinel-3:
   qdrant-storage:
   qdrant-snapshots:

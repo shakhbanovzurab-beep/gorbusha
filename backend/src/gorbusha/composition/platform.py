@@ -20,7 +20,7 @@ Everything opened is closed in reverse order when the block ends: slices first, 
 clients, then the engines.
 """
 
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass, replace
 
@@ -51,6 +51,7 @@ from gorbusha.core.db.engines import Databases
 from gorbusha.core.db.metrics import DatabaseMetrics, register_pool_occupancy
 from gorbusha.core.db.migrations import MigrationHistory
 from gorbusha.core.db.partitions.upkeep import PartitionMetrics
+from gorbusha.core.db.slow_statements import SlowStatements
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.email.system import email_task_handlers
 from gorbusha.core.events.catalog import EventCatalog, EventTypes
@@ -65,7 +66,7 @@ from gorbusha.core.idempotency.batch import EffectBatch
 from gorbusha.core.idempotency.ledger import EffectLedger
 from gorbusha.core.idempotency.metrics import EffectKeyMetrics
 from gorbusha.core.idempotency.system import effect_key_task_handlers
-from gorbusha.core.kv.connection import connect_redis
+from gorbusha.core.kv.connection import connect_redis, connect_valkey
 from gorbusha.core.kv.locks import DistributedLocks
 from gorbusha.core.kv.metrics import KeyValueMetrics
 from gorbusha.core.kv.rate_limits import RateLimiter
@@ -93,6 +94,8 @@ class Platform:
     parts: FeatureParts
     probes: tuple[DependencyProbe, ...]
     jobs: tuple[PeriodicJob, ...]
+    # Серверы Redis-протокола по имени в метриках: их состояние снимает планировщик.
+    servers: Mapping[str, Redis]
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,7 +206,8 @@ async def open_platform(
         with start_step("probes"):
             probes = (*_core_probes(database, clients), *parts.probes)
             check_probe_names(probes)
-        yield Platform(services, tasks, events, parts, probes, jobs)
+        servers = {"valkey": clients.valkey, "cache": clients.cache}
+        yield Platform(services, tasks, events, parts, probes, jobs, servers)
 
 
 async def _open_database(process: _Process, stack: AsyncExitStack) -> _Database:
@@ -215,6 +219,7 @@ async def _open_database(process: _Process, stack: AsyncExitStack) -> _Database:
     )
     stack.push_async_callback(databases.dispose)
     register_pool_occupancy(telemetry.registry, databases)
+    SlowStatements(telemetry.registry).watch(databases.engine())
     metrics = DatabaseMetrics(telemetry.registry)
     gate = DatabaseGate(databases, MigrationHistory.load(), metrics)
     check = await gate.verify_at_start()
@@ -228,7 +233,7 @@ async def _open_clients(process: _Process, stack: AsyncExitStack) -> _Clients:
     tracer = telemetry.tracer_provider
     # Имя клиента показывает роль процесса в CLIENT LIST сервера.
     client_name = f"gorbusha-{process.role.value}"
-    valkey = connect_redis(settings.shared_services.valkey_url, client_name, tracer)
+    valkey = connect_valkey(settings.shared_services, client_name, tracer)
     stack.push_async_callback(valkey.aclose)
     cache = connect_redis(settings.shared_services.redis_cache_url, client_name, tracer)
     stack.push_async_callback(cache.aclose)

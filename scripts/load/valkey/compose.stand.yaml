@@ -1,0 +1,85 @@
+# Стенд отказов Valkey (scripts/load/valkey/stand.sh): те же службы, что в deploy/staging/compose.yaml,
+# в своей сети и с данными во временной памяти. Адреса сети — другие, потому что плоскость staging
+# может работать на этой же машине.
+name: gorbusha-valkey-stand
+
+x-node: &node
+  restart: "no"
+
+services:
+  valkey:
+    <<: *node
+    environment:
+      NODE_ADDRESS: 172.30.43.10
+      INITIAL_PRIMARY: 172.30.43.10
+      SENTINELS: 172.30.43.21 172.30.43.22 172.30.43.23
+    volumes: !override
+      - node-1:/data
+      - ./secrets/valkey.acl:/run/gorbusha-acl/users.acl:ro
+      - ./deploy/valkey:/etc/gorbusha-valkey:ro
+    networks: !override
+      plane:
+        ipv4_address: 172.30.43.10
+  valkey-2:
+    <<: *node
+    environment:
+      NODE_ADDRESS: 172.30.43.11
+      INITIAL_PRIMARY: 172.30.43.10
+      SENTINELS: 172.30.43.21 172.30.43.22 172.30.43.23
+    volumes: !override
+      - node-2:/data
+      - ./secrets/valkey.acl:/run/gorbusha-acl/users.acl:ro
+      - ./deploy/valkey:/etc/gorbusha-valkey:ro
+    networks: !override
+      plane:
+        ipv4_address: 172.30.43.11
+  # Держит временные тома смонтированными: иначе tmpfs исчезал бы с остановкой узла, как сгоревший диск.
+  disks:
+    image: valkey/valkey:9.1.2-alpine
+    user: "999:1000"
+    entrypoint: ["sleep", "infinity"]
+    init: true
+    networks: [plane]
+    volumes:
+      - node-1:/node-1
+      - node-2:/node-2
+  valkey-sentinel-1:
+    <<: *node
+    environment:
+      NODE_ADDRESS: 172.30.43.21
+      INITIAL_PRIMARY: 172.30.43.10
+    networks: !override
+      plane:
+        ipv4_address: 172.30.43.21
+  valkey-sentinel-2:
+    <<: *node
+    environment:
+      NODE_ADDRESS: 172.30.43.22
+      INITIAL_PRIMARY: 172.30.43.10
+    networks: !override
+      plane:
+        ipv4_address: 172.30.43.22
+  valkey-sentinel-3:
+    <<: *node
+    environment:
+      NODE_ADDRESS: 172.30.43.23
+      INITIAL_PRIMARY: 172.30.43.10
+    networks: !override
+      plane:
+        ipv4_address: 172.30.43.23
+
+networks:
+  plane:
+    ipam: !override
+      config:
+        - subnet: 172.30.43.0/24
+          ip_range: 172.30.43.128/25
+
+# Тома узлов — tmpfs ограниченного размера: на них проверяется и кончившееся место.
+volumes:
+  node-1:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=48m,uid=999,gid=1000,mode=0750"}
+  node-2:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=48m,uid=999,gid=1000,mode=0750"}

@@ -61,7 +61,7 @@ Staging runs on the development machine (F4-D1) as the Compose project `gorbusha
 | `deploy/release.sh` | the deploy key's only command (owner root) | `release.sh` here |
 | `releases/` | the previous images, the release history, the release lock | `release.sh` |
 
-What runs: edge; `api` (512 MB), `ws`, workers of the four queues and `scheduler` (384 MB each); one PgBouncer in front of the database; Valkey (F4-D2: AOF, `noeviction`, ACL user, the fixed address 172.30.42.10 the gate admits); the cache on the Valkey image; Qdrant; calls — `livekit`, `livekit-redis` (on the Valkey image) and `egress` (meetings A15, below). Dynamic addresses come from 172.30.42.128/25, so the fixed ones (edge .2, Valkey .10) stay free.
+What runs: edge; `api` (512 MB), `ws`, workers of the four queues and `scheduler` (384 MB each), of which the kernel leaves 160 MB of every role in memory when the host runs short; one PgBouncer in front of the database; Valkey ([ADR 0126](../../docs/adr/0126-postgresql-and-valkey-hold-under-failure.md): `valkey` at 172.30.42.10 and `valkey-2` at .11, a primary and its replica, each on its own disk; three sentinels at .21–.23); the cache on the Valkey image; Qdrant; calls — `livekit`, `livekit-redis` (on the Valkey image) and `egress` (meetings A15, below). Dynamic addresses come from 172.30.42.128/25, so the fixed ones (edge .2, Valkey .10–.11, sentinels .21–.23) stay free.
 
 **Database.** One managed PostgreSQL (Timeweb) on its own machine holds the database ([ADR 0094](../../docs/adr/0094-one-database-one-bucket-no-homes.md)). The plane reaches it over the private network: its certificate names the host `HOME_EU_DATABASE_HOST` (a `*.twc1.net` name that resolves to a public address), and `extra_hosts` of PgBouncer and `migrate` maps that name to `HOME_EU_DATABASE_PRIVATE_ADDRESS` (`192.168.0.6`), so the traffic stays private while `sslmode=verify-full` still checks the certificate against Timeweb's root `CN=managed-service.timeweb.cloud` (`tls/timeweb-ca.crt`). The migrator role owns the schema; the application role `gorbusha_app` cannot bypass row-level security; the sweep role `gorbusha_sweeper` cannot log in, and the application role may switch to it inside a transaction but does not inherit it ([ADR 0053](../../docs/adr/0053-workspaces-access-rls-invitations-and-deletion.md), [runbook](../../docs/runbooks/staging.md#database-roles)). The application reaches PgBouncer over TLS with `sslmode=verify-full` against the internal CA. Migrations run on demand, so the migrator's password never lives in a long-running process. The owner's source file names: `HOME_EU_DATABASE_HOST`, `HOME_EU_DATABASE_PRIVATE_ADDRESS`, `HOME_EU_DATABASE_PORT`, `HOME_EU_DATABASE_NAME`, `HOME_EU_MIGRATOR_USER`, `HOME_EU_MIGRATOR_PASSWORD`, `HOME_EU_APP_USER`, `HOME_EU_APP_PASSWORD` and `HOME_EU_S3_*`.
 
@@ -74,6 +74,9 @@ R=/root/gorbusha/deploy/staging
 install -o deploy -g deploy -m 640 $R/compose.yaml /srv/gorbusha/compose.yaml
 install -d -o deploy -g deploy /srv/gorbusha/deploy/pgbouncer
 install -o deploy -g deploy $R/pgbouncer/* /srv/gorbusha/deploy/pgbouncer/
+install -d -o deploy -g deploy /srv/gorbusha/deploy/valkey
+install -o deploy -g deploy -m 644 $R/valkey/* /srv/gorbusha/deploy/valkey/
+sh $R/valkey-host.sh /srv/gorbusha      # kernel memory settings and the nodes' own disks
 install -m 755 $R/certificate.sh /srv/gorbusha/deploy/certificate.sh
 install -m 755 $R/release.sh /srv/gorbusha/deploy/release.sh
 install -m 755 $R/observability-start.sh /srv/gorbusha/deploy/observability-start.sh

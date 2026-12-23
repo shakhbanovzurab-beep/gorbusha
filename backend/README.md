@@ -75,6 +75,7 @@ One Alembic history in `src/gorbusha/migrations/` applied to the database by `co
 - Changes only expand the schema (§17), and every revision has a working downgrade: each test run executes it.
 - New tables are closed to the application role until `grant_to_application(scope, table, privileges)`; `revoke_from_application` undoes it.
 - A test compares the models with the migrated schema (`compare_metadata` must be empty).
+- **A table in use keeps serving** ([ADR 0126](../docs/adr/0126-postgresql-and-valkey-hold-under-failure.md)): an index on an existing table is built with `create_index_concurrently` (`core/db/migration_indexes.py`), in a revision that does nothing else; a constraint is added `NOT VALID` and validated by a later revision. `tests/core/db/test_blocking_migrations.py` reads the SQL of every new revision and fails otherwise. A statement refused its lock for 2 s lets the queue go and is tried again.
 
 ## Valkey, cache, object storage
 
@@ -160,7 +161,7 @@ One console command, `gorbusha`, runs one role per process on one uvloop event l
 | `gorbusha api` | the public app on `HTTP_PORT`: every slice's HTTP routes and `GET /v1/health` | — |
 | `gorbusha ws` | the public app of the WS gateway on `HTTP_PORT`: every slice's WebSocket routes and `GET /v1/health`. Only this role takes WebSocket upgrades (`websockets`, no compression, frames ≤ 64 KiB, ping every 20 s); a route hands its socket to `CoreServices.sockets` (`core/web/sockets.py`): the cabinet's origin only, at most `WS_SOCKETS_PER_PROCESS` sockets (one more closes with 1013), `hello` with the access token within 5 s (`identity.contracts.sockets.socket_principal`), close codes `4000 + HTTP status`, and `{"type": "server.shutdown"}` before the drain, then 1012 (ADR 0070) | — |
 | `gorbusha workers --queue Q` | — | TaskIQ's receiver of queue `Q` (`critical`, `default`, `bulk`, `meeting`) |
-| `gorbusha scheduler` | — | the loops: the outbox relay every 5 s, the walk of periodic jobs every 5 s, every slice's due-row sources, the queue and outbox gauges every 15 s, every slice's loops |
+| `gorbusha scheduler` | — | the loops: the outbox relay every 5 s, the walk of periodic jobs every 5 s, every slice's due-row sources, the queue, outbox and Valkey gauges every 15 s, the database server's every 30 s, every slice's loops |
 | `gorbusha migrate upgrade` / `current` | — | Alembic for the database; logs its revision |
 | `gorbusha observability debug` | — | one-shot: switches DEBUG lines of one account or company on or off, lists the switches that are on |
 | `gorbusha analytics rebuild --days N` | — | one-shot: rebuilds the last N business days , reconciles each against orders and sales, and rebuilds the operator's combined ecosystem days |

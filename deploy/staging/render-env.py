@@ -9,8 +9,8 @@ The owner's file keeps some draft-era names (`SMTP_USER`, `SMTP_TLS_MODE`, the `
 mailbox); this script maps them to the settings of `.env.example`, builds the database
 addresses with `sslmode=verify-full`, and generates the secrets that only staging uses
 (Valkey, the cache, Qdrant, unsubscribe links, the admin sign-in address, Grafana's admin
-password, LiveKit's Redis, the VAPID key pair for push). It writes LiveKit's files and the
-backend's call settings (`livekit_files.py`, meetings A15). It also writes the observability stack's files (F5 step
+password, LiveKit's Redis, the VAPID key pair for push). It writes Valkey's files (`valkey_files.py`,
+ADR 0126), LiveKit's files and the backend's call settings (`livekit_files.py`, meetings A15). It also writes the observability stack's files (F5 step
 10): Alertmanager's bot, chat and heartbeat address, Grafana's password, the probe targets
 and the stack's `.env`. Generated secrets are kept in `secrets/generated.env` and reused on
 every later run, so rendering again never rotates them. No value is ever printed. Every
@@ -35,10 +35,10 @@ from livekit_files import (
     probe_lines,
     write_livekit,
 )
+from valkey_files import GENERATED as VALKEY_SECRETS
+from valkey_files import NODES, SENTINEL_SETTING, sentinel_urls, write_valkey
 
 DEPLOY_USER = "deploy"
-# Статический адрес Valkey в сети плоскости: гейт пускает redis:// только на IP частной сети.
-VALKEY_ADDRESS = "172.30.42.10"
 EDGE_ADDRESS = "172.30.42.2"
 INTERNAL_CA = "/run/gorbusha-tls/internal-ca.crt"
 TIMEWEB_CA = "/run/gorbusha-tls/timeweb-ca.crt"
@@ -56,7 +56,7 @@ AGENT_STANDARD_MODEL = "google/gemini-3.8-flash"
 AGENT_STANDARD_FALLBACK_MODEL = "anthropic/claude-haiku-5.5"
 AGENT_UTILITY_MODEL = "google/gemini-3.8-flash"
 GENERATED = (
-    "VALKEY_PASSWORD",
+    *VALKEY_SECRETS,
     "REDIS_CACHE_PASSWORD",
     "QDRANT_API_KEY",
     "EMAIL_LINK_SECRET",
@@ -280,7 +280,9 @@ def backend_env(source: dict[str, str], generated: dict[str, str]) -> dict[str, 
         "NOTIFICATIONS_VAPID_PRIVATE_KEY": generated["NOTIFICATIONS_VAPID_PRIVATE_KEY"],
         "NOTIFICATIONS_VAPID_SUBJECT": "mailto:support@gorbusha.tech",
         "VALKEY_URL": f"redis://gorbusha:{quote(generated['VALKEY_PASSWORD'], safe='')}"
-        f"@{VALKEY_ADDRESS}:6379/0",
+        # Адрес первого узла: какой узел основной, процессы узнают у часовых (ADR 0126).
+        f"@{NODES[0]}:6379/0",
+        SENTINEL_SETTING: sentinel_urls(generated),
         "REDIS_CACHE_URL": "redis://gorbusha:"
         f"{quote(generated['REDIS_CACHE_PASSWORD'], safe='')}@redis-cache:6379/0",
         "QDRANT_URL": "http://qdrant:6333",
@@ -402,13 +404,13 @@ def main(source_path: Path, target: Path) -> None:
         render({"QDRANT__SERVICE__API_KEY": generated["QDRANT_API_KEY"]}),
         owner,
     )
-    # Файлы ACL читают процессы Valkey (uid 999): пароли в них — хеши.
-    for name, key, rules in (
-        ("valkey", "VALKEY_PASSWORD", "~* &* +@all"),
-        ("redis-cache", "REDIS_CACHE_PASSWORD", "~* &* +@all"),
-    ):
-        write_private(target / "secrets" / f"{name}.acl", acl("gorbusha", generated[key], rules),
-                      (999, 999))  # fmt: skip
+    write_valkey(generated, target, owner, write_private)
+    # Файл ACL читает процесс кэша (uid 999): пароль в нём — хеш.
+    write_private(
+        target / "secrets" / "redis-cache.acl",
+        acl("gorbusha", generated["REDIS_CACHE_PASSWORD"], "~* &* +@all"),
+        (999, 999),
+    )
     write_private(
         target / "secrets" / "cabinet.env",
         render({

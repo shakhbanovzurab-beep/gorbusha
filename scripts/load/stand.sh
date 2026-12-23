@@ -18,6 +18,7 @@
 #
 # Размер данных: LOAD_STORES, LOAD_PRODUCTS, LOAD_VENDORS, LOAD_ORDERS, LOAD_SALES.
 # LOAD_PGBOUNCER_PORT, LOAD_VALKEY_PORT, LOAD_REDIS_CACHE_PORT ведут роль через прокси отказов (failures.py).
+# LOAD_VALKEY_STAND — каталог стенда отказов Valkey (valkey/stand.sh): роль ищет основной узел через его часовых.
 # BACKEND_DIR указывает другой каталог бэкенда: так сравнивают две версии на одних данных.
 set -Eeuo pipefail
 
@@ -43,6 +44,11 @@ environment() {
   DATABASE_URL="postgresql://gorbusha_app:${LOCAL_APP_PASSWORD}@127.0.0.1:${LOAD_PGBOUNCER_PORT:-${LOCAL_PGBOUNCER_PORT}}/${DATABASE}"
   MIGRATION_DATABASE_URL="postgresql://gorbusha_migrator:${LOCAL_MIGRATOR_PASSWORD}@127.0.0.1:${LOCAL_POSTGRES_PORT}/${DATABASE}"
   VALKEY_URL="redis://:${LOCAL_VALKEY_PASSWORD}@127.0.0.1:${LOAD_VALKEY_PORT:-${LOCAL_VALKEY_PORT}}/9"
+  if [[ -n "${LOAD_VALKEY_STAND:-}" ]]; then
+    VALKEY_SENTINEL_URLS="$(<"${LOAD_VALKEY_STAND}/sentinel-urls")"
+    # Имя и пароль — те же; хост и порт при часовых не используются.
+    VALKEY_URL="${VALKEY_SENTINEL_URLS%%@*}@127.0.0.1:1/0"
+  fi
   REDIS_CACHE_URL="redis://:${LOCAL_REDIS_CACHE_PASSWORD}@127.0.0.1:${LOAD_REDIS_CACHE_PORT:-${LOCAL_REDIS_CACHE_PORT}}/9"
   HTTP_PORT="${LOAD_HTTP_PORT:-18080}"
   OPS_PORT="${LOAD_OPS_PORT:-19180}"
@@ -124,5 +130,5 @@ case "${1:-}" in
   pooler) pooler ;;
   check) database -d "${DATABASE}" < "${ROOT}/scripts/load/invariants.sql" ;;
   psql) shift; database -d "${DATABASE}" "$@" ;;
-  *) sed -n '2,21p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  *) sed -n '2,22p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac

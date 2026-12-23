@@ -270,6 +270,159 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Fix.** Long transactions (an external call inside one breaks §14 rule 1), or more load than the pool: check the transactions' spans, then the pool size against PgBouncer's limit (§14 rule 2).
 
+<a id="database-connections-near-limit"></a>
+### DatabaseConnectionsNearLimit
+
+**Means.** More than 80% of the server's `max_connections` (25 on the present tariff) are taken. PgBouncer holds at most 15 of them, so the rest is something else: a migration, a person, a monitoring agent, a forgotten session.
+
+**Look.** `SELECT usename, application_name, state, count(*) FROM pg_stat_activity GROUP BY 1, 2, 3 ORDER BY 4 DESC`.
+
+**Fix.** End the session that should not be there (`pg_terminate_backend`). If the application really needs more, raise the database tariff first and `max_db_connections` in `pgbouncer.ini` after it: together they must stay below `max_connections`.
+
+<a id="database-lock-wait-long"></a>
+### DatabaseLockWaitLong
+
+**Means.** A session has waited for another's lock for more than 30 seconds; whoever needs the same rows waits behind it.
+
+**Look.** `SELECT pid, pg_blocking_pids(pid), wait_event, left(query, 200) FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0`, then the blocking pid in the same view.
+
+**Fix.** A transaction that holds a lock while it calls an external service breaks §14 rule 1: fix that path. To free people now, `pg_terminate_backend(<blocking pid>)`: its transaction rolls back and the client retries. A migration retries by itself after 2 seconds.
+
+<a id="database-transaction-old"></a>
+### DatabaseTransactionOld
+
+**Means.** A transaction of the application has been open for more than 15 minutes. The longest allowed statement is 5 minutes and PgBouncer closes a transaction idle for 60 seconds, so this one got past both.
+
+**Look.** `SELECT pid, application_name, state, xact_start, left(query, 200) FROM pg_stat_activity ORDER BY xact_start NULLS LAST LIMIT 5`.
+
+**Fix.** End it with `pg_terminate_backend(<pid>)`, then find its code by `application_name` and the statement.
+
+<a id="database-statements-slow"></a>
+### DatabaseStatementsSlow
+
+**Means.** More than 1% of the statements of the last 15 minutes took longer than 0.5 s, at least 20 of them. The time includes the wait for a PgBouncer connection.
+
+**Look.** The log line «Медленный запрос к базе» in Loki: its `statement` is the parametrised SQL and `seconds` the time. Many different statements at once mean the server or the pool; one statement means its plan.
+
+**Fix.** One statement: `EXPLAIN (ANALYZE, BUFFERS)` on the load stand ([load testing](load-testing.md)), then an index built with `create_index_concurrently`. All at once: DatabaseLockWaitLong, DatabaseConnectionsNearLimit and DatabaseLinkSlow name the cause.
+
+<a id="database-deadlocks"></a>
+### DatabaseDeadlocks
+
+**Means.** PostgreSQL broke at least three deadlocks within an hour. One now and then is retried unnoticed; several mean two paths take the same rows in a different order.
+
+**Look.** `gorbusha_db_unavailable_total{reason="deadlock"}` by `service`; the error lines of that service carry the trace.
+
+**Fix.** Make both paths take the locks in one order (`core/db/trade_lock.py` is the example).
+
+<a id="database-growing"></a>
+### DatabaseGrowing
+
+**Means.** The database is over 4 GB or grew by more than 1 GB in a day. At launch it was 62 MB, so either the platform has grown or something writes without a limit.
+
+**Look.** `SELECT relname, pg_size_pretty(pg_total_relation_size(oid)) FROM pg_class WHERE relkind IN ('r', 'm') ORDER BY pg_total_relation_size(oid) DESC LIMIT 15`; the free disk of the server in the Timeweb panel.
+
+**Fix.** A table that should be purged and is not: its periodic job. Honest growth: a larger disk before the present one is 80% full, then raise the threshold in `tickets-data.yml`.
+
+<a id="database-index-invalid"></a>
+### DatabaseIndexInvalid
+
+**Means.** A `CREATE INDEX CONCURRENTLY` broke off. The index costs every write and serves no read.
+
+**Look.** `SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid`.
+
+**Fix.** If a migration was building it, run `migrate upgrade` again: `create_index_concurrently` drops the broken index and starts over. Otherwise `DROP INDEX CONCURRENTLY <name>`.
+
+<a id="database-vacuum-behind"></a>
+### DatabaseVacuumBehind
+
+**Means.** Dead rows are over 30% of all and over a million, or the oldest transaction number is past 500 million (PostgreSQL stops writes near 2 billion).
+
+**Look.** `SELECT relname, n_dead_tup, last_autovacuum FROM pg_stat_user_tables ORDER BY n_dead_tup DESC LIMIT 10`; an old transaction (DatabaseTransactionOld) keeps every dead row in place.
+
+**Fix.** End the old transaction, then `VACUUM (ANALYZE) <table>`. A table that gets there again needs its own `autovacuum_vacuum_scale_factor`.
+
+<a id="valkey-down"></a>
+### ValkeyDown
+
+**Means.** The scheduler has had no answer from the server for 2 minutes. For `valkey` this is longer than a failover takes (about 6 seconds), so the replica did not take over.
+
+**Look.** `docker compose ps valkey valkey-2 valkey-sentinel-1 valkey-sentinel-2 valkey-sentinel-3`; the logs of the sentinels: `+sdown`, `+odown`, `-failover-abort-…`.
+
+**Fix.** Start what is stopped: `docker compose up -d --no-deps valkey valkey-2 valkey-sentinel-1 valkey-sentinel-2 valkey-sentinel-3` from `/srv/gorbusha`. A node that cannot read its log: [Valkey](staging.md#valkey).
+
+<a id="valkey-memory-high"></a>
+### ValkeyMemoryHigh
+
+**Means.** Tasks, locks and meeting state take more than 70% of `maxmemory` (192 MB). Normal use is a few megabytes. The policy is `noeviction`: when memory ends, writes are refused and nothing is deleted.
+
+**Look.** `gorbusha_task_queue_depth` by queue and TaskQueueOld: a queue nobody reads is the usual cause; `gorbusha_task_dead_letter_entries`.
+
+**Fix.** Bring the queue's worker back. Honest growth: raise `maxmemory` in `valkey.conf` and the container's limit with it (the limit stays at least 1.5 times larger, for the copy during a rewrite).
+
+<a id="valkey-writes-failing"></a>
+### ValkeyWritesFailing
+
+**Means.** The last write or rewrite of the append-only file failed; the server refuses writes until one succeeds. After 5 seconds of it the sentinels promote the replica; this ticket means that they did not, or that the new primary cannot write either.
+
+**Look.** `df -h /srv/gorbusha/valkey/node-1 /srv/gorbusha/valkey/node-2`; the node's log («Short write», «No space left on device»); `dmesg` for errors of the loop device.
+
+**Fix.** Move the work to the healthy node: `docker compose exec valkey-sentinel-1 sh /etc/gorbusha-valkey/failover.sh`. The old primary then stops, because a replica that cannot write exits. Free or repair its disk: Docker starts it again and it copies the new primary.
+
+<a id="valkey-replica-missing"></a>
+### ValkeyReplicaMissing
+
+**Means.** No replica receives the primary's changes. People notice nothing, but a failure of the primary now is an outage.
+
+**Look.** `docker compose ps valkey valkey-2`; the log of the one that is not the primary.
+
+**Fix.** Start it: `docker compose up -d --no-deps valkey valkey-2`. It copies the primary by itself.
+
+<a id="valkey-replica-lagging"></a>
+### ValkeyReplicaLagging
+
+**Means.** The replica is more than 1 MB behind for 5 minutes; that much would be lost in a failover.
+
+**Look.** `HostMemoryLow` and the load of the host: both nodes share it. The replica's log for repeated full copies.
+
+**Fix.** Relieve the host; restart the replica if it keeps copying from the start.
+
+<a id="valkey-sentinels-missing"></a>
+### ValkeySentinelsMissing
+
+**Means.** Fewer than three sentinels answer and know a healthy primary. Two are needed to promote the replica; with none, new connections of the backend cannot find the primary.
+
+**Look.** `docker compose ps valkey-sentinel-1 valkey-sentinel-2 valkey-sentinel-3` and their logs.
+
+**Fix.** Start the missing one. One that is confused about the primary: stop it, remove its volume `gorbusha-staging_valkey-sentinel-N` and start it again; it learns everything from the node.
+
+<a id="valkey-primary-changed"></a>
+### ValkeyPrimaryChanged
+
+**Means.** The primary's start time changed: it restarted, or the sentinels promoted the replica. Work goes on; up to a second of the last writes may be gone.
+
+**Look.** The sentinels' logs: `+switch-master` names the old and the new address; the log and the exit code of the old primary (`docker inspect`, `OOMKilled`).
+
+**Fix.** Nothing, if it was planned. Otherwise find why the old primary went. Before a rollback to a release older than ADR 0126, return the role to `valkey` ([Valkey](staging.md#valkey)).
+
+<a id="valkey-rejecting"></a>
+### ValkeyRejecting
+
+**Means.** The primary refused connections (`maxclients`) or evicted keys. Eviction must never happen here: the policy is `noeviction`.
+
+**Look.** `gorbusha_valkey_clients`; `maxmemory-policy` in `valkey.conf`.
+
+**Fix.** Too many connections: a process that opens them without a pool. Evictions: the policy was changed; restore it.
+
+<a id="valkey-calls-failing"></a>
+### ValkeyCallsFailing
+
+**Means.** More than 30 calls within 10 minutes — queued tasks, reads of the queues, locks — got no answer in time, while the server itself may look healthy.
+
+**Look.** The host first: `cat /proc/pressure/memory`, HostMemoryLow — until 23 December 2026 every such hour was one of memory pressure. Then `SLOWLOG GET` and the pauses in `LATENCY LATEST`.
+
+**Fix.** Relieve the host. If the host is idle, look for a slow command in the log and fix its caller.
+
 <a id="provider-slots-exhausted"></a>
 ### ProviderSlotsExhausted
 

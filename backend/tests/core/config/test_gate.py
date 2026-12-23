@@ -170,6 +170,19 @@ def test_valkey_without_tls_at_any_other_address_refuses_start(host: str) -> Non
     assert SAMPLE_SECRET not in message
 
 
+def test_every_sentinel_link_is_held_to_the_same_rule() -> None:
+    inside = f"redis://gorbusha:{SAMPLE_SECRET}@172.30.42.21:26379"
+    outside = f"redis://gorbusha:{SAMPLE_SECRET}@sentinel.eu.example:26379"
+
+    settings = load_settings(production_environ(VALKEY_SENTINEL_URLS=f"{inside}, {inside}"))
+    enforce_production_gate(settings)
+    message = refusal(production_environ(VALKEY_SENTINEL_URLS=f"{inside},{outside}"))
+
+    assert len(settings.shared_services.valkey_sentinel_urls) == 2
+    assert message.count("\nVALKEY_SENTINEL_URLS: ") == 1
+    assert SAMPLE_SECRET not in message
+
+
 def test_a_migration_address_with_verified_tls_passes() -> None:
     environ = production_environ(
         MIGRATION_DATABASE_URL=production_database_url(role="gorbusha_migrator")

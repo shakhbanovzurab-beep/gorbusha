@@ -27,7 +27,7 @@ from gorbusha.core.db.errors import DatabaseUnavailableError
 from gorbusha.core.db.metrics import DatabaseMetrics
 from gorbusha.core.db.migrations import MigrationHistory
 from gorbusha.core.db.transactions import Transactions
-from gorbusha.core.kv.connection import REDIS_FAILURES, connect_redis
+from gorbusha.core.kv.connection import REDIS_FAILURES, connect_valkey
 from gorbusha.core.observability.logs import configure_logging
 from gorbusha.core.observability.metrics import ObservabilityMetrics, build_metrics_registry
 
@@ -61,7 +61,7 @@ async def _rebuilt(settings: Settings, stack: AsyncExitStack) -> int:
     if check.state is not DatabaseState.VERIFIED:
         log.error("Пересборка не начата: база недоступна", state=check.state.value)
         return EXIT_FAILED
-    valkey = connect_redis(settings.shared_services.valkey_url, "gorbusha-ai-cli")
+    valkey = connect_valkey(settings.shared_services, "gorbusha-ai-cli")
     stack.push_async_callback(valkey.aclose)
     try:
         await rebuild_spend_counters(

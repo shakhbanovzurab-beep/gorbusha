@@ -15,7 +15,7 @@ the target or the architecture, not the runbook. The logical path below was meas
 |---|---|---|
 | PostgreSQL | all account rows, orders, sales, support, analytics, files metadata | provider daily backup + PITR; restore rehearsal quarterly |
 | S3 | objects the database points to | bucket versioning, lifecycle to cold storage, replication if the provider offers it |
-| Valkey | tasks, locks, presence, meeting state | AOF every second; **derived**, never restored as truth |
+| Valkey | tasks, locks, presence, meeting state | AOF every second on two nodes with their own disks; **derived**, never restored as truth |
 | Cache | read cache | none by design |
 | Secrets | `/root/gorbusha/.env`, `secrets/` on the host | host backup + owner password manager; never in git |
 

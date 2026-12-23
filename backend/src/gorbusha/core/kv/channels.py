@@ -25,6 +25,8 @@ from redis.asyncio.client import PubSub
 from gorbusha.core.kv.connection import REDIS_FAILURES
 
 POLL_SECONDS: Final = 0.05
+# Кадр только ускоряет показ: запрос, который его публикует, не ждёт молчащий Valkey дольше.
+PUBLISH_SECONDS: Final = 0.25
 OPERATION_TIMEOUT_SECONDS: Final = 2.0
 QUEUE_LIMIT: Final = 256
 

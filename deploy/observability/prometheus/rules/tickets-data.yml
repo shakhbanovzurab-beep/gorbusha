@@ -1,0 +1,185 @@
+# Тикеты о данных: PostgreSQL и Valkey (ADR 0126). Показания снимает планировщик (core/db/monitor.py,
+# core/kv/monitor.py): управляемая база своих метрик не отдаёт. Срабатывание и снятие каждого правила
+# проверяет tests/tickets-data.test.yml, а что делать — docs/runbooks/alerts.md.
+
+groups:
+  - name: tickets-database
+    rules:
+      - alert: DatabaseConnectionsNearLimit
+        expr: max(gorbusha_db_connections) / max(gorbusha_db_connections_limit) > 0.8
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'У сервера базы заканчиваются соединения'
+          description: 'Занято больше 80 % соединений, которые принимает сервер базы. Когда они кончатся, не пройдёт выкатка и не подключится человек; запросы людей пока ждут в очереди.'
+          runbook: docs/runbooks/alerts.md#database-connections-near-limit
+
+      - alert: DatabaseLockWaitLong
+        expr: max(gorbusha_db_lock_wait_seconds) > 30
+        for: 1m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Запросы к базе стоят в очереди за блокировкой'
+          description: 'Кто-то ждёт чужую блокировку в базе дольше 30 секунд. Действия, которым нужны те же строки, у людей не выполняются.'
+          runbook: docs/runbooks/alerts.md#database-lock-wait-long
+
+      - alert: DatabaseTransactionOld
+        expr: max(gorbusha_db_transaction_age_seconds) > 900
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Транзакция в базе не закрывается'
+          description: 'Одна транзакция приложения открыта дольше 15 минут. Пока она открыта, база не убирает удалённые строки и держит блокировки.'
+          runbook: docs/runbooks/alerts.md#database-transaction-old
+
+      - alert: DatabaseStatementsSlow
+        expr: |
+          sum(increase(gorbusha_db_slow_statements_total[15m]))
+            / sum(increase(gorbusha_db_statement_seconds_count[15m])) > 0.01
+          and sum(increase(gorbusha_db_slow_statements_total[15m])) >= 20
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'База отвечает медленно'
+          description: 'Больше 1 % запросов к базе за 15 минут выполнялись дольше полусекунды. Экраны открываются медленнее обычного.'
+          runbook: docs/runbooks/alerts.md#database-statements-slow
+
+      - alert: DatabaseDeadlocks
+        expr: sum(increase(gorbusha_db_deadlocks[1h])) >= 3
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Операции в базе блокируют друг друга'
+          description: 'За час база трижды или чаще прервала одну из двух операций, которые ждали друг друга. Прерванные повторяются или получают ошибку.'
+          runbook: docs/runbooks/alerts.md#database-deadlocks
+
+      - alert: DatabaseGrowing
+        expr: max(gorbusha_db_size_bytes) > 4e9 or max(gorbusha_db_size_bytes) - max(gorbusha_db_size_bytes offset 1d) > 1e9
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'База данных быстро растёт'
+          description: 'База больше 4 ГБ или выросла за сутки больше чем на 1 ГБ. Когда место на её сервере кончится, она перестанет принимать записи.'
+          runbook: docs/runbooks/alerts.md#database-growing
+
+      - alert: DatabaseIndexInvalid
+        expr: max(gorbusha_db_invalid_indexes) > 0
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'В базе остался недостроенный индекс'
+          description: 'Построение индекса прервалось: он занимает место и замедляет записи, но запросы его не используют.'
+          runbook: docs/runbooks/alerts.md#database-index-invalid
+
+      - alert: DatabaseVacuumBehind
+        expr: |
+          max(gorbusha_db_xid_age) > 5e8
+          or (max(gorbusha_db_dead_rows) > 1e6
+            and max(gorbusha_db_dead_rows) / (max(gorbusha_db_dead_rows) + max(gorbusha_db_live_rows)) > 0.3)
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'База не успевает убирать удалённые строки'
+          description: 'Удалённых строк накопилось слишком много, или база давно не обновляла старые записи. Запросы замедляются, а в крайнем случае база останавливает записи.'
+          runbook: docs/runbooks/alerts.md#database-vacuum-behind
+
+  - name: tickets-valkey
+    rules:
+      - alert: ValkeyDown
+        expr: gorbusha_valkey_up == 0
+        for: 2m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Не отвечает {{ if eq $labels.server "cache" }}кэш{{ else }}сервер очередей{{ end }}'
+          description: '{{ if eq $labels.server "cache" }}Кэш молчит 2 минуты: всё работает, но медленнее — данные читаются из базы.{{ else }}Valkey с очередями и блокировками молчит 2 минуты, и реплика его не заменила: фоновые задачи не ставятся, часть действий людей отклоняется.{{ end }}'
+          runbook: docs/runbooks/alerts.md#valkey-down
+
+      - alert: ValkeyMemoryHigh
+        expr: gorbusha_valkey_memory_bytes{server="valkey"} / gorbusha_valkey_memory_limit_bytes{server="valkey"} > 0.7
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Очередям не хватает памяти'
+          description: 'Valkey занял больше 70 % своей памяти. Когда она кончится, новые задачи и блокировки будут получать отказ.'
+          runbook: docs/runbooks/alerts.md#valkey-memory-high
+
+      - alert: ValkeyWritesFailing
+        expr: gorbusha_valkey_persistence_ok{server="valkey"} == 0
+        for: 1m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Очереди не сохраняются на диск'
+          description: 'Valkey не может записать свой журнал на диск. Пока это так, он отклоняет новые задачи и блокировки.'
+          runbook: docs/runbooks/alerts.md#valkey-writes-failing
+
+      - alert: ValkeyReplicaMissing
+        expr: gorbusha_valkey_replicas_online{server="valkey"} < 1
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'У очередей нет запасного сервера'
+          description: 'Реплика Valkey отстала или остановлена. Всё работает, но если основной сервер откажет сейчас, заменить его будет некому.'
+          runbook: docs/runbooks/alerts.md#valkey-replica-missing
+
+      - alert: ValkeyReplicaLagging
+        expr: gorbusha_valkey_replica_lag_bytes{server="valkey"} > 1e6
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Запасной сервер очередей отстаёт'
+          description: 'Реплика Valkey 5 минут отстаёт больше чем на 1 МБ. Если основной откажет, последние задачи могут потеряться.'
+          runbook: docs/runbooks/alerts.md#valkey-replica-lagging
+
+      - alert: ValkeySentinelsMissing
+        expr: gorbusha_valkey_sentinels_answering{server="valkey"} < 3
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Часть часовых Valkey не отвечает'
+          description: 'Из трёх часовых отвечают {{ $value }}. Чтобы заменить упавший сервер очередей, нужны двое: ещё один отказ — и замены не будет.'
+          runbook: docs/runbooks/alerts.md#valkey-sentinels-missing
+
+      - alert: ValkeyPrimaryChanged
+        expr: abs(delta(gorbusha_valkey_start_time_seconds{server="valkey"}[15m])) > 30
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Сервер очередей перезапустился или сменился'
+          description: 'Основной Valkey перезапущен, или часовые заменили его репликой. Очереди работают; несколько секунд задачи могли не приниматься.'
+          runbook: docs/runbooks/alerts.md#valkey-primary-changed
+
+      - alert: ValkeyRejecting
+        expr: |
+          increase(gorbusha_valkey_rejected_connections{server="valkey"}[15m]) > 0 or increase(gorbusha_valkey_evicted_keys{server="valkey"}[15m]) > 0
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Сервер очередей отказывает в соединениях или теряет ключи'
+          description: 'Valkey отклонил соединения или вытеснил ключи. Задачи или блокировки могли потеряться.'
+          runbook: docs/runbooks/alerts.md#valkey-rejecting
+
+      - alert: ValkeyCallsFailing
+        expr: |
+          sum(increase(gorbusha_task_send_failures_total[10m]))
+            + (sum(increase(gorbusha_task_valkey_failures_total[10m])) or vector(0))
+            + (sum(increase(gorbusha_lock_outages_total[10m])) or vector(0)) > 30
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Очереди отвечают с перебоями'
+          description: 'За 10 минут больше 30 обращений к Valkey не получили ответа вовремя. Часть фоновых задач откладывается, часть действий людей отклоняется.'
+          runbook: docs/runbooks/alerts.md#valkey-calls-failing
