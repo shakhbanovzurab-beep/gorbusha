@@ -132,7 +132,10 @@ async def finish_run(
         if recorded is not None:
             parts.telemetry.ended(payload, (recorded, answer), times, now)
             if recorded.status is not RunStatus.PAUSED:
-                parts.routing.ended(payload, state.work.offer)
+                offer = state.work.offer
+                parts.routing.ended(payload, offer)
+                loaded = () if offer is None else offer.loaded
+                parts.telemetry.metrics.work.worked(state.work.round_number, loaded)
             await state.emitter.emit(*recorded.terminal(payload.reply_id))
             if recorded.status is RunStatus.PAUSED:
                 await parts.run_log.hold(payload.run_id, PAUSED_LOG)

@@ -190,5 +190,6 @@ async def test_a_turn_records_its_model_cost_times_numbers_and_spans(turn_bench:
     )
     assert sample(registry, "gorbusha_agent_queue_pickup_seconds_count") == 1
     assert sample(registry, "gorbusha_agent_context_tokens_count", segment="question") == 1
+    assert sample(registry, "gorbusha_agent_turn_rounds_sum") == 1
     assert {"agent.run", "agent.context"} <= set(names)
     assert names["agent.run"].attributes == {"agent.run_id": run_id, "agent.turn_kind": "new"}

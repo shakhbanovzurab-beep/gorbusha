@@ -6,12 +6,16 @@ a turn — its wall time less the model's calls and the tools' time in their sli
 `gorbusha_agent_platform_overhead_seconds`, whose objective is 500 ms for 95 % of EU turns.
 The person's wait for the first word is `gorbusha_agent_ttft_seconds{tier}`, the worker's
 pickup of a sent turn `gorbusha_agent_queue_pickup_seconds`, the context's size by segment
-`gorbusha_agent_context_tokens{segment}`, a turn's cost `gorbusha_agent_turn_cost_usd{tier}`. An
-agent worker holds `gorbusha_agent_active_runs`; the API counts a stream's resumes by their
-outcome, and an agent worker `gorbusha_agent_run_resumes_total{outcome}` — a paused run taken
-back for its epilogue after its card, or found without its frame, or already closed.
+`gorbusha_agent_context_tokens{segment}`, how many times a turn asked the model
+`gorbusha_agent_turn_rounds`, the turns that had to load a toolset first
+`gorbusha_agent_toolset_loads_total{toolset}`, a turn's cost
+`gorbusha_agent_turn_cost_usd{tier}`. An agent worker holds `gorbusha_agent_active_runs`; the
+API counts a stream's resumes by their outcome, and an agent worker
+`gorbusha_agent_run_resumes_total{outcome}` — a paused run taken back for its epilogue after its
+card, or found without its frame, or already closed.
 """
 
+from collections.abc import Sequence
 from typing import Final
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
@@ -23,18 +27,45 @@ TURNS: Final = "gorbusha_agent_turns_total"
 OVERHEAD: Final = "gorbusha_agent_platform_overhead_seconds"
 PICKUP: Final = "gorbusha_agent_queue_pickup_seconds"
 # Границы корзин: 0.5 — цель накладных расходов платформы (§16.3), остальные — для панели.
-OVERHEAD_BUCKETS: Final = (0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 2, 5)
-FIRST_WORD_BUCKETS: Final = (0.25, 0.5, 1, 2, 3, 5, 8, 15, 30)
-PICKUP_BUCKETS: Final = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 5)
-TOKEN_BUCKETS: Final = (100, 250, 500, 1_000, 2_000, 4_000, 8_000)
+# Хвосты продлены: p95 хода с многими раундами упирался в последнюю корзину и не читался.
+OVERHEAD_BUCKETS: Final = (0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10, 30)
+FIRST_WORD_BUCKETS: Final = (0.25, 0.5, 1, 1.5, 2, 3, 3.5, 5, 6, 8, 15, 30, 60, 120)
+PICKUP_BUCKETS: Final = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 15)
+ROUND_BUCKETS: Final = (1, 2, 3, 4, 6, 8, 12, 20, 40, 100)
+TOKEN_BUCKETS: Final = (100, 250, 500, 1_000, 2_000, 4_000, 8_000, 12_000, 16_000)
 COST_BUCKETS: Final = (0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5)
 PLATFORM_FAILURES: Final = ("failed", "process_lost", "turn_deadline")
+
+
+class WorkMetrics:
+    """What a finished turn took: its rounds, and the toolsets it lacked."""
+
+    def __init__(self, registry: CollectorRegistry) -> None:
+        self._rounds = Histogram(
+            "gorbusha_agent_turn_rounds",
+            "Сколько раз ход Leo спросил модель: каждый раунд — ожидание человека",
+            buckets=ROUND_BUCKETS,
+            registry=registry,
+        )
+        self._loads = Counter(
+            "gorbusha_agent_toolset_loads",
+            "Наборы инструментов, которых ходу не хватило сразу: каждая догрузка — лишний раунд",
+            ("toolset",),
+            registry=registry,
+        )
+
+    def worked(self, rounds: int, loaded: Sequence[str]) -> None:
+        """How many rounds a finished turn took and the toolsets it had to load."""
+        self._rounds.observe(rounds)
+        for toolset in loaded:
+            self._loads.labels(toolset=toolset).inc()
 
 
 class RunMetrics:
     """The turns' counters and histograms, in the process's registry."""
 
     def __init__(self, registry: CollectorRegistry) -> None:
+        self.work = WorkMetrics(registry)
         self._turns = Counter(
             TURNS.removesuffix("_total"),
             "Ходы Leo по каналу и тому, как они закончились",
