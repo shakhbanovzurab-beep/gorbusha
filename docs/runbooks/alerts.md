@@ -296,7 +296,7 @@ Staging commands run on the host in `/srv/gorbusha` as `sudo -u deploy docker co
 
 **Means.** The application's processes cannot reach the database; requests answer 503 `database_unavailable`. The tickets that follow from it are muted meanwhile.
 
-**Fix.** PgBouncer (`pgbouncer`) on the plane, then the database machine (`192.168.0.6`) and its private network link.
+**Fix.** PgBouncer (`pgbouncer`) on the plane — `systemctl start gorbusha-pgbouncer` recreates it when it is not running ([staging runbook](staging.md#after-a-reboot)) — then the database machine (`192.168.0.6`) and its private network link.
 
 <a id="telemetry-dropped"></a>
 ### TelemetryDropped

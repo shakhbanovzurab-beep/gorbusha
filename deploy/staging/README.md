@@ -77,8 +77,9 @@ install -o deploy -g deploy $R/pgbouncer/* /srv/gorbusha/deploy/pgbouncer/
 install -m 755 $R/certificate.sh /srv/gorbusha/deploy/certificate.sh
 install -m 755 $R/release.sh /srv/gorbusha/deploy/release.sh
 install -m 755 $R/observability-start.sh /srv/gorbusha/deploy/observability-start.sh
-install -m 644 $R/systemd/gorbusha-observability.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable gorbusha-observability.service
+install -m 755 $R/pgbouncer-start.sh /srv/gorbusha/deploy/pgbouncer-start.sh
+install -m 644 $R/systemd/gorbusha-observability.service $R/systemd/gorbusha-pgbouncer.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable gorbusha-observability.service gorbusha-pgbouncer.service
 python3 $R/render-env.py /root/gorbusha/.env /srv/gorbusha   # generated secrets are kept
 sh $R/internal-tls.sh /srv/gorbusha
 sh /srv/gorbusha/deploy/certificate.sh issue /srv/gorbusha   # once, before the edge listens on 80
@@ -88,6 +89,8 @@ docker compose up -d
 ```
 
 The certificate renews through `gorbusha-certificate.timer` (twice a day, `certificate.sh renew`), which copies it to `tls/edge` and reloads the edge.
+
+**After a reboot** `gorbusha-pgbouncer.service` runs [pgbouncer-start.sh](pgbouncer-start.sh) as soon as Docker is up: Docker's restart policy left PgBouncer stopped after the reboot of 2026-12-23, and the platform had no database for 11 minutes. The script recreates PgBouncer when it is not running and leaves a running one alone ([runbook](../../docs/runbooks/staging.md#after-a-reboot)).
 
 Production notes (2026-12-11):
 

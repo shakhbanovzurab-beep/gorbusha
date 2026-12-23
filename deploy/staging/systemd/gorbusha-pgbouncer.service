@@ -1,0 +1,22 @@
+# PgBouncer после перезагрузки сервера и после перезапуска Docker: без него у платформы нет базы,
+# а политика restart его не всегда возвращает (deploy/staging/pgbouncer-start.sh).
+[Unit]
+Description=Start the Gorbusha PgBouncer after Docker
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+# Двадцать попыток за час, затем юнит остаётся в failed: бесконечный перезапуск грел бы сервер.
+StartLimitIntervalSec=1h
+StartLimitBurst=20
+
+[Service]
+Type=oneshot
+User=deploy
+TimeoutStartSec=5min
+ExecStart=/bin/sh /srv/gorbusha/deploy/pgbouncer-start.sh /srv/gorbusha
+Restart=on-failure
+RestartSec=15s
+
+[Install]
+# Не multi-user.target: так юнит срабатывает и при перезапуске одного Docker, без перезагрузки.
+WantedBy=docker.service

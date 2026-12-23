@@ -14,6 +14,19 @@ curl -fsS https://gorbusha.tech/v1/health
 
 `releases/previous.env` names the images the next rollback returns to.
 
+## After a reboot
+
+Docker's restart policy returns the plane's containers; two units return what it can leave stopped: `gorbusha-pgbouncer.service` (without PgBouncer the platform has no database) and `gorbusha-observability.service` ([below](#observability)).
+
+```bash
+cd /srv/gorbusha
+docker compose ps --all                       # every service running and healthy
+systemctl status gorbusha-pgbouncer           # the last run; journalctl -u gorbusha-pgbouncer -b says what it did
+systemctl start gorbusha-pgbouncer            # by hand: recreates PgBouncer only when it is not running
+```
+
+`/v1/health` answers 200 without a database, so it does not show a stopped PgBouncer. Twenty failed attempts within an hour leave the unit `failed`: fix what its log names, then `systemctl reset-failed gorbusha-pgbouncer` and start it again.
+
 ## A release failed
 
 The Release workflow in GitHub fails, and `history.log` gets a `failed` line. `release.sh` has already put the previous images back; the job log says either "прежние образы снова работают" or "прежние образы не поднялись: нужен человек".
