@@ -167,13 +167,14 @@ async def test_a_mixed_draft_splits_into_one_order_per_supplier_and_a_repeat_ret
     assert {order.number for order in sent} != set()
     assert {order.source for order in sent} == {OrderSource.CABINET.value}
     assert [order.id for order in again] == [order.id for order in sent]
-    assert {order.supplier_name for order in sent} == set(SUPPLIER_NAMES)
     assert {order.store_profile for order in sent} == {"Электроника и аксессуары"}
     assert {order.store_address for order in sent} == {"Москва, ТЦ Пример, павильон 7"}
     assert {order.store_contact for order in sent} == {"Хамза"}
     assert {order.store_phone for order in sent} == {"+7 999 999-99-99"}
     assert {order.store_telegram for order in sent} == {"hamza_store"}
-    assert [order.items[0].quantity for order in sent] == [1, 2]
+    # Заказы идут по id поставщика, а он здесь случайный: сверяем количество по имени.
+    ordered = {order.supplier_name: order.items[0].quantity for order in sent}
+    assert ordered == dict(zip(SUPPLIER_NAMES, (1, 2), strict=True))
     async with db.transactions.begin(TenancyScope(user, store), read_only=True) as session:
         counts = (
             len(list(await session.scalars(sa.select(Order)))),
