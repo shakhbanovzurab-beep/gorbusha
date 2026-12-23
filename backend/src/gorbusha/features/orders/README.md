@@ -40,6 +40,10 @@ was; a price change or shortage reopens the draft. Cancellation releases, delive
 `reserved_stock` together, and a daily sweep cancels orders left `sent` for seven days.
 An import overwrites `stock` but not reservations, and a listing with held units stays.
 
+A line may name the country it is bought from (`country`, ADR 0125): the same product from two countries is
+two lines, each quoted, held and delivered from its own country. Null means the listing's best offer, an
+empty string the offers without a country.
+
 ## Realtime
 
 After an order is created (a draft sent from the cabinet, by Leo or through the open API)

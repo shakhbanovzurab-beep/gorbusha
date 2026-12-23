@@ -1,20 +1,30 @@
 """Every supplier's goods a store may sell before buying them (ADR 0125).
 
-A listing here is what an order line names: one supplier's catalogue product at the price and
-from the country the order takes. Two listings with one `key` are the identical product —
-brand, model, memory, RAM, colour (ADR 0097) and country — whoever sells it. The key is
-derived from those characteristics alone, so it survives a change of supplier.
+A listing here is what an order line names: one supplier's catalogue product from one country,
+at that country's price. A product a supplier brings from three countries is three listings.
+Two listings with one `key` are the identical product — brand, model, memory, RAM, colour
+(ADR 0097) and country — whoever sells it. The key is derived from those characteristics
+alone, so it survives a change of supplier.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Protocol
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.keys import PortKey
+
+
+def good_id(product_id: UUID, country: str | None) -> UUID:
+    """The id a store knows a bought product by: every named country is a good of its own.
+
+    An order that names no country keeps the product's id, as all orders before the country
+    was recorded; the same product and country always give the same id.
+    """
+    return product_id if country is None else uuid5(product_id, country)
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,21 +39,25 @@ class GoodIdentity:
 
 @dataclass(frozen=True, slots=True)
 class SupplyListing:
-    """One supplier's product as a store can order it now."""
+    """One supplier's product from one country as a store can order it now."""
 
     identity: GoodIdentity
     supplier_id: UUID
     supplier_name: str
     # Товар каталога поставщика: его называет строка заказа.
     product_id: UUID
+    # Страна предложения, как её называет строка заказа; пусто — поставщик её не назвал.
+    place: str
     sku: str
     name: str
     category: str
     memory: str
     color: str
     price: Decimal
-    # Сколько ещё можно заказать из страны этой цены; неизвестный остаток — ноль.
+    # Сколько ещё можно заказать из этой страны; неизвестный остаток — ноль.
     available: int
+    # Страна, чью цену показывает карточка поставщика: её берёт заказ без страны.
+    best: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +66,7 @@ class SupplyGoods:
 
     # Предложения одного товара, дешёвые первыми.
     by_key: Mapping[str, tuple[SupplyListing, ...]]
+    # По `good_id` каждой страны; по самому товару — страна, которую берёт заказ без страны.
     by_product: Mapping[UUID, SupplyListing]
     # Коды стран, из которых поставщики везут модель.
     countries: Mapping[str, tuple[str, ...]]

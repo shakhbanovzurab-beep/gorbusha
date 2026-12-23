@@ -1,3 +1,5 @@
+import { countryName } from "@/features/prices/domain/places";
+
 import type { OrderItem } from "../domain/orders";
 import { integer, money } from "./orders-format";
 
@@ -10,7 +12,9 @@ export function OrderItems({ items }: { items: OrderItem[] }) {
           <div className="min-w-0">
             <p className="font-medium text-sm">{item.name}</p>
             <p className="text-muted-foreground text-xs tabular-nums">
-              {item.sku} · {integer(item.quantity)} × {money(item.price)}
+              {item.country ? `${countryName(item.country)} · ` : ""}
+              {item.sku ? `${item.sku} · ` : ""}
+              {integer(item.quantity)} × {money(item.price)}
             </p>
           </div>
           <p className="shrink-0 font-medium text-sm tabular-nums">{money(item.quantity * item.price)}</p>

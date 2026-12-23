@@ -139,7 +139,7 @@ def _offers(
             supplier_name=item.supplier_name,
             price=item.price,
             available=item.available,
-            chosen=chosen is not None and item.product_id == chosen.product_id,
+            chosen=item is chosen,
             excluded=item.supplier_id in off,
         )
         for item in listings

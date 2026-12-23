@@ -106,7 +106,7 @@ class SupplyDesk:
         if positions is None:
             return SupplyOverview(enabled=False, scope=SupplyScope.ALL)
         settings = positions.supply.view.settings
-        listings = positions.supply.market.by_product.values()
+        listings = [item for items in positions.supply.market.by_key.values() for item in items]
         names = {item.supplier_id: item.supplier_name for item in listings}
         counts = {supplier: 0 for supplier in names}
         for item in listings:

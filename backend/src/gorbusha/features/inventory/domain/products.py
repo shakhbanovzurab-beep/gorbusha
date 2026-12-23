@@ -31,6 +31,8 @@ class Purchase:
     quantity: int
     price: Decimal
     delivered_at: datetime
+    # Страна, из которой товар заказан; своя запись магазина важнее.
+    country: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,7 +215,7 @@ def _bought(
         category="" if setting is None else setting.category,
         memory="" if setting is None else setting.memory,
         color="" if setting is None else setting.color,
-        country="" if setting is None else setting.country,
+        country=latest.country if setting is None else setting.country or latest.country,
         purchase_price=latest.price,
         retail_price=retail,
         purchased=purchased,

@@ -71,7 +71,7 @@ class Good(BaseModel):
     """One good the store sells."""
 
     id: UUID | None = Field(description="Its row: a manual item's id, or a bought good's settings.")
-    product_id: UUID | None = Field(description="The platform product a bought good comes from.")
+    product_id: UUID | None = Field(description="A bought good's id in the store's goods.")
     sku: str = Field(description="Its SKU.")
     name: str = Field(description="Its name.")
     supplier: str = Field(description="Who it was bought from, or who ships it.")

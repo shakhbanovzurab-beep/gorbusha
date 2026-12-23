@@ -37,6 +37,7 @@ class Offer:
     identity: Id = Id()
     supplier_name: str = "Кит"
     product_id: uuid.UUID = PRODUCT
+    place: str = "IT"
     name: str = "iPhone 18 Pro 256GB Black"
     category: str = "phones"
     memory: str = "256 GB"

@@ -1,7 +1,7 @@
 """What another slice may ask the catalogue about a listing (G2.2)."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
@@ -9,6 +9,19 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.ports.keys import PortKey
+
+# Сколько единиц товара заказано из каждой названной страны; пустой код — поставщик её не назвал.
+type CountryLines = Mapping[UUID, Mapping[str, int]]
+
+
+@dataclass(frozen=True, slots=True)
+class CountryQuote:
+    """What a listing's units from one country cost and how many are left."""
+
+    price: Decimal
+    purchase_price: Decimal
+    sku: str | None
+    available: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +40,25 @@ class MarketQuote:
     purchase_price: Decimal
     available: int | None
     currency: str
+    countries: Mapping[str, CountryQuote] = field(default_factory=dict)
+
+    def from_country(self, country: str | None) -> MarketQuote | None:
+        """The quote of the units from this country; None when the supplier has no such offer.
+
+        Without a country it is the listing itself, at the price of its best offer.
+        """
+        if country is None:
+            return self
+        own = self.countries.get(country)
+        if own is None:
+            return None
+        return replace(
+            self,
+            price=own.price,
+            purchase_price=own.purchase_price,
+            sku=own.sku,
+            available=own.available,
+        )
 
 
 class MarketStock(Protocol):
@@ -52,9 +84,13 @@ class MarketStock(Protocol):
         supplier_org_id: UUID,
         lines: Mapping[UUID, int],
         *,
+        countries: CountryLines | None = None,
         session: AsyncSession | None = None,
     ) -> None:
         """Hold stock for the sent order; a listing without enough stock refuses.
+
+        `countries` says how many of a product's `lines` units were ordered from a named
+        country: that country must have them, and they stay held there.
 
         With `session` the hold joins the caller's transaction, so stock is never held for an
         order that was not written.
@@ -66,6 +102,7 @@ class MarketStock(Protocol):
         supplier_org_id: UUID,
         lines: Mapping[UUID, int],
         *,
+        countries: CountryLines | None = None,
         session: AsyncSession | None = None,
     ) -> None:
         """Release a held reservation; a repeat changes nothing.
@@ -80,12 +117,14 @@ class MarketStock(Protocol):
         supplier_org_id: UUID,
         lines: Mapping[UUID, int],
         *,
+        countries: CountryLines | None = None,
         session: AsyncSession | None = None,
     ) -> None:
         """Turn a held reservation into a stock decrement on delivery, optionally in `session`.
 
         The units leave the supplier's offers too: a listing's stock is their sum, and the next
-        rebuild would otherwise put the delivered units back on sale.
+        rebuild would otherwise put the delivered units back on sale. Units ordered from a
+        country leave that country's offers only.
         """
         ...
 

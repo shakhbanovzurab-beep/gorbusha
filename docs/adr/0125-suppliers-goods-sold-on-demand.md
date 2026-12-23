@@ -20,6 +20,8 @@ ordered it. The same good of several suppliers, and the store's own unit of it, 
 2. **One key per good.** `GB-` and 12 hexadecimal digits of a hash over brand, model, memory, colour and
    country. The store's own good gets its key from its name and characteristics. An own good without a
    country is not merged: the screen names the countries the suppliers sell it from and offers to set one.
+   Every country of a supplier's product is a listing of its own, at that country's price and stock. The
+   offer that speaks for a country is the one the catalogue shows for it.
 3. **One supplier per position:** the one the store prefers, otherwise the cheapest with units left.
 4. **The price of a position** is its fixed price, its own markup or the store's general markup over the
    chosen supplier's price, in this order. A supplier's units are not offered below their cost.
@@ -32,7 +34,12 @@ ordered it. The same good of several suppliers, and the store's own unit of it, 
    security hides the order from the store right after, so a later event could not read its lines.
 8. **The switch is an account tool**, `on_demand`, for stores only and marked Beta. A tool map saved without
    the key keeps its state, so an older cabinet cannot turn the broadcast off.
-9. **Leo sees the merged goods** and tells own units from a supplier's. A rule that counts from the current
+9. **An order names the country.** A draft line, an order line and a reservation carry it, the price is
+   quoted for it, and the units are held and delivered from that country's offers. An order that names no
+   country, as from the catalogue's card, takes the listing's price and is counted against the country of
+   its best offer. The inventory slice knows a bought product by `good_id`: the product's own id without a
+   country, a derived id with one.
+10. **Leo sees the merged goods** and tells own units from a supplier's. A rule that counts from the current
    price skips a supplier's good, since a fixed number would stop it following the supplier.
 
 ## Data
@@ -40,13 +47,18 @@ ordered it. The same good of several suppliers, and the store's own unit of it, 
 `store_supply_settings` (switch, scope, suppliers turned off, categories), `store_supply_goods` (decisions
 about one good) and `store_supply_links` (which good every ordered product was). All three are isolated by
 account with row-level security. The view shows only roubles and active suppliers.
+`market_listings.reserved_countries` says which part of the listing's reservation orders hold by country.
 
 ## Consequences
 
 - A pending request does not reserve a supplier's units: two stores may sell the last one, and the needs
   list then shows it as missing.
 - A supplier that states no stock gives 0 units.
-- A listing is broadcast with the country of its best offer only.
+- A product bought from a named country shows its SKU with the country's code: suppliers often have one SKU
+  for every country, and the store's sales are counted by SKU.
+- If a supplier's price list loses units of a country between the order and the delivery, the delivery takes
+  what that country has and leaves the other countries' units on sale.
+- An order from the catalogue's card still names no country.
 - A supplier's new price reaches sales already awaiting payment at the store's next price change.
 - An order the store removed from its list no longer counts as being on its way.
 - The market is read once per change of it in each process; a fingerprint counted by PostgreSQL in the

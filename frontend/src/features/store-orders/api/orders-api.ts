@@ -31,7 +31,7 @@ export async function createDraft(): Promise<DraftOut> {
 
 export async function addDraftItems(
   draftId: string,
-  items: { supplier_id: string; product_id: string; quantity: number }[],
+  items: { supplier_id: string; product_id: string; quantity: number; country?: string }[],
 ): Promise<DraftOut> {
   return dataOf(
     apiClient.POST("/v1/drafts/{draft_id}/items", {

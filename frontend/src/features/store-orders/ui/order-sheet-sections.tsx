@@ -4,6 +4,7 @@ import { AccountAvatar } from "@/components/account-avatar";
 import { SheetHeaderCard, SheetMetaItem } from "@/components/sheet-header-card";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
+import { countryName } from "@/features/prices/domain/places";
 import { integer, itemsLabel, moment, money, shortDate } from "@/features/store-portal/domain/format";
 import { Link } from "@/lib/navigation";
 
@@ -89,6 +90,7 @@ export function OrderItems({ order }: { order: StoreOrder }) {
             <div className="min-w-0">
               <p className="font-medium text-sm">{item.name}</p>
               <p className="text-muted-foreground text-xs tabular-nums">
+                {item.country ? `${countryName(item.country)} · ` : ""}
                 {item.sku ?? "без артикула"} · {integer(item.quantity)} × {money(item.price)}
               </p>
             </div>

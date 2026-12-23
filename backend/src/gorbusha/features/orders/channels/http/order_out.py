@@ -22,6 +22,7 @@ class OrderItemOut(BaseModel):
     quantity: int
     price: Decimal
     currency: str
+    country: str | None
 
 
 class OrderEventOut(BaseModel):
@@ -119,6 +120,7 @@ def item_out(facts: OrderItemFacts) -> OrderItemOut:
         quantity=facts.quantity,
         price=facts.price,
         currency=facts.currency,
+        country=facts.country,
     )
 
 

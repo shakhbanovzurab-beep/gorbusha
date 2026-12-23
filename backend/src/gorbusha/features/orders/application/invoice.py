@@ -42,7 +42,7 @@ def order_invoice_document(facts: OrderFacts) -> InvoiceDocument:
         lines=tuple(
             InvoiceLine(
                 sku=item.sku or "—",
-                name=item.name,
+                name=f"{item.name} ({item.country})" if item.country else item.name,
                 quantity=item.quantity,
                 price=item.price,
                 total=item.price * item.quantity,

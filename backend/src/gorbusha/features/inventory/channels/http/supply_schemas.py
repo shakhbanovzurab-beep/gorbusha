@@ -210,6 +210,7 @@ class SupplyNeedLineOut(BaseModel):
     supplier_id: UUID
     supplier_name: str
     product_id: UUID
+    country: str
     name: str
     price: Decimal
     quantity: int

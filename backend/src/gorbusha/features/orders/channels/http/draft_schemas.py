@@ -22,6 +22,7 @@ class DraftItemOut(BaseModel):
     quantity: int
     price: Decimal
     currency: str
+    country: str | None
 
 
 class DraftOut(BaseModel):
@@ -64,6 +65,14 @@ class DraftItemIn(BaseModel):
     supplier_id: UUID
     product_id: UUID
     quantity: Annotated[int, Field(ge=1, le=9999)] = 1
+    country: Annotated[
+        str | None,
+        Field(
+            pattern="^([A-Z]{2})?$",
+            description="ISO code of the country to order from; an empty string means the "
+            "offers without a country, null means the listing's own offer.",
+        ),
+    ] = None
 
 
 class DraftItemsIn(BaseModel):
@@ -113,6 +122,7 @@ def item_out(facts: DraftItemFacts) -> DraftItemOut:
         quantity=facts.quantity,
         price=facts.price,
         currency=facts.currency,
+        country=facts.country,
     )
 
 

@@ -14,11 +14,13 @@ from gorbusha.features.inventory.domain.supply import Listing
 
 @dataclass(frozen=True, slots=True)
 class NeedLine:
-    """How many units to take from one supplier."""
+    """How many units of which country to take from one supplier."""
 
     supplier_id: UUID
     supplier_name: str
     product_id: UUID
+    # Страна строки заказа; пусто — поставщик её не назвал.
+    country: str
     name: str
     price: Decimal
     quantity: int
@@ -68,6 +70,7 @@ def shared_out(quantity: int, listings: Sequence[Listing]) -> tuple[tuple[NeedLi
                 supplier_id=item.supplier_id,
                 supplier_name=item.supplier_name,
                 product_id=item.product_id,
+                country=item.place,
                 name=item.name,
                 price=item.price,
                 quantity=part,

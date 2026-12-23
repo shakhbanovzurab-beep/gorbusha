@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.catalog.application.market_stock import MarketStockService
+from gorbusha.features.catalog.contracts.market import CountryLines
 from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.orders.application.context import ActorContext
 from gorbusha.features.orders.application.drafts import AddLine
@@ -41,12 +42,14 @@ def stock_calls(monkeypatch: pytest.MonkeyPatch) -> StockCalls:
             supplier: uuid.UUID,
             lines: Mapping[uuid.UUID, int],
             *,
+            countries: CountryLines | None = None,
             session: AsyncSession | None = None,
             _name: str = name,
             _original: object = original,
         ) -> None:
             calls.moves.append((_name, supplier, dict(lines)))
-            await _original(self, supplier, lines, session=session)  # type: ignore[operator]  # подменённый метод
+            move = _original(self, supplier, lines, countries=countries, session=session)  # type: ignore[operator]  # подменённый метод
+            await move
 
         monkeypatch.setattr(MarketStockService, name, recorded)
     return calls

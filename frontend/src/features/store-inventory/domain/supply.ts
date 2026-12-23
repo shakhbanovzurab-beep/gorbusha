@@ -74,6 +74,8 @@ export interface SupplyNeedLine {
   supplierId: string;
   supplierName: string;
   productId: string;
+  /** Код страны предложения; пусто — поставщик её не назвал. */
+  country: string;
   name: string;
   price: number;
   quantity: number;

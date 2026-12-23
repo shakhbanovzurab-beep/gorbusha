@@ -2423,7 +2423,7 @@ export interface paths {
         put?: never;
         /**
          * Add Items
-         * @description Add market products; the same supplier and product merges.
+         * @description Add market products; the same supplier, product and country merges.
          */
         post: operations["add_items_v1_drafts__draft_id__items_post"];
         delete?: never;
@@ -11907,6 +11907,11 @@ export interface components {
              * @default 1
              */
             quantity: number;
+            /**
+             * Country
+             * @description ISO code of the country to order from; an empty string means the offers without a country, null means the listing's own offer.
+             */
+            country?: string | null;
         };
         /**
          * DraftItemOut
@@ -11940,6 +11945,8 @@ export interface components {
             price: string;
             /** Currency */
             currency: string;
+            /** Country */
+            country: string | null;
         };
         /**
          * DraftItemsIn
@@ -16233,6 +16240,8 @@ export interface components {
             price: string;
             /** Currency */
             currency: string;
+            /** Country */
+            country: string | null;
         };
         /** OrderLineIn */
         OrderLineIn: {
@@ -20471,6 +20480,8 @@ export interface components {
              * Format: uuid
              */
             product_id: string;
+            /** Country */
+            country: string;
             /** Name */
             name: string;
             /** Price */

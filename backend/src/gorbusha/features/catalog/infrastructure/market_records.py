@@ -14,8 +14,10 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    text,
     true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from gorbusha.core.db.model_base import ModelBase, trigram_index
@@ -74,6 +76,9 @@ class MarketListing(ModelBase):
         CheckConstraint("sale_price >= 0", name="sale_not_negative"),
         CheckConstraint("stock IS NULL OR stock >= 0", name="stock_not_negative"),
         CheckConstraint("reserved_stock >= 0", name="reserved_not_negative"),
+        CheckConstraint(
+            "jsonb_typeof(reserved_countries) = 'object'", name="reserved_countries_object"
+        ),
         CheckConstraint("length(currency) = 3", name="currency_length"),
         UniqueConstraint("org_id", "product_id", name="uq_market_listings_org_product"),
         Index("ix_market_listings_category_sale", "category", "sale_price"),
@@ -108,6 +113,10 @@ class MarketListing(ModelBase):
     sale_price: Mapped[Decimal] = mapped_column(Numeric(14, 2))
     stock: Mapped[int | None] = mapped_column(Integer)
     reserved_stock: Mapped[int] = mapped_column(Integer, server_default="0")
+    # Часть резерва по странам, которые назвали заказы; остаток резерва держит лучшую страну.
+    reserved_countries: Mapped[dict[str, int]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
     sku: Mapped[str | None] = mapped_column(Text)
     category: Mapped[str] = mapped_column(Text)
     currency: Mapped[str] = mapped_column(Text, server_default="RUB")

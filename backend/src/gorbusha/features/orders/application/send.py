@@ -21,14 +21,16 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.catalog.contracts.market import MARKET_STOCK, MarketQuote
+from gorbusha.features.orders.application.draft_lines import LineKey
 from gorbusha.features.orders.application.facts import OrderFacts, live_orders, order_facts
+from gorbusha.features.orders.application.held_stock import units_of
 from gorbusha.features.orders.application.sent_orders import OrderOrigin, SendContext, write_order
 from gorbusha.features.orders.domain.orders import DraftStatus
 from gorbusha.features.orders.infrastructure.records import Order, OrderDraft, OrderDraftItem
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER
 
 type SupplierItems = Mapping[UUID, Sequence[OrderDraftItem]]
-type Quotes = Mapping[tuple[UUID, UUID], MarketQuote]
+type Quotes = Mapping[LineKey, MarketQuote]
 
 
 class DraftSender:
@@ -75,24 +77,25 @@ class DraftSender:
     async def _quotes(self, session: AsyncSession, groups: SupplierItems) -> Quotes:
         """The locked listings of every line; a missing or repriced one refuses the send."""
         market = self._ports.get(MARKET_STOCK)
-        found: dict[tuple[UUID, UUID], MarketQuote] = {}
+        found: dict[LineKey, MarketQuote] = {}
         for supplier_id, items in groups.items():
-            products = tuple(item.product_id for item in items)
+            products = tuple({item.product_id for item in items})
             quotes = await market.quotes(supplier_id, products, session=session)
             for item in items:
-                quote = quotes.get(item.product_id)
+                listing = quotes.get(item.product_id)
+                quote = None if listing is None else listing.from_country(item.country)
                 if quote is None:
                     raise _refused("listing_not_found", item)
                 if quote.price != item.price:
                     raise _refused("price_changed", item)
-                found[(supplier_id, item.product_id)] = quote
+                found[(supplier_id, item.product_id, item.country)] = quote
         return found
 
     async def _reserve(self, session: AsyncSession, groups: SupplierItems) -> None:
         market = self._ports.get(MARKET_STOCK)
         for supplier_id, items in groups.items():
-            lines = {item.product_id: item.quantity for item in items}
-            await market.reserve(supplier_id, lines, session=session)
+            lines, countries = units_of(items)
+            await market.reserve(supplier_id, lines, countries=countries, session=session)
 
     async def _create(
         self, session: AsyncSession, context: SendContext, groups: SupplierItems

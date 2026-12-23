@@ -64,6 +64,7 @@ export const needsOf = (list: SupplyNeedListOut): SupplyNeed[] =>
       supplierId: line.supplier_id,
       supplierName: line.supplier_name,
       productId: line.product_id,
+      country: line.country,
       name: line.name,
       price: Number(line.price),
       quantity: line.quantity,

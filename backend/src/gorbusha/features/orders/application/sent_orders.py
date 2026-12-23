@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.features.catalog.contracts.market import MarketQuote
+from gorbusha.features.orders.application.draft_lines import LineKey
 from gorbusha.features.orders.application.numbers import next_order_number
 from gorbusha.features.orders.contracts.events import OrderCreated
 from gorbusha.features.orders.domain.orders import (
@@ -47,7 +48,7 @@ class SendContext:
 
     draft: OrderDraft
     user_id: UUID
-    quotes: Mapping[tuple[UUID, UUID], MarketQuote]
+    quotes: Mapping[LineKey, MarketQuote]
     store: AccountFacts | None
     origin: OrderOrigin
     now: datetime
@@ -62,7 +63,7 @@ async def write_order(
 ) -> Order:
     """One supplier's order with its lines, held reservations, timeline and event."""
     draft, store, origin = context.draft, context.store, context.origin
-    quote = context.quotes[(supplier_id, items[0].product_id)]
+    quote = context.quotes[(supplier_id, items[0].product_id, items[0].country)]
     order = Order(
         id=new_id(),
         number=await next_order_number(session),
@@ -127,7 +128,7 @@ async def write_order(
 def _line(
     context: SendContext, order: Order, item: OrderDraftItem
 ) -> tuple[OrderItem, OrderReservation]:
-    quote = context.quotes[(order.supplier_org_id, item.product_id)]
+    quote = context.quotes[(order.supplier_org_id, item.product_id, item.country)]
     return (
         OrderItem(
             id=new_id(),
@@ -135,6 +136,7 @@ def _line(
             org_id=order.org_id,
             supplier_org_id=order.supplier_org_id,
             product_id=item.product_id,
+            country=item.country,
             name=item.name,
             sku=item.sku,
             quantity=item.quantity,
@@ -149,6 +151,7 @@ def _line(
             org_id=order.org_id,
             supplier_org_id=order.supplier_org_id,
             product_id=item.product_id,
+            country=item.country,
             quantity=item.quantity,
             state=ReservationState.HELD,
             created_at=context.now,

@@ -42,6 +42,9 @@ class OrderLine(BaseModel):
     quantity: int = Field(description="Units ordered.")
     price: Decimal = Field(description="The unit price.")
     currency: str = Field(description="The line's currency.")
+    country: str | None = Field(
+        description="ISO code of the country the units come from; null when the order names none."
+    )
 
 
 class OrderEvent(BaseModel):
@@ -133,6 +136,7 @@ def detail_tool(
                         quantity=item.quantity,
                         price=item.price,
                         currency=item.currency,
+                        country=item.country or None,
                     )
                     for item in found.items
                 ],

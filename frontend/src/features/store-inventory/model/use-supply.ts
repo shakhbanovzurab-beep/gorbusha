@@ -85,6 +85,7 @@ export function useDraftNeeds() {
           .map((line) => ({
             productId: line.productId,
             productKey: line.productId,
+            country: line.country,
             name: line.name,
             sku: null,
             price: line.price,

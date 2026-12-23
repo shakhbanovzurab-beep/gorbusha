@@ -11,6 +11,7 @@ function itemOf(item: DraftItemOut | OrderOut["items"][number], supplierId: stri
     productKey: item.product_id,
     name: item.name,
     sku: item.sku,
+    country: item.country ?? "",
     quantity: item.quantity,
     price: number(item.price),
     supplierId: "supplier_id" in item ? item.supplier_id : supplierId,

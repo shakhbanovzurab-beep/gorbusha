@@ -72,6 +72,7 @@ async def read_store_goods(session: AsyncSession, ports: PortDirectory, org_id: 
                 quantity=line.quantity,
                 price=line.price,
                 delivered_at=line.delivered_at,
+                country=line.country,
             )
             for line in purchases
         ),

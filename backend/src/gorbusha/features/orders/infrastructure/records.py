@@ -74,7 +74,7 @@ class OrderDraft(ModelBase):
 
 
 class OrderDraftItem(ModelBase):
-    """One product of one supplier inside a draft."""
+    """One product of one supplier, from one country when it is named, inside a draft."""
 
     __tablename__ = "order_draft_items"
     __table_args__ = (
@@ -82,8 +82,14 @@ class OrderDraftItem(ModelBase):
         CheckConstraint("price >= 0", name="price_not_negative"),
         CheckConstraint("length(currency) = 3", name="currency_length"),
         CheckConstraint("length(supplier_name) BETWEEN 0 AND 120", name="supplier_name_length"),
+        CheckConstraint("length(country) <= 2", name="country_length"),
         UniqueConstraint(
-            "draft_id", "supplier_org_id", "product_id", name="uq_order_draft_items_line"
+            "draft_id",
+            "supplier_org_id",
+            "product_id",
+            "country",
+            name="uq_order_draft_items_line",
+            postgresql_nulls_not_distinct=True,
         ),
     )
 
@@ -93,6 +99,8 @@ class OrderDraftItem(ModelBase):
     supplier_org_id: Mapped[UUID] = mapped_column(Uuid)
     supplier_name: Mapped[str] = mapped_column(Text, server_default="")
     product_id: Mapped[UUID] = mapped_column(Uuid)
+    # Код страны, из которой заказан товар; пусто — поставщик её не назвал, NULL — не указана.
+    country: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
     sku: Mapped[str | None] = mapped_column(Text)
     quantity: Mapped[int] = mapped_column(Integer)
@@ -186,6 +194,7 @@ class OrderItem(ModelBase):
         CheckConstraint("quantity BETWEEN 1 AND 9999", name="quantity_range"),
         CheckConstraint("price >= 0", name="price_not_negative"),
         CheckConstraint("length(currency) = 3", name="currency_length"),
+        CheckConstraint("length(country) <= 2", name="country_length"),
         Index("ix_order_items_order", "order_id"),
         Index("ix_order_items_org_product", "org_id", "product_id"),
     )
@@ -195,6 +204,8 @@ class OrderItem(ModelBase):
     org_id: Mapped[UUID] = org_id()
     supplier_org_id: Mapped[UUID] = mapped_column(Uuid)
     product_id: Mapped[UUID] = mapped_column(Uuid)
+    # Код страны, из которой заказан товар; пусто — поставщик её не назвал, NULL — не указана.
+    country: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
     sku: Mapped[str | None] = mapped_column(Text)
     quantity: Mapped[int] = mapped_column(Integer)
@@ -234,7 +245,14 @@ class OrderReservation(ModelBase):
 
     __tablename__ = "order_reservations"
     __table_args__ = (
-        UniqueConstraint("order_id", "product_id", name="uq_order_reservations_order_product"),
+        CheckConstraint("length(country) <= 2", name="country_length"),
+        UniqueConstraint(
+            "order_id",
+            "product_id",
+            "country",
+            name="uq_order_reservations_order_product",
+            postgresql_nulls_not_distinct=True,
+        ),
         CheckConstraint("quantity BETWEEN 1 AND 9999", name="quantity_range"),
         CheckConstraint(f"state IN ({RESERVATION_STATES})", name="state_known"),
         Index(
@@ -250,6 +268,8 @@ class OrderReservation(ModelBase):
     org_id: Mapped[UUID] = org_id()
     supplier_org_id: Mapped[UUID] = mapped_column(Uuid)
     product_id: Mapped[UUID] = mapped_column(Uuid)
+    # Код страны, из которой заказан товар; пусто — поставщик её не назвал, NULL — не указана.
+    country: Mapped[str | None] = mapped_column(Text)
     quantity: Mapped[int] = mapped_column(Integer)
     state: Mapped[str] = mapped_column(Text, server_default="held")
     created_at: Mapped[datetime] = moment(default_now=True)

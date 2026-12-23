@@ -105,12 +105,15 @@ def _item_routes(router: APIRouter, drafts: Drafts, dependency: AccountDependenc
         body: DraftItemsIn,
         access: Annotated[OrderAccess, Depends(dependency)],
     ) -> DraftOut:
-        """Add market products; the same supplier and product merges."""
+        """Add market products; the same supplier, product and country merges."""
         return draft_out(
             await drafts.add_items(
                 access.account_id,
                 draft_id,
-                [AddLine(item.supplier_id, item.product_id, item.quantity) for item in body.items],
+                [
+                    AddLine(item.supplier_id, item.product_id, item.quantity, item.country)
+                    for item in body.items
+                ],
             )
         )
 

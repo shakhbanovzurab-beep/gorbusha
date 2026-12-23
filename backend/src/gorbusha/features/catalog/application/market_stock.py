@@ -13,12 +13,17 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
+from gorbusha.features.catalog.application.country_stock import (
+    country_quotes,
+    moved,
+    take_from_offers,
+)
 from gorbusha.features.catalog.application.listing_rebuild import (
     among,
     lock_catalogue,
     withdraw_listings,
 )
-from gorbusha.features.catalog.contracts.market import MarketQuote
+from gorbusha.features.catalog.contracts.market import CountryLines, CountryQuote, MarketQuote
 from gorbusha.features.catalog.infrastructure.market_records import MarketListing
 from gorbusha.features.catalog.infrastructure.records import ProductOffer
 from gorbusha.features.workspaces.contracts import ACCOUNT_READER, AccountFacts
@@ -47,47 +52,55 @@ class MarketStockService:
                 TenancyScope(org_id=supplier_org_id), read_only=True
             ) as own:
                 rows = await _listings(own, supplier_org_id, product_ids)
+                countries = await country_quotes(own, supplier_org_id, rows)
                 account = await reader.account(own, supplier_org_id)
         else:
             async with self._writing(supplier_org_id, session) as own:
                 rows = await _listings(own, supplier_org_id, product_ids, lock=True)
+                countries = await country_quotes(own, supplier_org_id, rows)
                 account = await reader.account(own, supplier_org_id)
-        return {row.product_id: _quote(row, account) for row in rows}
+        return {row.product_id: _quote(row, account, countries[row.product_id]) for row in rows}
 
     async def reserve(
         self,
         supplier_org_id: UUID,
         lines: Mapping[UUID, int],
         *,
+        countries: CountryLines | None = None,
         session: AsyncSession | None = None,
     ) -> None:
         """Hold the lines; one listing short of stock rolls the whole supplier back."""
+        named = countries or {}
         async with self._writing(supplier_org_id, session) as own:
             rows = {
                 row.product_id: row
                 for row in await _listings(own, supplier_org_id, lines, lock=True)
             }
+            quotes = await country_quotes(
+                own, supplier_org_id, [row for key, row in rows.items() if named.get(key)]
+            )
             for product_id, quantity in lines.items():
                 row = rows.get(product_id)
                 if row is None:
-                    raise AppError(
-                        "listing_not_found",
-                        HTTPStatus.CONFLICT,
-                        params={"product_id": str(product_id)},
-                    )
+                    raise _refused("listing_not_found", product_id)
                 if row.stock is not None and row.stock - row.reserved_stock < quantity:
-                    raise AppError(
-                        "stock_unavailable",
-                        HTTPStatus.CONFLICT,
-                        params={"product_id": str(product_id)},
-                    )
+                    raise _refused("stock_unavailable", product_id)
+                units = named.get(product_id, {})
+                for country, wanted in units.items():
+                    quote = quotes[product_id].get(country)
+                    if quote is None:
+                        raise _refused("listing_not_found", product_id)
+                    if quote.available is not None and quote.available < wanted:
+                        raise _refused("stock_unavailable", product_id)
                 row.reserved_stock += quantity
+                row.reserved_countries = moved(row.reserved_countries, units, 1)
 
     async def release(
         self,
         supplier_org_id: UUID,
         lines: Mapping[UUID, int],
         *,
+        countries: CountryLines | None = None,
         session: AsyncSession | None = None,
     ) -> None:
         """Give held stock back; an already released line adds nothing."""
@@ -95,6 +108,9 @@ class MarketStockService:
             rows = await _listings(own, supplier_org_id, lines, lock=True)
             for row in rows:
                 row.reserved_stock = max(0, row.reserved_stock - lines[row.product_id])
+                row.reserved_countries = moved(
+                    row.reserved_countries, (countries or {}).get(row.product_id, {}), -1
+                )
             await _withdraw_unoffered(own, supplier_org_id, rows)
 
     async def consume(
@@ -102,22 +118,28 @@ class MarketStockService:
         supplier_org_id: UUID,
         lines: Mapping[UUID, int],
         *,
+        countries: CountryLines | None = None,
         session: AsyncSession | None = None,
     ) -> None:
         """Deliver the held stock: the listing, its reservation and the offers go down together."""
         now = datetime.now(UTC)
+        named = countries or {}
         async with self._writing(supplier_org_id, session) as own:
             # Раньше строк: пересборка читает предложения и пишет их сумму в остаток листинга.
             await lock_catalogue(own, supplier_org_id)
             rows = await _listings(own, supplier_org_id, lines, lock=True)
+            gone = await take_from_offers(
+                own, supplier_org_id, lines, named, {row.best_offer_id for row in rows}
+            )
             for row in rows:
-                quantity = lines[row.product_id]
-                row.reserved_stock = max(0, row.reserved_stock - quantity)
+                row.reserved_stock = max(0, row.reserved_stock - lines[row.product_id])
+                row.reserved_countries = moved(
+                    row.reserved_countries, named.get(row.product_id, {}), -1
+                )
                 if row.stock is not None:
-                    row.stock = max(0, row.stock - quantity)
+                    row.stock = max(0, row.stock - gone[row.product_id])
                 # Отпечаток снимка видит доставку: витрина не держит старый остаток.
                 row.updated_at = now
-            await _take_from_offers(own, supplier_org_id, lines, rows)
             await _withdraw_unoffered(own, supplier_org_id, rows)
 
     @asynccontextmanager
@@ -155,31 +177,6 @@ async def _listings(
     return list(await session.scalars(statement))
 
 
-async def _take_from_offers(
-    session: AsyncSession,
-    supplier_org_id: UUID,
-    lines: Mapping[UUID, int],
-    listings: Sequence[MarketListing],
-) -> None:
-    """Take delivered units from the offers: the one on sale first, then the cheapest."""
-    best = {row.best_offer_id for row in listings}
-    left = dict(lines)
-    offers = await session.scalars(
-        select(ProductOffer)
-        .where(
-            ProductOffer.org_id == supplier_org_id,
-            among(ProductOffer.product_id, set(lines)),
-            ProductOffer.stock > 0,
-        )
-        .order_by(ProductOffer.product_id, ProductOffer.price, ProductOffer.id)
-        .with_for_update()
-    )
-    for offer in sorted(offers, key=lambda item: item.id not in best):
-        taken = min(left[offer.product_id], offer.stock or 0)
-        offer.stock = (offer.stock or 0) - taken
-        left[offer.product_id] -= taken
-
-
 async def _withdraw_unoffered(
     session: AsyncSession, supplier_org_id: UUID, listings: Sequence[MarketListing]
 ) -> None:
@@ -196,7 +193,13 @@ async def _withdraw_unoffered(
     await withdraw_listings(session, supplier_org_id, unoffered, datetime.now(UTC))
 
 
-def _quote(row: MarketListing, account: AccountFacts | None) -> MarketQuote:
+def _refused(code: str, product_id: UUID) -> AppError:
+    return AppError(code, HTTPStatus.CONFLICT, params={"product_id": str(product_id)})
+
+
+def _quote(
+    row: MarketListing, account: AccountFacts | None, countries: Mapping[str, CountryQuote]
+) -> MarketQuote:
     return MarketQuote(
         product_id=row.product_id,
         supplier_org_id=row.org_id,
@@ -210,4 +213,5 @@ def _quote(row: MarketListing, account: AccountFacts | None) -> MarketQuote:
         purchase_price=row.purchase_price,
         available=None if row.stock is None else max(0, row.stock - row.reserved_stock),
         currency=row.currency,
+        countries=countries,
     )

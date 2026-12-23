@@ -19,6 +19,8 @@ class DraftItemFacts:
     quantity: int
     price: Decimal
     currency: str
+    # Страна, из которой заказан товар; None — не названа, берётся цена карточки.
+    country: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,3 +65,5 @@ class AddLine:
     supplier_id: UUID
     product_id: UUID
     quantity: int
+    # Код ISO; пустая строка — предложения, у которых поставщик не назвал страну.
+    country: str | None = None

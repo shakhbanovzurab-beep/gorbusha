@@ -19,6 +19,8 @@ export interface AddOrderItemInput {
   productKey: string;
   name: string;
   sku: string | null;
+  /** Страна, у которой своя цена и остаток; без неё берётся лучшее предложение карточки. */
+  country?: string;
   price: number;
   quantity: number;
   supplierId: string;
@@ -76,6 +78,7 @@ export const useStoreDraftsStore = create<StoreDraftsState>((set, get) => ({
         supplier_id: item.supplierId,
         product_id: item.productId,
         quantity: item.quantity,
+        ...(item.country === undefined ? {} : { country: item.country }),
       })),
     );
     const mapped = draftOf(next);

@@ -65,5 +65,8 @@ loop if the deployment does not serve it; the tables render through `@tanstack/r
 ## Goods for on-demand sales (ADR 0125)
 
 `MARKET_SUPPLY` gives the inventory slice every rouble listing of an active supplier, keyed by the same good:
-brand, model, memory, colour and country. `MarketSupplyReader` reads the view `market_supply` again only when
-its fingerprint changes.
+brand, model, memory, colour and country. Each country of a listing is a row with its own price and stock.
+`MarketSupplyReader` reads the view `market_supply` again only when
+its fingerprint changes. `country_stock.py` quotes, holds and delivers the units of a named country for
+`MARKET_STOCK`; `market_listings.reserved_countries` keeps what orders hold by country, and the rest of
+`reserved_stock` belongs to the country of the best offer.

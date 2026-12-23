@@ -48,7 +48,7 @@ class Identity(Protocol):
 
 
 class Listing(Protocol):
-    """One supplier's product as the store can order it now."""
+    """One supplier's product from one country as the store can order it now."""
 
     @property
     def identity(self) -> Identity: ...
@@ -58,6 +58,8 @@ class Listing(Protocol):
     def supplier_name(self) -> str: ...
     @property
     def product_id(self) -> UUID: ...
+    @property
+    def place(self) -> str: ...
     @property
     def name(self) -> str: ...
     @property
@@ -155,6 +157,7 @@ def ranked[L: Listing](
                 item.price,
                 item.supplier_name.casefold(),
                 str(item.product_id),
+                item.place,
             ),
         )
     )

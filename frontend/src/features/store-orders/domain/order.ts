@@ -11,6 +11,8 @@ export interface StoreOrderItem {
   productKey?: string;
   name: string;
   sku: string | null;
+  /** Код страны, из которой заказан товар; пусто — не названа. */
+  country?: string;
   quantity: number;
   price: number;
   supplierId?: string;

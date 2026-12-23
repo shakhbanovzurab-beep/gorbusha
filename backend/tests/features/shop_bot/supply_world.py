@@ -156,6 +156,12 @@ async def supplier_update(
             await session.execute(
                 sa.update(ProductOffer).where(ProductOffer.org_id == supplier).values(stock=stock)
             )
+        if price is not None:
+            await session.execute(
+                sa.update(ProductOffer)
+                .where(ProductOffer.org_id == supplier)
+                .values(sale_price=price)
+            )
         values = {
             name: value
             for name, value in (

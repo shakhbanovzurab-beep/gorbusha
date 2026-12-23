@@ -22,6 +22,7 @@ export function orderOf(row: OrderOut): Order {
       id: item.id,
       name: item.name,
       sku: item.sku ?? "",
+      country: item.country ?? "",
       quantity: item.quantity,
       price: Number(item.price),
     })),

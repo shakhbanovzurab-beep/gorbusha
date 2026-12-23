@@ -11389,7 +11389,7 @@
           "orders"
         ],
         "summary": "Add Items",
-        "description": "Add market products; the same supplier and product merges.",
+        "description": "Add market products; the same supplier, product and country merges.",
         "operationId": "add_items_v1_drafts__draft_id__items_post",
         "parameters": [
           {
@@ -48807,6 +48807,19 @@
             "minimum": 1.0,
             "title": "Quantity",
             "default": 1
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([A-Z]{2})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "ISO code of the country to order from; an empty string means the offers without a country, null means the listing's own offer."
           }
         },
         "additionalProperties": false,
@@ -48866,6 +48879,17 @@
           "currency": {
             "type": "string",
             "title": "Currency"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
           }
         },
         "type": "object",
@@ -48878,7 +48902,8 @@
           "sku",
           "quantity",
           "price",
-          "currency"
+          "currency",
+          "country"
         ],
         "title": "DraftItemOut",
         "description": "One line of a draft."
@@ -59487,6 +59512,17 @@
           "currency": {
             "type": "string",
             "title": "Currency"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
           }
         },
         "type": "object",
@@ -59497,7 +59533,8 @@
           "sku",
           "quantity",
           "price",
-          "currency"
+          "currency",
+          "country"
         ],
         "title": "OrderItemOut",
         "description": "One snapshotted order line."
@@ -70352,6 +70389,10 @@
             "format": "uuid",
             "title": "Product Id"
           },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -70371,6 +70412,7 @@
           "supplier_id",
           "supplier_name",
           "product_id",
+          "country",
           "name",
           "price",
           "quantity"

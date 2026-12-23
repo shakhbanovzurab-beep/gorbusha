@@ -26,6 +26,7 @@ class OrderItemFacts:
     quantity: int
     price: Decimal
     currency: str
+    country: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

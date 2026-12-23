@@ -1,6 +1,6 @@
 """The store's editable multi-supplier draft (G2.2)."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
@@ -14,13 +14,14 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.catalog.contracts.market import MARKET_STOCK, MarketQuote
+from gorbusha.features.catalog.contracts.market import MARKET_STOCK
 from gorbusha.features.orders.application.draft_facts import (
     AddLine,
     DraftFacts,
     DraftItemFacts,
     DraftPatch,
 )
+from gorbusha.features.orders.application.draft_lines import draft_facts, line_quotes, put_lines
 from gorbusha.features.orders.domain.orders import (
     MAX_QUANTITY,
     DeliveryKind,
@@ -50,12 +51,12 @@ class Drafts:
                     .order_by(OrderDraft.created_at)
                 )
             )
-            return tuple([await self._facts(session, draft) for draft in drafts])
+            return tuple([await draft_facts(session, draft) for draft in drafts])
 
     async def get(self, org_id: UUID, draft_id: UUID) -> DraftFacts:
         """One draft of this store; another store's draft is not found."""
         async with self._transactions.begin(TenancyScope(org_id=org_id), read_only=True) as session:
-            return await self._facts(session, await self._draft(session, org_id, draft_id))
+            return await draft_facts(session, await self._draft(session, org_id, draft_id))
 
     async def create(self, org_id: UUID, user_id: UUID) -> DraftFacts:
         """The open draft, creating it once."""
@@ -75,7 +76,7 @@ class Drafts:
                 found = await session.scalar(opened)
             if found is None:
                 raise AppError("draft_in_progress", HTTPStatus.CONFLICT)
-            return await self._facts(session, found)
+            return await draft_facts(session, found)
 
     async def patch(self, org_id: UUID, draft_id: UUID, patch: DraftPatch) -> DraftFacts:
         """Change the draft's delivery, payment or comment."""
@@ -92,55 +93,19 @@ class Drafts:
             if patch.comment is not None:
                 draft.comment = patch.comment.strip()[:2000]
             draft.updated_at = datetime.now(UTC)
-            return await self._facts(session, draft)
+            return await draft_facts(session, draft)
 
     async def add_items(self, org_id: UUID, draft_id: UUID, lines: Sequence[AddLine]) -> DraftFacts:
-        """Add market products, merging the same supplier and product."""
+        """Add market products, merging the same supplier, product and country."""
         if not lines:
             raise AppError("draft_items_empty", HTTPStatus.UNPROCESSABLE_ENTITY)
-        quotes = await self._quotes(lines)
+        quotes = await line_quotes(self._ports.get(MARKET_STOCK), lines)
         async with self._transactions.begin(TenancyScope(org_id=org_id)) as session:
             draft = await self._draft(session, org_id, draft_id, lock=True)
-            existing = {
-                (item.supplier_org_id, item.product_id): item
-                for item in await session.scalars(
-                    select(OrderDraftItem).where(OrderDraftItem.draft_id == draft_id)
-                )
-            }
-            for line in lines:
-                quote = quotes.get((line.supplier_id, line.product_id))
-                if quote is None:
-                    raise AppError(
-                        "listing_not_found", HTTPStatus.NOT_FOUND,
-                        params={"product_id": str(line.product_id)},
-                    )  # fmt: skip
-                item = existing.get((line.supplier_id, line.product_id))
-                quantity = clamps_quantity(line.quantity)
-                if item is None:
-                    item = OrderDraftItem(
-                        id=new_id(),
-                        org_id=org_id,
-                        draft_id=draft_id,
-                        supplier_org_id=line.supplier_id,
-                        supplier_name=quote.supplier_name,
-                        product_id=line.product_id,
-                        name=quote.name,
-                        sku=quote.sku,
-                        quantity=quantity,
-                        price=quote.price,
-                        currency=quote.currency,
-                    )
-                    session.add(item)
-                    existing[(line.supplier_id, line.product_id)] = item
-                else:
-                    item.quantity = clamps_quantity(item.quantity + quantity)
-                    item.price = quote.price
-                    item.name = quote.name
-                    item.sku = quote.sku
-                    item.updated_at = datetime.now(UTC)
+            await put_lines(session, draft, lines, quotes)
             draft.updated_at = datetime.now(UTC)
             await session.flush()
-            return await self._facts(session, draft)
+            return await draft_facts(session, draft)
 
     async def set_quantity(
         self, org_id: UUID, draft_id: UUID, item_id: UUID, quantity: int
@@ -154,7 +119,7 @@ class Drafts:
             item.quantity = clamps_quantity(quantity)
             item.updated_at = datetime.now(UTC)
             draft.updated_at = datetime.now(UTC)
-            return await self._facts(session, draft)
+            return await draft_facts(session, draft)
 
     async def remove_item(self, org_id: UUID, draft_id: UUID, item_id: UUID) -> DraftFacts:
         """Remove one line."""
@@ -168,7 +133,7 @@ class Drafts:
             if removed is None:
                 raise AppError("draft_item_not_found", HTTPStatus.NOT_FOUND)
             draft.updated_at = datetime.now(UTC)
-            return await self._facts(session, draft)
+            return await draft_facts(session, draft)
 
     async def set_items_quantity(
         self,
@@ -187,7 +152,7 @@ class Drafts:
                 .values(quantity=clamps_quantity(quantity), updated_at=now)
             )
             draft.updated_at = now
-            return await self._facts(session, draft)
+            return await draft_facts(session, draft)
 
     async def adjust_items_quantity(
         self,
@@ -211,7 +176,7 @@ class Drafts:
                 )
             )
             draft.updated_at = now
-            return await self._facts(session, draft)
+            return await draft_facts(session, draft)
 
     async def remove_items(
         self, org_id: UUID, draft_id: UUID, item_ids: Sequence[UUID]
@@ -225,7 +190,7 @@ class Drafts:
                 )
             )
             draft.updated_at = datetime.now(UTC)
-            return await self._facts(session, draft)
+            return await draft_facts(session, draft)
 
     async def delete(self, org_id: UUID, draft_id: UUID) -> None:
         """Delete the open draft and its lines."""
@@ -240,17 +205,6 @@ class Drafts:
             if draft is not None and draft.org_id == org_id and draft.status == DraftStatus.OPEN:
                 await session.delete(draft)
 
-    async def _quotes(self, lines: Sequence[AddLine]) -> Mapping[tuple[UUID, UUID], MarketQuote]:
-        market = self._ports.get(MARKET_STOCK)
-        products: dict[UUID, set[UUID]] = {}
-        for line in lines:
-            products.setdefault(line.supplier_id, set()).add(line.product_id)
-        found: dict[tuple[UUID, UUID], MarketQuote] = {}
-        for supplier_id, product_ids in products.items():
-            for product_id, quote in (await market.quotes(supplier_id, tuple(product_ids))).items():
-                found[(supplier_id, product_id)] = quote
-        return found
-
     @staticmethod
     async def _draft(
         session: AsyncSession, org_id: UUID, draft_id: UUID, *, lock: bool = False
@@ -262,36 +216,3 @@ class Drafts:
         if draft is None:
             raise AppError("draft_not_found", HTTPStatus.NOT_FOUND)
         return draft
-
-    @staticmethod
-    async def _facts(session: AsyncSession, draft: OrderDraft) -> DraftFacts:
-        items = list(
-            await session.scalars(
-                select(OrderDraftItem)
-                .where(OrderDraftItem.draft_id == draft.id)
-                .order_by(OrderDraftItem.created_at, OrderDraftItem.id)
-            )
-        )
-        return DraftFacts(
-            id=draft.id,
-            status=draft.status,
-            delivery=draft.delivery,
-            payment=draft.payment,
-            comment=draft.comment,
-            items=tuple(
-                DraftItemFacts(
-                    id=item.id,
-                    supplier_id=item.supplier_org_id,
-                    supplier_name=item.supplier_name,
-                    product_id=item.product_id,
-                    name=item.name,
-                    sku=item.sku,
-                    quantity=item.quantity,
-                    price=item.price,
-                    currency=item.currency,
-                )
-                for item in items
-            ),
-            created_at=draft.created_at,
-            updated_at=draft.updated_at,
-        )

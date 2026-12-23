@@ -8,6 +8,8 @@ export interface OrderItem {
   id: string;
   name: string;
   sku: string;
+  /** Код страны, из которой магазин заказал товар; пусто — не названа. */
+  country: string;
   quantity: number;
   price: number;
 }

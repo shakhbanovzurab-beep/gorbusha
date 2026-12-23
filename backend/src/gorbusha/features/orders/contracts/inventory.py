@@ -1,8 +1,10 @@
 """What the store's inventory may read of its delivered orders (G11.1).
 
 The inventory slice never touches the orders tables: it asks this port for the lines of
-the store's delivered orders in the transaction it opened. A line carries the product id,
-the SKU, the name, the supplier, the quantity and the price the store paid. Goods on their
+the store's delivered orders in the transaction it opened. A line carries the id of the good,
+the SKU, the name, the supplier, the quantity and the price the store paid. The id is
+`catalog.contracts.supply.good_id`: a product ordered from two named countries is two goods.
+Goods on their
 way and goods still in a draft are read apart: they are not the store's yet (ADR 0125).
 """
 
@@ -28,6 +30,8 @@ class PurchaseLine:
     quantity: int
     price: Decimal
     delivered_at: datetime
+    # Код страны, которую назвал заказ; пусто — не названа.
+    country: str = ""
 
 
 @dataclass(frozen=True, slots=True)

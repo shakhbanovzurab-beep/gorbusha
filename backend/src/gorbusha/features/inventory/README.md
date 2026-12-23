@@ -132,7 +132,8 @@ With the account tool `on_demand` the assortment merges the store's goods with `
 - `GET /v1/store/supply/needs`: what buyers ordered and nobody has bought yet.
 
 `supply_accounts.py` keeps the store's own balance right when the tool is switched or a position removed;
-`supply_purchases.py` links ordered products to goods and settles removed orders.
+`supply_purchases.py` links ordered products to goods and settles removed orders. A bought
+product is known by `good_id`: one product ordered from two countries is two bought goods.
 
 ## Boundaries
 

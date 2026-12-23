@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { countryName } from "@/features/prices/domain/places";
 import { itemsLabel, money } from "@/features/store-portal/domain/format";
 
 import { itemSupplierId, itemSupplierName, type StoreOrder, type StoreOrderItem } from "../domain/order";
@@ -50,7 +51,10 @@ export function DraftGroups({ order, items, selected, onToggle, onQuantity, onRe
                   />
                   <div className="min-w-0 grow basis-[calc(100%-5.5rem)] sm:basis-0">
                     <p className="truncate font-medium text-sm">{item.name}</p>
-                    <p className="truncate text-muted-foreground text-xs">{item.sku ?? "без артикула"}</p>
+                    <p className="truncate text-muted-foreground text-xs">
+                      {item.country ? `${countryName(item.country)} · ` : ""}
+                      {item.sku ?? "без артикула"}
+                    </p>
                   </div>
                   {/* На телефоне имя и корзина — первая строка, количество и суммы — вторая. */}
                   <QuantityStepper
