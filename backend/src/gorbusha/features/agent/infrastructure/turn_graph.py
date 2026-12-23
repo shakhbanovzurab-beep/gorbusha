@@ -34,6 +34,8 @@ from gorbusha.features.agent.domain.pauses import PauseKind, PauseRef
 
 # Причина остановки модели, после которой ответ обрезан пределом токенов.
 LENGTH_FINISH: Final = "length"
+# Причина остановки, когда ответ оборвал фильтр провайдера: это отказ, а не ответ.
+REFUSED_FINISH: Final = "content_filter"
 # Технический предохранитель LangGraph, а не рабочий потолок: ход продолжается сегментами,
 # пока модель не ответит, не встанет на карточку или уточнение, или его не остановят.
 STEPS_LIMIT: Final = 1_000_000

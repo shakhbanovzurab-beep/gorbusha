@@ -13,6 +13,7 @@ conversation.
 """
 
 import asyncio
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Final, Protocol
 from uuid import UUID
@@ -37,7 +38,6 @@ from gorbusha.features.agent.domain.runs import SEGMENT_TASK_DEADLINE
 from gorbusha.features.agent.domain.stream import EventData, EventKind, StreamEvent, StreamLedger
 from gorbusha.features.agent.domain.threads import TurnKind
 from gorbusha.features.agent.infrastructure.policy import PROMPT_VERSION
-from gorbusha.features.agent.infrastructure.run_log import RunLog
 
 
 class DeterminismTerms(BaseModel):
@@ -113,6 +113,14 @@ class Emitter(Protocol):
         ...
 
 
+class EventLog(Protocol):
+    """Where a text turn's numbered events are kept for its readers."""
+
+    async def append(self, run_id: UUID, events: Sequence[StreamEvent]) -> None:
+        """Add events in their order."""
+        ...
+
+
 class RunEmitter:
     """The worker's side of a run's stream: the next numbers after `run.started`.
 
@@ -120,7 +128,7 @@ class RunEmitter:
     order, since the log takes each number only after the one before.
     """
 
-    def __init__(self, run_log: RunLog, run_id: UUID, after: int = 1) -> None:
+    def __init__(self, run_log: EventLog, run_id: UUID, after: int = 1) -> None:
         self._log = run_log
         self._run_id = run_id
         # Номер последнего события журнала: `run.started` для нового хода, больше — для решения.

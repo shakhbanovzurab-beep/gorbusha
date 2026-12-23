@@ -5,9 +5,9 @@ follows the run's log from the number the client saw; a log gone (an hour after 
 write, ten minutes after the run's end) is 410
 `run_events_gone`, and the client reloads the thread. When a run's log stays silent for 45 s,
 its record is read: a run that ended there — its worker committed the end but could not write
-it to the log — ends the stream with the event its record holds, so no client waits for an
-end that already happened. "Stop" is a request the run's worker reads within half a second;
-asking again, or after the end, changes nothing.
+it to the log — ends the stream with the answer and the end its record holds, so no client waits
+for an end that already happened or keeps half an answer. "Stop" is a request the run's worker
+reads within half a second; asking again, or after the end, changes nothing.
 """
 
 from collections.abc import AsyncGenerator
@@ -22,9 +22,9 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.features.agent.domain.clarifications import ClarificationStatus
-from gorbusha.features.agent.domain.endings import paused, recorded
+from gorbusha.features.agent.domain.endings import Ending, paused, recorded
 from gorbusha.features.agent.domain.runs import STREAM_STALL, RunStatus
-from gorbusha.features.agent.domain.stream import StreamEvent
+from gorbusha.features.agent.domain.stream import EventKind, StreamEvent
 from gorbusha.features.agent.domain.threads import MessageRole
 from gorbusha.features.agent.infrastructure.clarification_records import AgentClarificationRecord
 from gorbusha.features.agent.infrastructure.log_tail import LogTail, Silence
@@ -32,7 +32,7 @@ from gorbusha.features.agent.infrastructure.run_log import RunLog
 from gorbusha.features.agent.infrastructure.run_metrics import RunMetrics
 from gorbusha.features.agent.infrastructure.run_records import AgentActionRecord, AgentRunRecord
 from gorbusha.features.agent.infrastructure.thread_lease import ThreadLeases
-from gorbusha.features.agent.infrastructure.thread_records import AgentMessageRecord
+from gorbusha.features.agent.infrastructure.thread_records import SPOKEN, AgentMessageRecord
 from gorbusha.features.identity.contracts import Principal
 
 RUN = AgentRunRecord
@@ -111,21 +111,32 @@ class RunStreams:
         except REDIS_FAILURES as error:
             raise unavailable() from error
 
-    async def _ended(self, principal: Principal, run_id: UUID, seq: int) -> StreamEvent | None:
+    async def _ended(self, principal: Principal, run_id: UUID, seq: int) -> tuple[StreamEvent, ...]:
+        """The run's last events by its record: the whole answer, which the silent log may have
+        lost a part of, and the end; nothing while the run goes on."""
         run = await self.owned(principal, run_id)
         if run.status is RunStatus.PAUSED:
-            action_id = await self._awaited(principal, run)
-            if action_id is not None:
-                return StreamEvent(seq + 1, *paused(action_id).terminal(None))
-            clarification_id = await self._awaiting_clarification(principal, run)
-            if clarification_id is None:
-                return None
-            return StreamEvent(seq + 1, *paused(clarification_id=clarification_id).terminal(None))
+            pause = await self._pause(principal, run)
+            return () if pause is None else (StreamEvent(seq + 1, *pause.terminal(None)),)
         ending = recorded(run.status, run.code)
         if ending is None:
-            return None
-        kind, data = ending.terminal(await self._answer_id(principal, run))
-        return StreamEvent(seq + 1, kind, data)
+            return ()
+        answer = await self._answer(principal, run)
+        if answer is None:
+            return (StreamEvent(seq + 1, *ending.terminal(None)),)
+        answer_id, text = answer
+        return (
+            StreamEvent(seq + 1, EventKind.TEXT_REPLACE, {"text": text}),
+            StreamEvent(seq + 2, *ending.terminal(answer_id)),
+        )
+
+    async def _pause(self, principal: Principal, run: RunRecord) -> Ending | None:
+        """What a paused run waits for: its action, else its question."""
+        action_id = await self._awaited(principal, run)
+        if action_id is not None:
+            return paused(action_id)
+        clarification_id = await self._awaiting_clarification(principal, run)
+        return None if clarification_id is None else paused(clarification_id=clarification_id)
 
     async def _awaited(self, principal: Principal, run: RunRecord) -> UUID | None:
         """The action a paused run waits for."""
@@ -150,14 +161,19 @@ class RunStreams:
                 .limit(1)
             )
 
-    async def _answer_id(self, principal: Principal, run: RunRecord) -> UUID | None:
+    async def _answer(self, principal: Principal, run: RunRecord) -> tuple[UUID, str] | None:
+        """The answer the run kept: its id and its text."""
         message = AgentMessageRecord
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
-            return await session.scalar(
-                select(message.id).where(
-                    message.thread_id == run.thread_id,
-                    message.run_id == run.run_id,
-                    message.role == MessageRole.ASSISTANT.value,
-                    message.created_at >= run.started_at,
+            row = (
+                await session.execute(
+                    select(message.id, message.text).where(
+                        message.thread_id == run.thread_id,
+                        message.run_id == run.run_id,
+                        message.role == MessageRole.ASSISTANT.value,
+                        SPOKEN,
+                        message.created_at >= run.started_at,
+                    )
                 )
-            )
+            ).first()
+        return None if row is None else (row.id, row.text)

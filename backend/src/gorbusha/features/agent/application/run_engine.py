@@ -75,6 +75,7 @@ from gorbusha.features.agent.domain.endings import (
 )
 from gorbusha.features.agent.domain.pauses import PauseKind, PauseRef
 from gorbusha.features.agent.domain.runs import SEGMENT_HARD, RunFailure
+from gorbusha.features.agent.infrastructure.steady_log import SteadyLog
 from gorbusha.features.agent.infrastructure.turn_graph import TurnAnswer, resume_turn, run_turn
 
 log = structlog.stdlib.get_logger(__name__)
@@ -184,7 +185,7 @@ class RunEngine:
             message = "ход Leo идёт от имени человека"
             raise ValueError(message)
         run = ActiveRun(payload.run_id, payload.thread_id, user_id)
-        emitter = RunEmitter(self._parts.run_log, payload.run_id, attempt.after)
+        emitter = RunEmitter(SteadyLog(self._parts.run_log), payload.run_id, attempt.after)
         now = self._clock()
         determinism = (
             {} if payload.determinism is None else payload.determinism.model_dump(mode="json")

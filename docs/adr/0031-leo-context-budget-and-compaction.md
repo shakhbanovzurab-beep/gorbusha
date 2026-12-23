@@ -1,6 +1,8 @@
 # ADR 0031 — Budgeted, cache-stable context with result digests and background compaction
 
 - **Status:** accepted by the owner on 2026-10-08.
+- **Amended by:** [ADR 0122](0122-leo-s-turn-survives-a-broken-answer-and-a-long-talk.md): the thread summary's
+  cap is 2 000 tokens, the last exchange is never folded, decided cards are part of the summary.
 - **Packages:** S09 (`agent`, `memory`).
 - **Context documents:** [Leo architecture](../design/leo/ARCHITECTURE.md) §7.3, §7.4, §12; [Leo audit](../design/leo/AUDIT.md) T1, T2, C6, A4, A5; ARCHITECTURE.md nfr-7.
 

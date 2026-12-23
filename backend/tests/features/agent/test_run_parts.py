@@ -80,9 +80,9 @@ async def test_a_silent_follower_asks_and_may_end_with_what_it_is_told(valkey: R
     await log.append(run, (delta(1),))
     asked: list[int] = []
 
-    async def told(seq: int) -> StreamEvent | None:
+    async def told(seq: int) -> tuple[StreamEvent, ...]:
         asked.append(seq)
-        return end(seq + 1) if len(asked) > 1 else None
+        return (delta(seq + 1), end(seq + 2)) if len(asked) > 1 else ()
 
     silence = Silence(timedelta(milliseconds=200), told)
     try:
@@ -90,7 +90,7 @@ async def test_a_silent_follower_asks_and_may_end_with_what_it_is_told(valkey: R
     finally:
         await tail.close()
 
-    assert (got, asked) == ([1, 2], [1, 1])
+    assert (got, asked) == ([1, 2, 3], [1, 1])
 
 
 async def test_the_fleet_admits_two_runs_a_person_and_48_a_worker(valkey: Redis) -> None:

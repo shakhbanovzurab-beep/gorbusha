@@ -50,6 +50,9 @@ class AnswerBuffer:
         self._pending: list[str] = []
         self._started = started
         self._round_start = 0
+        self._seam = ROUND_BREAK
+        # Пришёл ли в этом раунде хоть один кусок: оборванный ответ спрашивают заново.
+        self.heard = False
         self.flushed_at = started
 
     def restore(self, text: str) -> None:
@@ -57,10 +60,11 @@ class AnswerBuffer:
         self.parts = [text] if text else []
         self._round_start = len(self.parts)
 
-    def begin_round(self) -> None:
-        """Start a model call: its facts are its own, its text follows the earlier text."""
+    def begin_round(self, seam: str = ROUND_BREAK) -> None:
+        """Start a model call: its facts are its own, its text follows the earlier text after
+        a blank line, or at once when it carries a cut answer on (`seam` empty)."""
         self.finish_reason, self.usage, self.tool_calls = None, None, ()
-        self.upstream = None
+        self.upstream, self.heard, self._seam = None, False, seam
         self._round_start = len(self.parts)
 
     @property
@@ -80,7 +84,7 @@ class AnswerBuffer:
     @property
     def round_text(self) -> str:
         """The text written since the current round began, without the round break."""
-        return "".join(self.parts[self._round_start :]).removeprefix(ROUND_BREAK)
+        return "".join(self.parts[self._round_start :]).removeprefix(self._seam)
 
     @property
     def pending(self) -> bool:
@@ -89,12 +93,13 @@ class AnswerBuffer:
 
     def take(self, delta: ChatDelta, now: float) -> None:
         """Keep one piece of the stream."""
+        self.heard = True
         if delta.text:
             if self.first_token_ms is None:
                 self.first_token_ms = int((now - self._started) * 1000)
             text = delta.text
-            if len(self.parts) == self._round_start and self.parts:
-                text = ROUND_BREAK + text.lstrip("\n")
+            if self._seam and len(self.parts) == self._round_start and self.parts:
+                text = self._seam + text.lstrip("\n")
             self.parts.append(text)
             self._pending.append(text)
         self.finish_reason = delta.finish_reason or self.finish_reason

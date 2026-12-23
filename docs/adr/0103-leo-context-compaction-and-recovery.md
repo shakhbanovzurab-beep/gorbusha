@@ -3,6 +3,8 @@
 - **Status:** accepted and implemented on 2026-12-19 by the owner's request: a long multi-step
   turn must not stop with `model_context_exceeded` while it can continue inside the configured
   context budget.
+- **Amended by:** [ADR 0122](0122-leo-s-turn-survives-a-broken-answer-and-a-long-talk.md): a round whose
+  answer broke is asked again too.
 - **Context documents:** [Leo architecture](../design/leo/ARCHITECTURE.md) §5.1–§5.3, §7.3,
   §7.4, §8.3, §11.1; [ADR 0031](0031-leo-context-budget-and-compaction.md),
   [ADR 0101](0101-leo-long-turns-and-segmented-progress.md),

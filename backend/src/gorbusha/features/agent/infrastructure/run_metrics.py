@@ -8,7 +8,9 @@ The person's wait for the first word is `gorbusha_agent_ttft_seconds{tier}`, the
 pickup of a sent turn `gorbusha_agent_queue_pickup_seconds`, the context's size by segment
 `gorbusha_agent_context_tokens{segment}`, how many times a turn asked the model
 `gorbusha_agent_turn_rounds`, the turns that had to load a toolset first
-`gorbusha_agent_toolset_loads_total{toolset}`, a turn's cost
+`gorbusha_agent_toolset_loads_total{toolset}`, the answers mended before the person had to ask
+again `gorbusha_agent_mended_answers_total{reason}` (`empty`: no words to read, asked again;
+`length`: cut by the token limit, carried on), a turn's cost
 `gorbusha_agent_turn_cost_usd{tier}`. An agent worker holds `gorbusha_agent_active_runs`; the
 API counts a stream's resumes by their outcome, and an agent worker
 `gorbusha_agent_run_resumes_total{outcome}` — a paused run taken back for its epilogue after its
@@ -16,7 +18,7 @@ card, or found without its frame, or already closed.
 """
 
 from collections.abc import Sequence
-from typing import Final
+from typing import Final, Literal
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
@@ -38,7 +40,7 @@ PLATFORM_FAILURES: Final = ("failed", "process_lost", "turn_deadline")
 
 
 class WorkMetrics:
-    """What a finished turn took: its rounds, and the toolsets it lacked."""
+    """What a turn took: its rounds, the toolsets it lacked, the answers it had to mend."""
 
     def __init__(self, registry: CollectorRegistry) -> None:
         self._rounds = Histogram(
@@ -53,6 +55,16 @@ class WorkMetrics:
             ("toolset",),
             registry=registry,
         )
+        self._mended = Counter(
+            "gorbusha_agent_mended_answers",
+            "Ответы модели, которые ход исправил сам: пустой спрошен заново, обрезанный дописан",
+            ("reason",),
+            registry=registry,
+        )
+
+    def mended(self, reason: Literal["empty", "length"]) -> None:
+        """The model was asked once more for an answer the person could not have used."""
+        self._mended.labels(reason=reason).inc()
 
     def worked(self, rounds: int, loaded: Sequence[str]) -> None:
         """How many rounds a finished turn took and the toolsets it had to load."""

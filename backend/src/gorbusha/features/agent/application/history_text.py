@@ -28,12 +28,17 @@ def said(
     boundary comes from `boundary_of`: in a thread's history it stays the same while the text
     does, so the provider's prefix cache keeps every earlier message."""
     if role == MessageRole.SERVER.value:
-        note = (digest or {}).get("text")
-        return note if isinstance(note, str) else ""
+        return server_note(digest)
     if role == MessageRole.USER.value:
         attached = attachments_block(digest, boundary_of)
         return text if attached is None else f"{text}\n\n{attached}"
     return with_sources(text, sources)
+
+
+def server_note(digest: dict[str, Any] | None) -> str:
+    """What the server wrote into the thread, in its registered words: a card's decision."""
+    note = (digest or {}).get("text")
+    return note if isinstance(note, str) else ""
 
 
 def with_sources(text: str, sources: list[dict[str, Any]]) -> str:

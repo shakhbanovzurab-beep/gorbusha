@@ -238,6 +238,7 @@ class Utility:
     """The utility model: answers each call with the next of its answers."""
 
     answers: list[str] = field(default_factory=list)
+    finish: str = "stop"
     requests: list[ChatRequest] = field(default_factory=list)
 
     async def chat(
@@ -246,7 +247,7 @@ class Utility:
         """The next answer."""
         del context
         self.requests.append(request)
-        return ChatResult(self.answers.pop(0), (), "stop", route.primary, Usage())
+        return ChatResult(self.answers.pop(0), (), self.finish, route.primary, Usage())
 
 
 ADMIN_SESSION: Final = "admin-session"

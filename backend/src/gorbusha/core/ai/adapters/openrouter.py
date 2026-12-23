@@ -159,7 +159,7 @@ class OpenRouter:
                     text = (await response.aread()).decode(errors="replace")
                     raise failed(Provider.OPENROUTER, response.status_code, text)
                 async for line in response.aiter_lines():
-                    chunk = stream_chunk(line)
+                    chunk = stream_chunk(line, started=emitted)
                     if chunk is not None:
                         emitted = True
                         yield self._delta(chunk, model, calls)

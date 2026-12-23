@@ -262,8 +262,9 @@ def image_of(message: Json) -> tuple[bytes, str]:
     return data, match.group(1).lower()
 
 
-def stream_chunk(line: str) -> Json | None:
-    """The JSON of one SSE line; None for comments, blank lines and the end marker."""
+def stream_chunk(line: str, *, started: bool = False) -> Json | None:
+    """The JSON of one SSE line; None for comments, blank lines and the end marker. An error
+    that ends a stream `started` with pieces is never marked as one to send again."""
     if not line.startswith("data:"):
         return None
     data = line[5:].strip()
@@ -276,6 +277,14 @@ def stream_chunk(line: str) -> Json | None:
     if not isinstance(chunk, dict):
         raise AiCallError(AiFailure.PROVIDER_ERROR)
     if "error" in chunk:
-        # Поток уже начат с кодом 200; причина стоит в самом куске.
-        raise failed(Provider.OPENROUTER, 200, data)
+        # Ответ начат с кодом 200, а настоящий статус отказа стоит в самом куске.
+        broken = failed(Provider.OPENROUTER, _status_of(chunk["error"]), data)
+        broken.retryable = broken.retryable and not started
+        raise broken
     return chunk
+
+
+def _status_of(error: object) -> int:
+    """The HTTP status an error inside a started answer names; 200 when it names none."""
+    code = error.get("code") if isinstance(error, dict) else None
+    return code if isinstance(code, int) and 400 <= code < 600 else 200

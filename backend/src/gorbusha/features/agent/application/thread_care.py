@@ -3,22 +3,19 @@
 The title: after the first answer, while the person has not renamed the thread, a few words in
 the language of the person's first message replace the question's first line. Leo's own model
 writes it without reasoning, the utility model when that gives none (`title_models.py`). The
-summary, by the utility model: when the messages not yet folded pass 70 % of the recent
-segment's cap, the oldest of them — all but the newest 2 500 tokens — are folded into the
-summary, which always opens with the thread's first question, so a long thread never loses what
-it was about. The model reads the conversation between markers, as text to summarise and never
-as instructions. Each write is conditional on what it read: a rename or another compaction
-meanwhile wins, and a repeat changes nothing. A failed model leaves the thread as it was, logged.
+summary, by the utility model: the messages `folding.py` picks go into it in portions, each
+building on the summary before; it always opens with the thread's first question, so a long
+thread never loses what it was about. The model reads the conversation between markers, as text
+to summarise and never as instructions. Each write is conditional on what it read: a rename or
+another compaction meanwhile wins, and a repeat changes nothing. A model that failed, refused or
+wrote nothing or half leaves the thread as it was, logged: the messages wait for the next turn.
 """
 
 import secrets
-from collections.abc import Sequence
-from dataclasses import dataclass
-from typing import Final, Protocol
-from uuid import UUID
+from typing import Any, Final, Protocol, cast
 
 import structlog
-from sqlalchemy import or_, select, update
+from sqlalchemy import CursorResult, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.agent_tools.provenance import Provenance
@@ -29,35 +26,39 @@ from gorbusha.core.ai.results import ChatResult
 from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.agent.application.after_turn import QUESTION_TITLE, ThreadTask
+from gorbusha.features.agent.application.thread_lines import opening, unfolded
 from gorbusha.features.agent.application.title_models import ModelCall, TitleModels
-from gorbusha.features.agent.domain.budgets import SEGMENT_CAPS, Segment, needs_compaction
+from gorbusha.features.agent.domain.budgets import SEGMENT_CAPS, Segment
 from gorbusha.features.agent.domain.context import clip
+from gorbusha.features.agent.domain.folding import (
+    PORTION_TOKENS,
+    SPEAKERS,
+    portion,
+    to_fold,
+)
 from gorbusha.features.agent.domain.operator import payer_of
 from gorbusha.features.agent.domain.threads import (
-    AnswerStatus,
-    MessageRole,
     ThreadRuleError,
     clean_title,
 )
 from gorbusha.features.agent.domain.wrapper import BOUNDARY_BYTES, Label, boundary, wrap
 from gorbusha.features.agent.infrastructure.prompts import FIRST_QUESTION, SUMMARY_TASK, TITLE_TASK
 from gorbusha.features.agent.infrastructure.thread_records import (
-    SPOKEN,
-    AgentMessageRecord,
     AgentThreadRecord,
 )
+from gorbusha.features.agent.infrastructure.turn_graph import LENGTH_FINISH, REFUSED_FINISH
 from gorbusha.features.identity.contracts import CONSENT_READER
 
-MESSAGE = AgentMessageRecord
 THREAD = AgentThreadRecord
-KEEP_TOKENS: Final = 2_500
 FIRST_TOKENS: Final = 300
-FOLD_TOKENS: Final = 12_000
+TITLE_LINE_TOKENS: Final = 3_000
 # Само название — до десятка токенов; потолок оставляет место модели, которая не умеет не
 # рассуждать: Gemini 3.8 Flash изредка тратит на это около 300 (замер 2026-12-22).
 TITLE_TOKENS: Final = 512
-SUMMARY_TOKENS: Final = 900
-SPEAKERS: Final = {MessageRole.USER.value: "Person", MessageRole.ASSISTANT.value: "Leo"}
+# 250 слов — до тысячи токенов в любом из языков; остальное — рассуждению служебной модели:
+# Gemini 3.8 Flash тратит на него около 900, и при 1 000 от сводки оставалось 34–60 слов, при
+# 1 500 обрывалась одна из трёх (замер 2026-12-23).
+SUMMARY_TOKENS: Final = 4_000
 # Кавычки и точки, которыми модель любит обрамлять заголовок.
 TITLE_TRIM: Final = "\"'«»“”„.!"
 TITLE_META: Final = ("person ", "user ", "leo ", "assistant ", "conversation ", "the conversation ")
@@ -83,16 +84,6 @@ class ChatModel(Protocol):
     ) -> ChatResult:
         """The model's whole answer."""
         ...
-
-
-@dataclass(frozen=True, slots=True)
-class Line:
-    """A message of the conversation as the summary reads it."""
-
-    message_id: UUID
-    role: str
-    text: str
-    tokens: int
 
 
 class ThreadCare:
@@ -121,7 +112,7 @@ class ThreadCare:
         if len(first) < 2:
             return
         transcript = "\n\n".join(
-            f"{SPEAKERS[line.role]}: {clip(line.text, FOLD_TOKENS // 4)}" for line in first
+            f"{SPEAKERS[line.role]}: {clip(line.text, TITLE_LINE_TOKENS)}" for line in first
         )
         title = await self._named(task, transcript, consent=consent)
         if title is None:
@@ -146,7 +137,7 @@ class ThreadCare:
             )
             if result is None:
                 continue
-            title = None if result.finish_reason == "length" else model_title(result.text)
+            title = None if result.finish_reason == LENGTH_FINISH else model_title(result.text)
             if title is not None:
                 return title
             log.warning(
@@ -158,41 +149,54 @@ class ThreadCare:
         return None
 
     async def compact(self, task: ThreadTask) -> None:
-        """Fold the oldest unfolded messages into the thread's summary."""
+        """Fold the oldest unfolded messages into the thread's summary, portion by portion."""
+        while await self._fold(task):
+            continue
+
+    async def _fold(self, task: ThreadTask) -> bool:
+        """Fold one portion; whether there is another."""
         async with self._transactions.begin(task.scope(), read_only=True) as session:
             thread = await session.get(THREAD, task.thread_id)
             if thread is None:
-                return
-            lines = await unfolded(session, thread)
+                return False
+            old = to_fold(await unfolded(session, thread))
             question = (await opening(session, thread))[:1]
             consent = await self._consent(session, task)
             summary, upto = thread.summary, thread.summary_upto
-        fold = to_fold(lines)
-        if not fold or not question or self._route is None:
-            return
+        if not old or not question or self._route is None:
+            return False
+        read = portion(old)
         token = boundary(secrets.token_bytes(BOUNDARY_BYTES))
-        earlier = f"{summary}\n\n" if summary else ""
-        transcript = earlier + "\n\n".join(f"{SPEAKERS[line.role]}: {line.text}" for line in fold)
-        wrapped = wrap(clip(transcript, FOLD_TOKENS), Label.of(Provenance.MEMORY), token)
+        transcript = "\n\n".join([*([summary] if summary else []), *(line.told for line in read)])
+        room = PORTION_TOKENS + SEGMENT_CAPS[Segment.SUMMARY]
+        wrapped = wrap(clip(transcript, room), Label.of(Provenance.MEMORY), token)
         result = await self._ask(
-            (task, f"compaction:{task.thread_id}:{fold[-1].message_id}"),
+            (task, f"compaction:{task.thread_id}:{read[-1].message_id}"),
             (SUMMARY_TASK, wrapped),
             (SUMMARY_TOKENS, consent),
             ModelCall(self._route),
         )
         if result is None:
-            return
+            return False
+        if not result.text.strip() or result.finish_reason in {REFUSED_FINISH, LENGTH_FINISH}:
+            log.warning(
+                "Модель не дала целой сводки треда Leo: прежняя остаётся",
+                thread_id=str(task.thread_id),
+                finish_reason=result.finish_reason,
+            )
+            return False
         head = FIRST_QUESTION.format(question=clip(question[0].text, FIRST_TOKENS))
         folded = clip(f"{head}\n\n{result.text.strip()}", SEGMENT_CAPS[Segment.SUMMARY])
         async with self._transactions.begin(task.scope()) as session:
             unchanged = (
                 THREAD.summary_upto.is_(None) if upto is None else THREAD.summary_upto == upto
             )
-            await session.execute(
+            written = await session.execute(
                 update(THREAD)
                 .where(THREAD.id == task.thread_id, unchanged)
-                .values(summary=folded, summary_upto=fold[-1].message_id)
+                .values(summary=folded, summary_upto=read[-1].message_id)
             )
+        return len(read) < len(old) and cast("CursorResult[Any]", written).rowcount == 1
 
     async def _consent(self, session: AsyncSession, task: ThreadTask) -> bool:
         if task.user_id is None:
@@ -239,61 +243,3 @@ class ThreadCare:
         except AiCallError as error:
             log.warning("Модель не помогла треду Leo", purpose=purpose, failure=error.failure.value)
             return None
-
-
-async def opening(session: AsyncSession, thread: AgentThreadRecord) -> list[Line]:
-    """The thread's first question and its first answer."""
-    rows = (
-        await session.execute(
-            select(MESSAGE.id, MESSAGE.role, MESSAGE.text, MESSAGE.tokens)
-            .where(
-                MESSAGE.thread_id == thread.id,
-                MESSAGE.created_at >= thread.created_at,
-                MESSAGE.role.in_(tuple(SPEAKERS)),
-                SPOKEN,
-            )
-            .order_by(MESSAGE.created_at, MESSAGE.id)
-            .limit(2)
-        )
-    ).all()
-    return [Line(*row) for row in rows]
-
-
-async def unfolded(session: AsyncSession, thread: AgentThreadRecord) -> list[Line]:
-    """The messages the summary has not folded, oldest first, without failed answers."""
-    since = thread.created_at
-    if thread.summary_upto is not None:
-        folded = await session.scalar(
-            select(MESSAGE.created_at).where(
-                MESSAGE.id == thread.summary_upto, MESSAGE.thread_id == thread.id
-            )
-        )
-        since = folded or since
-    conditions = [
-        MESSAGE.thread_id == thread.id,
-        MESSAGE.created_at >= since,
-        MESSAGE.role.in_(tuple(SPEAKERS)),
-        or_(MESSAGE.status.is_(None), MESSAGE.status != AnswerStatus.FAILED.value),
-        SPOKEN,
-    ]
-    if thread.summary_upto is not None:
-        conditions.append(MESSAGE.id != thread.summary_upto)
-    rows = (
-        await session.execute(
-            select(MESSAGE.id, MESSAGE.role, MESSAGE.text, MESSAGE.tokens)
-            .where(*conditions)
-            .order_by(MESSAGE.created_at, MESSAGE.id)
-        )
-    ).all()
-    return [Line(*row) for row in rows]
-
-
-def to_fold(lines: Sequence[Line]) -> list[Line]:
-    """The oldest lines past the newest 2 500 tokens, when the whole passes 70 % of the cap."""
-    if not needs_compaction(sum(line.tokens for line in lines)):
-        return []
-    kept, total = len(lines), 0
-    while kept > 0 and total + lines[kept - 1].tokens <= KEEP_TOKENS:
-        kept -= 1
-        total += lines[kept].tokens
-    return list(lines[:kept])

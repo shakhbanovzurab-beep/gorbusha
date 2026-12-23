@@ -44,7 +44,9 @@ SEGMENT_CAPS: Final[dict[Segment, int]] = {
     Segment.TOOLS: 4_500,
     Segment.SKILL: 1_500,
     Segment.PROFILE: 3_200,
-    Segment.SUMMARY: 1_000,
+    # Первый вопрос и 250 слов сводки целиком в любом из языков: обрезанная сводка теряла
+    # конец — то, что не закончено (LEO-engine, этап 5).
+    Segment.SUMMARY: 2_000,
     Segment.RECENT: 5_000,
     Segment.VOLATILE: 2_500,
     Segment.QUESTION: 4_000,

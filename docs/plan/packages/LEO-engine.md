@@ -266,3 +266,63 @@ and Leo share.
 **Not measured.** Whether keeping the reasoning between tool rounds helps: it concerns only the turns where
 the person asks Leo to think longer, and the comparison waits for the budget. The
 decision policies stay off: they have no reference set, which ADR 0069 asks for first.
+
+## Stage 5 — recovery, memory, context (2026-12-23)
+
+Decisions: [ADR 0122](../../adr/0122-leo-s-turn-survives-a-broken-answer-and-a-long-talk.md).
+
+Every failure was first injected into the code as it stood, then again after the change. The model is a
+double unless the row says live.
+
+| Failure | Before | After |
+|---|---|---|
+| The stream breaks in a sentence or in a tool call | `run.failed`, `model_error` | asked again, the half withdrawn, answered |
+| The provider's filter cuts the reply | the half recorded as the answer | `model_refused`, the text withdrawn, one call |
+| A tool call written as text | recorded as the answer | asked again; `model_empty` if it repeats |
+| The answer reaches the token limit | cut, the person writes "continue" | goes on in the same message |
+| Valkey away for 1 s in the middle of an answer | the run failed, the stream silent | answered, no event lost or doubled |
+| Valkey away past the end of the answer | the same | the end on its return, or the whole answer from the database |
+| A tool fails, live, 12 trials (stage 4) | a full answer by another route in 2 | in 8; the other 4 say what could not be read |
+| A worker dies in a round | continued from its checkpoint | the same; its tests stay green |
+
+| Memory of a long conversation | Before | After |
+|---|---|---|
+| The summary itself, live on production's utility model, 3 trials | 34, 51 and 60 words, all cut; 5–7 of 9 facts lost | 190–200 words, 0 of 9 facts lost ¹ |
+| An empty, refused or cut summary | replaced the old one | the old one stays |
+| Approved and rejected cards | not in the summary | in it |
+| Much to fold at once | what was past 12 000 tokens was skipped | folded in portions |
+| A long last answer | folded, "sort them" had nothing to sort | stays |
+
+¹ At a limit of 1 500 tokens, where one of the three was cut at the limit. The limit is
+now 4 000 and a cut summary is not taken; that last step is checked with the double, not live.
+
+**Recall.** 40 invented facts of a store, 16 questions, the production embedding model, live:
+
+| Rule | Precision | Recall | Facts a turn, median |
+|---|---|---|---|
+| Floor 0.55, at most 12 (kept) | 0.14 | 0.82 | 12 |
+| Floor 0.55, at most 8 | 0.21 | 0.82 | 8 |
+| Floor 0.66 | 0.23 | 0.76 | 6 |
+| Floor 0.68 | 0.38 | 0.70 | 3 |
+| Within 0.08 of the best | 0.36 | 0.76 | 2.5 |
+
+No rule separates needed facts from the rest: their similarities overlap, in this set as in the
+measurement of 2026-10-27 in 16 languages. The rule stays: a missed limit costs a wrong order, an unrelated
+fact costs a line, all of them at most 600 tokens. A memory of at most 12 confirmed facts is given whole,
+with no search at all.
+
+Its time: the question's vector takes 0.43–0.78 s at the provider (40 timed calls, stage 1). The platform's
+part at 29 recalls a second, the peak at 100 000 DAU, is 26 ms at p50 and 33 ms at p95: 290 recalls with a
+double for the vectors, none late. What memory must obey is held by its own tests, all green: a new
+statement replaces the old one, a forgotten fact reaches no turn, and with the switch off nothing is read
+or written.
+
+**Seen in production from now on.** `gorbusha_agent_mended_answers_total{reason}` counts the answers the
+turn mended by itself: `empty` was asked again, `length` was carried on. The provider port already counts
+broken streams, and the turns' outcome already names a refusal.
+
+**Tried and not taken.** A stricter recall floor (above). Another model after a refusal. A fixed number of
+continuations: the text itself shows when it stops moving.
+
+**Not verified.** An answer carried on after the token limit was not tried with a live model: the balance
+at the provider ended the live runs of this stage. The rule and its stops are held by the double.

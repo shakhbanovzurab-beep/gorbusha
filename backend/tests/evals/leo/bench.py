@@ -26,6 +26,7 @@ from gorbusha.composition.platform import Platform
 from gorbusha.core.ai.adapters.http_calls import Json
 from gorbusha.core.config.roles import ProcessRole
 from gorbusha.core.features import CoreServices, FeatureModule, FeatureParts
+from gorbusha.core.kv.connection import REDIS_FAILURES
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.core.ports.keys import PortBinding, PortKey
 from gorbusha.core.tasks.declaration import TaskDeclaration, TaskHandler
@@ -129,7 +130,12 @@ class InProcessQueue:
         """Stamp each event as a client that never lags would see it."""
         key, last = log_key(trace.run_id), "0-0"
         while time.monotonic() - trace.asked < TURN_LIMIT:
-            reply = await self._valkey.xread({key: last}, block=250)
+            try:
+                reply = await self._valkey.xread({key: last}, block=250)
+            except REDIS_FAILURES:
+                # Клиент человека переживает сбой Valkey: переподключается и читает дальше.
+                await asyncio.sleep(0.1)
+                continue
             now = time.monotonic()
             for entries in streams_of(reply).values():
                 for entry in entries:

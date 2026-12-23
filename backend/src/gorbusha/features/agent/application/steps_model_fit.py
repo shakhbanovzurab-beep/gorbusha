@@ -52,9 +52,7 @@ async def answer_with_context(  # noqa: PLR0913, PLR0917 — один аргум
     attempt = 0
     while True:
         try:
-            return await model.answer_round(
-                context, route, asked, tools=bool(tools), reasoning_off=reasoning_off
-            )
+            return await model.answer_round(context, route, asked, reasoning_off=reasoning_off)
         except AiCallError as error:
             if (
                 error.failure not in CONTEXT_FAILURES

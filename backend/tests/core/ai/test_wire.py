@@ -17,7 +17,7 @@ from gorbusha.core.ai.adapters.openrouter_wire import (
     usage_of,
 )
 from gorbusha.core.ai.calls import CallClass, CallContext, CallOrigin, PlatformAccount
-from gorbusha.core.ai.errors import AiCallError
+from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.requests import ChatMessage, Role, TextPart, ToolCall
 from gorbusha.core.ai.results import Citation, Unit
 from gorbusha.core.kernel.tenancy import TenancyScope
@@ -62,6 +62,30 @@ def test_an_image_answer_must_be_a_non_empty_image(url: str) -> None:
 @pytest.mark.parametrize("line", [": OPENROUTER PROCESSING", "", "data: [DONE]", "event: x"])
 def test_stream_lines_without_data_are_skipped(line: str) -> None:
     assert stream_chunk(line) is None
+
+
+@pytest.mark.parametrize(
+    ("error", "failure", "again"),
+    [
+        ({"code": 429, "message": "slow down"}, AiFailure.RATE_LIMITED, True),
+        ({"code": 502, "message": "upstream reset"}, AiFailure.PROVIDER_ERROR, True),
+        ({"code": 403, "message": "flagged by moderation"}, AiFailure.CONTENT_REFUSED, False),
+        ({"code": 400, "message": "maximum context"}, AiFailure.CONTEXT_LENGTH_EXCEEDED, False),
+        ({"code": "server_error", "message": "?"}, AiFailure.PROVIDER_ERROR, False),
+    ],
+)
+def test_an_error_inside_a_started_answer_keeps_its_own_status(
+    error: dict[str, object], failure: AiFailure, *, again: bool
+) -> None:
+    line = f"data: {json.dumps({'error': error})}"
+
+    with pytest.raises(AiCallError) as first:
+        stream_chunk(line)
+    with pytest.raises(AiCallError) as later:
+        stream_chunk(line, started=True)
+
+    assert (first.value.failure, first.value.retryable) == (failure, again)
+    assert (later.value.failure, later.value.retryable) == (failure, False)
 
 
 @pytest.mark.parametrize("line", ['data: {"error": {"message": "overloaded"}}', "data: {broken"])

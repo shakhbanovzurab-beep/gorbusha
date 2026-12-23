@@ -15,7 +15,7 @@ their heartbeats.
 
 import asyncio
 import secrets
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -39,11 +39,11 @@ log = structlog.stdlib.get_logger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class Silence:
-    """What a follower does after `after` without an event: `ask` may give the end the run's
-    record holds when its log never got it."""
+    """What a follower does after `after` without an event: `ask` may give the run's last events
+    from its record when the log never got them."""
 
     after: timedelta
-    ask: Callable[[int], Awaitable[StreamEvent | None]]
+    ask: Callable[[int], Awaitable[Sequence[StreamEvent]]]
 
 
 @dataclass(eq=False)
@@ -87,26 +87,25 @@ class LogTail:
         try:
             await self._wake_reader()
             while True:
-                came = await self._next(follower, silence)
-                if came is None:
-                    continue
-                yield came
-                if closes_stream(came, followed=False):
-                    return
+                for came in await self._next(follower, silence):
+                    yield came
+                    if closes_stream(came, followed=False):
+                        return
         finally:
             self._forget(follower)
 
     @staticmethod
-    async def _next(follower: Follower, silence: Silence | None) -> StreamEvent | None:
+    async def _next(follower: Follower, silence: Silence | None) -> Sequence[StreamEvent]:
         if silence is None:
-            return await follower.events.get()
+            return (await follower.events.get(),)
         try:
-            return await asyncio.wait_for(follower.events.get(), silence.after.total_seconds())
+            came = await asyncio.wait_for(follower.events.get(), silence.after.total_seconds())
         except TimeoutError:
-            ending = await silence.ask(follower.seq)
-            if ending is not None:
-                follower.seq = ending.seq
-            return ending
+            told = await silence.ask(follower.seq)
+            if told:
+                follower.seq = told[-1].seq
+            return told
+        return (came,)
 
     async def close(self) -> None:
         """Stop the reader; called when the process stops."""
