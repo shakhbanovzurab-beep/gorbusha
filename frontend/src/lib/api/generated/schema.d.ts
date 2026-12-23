@@ -35217,6 +35217,7 @@ export interface operations {
                 cursor?: string | null;
             };
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -35250,6 +35251,7 @@ export interface operations {
             header?: {
                 /** @description Optional: a key unique to one create, repeated on its retries. */
                 "Idempotency-Key"?: string | null;
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -35287,6 +35289,7 @@ export interface operations {
                 day?: string | null;
             };
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -35318,6 +35321,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -35351,6 +35355,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -35384,6 +35389,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -35415,6 +35421,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-Portal-Role"?: string | null;
                 authorization?: string | null;
             };
             path: {

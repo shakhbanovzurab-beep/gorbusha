@@ -39,6 +39,11 @@ recorded at the end.
    `X-Portal-Role` after the cabinet check, so both panels create and share account boards.
    A card has one place per board; a member may move a card another member placed. Stickers
    made on an account board belong to the account. Migration `f8a9b0c1d2e3`.
+   A card made on an account board is the account's task, so every member reads, edits and
+   deletes it; a personal task that landed there stays its owner's, and its placement is
+   written in the account's scope. Deleting an account board deletes the account's hand-made
+   tasks on it. `/v1/tasks` takes `X-Portal-Role` too, so a task's panel shows a place a
+   colleague gave it. An account's task takes no attachments until account storage opens.
 10. **G8.3 account rooms.** A room with `org_id` belongs to the account: `room_scope`
     admits the account's members to the room, its calls, bans, chat, recordings and board,
     while a personal room keeps its owner. Room and recording routes resolve the panel

@@ -74,7 +74,7 @@ def task_routers(
     )
     cards = Cards(transactions, ports, (services[1], edits), clock)
     return (
-        build_tasks_router(services, ports),
+        build_tasks_router(services, transactions, ports),
         build_threads_router(threads, ports),
         build_attachments_router(Attachments(transactions, ports, clock), ports),
         build_boards_router(boards, transactions, ports),

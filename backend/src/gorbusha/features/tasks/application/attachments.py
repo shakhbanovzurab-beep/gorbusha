@@ -27,7 +27,7 @@ from gorbusha.features.files.contracts.held_objects import HELD_OBJECTS, HeldObj
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER, Principal
 from gorbusha.features.tasks.application.attachment_releases import AttachmentReleases
 from gorbusha.features.tasks.application.attachment_views import attachment_of
-from gorbusha.features.tasks.application.scoping import Scoping, locked_task, task_changed
+from gorbusha.features.tasks.application.scoping import Scoping, locked_task, scope_in, task_changed
 from gorbusha.features.tasks.application.task_parts import AttachmentView
 from gorbusha.features.tasks.domain.tasks import TaskSource
 from gorbusha.features.tasks.infrastructure.attachment_records import TaskAttachmentRecord
@@ -86,11 +86,13 @@ class Attachments:
         async with self._transactions.begin(scope) as session:
             task = await locked_task(session, self._ports, principal.user_id, task_id)
             _admit(task)
-            if isinstance(source, FromUpload):
-                kept = await held.from_upload(session, source.upload_id, PURPOSE)
-            else:
-                viewer = Viewer(principal.user_id)
-                kept = await held.from_file(session, viewer, source.file_id, (PURPOSE, limit))
+            # Доска аккаунта пишется в его области, а объект личной задачи — в области человека.
+            async with self._transactions.use_scope(session, scope_in(principal, task.org_id)):
+                if isinstance(source, FromUpload):
+                    kept = await held.from_upload(session, source.upload_id, PURPOSE)
+                else:
+                    viewer = Viewer(principal.user_id)
+                    kept = await held.from_file(session, viewer, source.file_id, (PURPOSE, limit))
             record = await self._attach(session, principal.user_id, task, kept)
             names = await self._ports.get(ACCOUNT_PROFILE_READER).names(session, [record.added_by])
             view = attachment_of(record, names)
@@ -131,7 +133,8 @@ class Attachments:
             if gone is None:
                 raise not_found()
             await task_changed(session, principal.user_id, task, self._clock())
-        await self._releases.owner(scope)
+            owner = scope_in(principal, task.org_id)
+        await self._releases.owner(owner)
 
     async def _attach(
         self, session: AsyncSession, viewer: UUID, task: TaskRecord, kept: HeldObject

@@ -9,7 +9,7 @@ board while the person has one (the owner's rule of 2026-10-28, amending TK-D4).
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, ScalarSelect, case, exists, false, func, or_, select
+from sqlalchemy import ColumnElement, ScalarSelect, and_, case, exists, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.features.tasks.application.sticker_views import (
@@ -36,14 +36,16 @@ def visible_boards(viewer: UUID, account_id: UUID | None) -> ColumnElement[bool]
     """The person's personal boards and the account's shared boards."""
     if account_id is None:
         return BoardRecord.user_id == viewer
-    return or_(BoardRecord.user_id == viewer, BoardRecord.org_id == account_id)
+    personal = and_(BoardRecord.user_id == viewer, BoardRecord.org_id.is_(None))
+    return or_(personal, BoardRecord.org_id == account_id)
 
 
-def incoming_of(viewer: UUID, account_id: UUID | None = None) -> ScalarSelect[UUID | None]:
+def incoming_of(viewer: UUID, account_id: UUID | None = None) -> ScalarSelect[UUID]:
     """The person's incoming board as one expression: the chosen one, else their first."""
     chosen = (
-        select(TaskSettingsRecord.incoming_board_id)
-        .where(TaskSettingsRecord.user_id == viewer)
+        select(BoardRecord.id)
+        .join(TaskSettingsRecord, TaskSettingsRecord.incoming_board_id == BoardRecord.id)
+        .where(TaskSettingsRecord.user_id == viewer, visible_boards(viewer, account_id))
         .scalar_subquery()
     )
     first = (

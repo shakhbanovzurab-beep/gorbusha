@@ -147,12 +147,26 @@ async def moved(
         await start(session, task, target, now)
 
 
+async def _placement(
+    session: AsyncSession, viewer: UUID, task_id: UUID
+) -> TaskPlacementRecord | None:
+    """The reader's own place of the task, else its place on the account's board, whoever of
+    the account put it there."""
+    found: TaskPlacementRecord | None = await session.scalar(
+        select(TaskPlacementRecord)
+        .where(TaskPlacementRecord.task_id == task_id)
+        .order_by((TaskPlacementRecord.user_id == viewer).desc())
+        .limit(1)
+    )
+    return found
+
+
 async def shown_in(
     session: AsyncSession, viewer: UUID, task_id: UUID, status: TaskStatus
 ) -> tuple[UUID, UUID] | None:
     """The board and column where the reader's card of the task shows for this status — where
     its next read puts it, as a status changed elsewhere moves the card only then."""
-    placed = await session.get(TaskPlacementRecord, (viewer, task_id))
+    placed = await _placement(session, viewer, task_id)
     if placed is None:
         return None
     columns = await board_columns(session, placed.board_id)
@@ -168,7 +182,7 @@ async def status_changed(
     column of the new status."""
     if not _clocked(task):
         return
-    placed = await session.get(TaskPlacementRecord, (viewer, task.id))
+    placed = await _placement(session, viewer, task.id)
     if placed is None:
         return
     columns = await board_columns(session, placed.board_id)

@@ -103,7 +103,7 @@ async def build(services: CoreServices) -> AsyncIterator[FeatureParts]:
     board_work = BoardWork(transactions, items, services.outbox)
     yield FeatureParts(
         http_routers=(
-            build_tasks_router((reads, writes, edits), ports),
+            build_tasks_router((reads, writes, edits), transactions, ports),
             build_threads_router(threads, ports),
             build_attachments_router(Attachments(transactions, ports), ports),
             build_boards_router(boards, transactions, ports),

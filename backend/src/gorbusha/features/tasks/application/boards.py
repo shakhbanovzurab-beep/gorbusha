@@ -32,6 +32,7 @@ from gorbusha.features.tasks.application.board_edits import (
 )
 from gorbusha.features.tasks.application.board_reads import BoardReads, summary_of
 from gorbusha.features.tasks.application.board_views import BoardSummaryView, BoardsView
+from gorbusha.features.tasks.application.scoping import scope_in
 from gorbusha.features.tasks.domain.boards import (
     BoardIcon,
     BoardRuleError,
@@ -109,12 +110,12 @@ class BoardWrites:
         return next(item for item in listing.items if item.id == board_id)
 
     async def delete(self, principal: Principal, board_id: UUID) -> None:
-        """Delete the board and the hand-made personal tasks on it (TK-D6)."""
+        """Delete the board and the hand-made tasks on it (TK-D6)."""
         async with self._transactions.begin(principal.scope()) as session:
             await board_deleted(
                 session, self._outbox, principal.user_id, board_id, principal.account_id
             )
-        await self._releases.owner(principal.scope())
+        await self._releases.owner(scope_in(principal, None))
 
     async def set_incoming(self, principal: Principal, board_id: UUID | None) -> BoardsView:
         """Choose the board incoming work lands on, or none; what waits lands at once."""

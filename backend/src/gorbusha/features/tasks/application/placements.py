@@ -115,12 +115,7 @@ async def place(
             )
         )
     else:
-        placed.board_id, placed.column_id, placed.rank, placed.placed_at = (
-            spot.board_id,
-            spot.column_id,
-            rank,
-            now,
-        )
+        await _resettle(session, placed, spot, rank, now)
     await session.flush()
 
 
@@ -183,9 +178,17 @@ async def _put(
             )
         )
         return
-    placed.board_id, placed.column_id, placed.rank, placed.placed_at = (
-        spot.board_id, spot.column_id, rank, now,
-    )  # fmt: skip
+    await _resettle(session, placed, spot, rank, now)
+
+
+async def _resettle(
+    session: AsyncSession, placed: TaskPlacementRecord, spot: CardSpot, rank: str, now: datetime
+) -> None:
+    """The card's place moved to the spot; on another board it takes that board's account."""
+    if placed.board_id != spot.board_id:
+        placed.org_id = await board_org(session, spot.board_id)
+    placed.board_id, placed.column_id = spot.board_id, spot.column_id
+    placed.rank, placed.placed_at = rank, now
 
 
 async def _set_rank(session: AsyncSession, spot: CardSpot, task_id: UUID, key: str) -> None:

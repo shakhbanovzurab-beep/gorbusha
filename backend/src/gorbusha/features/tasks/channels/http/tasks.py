@@ -17,15 +17,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
 
+from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.pagination.cursor import CURSOR_MAX_LENGTH
 from gorbusha.core.pagination.page import Page, PageRequest
 from gorbusha.core.ports.directory import PortDirectory
-from gorbusha.features.identity.contracts import Principal, bearer_principal
+from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.tasks.application.task_drafts import NewTask
 from gorbusha.features.tasks.application.task_edits import TaskEdits
 from gorbusha.features.tasks.application.task_query import StatusFilter, TaskQuery, TaskSort
 from gorbusha.features.tasks.application.task_reads import TaskReads
 from gorbusha.features.tasks.application.task_writes import TaskWrites
+from gorbusha.features.tasks.channels.http.access import board_principal
 from gorbusha.features.tasks.channels.http.detail_models import TaskDetail, TaskItem, TodayOut
 from gorbusha.features.tasks.channels.http.shapes import (
     OptionalIdempotencyKey,
@@ -74,12 +76,14 @@ def assignee_of(raw: str | None) -> str | UUID | None:
 
 
 def build_tasks_router(
-    services: tuple[TaskReads, TaskWrites, TaskEdits], ports: PortDirectory
+    services: tuple[TaskReads, TaskWrites, TaskEdits],
+    transactions: Transactions,
+    ports: PortDirectory,
 ) -> APIRouter:
-    """The person's task routes."""
+    """The person's task routes; a named panel also shows where a task sits on its boards."""
     reads, writes, edits = services
     router = APIRouter(prefix="/v1/tasks", tags=["tasks"])
-    person = Annotated[Principal, Depends(bearer_principal(ports))]
+    person = Annotated[Principal, Depends(board_principal(transactions, ports))]
 
     @router.get("")
     async def list_tasks(

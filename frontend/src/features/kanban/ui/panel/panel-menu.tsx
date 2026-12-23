@@ -28,7 +28,7 @@ export function PanelMenu({ detail }: { detail: TaskDetail }) {
   const { cards } = useBoardCommands();
   const managedByJira = useManagedByJira();
   const onBoard = useBoardSelector((s) => s.cards[detail.id] !== undefined);
-  const duplicable = onBoard && !managedByJira && detail.space === null && detail.jira === null;
+  const duplicable = onBoard && !managedByJira && detail.jira === null;
   const deletable = onBoard && detail.can_delete && !managedByJira;
 
   const duplicate = () => void cards.duplicateCard(detail.id).then((copy) => (copy ? openTask(copy) : undefined));

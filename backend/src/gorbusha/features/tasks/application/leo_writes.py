@@ -100,15 +100,17 @@ async def _batch_board(
     """The board named or incoming, its row, and the batch (without a board change yet)."""
     board_id = batch.board_id
     if board_id is not None:
-        board = await owned_board(session, principal.user_id, board_id)
-        await _room(session, principal.user_id, board_id, len(batch.drafts))
+        board = await owned_board(
+            session, principal.user_id, board_id, account_id=principal.account_id
+        )
+        await _room(session, board_id, len(batch.drafts))
         return board_id, board, batch
     if batch.workspace_id is not None:
         return None, None, batch
-    board_id = await _incoming_with_room(session, principal.user_id, len(batch.drafts))
+    board_id = await _incoming_with_room(session, principal, len(batch.drafts))
     if board_id is None:
         return None, None, batch
-    board = await owned_board(session, principal.user_id, board_id)
+    board = await owned_board(session, principal.user_id, board_id, account_id=principal.account_id)
     return board_id, board, batch
 
 
@@ -204,30 +206,31 @@ async def _put_on_board(
     await raise_revisions(session, viewer, [task_id for task_id, _ in placements], now)
 
 
-async def _incoming_with_room(session: AsyncSession, viewer: UUID, adding: int) -> UUID | None:
+async def _incoming_with_room(
+    session: AsyncSession, principal: Principal, adding: int
+) -> UUID | None:
     """Where personal tasks go when Leo names no board: the incoming board while it has room
     (no task stays off every board, the owner's rule of 2026-10-28); a full one leaves them
     waiting for it."""
-    board_id = await incoming_board(session, viewer)
-    if board_id is None or await _held(session, viewer, board_id) + adding > BOARD_OPEN_CARDS_MAX:
+    board_id = await incoming_board(session, principal.user_id, principal.account_id)
+    if board_id is None or await _held(session, board_id) + adding > BOARD_OPEN_CARDS_MAX:
         return None
     return board_id
 
 
-async def _room(session: AsyncSession, viewer: UUID, board_id: UUID, adding: int) -> None:
+async def _room(session: AsyncSession, board_id: UUID, adding: int) -> None:
     """A board shows 1 000 open cards at most."""
-    if await _held(session, viewer, board_id) + adding > BOARD_OPEN_CARDS_MAX:
+    if await _held(session, board_id) + adding > BOARD_OPEN_CARDS_MAX:
         raise AppError("board_full", HTTPStatus.CONFLICT)
 
 
-async def _held(session: AsyncSession, viewer: UUID, board_id: UUID) -> int:
+async def _held(session: AsyncSession, board_id: UUID) -> int:
     """The board's open cards."""
     held = await session.scalar(
         select(func.count())
         .select_from(TaskPlacementRecord)
         .join(TaskRecord, TaskRecord.id == TaskPlacementRecord.task_id)
         .where(
-            TaskPlacementRecord.user_id == viewer,
             TaskPlacementRecord.board_id == board_id,
             TaskRecord.status != TaskStatus.DONE.value,
         )
@@ -246,7 +249,7 @@ async def move_card(
     sat; the column's kind is the status, and the stopwatch follows as on a card's move."""
     spot, edits = move
     viewer = principal.user_id
-    await owned_board(session, viewer, spot.board_id, lock=True)
+    await owned_board(session, viewer, spot.board_id, account_id=principal.account_id, lock=True)
     kind = await column_kind(session, spot.board_id, spot.column_id)
     before = TaskStatus(record.status)
     status = status_after_move(before, kind)

@@ -20,12 +20,13 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.events.outbox import EventOutbox
 from gorbusha.core.idempotency.action_items import ActionItems
 from gorbusha.core.kernel.errors import AppError
+from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.tasks.application.board_access import owned_board
 from gorbusha.features.tasks.application.boards import board_failure
 from gorbusha.features.tasks.application.columns import not_found
 from gorbusha.features.tasks.channels.agent_tool_errors import person, tool_error
 from gorbusha.features.tasks.domain.boards import BoardRuleError
-from gorbusha.features.tasks.infrastructure.board_records import BoardColumnRecord
+from gorbusha.features.tasks.infrastructure.board_records import BoardColumnRecord, BoardRecord
 
 type Check = Callable[[AsyncSession], Awaitable[None]]
 type Effect[O: BaseModel] = Callable[[AsyncSession], Awaitable[O]]
@@ -76,7 +77,7 @@ class BoardWork:
     async def board_name(self, context: ToolContext, board_id: UUID) -> str:
         """The person's board's name; `not_found` raised as the board's error."""
         async with self.transactions.begin(person(context).scope(), read_only=True) as session:
-            board = await owned_board(session, person(context).user_id, board_id)
+            board = await reachable(session, context, board_id)
         return board.name
 
     async def columns(
@@ -84,14 +85,20 @@ class BoardWork:
     ) -> tuple[str, list[BoardColumnRecord]]:
         """The person's board's name and its columns, left to right."""
         async with self.transactions.begin(person(context).scope(), read_only=True) as session:
-            return await columns_of(session, person(context).user_id, board_id)
+            return await columns_of(session, person(context), board_id)
+
+
+async def reachable(session: AsyncSession, context: ToolContext, board_id: UUID) -> BoardRecord:
+    """The person's board or one of the thread's account; `board_not_found`."""
+    who = person(context)
+    return await owned_board(session, who.user_id, board_id, account_id=who.account_id)
 
 
 async def columns_of(
-    session: AsyncSession, viewer: UUID, board_id: UUID
+    session: AsyncSession, principal: Principal, board_id: UUID
 ) -> tuple[str, list[BoardColumnRecord]]:
     """The person's board's name and its columns, left to right; `board_not_found`."""
-    board = await owned_board(session, viewer, board_id)
+    board = await owned_board(session, principal.user_id, board_id, account_id=principal.account_id)
     found = await session.scalars(
         select(BoardColumnRecord)
         .where(BoardColumnRecord.board_id == board_id)

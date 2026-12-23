@@ -72,27 +72,27 @@ async def next_of(
     record.recurrence = None
     if made is None:
         return None
-    await copy_checklist(session, record, task_id, now)
+    following = await session.get_one(TaskRecord, task_id)
+    await copy_checklist(session, record.id, following, now)
     spot = await _place_like(session, record.id, task_id, viewer, now)
-    following = await session.get(TaskRecord, task_id)
-    if following is not None and spot is not None:
+    if spot is not None:
         await clock_rules.arrived(session, following, spot, now)
     return following
 
 
 async def copy_checklist(
-    session: AsyncSession, done: TaskRecord, task_id: UUID, now: datetime
+    session: AsyncSession, source_id: UUID, task: TaskRecord, now: datetime
 ) -> None:
     """The source task's lines, in their order and unticked, on another task: a recurring
     task's next one, or a card's copy."""
     lines = await session.execute(
         select(TaskSubtaskRecord.title, TaskSubtaskRecord.rank).where(
-            TaskSubtaskRecord.task_id == done.id
+            TaskSubtaskRecord.task_id == source_id
         )
     )
     session.add_all(
         TaskSubtaskRecord(
-            id=new_id(), task_id=task_id, user_id=done.user_id, org_id=done.org_id, title=title,
+            id=new_id(), task_id=task.id, user_id=task.user_id, org_id=task.org_id, title=title,
             done=False, rank=rank, created_at=now, updated_at=now,
         )
         for title, rank in lines

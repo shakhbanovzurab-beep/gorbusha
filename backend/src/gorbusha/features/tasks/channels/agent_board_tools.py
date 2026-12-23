@@ -20,14 +20,15 @@ from gorbusha.core.i18n.locales import normalize_language
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import ACCOUNT_PROFILE_READER
 from gorbusha.features.tasks.application.attachment_releases import AttachmentReleases
-from gorbusha.features.tasks.application.board_access import owned_board
 from gorbusha.features.tasks.application.board_edits import (
     board_changed,
     board_deleted,
     board_made,
     incoming_chosen,
+    made_on,
 )
 from gorbusha.features.tasks.application.board_reads import BoardReads
+from gorbusha.features.tasks.application.scoping import scope_in
 from gorbusha.features.tasks.channels import agent_board_words as words
 from gorbusha.features.tasks.channels.agent_board_specs import (
     CHOOSE_INCOMING,
@@ -45,10 +46,9 @@ from gorbusha.features.tasks.channels.agent_board_specs import (
     NoArguments,
     UpdateBoard,
 )
-from gorbusha.features.tasks.channels.agent_board_work import BoardWork, planned
+from gorbusha.features.tasks.channels.agent_board_work import BoardWork, planned, reachable
 from gorbusha.features.tasks.channels.agent_tool_errors import person
 from gorbusha.features.tasks.domain.boards import checked_board_columns, checked_board_name
-from gorbusha.features.tasks.domain.tasks import TaskSource
 from gorbusha.features.tasks.infrastructure.board_records import (
     BoardColumnRecord,
     TaskPlacementRecord,
@@ -86,7 +86,9 @@ class BoardTools:
         del args
         principal = person(context)
         async with self._work.transactions.begin(principal.scope(), read_only=True) as session:
-            view = await self._reads.listing(session, principal.user_id, self._clock())
+            view = await self._reads.listing(
+                session, principal.user_id, self._clock(), principal.account_id
+            )
         boards = [
             BoardLine(
                 board_id=item.id, name=item.name, icon=item.icon,
@@ -129,7 +131,11 @@ class BoardTools:
             profile = await self._ports.get(ACCOUNT_PROFILE_READER).profile(session, viewer)
             language = None if profile is None else normalize_language(profile.language)
             board = await board_made(
-                session, viewer, (args.name, args.icon, columns), (language, self._clock())
+                session,
+                viewer,
+                (args.name, args.icon, columns),
+                (language, self._clock()),
+                context.scope.org_id,
             )
             ids = await session.scalars(
                 select(BoardColumnRecord.id)
@@ -146,7 +152,7 @@ class BoardTools:
         """The board is the person's and the new name holds."""
 
         async def read(session: AsyncSession) -> None:
-            await owned_board(session, person(context).user_id, args.board_id)
+            await reachable(session, context, args.board_id)
             if args.name is not None:
                 checked_board_name(args.name)
 
@@ -168,7 +174,7 @@ class BoardTools:
 
         async def changed(session: AsyncSession) -> Done:
             change = (args.name, args.icon, self._clock())
-            await board_changed(session, viewer, args.board_id, change)
+            await board_changed(session, viewer, args.board_id, change, context.scope.org_id)
             return Done()
 
         return await self._work.once(context, (key, UPDATE.name), (Done, changed))
@@ -177,44 +183,46 @@ class BoardTools:
         """The board is the person's."""
 
         async def read(session: AsyncSession) -> None:
-            await owned_board(session, person(context).user_id, args.board_id)
+            await reachable(session, context, args.board_id)
 
         return await self._work.check(context, read) or planned(args, str(args.board_id))
 
     async def preview_delete(self, effect: PlannedEffect, context: ToolContext) -> Preview:
-        """The board's name and how many of the person's hand-made tasks go with it."""
+        """The board's name and how many hand-made tasks go with it."""
         args = BoardRef.model_validate(effect.data)
         viewer = person(context).user_id
         async with self._work.transactions.begin(
             person(context).scope(), read_only=True
         ) as session:
-            board = await owned_board(session, viewer, args.board_id)
+            board = await reachable(session, context, args.board_id)
             gone = await session.scalar(
                 select(func.count())
                 .select_from(TaskRecord)
                 .join(PLACED, PLACED.task_id == TaskRecord.id)
-                .where(
-                    PLACED.user_id == viewer, PLACED.board_id == args.board_id,
-                    TaskRecord.user_id == viewer, TaskRecord.org_id.is_(None),
-                    TaskRecord.source == TaskSource.MANUAL.value,
-                )
-            )  # fmt: skip
+                .where(*made_on(args.board_id, viewer, board.org_id))
+            )
         return Preview(words.DELETE.key, {"name": board.name, "tasks": gone or 0})
 
     async def delete(
         self, effect: PlannedEffect, context: ToolContext, key: str
     ) -> ToolResult[Done]:
-        """Delete the board with its hand-made personal tasks, once; their attachments go back."""
+        """Delete the board with its hand-made tasks, once; their attachments go back."""
         args = BoardRef.model_validate(effect.data)
         principal = person(context)
 
         async def deleted(session: AsyncSession) -> Done:
-            await board_deleted(session, self._work.outbox, principal.user_id, args.board_id)
+            await board_deleted(
+                session,
+                self._work.outbox,
+                principal.user_id,
+                args.board_id,
+                principal.account_id,
+            )
             return Done()
 
         result = await self._work.once(context, (key, DELETE.name), (Done, deleted))
         if result.error is None:
-            await self._releases.owner(principal.scope())
+            await self._releases.owner(scope_in(principal, None))
         return result
 
     async def plan_incoming(
@@ -224,7 +232,7 @@ class BoardTools:
 
         async def read(session: AsyncSession) -> None:
             if args.board_id is not None:
-                await owned_board(session, person(context).user_id, args.board_id)
+                await reachable(session, context, args.board_id)
 
         target = "none" if args.board_id is None else str(args.board_id)
         return await self._work.check(context, read) or planned(args, target)
@@ -245,8 +253,9 @@ class BoardTools:
         viewer = person(context).user_id
 
         async def chosen(session: AsyncSession) -> Done:
-            reading = (self._reads.readable(viewer), self._clock())
-            await incoming_chosen(session, viewer, args.board_id, reading)
+            account = context.scope.org_id
+            reading = (self._reads.readable(viewer, account), self._clock())
+            await incoming_chosen(session, viewer, args.board_id, reading, account)
             return Done()
 
         return await self._work.once(context, (key, CHOOSE_INCOMING.name), (Done, chosen))

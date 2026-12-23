@@ -77,7 +77,7 @@ class ColumnTools:
 
         async def read(session: AsyncSession) -> None:
             checked_column_title(args.title)
-            _, columns = await columns_of(session, person(context).user_id, args.board_id)
+            _, columns = await columns_of(session, person(context), args.board_id)
             check_column_room(len(columns))
 
         return await self._work.check(context, read) or planned(args, str(args.board_id))
@@ -98,7 +98,9 @@ class ColumnTools:
         new = NewColumn(args.title, args.kind, args.position, args.color)
 
         async def added(session: AsyncSession) -> ColumnMade:
-            column = await column_added(session, viewer, (args.board_id, new), self._clock())
+            column = await column_added(
+                session, viewer, (args.board_id, new), self._clock(), context.scope.org_id
+            )
             return ColumnMade(column_id=column.id)
 
         return await self._work.once(context, (key, ADD_COLUMN.name), (ColumnMade, added))
@@ -111,7 +113,7 @@ class ColumnTools:
         async def read(session: AsyncSession) -> None:
             if args.title is not None:
                 checked_column_title(args.title)
-            _, columns = await columns_of(session, person(context).user_id, args.board_id)
+            _, columns = await columns_of(session, person(context), args.board_id)
             column_in(columns, args.column_id)
 
         return await self._work.check(context, read) or planned(args, str(args.column_id))
@@ -138,7 +140,7 @@ class ColumnTools:
 
         async def changed(session: AsyncSession) -> Done:
             changing = (args.board_id, args.column_id, change)
-            await column_changed(session, viewer, changing, self._clock())
+            await column_changed(session, viewer, changing, self._clock(), context.scope.org_id)
             return Done()
 
         return await self._work.once(context, (key, UPDATE_COLUMN.name), (Done, changed))
@@ -147,7 +149,7 @@ class ColumnTools:
         """The column is one of the person's board's and not the last of its kind."""
 
         async def read(session: AsyncSession) -> None:
-            _, columns = await columns_of(session, person(context).user_id, args.board_id)
+            _, columns = await columns_of(session, person(context), args.board_id)
             if heir_of(columns, column_in(columns, args.column_id)) is None:
                 raise BoardRuleError(BoardRule.LAST_COLUMN_OF_KIND)
 
@@ -171,7 +173,13 @@ class ColumnTools:
         viewer = person(context).user_id
 
         async def removed(session: AsyncSession) -> Done:
-            await column_removed(session, viewer, (args.board_id, args.column_id), self._clock())
+            await column_removed(
+                session,
+                viewer,
+                (args.board_id, args.column_id),
+                self._clock(),
+                context.scope.org_id,
+            )
             return Done()
 
         return await self._work.once(context, (key, DELETE_COLUMN.name), (Done, removed))

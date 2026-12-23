@@ -168,11 +168,13 @@ class TaskChanges:
 
     async def plan_move(self, args: MoveTask, context: ToolContext) -> PlannedEffect | ToolError:
         """Freeze the task and the spot of the person's board it goes to."""
-        viewer = person(context).user_id
+        principal = person(context)
 
         async def check(session: AsyncSession, record: TaskRecord) -> None:
             del record
-            await owned_board(session, viewer, args.board_id)
+            await owned_board(
+                session, principal.user_id, args.board_id, account_id=principal.account_id
+            )
             await column_kind(session, args.board_id, args.column_id)
 
         data: dict[str, JsonValue] = {

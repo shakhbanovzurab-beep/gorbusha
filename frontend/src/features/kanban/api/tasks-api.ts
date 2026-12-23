@@ -22,6 +22,9 @@ import type {
 
 /* Задачи на `/v1/tasks*` (план tasks §3.3, TK-D12): поля, значения, подзадачи, комментарии и вложения. */
 
+/** Панель запроса: по ней сервер находит аккаунт, чьи доски видны, и место карточки коллеги на них. */
+const headers = () => ({ "X-Portal-Role": window.location.pathname.startsWith("/store") ? "store" : "supplier" });
+
 const task = (id: string) => ({ params: { path: { task_id: id } } });
 const value = (id: string, stickerId: string) => ({ params: { path: { task_id: id, sticker_id: stickerId } } });
 const subtask = (id: string, subtaskId: string) => ({ params: { path: { task_id: id, subtask_id: subtaskId } } });
@@ -32,20 +35,34 @@ const attachment = (id: string, attachmentId: string) => ({
 
 export const tasksApi = {
   /** Text search in the person's tasks; the list view uses the same `q`. */
-  search: (query: string, limit = 5) => dataOf(apiClient.GET("/v1/tasks", { params: { query: { q: query, limit } } })),
+  search: (query: string, limit = 5) =>
+    dataOf(apiClient.GET("/v1/tasks", { headers: headers(), params: { query: { q: query, limit } } })),
   /** День — профильный день человека (ADR 0058), "2026-10-23". */
-  today: (day: string): Promise<TodayList> => dataOf(apiClient.GET("/v1/tasks/today", { params: { query: { day } } })),
+  today: (day: string): Promise<TodayList> =>
+    dataOf(apiClient.GET("/v1/tasks/today", { headers: headers(), params: { query: { day } } })),
   /** Повтор с тем же ключом отвечает той же задачей, поэтому повторная отправка не создаёт вторую. */
   create: (body: TaskCreate, idempotencyKey: string): Promise<TaskDetail> =>
-    dataOf(apiClient.POST("/v1/tasks", { params: { header: { "Idempotency-Key": idempotencyKey } }, body })),
-  get: (id: string): Promise<TaskDetail> => dataOf(apiClient.GET("/v1/tasks/{task_id}", task(id))),
+    dataOf(
+      apiClient.POST("/v1/tasks", {
+        headers: headers(),
+        params: { header: { "Idempotency-Key": idempotencyKey } },
+        body,
+      }),
+    ),
+  get: (id: string): Promise<TaskDetail> =>
+    dataOf(apiClient.GET("/v1/tasks/{task_id}", { headers: headers(), ...task(id) })),
   patch: (id: string, body: TaskPatch): Promise<TaskDetail> =>
-    dataOf(apiClient.PATCH("/v1/tasks/{task_id}", { ...task(id), body })),
-  removeMany: (body: TasksDelete): Promise<void> => dataOf(apiClient.POST("/v1/tasks/delete", { body })),
+    dataOf(apiClient.PATCH("/v1/tasks/{task_id}", { headers: headers(), ...task(id), body })),
+  removeMany: (body: TasksDelete): Promise<void> =>
+    dataOf(apiClient.POST("/v1/tasks/delete", { headers: headers(), body })),
   putValue: (id: string, stickerId: string, body: StickerValue): Promise<StickerValue> =>
-    dataOf(apiClient.PUT("/v1/tasks/{task_id}/values/{sticker_id}", { ...value(id, stickerId), body })),
+    dataOf(
+      apiClient.PUT("/v1/tasks/{task_id}/values/{sticker_id}", { headers: headers(), ...value(id, stickerId), body }),
+    ),
   clearValue: (id: string, stickerId: string): Promise<void> =>
-    dataOf(apiClient.DELETE("/v1/tasks/{task_id}/values/{sticker_id}", value(id, stickerId))),
+    dataOf(
+      apiClient.DELETE("/v1/tasks/{task_id}/values/{sticker_id}", { headers: headers(), ...value(id, stickerId) }),
+    ),
   addSubtask: (id: string, body: SubtaskCreate): Promise<Subtask> =>
     dataOf(apiClient.POST("/v1/tasks/{task_id}/subtasks", { ...task(id), body })),
   patchSubtask: (id: string, subtaskId: string, body: SubtaskPatch): Promise<Subtask> =>

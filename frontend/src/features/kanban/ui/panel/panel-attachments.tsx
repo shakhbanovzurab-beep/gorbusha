@@ -50,9 +50,11 @@ function AttachmentList({ detail, rows, editable }: { detail: TaskDetail; rows: 
 
 /**
  * Вложения: «Приложить» с компьютера, «Из моих файлов» копией, или бросить файлы на раздел. Загрузки и отказы —
- * строками рядом с готовыми; картинка становится обложкой карточки из её меню.
+ * строками рядом с готовыми; картинка становится обложкой карточки из её меню. У задачи аккаунта прикладывать пока
+ * некуда: сервер принимает файлы только личных задач (хранилище аккаунта не открыто), поэтому раздел лишь показывает.
  */
-export function PanelAttachments({ detail, editable }: { detail: TaskDetail; editable: boolean }) {
+export function PanelAttachments({ detail, editable: canEdit }: { detail: TaskDetail; editable: boolean }) {
+  const editable = canEdit && detail.space === null;
   const t = useTranslations("kanbanPanel");
   const format = useFormatter();
   const locale = useLocale();
@@ -61,8 +63,7 @@ export function PanelAttachments({ detail, editable }: { detail: TaskDetail; edi
   const headingId = useId();
   const full = detail.attachments.length + rows.length >= ATTACHMENTS_MAX;
   const canAttach = editable && !full;
-  const workspaceId = detail.space?.workspace_id ?? null;
-  const attach = (files: File[]) => (files.length > 0 ? attachFiles(detail.id, files, workspaceId, store) : undefined);
+  const attach = (files: File[]) => (files.length > 0 ? attachFiles(detail.id, files, null, store) : undefined);
   const drop = useFileDrop(canAttach, attach);
   const key = statusKey({ over: drop.over, full, empty: detail.attachments.length === 0 && rows.length === 0 });
 

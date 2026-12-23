@@ -129,7 +129,7 @@ class BoardReads:
         waiting = await session.scalar(
             select(func.count())
             .select_from(TaskRecord)
-            .where(self.readable(viewer, account_id), waiting_for(viewer))
+            .where(self.readable(viewer, account_id), waiting_for(viewer, account_id))
         )
         items = tuple(summary_of(board, incoming, counts.get(board.id, 0)) for board in boards)
         return BoardsView(items, incoming, waiting or 0)
@@ -151,7 +151,7 @@ class BoardReads:
         account = principal.account_id
         readable = self.readable(viewer, account)
         async with self._transactions.begin(principal.scope()) as session:
-            waits = and_(readable, waiting_for(viewer))
+            waits = and_(readable, waiting_for(viewer, account))
             board, incoming, landing, stickers = await board_and_incoming(
                 session, viewer, board_id, waits, account
             )
@@ -167,8 +167,8 @@ class BoardReads:
                 [BoardColumn(c.id, TaskStatus(c.kind), c.position) for c in columns],
                 [(row.task.id, row.column_id, TaskStatus(row.task.status)) for row in rows],
             )
-            rule = readable if account is None else self.readable(viewer)
-            if await reconcile(session, viewer, Landing(board_id, landing, rule, now), known):
+            right = Landing(board_id, landing, readable, now, account)
+            if await reconcile(session, viewer, right, known):
                 await session.refresh(board)
                 rows = await self._cards(session, board_id, now, readable)
             view = await self._view(session, viewer, (board, incoming, columns), (rows, now))

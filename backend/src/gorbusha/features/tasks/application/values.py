@@ -1,10 +1,11 @@
 """A task's values of stickers: set and cleared by whoever may read the task (§3.15, KG-D4).
 
-A value is set of a sticker the person owns, or of one the task already carries — a
-colleague's on a workspace task; anything else is `sticker_not_found`. It must be of the
-sticker's kind, a state of that very sticker, within the number's or the text's bounds. The
-value goes with the task and is written in its space; it raises the revision of the
-reader's board and touches a meeting's set, as any change of the task's card does.
+A value is set of a sticker the person owns, of the account's where the task is written, or
+of one the task already carries — a colleague's on a workspace task; anything else is
+`sticker_not_found`. It must be of the sticker's kind, a state of that very sticker, within
+the number's or the text's bounds. The value goes with the task and is written in its space;
+it raises the revision of the reader's board and touches a meeting's set, as any change of the
+task's card does.
 """
 
 from collections.abc import Callable
@@ -16,13 +17,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from gorbusha.core.db.transactions import Transactions
+from gorbusha.core.db.transactions import Transactions, transaction_info
 from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.kernel.ids import new_id
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.identity.contracts import Principal
 from gorbusha.features.tasks.application.scoping import Scoping, locked_task, task_changed
-from gorbusha.features.tasks.application.stickers import not_found, sticker_failure
+from gorbusha.features.tasks.application.stickers import not_found, own, sticker_failure
 from gorbusha.features.tasks.domain.stickers import (
     StickerKind,
     StickerRuleError,
@@ -92,15 +93,17 @@ class Values:
 async def _settable(
     session: AsyncSession, viewer: UUID, task_id: UUID, sticker_id: UUID
 ) -> StickerKind:
-    """The kind of a sticker the person may set on the task: theirs, or one it carries."""
+    """The kind of a sticker settable on the task: the person's, the account's or a carried one."""
     carried = (
         select(VALUES.sticker_id)
         .where(VALUES.task_id == task_id, VALUES.sticker_id == sticker_id)
         .exists()
     )
-    mine = (StickerRecord.user_id == viewer) & StickerRecord.org_id.is_(None)
+    account_id = transaction_info(session).scope.org_id
     kind = await session.scalar(
-        select(StickerRecord.kind).where(StickerRecord.id == sticker_id, mine | carried)
+        select(StickerRecord.kind).where(
+            StickerRecord.id == sticker_id, own(viewer, account_id) | carried
+        )
     )
     if kind is None:
         raise not_found()

@@ -1,11 +1,12 @@
-"""A board's cards: a new personal task or a copy where it is put, and a card moved or edited
+"""A board's cards: a new task or a copy where it is put, and a card moved or edited
 (tasks plan §3.3, §3.5 flow 3, §3.9, §3.14).
 
-Writes take the board's lock. A new card is a hand-made personal task in its column's
-status, its stopwatch started if the board starts it on arrival; a board shows 1 000 open
+Writes take the board's lock. A new card is a hand-made task in its column's status — the
+account's on an account board, so every member sees it, and personal on a personal one —
+its stopwatch started if the board starts it on arrival; a board shows 1 000 open
 cards at most, so only a done column takes more. A copy of a card of the board takes its
 words, priority, dates, schedule, assignee name, values and checklist unticked, never its
-cover, comments, Leo's marks, timer, plan or fact; a workspace's task is not copied. A moved
+cover, comments, Leo's marks, timer, plan or fact; a task of another space is not copied. A moved
 card takes its new column's kind as its status, with that change's events and rules, and
 its stopwatch follows as the board's automations say; its title and priority change as the
 task's own patch changes them. A card's transaction is opened in its task's space, as
@@ -41,7 +42,6 @@ from gorbusha.features.tasks.application.scoping import (
     locked_task,
     raise_revisions,
     rule_failure,
-    scope_in,
 )
 from gorbusha.features.tasks.application.task_drafts import NewTask
 from gorbusha.features.tasks.application.task_edits import Edit, TaskEdits
@@ -60,7 +60,7 @@ from gorbusha.features.tasks.domain.tasks import (
     TaskStatus,
     checked_title,
 )
-from gorbusha.features.tasks.infrastructure.board_records import TaskPlacementRecord
+from gorbusha.features.tasks.infrastructure.board_records import BoardRecord, TaskPlacementRecord
 from gorbusha.features.tasks.infrastructure.sticker_records import TaskStickerValueRecord
 from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
 
@@ -112,27 +112,28 @@ class Cards:
         except TaskRuleError as error:
             raise rule_failure(error) from error
         viewer, now = principal.user_id, self._clock()
-        async with self._transactions.begin(scope_in(principal, None)) as session:
-            await owned_board(session, viewer, board_id, account_id=principal.account_id, lock=True)
+        async with self._transactions.begin(principal.scope()) as session:
+            board = await owned_board(
+                session, viewer, board_id, account_id=principal.account_id, lock=True
+            )
             kind = await column_kind(session, board_id, new.column_id)
             if kind is not TaskStatus.DONE:
-                await _room(session, viewer, board_id)
+                await _room(session, board_id)
             source = (
                 None
                 if new.copy_of is None
-                else await self._source(session, viewer, board_id, new.copy_of)
+                else await self._source(session, viewer, board, new.copy_of)
             )
-            draft = _draft(title, kind, source)
+            draft = _draft(title, kind, source, board.org_id)
             task_id = await self._writes.make(session, principal, draft)
+            made = await session.get_one(TaskRecord, task_id)
             if source is not None:
-                await copy_checklist(session, source, task_id, now)
-                await _copy_values(session, source.id, (task_id, viewer), now)
+                await copy_checklist(session, source.id, made, now)
+                await _copy_values(session, source.id, made, now)
             await place(
                 session, viewer, task_id, CardSpot(board_id, new.column_id, new.position), now
             )
-            made = await session.get(TaskRecord, task_id)
-            if made is not None:
-                await clock_rules.arrived(session, made, (board_id, new.column_id), now)
+            await clock_rules.arrived(session, made, (board_id, new.column_id), now)
             # Другая вкладка или устройство увидят новую карточку только по выросшей ревизии.
             await raise_revisions(session, viewer, [task_id], now)
             view = await self._reads.view(session, viewer, task_id)
@@ -176,33 +177,41 @@ class Cards:
         return await self._reads.signed(principal, view)
 
     async def _source(
-        self, session: AsyncSession, viewer: UUID, board_id: UUID, task_id: UUID
+        self, session: AsyncSession, viewer: UUID, board: BoardRecord, task_id: UUID
     ) -> TaskRecord:
-        """The card to copy: on this board, and the person's own."""
+        """The card to copy: on this board, and the person's own or the board's account's."""
         placed = await session.scalar(
-            select(PLACED).where(PLACED.board_id == board_id, PLACED.task_id == task_id)
+            select(PLACED).where(PLACED.board_id == board.id, PLACED.task_id == task_id)
         )
         if placed is None:
             raise TaskNotFoundError
         source = await locked_task(session, self._ports, viewer, task_id, lock=False)
-        if source.org_id is not None:
+        if source.org_id not in {None, board.org_id}:
             raise AppError("workspace_task_copy", HTTPStatus.CONFLICT)
         return source
 
 
-def _draft(title: str, kind: TaskStatus, source: TaskRecord | None) -> NewTask:
+def _draft(
+    title: str, kind: TaskStatus, source: TaskRecord | None, account_id: UUID | None
+) -> NewTask:
+    """The new card's task in the board's space; a name as written stays on personal tasks."""
     if source is None:
-        return NewTask(title=title, status=kind)
+        return NewTask(title=title, status=kind, workspace_id=account_id)
+    who = (
+        Assignee(name=source.assignee_name)
+        if account_id is None
+        else Assignee(user_id=source.assignee_user_id)
+    )
     return NewTask(
         title=title, description=source.description, status=kind,
         priority=Priority(source.priority) if source.priority else None,
         starts_on=source.starts_on, due_on=source.due_on,
         recurrence=recurrence_of(source.recurrence) if source.recurrence else None,
-        assignee=Assignee(name=source.assignee_name),
+        assignee=who, workspace_id=account_id,
     )  # fmt: skip
 
 
-async def _room(session: AsyncSession, viewer: UUID, board_id: UUID) -> None:
+async def _room(session: AsyncSession, board_id: UUID) -> None:
     """A board shows 1 000 open cards at most."""
     open_cards = await session.scalar(
         select(func.count())
@@ -217,10 +226,9 @@ async def _room(session: AsyncSession, viewer: UUID, board_id: UUID) -> None:
 
 
 async def _copy_values(
-    session: AsyncSession, source_id: UUID, copy: tuple[UUID, UUID], now: datetime
+    session: AsyncSession, source_id: UUID, copy: TaskRecord, now: datetime
 ) -> None:
-    """The source card's values on its copy, a personal task of the person."""
-    task_id, owner = copy
+    """The source card's values on its copy."""
     values = TaskStickerValueRecord
     rows = await session.execute(
         select(values.sticker_id, values.state_id, values.number, values.text).where(
@@ -229,8 +237,8 @@ async def _copy_values(
     )
     session.add_all(
         values(
-            id=new_id(), task_id=task_id, sticker_id=sticker_id, user_id=owner, state_id=state_id,
-            number=number, text=text, updated_at=now,
+            id=new_id(), task_id=copy.id, sticker_id=sticker_id, user_id=copy.user_id,
+            org_id=copy.org_id, state_id=state_id, number=number, text=text, updated_at=now,
         )
         for sticker_id, state_id, number, text in rows
     )  # fmt: skip

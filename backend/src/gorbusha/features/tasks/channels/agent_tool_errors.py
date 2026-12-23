@@ -28,12 +28,12 @@ FULL: Final = frozenset({"board_full", "boards_full", "board_columns_full"})
 
 
 def person(context: ToolContext) -> Principal:
-    """The person the run acts for; a tool context always carries one."""
+    """The person the run acts for, in the thread's account; a tool context always carries one."""
     user_id = context.scope.user_id
     if user_id is None:
         message = "контекст инструмента без человека"
         raise ValueError(message)
-    return Principal(user_id, 0)
+    return Principal(user_id, 0, account_id=context.scope.org_id)
 
 
 def tool_error(error: AppError) -> ToolError:

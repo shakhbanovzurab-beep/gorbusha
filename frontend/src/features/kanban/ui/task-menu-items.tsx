@@ -96,7 +96,7 @@ export function TaskMenuItems({ kit: K, taskId, columnId }: { kit: MenuKit; task
       </K.Group>
       <K.Separator />
       <K.Group>
-        {managedByJira || task.space ? null : (
+        {managedByJira ? null : (
           <K.Item onSelect={() => void actions.duplicateCard(taskId)}>
             <Copy />
             {tc("actions.duplicate")}

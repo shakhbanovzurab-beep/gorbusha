@@ -4,6 +4,7 @@ import { copyText } from "@/lib/copy-text";
 
 import { boardsApi } from "../api/boards-api";
 import { tasksApi } from "../api/tasks-api";
+import { kanbanHome } from "../domain/board";
 import { insertCard, locate, moveToEdge } from "../domain/board-rules";
 import { type Card, type JiraIssueRef, type Priority, TITLE_MAX } from "../domain/tasks-contract";
 import type { BoardSnapshot } from "./board-store";
@@ -147,7 +148,7 @@ export function createCardCommands(ctx: CommandContext) {
     copyLink(taskId: string, jira: JiraIssueRef | null = ctx.store.get().cards[taskId]?.jira ?? null) {
       const { t, tc } = words();
       const params = new URLSearchParams({ board: id(), task: taskId });
-      const url = jira?.url ?? `${window.location.origin}/app/kanban?${params}`;
+      const url = jira?.url ?? `${window.location.origin}${kanbanHome(window.location.pathname)}?${params}`;
       copyText(url).then(
         () => toast.success(jira ? t("commands.jiraLinkCopied", { key: jira.key }) : tc("feedback.linkCopied")),
         () => toast.error(tc("feedback.linkCopyFailed")),

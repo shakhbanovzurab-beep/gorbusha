@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, delete, func, select, update
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -122,6 +122,16 @@ async def board_changed(
     return board
 
 
+def made_on(
+    board_id: UUID, viewer: UUID, account_id: UUID | None
+) -> tuple[ColumnElement[bool], ...]:
+    """The hand-made tasks that go with their board (TK-D6): the person's personal ones and, on
+    an account board, the account's."""
+    personal = and_(TaskRecord.org_id.is_(None), TaskRecord.user_id == viewer)
+    owned = personal if account_id is None else or_(personal, TaskRecord.org_id == account_id)
+    return (PLACED.board_id == board_id, owned, TaskRecord.source == TaskSource.MANUAL.value)
+
+
 async def board_deleted(
     session: AsyncSession,
     outbox: EventOutbox,
@@ -129,18 +139,13 @@ async def board_deleted(
     board_id: UUID,
     account_id: UUID | None = None,
 ) -> None:
-    """Delete the board with the hand-made personal tasks on it (TK-D6); the caller gives
-    their attachments back to files after the commit."""
-    await owned_board(session, viewer, board_id, account_id=account_id, lock=True)
+    """Delete the board with the hand-made tasks on it (`made_on`); the caller gives their
+    attachments back to files after the commit."""
+    board = await owned_board(session, viewer, board_id, account_id=account_id, lock=True)
     made_here = await session.scalars(
         select(TaskRecord)
         .join(PLACED, PLACED.task_id == TaskRecord.id)
-        .where(
-            PLACED.board_id == board_id,
-            TaskRecord.user_id == viewer,
-            TaskRecord.org_id.is_(None),
-            TaskRecord.source == TaskSource.MANUAL.value,
-        )
+        .where(*made_on(board_id, viewer, board.org_id))
         .with_for_update(of=TaskRecord)
     )
     for task in made_here.all():

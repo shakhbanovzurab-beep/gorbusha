@@ -2,10 +2,12 @@
 
 Row-level security writes a workspace's rows only in a transaction scoped to it, so a write
 first finds the space of the readable tasks it names, then opens its transaction there and
-reads them again under lock. An assignee must be an active member of the task's workspace
-and a project one of its projects. A person's change to a meeting's task touches the
-meeting's set, so later revisions of its notes leave it be (TK-D3); a change the reader's
-board shows raises that board's revision, as the cabinet's mocks do.
+reads them again under lock. A personal task on an account board is written in that board's
+account: its placement and the board's revision are the account's rows. An assignee must be
+an active member of the task's workspace and a project one of its projects. A person's change
+to a meeting's task touches the meeting's set, so later revisions of its notes leave it be
+(TK-D3); a change the reader's board shows raises that board's revision, as the cabinet's
+mocks do.
 """
 
 from collections.abc import Collection
@@ -14,7 +16,7 @@ from http import HTTPStatus
 from typing import Final
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gorbusha.core.db.transactions import Transactions
@@ -58,14 +60,23 @@ class Scoping:
         self._ports = ports
 
     async def spaces_of(self, principal: Principal, task_ids: Collection[UUID]) -> set[UUID | None]:
-        """The spaces of the named tasks, all of which the person must read; 404 otherwise."""
+        """The spaces a write of the named tasks needs, all of which the person must read: the
+        task's workspace, else the account of the board it sits on; 404 otherwise."""
         readable = self._ports.get(ACCESS_POLICY).readable(TASK_RESOURCE, Viewer(principal.user_id))
+        board_account = (
+            select(TaskPlacementRecord.org_id)
+            .where(
+                TaskPlacementRecord.task_id == TaskRecord.id,
+                TaskPlacementRecord.org_id.is_not(None),
+            )
+            .limit(1)
+            .scalar_subquery()
+        )
+        space = func.coalesce(TaskRecord.org_id, board_account)
         async with self._transactions.begin(principal.scope(), read_only=True) as session:
             rows = (
                 await session.execute(
-                    select(TaskRecord.id, TaskRecord.org_id).where(
-                        TaskRecord.id.in_(list(task_ids)), readable
-                    )
+                    select(TaskRecord.id, space).where(TaskRecord.id.in_(list(task_ids)), readable)
                 )
             ).all()
         if len(rows) != len(set(task_ids)):
@@ -73,9 +84,10 @@ class Scoping:
         return {org_id for _, org_id in rows}
 
     async def space_of(self, principal: Principal, task_id: UUID) -> TenancyScope:
-        """The scope a write of one task opens its transaction in."""
+        """The scope a write of one task opens its transaction in: its space, else the account
+        the person acts in, whose boards a personal task may be moved to."""
         (org_id,) = await self.spaces_of(principal, [task_id])
-        return scope_in(principal, org_id)
+        return scope_in(principal, org_id or principal.account_id)
 
     async def check_member(
         self, session: AsyncSession, org_id: UUID | None, user_id: UUID | None
