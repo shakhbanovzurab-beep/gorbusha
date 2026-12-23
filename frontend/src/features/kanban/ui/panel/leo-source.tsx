@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
+import { LeoOrb } from "@/components/brand/leo-orb";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { noteDetailHref } from "@/features/notes/domain/notes-href";
@@ -10,7 +11,6 @@ import { useNotesBase } from "@/features/notes/model/notes-base";
 import { Link } from "@/lib/navigation";
 
 import type { TaskSource } from "../../domain/tasks-contract";
-import { LeoOrb } from "../leo-orb";
 
 /** «Заполнил Лео» в строке поля: откуда он это взял — встреча, момент и слова; ссылка на этот момент встречи. */
 export function LeoSource({ source }: { source: TaskSource }) {

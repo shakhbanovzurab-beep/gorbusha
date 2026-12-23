@@ -9,6 +9,7 @@ import { useProposal } from "../../model/proposal-store";
 import { approveProposal, rejectProposal } from "../../model/proposals";
 import {
   ActionCardActions,
+  ActionCardBody,
   ActionCardHeader,
   ActionCardRoot,
   ActionCardSuspicion,
@@ -52,20 +53,22 @@ export function LeoProposalCard({ proposal: sent }: { proposal: LeoProposal }) {
 
   return (
     <ActionCardRoot proposal={proposal} onApprove={approve} onReject={reject}>
-      <ActionCardHeader proposal={proposal} />
-      {proposal.preview.kind === "diff" ? (
-        <InlineDiff
-          target={proposal.preview.target}
-          segments={proposal.preview.segments}
-          accepted={accepted}
-          onToggle={toggle}
-          onAll={(take) => setDeclined(take ? new Set() : new Set(all))}
-        />
-      ) : (
-        <FieldsPreview fields={proposal.preview.fields} body={proposal.preview.body} />
-      )}
-      {proposal.suspicious ? <ActionCardSuspicion /> : null}
-      <ActionCardTaint label={proposal.taint} />
+      <ActionCardBody>
+        <ActionCardHeader proposal={proposal} />
+        {proposal.preview.kind === "diff" ? (
+          <InlineDiff
+            target={proposal.preview.target}
+            segments={proposal.preview.segments}
+            accepted={accepted}
+            onToggle={toggle}
+            onAll={(take) => setDeclined(take ? new Set() : new Set(all))}
+          />
+        ) : (
+          <FieldsPreview fields={proposal.preview.fields} body={proposal.preview.body} />
+        )}
+        {proposal.suspicious ? <ActionCardSuspicion /> : null}
+        <ActionCardTaint label={proposal.taint} />
+      </ActionCardBody>
       <ActionCardActions
         proposal={proposal}
         busy={busy}

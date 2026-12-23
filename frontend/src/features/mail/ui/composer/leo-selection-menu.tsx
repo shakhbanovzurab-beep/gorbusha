@@ -4,10 +4,11 @@ import { useState } from "react";
 
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { Languages, Sparkles } from "lucide-react";
+import { Languages } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { LeoOrb } from "@/components/brand/leo-orb";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -80,11 +81,7 @@ export function LeoSelectionMenu({ editor }: { editor: Editor }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="secondary" className="shadow-md" disabled={busy}>
-            {busy ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <Sparkles data-icon="inline-start" className="text-primary" />
-            )}
+            {busy ? <Spinner data-icon="inline-start" /> : <LeoOrb className="size-4" />}
             {t("askLeo")}
           </Button>
         </DropdownMenuTrigger>

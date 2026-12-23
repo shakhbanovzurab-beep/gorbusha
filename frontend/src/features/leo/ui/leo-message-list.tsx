@@ -55,7 +55,8 @@ export function LeoMessageList({
   return (
     <MessageScrollerProvider autoScroll>
       <LeoFollowQuestion lastQuestionId={lastUserId} />
-      <MessageScroller className="min-h-0 flex-1">
+      {/* Высота видимой части разговора — мера для карточек: их кнопки всегда помещаются на экран (`cqh`). */}
+      <MessageScroller className="min-h-0 flex-1 [container-type:size]">
         <MessageScrollerViewport>
           <MessageScrollerContent className="gap-6 px-4 py-5 group-data-[expanded=true]/leo:mx-auto group-data-[expanded=true]/leo:w-full group-data-[expanded=true]/leo:max-w-3xl">
             {earlier?.available ? (

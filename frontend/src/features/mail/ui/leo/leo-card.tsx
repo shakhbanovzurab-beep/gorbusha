@@ -3,9 +3,10 @@
 import { useState } from "react";
 
 import { cn } from "cn";
-import { ListChecks, Sparkles } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { LeoOrb } from "@/components/brand/leo-orb";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,7 +45,7 @@ export function LeoCard({ message }: { message: MailDetail }) {
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Sparkles className="size-4 text-primary" aria-hidden />
+        <LeoOrb className="size-4" />
         <span className="font-medium text-sm">{t("cardTitle")}</span>
         {data?.status === "ready" && data.triage ? <Verdict reading={data} /> : null}
         <Button variant="ghost" size="xs" className="ms-auto" onClick={() => setAnalysing(true)}>

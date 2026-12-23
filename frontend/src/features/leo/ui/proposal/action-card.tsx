@@ -3,7 +3,7 @@
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { cn } from "cn";
-import { Clock, FileText, Globe, ListTodo, Mail, MessageSquare, ShieldAlert, Sparkles } from "lucide-react";
+import { Clock, ShieldAlert } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -13,22 +13,13 @@ import { Spinner } from "@/components/ui/spinner";
 
 import { taintOf } from "../../domain/card-labels";
 import { type LeoProposal, proposalCardId } from "../../domain/proposals";
+import { ToolIcon } from "./tool-icon";
 
 /*
  * Карточка предложенного действия (Leo §13.3: ActionCard Root/Header/Preview/Actions). Превью считает сервер;
  * ⌘/Ctrl+Enter одобряет, Esc отклоняет, пока фокус в карточке. После решения карточка сворачивается в строку.
+ * Карточка не выше видимой части разговора: длинное действие прокручивается внутри, а кнопки всегда на экране.
  */
-
-/** Значок по семейству инструмента (`mail.send` → письмо); незнакомое семейство — общий значок. */
-function ToolIcon({ tool }: { tool: string }) {
-  const family = tool.slice(0, tool.indexOf(".") + 1);
-  if (family === "mail.") return <Mail className="size-4" />;
-  if (family === "notes.") return <FileText className="size-4" />;
-  if (family === "slack.") return <MessageSquare className="size-4" />;
-  if (family === "tasks.") return <ListTodo className="size-4" />;
-  if (family === "web.") return <Globe className="size-4" />;
-  return <Sparkles className="size-4" />;
-}
 
 export function ActionCardRoot({
   proposal,
@@ -61,12 +52,21 @@ export function ActionCardRoot({
       aria-label={proposal.title}
       onKeyDown={keys}
       className={cn(
-        "scroll-my-4 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "max-h-[calc(100cqh-2.5rem)] min-h-52 min-w-0 scroll-my-4 gap-0 rounded-2xl py-0 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
         proposal.warning && "ring-amber-500/50",
       )}
     >
       {children}
     </Card>
+  );
+}
+
+/** Всё, что человек читает перед решением: прокручивается само, когда не помещается над кнопками. */
+export function ActionCardBody({ children }: { children: ReactNode }) {
+  return (
+    <div className="scroll-fade-b scrollbar-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain py-4">
+      {children}
+    </div>
   );
 }
 
@@ -76,16 +76,21 @@ export function ActionCardHeader({ proposal }: { proposal: LeoProposal }) {
   const origin = kind === "mcp" ? t("card.origin.mcp", { app: app ?? "MCP" }) : t(`card.origin.${kind}`);
   return (
     <CardHeader className="flex items-start gap-3">
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg border bg-muted/40" aria-hidden="true">
+      <span
+        className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+        aria-hidden="true"
+      >
         <ToolIcon tool={proposal.tool} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <CardTitle dir="auto">{proposal.title}</CardTitle>
-        <CardDescription>
+        <CardTitle dir="auto" className="wrap-anywhere text-pretty">
+          {proposal.title}
+        </CardTitle>
+        <CardDescription className="text-xs">
           {t("card.space", { space: proposal.space })} · {origin}
         </CardDescription>
         {proposal.reversibility === "irreversible" || proposal.warning ? (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
             {proposal.reversibility === "irreversible" ? (
               <Badge variant="outline">{t("card.irreversible")}</Badge>
             ) : null}
@@ -132,7 +137,7 @@ function Expires({ at }: { at: string }) {
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
   return (
-    <span className="me-auto flex items-center gap-1.5 text-muted-foreground text-xs">
+    <span className="flex items-center justify-center gap-1.5 text-muted-foreground text-xs">
       <Clock className="size-3.5" aria-hidden="true" />
       {t("card.expires", { time: format.relativeTime(new Date(at), now) })}
     </span>
@@ -157,15 +162,20 @@ export function ActionCardActions({
 }) {
   const t = useTranslations("leoCards");
   return (
-    <CardFooter className="flex flex-wrap items-center gap-2">
-      <Expires at={proposal.expires_at} />
-      {/* Кнопки переносятся вместе: в узкой панели Leo решение не разрывается на две строки. */}
-      <div className="ms-auto flex items-center gap-2">
-        <Button variant="ghost" size="sm" disabled={busy} aria-keyshortcuts="Escape" onClick={onReject}>
+    <CardFooter className="shrink-0 flex-col items-stretch gap-2">
+      {/* Две равные кнопки во всю ширину; длинная подпись языка переносится, а не обрезается. */}
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          variant="outline"
+          className="h-auto min-h-9 whitespace-normal"
+          disabled={busy}
+          aria-keyshortcuts="Escape"
+          onClick={onReject}
+        >
           {t("card.decline")}
         </Button>
         <Button
-          size="sm"
+          className="h-auto min-h-9 whitespace-normal"
           disabled={busy || approveDisabled}
           aria-keyshortcuts="Meta+Enter Control+Enter"
           onClick={onApprove}
@@ -174,6 +184,7 @@ export function ActionCardActions({
           {approveLabel}
         </Button>
       </div>
+      <Expires at={proposal.expires_at} />
     </CardFooter>
   );
 }

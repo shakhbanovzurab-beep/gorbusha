@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 
-import { Download, File, FileImage, FileText, Sparkles } from "lucide-react";
+import { Download, File, FileImage, FileText } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
+import { LeoOrb } from "@/components/brand/leo-orb";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/i18n/format-units";
 
@@ -56,7 +57,7 @@ export function AttachmentsList({ message }: { message: MailDetail }) {
                   aria-label={t("analyse", { name: file.filename })}
                   title={t("analyse", { name: file.filename })}
                 >
-                  <Sparkles className="text-primary" />
+                  <LeoOrb className="size-4" />
                 </Button>
               ) : null}
               <Button

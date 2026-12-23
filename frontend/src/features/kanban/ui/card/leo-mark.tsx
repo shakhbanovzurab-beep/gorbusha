@@ -2,9 +2,8 @@
 
 import { useTranslations } from "use-intl";
 
+import { LeoOrb } from "@/components/brand/leo-orb";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-
-import { LeoOrb } from "../leo-orb";
 
 /**
  * Метка «это заполнил Лео» внутри поля карточки (KG-D10): кольцо Leo с подсказкой для мыши и словами для чтения с

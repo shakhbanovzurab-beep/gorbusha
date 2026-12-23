@@ -1,9 +1,10 @@
 "use client";
 
 import { cn } from "cn";
-import { Paperclip, Sparkles } from "lucide-react";
+import { Paperclip } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { LeoOrb } from "@/components/brand/leo-orb";
 import { Badge } from "@/components/ui/badge";
 
 import { displayName } from "../../domain/people";
@@ -43,7 +44,7 @@ export function RowSummary({ message }: { message: MailMessage }) {
       <div className="flex items-center gap-1.5">
         {message.triage === "needs_you" ? (
           <span className="flex shrink-0">
-            <Sparkles className="size-3.5 text-primary" aria-hidden />
+            <LeoOrb className="size-3.5" />
             <span className="sr-only">{t("needsYou")}</span>
           </span>
         ) : null}

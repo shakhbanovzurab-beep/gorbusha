@@ -52,7 +52,7 @@ export function InlineDiff({ target, segments, accepted, onToggle, onAll }: Inli
   return (
     <CardContent className="flex flex-col gap-3">
       <p className="text-muted-foreground text-xs">{t("diff.label", { target })}</p>
-      <p dir="auto" className="rounded-lg border bg-muted/30 px-3 py-2 text-sm leading-7">
+      <p dir="auto" className="wrap-anywhere rounded-xl border bg-muted/30 px-3 py-2 text-sm leading-7">
         {segments.map((segment, index) => {
           const key = keys[index];
           if (segment.type === "equal") return <span key={key}>{segment.text}</span>;

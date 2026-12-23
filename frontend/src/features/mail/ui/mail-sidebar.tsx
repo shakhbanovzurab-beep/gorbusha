@@ -92,7 +92,7 @@ export function MailSidebar() {
                     tooltip={title}
                     onClick={() => mailRoute.go(item.place)}
                   >
-                    <item.icon className={item.id === "waiting" ? "text-primary" : undefined} />
+                    <item.icon className="size-4" />
                     <span className="font-medium text-sm">{title}</span>
                   </SidebarMenuButton>
                   {count > 0 ? (

@@ -1,8 +1,8 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { LeoOrb } from "@/components/brand/leo-orb";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -37,11 +37,7 @@ export function ReplyModesMenu({ message, header }: { message: MailDetail; heade
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" disabled={reply.isPending}>
-            {reply.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <Sparkles data-icon="inline-start" className="text-primary" />
-            )}
+            {reply.isPending ? <Spinner data-icon="inline-start" /> : <LeoOrb className="size-4" />}
             {reply.isPending ? t("writing") : t("replyWithLeo")}
           </Button>
         </DropdownMenuTrigger>

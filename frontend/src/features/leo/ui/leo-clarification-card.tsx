@@ -122,17 +122,15 @@ function OpenClarification({
           />
         ) : null}
       </fieldset>
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <div className="mt-3 flex flex-col gap-2">
         {failed ? (
           <span role="alert" className="text-destructive text-xs">
             {t("clarification.failed")}
           </span>
-        ) : (
-          <span className="text-muted-foreground text-xs">{sent ? t("clarification.sending") : ""}</span>
-        )}
-        <Button size="sm" disabled={!answer || busy || sent || !onAnswer} onClick={() => void submit()}>
+        ) : null}
+        <Button className="w-full" disabled={!answer || busy || sent || !onAnswer} onClick={() => void submit()}>
           {busy || sent ? <Spinner data-icon="inline-start" /> : null}
-          {t("clarification.submit")}
+          {sent ? t("clarification.sending") : t("clarification.submit")}
         </Button>
       </div>
     </div>
