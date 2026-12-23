@@ -28,6 +28,7 @@ from typing import Any, Final
 from pydantic import BaseModel, JsonValue
 from pydantic.json_schema import GenerateJsonSchema, JsonSchemaMode, JsonSchemaValue
 from pydantic_core import CoreSchema
+from pydantic_core.core_schema import DecimalSchema
 
 from gorbusha.core.agent_tools.previews import PreviewWording
 from gorbusha.core.agent_tools.provenance import Provenance
@@ -79,9 +80,16 @@ class ArgumentSchema(GenerateJsonSchema):
         del schema
         return False
 
+    def decimal_schema(self, schema: DecimalSchema) -> JsonSchemaValue:
+        """A decimal is asked for as a number; a string of digits is still accepted."""
+        made = super().decimal_schema(schema)
+        return made["anyOf"][0] if "anyOf" in made else made
+
     def generate(self, schema: CoreSchema, mode: JsonSchemaMode = "validation") -> JsonSchemaValue:
-        """The schema with its root and its definitions left without a class's name."""
+        """The schema without the classes' names and without the root's own words: the tool's
+        description already says what the arguments are for."""
         made = super().generate(schema, mode)
+        made.pop("description", None)
         for part in (made, *made.get("$defs", {}).values()):
             part.pop("title", None)
         return made

@@ -113,9 +113,9 @@ def _tools(state: InventoryState) -> tuple[AgentTool, ...]:
     async def plan(arguments: EditGoods, context: ToolContext) -> PlannedEffect:
         del context
         changes: list[JsonValue] = [
-            cast("JsonValue", change.model_dump(mode="json")) for change in arguments.changes
+            cast("JsonValue", change.model_dump(mode="json")) for change in arguments.changes or []
         ]
-        targets = tuple(str(change.product_id or change.id) for change in arguments.changes)
+        targets = tuple(str(change.product_id or change.id) for change in arguments.changes or [])
         return PlannedEffect(targets=targets, data={"changes": changes})
 
     async def preview(planned: PlannedEffect, context: ToolContext) -> Preview:

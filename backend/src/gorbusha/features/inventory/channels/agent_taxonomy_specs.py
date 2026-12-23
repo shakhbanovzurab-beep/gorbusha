@@ -25,17 +25,15 @@ class TaxonomyRule(Strict):
         min_length=1,
         max_length=MAX_DEPTH,
         description=(
-            "Category names from a top-level category to the leaf (1 to 10 names). Any "
-            "number of top-level categories is allowed; names in a path must differ and "
-            "every category name must have one parent across the whole store."
+            "Category names from the top level to the leaf. Names in a path differ, and a "
+            "category has one parent in the whole store."
         ),
     )
     keywords: list[str] = Field(
         min_length=1,
         max_length=50,
         description=(
-            "Case-insensitive words or phrases matched inside the good's SKU and name; the "
-            "first matching rule wins. Put more specific rules first."
+            "Words or phrases found inside the good's SKU or name, in any case; one is enough."
         ),
     )
 
@@ -47,11 +45,7 @@ class TaxonomyOverride(Strict):
     path: list[str] = Field(
         min_length=1,
         max_length=MAX_DEPTH,
-        description=(
-            "Category names from a top-level category to the leaf (1 to 10 names). Any "
-            "number of top-level categories is allowed; names in a path must differ and "
-            "every category name must have one parent across the whole store."
-        ),
+        description="Category names from the top level to the leaf, as in a rule.",
     )
 
 
@@ -61,13 +55,22 @@ class BuildTaxonomy(Strict):
     rules: list[TaxonomyRule] = Field(
         min_length=1,
         max_length=200,
-        description="Ordered classification rules; first matching rule wins.",
+        description="In order: the first rule that matches a good files it.",
     )
     overrides: list[TaxonomyOverride] = Field(
         default_factory=list,
         max_length=500,
-        description="Exact SKU placements overriding rules; use for exceptions.",
+        description="Exceptions placed by exact SKU.",
     )
+
+
+class OverlapFound(BaseModel):
+    """Goods filed in one category while a rule of another category fits them too."""
+
+    filed_in: str = Field(description="Where the first matching rule filed them.")
+    also_fits: str = Field(description="The other category whose rule fits them.")
+    goods: int = Field(description="How many goods.")
+    examples: list[str] = Field(description="A few of them, as SKU and name.")
 
 
 class TaxonomyBuilt(BaseModel):
@@ -84,7 +87,19 @@ class TaxonomyBuilt(BaseModel):
         description="SKU<TAB>name lines of still-unfiled goods (capped); empty when all filed."
     )
     verified: bool = Field(
-        description="True when every visible good is filed into a leaf category."
+        description="True when every visible good is filed into a leaf category; it does not say "
+        "that the category is the right one."
+    )
+    filed: dict[str, int] = Field(
+        default_factory=dict, description="How many goods each leaf category now holds."
+    )
+    overlaps: list[OverlapFound] = Field(
+        default_factory=list,
+        description="Goods this call moved that rules of two categories fit, largest group first. "
+        "Read the examples: where filed_in is wrong, call again with the right rule first.",
+    )
+    settled: bool = Field(
+        default=False, description="True when verified and there is no overlap left to check."
     )
     changed: bool = Field(
         default=True,
@@ -99,15 +114,14 @@ TAXONOMY: Final = ToolSpec(
         "Build a store category tree and file visible goods in one server-side action. "
         "Read inventory.categories and inventory.products(view='compact') first (not catalog "
         "tools). Pass ordered rules (keyword in SKU/name -> path) and optional exact-SKU "
-        "overrides. A path lists 1 to 10 category names from any top-level category to the "
-        "leaf (e.g. Apple > iPhone > iPhone 17 Pro). Any number of top-level categories is "
-        "allowed; follow the requested depth and reuse existing categories — never add a "
-        "wrapper like Electronics unless asked. Category names are unique across the store, "
-        "each name has one parent, and names in a path differ. Goods in a leaf stay filed; "
-        "if verified=false, refine with more rules/overrides (up to 200 rules, 500 "
-        "overrides). Use inventory.edit_category for conflicting parents. On an error, fix "
-        "every listed path problem before retrying. When verified=true the task is complete: "
-        "answer the person and stop editing."
+        "overrides. The first matching rule wins, so what a good is goes before what it is for "
+        "or whose it is: cases and chargers before phones, watches before brands. Any number of "
+        "top-level categories is allowed; follow the requested depth and reuse existing "
+        "categories — never add a wrapper like Electronics unless asked. Goods in a leaf stay "
+        "filed unless a rule moves them. Then read the result: if verified=false, add rules for "
+        "the unmatched goods; if overlaps show goods in the wrong category, call again with that "
+        "rule first. When settled=true, or the overlaps are filed right, this part is done: do "
+        "not edit further. Use inventory.edit_category for conflicting parents."
     ),
     input=BuildTaxonomy,
     output=TaxonomyBuilt,
@@ -118,5 +132,5 @@ TAXONOMY: Final = ToolSpec(
     timeout=timedelta(seconds=60),
     previews=(TAXONOMY_WORDING,),
     changed_field="changed",
-    complete_field="verified",
+    complete_field="settled",
 )

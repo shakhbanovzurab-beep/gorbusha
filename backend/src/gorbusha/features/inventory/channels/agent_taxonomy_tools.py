@@ -74,6 +74,8 @@ TAXONOMY_TEXTS: Final = (
     _SHARED_PARENT_PROBLEM,
     _EXISTING_PARENT_PROBLEM,
 )
+# Поля ответа, которые знает уже план: они заморожены вместе с раскладкой.
+REPORTED: Final = ("goods_total", "unmatched_count", "unmatched_text", "filed", "overlaps")
 _PATH_SHAPE_ERROR: Final = {"fields": "rules", "problem": _PATH_SHAPE}
 
 
@@ -141,7 +143,13 @@ class _Taxonomy:
             "goods_total": matched.total,
             "unmatched_count": matched.unmatched_count,
             "unmatched_text": matched.unmatched_text,
-        }
+            "filed": dict(matched.filed),
+            "overlaps": [
+                {"filed_in": found.filed, "also_fits": found.also_fits, "goods": found.goods,
+                 "examples": list(found.examples)}
+                for found in matched.overlaps
+            ],
+        }  # fmt: skip
         targets = tuple(
             dict.fromkeys(
                 [
@@ -186,28 +194,28 @@ class _Taxonomy:
             if isinstance(raw_entries, list)
             else []
         )
-        total = int(str(planned.data.get("goods_total") or 0))
         already = int(str(planned.data.get("already_assigned") or 0))
-        unmatched_count = int(str(planned.data.get("unmatched_count") or 0))
-        unmatched_text = str(planned.data.get("unmatched_text") or "")
+        report = {name: planned.data[name] for name in REPORTED if name in planned.data}
         try:
             async with self._transactions.begin(context.scope) as session:
 
                 async def effect() -> TaxonomyBuilt:
                     applied = await apply_taxonomy(session, org, paths, entries, datetime.now(UTC))
-                    return TaxonomyBuilt(
-                        categories_created=applied.categories_created,
-                        categories_reused=applied.categories_reused,
-                        goods_total=total,
-                        goods_assigned=already + applied.goods_assigned,
-                        unmatched_count=unmatched_count,
-                        unmatched_text=unmatched_text,
-                        verified=applied.verified and unmatched_count == 0,
-                        changed=applied.changed,
+                    verified = applied.verified and not report.get("unmatched_count")
+                    return TaxonomyBuilt.model_validate(
+                        report
+                        | {
+                            "categories_created": applied.categories_created,
+                            "categories_reused": applied.categories_reused,
+                            "goods_assigned": already + applied.goods_assigned,
+                            "verified": verified,
+                            "settled": verified and not report.get("overlaps"),
+                            "changed": applied.changed,
+                        }
                     )
 
                 outcome = await self._items.once(
-                    session, (key, TAXONOMY.name, total or len(entries)), TaxonomyBuilt, effect
+                    session, (key, TAXONOMY.name, len(entries)), TaxonomyBuilt, effect
                 )
         except ValueError:
             return ToolResult.failed(ToolErrorCode.CONFLICT, fields="rules")

@@ -1,23 +1,18 @@
-"""Task manager, progress monitor, isolated subagents and dynamic context limits."""
+"""The progress monitor and the context limits of each model."""
 
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import cast
 
 import pytest
 
-from gorbusha.core.agent_tools.bindings import ReadTool
-from gorbusha.core.agent_tools.context import ToolContext
 from gorbusha.core.agent_tools.results import ToolResult
 from gorbusha.core.ai.calls import ModelRef, ModelRoute, Provider
 from gorbusha.core.ai.errors import AiCallError, AiFailure
 from gorbusha.core.ai.limits import InputCaps
-from gorbusha.core.ai.requests import ChatRequest, ReasoningEffort, Role
-from gorbusha.core.ai.results import ChatDelta, ChatResult, Usage
-from gorbusha.core.kernel.tenancy import TenancyScope
-from gorbusha.features.agent.application import steps_checkpoint
+from gorbusha.core.ai.requests import ChatRequest, Role
+from gorbusha.core.ai.results import ChatDelta
 from gorbusha.features.agent.application.run_context import (
     text_message,
     text_of,
@@ -29,15 +24,8 @@ from gorbusha.features.agent.application.run_progress_state import (
     read_progress_key,
 )
 from gorbusha.features.agent.application.steps_model_fit import context_limit
-from gorbusha.features.agent.channels.agent_delegate_tools import (
-    DelegateChats,
-    DelegateInput,
-    delegate_tools,
-)
-from gorbusha.features.agent.domain.task_plan import TaskPlan
 from gorbusha.features.agent.infrastructure.prompts import (
     CONCLUDE,
-    PLAN_NOTE,
     PROGRESS_STALLED_NOTE,
     PROGRESS_STOP_NOTE,
 )
@@ -45,48 +33,11 @@ from gorbusha.features.analytics.channels.agent_query import QUERY, QueryOut
 from tests.features.agent.tool_doubles import NOTES_SEARCH, NOTES_WAIT, Found, calling, saying
 from tests.features.agent.turn_bench import TurnBench, stream_of
 
-PLAN = json.dumps(
-    {
-        "goal": "Sort all goods",
-        "stages": [
-            {"title": "Read goods", "status": "active", "detail": "catalog loaded"},
-            {"title": "Assign goods", "status": "pending"},
-        ],
-    }
-)
 SEARCH = ("notes__search", '{"query": "same"}')
 
 
 def all_text(request: ChatRequest) -> str:
     return "\n".join(text_of(message) for message in request.messages)
-
-
-async def test_the_task_plan_is_kept_in_notes_across_segment_handovers(
-    turn_bench: TurnBench, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(steps_checkpoint, "SEGMENT_SOFT", timedelta(0))
-    person = uuid.uuid4()
-    thread = await turn_bench.thread(person)
-    turn_bench.model.scripts = [
-        calling(("core__load_toolset", '{"name": "coordination"}')),
-        calling(("core__plan", PLAN)),
-        calling(SEARCH),
-        saying("Done."),
-    ]
-
-    events = stream_of(await turn_bench.ask(person, thread, "Sort goods."))
-    await turn_bench.queue.settle()
-
-    assert events[-1][0] == "run.completed"
-    assert events[-1][2]["outcome"] == "answered"
-    assert turn_bench.queue.continued
-    second = all_text(turn_bench.model.calls[2])
-    third = all_text(turn_bench.model.calls[-1])
-    assert "Task plan from Gorbusha" in second
-    assert "1. [active] Read goods — catalog loaded" in second
-    assert "2. [pending] Assign goods" in second
-    assert "Task plan from Gorbusha" in third
-    assert PLAN_NOTE.split("{plan}")[0] in third
 
 
 async def test_repeated_useless_rounds_prompt_a_strategy_change_and_stop(
@@ -116,60 +67,7 @@ async def test_repeated_useless_rounds_prompt_a_strategy_change_and_stop(
     assert repeats[-1] == 0
 
 
-class FakeChat:
-    """A provider double collecting the isolated subagent request."""
-
-    def __init__(self) -> None:
-        self.calls: list[tuple[object, ModelRoute, ChatRequest]] = []
-
-    async def chat(self, context: object, route: ModelRoute, request: ChatRequest) -> ChatResult:
-        self.calls.append((context, route, request))
-        return ChatResult(
-            text='{"labels":["phones","cases"]}',
-            tool_calls=(),
-            finish_reason="stop",
-            model=route.primary,
-            usage=Usage(input_tokens=10, output_tokens=4),
-        )
-
-
-async def test_a_subagent_runs_in_an_isolated_context_and_returns_structured_data() -> None:
-    chat = FakeChat()
-    route = ModelRoute(ModelRef(Provider.OPENROUTER, "probe/subagent"))
-
-    async def consent(context: ToolContext) -> bool:
-        del context
-        return True
-
-    tool = next(
-        item
-        for item in delegate_tools(cast("DelegateChats", chat), lambda: route, consent)
-        if item.spec.name == "core.delegate"
-    )
-    assert isinstance(tool, ReadTool)
-    person = uuid.uuid4()
-    context = ToolContext(
-        TenancyScope(person), uuid.uuid4(), datetime.now(UTC) + timedelta(seconds=30)
-    )
-
-    result = await tool.run(
-        DelegateInput(task="Label the list", context="phone\ncase", keys=["labels"]), context
-    )
-
-    assert result.output is not None
-    assert result.output.data == {"labels": ["phones", "cases"]}
-    assert len(chat.calls) == 1
-    _call, used_route, request = chat.calls[0]
-    assert used_route == route
-    assert request.reasoning is ReasoningEffort.NONE
-    assert len(request.messages) == 2
-    user_text = text_of(request.messages[1])
-    assert "Label the list" in user_text
-    assert "phone\ncase" in user_text
-    assert "tools" not in user_text
-
-
-def test_progress_counts_only_new_reads_plans_and_successful_rounds() -> None:
+def test_progress_counts_only_new_reads_until_the_task_is_verified() -> None:
     state = ProgressState()
     assert state.note_read("read-1") is True
     assert state.progress_count == 1
@@ -178,13 +76,6 @@ def test_progress_counts_only_new_reads_plans_and_successful_rounds() -> None:
     assert state.stalled_rounds == 1
     assert state.note_read("read-2") is True
     assert state.stalled_rounds == 0
-    plan = TaskPlan.from_dict(
-        {"goal": "Sort goods", "stages": [{"title": "Read goods", "status": "active"}]}
-    )
-    assert state.update_plan(plan) is True
-    before = state.progress_count
-    assert state.update_plan(plan) is False
-    assert state.progress_count == before
     assert state.mark_completed("probe.write", progressed=False) is True
     before_completed = state.progress_count
     assert state.note_read("read-3") is False

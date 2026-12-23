@@ -1,5 +1,6 @@
 """Pure taxonomy validation and rule matching (no database, no model)."""
 
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
@@ -7,8 +8,12 @@ from gorbusha.features.inventory.domain.products import AssortmentItem
 
 MAX_NAME = 120
 MAX_KEYWORD = 120
-MAX_UNMATCHED_TEXT = 4_000
 MAX_DEPTH = 10
+# Ответ целиком живёт в журнале эффектов, до 8 КБ: у каждого списка в нём своя доля.
+UNMATCHED_BYTES = 3_000
+OVERLAP_BYTES = 2_000
+FILED_BYTES = 1_500
+OVERLAP_EXAMPLES = 3
 
 type Path = tuple[str, ...]
 
@@ -43,6 +48,16 @@ class PathCheck:
 
 
 @dataclass(frozen=True, slots=True)
+class Overlap:
+    """Goods this plan moves into one category while a rule of another one fits them too."""
+
+    filed: str
+    also_fits: str
+    goods: int
+    examples: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class TaxonomyMatch:
     """The frozen assignments, declared paths, already-filed and unmatched goods of one plan."""
 
@@ -51,6 +66,9 @@ class TaxonomyMatch:
     already_assigned: int
     unmatched_count: int
     unmatched_text: str
+    # Сколько товаров окажется в конечных категориях, считая уже разложенные; крупные первыми.
+    filed: Mapping[str, int]
+    overlaps: tuple[Overlap, ...]
 
     @property
     def total(self) -> int:
@@ -146,12 +164,31 @@ def _choose(
     item: AssortmentItem,
     rules: Sequence[tuple[Path, tuple[str, ...]]],
     overrides: Mapping[str, Path],
-) -> Path | None:
+) -> tuple[Path, ...]:
+    """The good's category first, then the other ones whose rules fit it as well."""
     chosen = overrides.get(item.sku.strip().casefold())
     if chosen is not None:
-        return chosen
+        return (chosen,)
     haystack = f"{item.sku} {item.name}".casefold()
-    return next((path for path, words in rules if any(word in haystack for word in words)), None)
+    found: dict[str, Path] = {}
+    for path, words in rules:
+        if any(word in haystack for word in words):
+            found.setdefault(path[-1].casefold(), path)
+    return tuple(found.values())
+
+
+def _overlaps(moved: Sequence[tuple[AssortmentItem, tuple[Path, ...]]]) -> tuple[Overlap, ...]:
+    """The pairs of categories that claim the same goods, the largest first."""
+    pairs: dict[tuple[str, str], list[str]] = {}
+    for item, paths in moved:
+        for other in paths[1:]:
+            pairs.setdefault((paths[0][-1], other[-1]), []).append(f"{item.sku} {item.name}"[:60])
+    largest = sorted(pairs.items(), key=lambda pair: -len(pair[1]))
+    found = [
+        Overlap(filed, other, len(names), tuple(names[:OVERLAP_EXAMPLES]))
+        for (filed, other), names in largest
+    ]
+    return tuple(within(found, OVERLAP_BYTES))
 
 
 def match_rules(
@@ -164,16 +201,23 @@ def match_rules(
     """Match goods by override or rule; goods already in a valid leaf stay filed."""
     cleaned_rules = _clean_rules(rules)
     entries: list[dict[str, str | None]] = []
-    unmatched: list[tuple[str, str]] = []
+    unmatched: list[str] = []
+    moved: list[tuple[AssortmentItem, tuple[Path, ...]]] = []
+    filed: Counter[str] = Counter()
     already = 0
     for item in goods:
-        chosen = _choose(item, cleaned_rules, overrides)
-        if chosen is None:
+        paths = _choose(item, cleaned_rules, overrides)
+        if not paths:
             if item.category.strip().casefold() in filed_leaves:
                 already += 1
+                filed[item.category.strip()] += 1
             else:
-                unmatched.append((item.sku, item.name))
+                unmatched.append(f"{item.sku}\t{item.name}")
             continue
+        chosen = paths[0]
+        filed[chosen[-1]] += 1
+        if item.category.strip().casefold() != chosen[-1].casefold():
+            moved.append((item, paths))
         entries.append(
             {
                 "row": None if item.id is None else str(item.id),
@@ -186,17 +230,19 @@ def match_rules(
         entries=tuple(entries),
         already_assigned=already,
         unmatched_count=len(unmatched),
-        unmatched_text=_unmatched_text(unmatched),
+        unmatched_text="\n".join(within(unmatched, UNMATCHED_BYTES)),
+        filed=dict(within(filed.most_common(), FILED_BYTES)),
+        overlaps=_overlaps(moved),
     )
 
 
-def _unmatched_text(items: Iterable[tuple[str, str]]) -> str:
-    lines: list[str] = []
+def within[T](items: Iterable[T], limit: int) -> list[T]:
+    """The first items whose text takes no more than `limit` bytes."""
+    kept: list[T] = []
     used = 0
-    for sku, name in items:
-        line = f"{sku}\t{name}"
-        if used + len(line.encode()) + 1 > MAX_UNMATCHED_TEXT:
+    for item in items:
+        used += len(str(item).encode()) + 1
+        if used > limit:
             break
-        lines.append(line)
-        used += len(line.encode()) + 1
-    return "\n".join(lines)
+        kept.append(item)
+    return kept

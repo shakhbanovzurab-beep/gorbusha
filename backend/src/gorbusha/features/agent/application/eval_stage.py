@@ -80,8 +80,8 @@ class EvalStage:
 
 
 def answered_specs(features: Iterable[FeatureModule]) -> tuple[ToolSpec[Any, Any], ...]:
-    """The tools a scenario answers: every slice's, and the agent's own but its core tools and
-    coordination tools, which run for real."""
+    """The tools a scenario answers: every slice's, and the agent's own but its core tools,
+    which run for real."""
     return tuple(
         spec
         for feature in features

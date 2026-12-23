@@ -36,7 +36,7 @@ from gorbusha.features.agent.application.eval_world import EvalTerms
 from gorbusha.features.agent.application.fleet_presence import present_in_fleet
 from gorbusha.features.agent.domain.stream import EventKind
 from gorbusha.features.agent.infrastructure.fleet import Fleet
-from gorbusha.features.agent.infrastructure.run_keys import log_key
+from gorbusha.features.agent.infrastructure.run_keys import lease_key, log_key
 from gorbusha.features.agent.infrastructure.run_log import event_of, streams_of
 from gorbusha.features.agent.module import AGENT
 from gorbusha.features.billing.contracts import ENTITLEMENTS, TOKEN_ALLOWANCE
@@ -101,6 +101,7 @@ class InProcessQueue:
         self.handlers: dict[str, TaskHandler[Any]] = {}
         self._traces, self._valkey = traces, valkey
         self._running: set[asyncio.Task[None]] = set()
+        self._workers: dict[UUID, asyncio.Task[None]] = {}
         self.asked: dict[UUID, float] = {}
         self.failures: list[BaseException] = []
 
@@ -111,9 +112,18 @@ class InProcessQueue:
         if isinstance(run_id, UUID) and run_id not in self._traces:
             asked = self.asked.get(user) if user is not None else None
             self._traces[run_id] = Trace(run_id, asked or time.monotonic())
-            self._spawn(self._follow(self._traces[run_id]))
-        self._spawn(self.handlers[task.name].handle(payload))
+            _ = self._spawn(self._follow(self._traces[run_id]))
+        worker = self._spawn(self.handlers[task.name].handle(payload))
+        if isinstance(run_id, UUID):
+            self._workers[run_id] = worker
         return f"in-process-{uuid.uuid4().hex}"
+
+    async def kill(self, run_id: UUID, thread: UUID) -> None:
+        """The run's worker dies on the spot; its lease ends as if its time had passed."""
+        worker = self._workers.pop(run_id)
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
+        await self._valkey.delete(lease_key(thread))
 
     async def _follow(self, trace: Trace) -> None:
         """Stamp each event as a client that never lags would see it."""
@@ -130,7 +140,7 @@ class InProcessQueue:
             ):  # fmt: skip
                 return
 
-    def _spawn(self, work: Awaitable[None]) -> None:
+    def _spawn(self, work: Awaitable[None]) -> asyncio.Task[None]:
         async def guarded() -> None:
             try:
                 await work
@@ -141,6 +151,7 @@ class InProcessQueue:
         task = asyncio.create_task(guarded())
         self._running.add(task)
         task.add_done_callback(self._running.discard)
+        return task
 
     async def close(self) -> None:
         for task in tuple(self._running):

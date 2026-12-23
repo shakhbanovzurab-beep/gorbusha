@@ -22,6 +22,9 @@ from tests.evals.leo.seeding import seed_account
 from tests.evals.leo.world import Account, money
 
 SHELF: Final = "Big Shelf"
+# Рынок стоит в конце названия: одна полка даёт 201 товар, на пяти рынках — 1005.
+ONE_MARKET: Final = ("",)
+FIVE_MARKETS: Final = ("", " EU", " US", " JP", " KR")
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,20 +78,27 @@ class ShelfGood:
     retail: int
 
 
-def shelf_goods() -> tuple[ShelfGood, ...]:
-    """Every good, in a fixed order, its price told from its place."""
+def shelf_goods(markets: tuple[str, ...] = ONE_MARKET) -> tuple[ShelfGood, ...]:
+    """Every good for every market, in a fixed order, its price told from its place."""
     goods: list[ShelfGood] = []
     for family in FAMILIES:
-        for place, (model, variant) in enumerate(product(family.models, family.variants)):
+        named = product(markets, family.models, family.variants)
+        for place, (market, model, variant) in enumerate(named):
             cost = family.cost + 10 * place
             goods.append(
-                ShelfGood(f"{family.prefix}-{place + 1:03d}", f"{model} {variant}",
+                ShelfGood(f"{family.prefix}-{place + 1:03d}", f"{model} {variant}{market}",
                           family.category, cost, cost + cost // 5)
             )  # fmt: skip
     return tuple(goods)
 
 
-async def seed_shelf(transactions: Transactions, *, filed: bool, name: str = SHELF) -> Account:
+async def seed_shelf(
+    transactions: Transactions,
+    *,
+    filed: bool,
+    name: str = SHELF,
+    markets: tuple[str, ...] = ONE_MARKET,
+) -> Account:
     """The store with its categories; its goods filed under them, or all uncategorized."""
     account = Account()
     async with transactions.begin(TenancyScope(account.user, account.org)) as session:
@@ -100,7 +110,7 @@ async def seed_shelf(transactions: Transactions, *, filed: bool, name: str = SHE
         session.add(StoreMarkup(org_id=account.org, kind="percent", value=Decimal(20)))
         for family in FAMILIES:
             session.add(StoreProductCategory(id=uuid4(), org_id=account.org, name=family.category))
-        for good in shelf_goods():
+        for good in shelf_goods(markets):
             session.add(
                 StoreProduct(
                     id=uuid4(), org_id=account.org, product_id=None, sku=good.sku, name=good.name,

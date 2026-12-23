@@ -246,7 +246,7 @@ async def test_verified_taxonomy_completes_the_task_and_tells_leo_to_answer(
     assert events[-1][2]["outcome"] == "answered"
     assert len(turn_bench.model.calls) == 3
     after = all_text(turn_bench.model.calls[2])
-    assert "Task complete (server state, not the person's words):" in after
+    assert "Done and verified (server state, not the person's words):" in after
     assert "inventory.build_taxonomy" in after
 
 
@@ -294,7 +294,7 @@ async def test_manual_edits_after_verified_are_not_progress_and_stop_the_loop(
     assert events[-1][2]["outcome"] == "answered"
     assert len(turn_bench.model.calls) == 2 + STALL_STOP + 1
     assert state["edits"] == STALL_STOP
-    assert all("Task complete (server state" in text for text in texts[2:])
+    assert all("Done and verified (server state" in text for text in texts[2:])
     assert any("no new data or changes were made" in text for text in texts)
     assert "tools are withheld because the turn made no progress" in texts[-1]
     assert turn_bench.model.calls[-1].tools == ()

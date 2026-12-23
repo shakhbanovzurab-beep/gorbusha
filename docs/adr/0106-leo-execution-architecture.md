@@ -1,6 +1,8 @@
 # ADR 0106 — Leo's execution architecture for complex multi-step tasks
 
-- **Status:** accepted by the owner on 2026-12-19.
+- **Status:** accepted by the owner on 2026-12-19. Decisions 1, 3 and 4 were withdrawn on 2026-12-23 by
+  [ADR 0120](0120-leo-changes-many-goods-by-one-rule.md): the plan and the subagent were never used. The
+  stall thresholds of decision 2 are those of [ADR 0117](0117-leo-engine-knows-when-it-is-done.md).
 - **Context documents:** [Leo architecture](../design/leo/ARCHITECTURE.md),
   [ADR 0103](0103-leo-context-compaction-and-recovery.md),
   [ADR 0104](0104-leo-no-artificial-work-limits.md),

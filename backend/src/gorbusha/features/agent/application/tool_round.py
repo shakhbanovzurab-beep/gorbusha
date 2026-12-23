@@ -64,10 +64,9 @@ from gorbusha.features.agent.application.turn_task import Emitter, TurnPayload
 from gorbusha.features.agent.application.write_round import WriteRound
 from gorbusha.features.agent.domain.budgets import estimate_tokens
 from gorbusha.features.agent.domain.call_keys import call_fingerprint
-from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET, PLAN
+from gorbusha.features.agent.domain.core_tools import LOAD_TOOLSET
 from gorbusha.features.agent.domain.runs import TURN_DEADLINE
 from gorbusha.features.agent.domain.stream import EventKind
-from gorbusha.features.agent.domain.task_plan import TaskPlan
 from gorbusha.features.agent.domain.threads import StepStatus
 from gorbusha.features.agent.infrastructure.tool_metrics import ToolMetrics
 from gorbusha.features.agent.infrastructure.turn_graph import LENGTH_FINISH, ModelAnswer
@@ -155,9 +154,6 @@ class ToolRound:
             stalled_rounds=self._work.progress.stalled_rounds,
             progress_events=self._work.progress.progress_count,
             explored_reads=len(self._work.progress.explored_reads),
-            plan=None
-            if self._work.progress.plan is None
-            else self._work.progress.plan.fingerprint(),
             completed_by=self._work.progress.completed_by,
         )
         return round_messages(answer.text, calls, final)
@@ -213,7 +209,7 @@ class ToolRound:
                 else read_error(spec, result.output)
             )
             if failure is None:
-                self._note_progress(spec, arguments, result)
+                self._note_progress(spec, result)
             read = await self._reader.read(offer, offered, result, context)
             outcome = OK if failure is None else failure
             span.set_attribute("tool.outcome", outcome)
@@ -240,19 +236,9 @@ class ToolRound:
             await self._emitter.emit(EventKind.SOURCES, {"sources": list(sources)})
         return CallAnswer(call.call_id, spec.name, read.text, read.result_id)
 
-    def _note_progress(
-        self, spec: ToolSpec[Any, Any], arguments: BaseModel, result: ToolResult[Any]
-    ) -> None:
-        """Count new data, a changed plan or a state-changing write; repeats make no progress."""
+    def _note_progress(self, spec: ToolSpec[Any, Any], result: ToolResult[Any]) -> None:
+        """Count new data or a state-changing write; repeats make no progress."""
         if spec.name == LOAD_TOOLSET:
-            return
-        if spec.name == PLAN:
-            try:
-                plan = TaskPlan.from_dict(arguments.model_dump(mode="json"))
-            except ValueError:
-                return
-            if self._work.progress.update_plan(plan):
-                log.info("Leo: план задачи обновлён", stages=len(plan.stages))
             return
         if spec.effect is ToolEffect.WRITE:
             self._work.progress.note_write(spec, result)

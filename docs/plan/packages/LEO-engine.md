@@ -173,3 +173,42 @@ with the old numbers; they now read the thresholds themselves.
 
 Long tasks: 3 of 4 right. `file_goods` filed 20 phone cases under Smartphones and reported success: the
 tool calls a shelf "verified" when every good has *some* category. Stage 3 takes it up.
+
+## Stage 3 — planning and long tasks (2026-12-23)
+
+Decisions: [ADR 0120](../../adr/0120-leo-changes-many-goods-by-one-rule.md).
+
+Each task is asked once by a person who only approves cards and never says "continue"; the rows of the
+database say whether it is right. Same model, same machine.
+
+| Task | Before: right, rounds, time, cost | After | Runs after |
+|---|---|---|---|
+| File 201 goods into the store's categories | 2 of 3; 3; 4.4 s; 0.001 USD | right; 3; 4.4 s; 0.001 USD | 6 of 6 |
+| Raise one category by 10 % | 3 of 3; 3; 6.5 s; 0.001 USD | right; 3; 2.8 s; 0.001 USD | 1 of 1 |
+| Raise all 201 goods by 5 % | 3 of 3; 7; 24–44 s; 0.005 USD | right; 2; 2.3 s; 0.0002 USD | 1 of 1 |
+| File 1 005 goods | not asked | right; 3; 5.2 s; 0.002 USD | 2 of 2 |
+| Raise 1 005 goods by 5 % | not asked; one change per good did not fit an answer | right; 2; 3.0 s; 0.001 USD | 2 of 2 |
+| Tidy up: file, raise one category, mark up another, count | not asked | right; 5; 6.3 s; 0.001 USD | 6 of 6 |
+| A list of six different things | not asked | right; 6–9; 8.5–11.3 s; 0.002 USD | 4 of 4 |
+| Buy four goods, each from the cheapest supplier in stock | 3 of 3; 3–4; 5.5 s; 0.001 USD | right; 3–4; 4.4–6.1 s; 0.001 USD | 5 of 5 |
+
+"Before" is stages 0 to 2. After: 27 of 27 right, six of them from the trial that offered the plan tool in
+every turn. The sample is small: with no failure in 27 the true rate is above 89 % at 95 % confidence;
+stage 6 adds runs.
+
+| Change | Why |
+|---|---|
+| `inventory.edit` takes a rule | the model wrote every price of every good itself; the server now finds the goods and works the prices out |
+| The taxonomy names overlaps and counts each category | "verified" meant "every good has some category", so 20 cases under Smartphones were reported as success |
+| `core.plan`, `core.delegate`, `coordination` removed | 0 calls in 13 days of production; offered with every turn, 0 calls in 6 runs, and the same rounds, time and rows as 6 runs without |
+| The note after a completed step names the step | it told the model to answer now, with the rest of the request undone |
+| The compact view of a category includes its subcategories | the reads and the writes disagreed on what a category holds |
+
+**A worker that dies.** `tests/evals/leo/test_lost_worker.py` kills the worker after the new prices are
+stored and before that is written down. The platform's own sweep hands the run to another worker: the
+write runs again under the same key, the ledger gives back the stored outcome, the prices are raised
+once, the model is not asked again for a change it already chose, and the person reads the answer.
+Compaction in the middle of paged writes is covered by `test_long_context_progress.py`.
+
+Caught on the way: the first version of the rule ignored a category it did not know and would have changed
+every good; its tests found it, and an unknown name now refuses the rule.

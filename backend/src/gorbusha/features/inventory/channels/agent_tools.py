@@ -9,6 +9,7 @@ each good before and after; each good changes in its own transaction, and a refu
 stop the others.
 """
 
+from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
@@ -30,22 +31,27 @@ from gorbusha.core.kernel.errors import AppError
 from gorbusha.core.ports.directory import PortDirectory
 from gorbusha.features.inventory.application.assortment import (
     AssortmentFilters,
-    AssortmentTotals,
     filter_items,
     totals_of,
 )
 from gorbusha.features.inventory.application.categories import StoreCategories
-from gorbusha.features.inventory.application.markup import MarkupFacts, StoreMarkups
+from gorbusha.features.inventory.application.markup import StoreMarkups
 from gorbusha.features.inventory.application.products import PurchaseSettings, StoreProducts
 from gorbusha.features.inventory.channels.agent_category_tools import category_tools
 from gorbusha.features.inventory.channels.agent_changes import (
     MissingTargetsError,
     edit_plan,
-    good_model,
+    goods_model,
     manual_draft,
     removal_plan,
     removal_targets,
     targets_for,
+)
+from gorbusha.features.inventory.channels.agent_rule_plan import (
+    NothingFitsError,
+    apply_rule,
+    rule_plan,
+    rule_targets,
 )
 from gorbusha.features.inventory.channels.agent_scope import store_org
 from gorbusha.features.inventory.channels.agent_specs import (
@@ -56,8 +62,8 @@ from gorbusha.features.inventory.channels.agent_specs import (
     REMOVE,
     AddGoods,
     Changed,
+    Edited,
     EditGoods,
-    Good,
     Goods,
     ListGoods,
     RemoveGoods,
@@ -75,21 +81,6 @@ def _entries(planned: PlannedEffect) -> list[dict[str, JsonValue]]:
     return [dict(item) for item in raw if isinstance(item, dict)] if isinstance(raw, list) else []
 
 
-def _goods(
-    totals: AssortmentTotals,
-    markup: MarkupFacts,
-    goods: list[Good],
-    next_cursor: str | None,
-    compact: str | None = None,
-) -> Goods:
-    """The list as the model reads it, with the size and value of everything that matched."""
-    return Goods(
-        goods=goods, compact=compact, total=totals.count, units=totals.units,
-        purchase_value=totals.purchase_value, retail_value=totals.retail_value,
-        next_cursor=next_cursor, markup_kind=markup.kind, markup_value=markup.value,
-    )  # fmt: skip
-
-
 class _Inventory:
     """The store's goods, markup and ledger of one bound toolset."""
 
@@ -97,47 +88,41 @@ class _Inventory:
         self,
         transactions: Transactions,
         ports: PortDirectory,
-        parts: tuple[StoreProducts, StoreMarkups, ActionItems],
+        parts: tuple[StoreProducts, StoreCategories, StoreMarkups, ActionItems],
     ) -> None:
         self._transactions = transactions
         self._ports = ports
-        self._products, self._markups, self._items = parts
+        self._products, self._categories, self._markups, self._items = parts
 
     async def goods(self, arguments: ListGoods, context: ToolContext) -> ToolResult[Goods]:
         org = await store_org(self._transactions, self._ports, context)
         if org is None:
             return ToolResult.failed(ToolErrorCode.FORBIDDEN)
-        raw_category = arguments.category
-        uncategorized = raw_category is not None and not raw_category.strip()
-        markup = await self._markups.get(org)
-        if arguments.view == "compact":
-            items = filter_items(
-                await self._products.assortment(org),
-                AssortmentFilters(
-                    query=arguments.query,
-                    stock=arguments.stock,
-                    category="" if uncategorized else (raw_category or ""),
-                    uncategorized=uncategorized,
-                ),
-            )
-            text = "\n".join(f"{item.sku}\t{item.name}" for item in items)
-            return ToolResult(_goods(totals_of(items), markup, [], None, compact=text))
+        category = (arguments.category or "").strip()
         filters = AssortmentFilters(
             query=arguments.query,
             stock=arguments.stock,
-            category="" if uncategorized else (raw_category or ""),
-            uncategorized=uncategorized,
+            category=category,
+            uncategorized=arguments.category is not None and not category,
             limit=arguments.limit,
             cursor=arguments.cursor,
         )
+        markup = await self._markups.get(org)
+        if arguments.view == "compact":
+            if category:
+                keys = await self._categories.subtree_keys(org, category)
+                filters = replace(filters, category_keys=keys)
+            items = filter_items(await self._products.assortment(org), filters)
+            return ToolResult(goods_model(items, totals_of(items), markup, compact=True))
         try:
             page = await self._products.list(org, filters)
         except AppError as error:
             if error.code == "store_product_cursor_invalid":
                 return ToolResult.failed(ToolErrorCode.INVALID_ARGUMENTS, fields="cursor")
             raise
-        listed = [good_model(item) for item in page.items]
-        return ToolResult(_goods(page.totals, markup, listed, page.next_cursor))
+        return ToolResult(
+            goods_model(page.items, page.totals, markup, next_cursor=page.next_cursor)
+        )
 
     async def plan(self, arguments: object, context: ToolContext) -> PlannedEffect | ToolError:
         """Any of the four changes frozen with each good before and after."""
@@ -145,14 +130,21 @@ class _Inventory:
         if org is None:
             return ToolError(ToolErrorCode.FORBIDDEN)
         try:
+            if isinstance(arguments, EditGoods) and arguments.rule is not None:
+                scopes = {
+                    name: await self._categories.subtree_keys(org, name)
+                    for name in arguments.rule.categories
+                }
+                data = rule_plan(await self._products.assortment(org), arguments.rule, scopes)
+                return PlannedEffect(rule_targets(data), data, org_id=org)
             action, entries, lines = await self._frozen(org, arguments)
-        except MissingTargetsError as error:
+        except (MissingTargetsError, NothingFitsError) as error:
             return error.tool_error()
         except LookupError:
             return ToolError(ToolErrorCode.NOT_FOUND, {"fields": "changes"})
         except ValueError:
             return ToolError(ToolErrorCode.INVALID_ARGUMENTS, {"fields": "changes"})
-        data: dict[str, JsonValue] = {"action": action, "entries": entries, "lines": lines}
+        data = {"action": action, "entries": entries, "lines": lines}
         if isinstance(arguments, RemoveGoods) and arguments.all:
             data["all"] = len(entries)
         return PlannedEffect(targets_for(action, entries), data, org_id=org)
@@ -186,7 +178,7 @@ class _Inventory:
         if isinstance(arguments, RemoveGoods):
             entries, lines = removal_plan(goods, arguments)
             return "remove", entries, lines
-        if not isinstance(arguments, EditGoods):
+        if not isinstance(arguments, EditGoods) or arguments.changes is None:
             raise ValueError
         return ("edit", *edit_plan(goods, arguments.changes))
 
@@ -197,11 +189,12 @@ class _Inventory:
         if isinstance(all_count, int):
             return Preview(REMOVE_ALL_WORDING.key, {"count": all_count})
         lines = planned.data.get("lines")
-        body = "\n".join(str(line) for line in lines) if isinstance(lines, list) else ""
-        count = len(lines) if isinstance(lines, list) else 0
+        shown = [str(line) for line in lines] if isinstance(lines, list) else []
+        # Карточка правила показывает первые строки, а число — всех товаров.
+        count = int(str(planned.data.get("count", len(shown))))
         return Preview(
             CHANGE_WORDING.key,
-            {"action": str(planned.data["action"]), "count": count, "lines": body},
+            {"action": str(planned.data["action"]), "count": count, "lines": "\n".join(shown)},
         )
 
     async def execute(
@@ -215,6 +208,12 @@ class _Inventory:
         raw = planned.data.get("entries")
         raw_entries: list[JsonValue] = raw if isinstance(raw, list) else []
         async with self._transactions.begin(context.scope) as session:
+            if "figures" in planned.data:
+                item = (key, "inventory.edit", len(entries))
+                written = await self._items.once(
+                    session, item, Edited, lambda: apply_rule(session, org, planned.data)
+                )
+                return ToolResult(written)
 
             async def effect() -> Changed:
                 if action == "remove":
@@ -283,8 +282,8 @@ def inventory_tools(
     parts: tuple[StoreProducts, StoreCategories, StoreMarkups, ActionItems],
 ) -> tuple[AgentTool, ...]:
     """The bound goods and category tools of Leo's `inventory` toolset, for a store."""
-    products, categories, markups, items = parts
-    inventory = _Inventory(transactions, ports, (products, markups, items))
+    products, categories, _markups, items = parts
+    inventory = _Inventory(transactions, ports, parts)
     return (
         ReadTool(GOODS, inventory.goods),
         *(WriteTool(spec, inventory.plan, inventory.preview, inventory.execute)

@@ -109,11 +109,4 @@ SYSTEM_AREAS: Final[tuple[SystemArea, ...]] = (
         ("core", "web", "images"),
         ("core__ask_user",),
     ),
-    SystemArea(
-        "Task coordination",
-        "durable task plan and isolated subagent for complex multi-step work",
-        (),
-        ("coordination",),
-        ("core__plan", "core__delegate"),
-    ),
 )

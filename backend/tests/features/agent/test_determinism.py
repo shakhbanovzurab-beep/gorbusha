@@ -156,6 +156,8 @@ POLICY_DIGESTS = {
     "leo-policy@2026-12-19.3": "622dc9e0b0cf6a8d2bfb2d811b88261690fb81ea8bbf5d7489ed3a7dc6acf409",
     "leo-policy@2026-12-20.1": "08a5fe366fe9e40aa22fd345f3e2d70d408ab8cabe109ee41050a05d5627cfdb",
     "leo-policy@2026-12-23.1": "3e4ef5785173a48963a3658965754cddc03fcd7b9f76a239252c3043147c250b",
+    # Текст политики прежний: в этой версии сменились заметки хода (ADR 0120).
+    "leo-policy@2026-12-23.2": "3e4ef5785173a48963a3658965754cddc03fcd7b9f76a239252c3043147c250b",
 }
 
 

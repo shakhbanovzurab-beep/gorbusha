@@ -20,6 +20,7 @@ from gorbusha.features.inventory.channels.agent_category_specs import (
     CATEGORY,
     DELETE_CATEGORY,
 )
+from gorbusha.features.inventory.channels.agent_rule_specs import GoodsRule
 from gorbusha.features.inventory.channels.agent_taxonomy_specs import TAXONOMY
 from gorbusha.features.inventory.channels.agent_words import CHANGE_WORDING, REMOVE_ALL_WORDING
 
@@ -102,18 +103,33 @@ class GoodChange(Strict):
     category: str | None = Field(
         default=None,
         max_length=120,
-        description=(
-            "New category name; an empty string returns it to uncategorized; null keeps it."
-        ),
+        description="New category; empty means uncategorized.",
     )
     retail_price: Decimal | None = Field(default=None, gt=0, description="New retail price.")
     stock: int | None = Field(default=None, ge=0, le=1_000_000, description="Units on hand now.")
 
 
 class EditGoods(Strict):
-    changes: list[GoodChange] = Field(
-        min_length=1, max_length=100, description="The changes, up to 100 goods per call."
+    """One rule for every good that fits, or named goods each with values of its own."""
+
+    rule: GoodsRule | None = Field(
+        default=None,
+        description="One change for every good that fits, however many.",
     )
+    changes: list[GoodChange] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=100,
+        description="Named goods with their own new values, up to 100 per call.",
+    )
+
+    @model_validator(mode="after")
+    def one_form(self) -> EditGoods:
+        """Either a rule or named goods, never both, never neither."""
+        if (self.rule is None) == (self.changes is None):
+            message = "give either rule or changes"
+            raise ValueError(message)
+        return self
 
 
 class NewItem(Strict):
@@ -168,6 +184,29 @@ class Changed(BaseModel):
     changed: bool = Field(default=True, description="True when at least one good actually changed.")
 
 
+class RuleFigures(BaseModel):
+    """What one rule did to the goods that fit it, counted by the server."""
+
+    matched: int = Field(description="Goods that fit the filters.")
+    skipped: int = Field(
+        description="Fitting goods left alone: no price or cost to count from, or a new price "
+        "not above zero."
+    )
+    skipped_skus: list[str] = Field(description="Their SKUs, the first 20.")
+    below_cost: int = Field(description="Changed goods whose new price is under their unit cost.")
+    retail_value_before: Decimal = Field(
+        description="Units on hand × retail price of the repriced goods, before."
+    )
+    retail_value_after: Decimal = Field(description="The same units at the new prices.")
+    examples: list[str] = Field(description="The first changed goods, before → after.")
+
+
+class Edited(Changed):
+    """What an edit did; `rule` only when the change was a rule."""
+
+    rule: RuleFigures | None = Field(default=None, description="The rule's figures.")
+
+
 def _write(
     name: str, description: str, models: tuple[type[BaseModel], type[BaseModel]],
     reversibility: Reversibility, previews: tuple[PreviewWording, ...] = (CHANGE_WORDING,),
@@ -201,12 +240,14 @@ GOODS: Final = ToolSpec(
 )
 EDIT: Final = _write(
     "inventory.edit",
-    "Change the category, retail price or units on hand of up to 100 of the store's goods, a "
-    "bought good by product_id and a manual item by id, as inventory.products lists them; an "
-    "empty category returns a good to uncategorized. Changing a value to what it already is "
-    "changes nothing. Repeat calls in batches until every good is changed; there is no call "
-    "limit.",
-    (EditGoods, Changed), Reversibility.REVERSIBLE,
+    "Change the category, retail price or units on hand of the store's goods. When one change "
+    "fits all goods, a category, a supplier or goods with a word in the name — raise by 10 %, "
+    "price at cost plus 25 %, move to a category — pass rule: one call changes every good that "
+    "fits, and the server counts the prices; never list goods or count their prices yourself for "
+    "that. Pass changes only when goods get values of their own: a bought good by product_id, a "
+    "manual item by id, as inventory.products lists them. Changing a value to what it already is "
+    "changes nothing.",
+    (EditGoods, Edited), Reversibility.REVERSIBLE,
 )  # fmt: skip
 ADD: Final = _write(
     "inventory.add",

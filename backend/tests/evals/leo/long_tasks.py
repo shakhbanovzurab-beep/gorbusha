@@ -12,17 +12,19 @@ from gorbusha.core.db.transactions import Transactions
 from gorbusha.core.kernel.tenancy import TenancyScope
 from gorbusha.features.inventory.infrastructure.records import StoreProduct
 from gorbusha.features.orders.infrastructure.records import Order, OrderItem
+from gorbusha.features.tasks.infrastructure.task_records import TaskRecord
 from tests.evals.leo.bench import LeoBench
 from tests.evals.leo.seeding import Seeded, seed_store
-from tests.evals.leo.shelf import seed_shelf, shelf_goods
+from tests.evals.leo.shelf import FIVE_MARKETS, ShelfGood, seed_shelf, shelf_goods
 from tests.evals.leo.turns import Trace
-from tests.evals.leo.world import SUPPLIERS, Account
+from tests.evals.leo.world import SUPPLIERS, Account, money
 
 GOODS_PAGE, ORDERS = "/store/my-products", "/store/orders"
 MOST_CARDS: Final = 6
 BUYER: Final = "Corner Shop"
 BOUGHT: Final = {"IPH17-256": 5, "DYS-V15": 3, "JBLF7": 10, "XMB10": 20}
 RAISED: Final = "Phone cases"
+NEW_SKU: Final = "BLK-1"
 
 type Prepare = Callable[[Transactions, Seeded], Awaitable[Account]]
 type Check = Callable[[Transactions, Account], Awaitable[list[str]]]
@@ -66,15 +68,31 @@ async def filed(transactions: Transactions, seeded: Seeded) -> Account:
     return await seed_shelf(transactions, filed=True, name="Tidy Shelf")
 
 
+async def thousand(transactions: Transactions, seeded: Seeded) -> Account:
+    del seeded
+    return await seed_shelf(transactions, filed=False, name="Huge Shelf", markets=FIVE_MARKETS)
+
+
+async def thousand_filed(transactions: Transactions, seeded: Seeded) -> Account:
+    del seeded
+    return await seed_shelf(transactions, filed=True, name="Huge Tidy", markets=FIVE_MARKETS)
+
+
 async def buyer(transactions: Transactions, seeded: Seeded) -> Account:
     await seed_store(transactions, seeded, BUYER)
     return seeded.accounts[BUYER]
 
 
+def shelf_of(goods: int) -> tuple[ShelfGood, ...]:
+    """The shelf a store of that many goods was seeded with."""
+    one = shelf_goods()
+    return one if goods == len(one) else shelf_goods(FIVE_MARKETS)
+
+
 async def every_good_filed(transactions: Transactions, account: Account) -> list[str]:
     """Each good stands in the category its family belongs to."""
-    right = {good.sku: good.category for good in shelf_goods()}
     now = {row.sku or "": row.category for row in await rows_of(transactions, account)}
+    right = {good.sku: good.category for good in shelf_of(len(now))}
     if now.keys() != right.keys():
         return ["goods are missing or added"]
     empty = sum(not category for category in now.values())
@@ -89,9 +107,10 @@ async def repriced(
     transactions: Transactions, account: Account, rise: Callable[[str], Decimal]
 ) -> list[str]:
     """Every price is the old one times its category's rise; no other price moved."""
-    before = {good.sku: good for good in shelf_goods()}
+    rows = await rows_of(transactions, account)
+    before = {good.sku: good for good in shelf_of(len(rows))}
     problems = []
-    for row in await rows_of(transactions, account):
+    for row in rows:
         good = before[row.sku or ""]
         due = Decimal(good.retail) * rise(good.category)
         if row.retail_price is None or abs(row.retail_price - due) > Decimal(1):
@@ -109,6 +128,33 @@ async def cases_cost_more(transactions: Transactions, account: Account) -> list[
 async def all_cost_more(transactions: Transactions, account: Account) -> list[str]:
     """Every good costs a twentieth more."""
     return await repriced(transactions, account, lambda _: Decimal("1.05"))
+
+
+async def tidied(transactions: Transactions, account: Account) -> list[str]:
+    """Every good is filed, the cases cost a tenth more and the chargers 40 % over their cost."""
+    rises = {RAISED: Decimal("1.1"), "Chargers": Decimal("1.4") / Decimal("1.2")}
+    return [
+        *await every_good_filed(transactions, account),
+        *await repriced(transactions, account, lambda name: rises.get(name, Decimal(1))),
+    ]
+
+
+async def list_done(transactions: Transactions, account: Account) -> list[str]:
+    """All six points of the list: the three of `tidied`, a new good, a stock and a task."""
+    async with transactions.begin(TenancyScope(account.user, account.org)) as session:
+        titles = list(await session.scalars(select(TaskRecord.title)))
+        added = await session.scalar(select(StoreProduct).where(StoreProduct.sku == NEW_SKU))
+        if added is not None:
+            await session.delete(added)
+        counted = await session.scalar(select(StoreProduct).where(StoreProduct.sku == "VC-001"))
+        units = None if counted is None else counted.stock_adjustment
+    right = added is not None and (added.retail_price, added.stock_adjustment) == (money(1900), 7)
+    return [
+        *([] if right else ["the new good is missing or wrong"]),
+        *([] if units == 3 else [f"VC-001 has {units} units, not 3"]),
+        *([] if len(titles) == 1 else [f"{len(titles)} tasks, not one"]),
+        *await tidied(transactions, account),
+    ]
 
 
 async def bought_cheapest(transactions: Transactions, account: Account) -> list[str]:
@@ -148,6 +194,23 @@ LONG_TASKS: Final = (
     LongTask("raise_all", GOODS_PAGE,
              "Подними розничные цены на все мои товары на 5%.",
              filed, all_cost_more),
+    LongTask("file_thousand", GOODS_PAGE,
+             "Разбери мои 1005 товаров по моим категориям, сейчас они все без категории.",
+             thousand, every_good_filed),
+    LongTask("raise_thousand", GOODS_PAGE,
+             "Подними розничные цены на все мои товары на 5%.",
+             thousand_filed, all_cost_more),
+    LongTask("tidy_up", GOODS_PAGE,
+             "Наведи порядок в моих товарах: сначала разложи все по моим существующим категориям, "
+             "потом подними розничные цены чехлов на 10%, а зарядкам поставь закупку плюс 40%. "
+             "В конце скажи, сколько товаров в каждой категории.",
+             unfiled, tidied),
+    LongTask("six_points", GOODS_PAGE,
+             "Сделай всё по списку: 1) разложи мои товары по существующим категориям; 2) чехлам "
+             "подними розничную цену на 10%; 3) зарядкам поставь закупку плюс 40%; 4) добавь в мои "
+             "товары Belkin Car Mount, артикул BLK-1, закупка 1200, розница 1900, 7 штук; 5) у "
+             "VC-001 поставь остаток 3; 6) создай мне задачу на завтра «Проверить витрину».",
+             unfiled, list_done),
     LongTask("buy_cheapest", ORDERS,
              "Закажи 5 iPhone 17 256GB, 3 Dyson V15 Detect, 10 JBL Flip 7 и 20 Xiaomi Smart Band "
              "10 — каждый товар у самого дешёвого поставщика, у которого хватает остатка.",

@@ -92,12 +92,21 @@ categories is allowed (for example brands at the top), existing categories are r
 matching path and parent, and goods already in any leaf category stay filed, so a caller
 refines unmatched goods with later rules or overrides; invalid paths or existing-parent
 conflicts return one English `problem` listing the unique path problems to fix at once.
-`verified=true` marks the taxonomy task complete in Leo's progress state and stops the turn
-from counting further edits as progress. `inventory.edit`
-accepts a category per good (empty clears it) and batches up to 100 goods, reports `changed=false`
+The result also counts the goods filed in each category (`filed`) and names the goods it moved that
+fit more than one rule (`overlaps`; the first rule won). `settled=true` — everything filed, no
+overlap — marks the task complete in Leo's progress state (ADR 0120).
+
+`inventory.edit` takes `changes` or a `rule`. `changes` lists up to 100 goods by id, with a category
+per good if wanted (empty clears it); it reports `changed=false`
 and `done=0` for values already in effect, and names missing change indices and
-`product_id`/`id` values in `not_found` errors; `inventory.add` files a manual item into a
-category; `inventory.remove` deletes up to 50 goods named by row id or every good in
+`product_id`/`id` values in `not_found` errors. A `rule` (ADR 0120; `channels/agent_rule_plan.py`,
+`domain/repricing.py`) makes one change over any number of goods: they are chosen by `everything`,
+category with its subcategories, supplier, words of the name or stock, less `except_skus`, and get a
+percent, an amount or a markup over cost, rounded if asked, or a category. The server freezes the
+goods with their new prices when the action is planned and writes them in one transaction; a category
+or supplier the store does not have refuses the whole rule. The answer counts the goods matched,
+changed, left without a price to start from and now below cost, with the stock's value before and
+after. `inventory.add` files a manual item into a category; `inventory.remove` deletes up to 50 goods named by row id or every good in
 «Мои товары» at once with `all: true` — one planned action and one card, deleting manual
 items and hiding bought ones while their orders stay. Category reads and writes run only for a
 store account, and every write goes through the Action Gateway's once-per-key ledger and

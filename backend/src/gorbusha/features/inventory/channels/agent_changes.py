@@ -7,8 +7,15 @@ from uuid import UUID
 from pydantic import JsonValue
 
 from gorbusha.core.agent_tools.results import ToolError, ToolErrorCode
+from gorbusha.features.inventory.application.assortment import AssortmentTotals
 from gorbusha.features.inventory.application.bulk_products import BulkTarget
-from gorbusha.features.inventory.channels.agent_specs import Good, GoodChange, RemoveGoods
+from gorbusha.features.inventory.application.markup import MarkupFacts
+from gorbusha.features.inventory.channels.agent_specs import (
+    Good,
+    GoodChange,
+    Goods,
+    RemoveGoods,
+)
 from gorbusha.features.inventory.domain.products import AssortmentItem, ManualDraft
 
 MANUAL = "manual"
@@ -36,6 +43,24 @@ def good_model(item: AssortmentItem) -> Good:
         supplier=item.supplier_name, source=item.source, category=item.category,
         purchase_price=item.purchase_price, retail_price=item.retail_price,
         stock=item.stock, sold=item.sold,
+    )  # fmt: skip
+
+
+def goods_model(
+    items: Sequence[AssortmentItem],
+    totals: AssortmentTotals,
+    markup: MarkupFacts,
+    *,
+    next_cursor: str | None = None,
+    compact: bool = False,
+) -> Goods:
+    """The list as the model reads it, with the size and value of everything that matched."""
+    return Goods(
+        goods=[] if compact else [good_model(item) for item in items],
+        compact="\n".join(f"{item.sku}\t{item.name}" for item in items) if compact else None,
+        total=totals.count, units=totals.units, purchase_value=totals.purchase_value,
+        retail_value=totals.retail_value, next_cursor=next_cursor,
+        markup_kind=markup.kind, markup_value=markup.value,
     )  # fmt: skip
 
 

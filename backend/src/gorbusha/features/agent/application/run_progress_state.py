@@ -1,7 +1,7 @@
-"""The turn's durable plan and progress accounting, kept outside the model's context.
+"""The turn's progress accounting, kept outside the model's context.
 
 Every new kind of work the model actually performs — a read that brought data not seen in this
-turn, a write that changed data, a changed plan or the server's verified completion — moves
+turn, a write that changed data or the server's verified completion — moves
 `progress_count` and clears the stall counter. A read is told by what it brought, not by how it
 was asked: another wording of a search that finds nothing again is no progress, and neither is
 loading a toolset. A round that only repeats work already seen, returns an error, makes no-op
@@ -20,7 +20,6 @@ from pydantic import BaseModel
 
 from gorbusha.core.agent_tools.results import ToolResult
 from gorbusha.core.agent_tools.spec import ToolSpec
-from gorbusha.features.agent.domain.task_plan import TaskPlan
 
 log = structlog.stdlib.get_logger(__name__)
 
@@ -67,9 +66,8 @@ def output_completed(spec: ToolSpec[Any, Any], output: BaseModel | None) -> bool
 
 @dataclass
 class ProgressState:
-    """The plan, progress counters and stall detector of one turn (checkpointed)."""
+    """The progress counters and stall detector of one turn (checkpointed)."""
 
-    plan: TaskPlan | None = None
     explored_reads: set[str] = field(default_factory=set)
     progress_count: int = 0
     stalled_rounds: int = 0
@@ -87,14 +85,6 @@ class ProgressState:
         if fingerprint in self.explored_reads:
             return False
         self.explored_reads.add(fingerprint)
-        self.note_progress()
-        return True
-
-    def update_plan(self, plan: TaskPlan) -> bool:
-        """Store a changed plan; True when it differs from the previous one."""
-        if self.completed_by is not None or plan == self.plan:
-            return False
-        self.plan = plan
         self.note_progress()
         return True
 

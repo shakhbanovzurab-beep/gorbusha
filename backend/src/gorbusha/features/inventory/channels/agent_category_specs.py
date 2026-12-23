@@ -150,9 +150,7 @@ CATEGORIES: Final = ToolSpec(
     description=(
         "List every category of the store's own goods, including empty ones, with its parent, "
         "how many goods its subtree holds, how many goods have no category and the total "
-        "goods. Read this before creating categories so existing names are reused, and use "
-        "inventory.products with category or an empty category to see a category's goods. "
-        "There is no read limit; list it again whenever you need the full tree."
+        "goods. Read this before creating categories so existing names are reused."
     ),
     input=ListCategories,
     output=Categories,
@@ -170,9 +168,7 @@ CATEGORY: Final = ToolSpec(
         "its subcategories, including back to the top level with an empty parent. rename "
         "changes a category and every good filed into it. move moves every good from the "
         "category to destination. markup sets every good's retail price from its purchase "
-        "price; stock sets every good's units on hand. Call it again for another category; "
-        "there is no call limit. Changes can be undone, so Leo makes them itself in a clean"
-        " run."
+        "price; stock sets every good's units on hand."
     ),
     input=CategoryArgs,
     output=CategoryChanged,

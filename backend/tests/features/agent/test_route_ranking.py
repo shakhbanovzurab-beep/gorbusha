@@ -1,6 +1,6 @@
 """A turn's toolsets ranked by a bound router beside the rule (decisions step 6; DL-D3).
 
-This module's archive (≈ 3 200 tokens) fits the room only before the others: in the fixed
+This module's archive (≈ 3 600 tokens) fits the room only before the others: in the fixed
 order the rule only names it, so the router is asked, and ranked first it is offered. Since
 meetings' toolset (meetings A13) the real catalog outgrows the room, so every turn asks it (DL-D3).
 """
@@ -10,14 +10,14 @@ import time
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Any, Final
 
 import pytest
 from pydantic import JsonValue, create_model
 
 from gorbusha.composition.features import FEATURES
 from gorbusha.core.agent_tools.bindings import AgentTool, ReadTool
-from gorbusha.core.agent_tools.spec import ToolEffect
+from gorbusha.core.agent_tools.spec import ToolEffect, ToolSpec
 from gorbusha.features.agent.application.route_ranking import ONE_MS, ROUTE_WAIT
 from gorbusha.features.agent.application.tool_registry import (
     OFFERED_EFFECTS,
@@ -43,11 +43,37 @@ from tests.harness.connections import fetch_rows
 
 ARCHIVE = "archive__search"
 TTFT = "SELECT ttft_ms FROM agent_runs WHERE id = %s"
-# 30 полей: ≈ 3 200 токенов — после остальных наборов не помещается, первым помещается.
-MEDIUM: Final = create_model(
-    "MediumArchiveQuery", __base__=Strict, **dict(list(WIDE_FIELDS.items())[:30])
-)
-MEDIUM_ARCHIVE: Final = read("archive.search", Gates(input=MEDIUM, step_detail=None))
+# После остальных наборов не помещается, первым помещается.
+ARCHIVE_TOKENS: Final = 3_600
+
+
+def medium_archive() -> ToolSpec[Any, Any]:
+    """The widest archive search whose schema stays under ARCHIVE_TOKENS."""
+    fitting = [
+        spec
+        for count in range(1, len(WIDE_FIELDS) + 1)
+        if schema_tokens(spec := archive_of(count)) <= ARCHIVE_TOKENS
+    ]
+    return fitting[-1]
+
+
+def archive_of(count: int) -> ToolSpec[Any, Any]:
+    """The archive search with that many fields."""
+    fields = dict(list(WIDE_FIELDS.items())[:count])
+    model = create_model("MediumArchiveQuery", __base__=Strict, **fields)
+    return read("archive.search", Gates(input=model, step_detail=None))
+
+
+def schema_tokens(spec: ToolSpec[Any, Any]) -> int:
+    """The estimated tokens of a tool's schema as a model call carries it."""
+    schema: dict[str, JsonValue] = {
+        "name": wire_name(spec.name), "description": spec.description,
+        "parameters": spec.input_schema(),
+    }  # fmt: skip
+    return estimate_tokens(compact(schema))
+
+
+MEDIUM_ARCHIVE: Final = medium_archive()
 
 
 @dataclass
@@ -172,11 +198,7 @@ def test_today_s_catalog_outgrows_the_room_so_the_router_ranks_what_is_left() ->
     for spec in specs:
         # Ход человека: наборы оператора платформы (`platform`, `images`) ему не предлагаются.
         if spec.effect in OFFERED_EFFECTS and offered_to(spec, operator=False):
-            schema: dict[str, JsonValue] = {
-                "name": wire_name(spec.name), "description": spec.description,
-                "parameters": spec.input_schema(),
-            }  # fmt: skip
-            tokens = estimate_tokens(compact(schema))
+            tokens = schema_tokens(spec)
             sizes[spec.toolset] += tokens
             reads[spec.toolset] += 0 if spec.effect is ToolEffect.WRITE else tokens
     facts = RouteFacts(tuple(ToolsetFacts(n, sizes[n], read_tokens=reads[n]) for n in sizes))
@@ -191,17 +213,13 @@ def test_today_s_catalog_outgrows_the_room_so_the_router_ranks_what_is_left() ->
     assert left & (set(ranked.selected) | set(ranked.reading))
 
 
-def test_the_real_catalog_keeps_the_common_reads_and_defers_coordination() -> None:
+def test_the_real_catalog_keeps_the_common_reads() -> None:
     specs = [spec for feature in FEATURES for spec in feature.agent_tools]
     sizes: Counter[str] = Counter()
     reads: Counter[str] = Counter()
     for spec in specs:
         if spec.effect in OFFERED_EFFECTS and offered_to(spec, operator=False):
-            schema: dict[str, JsonValue] = {
-                "name": wire_name(spec.name), "description": spec.description,
-                "parameters": spec.input_schema(),
-            }  # fmt: skip
-            tokens = estimate_tokens(compact(schema))
+            tokens = schema_tokens(spec)
             sizes[spec.toolset] += tokens
             reads[spec.toolset] += 0 if spec.effect is ToolEffect.WRITE else tokens
     order = [n for n in TOOLSET_ORDER if n in sizes]
@@ -211,8 +229,6 @@ def test_the_real_catalog_keeps_the_common_reads_and_defers_coordination() -> No
     offered = set(chosen.selected) | set(chosen.reading)
 
     assert {"memory", "tasks", "notes", "files"} <= offered
-    assert "coordination" not in offered
-    assert "coordination" in chosen.deferred
 
 
 def test_ranked_toolsets_fill_the_room_first_and_the_route_keeps_the_fixed_order() -> None:
